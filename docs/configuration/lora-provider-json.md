@@ -25,12 +25,12 @@ No value is a secret. Key files are named, never contained.
 | `requesters` | list of keys | empty | 64 hex characters each | no | Whose jobs are taken. They go before strangers |
 | `scores` | list of paths | empty | files or folders | no | Own signed host cards and benchmark results, for jobs that ask for a score |
 | `admitted` | list of keys | empty | 64 hex characters each | no | Whose measurements confirm those results. An open job's score needs one |
-| `require_ac_power` | yes/no | `true` | | no | No new job on battery **or when the power state is unknown** (today every system but Linux) |
+| `require_ac_power` | yes/no | `true` | | no | No new job on battery **or when the power state is unknown** (macOS today; Linux and Windows are read) |
 | `max_minutes_per_day` | number | 240 | 1..=1440 | no | Training minutes per UTC day, together with `distil-auto` on the same ledger. A job starts only when all its hours still fit |
 | `max_hours_per_job` | number | 2 | 1..=24, and within the day | no | Jobs that ask for more are refused. A job is stopped at the hours it asked for |
 | `max_ram_mb` | number | 3/4 of free memory | above 0 | no | Jobs that need more are refused; also the cap for the weights in memory |
 | `max_data_mb` | number | 16 | 1..=16 | no | Largest training file |
-| `max_open_claims` | number | 2 | 1..=16 | no | Claims that may wait for their data at once: this many for named requesters and this many for strangers |
+| `max_open_claims` | number | 2 | 1..=16 | no | Claims that may wait for their data at once: this many for named requesters and this many for strangers, one per stranger. A claim whose job file left `inbox` is not counted. Strangers get at most 48 claims in 24 hours |
 | `claim_hours` | number | 24 | 1..=168 | no | How long a claim waits for its data |
 | `pq` | yes/no | `false` | | no | Also sign with ML-DSA-65 (FIPS 204) |
 | `board` | section | none | see below | no | Offer this machine on one training board of a P2P gateway. Without it no offer is written (NIST CM-7) |

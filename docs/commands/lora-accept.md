@@ -9,13 +9,13 @@ ledger and copies the adapter only when it helps. Runs as an ordinary user, on t
 
 ```text
 nexus-runtime lora-accept --job FILE --from DIR --model FILE --data FILE --heldout FILE --ledger DIR --key-dir DIR --out FILE
-                          [--check-answers N] [--max-new N] [--max-resident-mb N] [--pq]
+                          [--check-answers N] [--max-new N] [--max-resident-mb N] [--pq] [--growth-limits FILE]
 ```
 
 | Flag | Default | What it does |
 |---|---|---|
 | `--job` | required | Your signed job record, `LEDGER/<job cid>.json` |
-| `--from` | required | The provider's folder with `result.json`, `adapter.nxu`, `adapter.nxr`. Untrusted |
+| `--from` | required | The provider's folder with `result.json`, `adapter.nxu`, `adapter.nxr`, or a copy of its whole outbox, in which the folder named after the job is used. Untrusted |
 | `--model` | required | Your copy of the base model. It must be the one the job names |
 | `--data` | required | The training data you sent, unchanged |
 | `--heldout` | required | JSONL rows `{"prompt", "answer"}` that were **not** in that data; at least 100 for a check that means something |
@@ -25,6 +25,7 @@ nexus-runtime lora-accept --job FILE --from DIR --model FILE --data FILE --heldo
 | `--max-new` | 384 | 1..=1024. Longest answer in tokens |
 | `--max-resident-mb` | 3/4 of free memory | Memory for the model's weights; above it one layer is held at a time |
 | `--pq` | off | Also signs the verdict with ML-DSA-65 |
+| `--growth-limits` | `NEXUS_GROWTH_LIMITS`, else your file | Its free disk space is kept (10 GiB unless you change it) |
 
 Exit codes: 0 the check ran (**look at `state`**: a rejected adapter is a completed check), 1 no verdict, with a code below, 2 wrong
 usage. `NEXUS_REQUIRE_PQ=1` refuses records without a post-quantum signature.
@@ -52,6 +53,7 @@ No verdict is signed for these, because they say nothing certain about the provi
 | Code | Meaning | Fix |
 |---|---|---|
 | `out_exists` | The output file exists | Choose another name |
+| `disk-floor: ...` with three numbers | Less would stay free than the [growth limits](../configuration/growth-limits.md) keep. Checked before the measurement | Free space, or lower the limit |
 | `not_your_job`, `job_not_in_ledger` | Another key or ledger | Use the folders you signed the job with |
 | `claim_not_released` | The result answers a claim you did not release data to | Check that the folder is the chosen provider's |
 | `other_job`, `other_claim`, `not_named` | The result belongs to another job or comes from another key | As above |

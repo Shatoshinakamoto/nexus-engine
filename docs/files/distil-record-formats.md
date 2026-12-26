@@ -98,6 +98,28 @@ confirmed when another admitted key signed an agreeing check.
 loss on them before and after. At least 1, and fewer than `rows`. Providers of the training service refuse a job without it
 (`no_heldout_rows`). A job without the field keeps its bytes and its content id.
 
+A complete `job-spec.json` for `nexus-distil job`, which signs it. The numbers are whole numbers:
+
+```json
+{
+  "base_cid": "bafy...",
+  "data": {"sha256": "<64 hex characters>", "bytes": 48211, "rows": 160, "class": "public", "heldout_rows": 24},
+  "placement": "open",
+  "providers": [],
+  "settings": {"steps": 100, "batch": 1, "rank": 8, "alpha_milli": 16000, "lr_nano": 200000, "max_seq": 512, "seed": 1, "top_k": 0},
+  "needs": {"ram_mb": 2048, "vram_mb": 0, "disk_mb": 256, "max_hours": 2},
+  "price_cap": 0,
+  "expires_at": "2027-01-31T00:00:00Z"
+}
+```
+
+- `base_cid` is printed by `nexus-share cid MODEL`, `sha256` by `sha256sum train.jsonl`, and `bytes` and `rows` are the size and
+  the lines of that file.
+- `alpha_milli` is alpha times 1,000, `lr_nano` the learning rate times 1,000,000,000 (200000 = 0.0002). `top_k` stays 0; it is
+  for distillation.
+- A provider with default settings takes at most 2 hours and trains on the processor (`vram_mb` 0).
+- For named machines: `"class": "trusted"`, `"placement": "trusted"` and their keys in `providers`, sorted.
+
 ## `nexus-lora-claim-v1`: a provider takes a job
 
 | Field | Meaning |

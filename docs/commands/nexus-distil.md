@@ -218,6 +218,9 @@ nexus-distil release ledger/<job_cid>.json from-a from-b --data train.jsonl --ou
 nexus-distil claims ledger/<job_cid>.json offers/ --ledger ledger --key-dir keys --providers <hex>,<hex> --believe <hex>
 ```
 
+Give the folder that a provider made for the job (`outbox/<job_cid>`, the one with `claim.json`), a copy of its whole outbox, or
+a folder with one such folder per offer. A name that does not exist is an error that says which.
+
 `claims` prints `pick` (`claim_cid`, `provider`, `standing` with `accepted`, `rejected` and `disputed`, `others`: how many more claims
 hold), `none_because` and `refused` (`claim_cid`, `provider`, `reason`). `release` prints the fields of `data-seal`, plus
 `pick` and `refused`. It fails with `no_claim_holds` when nobody may have the data.
@@ -244,7 +247,8 @@ second job costs what the first one cost.
 Lower loss is not yet a better model. `effect` answers with public benchmarks, on the skill that was taught and on at least
 one other.
 
-1. Run `nexus-bench` benchmarks on the plain model, with its content id as `--model-cid`.
+1. Run benchmarks on the plain model with [`scripts/bench/nbs_adapters.py run`](nbs-adapters.md), with its content id as
+   `--model-cid`.
 2. Switch the adapter on (`nexus-runtime generations add MODEL small.nxu --enable`) and run the same benchmarks with the
    same `--limit` and `--seed`, **with the adapter's content id as `--model-cid`**. So the runs with the adapter can never
    raise the score of the plain model.

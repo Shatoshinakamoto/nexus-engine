@@ -57,6 +57,7 @@ use nexus_share::unixfs::{add_file, NullSink};
 use crate::distil_job::{parse_rows, read_text, DEFAULT_CHECK_ANSWERS, MAX_HELDOUT};
 use crate::growth_limits::GrowthLimits;
 use crate::lora_job::LoraJobSettings;
+use crate::lora_provider::DEFAULT_JOB_HOURS;
 use crate::lora_requester::{accept, unseen, CheckSettings, Returned};
 use crate::lora_train::{MAX_DATA_BYTES, MAX_DATA_ROWS, MAX_TRAIN_SEQ};
 use crate::native_io::validate_input_file;
@@ -357,7 +358,7 @@ impl Orders {
                 ram_mb: (base.filesize >> 20) + 1024,
                 vram_mb: 0,
                 disk_mb: ((3 * text.len() as u64) >> 20) + 1,
-                max_hours: n.max_hours.unwrap_or(4),
+                max_hours: n.max_hours.unwrap_or(DEFAULT_JOB_HOURS),
                 min_score: None,
             },
             price_cap: n.price_cap.unwrap_or(0),

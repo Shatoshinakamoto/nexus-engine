@@ -8,6 +8,15 @@
 ### Changed
 - **`check_answers` is 100 by default, it was 0.** Every lesson, also one that starts by itself, now asks the student 100 held-out questions before and after, and is dropped when it lost clearly more answers than it gained. The questions are asked in blocks and the check ends as soon as harm is clear. A lesson takes longer for it; `0` brings the old behaviour back. Reason: a lesson that was kept by its loss alone had made maths answers worse ([numbers](features/autonomous-distillation.md#measured)).
 - The held-out loss of a lesson with the teacher's or the student's text is measured on text of the same kind, not on the rows' own short answers. Such a lesson could be dropped for teaching longer answers.
+- An order for another machine asks for 2 hours unless you say otherwise, it was 4: a provider with default settings refused it.
+- `nexus-distil claims`, `release` and `nexus-runtime lora-accept` also take a copy of a provider's whole outbox, or a folder with one folder per offer.
+
+### Fixed
+- `distil-auto`, `lora-provider` and `lora-accept` kept a fixed 16 GiB of the drive free, whatever the [growth limits](configuration/growth-limits.md) said, and checked it only when the adapter was written. Between 10 and 16 GiB a lesson was trained to the end and then lost. They now keep the growth limits' number and check it first. A LoRA job on a full drive waits (`not_enough_disk`) and does not end as `training_failed`, no empty folder stays behind, and the message has the numbers.
+- An output given as a plain file name (`--out n.nxu`) skipped the free-space check.
+- A LoRA job that was taken back, or went to another machine, counted as an open claim of the provider for up to 24 hours. It stops counting when its file leaves the inbox. Requesters whom the owner did not name get at most 48 claims a day.
+- `nexus-distil claims` with a folder that does not exist names the folder, and `run --adapter` with a missing file says so and not `malformed`.
+- Documentation: the port in [`distil-auto`](commands/distil-auto.md) (11436), the program that runs benchmarks with `--model-cid`, a complete [`job-spec.json`](files/distil-record-formats.md), the systems whose power state is read, and two entries under "Files that move with it".
 
 ## 2026-12-26 - Release files start on Linux systems from 2024 on, and the desktop workflow can build
 

@@ -184,7 +184,8 @@ impl World {
         let r = accept(
             &Returned {
                 job: &self.at("rledger").join(format!("{job}.json")),
-                from: &self.at("outbox").join(job),
+                // A copy of the whole outbox; the job's own folder in it is found by the job's id.
+                from: &self.at("outbox"),
                 model: &self.at("base.gguf"),
                 data: &self.at("data.jsonl"),
                 heldout: &self.at(heldout),
@@ -543,6 +544,45 @@ fn a_provider_takes_only_what_its_owner_allowed() {
     let s = w.step(&c);
     assert_eq!(s.state, "waiting_for_data");
     assert_eq!(s.refused[0].reason, "too_many_open_claims");
+    // The requester took the first job back, so its file is gone and the claim no longer holds the place.
+    let first = std::fs::read_dir(w.at("outbox")).unwrap().flatten();
+    let first = first.map(|e| e.file_name().into_string().unwrap()).next();
+    std::fs::remove_file(w.at("inbox").join(first.unwrap() + ".json")).unwrap();
+    assert_eq!(w.step(&c).state, "claimed");
+}
+
+#[test]
+fn a_full_drive_makes_a_job_wait_and_does_not_end_it() {
+    use nexus_ollama::write_guard::{enter_scope, WriteGuard, WriteGuardConfig};
+    let w = World::new("full");
+    let c = w.provider(|_| {});
+    let job = w.ask(|_| {});
+    let full = GrowthLimits {
+        min_free_disk_bytes: 1 << 60,
+        ..GrowthLimits::default()
+    };
+    let step = |limits| tick(&c, limits, Some(true), &now_utc, &|| true, &|_, _, _| {}).unwrap();
+    // Nothing is promised and no empty folder stays behind.
+    assert_eq!(step(&full).state, "not_enough_disk");
+    assert!(!w.at("outbox").join(&job).exists());
+    assert_eq!(w.step(&c).state, "claimed");
+    w.send(&job);
+    assert_eq!(step(&full).state, "not_enough_disk");
+    // The drive fills up while the job trains: only the writing of the adapter is refused.
+    {
+        let g = WriteGuard::new(WriteGuardConfig {
+            min_free_bytes: Some(64 << 40),
+            ..Default::default()
+        });
+        let _scope = enter_scope(std::sync::Arc::new(g.unwrap()));
+        let s = w.step(&c);
+        assert_eq!(s.state, "waiting_for_data");
+        assert_eq!(s.refused[0].reason, "not_enough_disk");
+    }
+    // The job is still there, and the next step does it.
+    let s = w.step(&c);
+    assert_eq!(s.state, "kept");
+    assert_eq!(w.check(&job, "unseen.jsonl").unwrap().state, "accepted");
 }
 
 #[test]

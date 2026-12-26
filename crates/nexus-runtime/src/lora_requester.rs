@@ -141,7 +141,8 @@ pub fn accept(
     need(job.key == own, "not_your_job")?;
     need(store.ledger.get(&job.cid).is_some(), "job_not_in_ledger")?;
 
-    let bytes = read_record(&a.from.join("result.json"))?;
+    let from = nexus_distil::offers::job_folder(a.from, &job.cid);
+    let bytes = read_record(&from.join("result.json"))?;
     let result = record::open(&bytes, policy)?;
     let claim_cid = match &result.body {
         Body::Trained(r) => &r.claim_cid,
@@ -176,12 +177,12 @@ pub fn accept(
     // SECURITY: the signed result names the exact bytes; other bytes are a damaged copy, not the provider's work.
     let same = |b: &[u8], cid: &str| Cid::of(CODEC_RAW, b).to_string() == cid;
     let adapter = nxu::read_update_file(
-        &a.from.join("adapter.nxu"),
+        &from.join("adapter.nxu"),
         VerifyPolicy::at(0).max_update_bytes,
     )
     .map_err(|e| e.code())?;
     need(same(&adapter, adapter_cid), "adapter_differs")?;
-    let receipt = read_capped(&a.from.join("adapter.nxr"), MAX_RECEIPT_BYTES)?;
+    let receipt = read_capped(&from.join("adapter.nxr"), MAX_RECEIPT_BYTES)?;
     need(same(&receipt, receipt_cid), "receipt_differs")?;
 
     need(
@@ -191,6 +192,12 @@ pub fn accept(
     let sent = read_text(a.data, MAX_DATA_BYTES)?;
     let held = unseen(&sent, a.heldout)?;
     same_file(a.model, &j.base_cid).map_err(|_| "model_differs")?;
+    // Checked before the long measurement, not only when the adapter is written after it.
+    nexus_ollama::write_guard::check_scope_floor(
+        &crate::growth_limits::volume_probe_dir(a.out),
+        adapter.len() as u64,
+    )
+    .map_err(|e| crate::grow_native::guarded_write_err(&e))?;
     let found = judge(a, s, j, &adapter, &receipt, &sent, held, stop)?;
 
     let accepted = found.reason == "accepted";

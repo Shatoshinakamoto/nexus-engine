@@ -134,9 +134,9 @@ NEXUS Desktop shows the same in **Model Workshop › Passive training › Lesson
 and starting a lesson ask in a system dialog first.
 
 ```bash
-curl -s http://127.0.0.1:11435/v1/nexus/training/lessons
+curl -s http://127.0.0.1:11436/v1/nexus/training/lessons
 curl -s -H "Authorization: Bearer $NEXUS_MANAGEMENT_TOKEN" -H "Content-Type: application/json" \
-  -d '{"level": "suggest"}' http://127.0.0.1:11435/v1/nexus/training/lessons
+  -d '{"level": "suggest"}' http://127.0.0.1:11436/v1/nexus/training/lessons
 ```
 
 ## Gate with real models: `scripts/real/dst_distil_real.sh`
@@ -174,8 +174,11 @@ DST_STUDENT=models/qwen2.5-0.5b-instruct-q4_k_m.gguf DST_TEACHER=models/qwen2.5-
 
 - For the command, "idle" means mains power and the daily budget. Inside the server it also means that nobody asked the
   server anything. Neither looks at other programs.
-- A run that hits the daily limit is lost, so the limit should be longer than one run. Its minutes stay used: the next
-  start on the same day says `daily_budget_spent`, and the lesson starts from the beginning on the next day.
+- A run that hits the daily limit stops, and its minutes stay used: the next start on the same day says
+  `daily_budget_spent`. The lesson goes on the next day where it stopped.
+- Free disk space is checked before a lesson and for every file it writes, both against the floor in the
+  [growth limits](../configuration/growth-limits.md) (10 GiB unless you change it). When the drive fills up in between, the
+  finished parts are kept and the next step goes on with them.
 - The minutes are in the file `.minutes` in the ledger folder (`[{"day": "2026-12-22", "ms": 5400000}]`, the last eight
   days, UTC), written when a lesson starts, every 15 seconds while it runs, also while a model is loaded, and when it
   ends. A killed program loses only the time since the last write. The step uses the larger of this file and the signed

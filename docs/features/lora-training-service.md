@@ -213,11 +213,12 @@ the provider measures on; keep other rows for your own check.
 
 ```bash
 nexus-distil job job-spec.json --ledger ledger --key-dir keys                  # prints job_cid
-#   send ledger/<job_cid>.json to the providers' inbox; collect their outbox folders
+#   job-spec.json: a complete example is in docs/files/distil-record-formats.md
+#   send ledger/<job_cid>.json to the providers' inbox; collect the folder outbox/<job_cid> of each
 nexus-distil claims ledger/<job_cid>.json from-provider-a from-provider-b --ledger ledger --key-dir keys
 nexus-distil release ledger/<job_cid>.json from-provider-a from-provider-b --data train.jsonl \
   --out <job_cid>.nxl --ledger ledger --key-dir keys --release-yes
-#   send <job_cid>.nxl to the inbox of the provider named in "pick"; collect its outbox folder again
+#   send <job_cid>.nxl to the inbox of the provider named in "pick"; collect its outbox/<job_cid> again
 nexus-runtime lora-accept --job ledger/<job_cid>.json --from from-provider-a --model base.gguf \
   --data train.jsonl --heldout my-own-rows.jsonl --ledger ledger --key-dir keys --out accepted.nxu --check-answers 100
 ```

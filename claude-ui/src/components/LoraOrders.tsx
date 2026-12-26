@@ -55,7 +55,7 @@ export function TrainPlaceChoice({ value, onChange }: { value: TrainPlace; onCha
 }
 
 const EMPTY: OrderForm = {
-  name: "", model: "", data: "", heldout: "", machines: "", isPublic: false, rank: "8", alpha: "16", lr: "0.0002", steps: "100", batch: "4", maxHours: "4", validDays: "3", priceCap: "0",
+  name: "", model: "", data: "", heldout: "", machines: "", isPublic: false, rank: "8", alpha: "16", lr: "0.0002", steps: "100", batch: "4", maxHours: "2", validDays: "3", priceCap: "0",
 };
 
 /** The form of a job for another machine. */
@@ -96,7 +96,7 @@ export function LoraOrderForm({ place, onOrdered }: { place: "trusted" | "open";
         <Field label="Learning rate" hint="Too high: your check refuses">{text("lr", "Job learning rate")}</Field>
         <Field label="Steps" hint="1-100,000">{text("steps", "Job steps")}</Field>
         <Field label="Batch" hint="Examples per step, 1-64">{text("batch", "Job batch")}</Field>
-        <Field label="Hours" hint="Longest training, 1-24">{text("maxHours", "Job hours")}</Field>
+        <Field label="Hours" hint="Longest training, 1-24. Most machines offer 2">{text("maxHours", "Job hours")}</Field>
         <Field label="Days" hint="Waits for a machine, 1-30">{text("validDays", "Job days")}</Field>
         <Field label="Credits" hint="Most it may cost; 0: free">{text("priceCap", "Job credits")}</Field>
       </div>

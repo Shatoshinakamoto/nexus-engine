@@ -1458,11 +1458,16 @@ fn align_up(x: u64, a: u64) -> NResult<u64> {
 /// Error text for a failed output write (DRV-15). The drive guard's free-space stop keeps its own fixed message
 /// so the person knows to free space; any other I/O error stays the fixed "output write failed".
 ///
-/// Security: neither message carries a path or OS detail (CWE-209).
+/// Security: neither message carries a path or OS detail (CWE-209). The guard's own text is three numbers: what is free,
+/// what is still to write and the floor.
 pub(crate) fn guarded_write_err(e: &dyn std::fmt::Display) -> String {
     if nexus_ollama::write_guard::is_disk_floor(e) {
-        "disk-floor: the output drive reached its free-space floor; free space and run again"
-            .to_string()
+        let text = e.to_string();
+        let numbers = text
+            .split_once("disk-floor: ")
+            .and_then(|(_, t)| t.split(';').next())
+            .unwrap_or_default();
+        format!("disk-floor: the output drive reached its free-space floor ({numbers}); free space and run again")
     } else {
         "output write failed".to_string()
     }

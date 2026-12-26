@@ -681,6 +681,55 @@ fn claims_decide_which_provider_gets_the_data() {
     let got = ask(&[]);
     assert_eq!(got["pick"]["others"], 1);
     assert_eq!(got["refused"][0]["reason"], "other_data_key");
+    // A copy of a provider's whole outbox works like the job's folder in it, and a folder that is missing is named.
+    let outbox = d.path("a/outbox");
+    std::fs::create_dir_all(format!("{outbox}/{job}")).unwrap();
+    for f in ["claim.json", "data-key.json"] {
+        std::fs::copy(format!("{a}/{f}"), format!("{outbox}/{job}/{f}")).unwrap();
+    }
+    let got_all = ok(&[
+        "claims",
+        &record,
+        &outbox,
+        "--ledger",
+        &ledger,
+        "--key-dir",
+        &me,
+    ]);
+    assert_eq!(got_all["pick"]["provider"], ka["signer"]);
+    // One folder per claim inside one folder, as `p2pai train fetch` writes them.
+    let all = d.path("offers");
+    for (name, from) in [("one", &a), ("two", &b)] {
+        std::fs::create_dir_all(format!("{all}/{name}")).unwrap();
+        for f in ["claim.json", "data-key.json"] {
+            std::fs::copy(format!("{from}/{f}"), format!("{all}/{name}/{f}")).unwrap();
+        }
+    }
+    assert_eq!(
+        ok(&[
+            "claims",
+            &record,
+            &all,
+            "--ledger",
+            &ledger,
+            "--key-dir",
+            &me
+        ])["pick"]["others"],
+        1
+    );
+    let (code, _, err) = cli(&[
+        "claims",
+        &record,
+        &d.path("gone"),
+        "--ledger",
+        &ledger,
+        "--key-dir",
+        &me,
+    ]);
+    assert!(
+        code == 1 && err.contains("unreadable") && err.contains("gone"),
+        "{err}"
+    );
     // The person's own list of providers beats the rank.
     for k in [&ka, &kb] {
         let signer = k["signer"].as_str().unwrap();

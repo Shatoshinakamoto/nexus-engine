@@ -52,6 +52,7 @@ the requester) and `refused` (at most 20 files, each with a reason).
 |---|---|
 | `off` | The level is `off`. Plain data of an interrupted job is removed all the same |
 | `on_battery`, `power_unknown`, `daily_budget_spent` | Not now |
+| `not_enough_disk` | Less is free than the [growth limits](../configuration/growth-limits.md) keep (10 GiB unless you change it), so nothing is claimed or trained. Claimed jobs wait |
 | `nothing_to_do` | No open claim and no job this machine takes; see `refused` |
 | `waiting_for_data` | Claims are open and their packages have not arrived |
 | `claimed` | A job was claimed; send `folder` to the requester |
@@ -79,11 +80,12 @@ Why a job was **not claimed** (`refused`, seen by you only):
 | `licence_unknown`, `licence_forbids_service`, `licence_non_commercial` | The model's licence does not allow it |
 | `price_too_low` | The job allows fewer credits than `board.price` |
 | `data_too_large`, `too_many_hours`, `not_enough_memory` | Raise `max_data_mb`, `max_hours_per_job` or `max_ram_mb` if the machine can take it |
-| `not_enough_disk`, `over_the_growth_limits` | Free space or change the growth limits |
+| `not_enough_disk` | The job does not fit above the free space that the [growth limits](../configuration/growth-limits.md) keep: free space, or lower it with `nexus-runtime growth-limits --set-min-free-gib N`. It is checked before a claim and again before the training; a claimed job waits for room |
+| `over_the_growth_limits` | The model or the adapters are over a cap you set there |
 | `settings_not_supported` | The trainer cannot run these settings |
 | `base_not_usable` | The model file cannot be read or has no trainable language model |
 | `no_host_card`, `card_not_live`, `no_result`, `below_minimum`, `not_confirmed` and other codes of the benchmark proof | The job asks for a score. Add this machine's signed card and results to `scores`, and for an open job a key that confirmed them to `admitted` |
-| `too_many_open_claims` | Finish the open claims or raise `max_open_claims` |
+| `too_many_open_claims` | Finish the open claims or raise `max_open_claims`. A job that was taken back or went to another machine counts until its file is removed from `inbox`; `p2pai train provide` does that by itself |
 | `data_key_renewed_first` | The data key ends too soon; it is replaced once no claim is open |
 | `requester_forked` | The requester signed two histories. Do not work for this key |
 

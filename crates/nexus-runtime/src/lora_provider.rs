@@ -75,6 +75,13 @@ const PLAIN: [&str; 3] = ["data.jsonl", "train.jsonl", "heldout.jsonl"];
 const OFFER: &str = "offer.json";
 /// One byte per start of a job, in its work folder.
 const STARTS: &str = "starts";
+/// Room for the small files of a step (records, offers, notes) above the free-space floor.
+const ROOM: u64 = 16 << 20;
+/// The job waits because the drive is too full.
+const NO_DISK: &str = "not_enough_disk";
+/// Most claims in 24 hours for requesters the owner did not name, so that jobs which are posted and taken back at once cannot
+/// fill the ledger (CWE-400, CWE-770).
+const MAX_STRANGER_CLAIMS: usize = 48;
 /// Reasons why a job ended, as signed for the requester.
 const TIME_LIMIT: &str = "time_limit";
 const STOPPED: &str = "provider_stopped";
@@ -125,6 +132,11 @@ fn yes() -> bool {
 fn minutes() -> u32 {
     240
 }
+/// Hours of one job, for a provider file and for an order that name none, so that the two fit.
+pub(crate) const DEFAULT_JOB_HOURS: u32 = 2;
+fn job_hours() -> u32 {
+    DEFAULT_JOB_HOURS
+}
 fn two() -> u32 {
     2
 }
@@ -166,7 +178,7 @@ pub struct ProviderConfig {
     pub require_ac_power: bool,
     #[serde(default = "minutes")]
     pub max_minutes_per_day: u32,
-    #[serde(default = "two")]
+    #[serde(default = "job_hours")]
     pub max_hours_per_job: u32,
     /// Memory for one job; without it three quarters of what is free.
     #[serde(default)]
@@ -249,7 +261,7 @@ pub struct Left {
 /// What one step did.
 #[derive(Debug, Clone, Default, Serialize)]
 pub struct Step {
-    /// `off`, `on_battery`, `power_unknown`, `daily_budget_spent`, `nothing_to_do`, `waiting_for_data`, `claimed`, or for
+    /// `off`, `on_battery`, `power_unknown`, `not_enough_disk`, `daily_budget_spent`, `nothing_to_do`, `waiting_for_data`, `claimed`, or for
     /// a finished job `kept`, `dropped` (training did not help enough) or `failed`.
     pub state: &'static str,
     pub job_cid: Option<String>,
@@ -329,10 +341,20 @@ pub fn tick(
     }
     let open = p.open_claims();
     // SECURITY: first of all, whatever the switch says: plain data that a killed program left behind goes (CWE-459).
-    p.clean(&open)?;
-    p.advertise(open.is_empty())?;
+    let room = limits
+        .check_free(ROOM, free_disk_bytes(&c.outbox))
+        .and(limits.check_free(ROOM, free_disk_bytes(&c.ledger)))
+        .is_ok();
+    p.clean(&open, room)?;
+    if room || c.level == ServeLevel::Off {
+        p.advertise(open.is_empty())?;
+    }
     if c.level == ServeLevel::Off {
         return Ok(state("off"));
+    }
+    if !room {
+        // A state and no error: the loop goes on when the person has made room, and no claim ends because of it.
+        return Ok(state("not_enough_disk"));
     }
     if c.require_ac_power && on_ac != Some(true) {
         return Ok(state(if on_ac.is_none() {
@@ -433,8 +455,8 @@ impl Provider<'_> {
     }
 
     /// Removes what earlier steps left: plain data, work folders of finished jobs, packages that are no longer needed.
-    /// Also writes offers and results again that a killed program signed but did not hand over.
-    fn clean(&self, open: &[(Entry, Option<Entry>)]) -> Result<(), String> {
+    /// With `room` on the drive it also writes offers and results again that a killed program signed but did not hand over.
+    fn clean(&self, open: &[(Entry, Option<Entry>)], room: bool) -> Result<(), String> {
         let list = std::fs::read_dir(&self.c.work).map_err(|_| "the work folder cannot be read")?;
         for dir in list.filter_map(|e| Some(e.ok()?.path())) {
             let name = dir.file_name().and_then(|n| n.to_str()).unwrap_or("");
@@ -447,6 +469,9 @@ impl Provider<'_> {
             if !open.iter().any(|(e, _)| job_id(e) == name) {
                 close(&dir);
             }
+        }
+        if !room {
+            return Ok(());
         }
         for (claim, _) in open {
             self.offer(claim)?;
@@ -637,16 +662,24 @@ impl Provider<'_> {
             .or_else(|| auto_resident_budget_bytes().map(|b| b >> 20));
         // SECURITY: unknown memory is not enough memory (CWE-636).
         ensure(ram.is_some_and(|mb| n.ram_mb <= mb), "not_enough_memory")?;
-        self.limits
-            .check_free(
-                // The plain data exists twice for a moment.
-                (n.disk_mb << 20).max(3 * j.data.bytes),
-                free_disk_bytes(&c.work),
-            )
-            .map_err(|_| "not_enough_disk")?;
+        self.room_for(j)?;
         Ok(scores
             .proof(j, &self.own, &c.admitted, now)?
             .map(|(card, _)| card))
+    }
+
+    /// Whether the drive has room for the job above the free-space floor of the growth limits.
+    ///
+    /// # Errors
+    /// `not_enough_disk`, also when the free space cannot be read (CWE-636).
+    fn room_for(&self, j: &LoraJob) -> Result<(), String> {
+        self.limits
+            .check_free(
+                // The plain data exists twice for a moment.
+                (j.needs.disk_mb << 20).max(3 * j.data.bytes),
+                free_disk_bytes(&self.c.work),
+            )
+            .map_err(|_| NO_DISK.into())
     }
 
     /// The caps on model and adapter size (CWE-400).
@@ -654,14 +687,12 @@ impl Provider<'_> {
         let m = self.model(j).ok_or("base_not_served")?;
         let (base, extra) =
             adapter_params(&m.path, j.settings.rank as usize).map_err(|_| "base_not_usable")?;
+        // BF16, two bytes per value, and room for names and signatures.
+        let (bytes, free) = (extra * 2 + (1 << 20), free_disk_bytes(&self.c.outbox));
+        // Said apart from the caps, because it can pass.
+        self.limits.check_free(bytes, free).map_err(|_| NO_DISK)?;
         self.limits
-            .check_planned(
-                base.saturating_add(extra),
-                // BF16, two bytes per value, and room for names and signatures.
-                extra * 2 + (1 << 20),
-                self.outbox_bytes(),
-                free_disk_bytes(&self.c.outbox),
-            )
+            .check_planned(base.saturating_add(extra), bytes, self.outbox_bytes(), free)
             .map_err(|_| "over_the_growth_limits".into())
     }
 
@@ -691,6 +722,17 @@ impl Provider<'_> {
             .map(|e| job_id(e).to_string())
             .collect();
         let known = |key: &str| self.c.requesters.contains(key);
+        let strangers = self
+            .store
+            .ledger
+            .counted()
+            .filter(|e| e.key == self.own && matches!(e.body, Body::Claim(_)))
+            .filter(|e| unix_secs(&e.chain.created_at).is_none_or(|t| now - t < 86_400))
+            .filter(|e| {
+                let job = self.store.ledger.held(job_id(e));
+                !job.is_some_and(|j| known(&j.key))
+            })
+            .count();
         let mut jobs = Vec::new();
         for f in json_files(&self.c.inbox)? {
             let file = f
@@ -718,9 +760,14 @@ impl Provider<'_> {
             (!known(&e.key), until, e.cid.clone())
         });
         // SECURITY: strangers' claims never take the places of named requesters, and one stranger holds one place at
-        // most, so a flood of jobs cannot shut others out (CWE-400).
+        // most, so a flood of jobs cannot shut others out (CWE-400). A claim whose job left the inbox holds no place: the
+        // requester took the job back or chose another provider. If its data comes after all, the job is still done.
         let holders: Vec<Option<&str>> = open
             .iter()
+            .filter(|(claim, _)| {
+                let job = job_id(claim);
+                self.package(claim).is_file() || self.c.inbox.join(format!("{job}.json")).is_file()
+            })
             .map(|(_, j)| j.as_ref().map(|j| j.key.as_str()))
             .collect();
         let held = |by_known: bool| {
@@ -733,7 +780,9 @@ impl Provider<'_> {
         let mut found = None;
         for (file, e, b, card) in jobs {
             let full = held(known(&e.key)) >= self.c.max_open_claims
-                || (!known(&e.key) && holders.contains(&Some(e.key.as_str())));
+                || (!known(&e.key)
+                    && (strangers >= MAX_STRANGER_CLAIMS
+                        || holders.contains(&Some(e.key.as_str()))));
             let ok = if full {
                 Err("too_many_open_claims".into())
             } else {
@@ -825,6 +874,17 @@ impl Provider<'_> {
         progress: &dyn Fn(usize, usize, f64),
     ) -> Result<Loss, End> {
         let j = job_of(job).map_err(End::Over)?;
+        // A full drive is this machine's trouble and can pass, so the job waits; it is looked at before the package is
+        // opened and before the start is counted.
+        self.room_for(j)
+            .and_then(|()| self.within_limits(j))
+            .map_err(|why| {
+                if why == NO_DISK {
+                    End::Package(why)
+                } else {
+                    End::Over(why)
+                }
+            })?;
         let dir = self.c.work.join(&job.cid);
         std::fs::create_dir_all(&dir).map_err(|_| over(STOPPED))?;
         let [data, train, heldout] = PLAIN.map(|n| dir.join(n));
@@ -869,7 +929,6 @@ impl Provider<'_> {
         let m = self.model(j).ok_or_else(|| over("base_not_served"))?;
         // SECURITY: the adapter must fit the exact file the requester has (CWE-345).
         same_file(&m.path, &m.cid).map_err(|_| over("base_not_usable"))?;
-        self.within_limits(j).map_err(End::Over)?;
         let out = self.c.outbox.join(&job.cid);
         std::fs::create_dir_all(&out).map_err(|_| over(STOPPED))?;
         // Files of an earlier start.
@@ -891,6 +950,11 @@ impl Provider<'_> {
                 STOPPED => STOPPED,
                 w if w.contains(NORM_TOO_LARGE) => NORM_TOO_LARGE,
                 w if w.contains("is longer than") => "row_too_long",
+                // The drive filled up while the job ran: it is done again, at most MAX_STARTS times.
+                w if w.starts_with("disk-floor:") => {
+                    remove_adapter(&out);
+                    return End::Package(NO_DISK.into());
+                }
                 _ => "training_failed",
             })
         })?;

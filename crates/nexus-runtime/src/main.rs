@@ -518,6 +518,9 @@ enum Commands {
         /// Also sign the verdict with ML-DSA-65.
         #[arg(long)]
         pq: bool,
+        /// Growth limits policy file (default: NEXUS_GROWTH_LIMITS or the per-user file); its free disk space is kept.
+        #[arg(long)]
+        growth_limits: Option<PathBuf>,
     },
 
     /// Compare the adapters that two providers trained for the same job (LTS-7) and sign whether they agree. The second
@@ -3000,6 +3003,12 @@ fn install_adapter(
     use nexus_runtime::lora_overlay::{file_sha256, LoraOverlay, NexusBase};
     use nexus_runtime::nxu;
     let policy = nxu::VerifyPolicy::at(nxu::unix_now());
+    // Said apart from a damaged file: the usual cause is a mistyped name.
+    if !adapter.exists() {
+        return Err(nexus_runtime::RuntimeError::InvalidInput(
+            "the adapter file does not exist; check --adapter".into(),
+        ));
+    }
     let bytes = nxu::read_update_file(adapter, policy.max_update_bytes).map_err(|r| {
         nexus_runtime::RuntimeError::Security(format!("adapter update refused: {}", r.code()))
     })?;
@@ -3592,15 +3601,25 @@ fn train_lora_command(
     Ok(())
 }
 
-/// DRV-15: files written while the returned value lives go through the drive write safeguards' defaults (free-space
-/// floor, slowdown pause, throttle).
-fn guarded_writes() -> nexus_runtime::Result<nexus_ollama::write_guard::WriteScope> {
-    let guard = nexus_ollama::write_guard::WriteGuard::new(
-        nexus_runtime::fourth_mode_safeguards::SafeguardPolicyRegistry::new().drive_write_config(),
-    )
-    .map_err(|_| {
-        nexus_runtime::RuntimeError::InvalidInput("drive safeguard settings refused".into())
-    })?;
+/// DRV-15: files written while the returned value lives go through the drive write safeguards' defaults (slowdown pause,
+/// throttle) with the free-space floor of the growth limits.
+///
+/// Security: the floor is the number that was checked before the training began, so a lesson that was allowed to start is
+/// not lost at its end to a second, larger one (CWE-400). `0` switches it off, as the growth limits document.
+fn guarded_writes(
+    limits: &nexus_runtime::growth_limits::GrowthLimits,
+) -> nexus_runtime::Result<nexus_ollama::write_guard::WriteScope> {
+    // The guard knows floors up to 64 TiB; the growth limits allow more, which no drive meets either.
+    let floor = limits.min_free_disk_bytes.min(64 << 40);
+    let guard =
+        nexus_ollama::write_guard::WriteGuard::new(nexus_ollama::write_guard::WriteGuardConfig {
+            min_free_bytes: (floor > 0).then_some(floor),
+            ..nexus_runtime::fourth_mode_safeguards::SafeguardPolicyRegistry::new()
+                .drive_write_config()
+        })
+        .map_err(|_| {
+            nexus_runtime::RuntimeError::InvalidInput("drive safeguard settings refused".into())
+        })?;
     Ok(nexus_ollama::write_guard::enter_scope(std::sync::Arc::new(
         guard,
     )))
@@ -3970,7 +3989,7 @@ async fn dispatch(cli: Cli) -> nexus_runtime::Result<()> {
                     &Default::default(),
                 )
                 .map_err(bad)?;
-                let _scope = guarded_writes()?;
+                let _scope = guarded_writes(&limits)?;
                 let done = nexus_runtime::distil_auto::tick(
                     &c,
                     &limits,
@@ -4010,7 +4029,7 @@ async fn dispatch(cli: Cli) -> nexus_runtime::Result<()> {
                 )
                 .map_err(bad)?;
                 let done = {
-                    let _scope = guarded_writes()?;
+                    let _scope = guarded_writes(&limits)?;
                     tick(
                         &c,
                         &limits,
@@ -4047,9 +4066,15 @@ async fn dispatch(cli: Cli) -> nexus_runtime::Result<()> {
             max_new,
             max_resident_mb,
             pq,
+            growth_limits,
         } => {
             use nexus_runtime::lora_requester::{accept, CheckSettings, Returned};
-            let _scope = guarded_writes()?;
+            let (limits, _) = nexus_runtime::growth_limits::resolve(
+                growth_limits.as_deref(),
+                &Default::default(),
+            )
+            .map_err(nexus_runtime::RuntimeError::InvalidInput)?;
+            let _scope = guarded_writes(&limits)?;
             let report = accept(
                 &Returned {
                     job: &job,

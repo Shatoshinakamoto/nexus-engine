@@ -29,11 +29,12 @@ use nexus_bench::profile::AXES;
 use nexus_bench::registry::Registry;
 use nexus_distil::answers::rows_needed;
 use nexus_distil::auto::{candidates, pilot_group, Candidate, ModelInfo, Options};
+use nexus_distil::claim::MAX_CLAIMS;
 use nexus_distil::effect::{self, audit_effect};
 use nexus_distil::handover;
 use nexus_distil::keys;
 use nexus_distil::ledger::{read_record, Store};
-use nexus_distil::offers::{Offers, Parcel, Rules};
+use nexus_distil::offers::{job_folder, Offers, Parcel, Rules};
 use nexus_distil::overlap::{overlapping, read_questions, Items};
 use nexus_distil::priority::{best_pilot, default_ladder};
 use nexus_distil::publish::{self, Listing, LEAK_WARNING};
@@ -790,10 +791,31 @@ fn offered(a: &Args) -> Result<Offered, Failed> {
             .transpose()?,
         again: a.has("--again"),
     };
-    let folders: Vec<PathBuf> = folders.iter().map(PathBuf::from).collect();
+    // A record that is no job is refused with its own code when the choice is made.
+    let job_cid = nexus_distil::record::open(&job, a.policy()).map_or(String::new(), |e| e.cid);
+    let mut from: Vec<PathBuf> = Vec::new();
+    for f in folders {
+        // The name is what the person typed, on their own screen.
+        if std::fs::symlink_metadata(f).is_err() {
+            let why = format!("unreadable: {f} (a folder that a provider sent back)");
+            return Err(why.into());
+        }
+        let dir = job_folder(Path::new(f), &job_cid);
+        // `p2pai train fetch` makes one folder per claim, so a folder of such folders is read as well.
+        // SECURITY: one level down, and no more folders than claims are judged (CWE-400).
+        from.extend(
+            std::fs::read_dir(&dir)
+                .into_iter()
+                .flatten()
+                .filter_map(|e| Some(e.ok()?.path()))
+                .filter(|p| p.join("claim.json").is_file())
+                .take(MAX_CLAIMS + 1),
+        );
+        from.push(dir);
+    }
     Ok(Offered {
         job,
-        offers: Offers::load(&folders, a.policy())?,
+        offers: Offers::load(&from, a.policy())?,
         rules,
     })
 }

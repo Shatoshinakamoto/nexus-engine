@@ -81,6 +81,18 @@ pub struct Sent {
     pub refused: Vec<Refused>,
 }
 
+/// The folder a provider made for a job: `dir` itself, or `dir/<job cid>` when `dir` is a copy of its whole outbox.
+///
+/// Security: `job_cid` must come from an opened record, so it is a content id and cannot lead out of `dir` (CWE-22).
+pub fn job_folder(dir: &Path, job_cid: &str) -> PathBuf {
+    let inner = dir.join(job_cid);
+    if inner.is_dir() {
+        inner
+    } else {
+        dir.into()
+    }
+}
+
 /// Verified files of providers.
 #[derive(Default)]
 pub struct Offers {

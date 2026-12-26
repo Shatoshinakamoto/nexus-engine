@@ -25,6 +25,8 @@ stays where that variable says.
 | `update-signing/` | The two keys that sign your `.nxu` updates | `NEXUS_UPDATE_KEY` (names the first key; the second is in the same folder) |
 | `dp-ledger/` | The record of privacy spent on your training data | none |
 | `lora-tune/` | The learned LoRA settings | none |
+| `distil-auto.json` | Lessons between your models ([`distil-auto`](../commands/distil-auto.md)). The folders it names do not move | `NEXUS_DISTIL_AUTO` |
+| `lora-orders/` | Your LoRA jobs for other machines, with their key and records ([page](../features/lora-training-service.md)) | `NEXUS_LORA_ORDERS` |
 
 A file you leave behind is not deleted, but the runtime no longer reads it. It then starts with the defaults: the
 swarm and both kinds of training are off, it makes a **new** node key and **new** signing keys, so peers who trusted
@@ -45,7 +47,7 @@ Format: JSON. JSON has no comments, so the keys are documented here.
 |---|---|---|---|---|---|---|
 | `max_parameters` | integer or `null` | `null` | 1 to 10^15 | no | Most parameters a grown or merged model may have. `null` = no cap. | Bounds growth (CWE-770). Set it to the largest model you mean to build, for example `600000000000`. |
 | `max_storage_bytes` | integer or `null` | `null` | 1 to 2^60 | no | Most disk bytes for a grown or merged model; for a grow, including the whole `.nxm` it is added to; also the most a train / fine-tune job's checkpoint budget may be. `null` = no cap. | Stops one model filling a drive (CWE-400, NIST SC-5). Set it below the drive's size, for example `429496729600` (400 GiB). |
-| `min_free_disk_bytes` | integer | `10737418240` (10 GiB) | 0 to 2^60 | no | Free space that must stay on the output drive before and during growth, and before a training or merge job starts. 0 = off. | Keeps the OS and other apps working (CWE-400). Keep at least 10 GiB; 0 removes the guard and is not recommended. |
+| `min_free_disk_bytes` | integer | `10737418240` (10 GiB) | 0 to 2^60 | no | Free space that must stay on the output drive before and during growth, and before a training or merge job starts. `distil-auto`, `lora-provider` and `lora-accept` keep it before the work and for every file they write. 0 = off. | Keeps the OS and other apps working (CWE-400). Keep at least 10 GiB; 0 removes the guard and is not recommended. |
 
 No key holds a secret.
 
