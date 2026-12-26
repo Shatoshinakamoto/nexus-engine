@@ -61,6 +61,8 @@ fn usage() -> &'static str {
      \x20                         model and per day\n\
      \x20 nexus schedule add|list|log|pause|resume|rm|run-due|loop   saved tasks on an interval; nobody is asked,\n\
      \x20                         every question is answered no and listed (nexus schedule --help)\n\
+     \x20 nexus rail run [options] -- COMMAND ARGS... | rail list | rail show [ID]   run a test command unchanged and see\n\
+     \x20                         its tests live, here and in the desktop's Test rail panel (nexus rail --help)\n\
      \x20 nexus run-code [FILE|-] [--block N] [--lang L] [--allow-net]   run one chat code block (python, js, sh) in\n\
      \x20                         the sandbox after your yes (nexus run-code --help)\n\
      \x20 nexus image|music|voice|video \"PROMPT\" [--out FILE] [--endpoint URL] [--size WxH] [--steps N] [--seconds S]\n\
@@ -1324,6 +1326,11 @@ fn main() -> ExitCode {
     // NTI-5: `nexus pack` handles its own --help, so it is dispatched before the agent's help check.
     if args.first().map(String::as_str) == Some("pack") {
         return pack_cmd(&args[1..]);
+    }
+    // SHP-8: `nexus rail run -- CMD...` runs a test command with its results beside it; everything after `--` belongs to
+    // that command (its --help too), so it is dispatched before the agent's help check. The exit code is the command's.
+    if args.first().map(String::as_str) == Some("rail") {
+        std::process::exit(claude_rust_core::rail::cli_main(&args[1..], default_data_dir()));
     }
     if args.is_empty() || args.iter().any(|a| a == "-h" || a == "--help") {
         print!("{}", usage());

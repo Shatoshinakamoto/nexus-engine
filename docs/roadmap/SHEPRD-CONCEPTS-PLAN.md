@@ -79,7 +79,7 @@ Develop, `nexus` CLI), **I** nexus-p2p-ide, **T** TandemForge, **N** nexus-p2p-n
 |---|---|---|---|---|
 | SHP-6 | A | I, E, T | **Line-anchored review notes → one prompt.** Notes on diff lines or files, numbered; "Send to agent" builds one prompt (`path:line`, the quoted line, the note); send only new/edited notes; withdraw while the agent is busy; never typed into an agent that is asking the person a question | [~] I built incl. UI 2026-12-22 (notes beside every diff, prompt into the chat box or Copy) |
 | SHP-7 | B | E | **Annotate a page for the agent** in the native browser (NTI-10): pick element / region, selector path + text + short HTML snippet + crop; a local page may queue a result for its agent (one-line summary ≤300 chars, data ≤8 KB), sent only when the person presses Send | [ ] |
-| SHP-8 | B | I, E | **Test rail.** `nexus rail run -- <cmd>` (and the IDE Run panel) streams per-test pass/fail into a side panel using the existing `testparse.rs` parsers; exit status is the command's | [~] I built 2026-12-22 (Run and test side panel, `docs/features/test-rail.md` in nexus-p2p-ide); E (`nexus rail`) open |
+| SHP-8 | B | I, E | **Test rail.** `nexus rail run -- <cmd>` (and the IDE Run panel) streams per-test pass/fail into a side panel using the existing `testparse.rs` parsers; exit status is the command's | [~] I built 2026-12-22 (Run and test side panel, `docs/features/test-rail.md` in nexus-p2p-ide); E built 2026-12-26 (`nexus rail`, Test rail side panel, `docs/features/test-rail.md`); open: PC check SHP-PC-E8 |
 | SHP-9 | B | E, I | **Rewind and fork.** Rewind a stopped chat to before a prompt (conversation and, optionally, files via SHP-2 checkpoints, with typed confirmation); fork from a response into a new worktree (SHP-3) with a reviewed excerpt, never replaying tool calls | [~] I built incl. UI 2026-12-22 (Rewind and Fork in Agent chat; files only through the turn's start checkpoint with typed `rewind files`; fork excerpt is reviewed text, 32 KiB cap, no tool replay; removed messages kept for the session); E open |
 | SHP-10 | C | E | **Review service over MCP.** Expose the Quality hub (QAH) as a review service an agent or another app can call, and accept external review findings into the Develop rail | [ ] |
 
@@ -248,6 +248,8 @@ relay blind and stateless; never add a relay path that bypasses the existing nod
 * 2026-12-26: SHP-17 engine half built (`claude-rust/core/src/coord.rs`, `coord_runner.rs`, `nexus-develop coord queue`,
   `claude-ui` `CoordResourceCard.tsx`): the gateway's words and rules on the local coordinator store, with an opt-in
   take-over, an emergency stop that also works when the message store is full, and old `coord.json` files unchanged.
+* 2026-12-26: SHP-8 engine half built (`claude-rust/core/src/rail.rs`, `nexus rail run|list|show`, side panel "Test rail"
+  in Develop chats): own parsers for cargo, go, pytest, `node --test`, vitest and jest; an agent cannot start a rail.
 
 ## 7. PC checks
 
@@ -309,3 +311,6 @@ relay blind and stateless; never add a relay path that bypasses the existing nod
   bound over MCP that holds it: turn "Take over at once" on, press "I need it now" (the thread's next tool call must
   bring the `moved-aside` message), "Stop everyone", "Resume"; and `cargo test -p claude-rust-core --test
   shp17_person_first` (seven processes write the store at once).
+* SHP-PC-E8: test rail on Windows (nexus-engine). Not run yet. `nexus rail run -- cargo test -p claude-rust-core --lib rail`
+  in a terminal with the Test rail panel open: tests appear live, the exit code is cargo's (`echo %ERRORLEVEL%`), Ctrl+C
+  ends both, and closing the terminal window leaves no test program running. Then `nexus rail run -- npx.cmd vitest run`.

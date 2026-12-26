@@ -312,6 +312,22 @@ export function mockDevelopAct(action: DevelopAction, p: Record<string, unknown>
         return { ok: true, value: { id: fid, verified: true, fix: null } } as unknown as DevelopActResult;
     }
   }
+  // SHP-8: a finished rail to look at in the browser preview; person only, as in the shell.
+  if (action === "railGet") {
+    if (model) return fail("Only the person can do that.");
+    const run = {
+      id: "r_019b5a000000deadbeef", command: "cargo test -p demo", format: "cargo", state: "failed", exitCode: 101,
+      startedAt: Date.now() - 60_000, updatedAt: Date.now() - 50_000, endedAt: Date.now() - 50_000,
+      counts: { passed: 2, failed: 1, skipped: 0, running: 0 }, testsLeftOut: 0,
+    };
+    if (p.id && p.id !== run.id) return fail("No such run.");
+    const tests = [
+      { suite: "demo src/lib.rs", name: "adds", state: "passed", ms: 3, detail: "", count: 1 },
+      { suite: "demo src/lib.rs", name: "parses", state: "failed", ms: null, detail: "assertion failed: 1 == 2", count: 1 },
+      { suite: "demo src/lib.rs", name: "prints", state: "passed", ms: 1200, detail: "", count: 1 },
+    ];
+    return { ok: true, value: { runs: [run], run: { ...run, tests, tail: "test result: FAILED\n" } } } as unknown as DevelopActResult;
+  }
   // NTI-112: CLI worker card (mock: a short fake run; the real work is in claude-rust cli_worker_bridge.rs).
   if (action.startsWith("cliWorker")) {
     const presets = {

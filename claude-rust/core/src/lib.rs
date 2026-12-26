@@ -140,6 +140,7 @@ pub mod model_yaml;
 pub mod models;
 pub mod paths;
 pub mod plan_files;
+pub mod rail; // SHP-8: `nexus rail`, a test command with its results beside it
 pub mod rng;
 pub mod roster;
 pub mod runbook;

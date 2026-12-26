@@ -17,6 +17,24 @@
  * together with the code that used it (the check script enforces that nothing is left unused).
  */
 export const EN_STRINGS = {
+  // SHP-8: the Test rail side panel (components/develop/TestRailPanel.tsx).
+  "rail.counts": "{passed} passed, {failed} failed, {skipped} skipped",
+  "rail.emptyBody": "Start your tests in a terminal like this and they show up here while they run:",
+  "rail.emptyTitle": "No test runs yet",
+  "rail.exit": "exit code {code}",
+  "rail.leftOut": "{n} more test(s) are counted above but not listed.",
+  "rail.lost": "The terminal program that ran these tests ended without saying how. This is the last it wrote.",
+  "rail.noTests": "No test results recognised in the output.",
+  "rail.pick": "Test run",
+  "rail.state.failed": "Failed",
+  "rail.state.lost": "Ended without a result",
+  "rail.state.passed": "Passed",
+  "rail.state.running": "Running",
+  "rail.state.stopped": "Stopped before the end",
+  "rail.tail": "Last lines of the output",
+  "rail.tests": "Tests of this run",
+  "rail.unreadable": "The test runs could not be read.",
+  "rail.why": "Details",
   // SHP-17: person-first controls on a shared resource (CoordResourceCard.tsx).
   "coord.queue.need": "I need it now",
   "coord.queue.needToast": "You are first. Threads that had to stop were told.",

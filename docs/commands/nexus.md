@@ -28,6 +28,8 @@ nexus pack [FOLDER] [-o FILE] [--format md|xml] [--include GLOB]... [--exclude G
 nexus [options] --agent SLUG [--roster FILE] "TASK"   # NTI-57: work as an imported specialist
 nexus [options] --plan-files "TASK"                   # NTI-49: keep .nexus-plan/ notes that survive compaction
 nexus agents [DIVISION] [--roster FILE]              # NTI-57: list the imported roster
+nexus rail run [--format NAME] [--lines WHAT] -- COMMAND ARGS...   # SHP-8: a test command with its tests beside it
+nexus rail list | show [ID] [--json]
 nexus team list | show SLUG [--format md|json] | deploy SLUG --project ID  [--from DIR] [--roster FILE]   # NTI-55
 nexus [options] --challenge FILE [--challenge-sha256 HEX] "TASK"                      # NTI-52
 nexus lean check --challenge FILE --solution FILE [options] | nexus lean mcp [options]  # NTI-23, NTI-51
@@ -397,6 +399,34 @@ answered no and listed in `log`. `add --every 30m|2h|1d --endpoint URL --model N
 ```bash
 nexus schedule add --every 1d --endpoint http://127.0.0.1:11434/v1 --model qwen2.5-coder --mode plan "update REPORT.md"
 nexus schedule run-due     # from cron: */10 * * * *
+```
+
+## `nexus rail` (SHP-8)
+
+Runs a test command unchanged and shows its tests while it runs, in the terminal and in the desktop's Test rail panel.
+Details: [features/test-rail.md](../features/test-rail.md). No special rights needed; the command runs with yours.
+
+| Form | What it does |
+|---|---|
+| `nexus rail run [options] -- COMMAND ARGS...` | Runs COMMAND with your folder, environment and keyboard. Everything after `--` is the command's own |
+| `nexus rail list [--json]` | The last 20 runs, newest first; with `--json` as `{"runs": [...]}` |
+| `nexus rail show [ID] [--json]` | One run with its tests (default: the newest) |
+
+| Option | Values | Default | Meaning | Security |
+|---|---|---|---|---|
+| `--format` | `auto`, `cargo`, `go-json`, `go`, `pytest`, `node`, `js`, `plain` | `auto` | Which runner's output to read. `js` is vitest and jest; `plain` reads no tests | none |
+| `--lines` | `auto`, `all`, `failures` | `auto` | Rail lines on stderr: `auto` prints one per test only for `go test -json`, whose own output is hard to read. The summary always comes | Lines are cleaned of control characters |
+| `--json` | flag | off | `list` and `show` as JSON | Holds redacted test output |
+| `--nexus-data-dir=PATH` | absolute path | this user's | Where runs are kept (`PATH/rail/`, owner-only) | Do not point it into a shared folder |
+
+Environment: `NEXUS_AGENT_RUN` (set by NEXUS for agents' commands and approved checks) makes `run` refuse. Exit code of
+`run`: the command's own, 128 + signal number when a signal ended it, 127 when it could not start (or an agent asked), 2 for wrong
+usage. `list` and `show`: 0, 1 (no such run), 2.
+
+```bash
+nexus rail run -- pytest -q
+nexus rail run --lines all --format cargo -- make test
+nexus rail show --json | jq '.tests[] | select(.state == "failed")'
 ```
 
 ## `nexus usage` (NTI-20)

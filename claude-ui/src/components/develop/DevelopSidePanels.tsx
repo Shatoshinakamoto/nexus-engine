@@ -7,6 +7,7 @@
  *          Claude desktop's multiple side views. The choice is kept in localStorage (lib/develop loadPanels).
  * Inputs: the board, the open chat's thread and conversation, the context breakdown (lib/develop contextBreakdown).
  * Outputs: callbacks only (open a thread, start a subthread, compact, close a panel); no board writes of its own.
+ *          Test rail (SHP-8, TestRailPanel.tsx) reads the shell's saved test runs by itself.
  * Security: display only. Artifact and message text renders through Markdown/CodeBlock (no HTML, CWE-79); the
  *          saved panel choice is parsed with an allow-list (CWE-20). Starting a subthread uses the same person
  *          action as the header button.
@@ -21,6 +22,7 @@ import { Badge, Button, Callout, Meter } from "../ui";
 import { Icon } from "../Icon";
 import { ArtifactTile, ArtifactViewer } from "./DevelopHome";
 import { KIND_ICON, KIND_LABEL } from "./DevelopRail";
+import TestRailPanel from "./TestRailPanel";
 
 function fmtK(n: number): string {
   return n >= 1000 ? `${(n / 1000).toFixed(n >= 10000 ? 0 : 1)}k` : String(n);
@@ -89,6 +91,7 @@ export function DevelopSidePanels(p: SidePanelsProps) {
   const checks = p.board.checks.filter((c) => c.projectId === p.projectId);
 
   const body: Record<SidePanel, () => ReactNode> = {
+    rail: () => <TestRailPanel />,
     context: () =>
       p.breakdown ? (
         <div className="stack">

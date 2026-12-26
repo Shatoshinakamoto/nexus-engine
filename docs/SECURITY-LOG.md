@@ -1,3 +1,14 @@
+## 2026-12-26 — The test rail runs only what the person typed, and keeps cleaned, redacted results (SHP-8)
+- **Type:** hardening (new feature with its controls)
+- **CVE / CWE / advisory:** none; CWE-862 and CWE-78 (agents), CWE-150, CWE-117, CWE-1007, CWE-79 (output), CWE-532, CWE-276 (files), CWE-22, CWE-59, CWE-400, CWE-770, CWE-1333, CWE-404; NIST AC-3, AC-6, SC-28; OWASP LLM06
+- **Severity:** not scored; no known weakness is fixed
+- **Affected:** `claude-rust/core/src/{rail,terminal_bridge,develop,work_loop,spawn}.rs`, `nexus`, `claude-ui` Test rail panel
+- **What changed:** `nexus rail run` starts a command without a question, because the person typed it. `develop::program_refusal` refuses `nexus rail` for agents and Bypass; commands of agents and approved checks get `NEXUS_AGENT_RUN=1`, which `run` refuses.
+- **Why it is secure now:** a model has no way to use the rail as a detour around approvals or the shell refusal; test output cannot steer the terminal lines or the window; saved results are redacted, owner-only and bounded; the command ends with the rail.
+- **Residual risk:** redaction is best effort; a script that an agent may already run could remove the variable (it gains no right by that); on macOS a killed rail leaves the command running.
+- **Dependencies:** none added.
+- **Verification:** RUNLINK.
+
 ## 2026-12-26 — The person comes first on shared resources and can always stop them (SHP-17)
 - **Type:** hardening (new feature with its controls)
 - **CVE / CWE / advisory:** none; CWE-269 (class is a privilege only upward), CWE-400 (the stop works with a full message store), CWE-672 and CWE-362 (ended leases), CWE-20, CWE-150; NIST AC-3, AC-6

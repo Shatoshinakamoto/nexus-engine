@@ -222,7 +222,39 @@ export type DevelopAction =
   | "cliWorkerPresets"
   | "cliWorkerRun"
   | "cliWorkerApply"
-  | "cliWorkerDiscard";
+  | "cliWorkerDiscard"
+  // SHP-8: the Test rail panel (claude-rust core/src/terminal_bridge.rs); read-only, person only.
+  | "railGet";
+
+/** SHP-8: one test line of a rail; `count` is above 1 when the runner gave only a number. */
+export interface RailTest {
+  suite: string;
+  name: string;
+  state: "running" | "passed" | "failed" | "skipped" | "unfinished";
+  ms: number | null;
+  detail: string;
+  count: number;
+}
+
+/** SHP-8: one run of `nexus rail run`; `lost` means its rail ended without saying how. */
+export interface RailRun {
+  id: string;
+  command: string;
+  format: string | null;
+  state: "running" | "passed" | "failed" | "stopped" | "lost";
+  exitCode: number | null;
+  startedAt: number;
+  updatedAt: number;
+  endedAt: number | null;
+  counts: { passed: number; failed: number; skipped: number; running: number };
+  testsLeftOut: number;
+}
+
+/** railGet value: the last runs, and one of them with its tests and last lines. */
+export interface RailView {
+  runs: RailRun[];
+  run: (RailRun & { tests: RailTest[]; tail: string }) | null;
+}
 
 /** One ranked function from a fast-anything scan (fast_kit::scan_view). */
 export interface FastHotspot {

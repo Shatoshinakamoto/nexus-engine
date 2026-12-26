@@ -639,13 +639,14 @@ export function parseSlash(text: string): { cmd: string; arg: string } | null {
 }
 
 /** Side panels the chat can show at once (Claude desktop's right-hand panes). */
-export type SidePanel = "context" | "subthreads" | "artifacts" | "environment" | "progress";
-export const SIDE_PANELS: SidePanel[] = ["context", "subthreads", "artifacts", "progress", "environment"];
+export type SidePanel = "context" | "subthreads" | "artifacts" | "environment" | "progress" | "rail";
+export const SIDE_PANELS: SidePanel[] = ["context", "subthreads", "artifacts", "progress", "rail", "environment"];
 export const SIDE_PANEL_LABEL: Record<SidePanel, string> = {
   context: "Context window",
   subthreads: "Subthreads",
   artifacts: "Artifacts",
   progress: "Progress",
+  rail: "Test rail", // SHP-8
   environment: "Environment",
 };
 export type PanelLayout = "stack" | "columns";

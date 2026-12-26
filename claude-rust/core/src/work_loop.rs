@@ -934,6 +934,8 @@ pub fn run_command_with(
     // Workers rewrite files within the same second at the same size; Python would then trust its cached bytecode
     // (mtime + size) and judge the OLD code. No bytecode is written, so every round checks what is on disk.
     cmd.env("PYTHONDONTWRITEBYTECODE", "1");
+    // SECURITY: SHP-8: tells `nexus rail` that no person started this, so it refuses (NIST AC-6).
+    cmd.env(crate::rail::AGENT_ENV, "1");
     for (k, v) in extra_env {
         cmd.env(k, v);
     }

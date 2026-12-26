@@ -323,6 +323,13 @@ mod windows_ctrl {
     }
 }
 
+/// SHP-8: ties a program this process just started to this process, so it cannot outlive it (see `windows_proc`;
+/// CWE-404). False when that was not possible.
+#[cfg(windows)]
+pub(crate) fn assign_to_job(pid: u32) -> bool {
+    windows_proc::assign_to_job(pid)
+}
+
 /// Windows process helpers: the app's Job Object (children die with the app) and process identity.
 #[cfg(windows)]
 mod windows_proc {

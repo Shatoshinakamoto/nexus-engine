@@ -2117,6 +2117,9 @@ mod develop_bridge;
 // NTI-41: the Develop "Speed up this project" card (fast-anything); remove with its match arm in develop_bridge.
 #[path = "fast_bridge.rs"]
 mod fast_bridge;
+// SHP-8 / SHP-11: what the terminal program `nexus` left for the window; remove with its match arm in develop_bridge.
+#[path = "terminal_bridge.rs"]
+mod terminal_bridge;
 // NTI-112: the Develop "Hand to a CLI worker" card; remove with its match arm in develop_bridge.
 #[path = "cli_worker_bridge.rs"]
 mod cli_worker_bridge;
@@ -4224,6 +4227,31 @@ mod tests {
         let good = s.ok("settings.shareRevoke", json!({"code": share_code, "revokeToken": sh["revokeToken"]})).await;
         assert_eq!(good["ok"], true);
         assert_eq!(s.ok("settings.bundlePreview", json!({"input": share_code})).await["ok"], false);
+    }
+
+    /// SHP-8: the Test rail panel reads the runs `nexus rail run` saved; a model gets nothing and ids are not paths.
+    #[tokio::test]
+    async fn rail_panel_reads_saved_runs_for_the_person_only() {
+        let s = setup("bridge-rail", vec![]);
+        let act = |payload: Value, who: &str| json!({"action": "railGet", "payload": payload, "as": who});
+        let none = s.ok("develop.act", act(json!({}), "person")).await;
+        assert_eq!((none["ok"].as_bool(), none["value"]["run"].is_null()), (Some(true), true), "{none}");
+        let id = "r_0123456789ab01234567";
+        let mut tests: Vec<Value> = (0..600).map(|i| json!({"name": format!("t{i}"), "suite": "", "state": "passed", "count": 1})).collect();
+        tests.push(json!({"name": "bad", "suite": "", "state": "failed", "count": 1}));
+        std::fs::create_dir_all(s.dir.join("rail")).unwrap();
+        let run = json!({"id": id, "state": "failed", "tests": tests, "testsLeftOut": 1, "tail": "x"});
+        std::fs::write(s.dir.join("rail").join(format!("{id}.json")), run.to_string()).unwrap();
+        let r = s.ok("develop.act", act(json!({"id": id}), "person")).await;
+        let shown = r["value"]["run"]["tests"].as_array().unwrap();
+        assert_eq!((shown.len(), &shown[0]["name"]), (500, &json!("bad")));
+        assert_eq!(r["value"]["run"]["testsLeftOut"], 102);
+        assert!(r["value"]["runs"][0].get("tail").is_none());
+        // SECURITY: a model gets no test output (NIST AC-6); an id never becomes a path (CWE-22).
+        assert_eq!(code(&s.ok("develop.act", act(json!({}), "model")).await), "E_BAD_REQUEST");
+        for bad in [json!("../develop/develop"), json!(7), json!("r_ffffffffffffffffffff")] {
+            assert_eq!(code(&s.ok("develop.act", act(json!({"id": bad}), "person")).await), "E_BAD_REQUEST");
+        }
     }
 
     /// NTI-112: the CLI worker card. A model may read the presets only; the person's run and apply each need a

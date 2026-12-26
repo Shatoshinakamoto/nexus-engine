@@ -1657,11 +1657,12 @@ export default function DevelopThreads({ board, projectId, act, selectedThread, 
 }
 
 /** Icons of the side-panel toggles. */
-const PANEL_ICON: Record<SidePanel, "gauge" | "users" | "book" | "layers" | "monitor"> = {
+const PANEL_ICON: Record<SidePanel, "gauge" | "users" | "book" | "layers" | "terminal" | "monitor"> = {
   context: "gauge",
   subthreads: "users",
   artifacts: "book",
   progress: "layers",
+  rail: "terminal",
   environment: "monitor",
 };
 
