@@ -279,7 +279,7 @@ an effect was compared with the code. Either the code now does it, or the text n
 - A temporary diagnostic in the sweep code that wrote answer text to the debug log.
 - The Model Workshop no longer mentions a Heal step, which does not exist.
 
-Runs: RUNLINK-ENGINE, RUNLINK-DESKTOP
+Runs: [`2026-12-26_170049Z_engine_1b55740`](../HistoryTest/runs/2026-12-26_170049Z_engine_1b55740/RUN.md), [`2026-12-26_170050Z_claude-desktop_1b55740`](../HistoryTest/runs/2026-12-26_170050Z_claude-desktop_1b55740/RUN.md)
 
 ## 2026-12-26 - Changes that had no entry yet
 
