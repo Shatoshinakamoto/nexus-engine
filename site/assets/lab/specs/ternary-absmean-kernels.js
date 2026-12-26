@@ -53,7 +53,7 @@ export default {
   title: 'Turning weights into −1, 0 and 1',
   summary: 'A model is a very large set of numbers called weights. This format keeps only the sign of each weight, or zero, plus one shared scale for each group. The scale is the average size of the weights in the group. Four weights then fit into one byte.',
   status: 'opt-in',
-  statusNote: 'Used when you convert a model, for example with nexus-ollama compile (default --policy ternary-hybrid, --group-size 128). Tables that are sensitive, such as the word table, stay more exact. A GGUF file loaded directly does not get it.',
+  statusNote: 'Used when you convert a model and ask for it: nexus-ollama compile --policy ternary-hybrid. The download v0.1.0-alpha.4 takes it unasked. Sensitive tables, such as the word table, stay more exact. A GGUF loaded directly does not get it.',
   sources: [
     { path: 'crates/nexus-ternary-kernels/src/grouped.rs', symbols: ['GroupedTernaryMatrix', 'quantize', 'row_packed_bytes', 'to_payload_bytes'] },
     { path: 'crates/nexus-ternary-kernels/src/lib.rs', symbols: ['TernaryValue', 'to_two_bit_code', 'from_two_bit_code'] },

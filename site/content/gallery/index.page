@@ -9,5 +9,15 @@ layout: wide
 Every screenshot below was captured at 1440×900 from the live Tauri 2 desktop binary (`claude-rust`) running against real local `nexus-proxy` (`:11435`) and `nexus-runtime` (`:11436`) processes with `mockUpstream` disabled. Historical legacy prototypes remain linked in [the legacy desktop doc](../reference/features/desktop-app.html).
 :::
 
+:::honest The app has changed since
+The pictures were taken before 26 December 2026. On the main branch some screens look different now:
+
+- **Runtime** no longer shows a "GPU offload" percentage. It keeps the settings in use apart from those that are only saved.
+- **IDE / ADE** is no longer marked "Soon". It opens the NEXUS P2P IDE, if you have installed it.
+- The list at the side has new pages, and **Settings** has new fields, for example for processor threads.
+
+[The guide to the desktop app](../learn/desktop-cogentic-and-safeguards.html) describes the present screens.
+:::
+
 ```gen gallery group=nexus
 ```

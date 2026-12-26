@@ -192,8 +192,8 @@ it again and ask the Qwen model. 100 MiB are not enough for it:</p>
 <td>Not in the list. This kind of file can hold a program</td>
 </tr>
 <tr>
-<td>A name with <code>..</code></td>
-<td>&quot;path traversal forbidden&quot;</td>
+<td>A name with <code>..</code>, or the path of a file outside the models folder</td>
+<td>&quot;no listed model has this name; use a name from GET /v1/models&quot;. Builds before 26 December 2026 say &quot;path traversal forbidden&quot; to a name with <code>..</code></td>
 </tr>
 </tbody>
 </table></div>

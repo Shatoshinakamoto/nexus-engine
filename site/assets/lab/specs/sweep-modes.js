@@ -9,7 +9,8 @@
  *           ends at `MAX_CYCLES` = 256 turns at the latest (CWE-400).
  * Source of every constant: sweep_exec.rs has `MAX_SLICES` = 4096, `MAX_CYCLES` = 256, `default_max_cycles` = 32,
  *          `default_slices_per_cycle` = 4, `MIN_EVIDENCE_CHARS` = 12 and the allowed part size 200 to 16,000 in
- *          `chunk_text`; `slice_chars` = 1500 is the default part size in server.rs and in the command line.
+ *          `chunk_text`; `slice_chars` = 1500 is the default part size in server.rs and in the command line. When the caller
+ *          names no part size, `slice_chars_for` takes a larger one for a long text, so that it stays below the limit.
  * Lab assumptions, not code: the document has no line or sentence end in the last third of a part, so all parts are full
  *          (a row shows the other extreme); no pass finds an answer; every pass fits into the memory of the model. The
  *          code also limits a part to 32 KiB and all text to 8 MiB (`MAX_SLICE_BYTES`, `MAX_TOTAL_BYTES`). Plain
@@ -51,7 +52,7 @@ export default {
   status: 'opt-in',
   statusNote: 'Runs only when you ask for it: the command "nexus-runtime sweep" with --model, --question and --file, or POST /v1/nexus/sweep/run. Reading until an answer is found is the default way of a sweep. The other ways are options.',
   sources: [
-    { path: 'crates/nexus-runtime/src/sweep_exec.rs', symbols: ['chunk_text', 'run_sweep_observed', 'MAX_SLICES', 'MAX_CYCLES', 'default_max_cycles', 'default_slices_per_cycle', 'Schedule', 'MIN_EVIDENCE_CHARS'] },
+    { path: 'crates/nexus-runtime/src/sweep_exec.rs', symbols: ['chunk_text', 'run_sweep_observed', 'MAX_SLICES', 'MAX_CYCLES', 'default_max_cycles', 'default_slices_per_cycle', 'MIN_EVIDENCE_CHARS', 'slice_chars_for'] },
     { path: 'crates/nexus-runtime/src/retrieval_settings.rs', symbols: ['UntilAnswered'] },
     { path: 'crates/nexus-runtime/src/server.rs', symbols: ['slice_chars', 'handle_v1_nexus_sweep_run'] },
   ],
@@ -92,7 +93,7 @@ export default {
         steps: [
           { title: 'The document makes too many parts', text: `${n(parts)} parts are more than the ${n(MAX_SLICES)} the code allows. It refuses the document and asks for a larger part size.`, node: 0, state: 'bad', kv: cutRows },
           { title: 'No pass is prepared', text: 'The refusal comes before the model sees any text.', node: 1, state: 'bad', kv: [['Parts in the first pass', 0]] },
-          { title: 'Nothing is read', text: 'Choose a larger part size or a shorter document.', node: 2, state: 'bad', kv: [['Parts read', 0, 'bad']] },
+          { title: 'Nothing is read', text: 'Choose a larger part size or a shorter document. If you name no part size, the code takes a larger one by itself (main branch since 26 December 2026).', node: 2, state: 'bad', kv: [['Parts read', 0, 'bad']] },
           { title: 'There is no last pass', text: 'The caller gets an error text, not an empty answer.', node: 3, state: 'bad', kv: [['Passes', 0]] },
         ],
       };
@@ -129,7 +130,7 @@ export default {
         {
           title: left > 0 ? 'The pass limit ends the sweep' : 'The passes go through all parts',
           text: left > 0
-            ? `After ${many(cap, 'pass')} the sweep stops, although ${many(left, 'part')} ${left === 1 ? 'was' : 'were'} never shown. The result says that the limit was reached.${full ? '' : ' The caller can raise the limit up to 256.'}`
+            ? `After ${many(cap, 'pass')} the sweep stops, although ${many(left, 'part')} ${left === 1 ? 'was' : 'were'} never shown. The result says so in one sentence, "stopped_early", with the number of parts that were not read (main branch since 26 December 2026).${full ? '' : ' The caller can raise the limit up to 256.'}`
             : (full
               ? 'Every part is shown once. If several passes give an answer, the answer with the most votes is taken.'
               : `The sweep ends earlier when a pass gives an answer with a quote of at least ${MIN_EVIDENCE_CHARS} characters that really stands in a part of this pass. For an answer of more than 8 words the model is asked once more before it counts. Here no pass gives one.`),
