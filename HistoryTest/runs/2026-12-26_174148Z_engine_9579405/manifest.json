@@ -1,0 +1,86 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "ea2d1082eb451e7b5a6a6d7b9add6b00fc68026835dfc15000640f2e822bf9d4",
+   "size": 2684
+  },
+  "command.txt": {
+   "sha256": "15c4b3b4ffabb6c70e0f280ea87f5108649b2a91e0aac7a14f1bd1e121807491",
+   "size": 447
+  },
+  "environment.md": {
+   "sha256": "d1d742f50f7c60a3f22e1a9d02a5268a1e248df8a4a770f070e37db0f2f618f8",
+   "size": 125
+  },
+  "logs/census-test.log": {
+   "sha256": "a0153e11e2a8cede3d7d9682a1c18e7645a8d8907a9bda9ab103656ea3502b3c",
+   "size": 113
+  },
+  "logs/clip.log": {
+   "sha256": "c0358354bb7af6b4257acbf507612e3415cc60fcd85cca6e10fc9cd79b038a26",
+   "size": 1213
+  },
+  "logs/px.log": {
+   "sha256": "9fcf6c695153c31eabfc3892f367fb5bad7b4439809c8a7633629913ab3c9591",
+   "size": 5363
+  },
+  "logs/px2.log": {
+   "sha256": "e6a1817ff96a1fca7dc37ae72c578c75ca443874e53d873e56941d6ae583d19d",
+   "size": 6672
+  },
+  "logs/rt.log": {
+   "sha256": "e68b588c889d43f0ad7bd1e3aec8badc4c357bfba91096691d0daf8c3945cf09",
+   "size": 1415
+  },
+  "logs/rt2a.log": {
+   "sha256": "c0bbf58d0118ae2d7e9ca26cd75b807b48d3af37c7ae3224368ace80a8313c69",
+   "size": 2686
+  },
+  "logs/uismoke.log": {
+   "sha256": "48d00af29f99ab25ff9907565ff07be6dee5264556ab1e6d13f392c1b237eca0",
+   "size": 20893
+  },
+  "logs/uiunit.log": {
+   "sha256": "af7cb6bd6274dfdd236dfa7203d63574a68c11e85f6a6e985ace846e415dbff8",
+   "size": 176481
+  },
+  "results/summary.txt": {
+   "sha256": "37208abccc8603fdb3e4cfbd8640804433deee462c6c0224310137e928209255",
+   "size": 341
+  }
+ },
+ "previous": {
+  "manifest_sha256": "1f4c93cb435c75626cb8f87a006b5460b70596f4ff58dce70b7fcc7393db34c4",
+  "run_id": "2026-12-26_170050Z_claude-desktop_1b55740"
+ },
+ "run": {
+  "area": "engine",
+  "branch_or_pr": "claude/engine-pc-records-1798302412",
+  "collected_utc": "2026-12-26T17:41:48Z",
+  "commit": "95794055a58f6be54970beff2d193316c6d49965",
+  "count_unit": "",
+  "date_utc": "2026-12-26T17:41:48Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-26_174148Z_engine_9579405",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 1314,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "Audit and finish all roadmaps",
+  "shortened_logs": [],
+  "skipped": 2,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Real-run bugs, a new Windows identity per helper run, read-only mission runs, totals",
+  "verdict": "pass",
+  "verdict_reason": "Every listed test passed. The Windows part is checked by the compiler only and has its own open row."
+ },
+ "schema": 1
+}

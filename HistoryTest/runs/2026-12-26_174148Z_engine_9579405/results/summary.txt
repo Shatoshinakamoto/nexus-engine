@@ -1,0 +1,11 @@
+id: 2026-12-26_174148Z_engine_9579405
+verdict: pass
+verdict_reason: Every listed test passed. The Windows part is checked by the compiler only and has its own open row.
+passed: 1314
+failed: 0
+skipped: 2
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 95794055a58f6be54970beff2d193316c6d49965
+machine: cloud

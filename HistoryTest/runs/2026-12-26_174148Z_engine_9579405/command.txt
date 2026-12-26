@@ -1,0 +1,7 @@
+cargo test -p nexus-proxy --lib -- workflow offline
+cargo test -p nexus-runtime --lib -- sandbox embodb_nxdb licence tags
+cargo test -p nexus-runtime --test composite_text_model
+cargo test -p nexus-ollama --lib composite
+cargo clippy --tests -p nexus-detect -p nexus-ollama -p nexus-proxy -p nexus-runtime -- -D warnings
+cd claude-ui && npm test && npx vite build && node tests/ui-smoke.mjs
+python3 -m unittest tests.test_master_roadmap_inventory
