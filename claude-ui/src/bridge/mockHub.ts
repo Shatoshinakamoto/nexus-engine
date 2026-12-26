@@ -74,6 +74,7 @@ const STUDIO: StudioModel[] = ([
   ["taesd", "pictures", "Quick preview", "Shows a rough picture while the full one is still being made.", "mit", null, 9_791_809, "madebyollin/taesd"],
   ["musicgen-small", "music", "Music", "Makes short pieces of music from a description.", "cc-by-nc-4.0", "Not for commercial use. Name Meta's MusicGen when you share what you made.", 2_367_653_472, "facebook/musicgen-small"],
   ["vits-ljs", "speech", "Fast voice", "One English voice that speaks almost at once.", "mit", null, 148_959_392, "kakao-enterprise/vits-ljs"],
+  ["whisper-base", "speech", "Understand speech", "Turns what you say into text, for Dictate and Talk. Knows many languages.", "apache-2.0", null, 294_776_748, "openai/whisper-base"],
   ["trocr-base-printed", "text", "Text from a picture", "Reads printed text in a photo or a scan, line by line. It writes capital letters.", "mit", null, 1_334_745_844, "microsoft/trocr-base-printed"],
 ] as const).map(([id, group, title, why, license, terms, sizeBytes, repo]) => ({
   id, group, title, why, license, terms, sizeBytes,

@@ -3810,7 +3810,7 @@ mod tests {
         assert!(s.bridge.hub.set(Arc::clone(&m)).is_ok());
         let shelf = s.ok("hub.shelf", json!({})).await;
         let list = shelf["studio"].as_array().cloned().unwrap_or_default();
-        assert_eq!(list.len(), 9);
+        assert_eq!(list.len(), 11);
         assert!(list.iter().all(|e| e["installed"] == false));
         assert!(!shelf["studio"].to_string().contains(models.to_str().unwrap()), "no local path in the window");
         let asked = s.asked();

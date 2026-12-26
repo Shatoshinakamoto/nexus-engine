@@ -15,7 +15,7 @@ import type { Bridge, ChatEvent, ChatMessage, InjectMode } from "../bridge/types
 import { cleanSpan, mergeSpans, spansByTurn, trimSpans, type EpiSpan } from "./confidence";
 import { parseReceipt } from "../shared/stream";
 import { fitHistory } from "./chat-history";
-import { getState, newId, recordSavings, setState, setStateDeferred, toast, type ChatTurn, type Conversation, type NxdbSources } from "./store";
+import { getState, newId, recordSavings, setState, setStateDeferred, subscribe, toast, type ChatTurn, type Conversation, type NxdbSources } from "./store";
 
 export const MAX_PROMPT_CHARS = 100_000;
 const MAX_CONVERSATIONS = 200;
@@ -303,6 +303,36 @@ export async function sendMessage(
   early.delete(r.streamId);
   for (const event of buffered?.events ?? []) handleChatEvent(bridge, event);
   return r.streamId;
+}
+
+/** Added to a spoken question, because an answer that is heard has to be short and without tables or code. */
+export const SPOKEN_STYLE = "The person is speaking and will hear your answer read aloud. Answer in a few short sentences of plain text, unless they ask for more.";
+
+/**
+ * Sends `text` like {@link sendMessage} and waits until the answer is complete (UIX-39, spoken conversation).
+ * @param signal ends the waiting, not the answer: it goes on in the chat, where Stop ends it.
+ * @returns the answer, or "" when the waiting ended early.
+ * @throws with a sentence for the person when the model gave no answer.
+ */
+export async function askAndWait(bridge: Bridge, convId: string, text: string, options: SendOptions, signal: AbortSignal): Promise<string> {
+  const before = getState().conversations.find((c) => c.id === convId)?.turns.length ?? 0;
+  await sendMessage(bridge, convId, text, { ...options, systemPrompt: [options.systemPrompt?.trim(), SPOKEN_STYLE].filter(Boolean).join("\n\n") });
+  const answer = () => getState().conversations.find((c) => c.id === convId)?.turns.slice(before).find((t) => t.role === "assistant");
+  return new Promise((resolve, reject) => {
+    const look = () => {
+      const t = answer();
+      if (t?.streaming && !signal.aborted) return;
+      off();
+      signal.removeEventListener("abort", look);
+      if (signal.aborted) resolve("");
+      else if (!t) reject(new Error("The chat was deleted."));
+      else if (t.error) reject(new Error(t.error));
+      else resolve(t.content);
+    };
+    const off = subscribe(look);
+    signal.addEventListener("abort", look);
+    look();
+  });
 }
 
 /**

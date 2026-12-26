@@ -470,6 +470,152 @@
    ]
   },
   {
+   "id": "whisper-base",
+   "folder": "whisper-base",
+   "group": "speech",
+   "title": "Understand speech",
+   "why": "Turns what you say into text, for Dictate and Talk. Knows many languages.",
+   "license": "apache-2.0",
+   "terms": null,
+   "parts": [
+    {
+     "source": "huggingface",
+     "repo": "openai/whisper-base",
+     "revision": "e37978b90ca9030d5170a5c07aadb050351a65bb",
+     "files": [
+      {
+       "path": "config.json",
+       "size": 1983,
+       "sha256": "a153c53883a6799b6f056b4a8d1a515c9926d03994682ba88a7616618d7da0c1"
+      },
+      {
+       "path": "generation_config.json",
+       "size": 3807,
+       "sha256": "444b3f636d2fff89dd9ecf549e2a085b61f7ff0fa0246d4628bac6a3b8cc9ba4"
+      },
+      {
+       "path": "model.safetensors",
+       "size": 290403936,
+       "sha256": "07cadb9f25677c8d50df603e66a98fbd842cce45047139baeb16e6219a1e807b"
+      },
+      {
+       "path": "tokenizer.json",
+       "size": 2480466,
+       "sha256": "27fc476bfe7f17299480be2273fc0608e4d5a99aba2ab5dec5374b4482d1a566"
+      },
+      {
+       "path": "tokenizer_config.json",
+       "size": 282683,
+       "sha256": "2a4c4281cf9f51ac6ccc406fdc711a087afe6530f671fa7b80953edc498275ce"
+      },
+      {
+       "path": "preprocessor_config.json",
+       "size": 184990,
+       "sha256": "9b5cd03a36fbb8a627c64d98a5b5b126ead95a77720723944487311f0110b666"
+      },
+      {
+       "path": "vocab.json",
+       "size": 835550,
+       "sha256": "8f680bba319e01a653d2e8a5dbc17a9157179e0576e6ce74ce0c06356c6e24f9"
+      },
+      {
+       "path": "merges.txt",
+       "size": 493869,
+       "sha256": "2df2990a395e35e8dfbc7511e08c12d56018d8d04691e0133e5d63b21e154dc6"
+      },
+      {
+       "path": "normalizer.json",
+       "size": 52666,
+       "sha256": "bf1c507dc8724ca9cf9903640dacfb69dae2f00edee4f21ceba106a7392f26dd"
+      },
+      {
+       "path": "added_tokens.json",
+       "size": 34604,
+       "sha256": "9715fd2243b6f06a5858b5e32950d2853f73dd5bc201aafcf76f5082a2d8acd1"
+      },
+      {
+       "path": "special_tokens_map.json",
+       "size": 2194,
+       "sha256": "e67ae3a0aaa99abcd9f187138e12db1f65c16a14761c50ef10eef2c174a7a691"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "whisper-tiny",
+   "folder": "whisper-tiny",
+   "group": "speech",
+   "title": "Understand speech, small",
+   "why": "The same with more mistakes, for a slow computer. Not used when the other one is there.",
+   "license": "apache-2.0",
+   "terms": null,
+   "parts": [
+    {
+     "source": "huggingface",
+     "repo": "openai/whisper-tiny",
+     "revision": "169d4a4341b33bc18d8881c4b69c2e104e1cc0af",
+     "files": [
+      {
+       "path": "config.json",
+       "size": 1983,
+       "sha256": "ffdccec4f3211f4c63310f2b7098f309fe70f3952cedc5e4d11e43f5b2379b98"
+      },
+      {
+       "path": "generation_config.json",
+       "size": 3747,
+       "sha256": "a5d5325911f16e74001a72fa13d6e208eee51548f994646de1f4b4cc8b35b512"
+      },
+      {
+       "path": "model.safetensors",
+       "size": 151061672,
+       "sha256": "7ebd0e69e78190ffe1438491fa05cc1f5c1aa3a4c4db3bc1723adbb551ea2395"
+      },
+      {
+       "path": "tokenizer.json",
+       "size": 2480466,
+       "sha256": "27fc476bfe7f17299480be2273fc0608e4d5a99aba2ab5dec5374b4482d1a566"
+      },
+      {
+       "path": "tokenizer_config.json",
+       "size": 282683,
+       "sha256": "2a4c4281cf9f51ac6ccc406fdc711a087afe6530f671fa7b80953edc498275ce"
+      },
+      {
+       "path": "preprocessor_config.json",
+       "size": 184990,
+       "sha256": "9b5cd03a36fbb8a627c64d98a5b5b126ead95a77720723944487311f0110b666"
+      },
+      {
+       "path": "vocab.json",
+       "size": 835550,
+       "sha256": "8f680bba319e01a653d2e8a5dbc17a9157179e0576e6ce74ce0c06356c6e24f9"
+      },
+      {
+       "path": "merges.txt",
+       "size": 493869,
+       "sha256": "2df2990a395e35e8dfbc7511e08c12d56018d8d04691e0133e5d63b21e154dc6"
+      },
+      {
+       "path": "normalizer.json",
+       "size": 52666,
+       "sha256": "bf1c507dc8724ca9cf9903640dacfb69dae2f00edee4f21ceba106a7392f26dd"
+      },
+      {
+       "path": "added_tokens.json",
+       "size": 34604,
+       "sha256": "9715fd2243b6f06a5858b5e32950d2853f73dd5bc201aafcf76f5082a2d8acd1"
+      },
+      {
+       "path": "special_tokens_map.json",
+       "size": 2194,
+       "sha256": "e67ae3a0aaa99abcd9f187138e12db1f65c16a14761c50ef10eef2c174a7a691"
+      }
+     ]
+    }
+   ]
+  },
+  {
    "id": "trocr-base-printed",
    "folder": "trocr-base-printed",
    "group": "text",

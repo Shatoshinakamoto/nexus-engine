@@ -41,6 +41,9 @@ ENTRIES = [
     ("musicgen-small", "musicgen-small", "music", "Music", "Makes short pieces of music from a description."),
     ("vits-ljs", "vits-ljs", "speech", "Fast voice", "One English voice that speaks almost at once."),
     ("parler-tts-tiny", "parler-tts-tiny", "speech", "Described voice", "You describe the voice in words. Slower than the fast voice."),
+    # UIX-39: the runtime uses the first folder, in the order of the alphabet, whose name starts with "whisper".
+    ("whisper-base", "whisper-base", "speech", "Understand speech", "Turns what you say into text, for Dictate and Talk. Knows many languages."),
+    ("whisper-tiny", "whisper-tiny", "speech", "Understand speech, small", "The same with more mistakes, for a slow computer. Not used when the other one is there."),
     # UIX-23: the runtime uses the first folder whose name starts with "trocr".
     ("trocr-base-printed", "trocr-base-printed", "text", "Text from a picture", "Reads printed text in a photo or a scan, line by line. It writes capital letters."),
 ]

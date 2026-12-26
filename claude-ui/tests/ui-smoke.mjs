@@ -1035,7 +1035,65 @@ async function easyUse(browser, theme) {
   await page.context().close();
 }
 
+/** A WAV file that the browser plays as the microphone, again and again: a word of 1 s, then 4 s of quiet. */
+function microphoneFile() {
+  const rate = 16_000;
+  const wav = Buffer.alloc(44 + rate * 5 * 2);
+  wav.write("RIFF", 0);
+  wav.writeUInt32LE(wav.length - 8, 4);
+  wav.write("WAVEfmt ", 8);
+  wav.writeUInt32LE(16, 16);
+  wav.writeUInt16LE(1, 20);
+  wav.writeUInt16LE(1, 22);
+  wav.writeUInt32LE(rate, 24);
+  wav.writeUInt32LE(rate * 2, 28);
+  wav.writeUInt16LE(2, 32);
+  wav.writeUInt16LE(16, 34);
+  wav.write("data", 36);
+  wav.writeUInt32LE(wav.length - 44, 40);
+  for (let i = 0; i < rate; i++) wav.writeInt16LE(Math.round(9000 * Math.sin((2 * Math.PI * 300 * i) / rate) * Math.sin((2 * Math.PI * 4 * i) / rate + 1)), 44 + i * 2);
+  const path = join(out, "microphone.wav");
+  writeFileSync(path, wav);
+  return path;
+}
+
+/** UIX-39: Dictate, Read aloud and Talk in Chat, with a made-up microphone. */
+async function voiceInChat(theme) {
+  const browser = await chromium.launch({ args: ["--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream", `--use-file-for-fake-audio-capture=${microphoneFile()}`] });
+  try {
+    const page = await newPage(browser, theme);
+    await page.goto(URL_BASE);
+    await openView(page, "Chat");
+    const box = page.getByRole("textbox", { name: "Message", exact: true });
+    await page.getByRole("button", { name: "Dictate" }).click();
+    await page.getByRole("button", { name: "Stop dictation" }).waitFor();
+    await page.waitForTimeout(500);
+    await page.getByRole("button", { name: "Stop dictation" }).click();
+    await page.waitForFunction(() => document.querySelector('textarea[aria-label="Message"]')?.value.includes("Demo dictation"), null, { timeout: 5000 }).catch(() => undefined);
+    check(`[${theme}] Chat › Dictate puts the words into the box and does not send them`, (await box.inputValue()).includes("Demo dictation") && (await page.getByRole("article").count()) === 0);
+    await box.fill("");
+    await page.getByRole("button", { name: "Talk", exact: true }).click();
+    check(`[${theme}] Chat › Talk listens`, await shows(page.getByText("Microphone on")));
+    if (shots) await page.screenshot({ path: join(out, `${theme}-talk.png`) });
+    await axe(page, `[${theme}] Chat › Talk`);
+    check(`[${theme}] Chat › Talk sends after a pause and reads the answer with the microphone off`, (await shows(page.getByText("Reading the answer aloud"), 20_000)) && (await shows(page.getByText("Microphone off"))));
+    await page.getByRole("button", { name: "Skip and speak" }).click();
+    check(`[${theme}] Chat › Skip and speak listens again`, await shows(page.getByText("Microphone on")));
+    await page.getByRole("button", { name: "End conversation" }).click();
+    check(`[${theme}] Chat › End conversation ends it`, await hides(page.getByText("Microphone on")));
+    const read = page.getByRole("button", { name: "Read aloud" }).first();
+    await read.click();
+    const reading = await shows(page.getByRole("button", { name: "Stop reading" }));
+    await page.getByRole("button", { name: "Stop reading" }).click();
+    check(`[${theme}] Chat › Read aloud starts and stops`, reading && (await shows(read)));
+    await collectCsp(page, theme);
+  } finally {
+    await browser.close();
+  }
+}
+
 async function setupFlows(theme) {
+  await voiceInChat(theme);
   const browser = await chromium.launch();
   try {
     await easyUse(browser, theme);

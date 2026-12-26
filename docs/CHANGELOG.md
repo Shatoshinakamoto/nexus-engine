@@ -1,3 +1,13 @@
+## 2026-12-26 - NEXUS Desktop: speak with a model
+
+### Added
+- Chat: **Dictate**, **Talk** (listens until you pause, answers aloud, listens again) and **Read aloud** ([page](features/speak-with-a-model.md), `UIX-39`).
+- Studio offers two models that turn speech into text, Whisper base and tiny. Dictation in Develop needed one, and no screen offered it.
+
+### Changed
+- The question for the microphone says that the text and answers read aloud are kept in Studio › Gallery. It said only that the recording is not stored.
+- A missing speech model is explained in plain words with the place to get it.
+
 ## 2026-12-26 - NEXUS Desktop: was this file made with AI?
 
 ### Added

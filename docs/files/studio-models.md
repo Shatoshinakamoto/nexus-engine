@@ -39,6 +39,8 @@ An entry with `terms` needs a tick in the app before the download.
 | `vits-ljs` | `kakao-enterprise/vits-ljs` at `3bcb8321394f`<br>`cmusphinx/cmudict` at `74790861f652` (GitHub) | `vits-ljs` | mit | 0.15 GB, 7 files | One English voice that speaks almost at once. |
 | `parler-tts-tiny` | `parler-tts/parler-tts-tiny-v1` at `fe1bd939bb05` | `parler-tts-tiny` | apache-2.0 | 1.27 GB, 7 files | You describe the voice in words. Slower than the fast voice. |
 | `trocr-base-printed` | `microsoft/trocr-base-printed` at `93450be3f1ed` | `trocr-base-printed` | mit | 1.33 GB, 7 files | Reads printed text in a photo or a scan, line by line. Added for row `UIX-23`. |
+| `whisper-base` | `openai/whisper-base` at `e37978b90ca9` | `whisper-base` | apache-2.0 | 0.29 GB, 11 files | Turns speech into text for Dictate and Talk. Added for row `UIX-39`. |
+| `whisper-tiny` | `openai/whisper-tiny` at `169d4a4341b3` | `whisper-tiny` | apache-2.0 | 0.16 GB, 11 files | The same with more mistakes, for a slow computer. Used only when `whisper-base` is not there. Added for row `UIX-39`. |
 
 The two GitHub files are the CMU pronouncing dictionary and its licence, which the fast voice needs.
 

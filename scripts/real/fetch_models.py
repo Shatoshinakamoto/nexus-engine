@@ -450,6 +450,11 @@ SPEC = {
                          files=["config.json", "generation_config.json", "model.safetensors", "tokenizer.json", "tokenizer_config.json",
                                 "preprocessor_config.json", "vocab.json", "merges.txt", "normalizer.json", "added_tokens.json", "special_tokens_map.json"],
                          role="speech-to-text"),
+    # UIX-39 (2026-12-26): the next larger one, which Studio offers for speaking with a model.
+    "whisper-base": dict(repo="openai/whisper-base",
+                         files=["config.json", "generation_config.json", "model.safetensors", "tokenizer.json", "tokenizer_config.json",
+                                "preprocessor_config.json", "vocab.json", "merges.txt", "normalizer.json", "added_tokens.json", "special_tokens_map.json"],
+                         role="speech-to-text, fewer mistakes than whisper-tiny"),
 }
 SETS = {
     "smoke": ["tiny-llama-260k", "tiny-llama-15m"],

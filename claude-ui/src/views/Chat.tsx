@@ -24,11 +24,14 @@ import { asLoad, useBridge } from "../lib/bridge-context";
 import { DocumentAnswer } from "../components/DocumentAnswer";
 import { splitThinking } from "../lib/develop";
 import { keepWarmEnabled } from "../lib/layoutPrefs";
-import { nxdbChoices, nxdbPickerOptions, activeStream, appendDocumentAnswer, canUndo, conversationMarkdown, deleteConversation, initialChatModel, injectMessage, KEEP_GOING_TOKENS, keepGoing, newConversation, queuedFollowUps, renameConversation, retryLast, sendMessage, setConversationModel, undoLastMessage, warmModel, type AddKind } from "../lib/chat";
+import { nxdbChoices, nxdbPickerOptions, activeStream, appendDocumentAnswer, canUndo, conversationMarkdown, deleteConversation, askAndWait, initialChatModel, injectMessage, KEEP_GOING_TOKENS, keepGoing, newConversation, queuedFollowUps, renameConversation, retryLast, sendMessage, setConversationModel, undoLastMessage, warmModel, type AddKind } from "../lib/chat";
 import { addonsFor, readAddons } from "../lib/chatAddons";
 import { Markdown } from "../lib/markdown";
 import { coverage, HIGHLIGHT_TEXT, segments, type EpiSpan } from "../lib/confidence";
 import { setState, toast, useApp, useAsync, type ChatTurn } from "../lib/store";
+import { canRecord } from "../lib/voice";
+import { useDictation, useReadAloud, useTalk } from "../lib/useVoice";
+import type { TalkStep } from "../lib/talk";
 import { MAX_IMAGES_PER_MESSAGE, toPngAttachment, type AttachedImage } from "../lib/images";
 import { WorkspacePanel } from "../components/WorkspacePanel";
 import { DirectLoadQuick, isDirectFormat } from "../components/DirectLoad";
@@ -241,6 +244,9 @@ type MessageProps = {
   onEdit?: () => void;
   /** UIX-22: remove what comes after this message; absent on the last one. */
   onGoBack?: () => void;
+  /** UIX-39: read this answer aloud, or stop. */
+  reading?: boolean;
+  onRead?: () => void;
 };
 
 /**
@@ -256,7 +262,7 @@ type MessageProps = {
 // themselves are new on every render and are compared only by presence.
 const MemoMessage = memo(
   Message,
-  (a: MessageProps, b: MessageProps) => a.turn === b.turn && a.isLatestAssistant === b.isLatestAssistant && !a.onEdit === !b.onEdit && !a.onGoBack === !b.onGoBack,
+  (a: MessageProps, b: MessageProps) => a.turn === b.turn && a.isLatestAssistant === b.isLatestAssistant && !a.onEdit === !b.onEdit && !a.onGoBack === !b.onGoBack && a.reading === b.reading,
 );
 
 /**
@@ -290,7 +296,7 @@ function ConfidenceText({ text, spans }: { text: string; spans: EpiSpan[] }) {
   );
 }
 
-function Message({ turn, isLatestAssistant, onInspect, onRetry, onRegenerate, onBranch, onEdit, onGoBack }: MessageProps) {
+function Message({ turn, isLatestAssistant, onInspect, onRetry, onRegenerate, onBranch, onEdit, onGoBack, reading, onRead }: MessageProps) {
   const showReceipts = useApp((s) => s.config?.chat.showReceipts ?? true);
   const assistant = turn.role === "assistant";
   return (
@@ -358,6 +364,11 @@ function Message({ turn, isLatestAssistant, onInspect, onRetry, onRegenerate, on
                 Branch
               </Button>
             ) : null}
+            {assistant && onRead && turn.content && !turn.error ? (
+              <Button size="sm" variant="ghost" icon={reading ? "stop" : "volume"} aria-pressed={reading} onClick={onRead}>
+                {reading ? "Stop reading" : "Read aloud"}
+              </Button>
+            ) : null}
             {onGoBack ? (
               <Button size="sm" variant="ghost" icon="undo" onClick={onGoBack}>
                 Go back to here
@@ -367,6 +378,25 @@ function Message({ turn, isLatestAssistant, onInspect, onRetry, onRegenerate, on
         ) : null}
       </div>
     </article>
+  );
+}
+
+const TALK_TEXT: Record<TalkStep, string> = {
+  listening: "Listening. Say something, and pause when you are done.",
+  hearing: "Listening to you…",
+  thinking: "Thinking about the answer. The microphone is off.",
+  speaking: "Reading the answer aloud. The microphone is off.",
+};
+
+/** What a spoken conversation is doing, with the ways to end it (UIX-39). */
+function TalkBar({ step, onInterrupt, onEnd }: { step: TalkStep; onInterrupt: () => void; onEnd: () => void }) {
+  return (
+    <div className="row" style={{ marginBottom: 8 }}>
+      <Badge tone={step === "listening" || step === "hearing" ? "ok" : "info"} icon={step === "speaking" ? "volume" : step === "thinking" ? "activity" : "mic"}>{step === "thinking" || step === "speaking" ? "Microphone off" : "Microphone on"}</Badge>
+      <span className="small" role="status" style={{ flex: 1 }}>{TALK_TEXT[step]}</span>
+      {step === "speaking" ? <Button size="sm" icon="mic" onClick={onInterrupt}>Skip and speak</Button> : null}
+      <Button size="sm" icon="stop" onClick={onEnd}>End conversation</Button>
+    </div>
   );
 }
 
@@ -609,6 +639,29 @@ export function ChatView() {
     void sendMessage(bridge, id, `${imgPrefix}${text}`, { ...sendOptions(), images: images.length ? images : undefined });
   };
 
+  // UIX-39: speak instead of typing. Dictate fills the message box; Talk sends by itself and reads the answer aloud.
+  const dictation = useDictation(bridge, (words) => {
+    setDraft((d) => (d.trim() ? `${d.trimEnd()} ${words}` : words).slice(0, 100_000));
+    textRef.current?.focus();
+  });
+  const aloud = useReadAloud(bridge);
+  /** The chat that a spoken conversation belongs to. */
+  const talkChat = useRef<string | null>(null);
+  const talk = useTalk(bridge, async (words, signal) => (talkChat.current ? splitThinking(await askAndWait(bridge, talkChat.current, words, latestOptions.current(), signal)).answer : ""));
+  const startTalking = () => {
+    aloud.stop();
+    talkChat.current = conv?.id ?? startChat();
+    talk.start();
+  };
+  // SECURITY: another chat never gets words that were meant for this one, so opening one ends the conversation.
+  const endTalk = talk.end;
+  useEffect(() => {
+    if (talkChat.current && activeId !== talkChat.current) {
+      talkChat.current = null;
+      endTalk();
+    }
+  }, [activeId, endTalk]);
+
   // The picker follows the proxy's real setting whenever it changes (config loaded late, changed in Settings).
   useEffect(() => setQuickMode(activeMode), [activeMode]);
   useEffect(() => setQuickTier(activeTier), [activeTier]);
@@ -835,6 +888,8 @@ export function ChatView() {
                   onRegenerate={() => void retryLast(bridge, conv.id, latestOptions.current())}
                   onBranch={() => void branchConversation(bridge, conv.id, t.id)}
                   onEdit={streaming || t.error ? undefined : () => setEditing({ turnId: t.id, text: t.content, assistant: t.role === "assistant" })}
+                  reading={aloud.reading === t.id}
+                  onRead={() => aloud.toggle(t.id, splitThinking(t.content).answer)}
                   onGoBack={streaming || i === conv.turns.length - 1 ? undefined : () => setGoingBack(t.id)}
                 />
               ))
@@ -860,6 +915,7 @@ export function ChatView() {
               <Button size="sm" variant="ghost" icon="x" label="Keep the change" onClick={() => setEarlier(null)} />
             </div>
           ) : null}
+          {talk.step ? <TalkBar step={talk.step} onInterrupt={talk.interrupt} onEnd={talk.end} /> : null}
           <div className="composer-box">
             <textarea
               ref={textRef}
@@ -914,6 +970,32 @@ export function ChatView() {
               <Button size="sm" variant="ghost" icon="upload" onClick={() => imageInputRef.current?.click()} title={visionCapable ? "Attach image for vision turn" : "Selected model may not support vision"}>
                 Image
               </Button>
+              {canRecord() ? (
+                <>
+                  <Button
+                    size="sm"
+                    variant={dictation.state === "recording" ? "primary" : "ghost"}
+                    icon={dictation.state === "recording" ? "stop" : "mic"}
+                    busy={dictation.state === "transcribing"}
+                    disabled={talk.step !== null}
+                    aria-pressed={dictation.state === "recording"}
+                    title="Speak, and the words go into the message box"
+                    onClick={() => void dictation.toggle()}
+                  >
+                    {dictation.state === "recording" ? "Stop dictation" : "Dictate"}
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    icon="volume"
+                    disabled={talk.step !== null || streaming || dictation.state !== "idle"}
+                    title="Speak with the model: it answers aloud and listens again"
+                    onClick={startTalking}
+                  >
+                    Talk
+                  </Button>
+                </>
+              ) : null}
               <span className="small muted">Temperature {temperature} · {quickMode.replace(/_/g, " ")}</span>
               {directNames.has(selectedModel) ? (
                 <label className="small" title="Colour the reply: green = copied word for word from what you gave, yellow = inferred, red = speculative (NEXUS runtime models)">
