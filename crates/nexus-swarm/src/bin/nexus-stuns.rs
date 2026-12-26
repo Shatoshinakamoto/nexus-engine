@@ -243,10 +243,10 @@ async fn serve(args: &[String]) {
     let mut stun_tasks = Vec::new();
     let mut bound = Vec::new();
     for a in listen {
+        // IPv6 addresses take IPv6 traffic only, so the same port can be given for both families.
         let sock = Arc::new(
-            tokio::net::UdpSocket::bind(a)
-                .await
-                .unwrap_or_else(|_| fail("cannot bind a --listen address")),
+            responder::listen_socket(a)
+                .unwrap_or_else(|_| fail(&format!("cannot bind --listen {a}"))),
         );
         bound.push(sock.local_addr().map(|x| x.to_string()).unwrap_or_default());
         let mut rx = stop_rx.clone();

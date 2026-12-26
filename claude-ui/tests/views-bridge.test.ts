@@ -315,6 +315,8 @@ test("the typed bridge only sends allow-listed method names and drops malformed 
     bridge.models.scan(),
     bridge.models.pull("llama3.2"),
     bridge.models.pick("folder"),
+    bridge.dialog.pickFile(),
+    bridge.dialog.pickFolder(),
     bridge.catalog.search("huggingface", "x"),
     bridge.config.get(),
     bridge.config.set(defaultConfig()),

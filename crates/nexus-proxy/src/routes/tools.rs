@@ -25,6 +25,9 @@ use crate::verifier::{trusted_side_effect_level, trusted_tool_grant};
 const MAX_GATEWAY_REQUEST_BYTES: usize = 256 * 1024;
 const MAX_GATEWAY_RESPONSE_BYTES: usize = 1024 * 1024;
 
+/// `error` of a call that the MCP gateway holds for the owner's approval (nothing ran).
+pub(crate) const APPROVAL_REQUIRED: &str = "approval_required";
+
 #[derive(Deserialize)]
 struct GatewayToolResponse {
     result: Value,
@@ -63,6 +66,41 @@ pub async fn tools_execute_handler(
 
     let mut req: ToolExecuteRequest = serde_json::from_value(raw_body)
         .map_err(|e| ProxyError::BadRequest(format!("Failed to parse ToolExecuteRequest: {e}")))?;
+
+    // NTI-110: browser_agent:run never bypasses the NTI-78 native approval pipe or accepts approve arguments.
+    if req.tool_name.trim() == crate::routes::mcp_nx::BROWSER_AGENT_TOOL {
+        if !crate::routes::mcp_nx::browser_agent_enabled() {
+            return Ok((
+                axum::http::StatusCode::NOT_FOUND,
+                Json(json!({"error": "browser agent tool is off; start with NEXUS_BROWSER_AGENT=1", "code": "browser_agent_off"})),
+            )
+                .into_response());
+        }
+        let (task, start_url) =
+            match crate::routes::mcp_nx::validate_browser_agent_request(&req.args) {
+                Ok(pair) => pair,
+                Err((code, msg)) => {
+                    return Ok((
+                        axum::http::StatusCode::BAD_REQUEST,
+                        Json(json!({"error": msg, "code": code})),
+                    )
+                        .into_response());
+                }
+            };
+        return Ok((
+            axum::http::StatusCode::ACCEPTED,
+            Json(json!({
+                "status": "approval_required",
+                "protocol": "nti-78-approval-pipe-v1",
+                "started": false,
+                "tool": crate::routes::mcp_nx::BROWSER_AGENT_TOOL,
+                "task": task,
+                "start_url": start_url,
+                "how": "press Start in NEXUS Desktop; approvals arrive only via nexus-browse --approval-pipe",
+            })),
+        )
+            .into_response());
+    }
 
     if exec_gate_on {
         // SECURITY: the level is the TRUSTED one (registry/policy), never the request's; the caller's own
@@ -235,6 +273,7 @@ pub(crate) async fn execute_gateway_tool(
             next_capabilities: vec![],
             cache_hit: false,
             deduplicated: None,
+            approval_id: None,
         });
     }
 
@@ -275,6 +314,7 @@ pub(crate) async fn execute_gateway_tool(
                     next_capabilities: cached.next_capabilities,
                     cache_hit: true,
                     deduplicated: None,
+                    approval_id: None,
                 });
             }
         }
@@ -324,11 +364,12 @@ pub(crate) async fn execute_gateway_tool(
                 "Waiting for the owner's approval in NEXUS Desktop (approval {id}). Send the same call again with \"approval_id\": \"{id}\" once it is approved."
             ),
             extracted_facts: vec![],
-            error: Some("approval_required".to_string()),
+            error: Some(APPROVAL_REQUIRED.to_string()),
             raw_artifact_id: None,
             next_capabilities: vec![],
             cache_hit: false,
             deduplicated: None,
+            approval_id: Some(id),
         });
     }
     if response.status() == reqwest::StatusCode::FORBIDDEN {
@@ -462,6 +503,7 @@ pub(crate) async fn execute_gateway_tool(
         next_capabilities: vec![],
         cache_hit: false,
         deduplicated: None,
+        approval_id: None,
     })
 }
 
@@ -638,6 +680,11 @@ mod approval_tests {
         assert!(!held.success);
         assert_eq!(held.error.as_deref(), Some("approval_required"));
         assert!(held.summary.contains(ID));
+        assert_eq!(
+            held.approval_id.as_deref(),
+            Some(ID),
+            "the id has its own field"
+        );
         assert!(!st.failure_memory.is_blocked(
             "appr",
             "fs:note",
@@ -646,6 +693,7 @@ mod approval_tests {
 
         let ran = call(&st, json!({ "approval_id": ID })).await.unwrap();
         assert!(ran.success, "{ran:?}");
+        assert_eq!(ran.approval_id, None);
         assert_eq!(seen.lock().unwrap().last().unwrap()["approval_id"], ID);
 
         let before = seen.lock().unwrap().len();
@@ -659,6 +707,70 @@ mod approval_tests {
             call(&st, json!({ "approval_id": other })).await,
             Err(ProxyError::PermissionDenied(_))
         ));
+    }
+
+    /// A workflow stops at a held step as paused, not failed, names the approval in that step's result, and passes
+    /// on an id that the caller sends with a step. Later steps never run ahead of the held one.
+    #[tokio::test]
+    async fn a_held_workflow_step_pauses_the_run_and_takes_its_id_back() {
+        use crate::routes::workflows::workflows_execute_handler;
+        let seen = Arc::new(Mutex::new(Vec::new()));
+        let st = state(fake_gateway(seen.clone()).await);
+        let run = |steps: Value| {
+            let st = st.clone();
+            async move {
+                let req =
+                    serde_json::from_value(json!({ "session_id": "wf", "steps": steps })).unwrap();
+                let reply = workflows_execute_handler(State(st), Json(req))
+                    .await
+                    .unwrap()
+                    .into_response();
+                let body = axum::body::to_bytes(reply.into_body(), 1 << 20)
+                    .await
+                    .unwrap();
+                serde_json::from_slice::<Value>(&body).unwrap()
+            }
+        };
+        let step = |n: u64| json!({ "tool_name": "fs:note", "args": { "n": n } });
+        let mut first = step(1);
+        first["approval_id"] = json!(ID);
+        let r = run(json!([first, step(2), step(3)])).await;
+        assert_eq!(
+            (&r["status"], &r["completed_steps"], &r["paused_at_step"]),
+            (&json!("paused"), &json!(1), &json!(1)),
+            "{r}"
+        );
+        assert_eq!(r["error"], APPROVAL_REQUIRED);
+        assert_eq!(
+            r["results"].as_array().unwrap().len(),
+            2,
+            "step 3 did not run: {r}"
+        );
+        assert_eq!(r["results"][0]["success"], true);
+        assert!(r["results"][0].get("approval_id").is_none());
+        assert_eq!(
+            (&r["results"][1]["success"], &r["results"][1]["approval_id"]),
+            (&json!(false), &json!(ID))
+        );
+        {
+            let sent = seen.lock().unwrap();
+            assert_eq!(sent.len(), 2);
+            assert_eq!(
+                sent[0]["approval_id"], ID,
+                "the id of a step goes on to the gateway"
+            );
+            assert!(sent[1].get("approval_id").is_none());
+        }
+        // An id in another form stops the run before anything is sent.
+        let mut bad = step(4);
+        bad["approval_id"] = json!("../x");
+        let r = run(json!([bad])).await;
+        assert_eq!(
+            (&r["status"], &r["completed_steps"]),
+            (&json!("failed"), &json!(0)),
+            "{r}"
+        );
+        assert_eq!(seen.lock().unwrap().len(), 2);
     }
 
     #[test]

@@ -1,0 +1,31 @@
+{
+  "passed": 5,
+  "total": 5,
+  "checks": [
+    {
+      "name": "the gateway started",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "the proxy started",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "the test's output holds neither token",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "the shell's runs through the real services (Rust test)",
+      "ok": true,
+      "detail": "exit 0"
+    },
+    {
+      "name": "the tool ran exactly as often as it was approved",
+      "ok": true,
+      "detail": "one,two,two,three"
+    }
+  ]
+}

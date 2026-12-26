@@ -1,3 +1,61 @@
+## 2026-12-22 - Both container files build with the pinned Rust release, and the STUN server image can be built again
+
+### Added
+- `scripts/rust_toolchain.py` ([page](commands/rust-toolchain.md)): `check` and `freshness` also judge the container files.
+  `Dockerfile` and `deploy/nexus-stuns/Containerfile` must start from the official `rust` image of the pinned release, by
+  digest. The weekly workflow ["Rust pin age"](configuration/rust-pin-age-workflow.md) downloads both files, so a raise of
+  the pin that forgets one turns it red.
+- A step at the start of both container builds that stops the build when the compiler in the image is not the pinned one.
+- `tests/test_image_build_commands.py`: every command of this repository that builds one of its images passes the
+  nexus-database folder.
+
+### Changed
+- `Dockerfile`: the Rust stage starts from `rust:1.100.1-bookworm` by digest (was the moving tag `rust:1-bookworm`).
+- `deploy/nexus-stuns/Containerfile`: the same Rust image (was 1.90, older than the workspace allows), and the
+  UBI 9 micro build of 2026-12-16 to run in, which has the glibc fixes of RHSA-2026:110819.
+- `nexus-stuns serve --listen [::]:PORT` takes IPv6 traffic only, on every system. Before, on Linux, it took IPv4 as well.
+  Give IPv4 its own `--listen`. The error for an address that cannot be opened now names that address.
+- [Steps for raising the pin](configuration/rust-toolchain.md): a new step for the two container files.
+
+### Fixed
+- The `nexus-stuns` image could not be built: its Rust was too old, and Cargo could not read the manifest of the
+  nexus-database repository. Build it with `--build-context nexus-database=../nexus-database`
+  ([page](commands/nexus-stuns.md#container-image)). The same option was missing in `make docker-build`,
+  `scripts/release-check.sh --with-docker` and two release pages, so those builds stopped too.
+- `nexus-stuns serve --listen 0.0.0.0:3478 --listen [::]:3478`, a command from its page, did not start on Linux.
+- Pages: UBI 9 micro does contain `bash` and coreutils (they said it has no shell), and the limits of `--rate` and
+  `--global-rate` count for each `--listen` address, not for the whole server.
+
+Run: [`2026-12-22_185833Z_ci-rust-toolchain_4bbd624`](../HistoryTest/runs/2026-12-22_185833Z_ci-rust-toolchain_4bbd624/RUN.md) (pass).
+
+## 2026-12-22 - A weekly, read-only check that the pinned Rust release is not out of date
+
+### Added
+- `.github/workflows/rust-pin-age.yml` ([page](configuration/rust-pin-age-workflow.md)): every Friday one short job
+  runs `scripts/rust_toolchain.py freshness` and turns red when the release in `rust-toolchain.toml` has been behind
+  the newest stable release for more than 14 days, or is two or more feature releases behind. It also turns red when
+  it cannot find out. It only reports: it never changes the pin, never pushes and never opens a pull request or an
+  issue. It can be started by hand, and it runs on pull requests that change the pin, the script or the workflow.
+  `ci.yml` is unchanged.
+- `tests/test_rust_pin_age_workflow.py` (13 tests): fails when the workflow gets more rights, a secret, another
+  trigger, an action that is not pinned to a commit, a second command or a looser limit, and runs the step's own shell
+  text for every kind of result.
+- Run: [`2026-12-22_142056Z_ci-rust-pin-age_83721bf`](../HistoryTest/runs/2026-12-22_142056Z_ci-rust-pin-age_83721bf/RUN.md) (pass).
+
+### Changed
+- [`docs/configuration/rust-toolchain.md`](configuration/rust-toolchain.md): the weekly check is part of "How to see
+  that it is time". New note: the Speed up card in NEXUS Desktop (NTI-147) is not affected by the pin, because the card
+  sets `RUSTUP_TOOLCHAIN` for its own run.
+
+## 2026-12-22 - NXDB-49 on the PC: a grown model after one training round is close to its source, not better (49-3)
+
+### Added
+- The last open PC result of the NXDB-49 checks, in [direct-model-loading.md](features/direct-model-loading.md). With
+  Qwen2.5-1.5B-Instruct the store-grown model (28 to 35 layers, no tensor bytes written) reaches a held-out loss of 2.43
+  after one short training round. Its source reaches 2.24 with the same round, a model from random numbers 11.15.
+  Run: [`2026-12-22_190406Z_runtime-nxdb49-heal-real-pc_0bc2a85`](../HistoryTest/runs/2026-12-22_190406Z_runtime-nxdb49-heal-real-pc_0bc2a85/RUN.md) (pass).
+- Notes on the two earlier PC runs of 2026-12-22 (49-1 and 49-2) with the exact builds and the question file they used.
+
 ## 2026-12-22 - LoRA training service: training data sealed for one provider (LTS-2)
 
 ### Added
@@ -97,6 +155,25 @@ Page: [media job planner](features/media-job-planner.md) sections 2f, 2g and 2k.
 - Three public pages gave the wrong default for direct loading. It is on; `NEXUS_DIRECT_LOAD=0` turns it off.
 
 Run: [`2026-12-22_182840Z_runtime-bml_e58dae0`](../HistoryTest/runs/2026-12-22_182840Z_runtime-bml_e58dae0/RUN.md). Security log: [2026-12-22](SECURITY-LOG.md).
+
+## 2026-12-22 - "Ask me first" also works for tools you run yourself; sandbox labels say what really confines a run
+
+### Fixed
+- A tool set to "Ask me first" that you run from Tools, a macro or a workflow is now held and then really run after your
+  yes. Before, the window said it had finished although nothing had run, and a macro recorded it
+  ([held tool calls](features/held-tool-calls.md)).
+- A tool that failed is shown as failed, is not recorded into a macro, and ends a running macro.
+- "Ask me first" entries in the settings count whatever their upper and lower case. An entry that fits no allowed tool is
+  named when the app starts and in the settings import, instead of being left out without a word.
+- MCP studio › Test it in my gateway keeps the `requires_approval` marks of the draft.
+- `nexus --check` and `--challenge` say before the run and in each result whether a sandbox confined the command; the
+  Local connectors and "Hand to a CLI worker" texts say what stays readable and when nothing blocks the network.
+
+### Added
+- The proxy names a held call in the new field `approval_id` of a tool result and takes `approval_id` on a workflow step
+  ([nexus-proxy](features/nexus-proxy.md)).
+- `scripts/research/nti86_held_runs_check.mjs`: the desktop's own code against the real gateway and proxy.
+- Run: [`2026-12-22_190101Z_approval-desktop_1f3e627`](../HistoryTest/runs/2026-12-22_190101Z_approval-desktop_1f3e627/RUN.md).
 
 ## 2026-12-22 - Community hub: use what you installed in one step, and community adapters on every model you can load (CSH-46, CSH-48, CSH-60)
 

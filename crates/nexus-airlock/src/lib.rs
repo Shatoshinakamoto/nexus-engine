@@ -50,6 +50,7 @@
 // =============================================================================
 
 pub mod build_logs;
+pub mod execution_boundary;
 pub mod fold;
 pub mod hot_cache;
 pub mod log_trace;

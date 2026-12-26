@@ -1,0 +1,260 @@
+#0 building with "default" instance using docker driver
+
+#1 [internal] load build definition from Containerfile
+#1 transferring dockerfile: 5.34kB done
+#1 DONE 0.0s
+
+#2 [context nexus-database] load .dockerignore
+#2 transferring nexus-database: 2B done
+#2 DONE 0.0s
+
+#3 [context rust:1.100.1-bookworm@sha256:ee8a3230f0354f37138a93947f3e75893448215e160623e125340aa2da114b1d] load metadata for test-rust-with-proxy-ca:1
+#3 DONE 0.0s
+
+#4 [internal] load metadata for registry.access.redhat.com/ubi9/ubi-micro@sha256:dbd325b96bcd432dd42816d31412bdf1dc0fb973b79ed310344bc23c76c068db
+#4 DONE 0.0s
+
+#5 [internal] load .dockerignore
+#5 transferring context: 648B done
+#5 DONE 0.0s
+
+#6 [internal] load build context
+#6 DONE 0.0s
+
+#7 [context nexus-database] load from client
+#7 DONE 0.0s
+
+#8 [context nexus-database] load from client
+#8 DONE 0.0s
+
+#9 [stage-1 1/3] FROM registry.access.redhat.com/ubi9/ubi-micro@sha256:dbd325b96bcd432dd42816d31412bdf1dc0fb973b79ed310344bc23c76c068db
+#9 resolve registry.access.redhat.com/ubi9/ubi-micro@sha256:dbd325b96bcd432dd42816d31412bdf1dc0fb973b79ed310344bc23c76c068db 0.0s done
+#9 DONE 0.0s
+
+#10 [context rust:1.100.1-bookworm@sha256:ee8a3230f0354f37138a93947f3e75893448215e160623e125340aa2da114b1d] test-rust-with-proxy-ca:1
+#10 resolve docker.io/library/test-rust-with-proxy-ca:1
+#10 resolve docker.io/library/test-rust-with-proxy-ca:1 0.6s done
+#10 DONE 0.6s
+
+#7 [context nexus-database] load from client
+#7 transferring nexus-database: 993B 0.0s done
+#7 DONE 0.1s
+
+#8 [context nexus-database] load from client
+#8 transferring nexus-database: 5.38MB 0.1s done
+#8 DONE 0.1s
+
+#6 [internal] load build context
+#6 transferring context: 153.21kB 0.1s done
+#6 DONE 0.1s
+
+#11 [build  2/10] RUN tr -d '\r' < /tmp/rust-pin.toml | grep -Fxq "channel = \"$(rustc --version | cut -d ' ' -f 2)\""
+#11 CACHED
+
+#12 [build  3/10] RUN apt-get update     && apt-get install -y --no-install-recommends musl-tools     && rm -rf /var/lib/apt/lists/*     && rustup target add x86_64-unknown-linux-musl
+#12 CACHED
+
+#13 [build  1/10] COPY rust-toolchain.toml /tmp/rust-pin.toml
+#13 CACHED
+
+#14 [build  4/10] WORKDIR /build
+#14 CACHED
+
+#15 [build  5/10] COPY --from=nexus-database Cargo.toml /nexus-database/Cargo.toml
+#15 CACHED
+
+#16 [build  6/10] COPY --from=nexus-database crates/nxdb /nexus-database/crates/nxdb
+#16 CACHED
+
+#17 [build  7/10] COPY Cargo.toml Cargo.lock ./
+#17 CACHED
+
+#18 [build  8/10] COPY crates ./crates
+#18 DONE 0.2s
+
+#19 [build  9/10] RUN cargo build --release --locked -p nexus-swarm --bin nexus-stuns --target x86_64-unknown-linux-musl     && install -D -m 0555 target/x86_64-unknown-linux-musl/release/nexus-stuns /out/nexus-stuns     && mkdir -p /state
+#19 0.099 warning: unused workspace dependency `nexus-ir`
+#19 0.099   --> Cargo.toml:96:1
+#19 0.099    |
+#19 0.099 96 | nexus-ir = { path = "crates/nexus-ir" }
+#19 0.099    | ^^^^^^^^
+#19 0.099    |
+#19 0.099    = note: `cargo::unused_workspace_dependencies` is set to `warn` by default
+#19 0.099 help: consider removing the workspace dependency `nexus-ir`
+#19 0.099 warning: unused workspace dependency `nexus-proxy`
+#19 0.099   --> Cargo.toml:95:1
+#19 0.099    |
+#19 0.099 95 | nexus-proxy = { path = "crates/nexus-proxy" }
+#19 0.099    | ^^^^^^^^^^^
+#19 0.099    |
+#19 0.099 help: consider removing the workspace dependency `nexus-proxy`
+#19 0.099 warning: unused field `authors` in `workspace.package`
+#19 0.099   --> Cargo.toml:88:1
+#19 0.099    |
+#19 0.099 88 | authors = ["NEXUS Engine Contributors"]
+#19 0.099    | ^^^^^^^
+#19 0.099    |
+#19 0.099    = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
+#19 0.099 help: consider removing the field `workspace.package.authors`
+#19 0.100 warning: workspace (manifest) generated 3 warnings
+#19 0.856    Compiling proc-macro2 v1.0.107
+#19 0.858    Compiling unicode-ident v1.0.27
+#19 0.859    Compiling quote v1.0.47
+#19 0.859    Compiling libc v0.2.191
+#19 0.913    Compiling cfg-if v1.0.5
+#19 0.956    Compiling find-msvc-tools v0.1.15
+#19 0.988    Compiling shlex v2.0.1
+#19 1.096    Compiling smallvec v1.16.6
+#19 1.259    Compiling pin-project-lite v0.2.19
+#19 1.299    Compiling stable_deref_trait v1.2.1
+#19 1.331    Compiling bytes v1.12.2
+#19 1.643    Compiling syn v3.0.10
+#19 1.776    Compiling dunce v1.0.5
+#19 1.814    Compiling pkg-config v0.3.34
+#19 1.879    Compiling jobserver v0.1.35
+#19 2.091    Compiling cc v1.11.2
+#19 2.094    Compiling parking_lot_core v0.9.12
+#19 2.161    Compiling scopeguard v1.2.0
+#19 2.204    Compiling lock_api v0.4.14
+#19 2.368    Compiling socket2 v0.6.5
+#19 2.403    Compiling errno v0.3.15
+#19 2.488    Compiling zeroize v1.9.2
+#19 2.598    Compiling aws-lc-rs v1.20.0
+#19 2.722    Compiling futures-core v0.3.34
+#19 2.807    Compiling signal-hook-registry v1.4.8
+#19 3.031    Compiling cmake v0.1.58
+#19 3.117    Compiling parking_lot v0.12.5
+#19 3.250    Compiling mio v1.2.5
+#19 3.437    Compiling aws-lc-sys v0.48.0
+#19 3.720    Compiling once_cell v1.21.4
+#19 3.890    Compiling itoa v1.0.19
+#19 3.894    Compiling writeable v0.6.4
+#19 4.026    Compiling utf_types v1.0.0
+#19 4.086    Compiling litemap v0.8.3
+#19 4.193    Compiling synstructure v0.14.0
+#19 4.217    Compiling untrusted v0.9.0
+#19 4.281    Compiling utf8_iter v1.1.0
+#19 4.390    Compiling rustls-pki-types v1.16.0
+#19 4.601    Compiling icu_properties_data v2.4.0
+#19 4.677    Compiling icu_normalizer_data v2.4.0
+#19 4.739    Compiling slab v0.4.12
+#19 4.854    Compiling http v1.5.0
+#19 5.031    Compiling tracing-core v0.1.36
+#19 5.288    Compiling zerofrom-derive v0.1.8
+#19 5.805    Compiling yoke-derive v0.8.4
+#19 5.998    Compiling zerofrom v0.1.8
+#19 6.063    Compiling zerovec-derive v0.11.7
+#19 6.419    Compiling yoke v0.8.4
+#19 6.503    Compiling displaydoc v0.2.7
+#19 6.524    Compiling tokio-macros v2.7.2
+#19 6.711    Compiling zerovec v0.11.9
+#19 6.891    Compiling tokio v1.54.1
+#19 6.910    Compiling zerotrie v0.2.5
+#19 7.229    Compiling tinystr v0.8.5
+#19 7.247    Compiling potential_utf v0.1.6
+#19 7.335    Compiling icu_collections v2.4.0
+#19 7.373    Compiling icu_locale_core v2.4.0
+#19 7.909    Compiling percent-encoding v2.3.2
+#19 8.089    Compiling version_check v0.9.5
+#19 8.229    Compiling icu_provider v2.4.0
+#19 8.694    Compiling rustls v0.23.46
+#19 8.762    Compiling serde_core v1.0.230
+#19 8.890    Compiling generic-array v0.14.7
+#19 8.961    Compiling http-body v1.1.0
+#19 9.035    Compiling tracing v0.1.44
+#19 9.416    Compiling futures-task v0.3.34
+#19 9.493    Compiling subtle v2.6.1
+#19 9.577    Compiling httparse v1.10.1
+#19 9.737    Compiling futures-util v0.3.34
+#19 9.872    Compiling icu_normalizer v2.4.0
+#19 10.83    Compiling icu_properties v2.4.0
+#19 12.18    Compiling serde v1.0.230
+#19 12.30    Compiling rand_core v0.10.1
+#19 12.40    Compiling typenum v1.20.1
+#19 12.96    Compiling tower-service v0.3.3
+#19 13.01    Compiling cfg_aliases v0.2.2
+#19 13.02    Compiling try-lock v0.2.5
+#19 13.07    Compiling want v0.3.2
+#19 13.20    Compiling idna_adapter v1.2.2
+#19 13.44    Compiling form_urlencoded v1.2.3
+#19 13.57    Compiling serde_derive v1.0.230
+#19 13.63    Compiling getrandom v0.4.3
+#19 13.72    Compiling zmij v1.0.23
+#19 13.82    Compiling atomic-waker v1.1.2
+#19 13.88    Compiling hyper v1.12.0
+#19 16.29    Compiling idna v1.1.0
+#19 16.36    Compiling sync_wrapper v1.0.2
+#19 16.41    Compiling futures-channel v0.3.34
+#19 16.57    Compiling cpufeatures v0.3.1
+#19 16.61    Compiling ipnet v2.12.2
+#19 17.60    Compiling tower-layer v0.3.3
+#19 17.73    Compiling base64 v0.23.1
+#19 17.85    Compiling thiserror v2.0.21
+#19 17.99    Compiling serde_json v1.0.157
+#19 18.08    Compiling hyper-util v0.1.21
+#19 18.09    Compiling tower v0.5.3
+#19 18.25    Compiling chacha20 v0.10.2
+#19 18.47    Compiling url v2.5.9
+#19 18.92    Compiling crypto-common v0.1.7
+#19 18.99    Compiling block-buffer v0.10.4
+#19 19.08    Compiling quinn-udp v0.5.16
+#19 19.23    Compiling thiserror-impl v2.0.21
+#19 20.04    Compiling webpki-roots v1.0.12
+#19 20.11    Compiling ring v0.17.14
+#19 20.16    Compiling memchr v2.8.3
+#19 20.41    Compiling futures-sink v0.3.34
+#19 20.46    Compiling bitflags v2.13.2
+#19 20.65    Compiling ryu v1.0.23
+#19 20.87    Compiling serde_urlencoded v0.7.1
+#19 21.08    Compiling tower-http v0.6.11
+#19 21.22    Compiling tokio-util v0.7.20
+#19 21.91    Compiling digest v0.10.7
+#19 22.03    Compiling rand v0.10.4
+#19 22.72    Compiling quinn v0.11.12
+#19 22.83    Compiling rand_pcg v0.10.3
+#19 22.95    Compiling http-body-util v0.1.5
+#19 23.07    Compiling getrandom v0.2.17
+#19 23.16    Compiling syn v2.0.119
+#19 23.21    Compiling lru-slab v0.1.3
+#19 23.28    Compiling rustc-hash v2.1.3
+#19 23.34    Compiling base64 v0.22.1
+#19 23.68    Compiling tinyvec v1.13.3
+#19 24.03    Compiling thiserror v1.0.69
+#19 24.15    Compiling log v0.4.35
+#19 24.31    Compiling cpufeatures v0.2.17
+#19 24.34    Compiling sha2 v0.10.9
+#19 24.94    Compiling thiserror-impl v1.0.69
+#19 25.67    Compiling adler2 v2.0.1
+#19 25.75    Compiling hex v0.4.3
+#19 25.95    Compiling miniz_oxide v0.9.1
+#19 35.07    Compiling rustls-webpki v0.103.17
+#19 35.07    Compiling nexus-pq-sign v0.1.0 (/build/crates/nexus-pq-sign)
+#19 39.19    Compiling tokio-rustls v0.26.6
+#19 39.19    Compiling quinn-proto v0.11.19
+#19 39.38    Compiling hyper-rustls v0.27.10
+#19 39.74    Compiling reqwest v0.12.28
+#19 41.39    Compiling nexus-tls v0.1.0 (/build/crates/nexus-tls)
+#19 45.03    Compiling nexus-swarm v0.1.0 (/build/crates/nexus-swarm)
+#19 58.24     Finished `release` profile [optimized] target(s) in 58.16s
+#19 DONE 58.4s
+
+#9 [stage-1 1/3] FROM registry.access.redhat.com/ubi9/ubi-micro@sha256:dbd325b96bcd432dd42816d31412bdf1dc0fb973b79ed310344bc23c76c068db
+#9 CACHED
+
+#20 [stage-1 2/3] COPY --from=build /out/nexus-stuns /usr/local/bin/nexus-stuns
+#20 DONE 0.0s
+
+#21 [stage-1 3/3] COPY --from=build --chown=10001:0 --chmod=0700 /state /var/lib/nexus-stuns
+#21 DONE 0.0s
+
+#22 exporting to image
+#22 exporting layers
+#22 exporting layers 0.3s done
+#22 exporting manifest sha256:a55590ed5cd60bed4cd96bbf916d50fbb03642a9932fd6635dc9b3c89240f216 done
+#22 exporting config sha256:55377d27aec39ed00a62cf95c2223f923d155e7d158d0d9e4e54073837733375 done
+#22 exporting attestation manifest sha256:ca0a25402652e6f1ae6e8501405c21de914ece4421345843adbf7b5062e0a23b done
+#22 exporting manifest list sha256:0d8515f081db4d2d85c4d2ca15a09f1d28b0035210ff85d8949fe7a97eacdbbc done
+#22 naming to docker.io/library/nexus-stuns:test done
+#22 unpacking to docker.io/library/nexus-stuns:test 0.0s done
+#22 DONE 0.3s
+build exit 0 after 61 s

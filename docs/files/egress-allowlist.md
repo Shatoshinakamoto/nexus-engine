@@ -65,6 +65,10 @@ configured upstreams (local or operator-chosen), not to any NEXUS-controlled end
   to see the `nexus_tls` helpers.
 - `crates/nexus-proxy/src/decepticon.rs` — opt-in Decepticon client; endpoint validated to
   loopback/private only (CWE-918, hardened in PR #503).
+- `crates/nexus-proxy/src/engine_registry.rs` — ALR-2 registered-engine URL validator
+  (`reqwest::Url::parse` only; opens no sockets). Enforces HTTP(S) without credentials, query, or
+  fragment and restricts destinations to loopback unless explicitly allowed (CWE-918). Reviewed
+  and added 2026-12-24.
 - `crates/nexus-proxy/src/mcp_nx/browser.rs`, `mcp_nx/browser_agent.rs` — opt-in native browser
   agent (CAP-306 broker), behind an approval/write gate.
 

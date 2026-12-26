@@ -189,7 +189,7 @@ pub fn mem_available(proc_root: &Path) -> Option<u64> {
         .map(|kb| kb * 1024)
 }
 
-#[cfg(test)]
+#[cfg(all(test, unix))]
 mod tests {
     use super::*;
     fn w(p: &Path, s: &str) {

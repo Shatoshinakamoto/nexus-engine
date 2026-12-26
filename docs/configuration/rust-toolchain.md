@@ -5,9 +5,10 @@ Pinned to one exact release on 2026-12-22. Before that day the file said `stable
 ## Overview
 
 `rust-toolchain.toml` in the repository root names the one Rust release that builds this repository: **1.100.1**.
-It is the only place where that version is written. rustup reads the file for every `cargo` and `rustc` call made
-inside the checkout, so the CI runners, the owner's PC and every development machine use the same compiler, the
-same clippy lints and the same rustfmt.
+rustup reads the file for every `cargo` and `rustc` call made inside the checkout, so the CI runners, the owner's PC
+and every development machine use the same compiler, the same clippy lints and the same rustfmt. The only other places
+that name the release are the two container files, because rustup does not choose the image that a container build
+starts from. A check compares them with this file.
 
 Why an exact release: the name `stable` moves by itself every six weeks. On 2026-12-22 the clippy lint
 `chunks_exact_to_as_chunks`, new in Rust 1.100, failed `main` with no code change, and a cloud machine whose
@@ -59,8 +60,7 @@ No value in this file is a secret, and none comes from the environment or a secr
 | CI job `fuzz` in `ci.yml` | The two fuzz steps set `RUSTUP_TOOLCHAIN: nightly`, because `cargo fuzz` needs options that only the nightly compiler has. `cargo install cargo-fuzz` in that job runs without the variable and uses the pin. | no, on purpose, for the fuzz steps only |
 | The owner's PC and every machine with rustup | Any `cargo` call in the checkout: `make lint`, `make test`, `scripts/windows/run-rust-validation.ps1` and so on. | yes |
 | The sibling `../nexus-database`, built as a path dependency | Built by this workspace's `cargo`, so by this release. | yes |
-| `Dockerfile` (engine image) | Builder image `rust:1-bookworm`, a tag that moves. The file is not copied into the build. | **no** |
-| `deploy/nexus-stuns/Containerfile` | Builder image `rust:1.90-bookworm`, pinned by digest. The file is not copied into the build. | **no** |
+| `Dockerfile` (engine image) and `deploy/nexus-stuns/Containerfile` (STUN server image) | The build starts from the official image `rust:1.100.1-bookworm`, pinned by digest, which brings this release. The first step of the build compares its compiler with this file and stops when they differ. | yes, by hand: change the tag and the digest together with the pin. `rust_toolchain.py check` and CI fail when somebody forgets. |
 | The CI of the `nexus-database` repository itself | Its workflow names its own release (1.97.0 on 2026-12-22). | no, separate repository |
 
 The install step in the workflows still says `stable`. That release is installed but not used for builds in the
@@ -80,16 +80,32 @@ announced on the [Rust blog](https://blog.rust-lang.org/) and under the
 [Rust security policy](https://www.rust-lang.org/policies/security). Do not skip a release: a pin that is two
 feature releases behind is always reported as stale.
 
-**How to see that it is time.** Run `python3 -I scripts/rust_toolchain.py freshness` before every local replay of
-the Rust CI steps and whenever you touch this file. It exits with 1 when the pin has been behind for more than 14
-days, or is two or more feature releases behind.
+**How to see that it is time.** The workflow ["Rust pin age"](rust-pin-age-workflow.md) runs every Friday and turns
+red when the pin has been behind for more than 14 days, or is two or more feature releases behind. It runs
+`python3 -I scripts/rust_toolchain.py freshness`; run the same command before a local replay of the Rust CI steps
+and whenever you touch this file.
 
 **Steps** (one commit):
 
 1. Read the announcement of the new release on the Rust blog. Note security fixes and new lints.
 2. Change `channel` in `rust-toolchain.toml` to the new exact release. Update the "Pinned on" date and the "next
    expected" dates in the comments of that file and in this page.
-3. In the repository root run:
+3. Look up the digest of the official image of that release and put the new tag **and** the new digest into the `FROM`
+   line of `Dockerfile` and of `deploy/nexus-stuns/Containerfile`, with the date of the look-up in the comment above it:
+
+   ```bash
+   docker buildx imagetools inspect docker.io/library/rust:X.Y.Z-bookworm   # the line "Digest: sha256:..."
+   ```
+
+   Take the digest at the top, which stands for all processor types, not one of the list below it. If Docker Hub does
+   not have the image yet, wait for it: the pin, the images and the lint fixes go in together. In the same step, look for
+   a newer build of the image that the STUN server runs in, and put its digest into the second `FROM` line of
+   `deploy/nexus-stuns/Containerfile`:
+
+   ```bash
+   docker buildx imagetools inspect registry.access.redhat.com/ubi9/ubi-micro:latest
+   ```
+4. In the repository root run:
 
    ```bash
    python3 -I scripts/rust_toolchain.py check     # the first call downloads the new release
@@ -99,10 +115,11 @@ days, or is two or more feature releases behind.
    ```
 
    `--keep-going` shows every new lint in one pass. Fix them in the same commit, then run the tests of the crates
-   you changed. Run the whole CI replay when the announcement names changes in behaviour.
-4. If you changed code, check the minimum version too: `cargo +1.95.0 check -p <crate> --all-targets --locked`
+   you changed. Run the whole CI replay when the announcement names changes in behaviour. CI builds the engine image
+   on every run; build the [STUN server image](../commands/nexus-stuns.md#container-image) yourself when you can.
+5. If you changed code, check the minimum version too: `cargo +1.95.0 check -p <crate> --all-targets --locked`
    (`rust-version` in `Cargo.toml` is 1.95; install it once with `rustup toolchain install 1.95.0 --profile minimal`).
-5. Add an entry to `docs/CHANGELOG.md`, and one to `docs/SECURITY-LOG.md` when the release fixes an advisory.
+6. Add an entry to `docs/CHANGELOG.md`, and one to `docs/SECURITY-LOG.md` when the release fixes an advisory.
    Archive the run in `HistoryTest/`.
 
 Because the same release runs everywhere, a clean local run of these commands is what CI will see.
@@ -123,6 +140,9 @@ with a larger `--max-age-days`.
   with a GNU default needs the msvc compiler, name the pinned release with its host:
   `$env:RUSTUP_TOOLCHAIN = "1.100.1-x86_64-pc-windows-msvc"`. The name `stable-x86_64-pc-windows-msvc` leaves the pin;
   `rust_toolchain.py check` reports that as soon as `stable` is another release.
+- The Speed up card in NEXUS Desktop is not affected by the pin. On a Windows PC with a GNU default it sets
+  `RUSTUP_TOOLCHAIN` to an installed msvc toolchain for its own run, and that variable beats this file. The card
+  leaves a variable that the person set alone ([Speed up card](../features/fast-anything.md)).
 - A machine that cannot reach `static.rust-lang.org` cannot fetch the release, and every `cargo` call in the
   checkout fails until it can. To install it ahead of time, run `rustup toolchain install` inside the checkout
   (with no name, rustup installs what this file asks for).
@@ -141,8 +161,9 @@ second, unnoticed place that decides the version.
 |---|---|---|
 | The compiler changes between two builds of the same commit | One exact release in a tracked file; the same file is read by CI and by local builds. | NIST SP 800-218 PO.3 and PW.6, NIST SP 800-53 CM-2 and SA-10, SLSA (repeatable builds) |
 | Someone writes `stable`, `nightly`, `1.100` or a `path` to a local compiler into the file | `tests/test_rust_toolchain.py` (run by CI on every push) accepts only `channel = "X.Y.Z"` and no `path`. | CWE-20, CWE-426, NIST SP 800-53 CM-3 |
-| The pin grows old and misses compiler or standard-library fixes | The rule above (14 days; at once for an advisory) and `rust_toolchain.py freshness`, which fails on a stale pin. | NIST SP 800-53 SI-2, CWE-1104 |
+| The pin grows old and misses compiler or standard-library fixes | The rule above (14 days; at once for an advisory) and the [weekly workflow](rust-pin-age-workflow.md), which runs `rust_toolchain.py freshness` and turns red on a stale pin. | NIST SP 800-53 SI-2, CWE-1104 |
 | A second toolchain file, a legacy `rust-toolchain` file, or `RUSTUP_TOOLCHAIN` quietly overrides the pin | A test fails on a second toolchain file. `rust_toolchain.py check` refuses the legacy file and compares the compiler that really starts in the checkout with the pin. | NIST SP 800-53 CM-2 |
+| A container build uses another compiler, or an image that somebody moved to other code | Both container files name the official image of this release with its SHA-256 digest, so the registry can deliver only that image. `rust_toolchain.py` refuses every other form, in CI and once a week. The build itself stops when the compiler in the image is not the pinned one. | CWE-829, NIST SP 800-161 SR-3, NIST SP 800-53 CM-2 |
 | The pinned release cannot be downloaded | rustup stops with an error. It does not build with another compiler. | fail closed |
 | The download is tampered with | rustup downloads over HTTPS from `static.rust-lang.org` and checks the SHA-256 that the release manifest lists for each part. This is rustup's own protection; the repository adds none. | NIST SP 800-53 SI-7 |
 
@@ -170,16 +191,16 @@ profile = "minimal"
 
 ## Limitations and known risks
 
-- **The two container builds do not follow the pin.** `Dockerfile` builds with `rust:1-bookworm`, which moves with
-  every Rust release and is not pinned by digest. `deploy/nexus-stuns/Containerfile` builds with
-  `rust:1.90-bookworm`, which is older than the workspace minimum: on 2026-12-22
-  `cargo +1.90.0 check --locked -p nexus-swarm --bin nexus-stuns` stopped with
-  `rustc 1.90.0 is not supported by the following packages: nexus-swarm@0.1.0 requires rustc 1.95`, so that image
-  cannot be built from the current tree.
-  TODO(security): give both builder images the pinned release by digest, and add them to the steps above.
-- **Nothing runs the freshness check on a schedule yet.** It runs when a person or a thread runs it. A weekly
-  scheduled workflow would close that gap; it is a new workflow file and waits for the owner's decision.
-  TODO(security): weekly run of `rust_toolchain.py freshness`.
+- **The container files carry the release a second time.** They have to be changed by hand with every raise. A test, the
+  check script and the weekly workflow report a file that was forgotten.
+- **The builder images do not get newer Debian packages between two raises.** A digest never changes, so the image stays
+  as it was on the day of the look-up. The images are used only to compile; the engine image and the STUN server image
+  take their programs from it and nothing else.
+- **CI does not build the STUN server image.** It builds the engine image on every run (job `container-smoke`).
+- **Other images are not checked.** The Node images of `Dockerfile` have a tag that moves and no digest, and nothing says
+  when the UBI image of the STUN server is old.
+- **The weekly check reports; it does not raise the pin.** A red run blocks nothing, so somebody has to act on it
+  ([its page](rust-pin-age-workflow.md), Limitations).
 - **The freshness check knows only the date of the newest release.** A point release restarts its day count. The
   second rule (two feature releases behind is stale) bounds this: a pin can be reported as merely "behind" for one
   release cycle, about six weeks, at most.
@@ -201,14 +222,18 @@ profile = "minimal"
 | `rust_toolchain.py check` says `rustc in this checkout is X, not the pinned Y` | `RUSTUP_TOOLCHAIN` is set, a folder override exists (`rustup override list`), or Rust was installed without rustup. Remove the override or install rustup. |
 | `ERROR ... a file named rust-toolchain lies next to rust-toolchain.toml` | Delete the file `rust-toolchain`; rustup would use it instead of the pin. |
 | `tests/test_rust_toolchain.py` fails with `channel must be one exact release` | Someone wrote a moving name into the file. Write the exact release back. |
-| `rust_toolchain.py freshness` prints `STALE` | A newer stable release is out for too long. Follow "How and how often to raise it". |
-| clippy fails on `main` right after a raise | The new release has a new lint. Fix it in the commit that raises the pin (step 3); do not lower the pin to hide it. |
+| `rust_toolchain.py freshness` prints `STALE`, or the workflow "Rust pin age" is red | A newer stable release is out for too long. Follow "How and how often to raise it". |
+| clippy fails on `main` right after a raise | The new release has a new lint. Fix it in the commit that raises the pin (step 4); do not lower the pin to hide it. |
+| `rust_toolchain.py check` says that an image `brings Rust X, but rust-toolchain.toml pins Y` | A container file was not raised together with the pin. Do step 3. |
+| An image build stops at the step `RUN tr -d '\r' < /tmp/rust-pin.toml ...` with exit code 1 | The digest in the `FROM` line belongs to another Rust release than the pin. Look up the digest again (step 3). |
 
 ## Tests
 
-`tests/test_rust_toolchain.py` (30 tests, run by the CI job "E2E suite validation" with `unittest discover`). The
+`tests/test_rust_toolchain.py` (41 tests, run by the CI job "E2E suite validation" with `unittest discover`). The
 class `PinInThisRepository` is the gate for this file: the channel is one exact release, rustfmt and clippy are
-listed, the minimum Rust in `Cargo.toml` is not newer than the pin, and no second toolchain file exists.
+listed, the minimum Rust in `Cargo.toml` is not newer than the pin, no second toolchain file exists, both container files
+build with the image of this release, no other container file uses Rust, and the step that compares the compiler in an
+image with the pin stops for every other compiler.
 
 ```bash
 python3 -I -m unittest discover -s tests -p "test_rust_toolchain.py"
@@ -223,3 +248,6 @@ python3 -I -m unittest discover -s tests -p "test_rust_toolchain.py"
 - [`HistoryTest/runs/2026-12-22_140326Z_ci-rust-toolchain_c0a1c1c/`](../../HistoryTest/runs/2026-12-22_140326Z_ci-rust-toolchain_c0a1c1c/RUN.md): a GitHub-hosted
   runner with no Rust install step takes the release from this file by itself (10 seconds, then 683 desktop tests
   pass), and the lock, format, clippy, Python and docs checks pass on the tree merged with `main`.
+- [`HistoryTest/runs/2026-12-22_185833Z_ci-rust-toolchain_4bbd624/`](../../HistoryTest/runs/2026-12-22_185833Z_ci-rust-toolchain_4bbd624/RUN.md): both container
+  files on the pinned release. The builds stop for another release, a moving channel and a missing pin file (10 of 10
+  cases), and the STUN server image builds and runs as its page says.

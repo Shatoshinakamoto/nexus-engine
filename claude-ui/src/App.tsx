@@ -35,6 +35,7 @@ const ApiView = lazy(() => import("./views/Api").then((m) => ({ default: m.ApiVi
 const ActivityView = lazy(() => import("./views/Activity").then((m) => ({ default: m.ActivityView })));
 const RouterView = lazy(() => import("./views/Router").then((m) => ({ default: m.RouterView })));
 const Router9View = lazy(() => import("./views/Router9").then((m) => ({ default: m.Router9View })));
+const OmniRouteView = lazy(() => import("./views/OmniRoute").then((m) => ({ default: m.OmniRouteView })));
 const SwarmView = lazy(() => import("./views/Swarm").then((m) => ({ default: m.SwarmView })));
 const FourthModeView = lazy(() => import("./views/FourthMode").then((m) => ({ default: m.FourthModeView })));
 // ARTEX agent-security panel (ARX-10, 2026-12-12); remove this line and the `artex` VIEWS entry to drop the feature.
@@ -66,6 +67,7 @@ const VIEWS: Record<ViewId, ComponentType> = {
   settings: SettingsView,
   router: RouterView,
   router9: Router9View,
+  omniroute: OmniRouteView,
   swarm: SwarmView,
   fourth: FourthModeView,
   research: ResearchView,

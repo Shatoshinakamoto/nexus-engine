@@ -334,9 +334,11 @@ function mcp(v: unknown): DesktopConfig["mcp"] {
   // (settings saved before NTI-86 keep their exact form and digest).
   const rawApproval = v.approvalTools === undefined ? [] : v.approvalTools;
   if (!Array.isArray(rawApproval) || rawApproval.length > 512) fail("mcp.approvalTools", "must be a list of at most 512 tools");
-  const wanted = new Set(rawApproval.map((t, i) => str(t, `mcp.approvalTools[${i}]`, "", 193)));
-  // SECURITY: exact names only (no case folding or patterns), so one entry can never cover another tool (CWE-20).
-  const approvalTools = allowedTools.filter((t) => wanted.has(t));
+  const wanted = new Set(rawApproval.map((t, i) => str(t, `mcp.approvalTools[${i}]`, "", 193).toLowerCase()));
+  // SECURITY: upper and lower case do not matter, or `FS:RM` for the allowed `fs:rm` would leave that tool without its
+  // hold (CWE-178). Allowed names differ in more than case (checked above), so one entry still means one tool; there
+  // are no patterns (CWE-20). The allowed list's own spelling is what goes to the gateway.
+  const approvalTools = allowedTools.filter((t) => wanted.has(t.toLowerCase()));
   return approvalTools.length > 0 ? { servers, allowedTools, toolPolicies, approvalTools } : { servers, allowedTools, toolPolicies };
 }
 

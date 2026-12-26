@@ -1,0 +1,11 @@
+id: 2026-12-22_142056Z_ci-rust-pin-age_83721bf
+verdict: pass
+verdict_reason: Every check passed, and every forbidden change was refused by the test.
+passed: 565
+failed: 0
+skipped: 12
+count_unit: not recorded
+exit_code: not recorded
+duration_s: 75.0
+commit: 83721bfce4164cd97170e5a6ae993894adbf1eec
+machine: cloud

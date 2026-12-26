@@ -1,21 +1,21 @@
 NEXUS MASTER ROADMAP - RECURSIVE NUMERICAL CENSUS
 Source: docs/roadmap/MASTER-UNIFIED-ROADMAP.md; generator: scripts/master-roadmap-inventory.py
-Reachable Markdown documents: 761
+Reachable Markdown documents: 770
 
-SOURCE_ENTRIES_TOTAL = 140767
-SOURCE_CHECKED_CHECKBOXES = 139195
-SOURCE_CLAIMS_DONE_ROWS = 896
-SOURCE_PARTIAL_ROWS = 43
-SOURCE_UNCHECKED_CHECKBOXES = 503
-SOURCE_UNMARKED_ENTRIES = 130
-SOURCE_CHECKED_OR_CLAIMED_DONE = 140091
-SOURCE_PARTIAL_UNCHECKED_OR_UNMARKED = 676
-FEATURE_PLAN_TASK_ROWS = 632
-FEATURE_PLAN_ROWS_CLAIMED_DONE = 512
-FEATURE_PLAN_ROWS_PARTIAL = 32
-FEATURE_PLAN_ROWS_NOT_STARTED = 88
+SOURCE_ENTRIES_TOTAL = 140794
+SOURCE_CHECKED_CHECKBOXES = 139196
+SOURCE_CLAIMS_DONE_ROWS = 899
+SOURCE_PARTIAL_ROWS = 55
+SOURCE_UNCHECKED_CHECKBOXES = 506
+SOURCE_UNMARKED_ENTRIES = 138
+SOURCE_CHECKED_OR_CLAIMED_DONE = 140095
+SOURCE_PARTIAL_UNCHECKED_OR_UNMARKED = 699
+FEATURE_PLAN_TASK_ROWS = 641
+FEATURE_PLAN_ROWS_CLAIMED_DONE = 515
+FEATURE_PLAN_ROWS_PARTIAL = 44
+FEATURE_PLAN_ROWS_NOT_STARTED = 82
 INDEPENDENTLY_VERIFIED = 3
-NOT_INDEPENDENTLY_VERIFIED = 140764
+NOT_INDEPENDENTLY_VERIFIED = 140791
 
 These numbers count extracted source entries, NOT distinct engineering work.
 Items can overlap, be nested, obsolete, recurring, aspirational or blocked.
@@ -26,10 +26,10 @@ cannot yet be inferred without deduplication and individual acceptance checks.
 
 BY CATEGORY (states sum to the category total)
 Contributor template checkboxes: total=13; checked=0; claims-done=0; partial=0; unchecked=13; unmarked=0; independently-verified=0
-Feature-plan task rows: total=632; checked=0; claims-done=512; partial=32; unchecked=50; unmarked=38; independently-verified=0
+Feature-plan task rows: total=641; checked=0; claims-done=515; partial=44; unchecked=36; unmarked=46; independently-verified=0
 Fourth Mode CAP catalog: total=16860; checked=16577; claims-done=0; partial=0; unchecked=283; unmarked=0; independently-verified=0
 Historical/deprecated checkboxes: total=27; checked=27; claims-done=0; partial=0; unchecked=0; unmarked=0; independently-verified=0
-Other linked document checkboxes: total=122661; checked=122519; claims-done=0; partial=0; unchecked=142; unmarked=0; independently-verified=0
+Other linked document checkboxes: total=122679; checked=122520; claims-done=0; partial=0; unchecked=159; unmarked=0; independently-verified=0
 Release checkboxes: total=87; checked=72; claims-done=0; partial=0; unchecked=15; unmarked=0; independently-verified=0
 UNX parity/backend/desktop requirements: total=181; checked=0; claims-done=168; partial=7; unchecked=0; unmarked=6; independently-verified=0
 UNX task backlog: total=191; checked=0; claims-done=188; partial=3; unchecked=0; unmarked=0; independently-verified=3
@@ -51,7 +51,8 @@ docs/architecture/rubiks-cube-runtime/omnimodal_generative_efferent_cortex_conti
 docs/qa/single-pc-pass-2026-12.md: total=85; checked-or-claimed=9; partial-unchecked-or-unmarked=76
 docs/reports/20261120-comprehensive-remediation-plan.md: total=6; checked-or-claimed=2; partial-unchecked-or-unmarked=4
 docs/reports/20261120-remediation-brainstorm-and-build-plan.md: total=10; checked-or-claimed=8; partial-unchecked-or-unmarked=2
-docs/roadmap/ALTERNATIVE-RUNTIMES-PLAN.md: total=13; checked-or-claimed=1; partial-unchecked-or-unmarked=12
+docs/research/cross-project-agent-workflows-and-world-models.md: total=18; checked-or-claimed=1; partial-unchecked-or-unmarked=17
+docs/roadmap/ALTERNATIVE-RUNTIMES-PLAN.md: total=13; checked-or-claimed=2; partial-unchecked-or-unmarked=11
 docs/roadmap/ARTEX-INTEGRATION-PLAN.md: total=11; checked-or-claimed=11; partial-unchecked-or-unmarked=0
 docs/roadmap/BANDWIDTH-OPTIMIZATION-ROUND2-10WAVE.md: total=5000; checked-or-claimed=5000; partial-unchecked-or-unmarked=0
 docs/roadmap/BANDWIDTH-PHYSICS-AND-10WAVE-PLAN.md: total=5000; checked-or-claimed=5000; partial-unchecked-or-unmarked=0
@@ -68,7 +69,7 @@ docs/roadmap/MID-PROMPT-INJECTION-PLAN.md: total=13; checked-or-claimed=13; part
 docs/roadmap/MULTI-DEVICE-COMPUTE-PLAN.md: total=20; checked-or-claimed=3; partial-unchecked-or-unmarked=17
 docs/roadmap/NATIVE-FORMAT-LOADING-PLAN.md: total=10; checked-or-claimed=7; partial-unchecked-or-unmarked=3
 docs/roadmap/NATIVE-RUNTIME-PLAN.md: total=11; checked-or-claimed=11; partial-unchecked-or-unmarked=0
-docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md: total=154; checked-or-claimed=105; partial-unchecked-or-unmarked=49
+docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md: total=154; checked-or-claimed=106; partial-unchecked-or-unmarked=48
 docs/roadmap/NETWORK-TRAINING-ROADMAP.md: total=18; checked-or-claimed=18; partial-unchecked-or-unmarked=0
 docs/roadmap/NEURO-SYNAPTIC-PLAN.md: total=18; checked-or-claimed=18; partial-unchecked-or-unmarked=0
 docs/roadmap/NXLLM-ROADMAP.md: total=63; checked-or-claimed=60; partial-unchecked-or-unmarked=3
@@ -82,6 +83,7 @@ docs/roadmap/STORAGE-AND-DIAGNOSTICS-PLAN.md: total=30; checked-or-claimed=29; p
 docs/roadmap/SWEEP-MODES-ROADMAP.md: total=46; checked-or-claimed=32; partial-unchecked-or-unmarked=14
 docs/roadmap/UNIVERSAL-10K-EXPANSION-MATRIX.md: total=10200; checked-or-claimed=10200; partial-unchecked-or-unmarked=0
 docs/roadmap/VERIFICATION-AND-DEBUG-GOALS.md: total=41; checked-or-claimed=41; partial-unchecked-or-unmarked=0
+docs/roadmap/WORKFLOW-V1-RUNTIME-PLAN.md: total=9; checked-or-claimed=1; partial-unchecked-or-unmarked=8
 docs/roadmap/universal-100k/D01.md: total=8500; checked-or-claimed=8500; partial-unchecked-or-unmarked=0
 docs/roadmap/universal-100k/D02.md: total=8500; checked-or-claimed=8500; partial-unchecked-or-unmarked=0
 docs/roadmap/universal-100k/D03.md: total=8500; checked-or-claimed=8500; partial-unchecked-or-unmarked=0
@@ -115,7 +117,7 @@ docs/track2/unified-nxm-format-consolidation-plan.md: total=13; checked-or-claim
 docs/track2/universal-model-design.md: total=7; checked-or-claimed=0; partial-unchecked-or-unmarked=7
 
 Scope: all reachable Markdown checkbox items, 191-style UNX backlog rows,
-feature-plan task rows (NRT, NFL, RCR, NNS, OGEC, MPI, MPX, SWM, NT, SWP, MDC, ALR),
+feature-plan task rows (NRT, NFL, RCR, NNS, OGEC, MPI, MPX, SWM, NT, SWP, MDC, ALR, WFR),
 PAR/BR/DR parity rows and registered action/phase sections; no HistoryTest,
 external links, fenced examples or second copy of the CAP encyclopedia.
 Unstructured prose and unregistered tables are not automatically counted.

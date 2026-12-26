@@ -26,6 +26,7 @@
 pub mod artex;
 pub mod cache;
 pub mod decepticon;
+pub mod engine_registry;
 pub mod error;
 pub mod events;
 pub mod executor;
@@ -41,6 +42,9 @@ pub mod session_roots;
 pub mod stagnation;
 pub mod upstream;
 pub mod verifier;
+/// Shared workflow-v1 job/task contract validation; validation only, no dispatch authority.
+pub mod workflow_contract;
+pub mod workflow_guard;
 pub mod workflows;
 
 pub use cache::{
@@ -677,6 +681,7 @@ mod tests {
                     idempotency_key: None,
                     server_version: None,
                     ttl: None,
+                    approval_id: None,
                 },
                 WorkflowStep {
                     tool_name: "math:calculate".to_string(),
@@ -688,6 +693,7 @@ mod tests {
                     idempotency_key: None,
                     server_version: None,
                     ttl: None,
+                    approval_id: None,
                 },
             ],
             approved: None,
@@ -714,6 +720,7 @@ mod tests {
                 idempotency_key: None,
                 server_version: None,
                 ttl: None,
+                approval_id: None,
             }],
             approved: None,
             allow_write: None,
@@ -745,6 +752,7 @@ mod tests {
                     idempotency_key: None,
                     server_version: None,
                     ttl: None,
+                    approval_id: None,
                 },
                 WorkflowStep {
                     tool_name: "filesystem:delete_file".to_string(),
@@ -756,6 +764,7 @@ mod tests {
                     idempotency_key: None,
                     server_version: None,
                     ttl: None,
+                    approval_id: None,
                 },
             ],
             approved: Some(false),

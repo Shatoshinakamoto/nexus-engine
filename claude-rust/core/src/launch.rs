@@ -97,6 +97,10 @@ pub struct LaunchSecrets<'a> {
     /// NTI-86: fresh 32-byte approver token for the gateway's owner approvals (`/v1/approvals`), new for each app
     /// session and different from the gateway token. Only the shell holds it; the window never sees it.
     pub approver_token: Option<String>,
+    /// NTI-103: separate fresh 32-byte approver token for the proxy's MCP-NX approval routes
+    /// (`/v1/nexus/mcp/approvals*`), distinct from both `gateway_token` and `approver_token` (NIST AC-5).
+    /// `None` in previews and parity fixtures so rendered previews remain unchanged.
+    pub proxy_approver_token: Option<String>,
 }
 
 const MASK: &str = "••••";
@@ -254,6 +258,26 @@ pub fn build_launch_plan(
             }
             args.extend(svc.args.iter().cloned());
             let mut env = Vec::new();
+            // SECURITY (NTI-103, NIST AC-5): pass a separate shell-only approver token to nexus-proxy
+            // when the supervisor supplies one, never reusing the gateway or MCP gateway tokens.
+            if !preview {
+                if let Some(t) = secrets.proxy_approver_token.as_deref() {
+                    if t.len() < 32
+                        || secrets.gateway_token.as_deref() == Some(t)
+                        || secrets.approver_token.as_deref() == Some(t)
+                    {
+                        return Err(
+                            "The proxy approver token must be at least 32 bytes and differ from the gateway tokens."
+                                .to_string(),
+                        );
+                    }
+                    env.push(LaunchEnv {
+                        name: "NEXUS_MCP_NX_APPROVER_TOKEN".into(),
+                        value: t.to_string(),
+                        secret: true,
+                    });
+                }
+            }
             if config.services.gateway.enabled {
                 let token = token_env("NEXUS_MCP_GATEWAY_TOKEN", secrets, preview)?;
                 env.push(LaunchEnv {
@@ -583,6 +607,7 @@ mod tests {
             gateway_token: Some("t".repeat(64)),
             resolve_secret: Some(&none),
             approver_token: None,
+            proxy_approver_token: None,
         };
         let err = build_launch_plan(&c, ServiceKind::Gateway, &paths, &secrets, false).unwrap_err();
         assert_eq!(
@@ -593,6 +618,7 @@ mod tests {
             gateway_token: Some("short".into()),
             resolve_secret: None,
             approver_token: None,
+            proxy_approver_token: None,
         };
         assert_eq!(
             build_launch_plan(&c, ServiceKind::Proxy, &paths, &short, false).unwrap_err(),
@@ -706,6 +732,7 @@ mod write_grant_tests {
             gateway_token: Some("t".repeat(64)),
             resolve_secret: None,
             approver_token: approver.map(str::to_string),
+            proxy_approver_token: None,
         };
         let plain = cfg(&[]);
         let proxy = build_launch_plan(&plain, ServiceKind::Proxy, &paths, &secrets(None), false).unwrap();
@@ -743,5 +770,49 @@ mod write_grant_tests {
         }
         let preview = launch_preview(&ask, ServiceKind::Gateway, &paths).unwrap();
         assert!(env_of(&preview, "NEXUS_MCP_APPROVER_TOKEN").unwrap().starts_with(MASK));
+    }
+
+    #[test]
+    fn proxy_approver_token_only_reaches_proxy_and_must_differ() {
+        use crate::config::{default_config, validate_config};
+        let paths = LaunchPaths {
+            data_dir: "/d".into(),
+            ..Default::default()
+        };
+        let env_of = |plan: &LaunchPlan, name: &str| plan.env.iter().find(|e| e.name == name).map(|e| (e.value.clone(), e.secret));
+        let p_tok = "p".repeat(64);
+        let secrets = LaunchSecrets {
+            gateway_token: Some("t".repeat(64)),
+            resolve_secret: None,
+            approver_token: Some("a".repeat(64)),
+            proxy_approver_token: Some(p_tok.clone()),
+        };
+        let proxy = build_launch_plan(&default_config(), ServiceKind::Proxy, &paths, &secrets, false).unwrap();
+        assert_eq!(env_of(&proxy, "NEXUS_MCP_NX_APPROVER_TOKEN"), Some((p_tok, true)));
+        let rt = build_launch_plan(&default_config(), ServiceKind::Runtime, &paths, &secrets, false).unwrap();
+        assert_eq!(env_of(&rt, "NEXUS_MCP_NX_APPROVER_TOKEN"), None);
+        let gw_cfg = validate_config(&json!({"services": {"gateway": {"enabled": true}}, "mcp": {
+            "servers": [{"name": "fs", "type": "sse", "url": "http://127.0.0.1:1/sse"}],
+            "allowedTools": ["fs:read"]}}))
+        .unwrap();
+        let gw = build_launch_plan(&gw_cfg, ServiceKind::Gateway, &paths, &secrets, false).unwrap();
+        assert_eq!(env_of(&gw, "NEXUS_MCP_NX_APPROVER_TOKEN"), None);
+        let preview = launch_preview(&default_config(), ServiceKind::Proxy, &paths).unwrap();
+        assert_eq!(env_of(&preview, "NEXUS_MCP_NX_APPROVER_TOKEN"), None);
+        for bad in [
+            "short".to_string(),
+            "t".repeat(64),
+            "a".repeat(64),
+        ] {
+            let bad_secrets = LaunchSecrets {
+                gateway_token: Some("t".repeat(64)),
+                resolve_secret: None,
+                approver_token: Some("a".repeat(64)),
+                proxy_approver_token: Some(bad),
+            };
+            assert!(
+                build_launch_plan(&default_config(), ServiceKind::Proxy, &paths, &bad_secrets, false).is_err()
+            );
+        }
     }
 }

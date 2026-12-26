@@ -26,9 +26,9 @@ import { BrowserAgent } from "../components/BrowserAgent";
 import { DecepticonPanel } from "../components/DecepticonPanel";
 import { RustyFilesPolicyPanel } from "../components/RustyFilesPolicyPanel";
 import { ToolResultCard } from "../components/ToolCards";
-import { cardFor, unwrapExecuteResult } from "../shared/tool-cards";
+import { cardFor, executeOutcome, unwrapExecuteResult } from "../shared/tool-cards";
 import { desktopRecording, type Json } from "../shared/macros";
-import { act, asLoad, useBridge } from "../lib/bridge-context";
+import { asLoad, useBridge } from "../lib/bridge-context";
 import { fuzzyFilter } from "../lib/fuzzy";
 import { setState, toast, useApp, useAsync } from "../lib/store";
 import { SECRET_ENV_NAME, validateConfig } from "../shared/config";
@@ -239,13 +239,19 @@ function RunTool({ card, onClose }: { card: ToolCard | null; onClose: () => void
     const args = buildArgs();
     if (typeof args === "string") return toast("danger", "Check the arguments", args);
     setBusy(true);
-    const data = await act(bridge.proxy.call("toolsExecute", { tool_name: card.id, args }), `${card.id} finished`);
+    const r = await bridge.proxy.call("toolsExecute", { tool_name: card.id, args });
     setBusy(false);
+    const data = r.ok ? r.data : null;
+    // The proxy answers also for a tool that failed or did not run, so its own word decides, not the HTTP answer.
+    const outcome = r.ok ? executeOutcome(r.data) : { ok: false as const, error: r.error };
+    if (outcome.ok) toast("ok", `${card.id} finished`);
+    else if (!r.ok && r.declined) toast("info", "Cancelled", r.error);
+    else toast("danger", `${card.id} did not finish`, outcome.error);
     if (data !== null) setResult(data);
     // CAP-320: record successful calls for Workflows › Macros (failed calls are dropped by the recorder).
     if (desktopRecording.on) {
       try {
-        desktopRecording.recorder.record(card.id, args as Json, data !== null, unwrapExecuteResult(data));
+        desktopRecording.recorder.record(card.id, args as Json, outcome.ok, unwrapExecuteResult(data));
       } catch (e) {
         toast("danger", "Not recorded", e instanceof Error ? e.message : String(e));
       }
@@ -461,6 +467,7 @@ function Toolkits() {
                   <span className="mono small" style={{ flex: 1 }}>
                     {confirm.id}:{s.name}
                   </span>
+                  {s.requires_approval === true ? <Badge tone="info">Ask me first</Badge> : null}
                   <RiskBadge level={s.side_effect_level} />
                 </li>
               ))}
