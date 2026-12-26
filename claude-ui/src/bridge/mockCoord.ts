@@ -100,6 +100,7 @@ function seed(): CoordView {
       },
     ],
     memory: [{ projectId: PJ, name: "pc-run-queue", description: "order of PC runs and who goes next", body: "One heavy run at a time.", updatedAt: now - 60_000, updatedBy: CO }],
+    proposedMemory: [{ projectId: PJ, name: "release-steps", description: "how a release is made", body: "Tag first, then build the installers.", updatedAt: now - 120_000, updatedBy: W3, hash: "demo0001" }],
     settings: [{ projectId: PJ, autoDecide: false, copyCoordinator: false, replyBudget: 2 }],
     log: [],
   };
@@ -129,7 +130,7 @@ export function mockCoordGet(projectId?: string): { ok: true; coord: CoordView }
   return {
     ok: true,
     coord: JSON.parse(
-      JSON.stringify({ ...x, unread: Object.fromEntries(keep(x.roles).map((r) => [r.threadId, x.messages.filter((m) => m.to === r.threadId && !m.deliveredAt).length])), roles: keep(x.roles), messages: keep(x.messages).slice().reverse(), resources: keep(x.resources), rules: x.rules.filter((r) => !r.projectId || !projectId || r.projectId === projectId), decisions: keep(x.decisions), memory: keep(x.memory), settings: keep(x.settings) }),
+      JSON.stringify({ ...x, unread: Object.fromEntries(keep(x.roles).map((r) => [r.threadId, x.messages.filter((m) => m.to === r.threadId && !m.deliveredAt).length])), roles: keep(x.roles), messages: keep(x.messages).slice().reverse(), resources: keep(x.resources), rules: x.rules.filter((r) => !r.projectId || !projectId || r.projectId === projectId), decisions: keep(x.decisions), memory: keep(x.memory), proposedMemory: keep(x.proposedMemory ?? []), settings: keep(x.settings) }),
     ),
   };
 }
@@ -167,6 +168,19 @@ export function mockCoordAct(action: CoordAction, p: Record<string, unknown>): C
       const r = x.rules.find((y) => y.id === p.id);
       if (!r) return fail("Unknown rule.");
       r.status = action === "ruleAccept" ? "active" : "retired";
+      return { ok: true };
+    }
+    case "memoryAccept":
+    case "memoryDecline": {
+      const note = (x.proposedMemory ?? []).find((d) => d.projectId === p.projectId && d.name === p.name);
+      if (!note) return fail("No such note is waiting.");
+      if (action === "memoryAccept") {
+        // The person accepts the text they read (CWE-367).
+        if (p.hash !== note.hash) return fail("The note changed. Read it again.");
+        const { hash: _hash, ...doc } = note;
+        x.memory = [...x.memory.filter((d) => d.projectId !== note.projectId || d.name !== note.name), doc];
+      }
+      x.proposedMemory = (x.proposedMemory ?? []).filter((d) => d !== note);
       return { ok: true };
     }
     case "decisionAnswer": {

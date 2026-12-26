@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+cargo test --locked --release -p nexus-runtime --test lora_dp -- --ignored --nocapture dp_learning_spread

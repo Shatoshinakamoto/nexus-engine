@@ -2,7 +2,8 @@
 // File: crates/nexus-runtime/tests/lora_dp.rs
 // Purpose: Differential privacy for native LLM LoRA training (roadmap NT-06 carried to `train-lora` and the
 //          `lora-train` job). Proves on a synthetic `.nexus` model that:
-//            - DP-SGD steps (Poisson sampling, per-example clipping, Gaussian noise) still learn;
+//            - DP-SGD steps (Poisson sampling, per-example clipping, Gaussian noise) still learn, and the same steps
+//              without any example do not (the limit between the two is measured, see `LEARNED`);
 //            - the signed `.nxu` carries the accountant's epsilon and the clip norm, and passes a `require_dp` verifier;
 //            - the noise is fresh (OS CSPRNG): two DP runs from the same seed differ, while plain runs repeat;
 //            - slice-swept DP training runs and stays finite;
@@ -50,11 +51,15 @@ fn synthetic(label: &str) -> (NexusEngine, PathBuf) {
     (NexusEngine::load(&out, None).unwrap(), out)
 }
 
-/// Eight short rows that all teach the same continuation, so a noisy average still points one way.
-fn rows() -> Vec<TrainExample> {
-    (0..8u32)
+/// `n` short rows that all teach the same continuation, so a noisy average still points one way.
+fn some_rows(n: u32) -> Vec<TrainExample> {
+    (0..n)
         .map(|i| TrainExample::prompt_answer(&[1, 17 + i, 42, 5], &[99, 3, 64, 8]))
         .collect()
+}
+
+fn rows() -> Vec<TrainExample> {
+    some_rows(8)
 }
 
 fn mean_loss(tr: &LoraTrainer<'_>, rows: &[TrainExample]) -> f64 {
@@ -75,12 +80,40 @@ const DP: DpParams = DpParams {
     delta: 1e-5,
 };
 
-#[test]
-fn dp_training_learns_and_signs_its_epsilon() {
-    let (engine, path) = synthetic("learn");
-    let data = rows();
+/// Rows of the learning test. The noise on the averaged gradient is `noise_multiplier * clip_norm / expected batch`, so
+/// the batch decides how much of a step is chance.
+const LEARN_ROWS: u32 = 32;
+/// Steps of the learning test.
+const LEARN_STEPS: u64 = 30;
+/// Training has learned when the loss is below this share of the start.
+///
+/// The noise is random on purpose and comes from the operating system, so this limit is chosen from measured spreads
+/// (`dp_learning_spread` below, HistoryTest run 2026-12-26_125713Z_lora-dp_d22ddcc):
+///
+/// | Steps | Runs | Loss after / before |
+/// |---|---|---|
+/// | with the rows | 300 | mean 0.065, standard deviation 0.013, largest 0.115 |
+/// | noise alone | 300 | mean 1.35, standard deviation 0.10, smallest 1.10 |
+///
+/// The limit lies 32 standard deviations above a run that learns. With this mean and spread, no shape of the distribution
+/// puts more than 1 run in 1,000 above it (Cantelli's inequality, 1 / (1 + 32.7^2)); with the shape that was measured (the
+/// logarithm is close to normal and the limit is 10 of its standard deviations away) the chance is below 1 in 10^20.
+/// Training that learns nothing ends 8 standard deviations above the limit, so the test still fails then, and its second
+/// half, which checks exactly that, is as unlikely to fail by chance.
+///
+/// The earlier settings (8 rows, expected batch 4, 80 steps, limit 0.8) had a spread of 0.35 to 0.86 and failed in 1 of
+/// 16 runs; more steps did not help, because each step was mostly noise.
+const LEARNED: f64 = 0.5;
+
+/// Takes [`LEARN_STEPS`] private steps with a fresh adapter: on `data`, or with `learn == false` the same noise without
+/// any example, which is what a trainer that learns nothing would do. Returns the trainer and the loss before and after.
+fn dp_run<'e>(
+    engine: &'e NexusEngine,
+    data: &[TrainExample],
+    learn: bool,
+) -> (LoraTrainer<'e>, LoraDp, f64, f64) {
     let mut tr = LoraTrainer::new(
-        &engine,
+        engine,
         LoraConfig {
             rank: 4,
             lr: 2e-2,
@@ -88,23 +121,83 @@ fn dp_training_learns_and_signs_its_epsilon() {
         },
     )
     .unwrap();
-    let before = mean_loss(&tr, &data);
-    let dp = LoraDp::new(DP, 4, data.len()).unwrap();
-    assert!((dp.q - 0.5).abs() < 1e-12 && (dp.expected - 4.0).abs() < 1e-12);
-    for _ in 0..80 {
-        dp.step(&mut tr, &data).unwrap();
+    let before = mean_loss(&tr, data);
+    let dp = LoraDp::new(DP, data.len() / 2, data.len()).unwrap();
+    let noise = nexus_runtime::dp::DpRng::default();
+    for _ in 0..LEARN_STEPS {
+        if learn {
+            dp.step(&mut tr, data).unwrap();
+        } else {
+            tr.step_dp(&[], &DP, dp.expected, &noise).unwrap();
+        }
     }
-    let after = mean_loss(&tr, &data);
+    let after = mean_loss(&tr, data);
+    (tr, dp, before, after)
+}
+
+/// Prints the spread behind [`LEARNED`]. Not a check: it is run by hand when the settings change.
+/// `NEXUS_DP_RUNS=300 cargo test --release -p nexus-runtime --test lora_dp -- --ignored --nocapture dp_learning_spread`
+#[test]
+#[ignore = "a measurement, about ten minutes; see the comment"]
+fn dp_learning_spread() {
+    let runs: usize = std::env::var("NEXUS_DP_RUNS").map_or(20, |v| v.parse().unwrap());
+    let (engine, _) = synthetic("spread");
+    let data = some_rows(LEARN_ROWS);
+    for learn in [true, false] {
+        let next = std::sync::atomic::AtomicUsize::new(0);
+        let ratios = std::sync::Mutex::new(Vec::new());
+        std::thread::scope(|s| {
+            for _ in 0..std::thread::available_parallelism().map_or(1, usize::from) {
+                s.spawn(|| {
+                    while next.fetch_add(1, std::sync::atomic::Ordering::Relaxed) < runs {
+                        let (_, _, before, after) = dp_run(&engine, &data, learn);
+                        ratios.lock().unwrap().push(after / before);
+                    }
+                });
+            }
+        });
+        let r = ratios.into_inner().unwrap();
+        let mean = r.iter().sum::<f64>() / r.len() as f64;
+        let var = r.iter().map(|x| (x - mean).powi(2)).sum::<f64>() / (r.len() - 1).max(1) as f64;
+        println!(
+            "{}: {} runs, after/before mean {mean:.4}, standard deviation {:.4}, smallest {:.4}, largest {:.4}",
+            if learn { "with the rows" } else { "noise alone" },
+            r.len(),
+            var.sqrt(),
+            r.iter().copied().fold(f64::MAX, f64::min),
+            r.iter().copied().fold(0.0, f64::max),
+        );
+    }
+}
+
+#[test]
+fn dp_training_learns_and_signs_its_epsilon() {
+    let (engine, path) = synthetic("learn");
+    let data = some_rows(LEARN_ROWS);
+    let (tr, dp, before, after) = dp_run(&engine, &data, true);
+    assert!((dp.q - 0.5).abs() < 1e-12 && (dp.expected - 16.0).abs() < 1e-12);
     assert!(
-        after < before * 0.8,
+        after < before * LEARNED,
         "DP training did not learn: {before} -> {after}"
     );
-    assert_eq!(tr.steps(), 80, "every step counts, empty samples included");
+    assert_eq!(
+        tr.steps(),
+        LEARN_STEPS,
+        "every step counts, empty samples included"
+    );
+    // The limit tells learning from chance: the same private steps without an example stay above it.
+    let (_, _, before, after) = dp_run(&engine, &data, false);
+    assert!(
+        after > before * LEARNED,
+        "noise alone passed as learning: {before} -> {after}"
+    );
 
     // The claim is the accountant's epsilon for exactly these steps, rounded up, with the clip norm.
-    let eps = nexus_runtime::dp::epsilon(0.5, 0.8, 80, 1e-5).unwrap().0;
-    assert!((dp.epsilon(80).unwrap() - eps).abs() < 1e-12);
-    let (eps_milli, clip_milli) = dp.claim(80).unwrap();
+    let eps = nexus_runtime::dp::epsilon(0.5, 0.8, LEARN_STEPS, 1e-5)
+        .unwrap()
+        .0;
+    assert!((dp.epsilon(LEARN_STEPS).unwrap() - eps).abs() < 1e-12);
+    let (eps_milli, clip_milli) = dp.claim(LEARN_STEPS).unwrap();
     assert_eq!(eps_milli, (eps * 1000.0).ceil() as u64);
     assert_eq!(clip_milli, 1000);
 

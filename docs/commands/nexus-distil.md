@@ -1,7 +1,8 @@
 # `nexus-distil`
 
 > Feature: [autonomous-distillation](../features/autonomous-distillation.md) and
-> [lora-data-handover](../features/lora-data-handover.md). Records:
+> [lora-data-handover](../features/lora-data-handover.md) and
+> [lora-training-service](../features/lora-training-service.md). Records:
 > [distil-record-formats](../files/distil-record-formats.md). Training: [`nexus-runtime distil`](distil.md). Security: CWE-347
 > (signatures), CWE-345 (chains, gate), CWE-400 (caps), CWE-732 (owner-only key), CWE-311 (sealed training data), NIST AU-10,
 > AC-4, SC-8.
@@ -20,6 +21,10 @@ nexus-distil result --plan CID --run FILE --ledger DIR --key-dir DIR [--pq]
 nexus-distil check --result CID --run FILE --ledger DIR --key-dir DIR [--pq]
 nexus-distil audit RESULT... --plan CID --ledger DIR [--share-yes] [--require-pq]
 nexus-distil job SPEC --ledger DIR --key-dir DIR [--pq]
+nexus-distil claims JOB OFFER... --ledger DIR [--key-dir DIR] [--believe HEX,...] [--admitted HEX,...]
+                   [--providers HEX,...] [--require-pq]
+nexus-distil release JOB OFFER... --data FILE --out FILE --ledger DIR --key-dir DIR --release-yes
+                   [options of claims] [--pq]
 nexus-distil show --ledger DIR [--admitted HEX,...] [--require-pq]
 nexus-distil lineage CID --ledger DIR [--require-pq]
 nexus-distil import RECORD... --ledger DIR [--require-pq]
@@ -33,8 +38,8 @@ nexus-distil data-wipe JOB --file FILE [--require-pq]
 ```
 
 `RESULT` is a signed `nexus-bench` result file or a folder of them. `RUN` is the `--report` of `nexus-runtime distil`.
-`JOB` is a signed LoRA job record file (`LEDGER/<job cid>.json`, written by `job`). `STATEMENT` is a provider's
-`distil-data-key.json`.
+`JOB` is a signed LoRA job record file (`LEDGER/<job cid>.json`, written by `job`). `OFFER` is a file or a folder that a
+provider sent back for it (its `outbox/<job cid>` folder). `STATEMENT` is a provider's `distil-data-key.json`.
 
 ## Commands
 
@@ -47,6 +52,8 @@ nexus-distil data-wipe JOB --file FILE [--require-pq]
 | `check` | Signs your own measurement of somebody else's result; the job must be the same in every setting |
 | `audit` | Recomputes a plan from the benchmark records it cites |
 | `job` | Signs a LoRA training request ([fields](../files/distil-record-formats.md#nexus-lora-job-v1-a-request-for-lora-training)) |
+| `claims` | Requester: which provider would get the data of `JOB`, and why the other claims do not count ([order](../features/lora-training-service.md#2-how-it-works)). Changes nothing |
+| `release` | Requester: makes that choice, seals the data to the chosen provider's key and keeps its claim in the ledger, where `nexus-runtime lora-accept` looks for it. Needs `--release-yes` |
 | `show` | Signers, their chains, and all counted records with their confirmation |
 | `lineage` | Who taught this model, back to the first teacher, with the licence duties |
 | `import`, `export` | Exchange records with other machines as files; the order does not matter |
@@ -67,8 +74,9 @@ nexus-distil data-wipe JOB --file FILE [--require-pq]
 | `--share-yes` | off | Your yes to sharing a student that carries its teacher's terms. Only licences with the flag `distill-derivative` in `registry/unx-license-flags.json` ask for it; today that is `gemma` alone. A student of a Llama teacher needs no yes, but has a naming duty ("Built with Llama"), which `lineage` shows |
 | `--demand` | every skill 1 | Share of your requests per skill, 0..1, for example `math=0.6,coding=0.3`; raises the skills you use |
 | `--ledger DIR` | none (`pairs`), else required | The ledger folder. `pairs` uses it to skip pairs that were tried |
-| `--believe` | own key only | Signers whose finished runs count as tried |
-| `--admitted` | none | Keys whose checks can confirm a result. Without it nothing is confirmed |
+| `--believe` | own key only | Signers whose finished runs count as tried; for `claims` and `release`: requesters whose verdicts on earlier jobs count. Your own key is always believed when `--key-dir` is given |
+| `--admitted` | none | Keys whose checks can confirm a result, and whose measurements confirm a benchmark score of a provider. Without it nothing is confirmed |
+| `--providers` | every provider the job allows | `claims`, `release`: only these keys may get the data. **Recommended for `open` jobs**, because anybody can make keys |
 | `--student`, `--teacher`, `--axis`, `--mode` | none | Narrow or change what `plan` signs |
 | `--key-dir DIR` | required for signing and for the data commands | Holds `distil-ed25519.pk8`, created owner-only on first use, and the data key of `data-key`. Do not use one key on two machines: that makes a fork |
 | `--gain-percent` | required for `answer-rows` | 2..=100. The gain in points you want to be able to show, for example 5 for 51 % to 56 % |
@@ -76,10 +84,10 @@ nexus-distil data-wipe JOB --file FILE [--require-pq]
 | `--power` | 80 | 80 or 90: in how many of 100 runs a true gain of that size shows |
 | `--days N` | 30 | `data-key`: how long a new data key statement is valid, 1..=366. A shorter life limits what a stolen key can open |
 | `--new` | off | `data-key`: replaces the data key. **Packages sealed to the old key can then never be opened again** |
-| `--data FILE` | required for `data-seal` | The training data. Must have exactly the size and SHA-256 the job names. Links are refused |
+| `--data FILE` | required for `data-seal`, `release` | The training data. Must have exactly the size and SHA-256 the job names. Links are refused |
 | `--to STATEMENT` | required for `data-seal` | The provider's `distil-data-key.json`. Its signer must be a provider the job allows |
-| `--out FILE` | required for `data-seal`, `data-open` | The package, or the plain data. Must not exist; created owner-only |
-| `--release-yes` | off | `data-seal`: your yes to releasing this data to that provider. **The provider can read the data.** Without it nothing is sealed (`release_needs_yes`) |
+| `--out FILE` | required for `data-seal`, `release`, `data-open` | The package, or the plain data. Must not exist; created owner-only |
+| `--release-yes` | off | `data-seal`, `release`: your yes to releasing this data to that provider. **The provider can read the data.** Without it nothing is sealed (`release_needs_yes`) |
 | `--package FILE` | required for `data-open` | The package to open |
 | `--max-mb N` | 4096 | `data-open`: the largest data set this machine accepts, 1..=65536 MiB. Checked before any decryption |
 | `--file FILE` | required for `data-wipe` | The plain copy to remove. Only touched when its content is exactly the job's data, so do not point it at your own original |
@@ -120,6 +128,7 @@ JSON on stdout, one fixed code on stderr. 0 done, 1 refused or failed, 2 wrong u
 | `overlap_not_checked` | A network result needs a run with `--benchmark` |
 | `different_job` | Your check used other files, models or settings |
 | `bad_gain`, `bad_differ`, `bad_power`, `too_many_rows` | `answer-rows`: a value outside its range, or a gain so small that it needs more than a million rows |
+| `no_claim_holds` | `release`: no claim passes; `claims` shows the reason for each: `claim_not_live`, `not_named`, `provider_not_admitted`, `no_data_key`, `other_data_key`, `data_key_expired`, or a code of the benchmark proof |
 | `release_needs_yes`, `data_may_not_leave`, `not_named`, `not_for_this_key`, `bad_package`, `data_differs`, ... | Data hand-over; the full list with fixes is in [lora-data-handover](../features/lora-data-handover.md#7-troubleshooting) |
 
 ## Example
@@ -169,6 +178,23 @@ output ever contains key bytes or data.
 Security of the switches: `--release-yes` is the only way data leaves the machine, and it must be typed for each package.
 `--new` destroys the ability to open older packages; that is its purpose. `--max-mb` protects the provider's disk; raise it
 only for jobs you mean to take. `data-wipe` is best effort (see the feature page) and proves nothing to the requester.
+
+## Choosing a provider
+
+For a job that providers of the [training service](../features/lora-training-service.md) claimed. `release` replaces
+`data-seal`: it seals to the provider the rules choose, not to one you name by hand.
+
+```bash
+nexus-distil claims ledger/<job_cid>.json from-a from-b --ledger ledger --key-dir keys
+nexus-distil release ledger/<job_cid>.json from-a from-b --data train.jsonl --out <job_cid>.nxl \
+  --ledger ledger --key-dir keys --release-yes
+# Only these two machines, and count the verdicts of a second requester as well
+nexus-distil claims ledger/<job_cid>.json offers/ --ledger ledger --key-dir keys --providers <hex>,<hex> --believe <hex>
+```
+
+`claims` prints `pick` (`claim_cid`, `provider`, `standing` with `accepted` and `rejected`, `others`: how many more claims
+hold), `none_because` and `refused` (`claim_cid`, `provider`, `reason`). `release` prints the fields of `data-seal`, plus
+`pick` and `refused`. It fails with `no_claim_holds` when nobody may have the data.
 
 ## How many answers to check
 

@@ -1,0 +1,12 @@
+without a level the provider does nothing
+a requester the owner did not name is refused
+both machines claimed the job
+one machine was chosen, the data is sealed to its key, no row is readable in the package
+killed during the training: the next step removes the plain data, also with the switch off
+trained in 5.1 min: provider's held-out loss 0.8928 -> 0.6087, memory peak 10.7 GiB; plain data and package are gone
+accepted after 8.4 min on 24 own rows: loss 0.9254 -> 0.6616, answers {'n': 24, 'before': 15, 'after': 13, 'wins': 3, 'losses': 5} (no_clear_difference), largest change 0.0196, memory peak 7.3 GiB
+a changed adapter, a held-out row that was sent and a second verdict are refused
+the accepted adapter runs with the base model
+four further jobs all go to the machine whose work was accepted
+a third machine verifies all 8 records
+PASS: lts_service_real

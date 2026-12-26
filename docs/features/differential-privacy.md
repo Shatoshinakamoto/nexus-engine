@@ -166,6 +166,11 @@ Library use: `dp::epsilon(q, sigma, steps, delta)`, `dp::epsilon_composed(&runs,
 
 ## 8. Test evidence
 
+- [`2026-12-26_125713Z_lora-dp_d22ddcc`](../../HistoryTest/runs/2026-12-26_125713Z_lora-dp_d22ddcc/RUN.md): 300 private
+  training runs and 300 runs with noise alone, to choose a limit for the learning test that random noise does not cross.
+  Loss after 30 steps as a share of the start: mean 0.065, standard deviation 0.013, largest 0.115 with the rows; mean 1.35,
+  smallest 1.10 with noise alone. The test's limit is 0.5. Before 2026-12-26 it used a batch of 4 and the limit 0.8, and
+  about 1 run in 16 failed by chance.
 - [`2026-12-02_013352Z_lora-dp_c08c447`](../../HistoryTest/runs/2026-12-02_013352Z_lora-dp_c08c447/RUN.md): LLM LoRA DP, 20 passed
   (`tests/lora_dp.rs` 5, clipping and job settings 6, `desktop_routes` 3 including the DP refusals, `lora_native` 6).
 - [`2026-12-02_013610Z_lora-dp-real_c08c447`](../../HistoryTest/runs/2026-12-02_013610Z_lora-dp-real_c08c447/RUN.md) and

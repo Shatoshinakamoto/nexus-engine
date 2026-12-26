@@ -1,0 +1,1 @@
+npm run typecheck; npm test; npx vite build; node tests/ui-smoke.mjs
