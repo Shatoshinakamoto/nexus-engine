@@ -86,10 +86,13 @@ const ROLLBACK_GROUPS: &[(u32, &str, &[(&str, &str)])] = &[
     ),
 ];
 
-/// Canary rows: the same groups minus the ones with a streamed answer (sweep heatmap, convert/stream).
+/// Canary rows and the rollback group each one gates. A streamed answer (sweep heatmap, convert/stream) is held back
+/// until the gate has decided.
 const CANARY_ROWS: &[(u32, u32)] = &[
     (1841, 1817),
+    (1842, 1818),
     (1843, 1819),
+    (1845, 1821),
     (1844, 1820),
     (1846, 1822),
     (1848, 1824),
@@ -424,9 +427,10 @@ async fn xiv_profile_rollback_per_group() {
     assert!(med < 1000, "median recovery {med} us is not under 1 ms");
 }
 
-/// CAP-1841 CAP-1843 CAP-1844 CAP-1846 CAP-1848: Canary regression gate and self-healing fallback per API group (slicer configure + carve; Cognitive Git
+/// CAP-1841 CAP-1842 CAP-1843 CAP-1844 CAP-1845 CAP-1846 CAP-1848: Canary regression gate and self-healing fallback per API group (slicer configure + carve; Cognitive Git
 /// fork/revert/diff/merge; evolution consolidate/unlearn/stacktrace; mesh peers/sync + skills export/import; workspaces/create and a call carrying a
-/// per-request `sla_contract`): with `x-nexus-canary: 1` each call runs inside a savepoint and the operator's sealed 128-prompt held-out canary suite
+/// per-request `sla_contract`; the sweep group including its heatmap stream; the convert group, where a grafted model and its sidecar are only
+/// published when the gate passes): with `x-nexus-canary: 1` each call runs inside a savepoint and the operator's sealed 128-prompt held-out canary suite
 /// runs greedily on the model; output parity (`pass;rate=1.0000`) commits, while a suite the model no longer meets (rate 0.5 against baseline 1.0)
 /// rolls every call of these groups back to the exact pre-call state and turns a success into `409 canary_regression`.
 #[tokio::test]
@@ -455,6 +459,55 @@ async fn xiv_profile_canary_per_group() {
         e.push_str(" <regressed>");
     }
     let digest = || async { s.layer.engine.host_digest().await.unwrap() };
+    // A started sweep, so the sweep group's heatmap answers with a real stream, and a graft that succeeds.
+    let start = serde_json::json!({"sweep_id": "probe1", "workspace_id": "ws", "config": {"total_model_b": 20.0,
+        "core_trunk_b": 0.5, "slice_size_b": 1.0, "concurrency_m": 2, "quorum_mode": "parallel_sweep"},
+        "policy": "incremental_turns"});
+    let (r, v) = post_json(base, "/v1/nexus/sweeps/start", start, &[]).await;
+    assert_eq!(r.status, 200, "{v}");
+    nexus_ollama::build_synthetic_moe_safetensors(&s.dir.join("base-a")).unwrap();
+    std::fs::create_dir_all(s.dir.join("donor-b")).unwrap();
+    for e in std::fs::read_dir(s.dir.join("base-a")).unwrap().flatten() {
+        std::fs::copy(e.path(), s.dir.join("donor-b").join(e.file_name())).unwrap();
+    }
+    let graft = serde_json::json!({"base": "base-a", "donors": ["donor-b"], "align": false, "out": "chimera.nxm",
+        "policy": "q8_0", "plan": [{"target": "model.layers.1.self_attn.q_proj.weight", "donor": "donor-b"}]})
+    .to_string();
+    let chimera = [
+        s.dir.join("chimera.nxm"),
+        s.dir.join("chimera.nxm.chimera.json"),
+    ];
+    let heatmap = "/v1/nexus/sweeps/probe1/heatmap?max_events=1&interval_ms=50";
+    let canary = [("x-nexus-canary", "1")];
+    install_canary(&s.state, "m.nexus", fail_suite.clone(), 1.0, 0.0, 2, None).unwrap();
+    let r = call(base, "GET", heatmap, b"", &canary).await;
+    let text = String::from_utf8_lossy(&r.body).to_string();
+    assert_eq!(r.status, 409, "{text}");
+    assert!(!text.contains("event: heatmap"), "{text}");
+    let r = call(
+        base,
+        "POST",
+        "/v1/nexus/chimera/graft",
+        graft.as_bytes(),
+        &canary,
+    )
+    .await;
+    assert_eq!(r.status, 409, "{}", String::from_utf8_lossy(&r.body));
+    assert!(chimera.iter().all(|p| !p.exists()), "nothing published");
+    install_canary(&s.state, "m.nexus", prompts.clone(), 1.0, 0.0, 2, None).unwrap();
+    let r = call(base, "GET", heatmap, b"", &canary).await;
+    assert_eq!(r.status, 200);
+    assert!(String::from_utf8_lossy(&r.body).contains("event: heatmap"));
+    let r = call(
+        base,
+        "POST",
+        "/v1/nexus/chimera/graft",
+        graft.as_bytes(),
+        &canary,
+    )
+    .await;
+    assert_eq!(r.status, 200, "{}", String::from_utf8_lossy(&r.body));
+    assert!(chimera.iter().all(|p| p.is_file()), "published on commit");
     let groups: Vec<(u32, &[(&str, &str)])> = CANARY_ROWS
         .iter()
         .map(|(row, rb)| (*row, ROLLBACK_GROUPS.iter().find(|g| g.0 == *rb).unwrap().2))
@@ -478,7 +531,17 @@ async fn xiv_profile_canary_per_group() {
             }
         }
     }
+    // Row 1847, runtime half (`db/twin` + `db/query` run in nexus-proxy and are gated there): the latent bus.
+    let pkt = nexus_runtime::latent_bus::LatentPacket::new("slice-a", "slice-b", &[0.25, -0.5]);
+    let r = latent(base, &pkt, &canary).await;
+    assert!(h(&r, "x-nexus-canary").is_some_and(|v| v.starts_with("pass;rate=1.0000")));
+    assert_eq!(r.status, 204, "delivered and committed");
     install_canary(&s.state, "m.nexus", fail_suite, 1.0, 0.0, 2, None).unwrap();
+    let d0 = digest().await;
+    let pkt = nexus_runtime::latent_bus::LatentPacket::new("slice-c", "slice-d", &[1.0]);
+    let r = latent(base, &pkt, &canary).await;
+    assert_eq!(r.status, 409, "{}", String::from_utf8_lossy(&r.body));
+    assert_eq!(digest().await, d0, "no packet stays queued");
     for (row, routes) in &groups {
         for (m, p) in routes.iter() {
             let (path, body) = route_body(m, p);

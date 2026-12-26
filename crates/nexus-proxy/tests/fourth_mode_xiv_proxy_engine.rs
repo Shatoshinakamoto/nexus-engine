@@ -830,3 +830,164 @@ async fn xiv_proxy_engine_canary_every_endpoint() {
     }
     assert!(bad.is_empty(), "{bad:?}");
 }
+
+/// CAP-1847: Canary regression gate and self-healing fallback for the co-processor group, proxy half (`POST /v1/nexus/db/twin/index`,
+/// `/db/twin/impact`, `/db/query`; `/latent/exchange` is proved in the runtime profile-rows test): with `x-nexus-canary: 1` the sealed
+/// 128-prompt suite runs on the upstream model; while it regresses, a real code-twin sync is rolled back (`409 canary_regression`, impact
+/// on the synced symbol unchanged); when it passes, the same sync is committed and visible.
+#[tokio::test]
+async fn xiv_proxy_profile_canary_db_group() {
+    use serde_json::json;
+    let _grid = GRID.lock().await;
+    let prompts: Vec<(String, String)> = (0..128)
+        .map(|i| (format!("case {i}"), format!("answer to case {i}")))
+        .collect();
+    let dir = tmp("canarydb");
+    std::fs::create_dir_all(&dir).unwrap();
+    let items: Vec<_> = prompts
+        .iter()
+        .map(|(p, e)| json!({"prompt": p, "expect": e}))
+        .collect();
+    let suite = dir.join("suite.json");
+    std::fs::write(
+        &suite,
+        json!({"model": "tiny", "baseline_pass_rate": 1.0, "prompts": items}).to_string(),
+    )
+    .unwrap();
+    let regressed = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(true));
+    let up = fake_upstream(regressed.clone()).await;
+    let base = server_with(
+        &[("NEXUS_XIV_CANARY_SUITE", suite.display().to_string())],
+        Some(up),
+    )
+    .await;
+    let canary = [("x-nexus-canary", "1")];
+    let sync = json!({"tenant": "t1", "files": [{"path": "src/lib.rs", "content": "pub fn canary_probe() -> u32 { 7 }\n"}]}).to_string();
+    let impact = json!({"tenant": "t1", "name": "canary_probe"}).to_string();
+    let look = || {
+        call(
+            &base,
+            "POST",
+            "/v1/nexus/db/twin/impact",
+            impact.as_bytes(),
+            &[],
+        )
+    };
+    let before = look().await.body;
+    let r = call(
+        &base,
+        "POST",
+        "/v1/nexus/db/twin/index",
+        sync.as_bytes(),
+        &canary,
+    )
+    .await;
+    assert_eq!(r.status, 409, "{}", String::from_utf8_lossy(&r.body));
+    assert!(h(&r, "x-nexus-savepoint").is_some_and(|v| v.starts_with("rolled-back")));
+    assert_eq!(look().await.body, before, "the sync is rolled back");
+    for p in ["/v1/nexus/db/twin/impact", "/v1/nexus/db/query"] {
+        let r = call(&base, "POST", p, b"{}", &canary).await;
+        assert!(
+            h(&r, "x-nexus-canary").is_some_and(|v| v.starts_with("regression")),
+            "{p}"
+        );
+    }
+    regressed.store(false, std::sync::atomic::Ordering::SeqCst);
+    let r = call(
+        &base,
+        "POST",
+        "/v1/nexus/db/twin/index",
+        sync.as_bytes(),
+        &canary,
+    )
+    .await;
+    assert_eq!(r.status, 200, "{}", String::from_utf8_lossy(&r.body));
+    assert!(h(&r, "x-nexus-canary").is_some_and(|v| v.starts_with("pass;rate=1.0000")));
+    assert!(h(&r, "x-nexus-savepoint").is_some_and(|v| v.starts_with("committed;")));
+    assert_ne!(look().await.body, before, "the committed sync is visible");
+}
+
+/// CAP-16360 CAP-16385: Instant cancellation and preemptive QoS yield on the two proxy GET grid endpoints (`artifacts/{id}/slice`,
+/// `/exists`): a `x-nexus-priority: background` call still in flight is dropped when an interactive call arrives (`503 preempted`) or
+/// when it is cancelled by id (`409 cancelled`); its handler never runs and the median signal-to-answer time is under 2 ms.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn xiv_proxy_engine_cancel_preempt_get_endpoints() {
+    use tokio::io::{AsyncReadExt, AsyncWriteExt};
+    let _grid = GRID.lock().await;
+    let base = server(&[]).await;
+    let held = |path: &str, id: &str| {
+        let addr = base.trim_start_matches("http://").to_string();
+        let path = path.replace("{id}", "probe1");
+        // The declared body never finishes arriving, so the call stays in flight.
+        let head = format!("GET {path} HTTP/1.1\r\nhost: {addr}\r\nauthorization: Bearer {TOKEN}\r\nx-nexus-priority: background\r\nx-nexus-request-id: {id}\r\ncontent-length: 4096\r\nconnection: close\r\n\r\nxx");
+        tokio::spawn(async move {
+            let mut c = tokio::net::TcpStream::connect(&addr).await.unwrap();
+            c.write_all(head.as_bytes()).await.unwrap();
+            let mut out = Vec::new();
+            let _ =
+                tokio::time::timeout(std::time::Duration::from_secs(10), c.read_to_end(&mut out))
+                    .await;
+            String::from_utf8_lossy(&out).to_string()
+        })
+    };
+    let latency = |a: &str| {
+        a.lines()
+            .find_map(|l| l.strip_prefix("x-nexus-cancel-latency-us: "))
+            .and_then(|v| v.trim().parse::<u64>().ok())
+            .unwrap_or(u64::MAX)
+    };
+    let mut lats = Vec::new();
+    for (idx, m, p) in ENDPOINTS.iter().filter(|e| e.1 == "GET") {
+        let before = runs(&base).await;
+        let bg = held(p, &format!("bg-{idx}"));
+        tokio::time::sleep(std::time::Duration::from_millis(30)).await;
+        assert!(!bg.is_finished());
+        // (Attribution makes the layer count the interactive call as a handler run.)
+        let interactive = [
+            ("x-nexus-priority", "interactive"),
+            ("x-nexus-attribution", "1"),
+        ];
+        let inter = call(&base, m, p, b"", &interactive).await;
+        assert_eq!(h(&inter, "x-nexus-preempted"), Some("1"), "{p}");
+        let ans = bg.await.unwrap();
+        assert!(
+            ans.starts_with("HTTP/1.1 503") && ans.contains("preempted"),
+            "{p}: {ans}"
+        );
+        lats.push(latency(&ans));
+        let id = format!("c-{idx}");
+        let bg = held(p, &id);
+        tokio::time::sleep(std::time::Duration::from_millis(30)).await;
+        let c = call(
+            &base,
+            "POST",
+            "/v1/nexus/layer/cancel",
+            json_id(&id).as_bytes(),
+            &[],
+        )
+        .await;
+        assert_eq!(c.status, 200, "{p}");
+        let ans = bg.await.unwrap();
+        assert!(
+            ans.starts_with("HTTP/1.1 409") && ans.contains("cancelled"),
+            "{p}: {ans}"
+        );
+        // Only the interactive call reached a handler.
+        assert_eq!(runs(&base).await - before, 1, "{p}");
+        assert_eq!(
+            call(&base, m, p, b"", &[("x-nexus-priority", "urgent")])
+                .await
+                .status,
+            400
+        );
+    }
+    lats.sort_unstable();
+    assert_eq!(lats.len(), 2);
+    // Median of two: their mean. Every single call also finishes within 20 ms.
+    assert!((lats[0] + lats[1]) / 2 < 2000, "{lats:?}");
+    assert!(lats[1] < 20_000, "{lats:?}");
+}
+
+fn json_id(id: &str) -> String {
+    serde_json::json!({"request_id": id}).to_string()
+}

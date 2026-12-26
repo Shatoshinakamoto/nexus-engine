@@ -477,6 +477,16 @@ pub fn graft(
     models_dir: &Path,
     req: &GraftRequest,
 ) -> Result<serde_json::Value, (StatusCode, String)> {
+    graft_staged(models_dir, req, None)
+}
+
+/// [`graft`] inside a savepoint (qualities 8/19): the model and its provenance sidecar are written to staging files,
+/// published only when the call commits.
+fn graft_staged(
+    models_dir: &Path,
+    req: &GraftRequest,
+    artifacts: Option<&crate::xiv_layer::CallArtifacts>,
+) -> Result<serde_json::Value, (StatusCode, String)> {
     let e400 = |m: &str| (StatusCode::BAD_REQUEST, m.to_string());
     let t0 = Instant::now();
     if req.donors.is_empty()
@@ -501,7 +511,8 @@ pub fn graft(
     }
     let pol = policy(req.policy.as_deref()).ok_or_else(|| e400("bad policy"))?;
     let base_dir = inside(models_dir, &req.base).map_err(&e400)?;
-    let out = inside(models_dir, &req.out).map_err(&e400)?;
+    let published = inside(models_dir, &req.out).map_err(&e400)?;
+    let out = artifacts.map_or_else(|| published.clone(), |a| a.stage(&published));
     let open = |p: &Path| {
         nexus_ollama::SafetensorsModel::open(p).map_err(|_| {
             (
@@ -684,9 +695,9 @@ pub fn graft(
         )
     })?;
     let side = json!({"format": "nexus-chimera/v1", "base": req.base, "donors": donors_report, "aligned": align, "provenance": provenance, "nxm_sha256": report.file_sha256});
-    let side_path = out.with_extension("nxm.chimera.json");
+    let side_path = published.with_extension("nxm.chimera.json");
     std::fs::write(
-        &side_path,
+        artifacts.map_or_else(|| side_path.clone(), |a| a.stage(&side_path)),
         serde_json::to_vec_pretty(&side).unwrap_or_default(),
     )
     .map_err(|_| {
@@ -711,6 +722,7 @@ pub fn graft(
 pub async fn handle_graft(
     State(state): State<Arc<RuntimeAppState>>,
     scope: Option<axum::Extension<crate::xiv_layer::TenantScope>>,
+    artifacts: Option<axum::Extension<crate::xiv_layer::CallArtifacts>>,
     Json(req): Json<GraftRequest>,
 ) -> Response {
     // Profile row 1837: base, donors, staging, output and sidecar all live in the tenant's own folder.
@@ -721,7 +733,8 @@ pub async fn handle_graft(
         Ok(d) => d,
         Err(e) => return refuse(StatusCode::INTERNAL_SERVER_ERROR, e),
     };
-    match tokio::task::spawn_blocking(move || graft(&dir, &req)).await {
+    let artifacts = artifacts.map(|axum::Extension(a)| a);
+    match tokio::task::spawn_blocking(move || graft_staged(&dir, &req, artifacts.as_ref())).await {
         Ok(Ok(v)) => Json(v).into_response(),
         Ok(Err((s, m))) => refuse(s, &m),
         Err(_) => refuse(StatusCode::INTERNAL_SERVER_ERROR, "graft task failed"),
