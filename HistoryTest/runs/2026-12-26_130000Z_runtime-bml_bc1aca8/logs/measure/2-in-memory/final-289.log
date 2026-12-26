@@ -1,0 +1,6 @@
+1 default {"cold":false,"prompt_tokens":289,"ttft_ms":23448.274836} attention_s=5.50 attention_kernel_s=0.00 moe_block_s=17.01 routed_experts_s=11.68 dense_ffn_s=0.00 expert_passes=1654
+1 panel {"cold":false,"prompt_tokens":289,"ttft_ms":13854.001187} attention_s=2.93 attention_kernel_s=0.00 moe_block_s=10.52 routed_experts_s=7.55 dense_ffn_s=0.00 expert_passes=1654
+1 int16 {"cold":false,"prompt_tokens":289,"ttft_ms":8227.438838} attention_s=2.01 attention_kernel_s=0.00 moe_block_s=5.90 routed_experts_s=4.09 dense_ffn_s=0.00 expert_passes=1654
+2 int16 {"cold":false,"prompt_tokens":289,"ttft_ms":9023.348995999999} attention_s=2.16 attention_kernel_s=0.00 moe_block_s=6.55 routed_experts_s=4.59 dense_ffn_s=0.00 expert_passes=1654
+2 panel {"cold":false,"prompt_tokens":289,"ttft_ms":14332.66922} attention_s=2.82 attention_kernel_s=0.00 moe_block_s=11.02 routed_experts_s=8.06 dense_ffn_s=0.00 expert_passes=1654
+2 default {"cold":false,"prompt_tokens":289,"ttft_ms":23787.616669} attention_s=4.69 attention_kernel_s=0.00 moe_block_s=18.30 routed_experts_s=12.93 dense_ffn_s=0.00 expert_passes=1654

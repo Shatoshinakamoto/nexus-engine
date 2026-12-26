@@ -212,8 +212,10 @@ runs.
 | 2026-12-26 13:11:03 | site | `e4d55fb` | pass | [Documentation site: the guides, the home page and the lists in a real browser](runs/2026-12-26_131103Z_site_e4d55fb/RUN.md) |
 | 2026-12-26 13:06:32 | site | `e4d55fb` | fail | [Documentation site: every page opened in a real browser, page checks, site tools](runs/2026-12-26_130632Z_site_e4d55fb/RUN.md) |
 | 2026-12-26 13:05:16 | ci-replay | `e4d55fb` | pass | [GitHub end-to-end job run on a cloud machine: suite check, Track 2 tests, four tiers](runs/2026-12-26_130516Z_ci-replay_e4d55fb/RUN.md) |
+| 2026-12-26 13:00:00 | runtime-bml | `bc1aca8` | pass | [Long prompts, models larger than the memory, reading ahead, container limits and loading: times before and after (BML-10](runs/2026-12-26_130000Z_runtime-bml_bc1aca8/RUN.md) |
 | 2026-12-26 12:57:13 | lora-dp | `d22ddcc` | pass | [Spread of the private-training test: 300 learning runs and 300 noise-only runs](runs/2026-12-26_125713Z_lora-dp_d22ddcc/RUN.md) |
 | 2026-12-26 12:56:33 | site-workflows | `e050d6d` | pass | [The commands of the site guide 'Workflows and missions' against a real nexus-proxy](runs/2026-12-26_125633Z_site-workflows_e050d6d/RUN.md) |
+| 2026-12-25 13:59:58 | ci-rust-pin-age | `6d266b3` | pass | [The weekly check of the pinned Rust release: its first run on GitHub and its first run by schedule](runs/2026-12-25_135958Z_ci-rust-pin-age_6d266b3/RUN.md) |
 | 2026-12-22 19:04:06 | runtime-nxdb49-heal-real-pc | `0bc2a85` | pass | [PC-NXDB-49-3: a grown 1.5B model after one short training round, against its source and against a model from scratch, on](runs/2026-12-22_190406Z_runtime-nxdb49-heal-real-pc_0bc2a85/RUN.md) |
 | 2026-12-22 19:01:01 | approval-desktop | `1f3e627` | pass | [Ask me first for tools you run yourself, with the real gateway and proxy; sandbox labels](runs/2026-12-22_190101Z_approval-desktop_1f3e627/RUN.md) |
 | 2026-12-22 18:58:33 | ci-rust-toolchain | `4bbd624` | pass | [Container files on the pinned Rust release: the check, two image builds, the STUN server image run as documented, IPv4 a](runs/2026-12-22_185833Z_ci-rust-toolchain_4bbd624/RUN.md) |

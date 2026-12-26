@@ -1,0 +1,6 @@
+1 decode 900 int16 old {"all":[4.629969124335731],"decode_short_tok_s":4.629969124335731,"ids_fnv1a":"1704d52f0db26e18","prompt_tokens":949} 
+1 decode 900 int16 new {"all":[7.126159224728236],"decode_short_tok_s":7.126159224728236,"ids_fnv1a":"1704d52f0db26e18","prompt_tokens":949} 
+1 decode 16 int16 old {"all":[7.151892745225053],"decode_short_tok_s":7.151892745225053,"ids_fnv1a":"1c7d336f3f8502f8","prompt_tokens":69} 
+1 decode 16 int16 new {"all":[7.976193146888829],"decode_short_tok_s":7.976193146888829,"ids_fnv1a":"1c7d336f3f8502f8","prompt_tokens":69} 
+2 decode 16 int16 new {"all":[7.788021262149535],"decode_short_tok_s":7.788021262149535,"ids_fnv1a":"1c7d336f3f8502f8","prompt_tokens":69} 
+2 decode 16 int16 old {"all":[7.463505391152055],"decode_short_tok_s":7.463505391152055,"ids_fnv1a":"1c7d336f3f8502f8","prompt_tokens":69} 

@@ -1,0 +1,2 @@
+limit 6.0 GB, block: {"prompt_tokens":69,"ttft_ms":22002.099538} wall 41s disk 11.9 GiB majflt 44773 peak 6.0 GiB tention_s=1.67 attention_kernel_s=0.00 moe_block_s=19.84 routed_experts_s=17.87 dense_ffn_s=0.00 expert_
+limit 6.0 GB, one: {"prompt_tokens":69,"ttft_ms":54602.863859000005} wall 75s disk 23.0 GiB majflt 121977 peak 6.0 GiB tention_s=2.71 attention_kernel_s=0.00 moe_block_s=51.27 routed_experts_s=48.41 dense_ffn_s=0.45 expert_

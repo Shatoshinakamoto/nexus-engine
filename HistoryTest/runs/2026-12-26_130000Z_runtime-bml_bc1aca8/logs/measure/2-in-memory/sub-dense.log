@@ -1,0 +1,6 @@
+qwen3 sub 64: "prompt_tokens":907,"ttft_ms":8176.158715}
+qwen3 sub 128: "prompt_tokens":907,"ttft_ms":9025.817103}
+qwen3 sub 64: "prompt_tokens":907,"ttft_ms":9327.957888}
+qwen3 sub 128: "prompt_tokens":907,"ttft_ms":9906.874413000001}
+qwen3 sub 64: "prompt_tokens":907,"ttft_ms":12805.802343}
+qwen3 sub 128: "prompt_tokens":907,"ttft_ms":11252.845888}

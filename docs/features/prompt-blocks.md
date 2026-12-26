@@ -31,7 +31,7 @@ Writing is faster too when the model is larger than the memory, because NEXUS no
 The speed of a rented cloud machine changes during the day. So only compare numbers that stand in the same row: they were
 measured one after the other.
 
-Evidence: [`RUN_MEASURE`](../../HistoryTest/runs/RUN_MEASURE/RUN.md). The memory was limited with a memory group of the
+Evidence: [`2026-12-26_130000Z_runtime-bml_bc1aca8`](../../HistoryTest/runs/2026-12-26_130000Z_runtime-bml_bc1aca8/RUN.md). The memory was limited with a memory group of the
 operating system, so the model really had to be read from the disk again.
 
 ## 2. How it works
@@ -237,7 +237,7 @@ No new dependency. The hints to the operating system use two crates that the run
 - `tests/bml13_pool_under_serial_guard.rs`: the experts of a block use all cores.
 
 Runs: [`RUN_TESTS`](../../HistoryTest/runs/RUN_TESTS/RUN.md) (tests),
-[`RUN_MEASURE`](../../HistoryTest/runs/RUN_MEASURE/RUN.md) (measurements).
+[`2026-12-26_130000Z_runtime-bml_bc1aca8`](../../HistoryTest/runs/2026-12-26_130000Z_runtime-bml_bc1aca8/RUN.md) (measurements).
 
 Related pages: [CPU kernel modes](cpu-kernel-modes.md), [latency fast paths](latency-fast-paths.md),
 [native DeepSeek](native-deepseek.md), [serving runtime](serving-runtime.md), [what we learned from the TPU

@@ -1,0 +1,12 @@
+import sys
+a, b = open(sys.argv[1], 'rb'), open(sys.argv[2], 'rb')
+off = 0; runs = []; n = 1 << 20
+while True:
+    x, y = a.read(n), b.read(n)
+    if not x and not y: break
+    if x != y:
+        # narrow down inside the block
+        d = [i for i in range(min(len(x), len(y))) if x[i] != y[i]] if True else []
+        runs.append((off, len(d), off + d[0], off + d[-1]))
+    off += n
+print("blocks that differ:", len(runs)); print(runs[:12]); print(runs[-3:])

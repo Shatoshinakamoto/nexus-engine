@@ -1,0 +1,187 @@
+﻿2026-12-25T14:00:02.5075142Z Current runner version: '2.338.2'
+2026-12-25T14:00:02.5091604Z ##[group]Runner Image Provisioner
+2026-12-25T14:00:02.5092247Z Hosted Compute Agent
+2026-12-25T14:00:02.5092711Z Version: 20261111.635
+2026-12-25T14:00:02.5093157Z Commit: b8a594ea514ff44cadb5342986c68b1eac6e22ed
+2026-12-25T14:00:02.5093930Z Build Date: 2026-11-11T01:49:01Z
+2026-12-25T14:00:02.5094475Z Worker ID: {2049c171-e2f5-4494-901b-0b9bd7d45768}
+2026-12-25T14:00:02.5094979Z Region: us-west-2
+2026-12-25T14:00:02.5095417Z Cloud: AWS
+2026-12-25T14:00:02.5095788Z ##[endgroup]
+2026-12-25T14:00:02.5096851Z ##[group]Operating System
+2026-12-25T14:00:02.5097358Z Ubuntu
+2026-12-25T14:00:02.5097733Z 24.04.5
+2026-12-25T14:00:02.5098108Z LTS
+2026-12-25T14:00:02.5098601Z ##[endgroup]
+2026-12-25T14:00:02.5098989Z ##[group]Runner Image
+2026-12-25T14:00:02.5099454Z Image: ubuntu-24.04
+2026-12-25T14:00:02.5099875Z Version: 20261129.29.1
+2026-12-25T14:00:02.5100753Z Included Software: https://github.com/actions/runner-images/blob/ubuntu24/20261129.29/images/ubuntu/Ubuntu2404-Readme.md
+2026-12-25T14:00:02.5101832Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu24%2F20261129.29
+2026-12-25T14:00:02.5102535Z ##[endgroup]
+2026-12-25T14:00:02.5103329Z ##[group]GITHUB_TOKEN Permissions
+2026-12-25T14:00:02.5105072Z Contents: read
+2026-12-25T14:00:02.5105477Z Metadata: read
+2026-12-25T14:00:02.5105888Z ##[endgroup]
+2026-12-25T14:00:02.5107336Z Secret source: Actions
+2026-12-25T14:00:02.5107954Z Cache mode: write
+2026-12-25T14:00:02.5108479Z Prepare workflow directory
+2026-12-25T14:00:02.5332216Z Prepare all required actions
+2026-12-25T14:00:02.5382507Z Getting action download info
+2026-12-25T14:00:02.9830978Z Download action repository 'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1' (SHA:3d3c42e5aac5ba805825da76410c181273ba90b1)
+2026-12-25T14:00:04.1181810Z Complete job name: Pinned Rust release is not out of date
+2026-12-25T14:00:04.1775588Z ##[group]Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+2026-12-25T14:00:04.1776767Z with:
+2026-12-25T14:00:04.1777253Z   persist-credentials: false
+2026-12-25T14:00:04.1778151Z   sparse-checkout: /rust-toolchain.toml
+/Dockerfile
+/deploy/nexus-stuns/Containerfile
+/scripts/rust_toolchain.py
+
+2026-12-25T14:00:04.1779318Z   sparse-checkout-cone-mode: false
+2026-12-25T14:00:04.1779848Z   repository: Shatoshinakamoto/nexus-engine
+2026-12-25T14:00:04.1783302Z   token: ***
+2026-12-25T14:00:04.1783969Z   ssh-strict: true
+2026-12-25T14:00:04.1784406Z   ssh-user: git
+2026-12-25T14:00:04.1784839Z   clean: true
+2026-12-25T14:00:04.1785250Z   fetch-depth: 1
+2026-12-25T14:00:04.1785651Z   fetch-tags: false
+2026-12-25T14:00:04.1786121Z   show-progress: true
+2026-12-25T14:00:04.1786562Z   lfs: false
+2026-12-25T14:00:04.1787022Z   submodules: false
+2026-12-25T14:00:04.1787463Z   set-safe-directory: true
+2026-12-25T14:00:04.1787960Z   allow-unsafe-pr-checkout: false
+2026-12-25T14:00:04.1788716Z ##[endgroup]
+2026-12-25T14:00:06.2054078Z Syncing repository: Shatoshinakamoto/nexus-engine
+2026-12-25T14:00:06.2055581Z ##[group]Getting Git version info
+2026-12-25T14:00:06.2056142Z Working directory is '/home/[REDACTED:username]/work/nexus-engine/nexus-engine'
+2026-12-25T14:00:06.2057315Z [command]/usr/bin/git version
+2026-12-25T14:00:06.2487526Z git version 2.56.1
+2026-12-25T14:00:06.2511968Z ##[endgroup]
+2026-12-25T14:00:06.2521054Z Temporarily overriding HOME='/home/[REDACTED:username]/work/_temp/a041b49d-4567-42aa-b93f-7d2ae91ead3d' before making global git config changes
+2026-12-25T14:00:06.2522071Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-25T14:00:06.2525598Z [command]/usr/bin/git config --global --add safe.directory /home/[REDACTED:username]/work/nexus-engine/nexus-engine
+2026-12-25T14:00:06.2921691Z Deleting the contents of '/home/[REDACTED:username]/work/nexus-engine/nexus-engine'
+2026-12-25T14:00:06.2923934Z ##[group]Determining repository object format
+2026-12-25T14:00:06.2925461Z ##[endgroup]
+2026-12-25T14:00:06.2925941Z ##[group]Initializing the repository
+2026-12-25T14:00:06.2928648Z [command]/usr/bin/git init /home/[REDACTED:username]/work/nexus-engine/nexus-engine
+2026-12-25T14:00:06.3674844Z hint: Using 'master' as the name for the initial branch. This default branch name
+2026-12-25T14:00:06.3675609Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+2026-12-25T14:00:06.3676119Z hint: to use in all of your new repositories, which will suppress this warning,
+2026-12-25T14:00:06.3676505Z hint: call:
+2026-12-25T14:00:06.3676785Z hint:
+2026-12-25T14:00:06.3677124Z hint: 	git config --global init.defaultBranch <name>
+2026-12-25T14:00:06.3677453Z hint:
+2026-12-25T14:00:06.3677804Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+2026-12-25T14:00:06.3678317Z hint: 'development'. The just-created branch can be renamed via this command:
+2026-12-25T14:00:06.3678718Z hint:
+2026-12-25T14:00:06.3678980Z hint: 	git branch -m <name>
+2026-12-25T14:00:06.3679310Z hint:
+2026-12-25T14:00:06.3679685Z hint: Disable this message with "git config set advice.defaultBranchName false"
+2026-12-25T14:00:06.3692698Z Initialized empty Git repository in /home/[REDACTED:username]/work/nexus-engine/nexus-engine/.git/
+2026-12-25T14:00:06.3700787Z [command]/usr/bin/git remote add origin https://github.com/Shatoshinakamoto/nexus-engine
+2026-12-25T14:00:06.3754472Z ##[endgroup]
+2026-12-25T14:00:06.3755081Z ##[group]Disabling automatic garbage collection
+2026-12-25T14:00:06.3756423Z [command]/usr/bin/git config --local gc.auto 0
+2026-12-25T14:00:06.3779998Z ##[endgroup]
+2026-12-25T14:00:06.3780791Z ##[group]Setting up auth
+2026-12-25T14:00:06.3781130Z Removing SSH command configuration
+2026-12-25T14:00:06.3783844Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-25T14:00:06.3812652Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-25T14:00:06.5089939Z Removing HTTP extra header
+2026-12-25T14:00:06.5093106Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-25T14:00:06.5117325Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-25T14:00:06.5267286Z Removing includeIf entries pointing to credentials config files
+2026-12-25T14:00:06.5270304Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-25T14:00:06.5297154Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-25T14:00:06.5470204Z [command]/usr/bin/git config --file /home/[REDACTED:username]/work/_temp/git-credentials-40d02dfa-fb62-40fb-9bc8-737dc426b928.config http.https://github.com/.extraheader AUTHORIZATION: basic ***
+2026-12-25T14:00:06.5478909Z [command]/usr/bin/git config --local includeIf.gitdir:/home/[REDACTED:username]/work/nexus-engine/nexus-engine/.git.path /home/[REDACTED:username]/work/_temp/git-credentials-40d02dfa-fb62-40fb-9bc8-737dc426b928.config
+2026-12-25T14:00:06.5501754Z [command]/usr/bin/git config --local includeIf.gitdir:/home/[REDACTED:username]/work/nexus-engine/nexus-engine/.git/worktrees/*.path /home/[REDACTED:username]/work/_temp/git-credentials-40d02dfa-fb62-40fb-9bc8-737dc426b928.config
+2026-12-25T14:00:06.5526206Z [command]/usr/bin/git config --local includeIf.gitdir:/github/workspace/.git.path /github/runner_temp/git-credentials-40d02dfa-fb62-40fb-9bc8-737dc426b928.config
+2026-12-25T14:00:06.5554358Z [command]/usr/bin/git config --local includeIf.gitdir:/github/workspace/.git/worktrees/*.path /github/runner_temp/git-credentials-40d02dfa-fb62-40fb-9bc8-737dc426b928.config
+2026-12-25T14:00:06.5572927Z ##[endgroup]
+2026-12-25T14:00:06.5579439Z ##[group]Fetching the repository
+2026-12-25T14:00:06.5580229Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --filter=blob:none --depth=1 origin +6d266b38b918a65d15d5de9acac4f71e80b6f0c7:refs/remotes/origin/main
+2026-12-25T14:00:07.1515452Z From https://github.com/Shatoshinakamoto/nexus-engine
+2026-12-25T14:00:07.1516135Z  * [new ref]         6d266b38b918a65d15d5de9acac4f71e80b6f0c7 -> origin/main
+2026-12-25T14:00:07.1525095Z [command]/usr/bin/git branch --list --remote origin/main
+2026-12-25T14:00:07.1553305Z   origin/main
+2026-12-25T14:00:07.1560863Z [command]/usr/bin/git rev-parse refs/remotes/origin/main
+2026-12-25T14:00:07.1581100Z 6d266b38b918a65d15d5de9acac4f71e80b6f0c7
+2026-12-25T14:00:07.1583245Z ##[endgroup]
+2026-12-25T14:00:07.1584189Z ##[group]Determining the checkout info
+2026-12-25T14:00:07.1584759Z ##[endgroup]
+2026-12-25T14:00:07.1585294Z ##[group]Setting up sparse checkout
+2026-12-25T14:00:07.1588014Z [command]/usr/bin/git config core.sparseCheckout true
+2026-12-25T14:00:07.1611752Z [command]/usr/bin/git rev-parse --git-path info/sparse-checkout
+2026-12-25T14:00:07.1630550Z .git/info/sparse-checkout
+2026-12-25T14:00:07.1635543Z ##[endgroup]
+2026-12-25T14:00:07.1636219Z ##[group]Checking out the ref
+2026-12-25T14:00:07.1638834Z [command]/usr/bin/git checkout --progress --force -B main refs/remotes/origin/main
+2026-12-25T14:00:08.1134302Z Switched to a new branch 'main'
+2026-12-25T14:00:08.1138786Z branch 'main' set up to track 'origin/main'.
+2026-12-25T14:00:08.1145505Z ##[endgroup]
+2026-12-25T14:00:08.1181646Z [command]/usr/bin/git log -1 --format=%H
+2026-12-25T14:00:08.1201915Z 6d266b38b918a65d15d5de9acac4f71e80b6f0c7
+2026-12-25T14:00:08.1208969Z ##[group]Removing auth
+2026-12-25T14:00:08.1209533Z Removing SSH command configuration
+2026-12-25T14:00:08.1211923Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-25T14:00:08.1235265Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-25T14:00:08.1428299Z Removing HTTP extra header
+2026-12-25T14:00:08.1437202Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-25T14:00:08.1454371Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-25T14:00:08.1636024Z Removing includeIf entries pointing to credentials config files
+2026-12-25T14:00:08.1638034Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-25T14:00:08.1663160Z includeif.gitdir:/home/[REDACTED:username]/work/nexus-engine/nexus-engine/.git.path
+2026-12-25T14:00:08.1664198Z includeif.gitdir:/home/[REDACTED:username]/work/nexus-engine/nexus-engine/.git/worktrees/*.path
+2026-12-25T14:00:08.1664739Z includeif.gitdir:/github/workspace/.git.path
+2026-12-25T14:00:08.1665176Z includeif.gitdir:/github/workspace/.git/worktrees/*.path
+2026-12-25T14:00:08.1670749Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/home/[REDACTED:username]/work/nexus-engine/nexus-engine/.git.path
+2026-12-25T14:00:08.1689554Z /home/[REDACTED:username]/work/_temp/git-credentials-40d02dfa-fb62-40fb-9bc8-737dc426b928.config
+2026-12-25T14:00:08.1699303Z [command]/usr/bin/git config --local --unset includeif.gitdir:/home/[REDACTED:username]/work/nexus-engine/nexus-engine/.git.path \/home\/runner\/work\/_temp\/git\-credentials\-40d02dfa\-fb62\-40fb\-9bc8\-737dc426b928\.config
+2026-12-25T14:00:08.1721959Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/home/[REDACTED:username]/work/nexus-engine/nexus-engine/.git/worktrees/*.path
+2026-12-25T14:00:08.1737946Z /home/[REDACTED:username]/work/_temp/git-credentials-40d02dfa-fb62-40fb-9bc8-737dc426b928.config
+2026-12-25T14:00:08.1744968Z [command]/usr/bin/git config --local --unset includeif.gitdir:/home/[REDACTED:username]/work/nexus-engine/nexus-engine/.git/worktrees/*.path \/home\/runner\/work\/_temp\/git\-credentials\-40d02dfa\-fb62\-40fb\-9bc8\-737dc426b928\.config
+2026-12-25T14:00:08.1772178Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/github/workspace/.git.path
+2026-12-25T14:00:08.1788701Z /github/runner_temp/git-credentials-40d02dfa-fb62-40fb-9bc8-737dc426b928.config
+2026-12-25T14:00:08.1792908Z [command]/usr/bin/git config --local --unset includeif.gitdir:/github/workspace/.git.path \/github\/runner_temp\/git\-credentials\-40d02dfa\-fb62\-40fb\-9bc8\-737dc426b928\.config
+2026-12-25T14:00:08.1816547Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/github/workspace/.git/worktrees/*.path
+2026-12-25T14:00:08.1834846Z /github/runner_temp/git-credentials-40d02dfa-fb62-40fb-9bc8-737dc426b928.config
+2026-12-25T14:00:08.1840587Z [command]/usr/bin/git config --local --unset includeif.gitdir:/github/workspace/.git/worktrees/*.path \/github\/runner_temp\/git\-credentials\-40d02dfa\-fb62\-40fb\-9bc8\-737dc426b928\.config
+2026-12-25T14:00:08.1865673Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-25T14:00:08.2046700Z Removing credentials config '/home/[REDACTED:username]/work/_temp/git-credentials-40d02dfa-fb62-40fb-9bc8-737dc426b928.config'
+2026-12-25T14:00:08.2052345Z ##[endgroup]
+2026-12-25T14:00:08.2196901Z ##[group]Run set -euo pipefail
+2026-12-25T14:00:08.2197241Z [36;1mset -euo pipefail[0m
+2026-12-25T14:00:08.2197519Z [36;1mcode=0[0m
+2026-12-25T14:00:08.2197841Z [36;1mpython3 -I scripts/rust_toolchain.py freshness || code=$?[0m
+2026-12-25T14:00:08.2198165Z [36;1mcase "$code" in[0m
+2026-12-25T14:00:08.2198395Z [36;1m  0) ;;[0m
+2026-12-25T14:00:08.2199060Z [36;1m  1) echo "::error file=rust-toolchain.toml,title=The pinned Rust release or a container file is out of date::Raise it with the steps in docs/configuration/rust-toolchain.md. The log of this step says what is behind." ;;[0m
+2026-12-25T14:00:08.2200085Z [36;1m  3) echo "::error title=Could not find the newest Rust release::The age of the pin is unknown, so this counts as a failure. Run the workflow again; if it fails again, read the log of this step." ;;[0m
+2026-12-25T14:00:08.2201089Z [36;1m  *) echo "::error file=rust-toolchain.toml,title=The Rust pin could not be read::The file or the check is broken. Run python3 -I scripts/rust_toolchain.py check in a checkout." ;;[0m
+2026-12-25T14:00:08.2201661Z [36;1mesac[0m
+2026-12-25T14:00:08.2201898Z [36;1mexit "$code"[0m
+2026-12-25T14:00:08.5315264Z shell: /usr/bin/bash -e {0}
+2026-12-25T14:00:08.5315671Z ##[endgroup]
+2026-12-25T14:00:08.7579287Z pinned         Rust 1.100.1 (rust-toolchain.toml)
+2026-12-25T14:00:08.7579952Z newest stable  Rust 1.101.0, published 2026-12-24, 1 day(s) ago (static.rust-lang.org)
+2026-12-25T14:00:08.7580880Z containers     Dockerfile, deploy/nexus-stuns/Containerfile build with the pinned release
+2026-12-25T14:00:08.7581989Z PASS  a newer release exists; raise the pin within 13 day(s). How to raise it: docs/configuration/rust-toolchain.md. Raise it at once if the release fixes a security advisory.
+2026-12-25T14:00:08.7757965Z Post job cleanup.
+2026-12-25T14:00:08.8417428Z [command]/usr/bin/git version
+2026-12-25T14:00:08.8439872Z git version 2.56.1
+2026-12-25T14:00:08.8464879Z Temporarily overriding HOME='/home/[REDACTED:username]/work/_temp/7307d876-0e01-4983-b463-9c041b29aca4' before making global git config changes
+2026-12-25T14:00:08.8466106Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-25T14:00:08.8468559Z [command]/usr/bin/git config --global --add safe.directory /home/[REDACTED:username]/work/nexus-engine/nexus-engine
+2026-12-25T14:00:08.8491876Z Removing SSH command configuration
+2026-12-25T14:00:08.8496813Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-25T14:00:08.8520291Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-25T14:00:08.8716564Z Removing HTTP extra header
+2026-12-25T14:00:08.8719864Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-25T14:00:08.8750920Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-25T14:00:08.8950698Z Removing includeIf entries pointing to credentials config files
+2026-12-25T14:00:08.8954353Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-25T14:00:08.8976825Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-25T14:00:08.9309608Z Cleaning up orphan processes

@@ -1,0 +1,30 @@
+"""Throwaway: compare two .nexus files: every payload byte, and the manifests field by field."""
+import json, struct, sys
+def load(path):
+    with open(path, "rb") as f:
+        head = f.read(64); mo, ml, po = struct.unpack("<III", head[12:24]); pl, = struct.unpack("<Q", head[24:32])
+        f.seek(mo); return json.loads(f.read(ml)), po, pl
+(a, ao, al), (b, bo, bl) = (load(p) for p in sys.argv[1:3])
+same = al == bl
+with open(sys.argv[1], "rb") as f, open(sys.argv[2], "rb") as g:
+    f.seek(ao); g.seek(bo)
+    while same:
+        x, y = f.read(1 << 24), g.read(1 << 24)
+        same = x == y
+        if not x: break
+print(f"payload of {al} bytes: {'every byte equal' if same else 'DIFFERENT'}; digest recorded equal: {a.get('payload_sha256') == b.get('payload_sha256')}")
+def walk(x, y, path=""):
+    if type(x) != type(y): yield path, x, y; return
+    if isinstance(x, dict):
+        for k in sorted(set(x) | set(y)):
+            if k not in x or k not in y: yield f"{path}.{k}", x.get(k), y.get(k)
+            else: yield from walk(x[k], y[k], f"{path}.{k}")
+    elif isinstance(x, list):
+        if len(x) != len(y): yield path, len(x), len(y); return
+        for i, (p, q) in enumerate(zip(x, y)): yield from walk(p, q, f"{path}[{i}]")
+    elif x != y: yield path, x, y
+kinds = {}; worst = 0
+for p, x, y in walk(a, b):
+    k = p.split(".")[-1]; kinds[k] = kinds.get(k, 0) + 1
+    if isinstance(x, float) and x: worst = max(worst, abs(x - y) / abs(x))
+print("manifest fields that differ:", kinds, "largest relative difference", worst)

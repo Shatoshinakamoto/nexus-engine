@@ -94,7 +94,7 @@ with one worker for each, sometimes came close but did not win.
   shared passes took [423 seconds instead of 200 to 210](repo:HistoryTest/runs/2026-12-01_095500Z_runtime-deepseek-671b_aff73b8/RUN.md).
   That question was short. Since 26 December the length decides, in code newer than the public download: a model of that
   size reads a question in shared passes from 52 tokens on, because one pass then reads at most half as much from the disk.
-  A 10 GB model with 6 GB of memory [read 289 tokens in 17 to 26 seconds](repo:HistoryTest/runs/RUN_MEASURE/RUN.md) this way.
+  A 10 GB model with 6 GB of memory [read 289 tokens in 17 to 26 seconds](repo:HistoryTest/runs/2026-12-26_130000Z_runtime-bml_bc1aca8/RUN.md) this way.
 - **Going back is exact.** After an added message was undone, three models
   [wrote the same 40 tokens](repo:HistoryTest/runs/2026-12-01_105000Z_runtime-cube_95c6738/RUN.md) as without it.
 

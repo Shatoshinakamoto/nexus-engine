@@ -1,0 +1,25 @@
+1 decode off {"all":[26.023032445729996],"decode_short_tok_s":26.023032445729996,"ids_fnv1a":"3a0e0c7c83bafaf0","prompt_tokens":67,"ttft_ms":898.627482} 
+1 decode panel {"all":[26.682344918894035],"decode_short_tok_s":26.682344918894035,"ids_fnv1a":"3a0e0c7c83bafaf0","prompt_tokens":67,"ttft_ms":741.478494} 
+1 decode int16 {"all":[26.50000347297268],"decode_short_tok_s":26.50000347297268,"ids_fnv1a":"3a0e0c7c83bafaf0","prompt_tokens":67,"ttft_ms":468.9158} 
+1 decode fast {"all":[21.024645909896773],"decode_short_tok_s":21.024645909896773,"ids_fnv1a":"3a0e0c7c83bafaf0","prompt_tokens":67,"ttft_ms":662.827909} 
+1 decode int8 {"all":[19.502248947807],"decode_short_tok_s":19.502248947807,"ids_fnv1a":"9e851a4bc1bec987","prompt_tokens":67,"ttft_ms":868.803305} 
+2 decode int8 {"all":[20.030471039303997],"decode_short_tok_s":20.030471039303997,"ids_fnv1a":"9e851a4bc1bec987","prompt_tokens":67,"ttft_ms":854.0581950000001} 
+2 decode fast {"all":[21.045859749182],"decode_short_tok_s":21.045859749182,"ids_fnv1a":"3a0e0c7c83bafaf0","prompt_tokens":67,"ttft_ms":667.7387689999999} 
+2 decode int16 {"all":[26.03523169626107],"decode_short_tok_s":26.03523169626107,"ids_fnv1a":"3a0e0c7c83bafaf0","prompt_tokens":67,"ttft_ms":480.94187700000003} 
+2 decode panel {"all":[25.805127747748333],"decode_short_tok_s":25.805127747748333,"ids_fnv1a":"3a0e0c7c83bafaf0","prompt_tokens":67,"ttft_ms":720.8489129999999} 
+2 decode off {"all":[26.955658907649823],"decode_short_tok_s":26.955658907649823,"ids_fnv1a":"3a0e0c7c83bafaf0","prompt_tokens":67,"ttft_ms":893.788605} 
+3 decode off {"all":[26.33019870242014],"decode_short_tok_s":26.33019870242014,"ids_fnv1a":"3a0e0c7c83bafaf0","prompt_tokens":67,"ttft_ms":748.6392440000001} 
+3 decode panel {"all":[26.57088664500038],"decode_short_tok_s":26.57088664500038,"ids_fnv1a":"3a0e0c7c83bafaf0","prompt_tokens":67,"ttft_ms":866.914625} 
+3 decode int16 {"all":[27.465750395631385],"decode_short_tok_s":27.465750395631385,"ids_fnv1a":"3a0e0c7c83bafaf0","prompt_tokens":67,"ttft_ms":484.697477} 
+3 decode fast {"all":[20.481106157625547],"decode_short_tok_s":20.481106157625547,"ids_fnv1a":"3a0e0c7c83bafaf0","prompt_tokens":67,"ttft_ms":671.172408} 
+3 decode int8 {"all":[18.54417638159494],"decode_short_tok_s":18.54417638159494,"ids_fnv1a":"9e851a4bc1bec987","prompt_tokens":67,"ttft_ms":859.88224} 
+1 prefill off {"prompt_tokens":1019,"ttft_ms":15092.431679000001} attention_s=7.85 attention_kernel_s=2.89 moe_block_s=0.00 routed_experts_s=0.00 dense_ffn_s=0.00 expert_passes=0
+1 prefill panel {"prompt_tokens":1019,"ttft_ms":15247.361035000002} attention_s=7.93 attention_kernel_s=2.93 moe_block_s=0.00 routed_experts_s=0.00 dense_ffn_s=0.00 expert_passes=0
+1 prefill int16 {"prompt_tokens":1019,"ttft_ms":9616.362337} attention_s=5.65 attention_kernel_s=2.90 moe_block_s=0.00 routed_experts_s=0.00 dense_ffn_s=0.00 expert_passes=0
+1 prefill fast {"prompt_tokens":1019,"ttft_ms":11279.836789} attention_s=6.26 attention_kernel_s=2.86 moe_block_s=0.00 routed_experts_s=0.00 dense_ffn_s=0.00 expert_passes=0
+1 prefill int8 {"prompt_tokens":1019,"ttft_ms":15143.511826} attention_s=7.81 attention_kernel_s=2.90 moe_block_s=0.00 routed_experts_s=0.00 dense_ffn_s=0.00 expert_passes=0
+2 prefill int8 {"prompt_tokens":1019,"ttft_ms":15472.244422} attention_s=7.96 attention_kernel_s=2.90 moe_block_s=0.00 routed_experts_s=0.00 dense_ffn_s=0.00 expert_passes=0
+2 prefill fast {"prompt_tokens":1019,"ttft_ms":11792.406903} attention_s=6.46 attention_kernel_s=2.84 moe_block_s=0.00 routed_experts_s=0.00 dense_ffn_s=0.00 expert_passes=0
+2 prefill int16 {"prompt_tokens":1019,"ttft_ms":8707.39978} attention_s=5.16 attention_kernel_s=2.70 moe_block_s=0.00 routed_experts_s=0.00 dense_ffn_s=0.00 expert_passes=0
+2 prefill panel {"prompt_tokens":1019,"ttft_ms":14626.629289} attention_s=7.63 attention_kernel_s=2.85 moe_block_s=0.00 routed_experts_s=0.00 dense_ffn_s=0.00 expert_passes=0
+2 prefill off {"prompt_tokens":1019,"ttft_ms":14670.983667} attention_s=7.68 attention_kernel_s=2.89 moe_block_s=0.00 routed_experts_s=0.00 dense_ffn_s=0.00 expert_passes=0

@@ -186,7 +186,7 @@ toolchain.
   on 2 of 3 models and was slower than `classic` on SmolLM2 Q8_0. The `auto` pick was unstable (1, 0, rows in
   three runs within 6 %), which led to the 15 % tie guard.
 * `BML-13` kernels, one core, 2,048 columns, billions of multiplications per second (default / panel / `int16`),
-  middle value of nine runs of [`panel_kernel_lab`](../commands/latency-lab.md), [RUN_MEASURE](../../HistoryTest/runs/RUN_MEASURE/RUN.md):
+  middle value of nine runs of [`panel_kernel_lab`](../commands/latency-lab.md), [2026-12-26_130000Z_runtime-bml_bc1aca8](../../HistoryTest/runs/2026-12-26_130000Z_runtime-bml_bc1aca8/RUN.md):
 
   | Weights | 1 input | 4 inputs | 8 inputs |
   |---|---|---|---|

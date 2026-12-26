@@ -49,7 +49,7 @@ architecture, tensor counts, conversion report); with any write-safeguard flag i
 (bytes written, write speeds, cool-downs, events and the throttle report).
 
 **Time and memory** (Qwen2.5-Coder-1.5B `Q3_K_M` to `q8_0`, cloud, 4 vCPU): 10.6 and 10.8 s and 1.6 GiB, against 24.9 and 25.9 s
-and 2.2 GiB before `BML-10` ([run](../../HistoryTest/runs/RUN_MEASURE/RUN.md)). The payload is the same, byte for byte. In the manifest the error figures (`cosine_similarity`, `mse`) of tensors with
+and 2.2 GiB before `BML-10` ([run](../../HistoryTest/runs/2026-12-26_130000Z_runtime-bml_bc1aca8/RUN.md)). The payload is the same, byte for byte. In the manifest the error figures (`cosine_similarity`, `mse`) of tensors with
 more than 16,384 weights differ from the tenth digit on, because their sums are now added in pieces.
 
 ## Examples

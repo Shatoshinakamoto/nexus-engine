@@ -117,4 +117,4 @@ None: only Rust's standard library.
 
 - Seven tests in `crates/nexus-ollama/src/memory_limit.rs`: both versions, a limit on a group further up, a group without a limit, a
   name with `..`, files that hold no number, and the real files of the computer that runs the tests.
-- The measurement of section 1: RUN_MEASURE.
+- The measurement of section 1: [`2026-12-26_130000Z_runtime-bml_bc1aca8`](../../HistoryTest/runs/2026-12-26_130000Z_runtime-bml_bc1aca8/RUN.md).

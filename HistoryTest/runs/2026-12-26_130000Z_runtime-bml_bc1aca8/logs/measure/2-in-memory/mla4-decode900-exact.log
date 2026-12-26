@@ -1,0 +1,2 @@
+1 decode 900 exact old {"all":[4.024891962164525],"decode_short_tok_s":4.024891962164525,"ids_fnv1a":"1704d52f0db26e18","prompt_tokens":949,"ttft_ms":116718.564214} 
+1 decode 900 exact new {"all":[4.855060579103771],"decode_short_tok_s":4.855060579103771,"ids_fnv1a":"1704d52f0db26e18","prompt_tokens":949,"ttft_ms":71714.453832} 

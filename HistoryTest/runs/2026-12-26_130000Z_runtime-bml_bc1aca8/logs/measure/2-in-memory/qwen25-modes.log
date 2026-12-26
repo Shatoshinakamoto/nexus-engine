@@ -1,0 +1,8 @@
+1 prefill off {"prompt_tokens":403,"ttft_ms":10551.348641} attention_s=1.58 attention_kernel_s=0.23 moe_block_s=0.00 routed_experts_s=0.00 dense_ffn_s=0.00 expert_passes=0
+1 prefill int16 {"prompt_tokens":403,"ttft_ms":5859.73626} attention_s=1.00 attention_kernel_s=0.26 moe_block_s=0.00 routed_experts_s=0.00 dense_ffn_s=0.00 expert_passes=0
+2 prefill int16 {"prompt_tokens":403,"ttft_ms":5494.249726} attention_s=0.93 attention_kernel_s=0.23 moe_block_s=0.00 routed_experts_s=0.00 dense_ffn_s=0.00 expert_passes=0
+2 prefill off {"prompt_tokens":403,"ttft_ms":9737.614974} attention_s=1.46 attention_kernel_s=0.21 moe_block_s=0.00 routed_experts_s=0.00 dense_ffn_s=0.00 expert_passes=0
+1 decode off {"all":[11.423526614784077],"decode_short_tok_s":11.423526614784077,"ids_fnv1a":"ea4392dc2ba1954d","prompt_tokens":67,"ttft_ms":1795.663576} 
+1 decode int16 {"all":[12.921578414917239],"decode_short_tok_s":12.921578414917239,"ids_fnv1a":"ea4392dc2ba1954d","prompt_tokens":67,"ttft_ms":1042.702231} 
+2 decode int16 {"all":[12.286693054883152],"decode_short_tok_s":12.286693054883152,"ids_fnv1a":"ea4392dc2ba1954d","prompt_tokens":67,"ttft_ms":1164.610401} 
+2 decode off {"all":[10.299766025283342],"decode_short_tok_s":10.299766025283342,"ids_fnv1a":"ea4392dc2ba1954d","prompt_tokens":67,"ttft_ms":3015.144738} 

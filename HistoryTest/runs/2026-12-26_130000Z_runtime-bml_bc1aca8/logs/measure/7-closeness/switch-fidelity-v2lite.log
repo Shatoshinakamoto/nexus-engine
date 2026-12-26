@@ -1,0 +1,4 @@
+{"model":"dsv2lite-q4km.gguf","positions":256,"vocabulary":102400}
+int16 {"max_kl":0.004959215399049399,"mean_kl":0.000049910934907526986,"model":"dsv2lite-q4km.gguf","p99_kl":0.0020128628583100288,"perplexity_now":38.08480221761974,"perplexity_saved":38.058557629626534,"positions":256,"same_bits":0,"same_top_token":255,"worst_score_difference_of_range":0.015606516040861607}
+old attention {"max_kl":0.0,"mean_kl":0.0,"model":"dsv2lite-q4km.gguf","p99_kl":0.0,"perplexity_now":38.058557629626534,"perplexity_saved":38.058557629626534,"positions":256,"same_bits":256,"same_top_token":256,"worst_score_difference_of_range":0.0}
+panel {"max_kl":0.0,"mean_kl":0.0,"model":"dsv2lite-q4km.gguf","p99_kl":0.0,"perplexity_now":38.058557629626534,"perplexity_saved":38.058557629626534,"positions":256,"same_bits":256,"same_top_token":256,"worst_score_difference_of_range":0.0}

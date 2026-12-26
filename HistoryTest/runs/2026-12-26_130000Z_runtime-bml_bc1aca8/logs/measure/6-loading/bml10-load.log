@@ -1,0 +1,14 @@
+warm-up, not counted       load 1.78 s  ttft 2378 ms  hash ea4392dc2ba1954d  write 7.72
+r1 before                  load 13.46 s  ttft 2459 ms  hash ea4392dc2ba1954d  write 10.57
+r1 new, 4 threads          load 1.71 s  ttft 2516 ms  hash ea4392dc2ba1954d  write 10.73
+r1 new, 1 thread           load 4.28 s  ttft 2192 ms  hash ea4392dc2ba1954d  write 10.89
+r2 before                  load 13.13 s  ttft 2483 ms  hash ea4392dc2ba1954d  write 11.05
+r2 new, 4 threads          load 1.7 s  ttft 2415 ms  hash ea4392dc2ba1954d  write 11.03
+r2 new, 1 thread           load 4.74 s  ttft 2452 ms  hash ea4392dc2ba1954d  write 10.75
+warm-up, not counted       load 3.3 s  ttft 13388 ms  hash 1c7d336f3f8502f8  write 5.2
+r1 before                  load 24.92 s  ttft 6510 ms  hash 1c7d336f3f8502f8  write 5.61
+r1 new, 4 threads          load 2.55 s  ttft 6472 ms  hash 1c7d336f3f8502f8  write 5.86
+r1 new, 1 thread           load 7.78 s  ttft 6247 ms  hash 1c7d336f3f8502f8  write 5.71
+r2 before                  load 18.35 s  ttft 4757 ms  hash 1c7d336f3f8502f8  write 8.28
+r2 new, 4 threads          load 2.74 s  ttft 5626 ms  hash 1c7d336f3f8502f8  write 7.87
+r2 new, 1 thread           load 7.59 s  ttft 4011 ms  hash 1c7d336f3f8502f8  write 7.15

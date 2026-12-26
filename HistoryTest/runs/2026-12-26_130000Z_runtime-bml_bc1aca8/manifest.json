@@ -1,0 +1,270 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "7b2088dbb49dc80e39e9be09435fe2eb20005432844452a182e48a410f867193",
+   "size": 11253
+  },
+  "command.txt": {
+   "sha256": "6260562a81a65fcde20be33d98d8b1b29c47e0d938c5de0706b14e0b83503a1f",
+   "size": 29
+  },
+  "environment.md": {
+   "sha256": "b7295f0dcb8adf2adeffcee610c56c479b16c6af6cae63d2a161a3fe21f49139",
+   "size": 164
+  },
+  "logs/measure/1-kernels/panel_kernel_lab.log": {
+   "sha256": "3e97f5e66354a368d71a70c4ba176862e61f5864581dc2bf6a6bd5e2ea00898b",
+   "size": 7083
+  },
+  "logs/measure/1-kernels/panels-120.log": {
+   "sha256": "ed04c03f27842dfb0f2a41a84e93dc5785bb6a8f72daafefba53d56d6e702945",
+   "size": 1166
+  },
+  "logs/measure/1-kernels/panels-250.log": {
+   "sha256": "8a00eb7a1e3aec43e8629d34a90c3d2fa1ce2ca76f714a8a9b055aff564c934f",
+   "size": 590
+  },
+  "logs/measure/1-kernels/pools.log": {
+   "sha256": "82a97424819efa32b8105327fedea1d6ec4c765410e6e01e6006805591ccceb5",
+   "size": 1249
+  },
+  "logs/measure/2-in-memory/final-289.log": {
+   "sha256": "7379a4f43072fa15a30f1947c9b9fdf63db715fcbeff5b9c2ef888a07439d26c",
+   "size": 1105
+  },
+  "logs/measure/2-in-memory/mla4-250-exact.log": {
+   "sha256": "f772952402353e1a523de7294b6c70464913b565aff26a64e9b9f3104f724724",
+   "size": 754
+  },
+  "logs/measure/2-in-memory/mla4-250-fast.log": {
+   "sha256": "6f0236cec3c1dc9d5aecd876a4eb287978db2457244fbffe09b974d4281369dc",
+   "size": 1490
+  },
+  "logs/measure/2-in-memory/mla4-900-int16.log": {
+   "sha256": "3b2cc0b95f08f2e6346f6dcf98b88bc18ff8b3555597891670919f02623268f0",
+   "size": 383
+  },
+  "logs/measure/2-in-memory/mla4-decode-int16.log": {
+   "sha256": "68219856d46b61bd85852844c8a838010083659855e23c5b48fe415f5088d2a7",
+   "size": 844
+  },
+  "logs/measure/2-in-memory/mla4-decode900-exact.log": {
+   "sha256": "178096d2d5ce181f88e0122aa5d254829b8ef715b47b166162c6b65e66d81347",
+   "size": 331
+  },
+  "logs/measure/2-in-memory/qwen25-modes.log": {
+   "sha256": "14771fab6181919a46e237ddb83921515dd36dc0df84a55cf10d11892ec0befa",
+   "size": 1312
+  },
+  "logs/measure/2-in-memory/qwen3-modes.log": {
+   "sha256": "e305cc9377250663b0ef36f607ae97d3e6d0c2b582a1b0abeb908ee6e7e3408e",
+   "size": 4090
+  },
+  "logs/measure/2-in-memory/sub-dense.log": {
+   "sha256": "16fe1fead23a9c76093749bd25f1072ee67726b9f09eb37af5ef26b71a14bc15",
+   "size": 353
+  },
+  "logs/measure/2-in-memory/sub-inmem-int16.log": {
+   "sha256": "c80cf83b127d7112fe33b7b27281d78c54730faf1474f8da17fc26f940b2fe29",
+   "size": 859
+  },
+  "logs/measure/2-in-memory/sub-inmem.log": {
+   "sha256": "00e87ce0cb9bb5751ca34a2beb87d9cd9b95aa52e1c71f0feb2ad427a0cd81af",
+   "size": 380
+  },
+  "logs/measure/3-from-disk/memfid-6.log": {
+   "sha256": "a5bbf35d9ff51ea05c19fdecbcfa34528a6e936a1067c6841c9243c343a939dd",
+   "size": 471
+  },
+  "logs/measure/3-from-disk/memfid-dense.log": {
+   "sha256": "cdf489e950ba20ec987cf43e767f56cf6979eacec972f483b9a44ab010bebba3",
+   "size": 315
+  },
+  "logs/measure/3-from-disk/memlimit-6-30.log": {
+   "sha256": "b5e5d3b02656a9f3e307036c86a0713570c28b86f3cc62bec82600f744b6dd65",
+   "size": 443
+  },
+  "logs/measure/3-from-disk/memlimit-ahead.log": {
+   "sha256": "abe23cec359a2370bdf55934ce75bfa075da819dbde67fb0f3a12e1c6fd1b6c8",
+   "size": 780
+  },
+  "logs/measure/3-from-disk/memlimit-pass.log": {
+   "sha256": "9524577041a5fdc0c37a6d3e0063bf772d10dc2ac936ea78893b93c69eb3e16e",
+   "size": 721
+  },
+  "logs/measure/3-from-disk/memlimit-sub.log": {
+   "sha256": "9a66dd5603e193434cb2f810584f9a4303e8f29028d6602189e627d7baec638e",
+   "size": 473
+  },
+  "logs/measure/3-from-disk/memlimit-whole-default.log": {
+   "sha256": "90de8eede6b5f8cd1f74305da16e26885c6ad1e3467a56dcb7ccd3b6bb41aec2",
+   "size": 707
+  },
+  "logs/measure/3-from-disk/memlimit-whole.log": {
+   "sha256": "19a2e375e0d74072b6927d915abbe87a54bd48393e77fee24ae884fcd571950f",
+   "size": 785
+  },
+  "logs/measure/4-reading-ahead/bml15-cold-io.log": {
+   "sha256": "62c6d9008e337412850bbb9fafc45ee10d3544cb3ecfcd9f0e2420dc4395f67e",
+   "size": 2805
+  },
+  "logs/measure/4-reading-ahead/bml15-cold.log": {
+   "sha256": "d26a202a32e69b6b59813623677460529003dfa4649c022c2867473d7bbc52ca",
+   "size": 1407
+  },
+  "logs/measure/4-reading-ahead/decreader.log": {
+   "sha256": "8dd9e36e5a27c7e2105afeb2b170abf7e1f12074d94254ceb3274b796542b3ee",
+   "size": 2631
+  },
+  "logs/measure/4-reading-ahead/final-cold-auto.log": {
+   "sha256": "d1f3f30bac0fb814fdb28bde7a865afdb97c65f7fd57fd159ccd8bd75a31db6c",
+   "size": 1106
+  },
+  "logs/measure/4-reading-ahead/final-reader-inmem.log": {
+   "sha256": "71644c83fedfaf403aec79596693c0bfccd3a81b02d63ced11e8f96de57d68e4",
+   "size": 900
+  },
+  "logs/measure/4-reading-ahead/final-rest-6gb-again.log": {
+   "sha256": "a4ea653479ac71fc71b87f365ceed64def0b79f3adeed143bcb213a67d276178",
+   "size": 1206
+  },
+  "logs/measure/4-reading-ahead/final-rest-6gb-stats.log": {
+   "sha256": "6a8c5c4d30ace37e1f1e9293ce0c005a3e11212fa243c17f444b3251e3e0be35",
+   "size": 425
+  },
+  "logs/measure/4-reading-ahead/final-rest-6gb.log": {
+   "sha256": "aef24d29ef162f28c8485c4386dfa0179acbdcce98a8d6ea71d957ed09e48d17",
+   "size": 1057
+  },
+  "logs/measure/4-reading-ahead/final-rest-inmem-stats.log": {
+   "sha256": "64fa57c53ba0e58e0ccad405a49255dc72b641dd2955e58b0aaf9a3665793841",
+   "size": 348
+  },
+  "logs/measure/4-reading-ahead/final-rest-inmem.log": {
+   "sha256": "cd132cfc887da1138b220e2173c754cd29926236d272916def66593ce5d41faf",
+   "size": 894
+  },
+  "logs/measure/4-reading-ahead/memfid-reader-one.log": {
+   "sha256": "8eb62b15f98c0248755b50ea16fc1d5cfc261bcc2232e79354603e301ef25136",
+   "size": 540
+  },
+  "logs/measure/5-containers/bml15-real.log": {
+   "sha256": "f05cd32c735ea9ccca97cdd7afc57237f8237f9df67f28df6e58a95a2f0f9bd1",
+   "size": 1456
+  },
+  "logs/measure/6-loading/bml10-compile.log": {
+   "sha256": "d030cad8e7329bce5a6d84d059acefe4f3fa3a34b8f2865e4626f677849423f8",
+   "size": 1005
+  },
+  "logs/measure/6-loading/bml10-load.log": {
+   "sha256": "0fde11794c810ed7060321f573dba2dbcd69ab1a079ac2f3356b42d66762e951",
+   "size": 1240
+  },
+  "logs/measure/7-closeness/switch-fidelity-qwen3.log": {
+   "sha256": "4a8d3a1b896f78af755c20512c803f28e864c74997bba8a17b46416ab933671e",
+   "size": 2842
+  },
+  "logs/measure/7-closeness/switch-fidelity-v2lite.log": {
+   "sha256": "5a634d8fca537fb668e1dfdd00c04075818f484c4b9ee254bff336f61440e0c5",
+   "size": 870
+  },
+  "logs/measure/scripts/cmpblocks.py.txt": {
+   "sha256": "a5181800bcb51b3d41223657676ef708d5993d60ded4bd0085fbfb9ad02e454f",
+   "size": 460
+  },
+  "logs/measure/scripts/cmpnexus.py.txt": {
+   "sha256": "6d13c4c0a0eb909fce37db1df38352ac3a53c5e54e92483e2dd8fe4cccaaa540",
+   "size": 1543
+  },
+  "logs/measure/scripts/coldauto.sh.txt": {
+   "sha256": "04ae65e6990679b1a7470c42585e19715a48e9eae134ffd5f88ae1b6b8c0f7ac",
+   "size": 538
+  },
+  "logs/measure/scripts/decreader.sh.txt": {
+   "sha256": "1c84657d31ea77a8f2f7183e4338ab6e683507c1b5b36eaa2422078db1edbe79",
+   "size": 392
+  },
+  "logs/measure/scripts/grouplimit.py.txt": {
+   "sha256": "186f06043c368725314865371cfea151c4751d0fac9b3487f31a7c6cf21751e1",
+   "size": 1695
+  },
+  "logs/measure/scripts/load10.sh.txt": {
+   "sha256": "b983fb8e7f8da713eea8c9663d67ad1d924e05c04062d13ef7237430a8c48f1c",
+   "size": 838
+  },
+  "logs/measure/scripts/median.py.txt": {
+   "sha256": "7db98485d5d38d4477bf299ca63ac7d5a8bb0718f0e7b544f6994b1125f7b0ac",
+   "size": 426
+  },
+  "logs/measure/scripts/memfid.py.txt": {
+   "sha256": "75302721478bc97c784c0d911196fcaad67edf06b2bf4437c29472f3e184e36b",
+   "size": 1836
+  },
+  "logs/measure/scripts/memlimit.py.txt": {
+   "sha256": "33cf04f582279ec10eed105658419d48460f4d6c1134ccc9de69ba9e93c924e1",
+   "size": 2316
+  },
+  "logs/measure/scripts/mla4.sh.txt": {
+   "sha256": "8fe50160c56cef3dc89640b9e3a98d9d3f2a84a6520b8b085f209cba9daeb9a7",
+   "size": 1031
+  },
+  "logs/measure/scripts/panels.sh.txt": {
+   "sha256": "4ef14d1f24b5ba90fd7e16fda7eb40923ef9818aaf61d7edcde552ac53ec7492",
+   "size": 793
+  },
+  "logs/measure/scripts/pools.sh.txt": {
+   "sha256": "3eab2218f422e4a988c5120f7b831c90ca4ee51eb585de309a7ad7babb01a885",
+   "size": 630
+  },
+  "logs/measure/scripts/three.sh.txt": {
+   "sha256": "4db176535b6e2f7bb89730a33ac3002145256a3edff6124867465edbd940a3b3",
+   "size": 1108
+  },
+  "logs/measure/scripts/timed.py.txt": {
+   "sha256": "bf85dd1f2179fbcb125434ba35e9cbe76f957d9412b6ea7b878b029945757211",
+   "size": 407
+  },
+  "logs/measure/scripts/watchio.py.txt": {
+   "sha256": "75ea697773217f999374af06c94461539d1a651b616a2706446dc74e6119cd6b",
+   "size": 1599
+  },
+  "results/summary.txt": {
+   "sha256": "0f73eab96372c48db94bba77470904de59bafc5d903d73275e447999bbabeb7c",
+   "size": 424
+  }
+ },
+ "previous": {
+  "manifest_sha256": "1c6fce156ccb5c8b1936a688c658f8bd2e31764f5e45bcc5dadf7ba9886bd91e",
+  "run_id": "2026-12-26_183610Z_scan_c10647e"
+ },
+ "run": {
+  "area": "runtime-bml",
+  "branch_or_pr": "claude/project-thread-37a4f5",
+  "collected_utc": "2026-12-26T20:18:51Z",
+  "commit": "bc1aca807c439f2a5fc24b30f7fb41da68215398",
+  "count_unit": "",
+  "date_utc": "2026-12-26T13:00:00Z",
+  "dirty": false,
+  "duration_s": 7200.0,
+  "exit_code": null,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-26_130000Z_runtime-bml_bc1aca8",
+  "kind": "bench",
+  "machine": "cloud",
+  "passed": null,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "thread: Learn big-model speed tricks from TPU video",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Long prompts, models larger than the memory, reading ahead, container limits and loading: times before and after (BML-10",
+  "verdict": "pass",
+  "verdict_reason": "Every on-by-default change is faster in each pair measured one after the other, with the same tokens. The owner's PC has not measured them yet (BML-PC-5)."
+ },
+ "schema": 1
+}

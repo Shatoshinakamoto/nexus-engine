@@ -1,0 +1,2 @@
+limit 6.0 GB, block: {"prompt_tokens":289,"ttft_ms":76626.57617399999} wall 96s disk 36.6 GiB majflt 153556 peak 6.0 GiB tention_s=5.48 attention_kernel_s=0.00 moe_block_s=70.12 routed_experts_s=63.70 dense_ffn_s=0.00 expert_
+limit 6.0 GB, block+NEXUS_PREFILL_SUBCHUNK=128: {"prompt_tokens":289,"ttft_ms":51761.590731} wall 69s disk 23.2 GiB majflt 92254 peak 6.0 GiB tention_s=4.91 attention_kernel_s=0.00 moe_block_s=45.89 routed_experts_s=40.18 dense_ffn_s=0.00 expert_

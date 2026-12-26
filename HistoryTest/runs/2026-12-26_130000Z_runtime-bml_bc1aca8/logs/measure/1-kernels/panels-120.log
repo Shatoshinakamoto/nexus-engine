@@ -1,0 +1,8 @@
+1 panel=0 124 tokens 23813 ms attention_s=3.41 attention_kernel_s=0.00 moe_block_s=19.81 routed_experts_s=17.17 dense_ffn_s=0.00 expert_passes=2999
+1 panel=1 124 tokens 7962 ms attention_s=2.27 attention_kernel_s=0.00 moe_block_s=5.47 routed_experts_s=4.14 dense_ffn_s=0.00 expert_passes=2999
+2 panel=1 124 tokens 6937 ms attention_s=2.15 attention_kernel_s=0.00 moe_block_s=4.58 routed_experts_s=3.43 dense_ffn_s=0.00 expert_passes=2999
+2 panel=0 124 tokens 11980 ms attention_s=3.05 attention_kernel_s=0.00 moe_block_s=8.62 routed_experts_s=6.24 dense_ffn_s=0.00 expert_passes=2999
+3 panel=0 124 tokens 12168 ms attention_s=3.08 attention_kernel_s=0.00 moe_block_s=8.74 routed_experts_s=6.36 dense_ffn_s=0.00 expert_passes=2999
+3 panel=1 124 tokens 7736 ms attention_s=2.20 attention_kernel_s=0.00 moe_block_s=5.32 routed_experts_s=4.01 dense_ffn_s=0.00 expert_passes=2999
+4 panel=1 124 tokens 8026 ms attention_s=2.24 attention_kernel_s=0.00 moe_block_s=5.56 routed_experts_s=4.23 dense_ffn_s=0.00 expert_passes=2999
+4 panel=0 124 tokens 12495 ms attention_s=3.12 attention_kernel_s=0.00 moe_block_s=9.03 routed_experts_s=6.61 dense_ffn_s=0.00 expert_passes=2999

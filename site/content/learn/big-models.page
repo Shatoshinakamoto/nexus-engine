@@ -53,7 +53,7 @@ graphics card used. A **token** is a word or a piece of a word.
 | 21 smaller models, 612 billion parameters together | [Listed in one linking file and read](repo:HistoryTest/runs/2026-11-29_050000Z_ollama_df7b3cf/RUN.md) | Every byte checked, 8.7 GB of memory at the peak. It is a collection, not one model that answers |
 
 **Long questions, on a Linux cloud computer.** Here smaller models got less memory than they need, on purpose
-([run](repo:HistoryTest/runs/RUN_MEASURE/RUN.md), 4 virtual cores, a disk with about 0.9 GB per second). The table shows the seconds until
+([run](repo:HistoryTest/runs/2026-12-26_130000Z_runtime-bml_bc1aca8/RUN.md), 4 virtual cores, a disk with about 0.9 GB per second). The table shows the seconds until
 the first word:
 
 | Model and memory | Question | One token at a time | In one pass |

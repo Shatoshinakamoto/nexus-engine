@@ -7,7 +7,7 @@
 - **Why it is secure now:** a limit can only lower the numbers, so a strange control group file makes NEXUS more careful and never less; a group name with `..` is not used as a path (CWE-22). Every entry to vector code checks the lengths of weights, inputs and outputs with checked arithmetic first (CWE-125, CWE-190), and runs only on processors that have the instructions. The kernels that promise the same bits are compared with the old ones bit by bit, and the pieces of a tensor are slices that cannot overlap (CWE-362).
 - **Residual risk:** the limit of a Windows job object is not read. A tensor type without a kernel is still copied when the copy does not fit, unless `max_transcoded_mb` is set. `NEXUS_CPU_KERNELS=int16` is off by default because it moves results slightly.
 - **Dependencies:** none added or raised. `libc` 0.2.191 and `windows-sys` 0.61.2, whose functions give the hints for reading ahead, had no known vulnerability in OSV.dev on 2026-12-26.
-- **Verification:** [`RUN_TESTS`](../HistoryTest/runs/RUN_TESTS/RUN.md) (tests), [`RUN_MEASURE`](../HistoryTest/runs/RUN_MEASURE/RUN.md) (a model in a memory group of 1.5 GiB: ended by the kernel before, answers now)
+- **Verification:** [`RUN_TESTS`](../HistoryTest/runs/RUN_TESTS/RUN.md) (tests), [`2026-12-26_130000Z_runtime-bml_bc1aca8`](../HistoryTest/runs/2026-12-26_130000Z_runtime-bml_bc1aca8/RUN.md) (a model in a memory group of 1.5 GiB: ended by the kernel before, answers now)
 
 ## 2026-12-26 — p521 in the C2PA checker, Vite in the retired frontend
 - **Type:** CVE remediation

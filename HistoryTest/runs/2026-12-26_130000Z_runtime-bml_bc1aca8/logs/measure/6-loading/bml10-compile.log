@@ -1,0 +1,23 @@
+# nexus-ollama compile --policy q8_0 of Qwen2.5-Coder-1.5B-Instruct-Q3_K_M.gguf (file in memory). old = before BML-10, new = with threads
+## round 1, old
+  "storage_write": null,
+  "tensor_count": 338
+}
+## 25.86 s wall, 19.6 s user, 5.0 s system, peak 2.20 GiB, exit 0
+## round 1, new
+  "storage_write": null,
+  "tensor_count": 338
+}
+## 10.75 s wall, 11.1 s user, 2.8 s system, peak 1.59 GiB, exit 0
+## round 2, old
+  "storage_write": null,
+  "tensor_count": 338
+}
+## 24.88 s wall, 18.0 s user, 5.6 s system, peak 2.20 GiB, exit 0
+## round 2, new
+  "storage_write": null,
+  "tensor_count": 338
+}
+## 10.56 s wall, 10.9 s user, 2.5 s system, peak 1.59 GiB, exit 0
+## the two files compared byte by byte (cmpblocks.py): only the header hashes (offsets 16 to 12351) and the conversion report (JSON, offsets 3876457 to 3944319) differ; every weight byte is equal.
+## first difference in the report: mean_cosine_similarity 0.9999916755539435 against 0.9999916755409581 (sums are added per part of a tensor now)

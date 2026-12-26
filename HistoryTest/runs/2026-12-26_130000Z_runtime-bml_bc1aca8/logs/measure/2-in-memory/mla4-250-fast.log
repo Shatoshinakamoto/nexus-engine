@@ -1,0 +1,8 @@
+1 prefill 250 int16 old {"prompt_tokens":289,"ttft_ms":14216.183867} attention_s=5.52 attention_kernel_s=0.00 moe_block_s=8.38 routed_experts_s=6.33 dense_ffn_s=0.00 expert_passes=7333
+1 prefill 250 int16 new {"prompt_tokens":289,"ttft_ms":10936.289816} attention_s=2.05 attention_kernel_s=0.00 moe_block_s=8.58 routed_experts_s=6.51 dense_ffn_s=0.00 expert_passes=7333
+1 prefill 250 panel old {"prompt_tokens":289,"ttft_ms":19382.865605} attention_s=6.27 attention_kernel_s=0.00 moe_block_s=12.63 routed_experts_s=9.56 dense_ffn_s=0.00 expert_passes=7331
+1 prefill 250 panel new {"prompt_tokens":289,"ttft_ms":16677.48315} attention_s=2.75 attention_kernel_s=0.00 moe_block_s=13.43 routed_experts_s=10.33 dense_ffn_s=0.00 expert_passes=7331
+2 prefill 250 int16 new {"prompt_tokens":289,"ttft_ms":10718.569402} attention_s=2.00 attention_kernel_s=0.00 moe_block_s=8.40 routed_experts_s=6.37 dense_ffn_s=0.00 expert_passes=7333
+2 prefill 250 int16 old {"prompt_tokens":289,"ttft_ms":14243.538031} attention_s=5.50 attention_kernel_s=0.00 moe_block_s=8.43 routed_experts_s=6.37 dense_ffn_s=0.00 expert_passes=7333
+2 prefill 250 panel new {"prompt_tokens":289,"ttft_ms":15792.852265000001} attention_s=2.61 attention_kernel_s=0.00 moe_block_s=12.73 routed_experts_s=9.81 dense_ffn_s=0.00 expert_passes=7331
+2 prefill 250 panel old {"prompt_tokens":289,"ttft_ms":17712.182792} attention_s=5.76 attention_kernel_s=0.00 moe_block_s=11.50 routed_experts_s=8.77 dense_ffn_s=0.00 expert_passes=7331

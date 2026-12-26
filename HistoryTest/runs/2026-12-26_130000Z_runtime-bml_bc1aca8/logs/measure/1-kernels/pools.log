@@ -1,0 +1,16 @@
+1 spin 124 tokens 11518 ms attention_s=2.91 moe_block_s=8.33 routed_experts_s=6.01
+1 off 124 tokens 12615 ms attention_s=4.11 moe_block_s=8.16 routed_experts_s=5.85
+1 rayon 124 tokens 11055 ms attention_s=3.71 moe_block_s=7.05 routed_experts_s=5.10
+2 spin 124 tokens 9395 ms attention_s=2.47 moe_block_s=6.66 routed_experts_s=4.78
+2 off 124 tokens 11237 ms attention_s=3.78 moe_block_s=7.18 routed_experts_s=5.09
+2 rayon 124 tokens 15721 ms attention_s=4.83 moe_block_s=10.56 routed_experts_s=8.02
+3 spin 124 tokens 10645 ms attention_s=2.71 moe_block_s=7.57 routed_experts_s=5.55
+3 off 124 tokens 10070 ms attention_s=3.59 moe_block_s=6.15 routed_experts_s=4.40
+3 rayon 124 tokens 12161 ms attention_s=3.98 moe_block_s=7.82 routed_experts_s=5.57
+4 spin 124 tokens 9656 ms attention_s=2.50 moe_block_s=6.93 routed_experts_s=5.04
+4 off 124 tokens 10784 ms attention_s=3.65 moe_block_s=6.78 routed_experts_s=4.82
+4 rayon 124 tokens 12917 ms attention_s=4.05 moe_block_s=8.52 routed_experts_s=6.13
+5 spin 124 tokens 11288 ms attention_s=2.82 moe_block_s=8.20 routed_experts_s=5.95
+5 off 124 tokens 12347 ms attention_s=4.05 moe_block_s=7.94 routed_experts_s=5.60
+5 rayon 124 tokens 12945 ms attention_s=4.24 moe_block_s=8.37 routed_experts_s=6.02
+done

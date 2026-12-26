@@ -1,0 +1,1 @@
+{"all":[5.91885571755277,5.824855545711312],"cold":false,"decode_short_tok_s":5.91885571755277,"ids_fnv1a":"1c7d336f3f8502f8","load_ms":3059.077893,"prompt_tokens":69,"reader":{"busy_us":943704,"bytes_read":28708270080,"jobs_done":498,"jobs_dropped_full":0,"jobs_rested":6106,"jobs_stale":0,"jobs_submitted":498,"paced_us":0},"ttft_ms":6229.212017}

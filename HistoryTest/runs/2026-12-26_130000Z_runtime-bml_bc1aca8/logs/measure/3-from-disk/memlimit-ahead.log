@@ -1,0 +1,3 @@
+limit 6.0 GB, block+NEXUS_PREFILL_SUBCHUNK=128: {"prompt_tokens":124,"ttft_ms":20296.854} wall 40s disk 9.3 GiB majflt 32080 peak 6.0 GiB tention_s=2.15 attention_kernel_s=0.00 moe_block_s=17.68 routed_experts_s=15.07 dense_ffn_s=0.00 expert_
+limit 6.0 GB, block+NEXUS_PREFILL_SUBCHUNK=128+NEXUS_ORDERED_READER=1: {"prompt_tokens":124,"ttft_ms":18742.439182} wall 40s disk 9.3 GiB majflt 8849 peak 6.0 GiB tention_s=2.07 attention_kernel_s=0.00 moe_block_s=16.19 routed_experts_s=13.89 dense_ffn_s=0.00 expert_
+limit 6.0 GB, block+NEXUS_PREFILL_SUBCHUNK=128+NEXUS_EXPERT_PREFETCH=1: {"prompt_tokens":124,"ttft_ms":22235.84162} wall 47s disk 9.3 GiB majflt 35520 peak 6.0 GiB tention_s=2.76 attention_kernel_s=0.00 moe_block_s=18.99 routed_experts_s=16.64 dense_ffn_s=0.00 expert_

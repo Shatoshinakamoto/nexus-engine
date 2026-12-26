@@ -1,0 +1,14 @@
+limit 1.5 GiB, latency_lab_before14 : exit code -9, 1.9 s, peak 1.50 GiB, processes ended by the kernel for memory: 0 -> 1
+  stdout: 
+  stderr: 
+limit 1.5 GiB, latency_lab : exit code 0, 12.6 s, peak 0.86 GiB, processes ended by the kernel for memory: 1 -> 1
+  stdout: {"all":[9.322357806599094],"cold":false,"decode_short_tok_s":9.322357806599094,"ids_fnv1a":"9d0e21a3f380ffe5","load_ms":253.87357500000002,"prompt_tokens":123,"ttft_ms":5492.142293999999}
+  stderr: [nexus-runtime] loaded 'Qwen2.5-Coder-1.5B-Instruct-Q3_K_M.gguf' directly (gguf-direct): 338 of 338 tensors used in place, 0 MiB transcoded into RAM
+          [nexus-runtime] 112 low-bit tensors run as stored; NEXUS_LOWBIT_NATIVE=0 copies them to q8_0 at load instead
+limit 1.5 GiB, latency_lab_before14 : exit code -9, 1.6 s, peak 1.50 GiB, processes ended by the kernel for memory: 1 -> 2
+  stdout: 
+  stderr: 
+limit 1.5 GiB, latency_lab : exit code 0, 11.6 s, peak 0.86 GiB, processes ended by the kernel for memory: 2 -> 2
+  stdout: {"all":[9.624143092364445],"cold":false,"decode_short_tok_s":9.624143092364445,"ids_fnv1a":"9d0e21a3f380ffe5","load_ms":157.461459,"prompt_tokens":123,"ttft_ms":4821.221651}
+  stderr: [nexus-runtime] loaded 'Qwen2.5-Coder-1.5B-Instruct-Q3_K_M.gguf' directly (gguf-direct): 338 of 338 tensors used in place, 0 MiB transcoded into RAM
+          [nexus-runtime] 112 low-bit tensors run as stored; NEXUS_LOWBIT_NATIVE=0 copies them to q8_0 at load instead
