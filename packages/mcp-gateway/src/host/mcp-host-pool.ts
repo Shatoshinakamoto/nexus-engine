@@ -28,6 +28,7 @@ import { compileToolArgumentValidator } from '../security/tool-argument-validato
 import { fingerprintInputSchema } from '../security/schema-fingerprint.js';
 import { compileToolCard } from '../compiler/tool-card-compiler.js';
 import { limitSseResponse } from './sse-event-limit.js';
+import { containedLaunch, runsIn, type ContainedLaunch, type ContainmentOptions, type RunsIn } from './containment.js';
 import { routedFetch } from './local-fetch.js';
 import { createBoundedSsePostFetch, validateSsePostLimits, MAX_PENDING_SSE_POSTS, MAX_SSE_POST_HEADER_TIMEOUT_MS, type SsePostLimits } from './sse-post-limit.js';
 import { SqliteStore } from '../store/sqlite-store.js';
@@ -38,6 +39,8 @@ export interface StdioServerOptions {
   command: string;
   args?: string[];
   env?: Record<string, string>;
+  /** Start it in a container, VM or namespace sandbox (host/containment.ts); absent = directly on this computer. */
+  contain?: ContainmentOptions;
 }
 
 export interface SseServerOptions {
@@ -143,6 +146,8 @@ export interface ManagedMcpServer {
   tools: Map<string, ToolCard>;
   validators: Map<string, (args: unknown) => void>;
   fingerprints: Map<string, RegistryFingerprint>;
+  /** Set while a contained server may be running: removes its container. */
+  cleanup?: () => Promise<void>;
 }
 
 function isLoopbackHost(hostname: string): boolean {
@@ -299,12 +304,19 @@ export class McpHostPool {
       // supplied. Mask them with undefined first, then apply our allow-list and
       // explicit operator overrides. Node's spawn omits undefined env entries.
       const sdkDefaultsMasked = Object.fromEntries(DEFAULT_INHERITED_ENV_VARS.map((key) => [key, undefined]));
+      const base = buildStdioEnv();
+      // SECURITY: `contain` replaces the command as a whole. When the wall cannot be built this throws and the server
+      // does not start; it never falls back to a direct start (CWE-636).
+      const launch: Omit<ContainedLaunch, 'runsIn' | 'cleanup'> & Partial<ContainedLaunch> = entry.options.contain === undefined
+        ? { command: entry.options.command, args: entry.options.args ?? [], env: buildStdioEnv(entry.options.env) }
+        : containedLaunch(name, entry.options.command, entry.options.args ?? [], buildStdioEnv(entry.options.env, {}), base, entry.options.contain);
+      entry.cleanup = launch.cleanup;
       transport = new StdioClientTransport({
-        command: entry.options.command,
-        args: entry.options.args ?? [],
+        command: launch.command,
+        args: launch.args,
         // SDK's env type excludes undefined, but its runtime forwards this map
         // to Node spawn, where undefined explicitly removes an inherited key.
-        env: { ...sdkDefaultsMasked, ...buildStdioEnv(entry.options.env) } as unknown as Record<string, string>,
+        env: { ...sdkDefaultsMasked, ...launch.env } as unknown as Record<string, string>,
         // Do not forward arbitrary upstream stderr into Gateway logs.
         stderr: 'ignore',
         maxBufferSize: MAX_STDIO_READ_BUFFER_BYTES,
@@ -409,6 +421,8 @@ export class McpHostPool {
       } catch {
         // Preserve the original connect/discovery error.
       }
+      await entry.cleanup?.();
+      entry.cleanup = undefined;
       throw error;
     }
   }
@@ -634,6 +648,16 @@ export class McpHostPool {
     }));
   }
 
+  /**
+   * Where a server's tools run, for the badge a person sees. It follows the settings that {@link connectServerEntry}
+   * enforces: a server that says `container` here has no other way to start.
+   */
+  public runsIn(name: string): RunsIn {
+    const options = this.servers.get(name)?.options;
+    if (options?.type === 'sse') return isLoopbackHost(new URL(options.url).hostname) ? 'host' : 'remote';
+    return runsIn(options?.contain);
+  }
+
   /** Readiness, distinct from process liveness; operator restart required on drift. */
   public isReady(): boolean {
     return this.servers.size > 0 && [...this.servers.values()].every(
@@ -662,6 +686,8 @@ export class McpHostPool {
         entry.connected = false;
       }
     }
+    // Together, so 32 slow engines cannot outlast the service's own 10 s stop limit.
+    await Promise.all([...this.servers.values()].map((entry) => entry.cleanup?.()));
     this.servers.clear();
   }
 }

@@ -5,7 +5,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { describe, it } from 'node:test';
+import { before, describe, it } from 'node:test';
 import { Ajv2020 } from 'ajv/dist/2020.js';
 
 const readJson = (url: URL): any => JSON.parse(readFileSync(fileURLToPath(url), 'utf8'));
@@ -13,7 +13,8 @@ const schema = readJson(new URL('../../../registry/schemas/workflow-v1.schema.js
 const fixture = readJson(new URL('../../../registry/examples/workflow-v1/job.read-only.example.json', import.meta.url));
 
 function compile() {
-  const ajv = new Ajv2020({ allErrors: true, strict: true, validateFormats: true });
+  // allowUnionTypes: the metadata values may be a string, a number or a boolean; everything else stays strict.
+  const ajv = new Ajv2020({ allErrors: true, strict: true, validateFormats: true, allowUnionTypes: true });
   // Ajv intentionally does not bundle format implementations. Keep this local,
   // deterministic check explicit rather than resolving a format plugin at runtime.
   ajv.addFormat('date-time', {
@@ -34,7 +35,10 @@ function compile() {
 }
 
 describe('NEXUS workflow-v1 contract', () => {
-  const validate = compile();
+  // In a hook, not in the describe body: Node reports an error thrown there without counting a failed test, so the
+  // whole suite was skipped while the run ended with exit code 0 (CWE-754).
+  let validate: ReturnType<typeof compile>;
+  before(() => { validate = compile(); });
 
   it('accepts the checked-in read-only job fixture', () => {
     assert.equal(validate(fixture), true, JSON.stringify(validate.errors));

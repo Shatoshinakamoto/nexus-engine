@@ -1,3 +1,17 @@
+## 2026-12-26 - Your own MCP servers can run in a container, in Bubblewrap or in a virtual machine
+
+#### Fixed
+- The six checks of the workflow-v1 contract in `packages/mcp-gateway/tests/workflow-contract.test.ts` were never run: the
+  schema did not compile in the test, and Node reported that without counting a failed test. They run and pass now, and a
+  schema that does not compile fails the suite.
+
+## Added
+- Tools, Gateway: "Change where it runs" for every local MCP server. Docker, Podman, Podman with krun, Docker with Kata, or
+  Bubblewrap on Linux; no network and no folder unless you name it. The MCP gateway enforces it and never starts a server
+  without its wall instead. Page: [features/contained-mcp-servers.md](features/contained-mcp-servers.md).
+- `NEXUS_MCP_REQUIRE_CONTAINMENT=true` refuses to start the MCP gateway while a local server has no wall.
+- `GET /v1/tools` of the MCP gateway and the tool shares of a project say where each tool runs.
+
 ## 2026-12-22 - Both container files build with the pinned Rust release, and the STUN server image can be built again
 
 ### Added

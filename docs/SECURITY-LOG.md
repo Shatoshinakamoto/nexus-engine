@@ -1,3 +1,13 @@
+## 2026-12-26 — MCP servers can be kept away from the computer they run on
+- **Type:** hardening (opt-in per server)
+- **CVE / CWE / advisory:** none; CWE-250, CWE-269, CWE-552, CWE-59, CWE-668, CWE-636, CWE-214, CWE-88, CWE-451; NIST SP 800-190, AC-6, SC-7, SC-39
+- **Severity:** not scored. A local MCP server could always read everything its user can read; that stays so for servers without a wall, and the Tools page now says it as a warning.
+- **Affected:** `packages/mcp-gateway/src/host/{containment,mcp-host-pool,gateway-http,service}.ts`, `claude-ui` Tools page and settings, `claude-rust/core` settings, `crates/nexus-runtime/src/tool_share_connector.rs`.
+- **What changed:** a server's settings may name Docker, Podman or Bubblewrap. The gateway then starts it as an ordinary user without network, capabilities or new privileges, with a read-only root file system, and with only the folders that were named.
+- **Why it is secure now:** the wall is built by the gateway, not by the screen. Home, key and system folders and engine sockets are refused after links are followed. A wall that cannot be built stops the server.
+- **Residual risk:** a container shares the kernel. Kata, krun, gVisor, Windows and macOS were not tried. Bubblewrap sets no limits for memory or processors.
+- **Verification:** `packages/mcp-gateway/tests/containment.test.ts` with real Docker, Podman and Bubblewrap; `claude-ui/tests/server-walls.test.ts`; settings parity between the two desktop cores. Runs: [features/contained-mcp-servers.md](features/contained-mcp-servers.md), section 8.
+
 ## 2026-12-22 — Container builds use the pinned Rust image by digest, a patched UBI image, and no name that a stranger could take
 - **Type:** CVE remediation (base image of `nexus-stuns`) and hardening (builder images, build commands, listen sockets)
 - **CVE / CWE / advisory:** CVE-2026-136270 and CVE-2026-84243 in glibc, fixed by RHSA-2026:110819. CWE-427 (a build that looks for a folder's name in a public registry), CWE-829 and CWE-494 (a tag that can be moved to other content), CWE-1104 (a component that is not kept current)

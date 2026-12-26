@@ -139,6 +139,7 @@ fn gateway_env(
                 command,
                 args,
                 env,
+                contain,
             } => {
                 let mut resolved = Map::new();
                 for (k, v) in env {
@@ -161,7 +162,11 @@ fn gateway_env(
                     };
                     resolved.insert(k.clone(), Value::String(value));
                 }
-                servers.push(json!({"name": name, "options": {"type": "stdio", "command": command, "args": args, "env": resolved}}));
+                let mut options = json!({"type": "stdio", "command": command, "args": args, "env": resolved});
+                if let (Some(c), Some(o)) = (contain, options.as_object_mut()) {
+                    o.insert("contain".into(), c.to_value());
+                }
+                servers.push(json!({"name": name, "options": options}));
             }
         }
     }

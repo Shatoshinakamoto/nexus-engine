@@ -749,8 +749,24 @@ export type ToolRisk = "readonly" | "write" | "destructive";
  * One MCP server the gateway connects to. Environment values that look like credentials must be keychain
  * references of the form `${secret:NAME}`, resolved by the shell at launch and never written to disk.
  */
+/**
+ * How a local tool server is kept apart from this computer (TRC-4, docs/features/contained-mcp-servers.md). Left-out
+ * parts are the strict ones: no network, no folder. The MCP gateway enforces it and never falls back to a direct start.
+ */
+export interface McpContain {
+  with: "docker" | "podman" | "bubblewrap";
+  /** Container image, already on this computer; docker and podman only. */
+  image?: string;
+  /** Present only when the server may use the network. */
+  network?: true;
+  folders?: { path: string; write?: true }[];
+  /** `runsc` = gVisor; the others give the server a kernel of its own (a small virtual machine). */
+  runtime?: "runsc" | "kata" | "kata-runtime" | "io.containerd.kata.v2" | "krun";
+  memory_mb?: number;
+  cpus?: number;
+}
 export type McpServerConfig =
-  | { name: string; type: "stdio"; command: string; args: string[]; env: Record<string, string> }
+  | { name: string; type: "stdio"; command: string; args: string[]; env: Record<string, string>; contain?: McpContain }
   | { name: string; type: "sse"; url: string };
 
 /** Names the vault accepts (allow-list, CWE-22: no paths). */

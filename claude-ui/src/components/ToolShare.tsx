@@ -28,6 +28,8 @@ export interface LocalTool {
   level: "readonly" | "write" | "destructive";
   purpose: string;
   shareable: boolean;
+  /** Where the local MCP gateway runs it; `host` also when it did not say. */
+  runsIn: "host" | "container" | "vm";
 }
 
 interface PendingCall {
@@ -51,6 +53,8 @@ interface ShareRow {
   declined: number;
   failed: number;
   tools: { server: string; tool: string; level: string }[];
+  /** The weakest walls of its tools, as the local MCP gateway enforces them. */
+  runs_in?: string;
 }
 
 interface Status {
@@ -74,6 +78,7 @@ export function localToolRows(v: unknown): LocalTool[] {
       level: t.level as LocalTool["level"],
       purpose: typeof t.purpose === "string" ? t.purpose.slice(0, 300) : "",
       shareable: t.shareable === true,
+      runsIn: t.runs_in === "container" || t.runs_in === "vm" ? t.runs_in : "host",
     }));
 }
 
@@ -88,6 +93,9 @@ export function shareFormProblem(f: { gatewayUrl: string; apiKey: string; projec
   if (f.picked < 1 || f.picked > 32) return "Pick 1 to 32 tools to share.";
   return "";
 }
+
+/** Where shared tools run, in words; anything not known to be contained is "directly" (CWE-451). */
+export const wallWords = (v: string | undefined): string => (v === "vm" ? "In a virtual machine" : v === "container" ? "In a container" : "Directly on this computer");
 
 const key = (t: { server: string; tool: string }) => `${t.server}.${t.tool}`;
 
@@ -209,6 +217,7 @@ export function ToolShare() {
                       <th>Share</th>
                       <th>Tool</th>
                       <th>Level</th>
+                      <th>Runs</th>
                       <th>What it does</th>
                     </tr>
                   </thead>
@@ -232,6 +241,9 @@ export function ToolShare() {
                         <td>{key(t)}{t.shareable ? null : <span className="muted small"> (name not shareable)</span>}</td>
                         <td>
                           <Badge tone={t.level === "readonly" ? "ok" : t.level === "write" ? "warn" : "danger"}>{t.level}</Badge>
+                        </td>
+                        <td>
+                          <Badge tone={t.runsIn === "host" ? "warn" : "ok"}>{wallWords(t.runsIn)}</Badge>
                         </td>
                         <td className="small">{t.purpose}</td>
                       </tr>
@@ -283,6 +295,7 @@ export function ToolShare() {
                       ["Share", `${s.name} (${s.id}), ${s.state}`],
                       ["Project", `${s.project_id} on ${s.gateway}`],
                       ["Tools", s.tools.map((t) => `${t.server}.${t.tool}`).join(", ")],
+                      ["Runs", wallWords(s.runs_in)],
                       ["Calls", `${s.answered} answered, ${s.declined} declined, ${s.failed} failed`],
                       ["Ends", s.expires_at ? new Date(s.expires_at * 1000).toLocaleString() : "with the gateway's default"],
                     ]}
