@@ -20,6 +20,7 @@
 pub const USAGE: &str = "usage:
   nexus-bench registry [--axis AXIS] [--signature SIG]
   nexus-bench profiles
+  nexus-bench key --key-dir DIR [--pq]
   nexus-bench sign-result FILE --key-dir DIR --out FILE [--pq]
   nexus-bench sign-import FILE --key-dir DIR --out FILE [--pq]
   nexus-bench verify PATH... [--require-pq]
@@ -152,6 +153,7 @@ const fn reading(
 pub const COMMANDS: &[Command] = &[
     row("registry", 0, 0, &["--axis", "--signature"]),
     row("profiles", 0, 0, &[]),
+    row("key", 0, 0, &["--key-dir", "--pq"]),
     row("sign-result", 1, 1, &["--key-dir", "--out", "--pq"]),
     row("sign-import", 1, 1, &["--key-dir", "--out", "--pq"]),
     reading("verify", 1, MANY, &["--require-pq"]),

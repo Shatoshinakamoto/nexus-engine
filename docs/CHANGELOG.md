@@ -7,6 +7,8 @@
 - `nexus-bench queue sign-part` and `queue parts`; `score`, `block`, `export` and `hf-eval-results` take `--admitted` and
   `--tolerance` ([options](commands/nexus-bench.md)).
 - The peer network passes part records on and keeps them for 90 days (kind `part`).
+- `nexus-bench key --key-dir DIR [--pq]` makes the signing key before the first result is signed and prints its public half.
+  The P2P-AI desktop app uses it for its benchmark provider ([options](commands/nexus-bench.md)).
 
 ### Changed
 - `nexus-bench score`, `block`, `export` and `hf-eval-results` count a job in several shards as one run when its job and

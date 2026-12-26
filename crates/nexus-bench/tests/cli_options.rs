@@ -2,11 +2,11 @@
 // File: crates/nexus-bench/tests/cli_options.rs
 // Purpose: runs the real `nexus-bench` program with command lines it must refuse (plan row NBS-56) and checks that
 //          nothing was read, written or created, and that the docs page shows the help text of the program.
-//          The table itself is tested in src/cli.rs.
+//          The table itself is tested in src/cli.rs. Also: `key` makes a signing key once.
 // Inputs / trust boundaries: fixed command lines; a new temporary folder per test; docs/commands/nexus-bench.md.
 // Security: CWE-636 / CWE-20 (a mistyped security option stops the tool), CWE-150 (escaped error text). No network,
 //          no real key: a refused command must not even create its key folder.
-// Dependencies: std; the program under test (built by Cargo).
+// Dependencies: std, serde_json; the program under test (built by Cargo).
 // =============================================================================
 
 use std::path::{Path, PathBuf};
@@ -146,6 +146,44 @@ fn nothing_is_signed_or_written() {
     }
     // Neither a key folder nor an output file was made.
     assert_eq!(d.entries(), ["r.json"]);
+}
+
+/// `key` makes the keys once, owner-only, and then shows the same public key; `sign-*` uses them. A damaged key file
+/// is an error, never a reason to make a new key: the provider's name on the network would change unnoticed.
+#[test]
+fn key_is_made_once() {
+    let d = Folder::new("key");
+    let shown = |words: &[&str]| -> String {
+        let o = run(&d.0, words);
+        assert_eq!(
+            o.status.code(),
+            Some(0),
+            "{}",
+            String::from_utf8_lossy(&o.stderr)
+        );
+        let v: serde_json::Value = serde_json::from_slice(&o.stdout).unwrap();
+        v["key"].as_str().unwrap().to_string()
+    };
+    let first = shown(&["key", "--key-dir", "keys"]);
+    assert!(first.len() == 64 && first.bytes().all(|b| b.is_ascii_hexdigit()));
+    assert_eq!(first, shown(&["key", "--key-dir", "keys", "--pq"]));
+    let keys = d.0.join("keys");
+    for f in ["bench-ed25519.pk8", "mldsa65.pk8"] {
+        assert!(keys.join(f).is_file(), "{f}");
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            let mode = |p: &Path| std::fs::metadata(p).unwrap().permissions().mode() & 0o777;
+            assert_eq!((mode(&keys), mode(&keys.join(f))), (0o700, 0o600));
+        }
+    }
+    std::fs::write(keys.join("bench-ed25519.pk8"), "damaged").unwrap();
+    let o = run(&d.0, &["key", "--key-dir", "keys"]);
+    assert_eq!(o.status.code(), Some(1));
+    assert_eq!(
+        std::fs::read(keys.join("bench-ed25519.pk8")).unwrap(),
+        b"damaged"
+    );
 }
 
 /// The synopsis on the docs page is the program's own help text, so the page can't name an option that the tool

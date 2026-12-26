@@ -246,7 +246,9 @@ pub struct ListParams {
 pub fn list(store: &RecordStore, p: &ListParams) -> Result<Value, &'static str> {
     let kind = match p.kind.as_deref() {
         None => None,
-        Some(k) => Some(Kind::parse(k).ok_or("kind must be job, witness, claim, result, part or host")?),
+        Some(k) => {
+            Some(Kind::parse(k).ok_or("kind must be job, witness, claim, result, part or host")?)
+        }
     };
     let limit = p.limit.unwrap_or(200);
     if !(1..=swarm::MAX_LIST).contains(&limit) {

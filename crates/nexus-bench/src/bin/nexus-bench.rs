@@ -520,6 +520,11 @@ fn main() {
                 "signatures": sigs,
             }));
         }
+        // Makes the signing key without signing anything: a program that starts `p2pbench` needs the file first.
+        "key" => {
+            let (key, _) = signing_keys(&a);
+            print_json(&serde_json::json!({"key": hex::encode(key.public_key().as_ref())}));
+        }
         "sign-result" | "sign-import" => {
             let src = a.pos.first().cloned().unwrap_or_else(|| usage());
             let out = PathBuf::from(a.req("--out"));

@@ -12,6 +12,7 @@ connections.
 usage:
   nexus-bench registry [--axis AXIS] [--signature SIG]
   nexus-bench profiles
+  nexus-bench key --key-dir DIR [--pq]
   nexus-bench sign-result FILE --key-dir DIR --out FILE [--pq]
   nexus-bench sign-import FILE --key-dir DIR --out FILE [--pq]
   nexus-bench verify PATH... [--require-pq]
@@ -108,9 +109,9 @@ text.
 |---|---|---|---|---|
 | `--axis` | axis name | all | `registry` | Only benchmarks on this axis (`coding`, `math`, `perception`, ...) |
 | `--signature` | model type | all | `registry` | Only benchmarks that score this type (`t2t`, `it2t`, `t2i`, ...) |
-| `--key-dir` | folder | required | `sign-*`, `import`, `pack build` | Holds `bench-ed25519.pk8` (created owner-only on first use) and, with `--pq`, `mldsa65.pk8` beside it |
+| `--key-dir` | folder | required | `key`, `sign-*`, `import`, `pack build` | Holds `bench-ed25519.pk8` (created owner-only on first use) and, with `--pq`, `mldsa65.pk8` beside it. `key` only makes the missing files and prints the public key as `key`: for `p2pbench --advert-key`, which needs the file before the first result is signed |
 | `--out` | file | required | `sign-*`, `block` with `--readme` | Where the signed record / filled README is written; never overwrites an existing file |
-| `--pq` | switch | off | `sign-*`, `import`, `pack build` | Adds an ML-DSA-65 signature (hybrid, FIPS 204) |
+| `--pq` | switch | off | `key`, `sign-*`, `import`, `pack build` | Adds an ML-DSA-65 signature (hybrid, FIPS 204); `key` makes that key too |
 | `--require-pq` | switch | off (or `NEXUS_REQUIRE_PQ`) | every command that reads signed files (see the synopsis) | Refuse records without the ML-DSA-65 signature. Not the same as `--pq`, which signs: each is refused where only the other has a meaning |
 | `--model` | model key | all (`score`), required (`block`) | `score`, `block` | Score only this model / render its block (artefact CID, `name:<name key>` or `id:<vendor id>`; `score` prints the keys) |
 | `--compare` | 0..N | 3 | `block` | How many other models with the closest score on the model's strongest type go in the comparison table |
@@ -497,6 +498,7 @@ stderr (`error: bad_signature`). Exit 0 = ok, 1 = refused or failed (including a
 # Basic: what does the registry hold for coding?
 nexus-bench registry --axis coding
 # Common: sign a provider run and score a folder
+nexus-bench key --key-dir ~/.config/nexus/bench --pq   # makes both keys, or shows the public key of existing ones
 nexus-bench sign-result run.json --key-dir ~/.config/nexus/bench --out records/run-1.json --pq
 nexus-bench score records/
 # Advanced: one model, network-verified view, more bootstrap rounds, PQ required
