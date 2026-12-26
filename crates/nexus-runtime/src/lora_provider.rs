@@ -6,7 +6,8 @@
 //! signed adapter, its replay receipt and a signed result into an outbox folder. `nexus-runtime lora-provider` runs it.
 //!
 //! Inputs: a configuration file of the local person (trusted); jobs and sealed data packages (UNTRUSTED).
-//! Outputs: `outbox/<job cid>/` and records in the ledger. Other programs move the files between machines.
+//! Outputs: `outbox/<job cid>/` and records in the ledger; with `board` also `outbox/offer.json`, the signed advert for a
+//! training board (plan row LTS-6). Other programs move the files between machines.
 //!
 //! Security (CWE and NIST references):
 //!  - NIST AC-3 / CWE-862: `level` is `off` by default; named requesters or, on `open`, public data only. Every job is
@@ -33,11 +34,15 @@ use ring::signature::Ed25519KeyPair;
 use serde::{Deserialize, Serialize};
 
 use nexus_bench::decentral::{unix_secs, utc_text};
+use nexus_distil::advert::{
+    account_ok, board_ok, open_advert, Advert, MAX_ADVERT_DAYS, MAX_BASES, MAX_PRICE,
+};
 use nexus_distil::claim::{
     claim_holds, job_of, passes, split_rows, LoraClaim, LoraResult, Loss, MAX_CLAIM_SECS,
 };
 use nexus_distil::handover::{
-    key_hex, load_local, local_key, open_file, wipe_own, write_private, DEFAULT_KEY_DAYS,
+    key_hex, load_local, local_key, open_file, wipe_own, write_private, KeyStatement,
+    DEFAULT_KEY_DAYS,
 };
 use nexus_distil::keys;
 use nexus_distil::ledger::{read_record, Store};
@@ -66,6 +71,8 @@ const LOOK_EVERY: Duration = Duration::from_secs(5);
 const MAX_LISTED: usize = 20;
 /// Files with plain data in a job's work folder.
 const PLAIN: [&str; 3] = ["data.jsonl", "train.jsonl", "heldout.jsonl"];
+/// The advert for the training board, in the outbox.
+const OFFER: &str = "offer.json";
 /// One byte per start of a job, in its work folder.
 const STARTS: &str = "starts";
 /// Reasons why a job ended, as signed for the requester.
@@ -93,6 +100,25 @@ pub struct ServedModel {
     pub licence: String,
 }
 
+/// The training board of a P2P gateway where this machine offers its work.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Board {
+    /// Id of the board, as `GET /v1/training` shows it.
+    pub id: String,
+    /// Key id at that gateway that posts for this machine and receives its credits.
+    pub account: String,
+    /// Credits for an accepted adapter.
+    #[serde(default)]
+    pub price: u64,
+    /// Life of one advert; it is written again after half of it.
+    #[serde(default = "a_week")]
+    pub days: u32,
+}
+
+fn a_week() -> u32 {
+    7
+}
 fn yes() -> bool {
     true
 }
@@ -155,6 +181,9 @@ pub struct ProviderConfig {
     /// Also sign with ML-DSA-65.
     #[serde(default)]
     pub pq: bool,
+    /// Without it this machine offers itself nowhere.
+    #[serde(default)]
+    pub board: Option<Board>,
 }
 
 /// Reads and checks the configuration.
@@ -187,6 +216,15 @@ pub fn load_config(path: &Path) -> Result<ProviderConfig, String> {
         (
             (1..=168).contains(&c.claim_hours),
             "claim_hours must be 1..=168",
+        ),
+        (
+            c.board.as_ref().is_none_or(|b| {
+                board_ok(&b.id)
+                    && account_ok(&b.account)
+                    && b.price <= MAX_PRICE
+                    && (1..=MAX_ADVERT_DAYS).contains(&b.days)
+            }),
+            "board needs the board's id, an account there, a price below 2^53 and 1..=30 days",
         ),
         (
             // SECURITY: files are removed from `work`, and outsiders reach `inbox` and `outbox`; none of them may be the
@@ -292,6 +330,7 @@ pub fn tick(
     let open = p.open_claims();
     // SECURITY: first of all, whatever the switch says: plain data that a killed program left behind goes (CWE-459).
     p.clean(&open)?;
+    p.advertise(open.is_empty())?;
     if c.level == ServeLevel::Off {
         return Ok(state("off"));
     }
@@ -459,6 +498,94 @@ impl Provider<'_> {
         self.put(&out.join("claim.json"), &self.store.bytes(&claim.cid)?)
     }
 
+    /// Keeps `outbox/offer.json` true: the signed advert for the training board, or no file when this machine is switched
+    /// off, names no board or has no model it may train for others.
+    ///
+    /// The file is written again when the terms change, when memory or disk differ by more than half, and after half of
+    /// its life. A job is still judged by [`Self::takes`], so an advert never obliges this machine.
+    fn advertise(&self, idle: bool) -> Result<(), String> {
+        let path = self.c.outbox.join(OFFER);
+        let price = self.c.board.as_ref().map_or(0, |b| b.price);
+        let mut bases: Vec<String> = self
+            .c
+            .models
+            .iter()
+            .filter(|m| may_serve(&m.licence, price > 0).is_ok() && Cid::parse(&m.cid).is_ok())
+            .map(|m| m.cid.clone())
+            .collect();
+        bases.sort();
+        bases.dedup();
+        bases.truncate(MAX_BASES);
+        let board = match &self.c.board {
+            Some(b) if self.c.level != ServeLevel::Off && !bases.is_empty() => b,
+            _ => {
+                // The program that moves the files withdraws the advert when this file is gone.
+                return match std::fs::remove_file(&path) {
+                    Err(e) if e.kind() != std::io::ErrorKind::NotFound => {
+                        Err("the offer cannot be removed".into())
+                    }
+                    _ => Ok(()),
+                };
+            }
+        };
+        let now = self.secs()?;
+        let life = i64::from(board.days) * 86_400;
+        // `None`: the data key ends soon, but a package may still arrive for it. The next step tries again.
+        let Some(key) = self.data_key(now + life / 2, idle)? else {
+            return Ok(());
+        };
+        // An advert never outlives the key it names.
+        let until = unix_secs(&key.body.expires_at).map_or(now, |t| t.min(now + life));
+        let ram = self
+            .c
+            .max_ram_mb
+            .or_else(|| auto_resident_budget_bytes().map(|b| b >> 20));
+        let disk = free_disk_bytes(&self.c.work).unwrap_or(0) >> 20;
+        let want = Advert {
+            board: board.id.clone(),
+            account: board.account.clone(),
+            data_key: key.cid,
+            host_card: Scores::load(&self.c.scores, self.policy)?
+                .card_for(&self.own, &bases)
+                .map(String::from),
+            bases,
+            open: self.c.level == ServeLevel::Open,
+            price: board.price,
+            max_hours: self.c.max_hours_per_job,
+            // Unknown memory is offered as none.
+            ram_mb: ram.unwrap_or(0),
+            // This program trains on the processor only.
+            vram_mb: 0,
+            disk_mb: disk,
+            created_at: utc_text(now).ok_or("bad_clock")?,
+            expires_at: utc_text(until).ok_or("bad_clock")?,
+        };
+        let held = read_record(&path).and_then(|b| open_advert(&b, self.policy));
+        let still_true = held.is_ok_and(|h| {
+            let near = |a: u64, b: u64| a <= b.saturating_mul(2) && b <= a.saturating_mul(2);
+            let same = Advert {
+                ram_mb: want.ram_mb,
+                disk_mb: want.disk_mb,
+                created_at: want.created_at.clone(),
+                expires_at: want.expires_at.clone(),
+                ..h.body.clone()
+            };
+            h.signer == self.own
+                && same == want
+                && near(h.body.ram_mb, want.ram_mb)
+                && near(h.body.disk_mb, want.disk_mb)
+                && unix_secs(&h.body.expires_at).is_some_and(|t| t - now > life / 2 && t <= until)
+        });
+        if still_true {
+            return Ok(());
+        }
+        // A reader sees the old advert or the new one, never half of one.
+        let new = self.c.outbox.join(format!("{OFFER}.new"));
+        let _ = std::fs::remove_file(&new);
+        self.put(&new, &want.sign(&self.ed, self.pq.as_ref())?)?;
+        std::fs::rename(&new, &path).map_err(|_| "the outbox cannot be written".into())
+    }
+
     fn model(&self, job: &LoraJob) -> Option<&ServedModel> {
         self.c.models.iter().find(|m| m.cid == job.base_cid)
     }
@@ -486,6 +613,11 @@ impl Provider<'_> {
         let heldout = j.data.heldout_rows.ok_or("no_heldout_rows")?;
         let m = self.model(j).ok_or("base_not_served")?;
         may_serve(&m.licence, j.price_cap > 0)?;
+        // The board refuses such a claim too: one price for everybody, as the advert says.
+        ensure(
+            c.board.as_ref().is_none_or(|b| j.price_cap >= b.price),
+            "price_too_low",
+        )?;
         ensure(
             j.data.bytes <= c.max_data_mb << 20
                 && j.data.rows <= MAX_DATA_ROWS as u64
@@ -619,7 +751,7 @@ impl Provider<'_> {
         };
         let expires = unix_secs(&job_of(&job)?.expires_at).ok_or("bad_expires_at")?;
         let until = (now + (i64::from(self.c.claim_hours) * 3600).min(MAX_CLAIM_SECS)).min(expires);
-        let Some(data_key) = self.data_key(until, open.is_empty())? else {
+        let Some(key) = self.data_key(until, open.is_empty())? else {
             refused.push(Left {
                 file,
                 reason: "data_key_renewed_first".into(),
@@ -640,7 +772,7 @@ impl Provider<'_> {
         }
         let claim = Body::Claim(LoraClaim {
             job_cid: job.cid.clone(),
-            data_key,
+            data_key: key.cid,
             valid_until: utc_text(until).ok_or("bad_clock")?,
             host_card,
         });
@@ -658,9 +790,9 @@ impl Provider<'_> {
         }))
     }
 
-    /// CID of a data key that is valid until `until`. The key is only replaced when no package can still be sealed to the
+    /// A data key that is valid until `until`. The key is only replaced when no package can still be sealed to the
     /// old one; `None` means: wait until the open claims are done.
-    fn data_key(&self, until: i64, idle: bool) -> Result<Option<String>, String> {
+    fn data_key(&self, until: i64, idle: bool) -> Result<Option<KeyStatement>, String> {
         let get = |renew| {
             local_key(
                 &self.c.keys,
@@ -679,7 +811,7 @@ impl Provider<'_> {
             }
             k = get(true)?;
         }
-        Ok(Some(k.statement.cid))
+        Ok(Some(k.statement))
     }
 
     /// Opens the package, checks the rows and trains. The adapter and its receipt are in the outbox folder afterwards,

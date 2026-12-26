@@ -1,7 +1,7 @@
-# LoRA training on another machine (LTS-3, LTS-4)
+# LoRA training on another machine (LTS-3, LTS-4, LTS-6)
 
 > Plan: [AUTONOMOUS-DISTILLATION-AND-LORA-SERVICE-PLAN](../roadmap/AUTONOMOUS-DISTILLATION-AND-LORA-SERVICE-PLAN.md), section 6,
-> rows LTS-3 and LTS-4. Commands: [`nexus-runtime lora-provider`](../commands/lora-provider.md),
+> rows LTS-3, LTS-4 and the engine side of LTS-6. Commands: [`nexus-runtime lora-provider`](../commands/lora-provider.md),
 > [`nexus-runtime lora-accept`](../commands/lora-accept.md), [`nexus-distil`](../commands/nexus-distil.md).
 > Configuration: [lora-provider file](../configuration/lora-provider-json.md). Records:
 > [distil-record-formats](../files/distil-record-formats.md). Built on the [data hand-over](lora-data-handover.md) and
@@ -46,12 +46,20 @@ sequenceDiagram
 | Benchmark proof of the provider's machine | `crates/nexus-distil/src/scores.rs` |
 | Licences a service may use | `crates/nexus-distil/src/licence.rs` (`may_serve`) |
 | One provider step | `crates/nexus-runtime/src/lora_provider.rs` |
+| The signed offer for a training board | `crates/nexus-distil/src/advert.rs` |
 | The requester's check | `crates/nexus-runtime/src/lora_requester.rs` |
 | Minutes used per day, shared with `distil-auto` | `crates/nexus-runtime/src/day_log.rs` |
 
-**Files, not network.** The two programs read and write folders. Moving the files between the machines is your choice today
-(a shared folder, a stick, `scp`); the network transport is plan row LTS-6. Every file is signed or named by a signed
-record, so the way they travel does not have to be trusted.
+**Files, not network.** The two programs read and write folders and never open a connection. Move the files as you like (a
+shared folder, a stick, `scp`), or let a P2P gateway with a **training board** carry them: `p2pai train` in nexus-p2p-network
+posts jobs and claims and brings data and adapters, and `p2pai train provide` does the provider's part by itself. Every file
+is signed or named by a signed record, so the way they travel does not have to be trusted.
+
+**Offering the work on a board.** With a `board` section in its file the provider keeps a signed offer in
+`outbox/offer.json`: which models, how many hours, how much memory, strangers or not, and for how many credits. The offer
+names one board and one account there, so a copy is worth nothing elsewhere. It lives a week unless you say otherwise, is
+written again after half of that or when the terms change, and disappears when you switch the service off. It promises
+nothing: each job is still judged by the rules below.
 
 **Which jobs a provider takes.** Named requesters (`requesters`) always go first. With `"level": "open"` it also takes
 jobs of strangers, but only jobs whose requester marked the data `public`, never more places than `max_open_claims`, and one
@@ -125,7 +133,7 @@ No new package. The provider and the requester use the workspace's own crates an
 | Limit | What to do |
 |---|---|
 | **The provider can read the data**, and nobody can prove that it was deleted | Mark data `private` unless you accept that; name only machines you trust |
-| Files are moved by hand or by your own tool | LTS-6 |
+| These programs do not use the network | Move the files yourself or use `p2pai train` with a gateway that has a training board |
 | CPU training only. A job that asks for graphics memory is refused (`no_gpu_offered`) | - |
 | Plain LoRA jobs only. A job with a teacher (`distil`) is refused; lessons at home use [`distil-auto`](../commands/distil-auto.md) | - |
 | Power is checked before a job starts, not while it runs | Set `max_hours_per_job` low on a laptop |
@@ -141,3 +149,25 @@ The provider's step prints `state` and, for every file it left alone, a `reason`
 [list with fixes](../commands/lora-provider.md#reasons). The requester's codes are on the page of
 [`lora-accept`](../commands/lora-accept.md#codes), those of the choice on the page of
 [`nexus-distil`](../commands/nexus-distil.md#output-and-exit-codes).
+
+## 8. Measured
+
+One run of the gate [`lts_service_real.sh`](../commands/lts-service-real.md) with Qwen2.5-0.5B-Instruct (Q4_K_M) on a cloud
+machine with 4 processor cores (2026-12-26): 160 GSM8K rows, 24 of them held out for the provider, 40 steps, rank 8,
+learning rate 0.0002, and 24 rows of the requester that the provider never saw.
+
+| What | Value |
+|---|---|
+| Training, with the provider's own measurement | 5.1 minutes, memory peak 10.7 GiB |
+| Provider's held-out loss | 0.8928 before, 0.6087 after |
+| Requester's check, loss and 24 answers without and with the adapter | 8.4 minutes, memory peak 7.3 GiB |
+| Requester's held-out loss | 0.9254 before, 0.6616 after (29 % lower) |
+| Requester's answers | 15 of 24 right before, 13 after (3 gained, 5 lost): `no_clear_difference` |
+| Largest change of a weight matrix | 2.0 % (the cap is 5 %) |
+
+So the service works and the loss falls, but **this short training did not make the answers better**. Showing a gain needs
+far more questions ([sample sizes](../commands/nexus-distil.md)) and a longer training; the long lesson DST-PC-1 is that test.
+
+## 9. Test evidence
+
+EVIDENCE

@@ -34,6 +34,7 @@ growth limits page. Exit codes: 0 step done (also when a job failed: that is a s
 | `outbox/<job cid>/<cid>.json` | this program | Benchmark proof, when the job asks for a score |
 | `outbox/<job cid>/result.json` | this program | The signed result, for every claimed job whose data arrived |
 | `outbox/<job cid>/adapter.nxu`, `adapter.nxr` | this program | The signed adapter and its replay receipt, only when `kept` |
+| `outbox/offer.json` | this program | The signed offer for a training board, only with `board` in the file and while the level is not `off`. `p2pai train provide` (nexus-p2p-network) posts it and takes it back |
 | `work/<job cid>/` | this program | Plain data while the job trains |
 
 Copy a package to the inbox under another name first and rename it when it is complete. A package that is still arriving is
@@ -76,6 +77,7 @@ Why a job was **not claimed** (`refused`, seen by you only):
 | `no_heldout_rows` | The job must say how many of its last rows are held out; ask for a new job from a current program |
 | `base_not_served` | Add the model, with its `cid`, to `models` |
 | `licence_unknown`, `licence_forbids_service`, `licence_non_commercial` | The model's licence does not allow it |
+| `price_too_low` | The job allows fewer credits than `board.price` |
 | `data_too_large`, `too_many_hours`, `not_enough_memory` | Raise `max_data_mb`, `max_hours_per_job` or `max_ram_mb` if the machine can take it |
 | `not_enough_disk`, `over_the_growth_limits` | Free space or change the growth limits |
 | `settings_not_supported` | The trainer cannot run these settings |
@@ -100,6 +102,9 @@ nexus-runtime lora-provider --config provider.json
 nexus-runtime lora-provider --config provider.json --every-minutes 5
 # With an own storage cap for adapters
 nexus-runtime lora-provider --config provider.json --every-minutes 5 --growth-limits provider-limits.json
+# For a training board: this program in one terminal, the carrier of nexus-p2p-network in another
+nexus-runtime lora-provider --config provider.json --every-minutes 1
+p2pai --url https://gateway.example train provide --inbox inbox --outbox outbox
 ```
 
 For the whole way of a job with a real model see the gate

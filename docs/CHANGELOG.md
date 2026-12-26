@@ -15,6 +15,10 @@
 - Feature page [LoRA training on another machine](features/lora-training-service.md); gate `scripts/real/lts_service_real.sh`
   ([page](commands/lts-service-real.md)).
 
+- Offer for a training board (LTS-6, engine side): with a `board` section in its [file](configuration/lora-provider-json.md)
+  the provider keeps a signed `nexus-lora-offer-v1` in its outbox, renews it and removes it with the switch. The board and
+  the programs that carry the files are in nexus-p2p-network (`p2pai train`).
+
 ### Changed
 - The minutes per day are counted in one place for `distil-auto` and `lora-provider`; with the same ledger folder both stay
   under one limit together.

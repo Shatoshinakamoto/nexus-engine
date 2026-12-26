@@ -7,7 +7,8 @@
 //          `overlap` whether training prompts leak benchmark items, `record` / `ledger` keep the signed history.
 //          LoRA training on another machine (docs/features/lora-training-service.md): `service` describes the job,
 //          `handover` seals its data for one provider key, `claim` holds claim, result, verdict and the choice of a
-//          provider, `offers` reads what providers sent, `scores` checks the benchmark proof of their hardware.
+//          provider, `offers` reads what providers sent, `scores` checks the benchmark proof of their hardware,
+//          `advert` is what a provider signs for a training board.
 // Inputs / trust boundaries: benchmark results and distillation records come from peers (UNTRUSTED until signature
 //          and shape checks pass); the benchmark registry and licence table are compiled in.
 // Security controls: CWE-347 / NIST SI-7 (signed canonical records), CWE-345 (choices recomputed from evidence, no
@@ -17,6 +18,7 @@
 
 //! Who should teach whom, whether they may, and a signed record of it.
 
+pub mod advert;
 pub mod answers;
 pub mod auto;
 pub mod claim;

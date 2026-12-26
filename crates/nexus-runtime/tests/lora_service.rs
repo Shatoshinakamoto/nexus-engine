@@ -7,11 +7,13 @@
 //! minutes, starts, open claims), CWE-73 (rows cannot name files), NIST AU-10 (every end is signed).
 //! Dependencies: nexus-ollama's synthetic model, nexus-distil (records, hand-over).
 
+use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
-use nexus_bench::decentral::unix_secs;
+use nexus_bench::decentral::{unix_secs, utc_text};
+use nexus_distil::advert::open_advert;
 use nexus_distil::claim::LoraResult;
-use nexus_distil::handover::{key_hex, seal_file};
+use nexus_distil::handover::{key_hex, load_local, seal_file};
 use nexus_distil::keys;
 use nexus_distil::ledger::Store;
 use nexus_distil::offers::{Offers, Rules};
@@ -273,6 +275,94 @@ fn a_job_goes_from_a_signed_request_to_an_accepted_adapter() {
     assert_eq!(w.check(&job, "unseen.jsonl").unwrap_err(), "already_judged");
 }
 
+/// Plan row LTS-6: the advert for a training board follows the configuration, renews itself and goes with the switch.
+#[test]
+fn the_advert_says_what_the_machine_does_and_goes_with_the_switch() {
+    let w = World::new("advert");
+    let file = w.at("outbox").join("offer.json");
+    let board =
+        |v: &mut Value| v["board"] = json!({"id": "ab".repeat(16), "account": "key-1", "price": 7});
+    let read = || open_advert(&std::fs::read(&file).unwrap(), Default::default()).unwrap();
+    let at = |c: &ProviderConfig, day: i64| {
+        let now = move || utc_text(1_800_000_000 + day * 86_400).unwrap();
+        tick(c, &free(), Some(false), &now, &|| true, &|_, _, _| {}).unwrap()
+    };
+
+    // Nobody asked for a board: no advert.
+    at(&w.provider(|_| {}), 0);
+    assert!(!file.exists());
+
+    let c = w.provider(board);
+    at(&c, 0);
+    let first = read();
+    let (me, _) = keys::load(&w.at("pkeys"), false).unwrap();
+    assert_eq!(first.signer, key_hex(&me));
+    let b = &first.body;
+    assert_eq!((b.price, b.open, b.vram_mb, b.max_hours), (7, false, 0, 2));
+    assert_eq!((&b.bases, &b.host_card), (&vec![w.base()], &None));
+    let local = load_local(&w.at("pkeys"), &me, Default::default()).unwrap();
+    assert_eq!(b.data_key, local.statement.cid);
+
+    // Steps do not write it again until half of its week is over or the terms change.
+    at(&c, 3);
+    assert_eq!(read().cid, first.cid);
+    at(&c, 4);
+    let second = read();
+    assert_ne!(second.cid, first.cid);
+    let c = w.provider(|v| {
+        board(v);
+        v["level"] = "open".into();
+    });
+    at(&c, 4);
+    assert!(read().body.open && read().cid != second.cid);
+
+    // It never outlives the data key it names; the key is replaced while nobody can hold data for it.
+    let mut keys_seen = BTreeSet::new();
+    for day in 4..60 {
+        at(&c, day);
+        let a = read().body;
+        let st = load_local(&w.at("pkeys"), &me, Default::default())
+            .unwrap()
+            .statement;
+        assert_eq!(a.data_key, st.cid);
+        assert!(a.expires_at <= st.body.expires_at, "day {day}");
+        assert!(a.expires_at > utc_text(1_800_000_000 + day * 86_400).unwrap());
+        keys_seen.insert(st.cid);
+    }
+    assert_eq!(keys_seen.len(), 3);
+
+    // A model that may not be offered for credits, and the switch, take the advert away.
+    let c = w.provider(|v| {
+        board(v);
+        v["models"][0]["licence"] = "cc-by-nc-4.0".into();
+    });
+    at(&c, 60);
+    assert!(!file.exists());
+    at(&w.provider(board), 60);
+    assert!(file.exists());
+    let c = w.provider(|v| {
+        board(v);
+        v["level"] = "off".into();
+    });
+    assert_eq!(at(&c, 60).state, "off");
+    assert!(!file.exists());
+
+    // A mistyped board is an error of the file, not a silent nothing.
+    for bad in [
+        json!({"id": "AB", "account": "key-1"}),
+        json!({"id": "ab".repeat(16), "account": "a b"}),
+        json!({"id": "ab".repeat(16), "account": "key-1", "days": 31}),
+        json!({"id": "ab".repeat(16)}),
+    ] {
+        w.provider(|_| {});
+        let mut v: Value =
+            serde_json::from_slice(&std::fs::read(w.at("provider.json")).unwrap()).unwrap();
+        v["board"] = bad;
+        std::fs::write(w.at("provider.json"), v.to_string()).unwrap();
+        assert!(load_config(&w.at("provider.json")).is_err());
+    }
+}
+
 #[test]
 fn a_provider_takes_only_what_its_owner_allowed() {
     let w = World::new("refuse");
@@ -326,6 +416,13 @@ fn a_provider_takes_only_what_its_owner_allowed() {
             |v| v["models"][0]["licence"] = "made-up".into(),
             |_| {},
             "licence_unknown",
+        ),
+        (
+            |v| {
+                v["board"] = json!({"id": "ab".repeat(16), "account": "key-1", "price": 7});
+            },
+            |j| j.price_cap = 6,
+            "price_too_low",
         ),
     ] {
         assert_eq!(why(edit, ask), code);
