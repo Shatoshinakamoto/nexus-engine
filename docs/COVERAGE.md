@@ -11,7 +11,7 @@ explicitly PLANNED scopes need docs and are labeled as not yet tested.
 |---|---|---|---|---|---|
 | F-01 | Cross-Platform Monorepo Layout (`nexus-engine`) & `.gitignore` | M1 | `docs/features/public-website.md` | `tests/e2e/run_e2e.py` | 18 |
 | F-02 | Comparative Baseline & NEXUS Benchmark Runner (`benchmarks/baseline-runner`) | M4 / M9 (DONE — Preflight & Multi-Host Real Benchmarks Archived; Ongoing GPU Calibration Under RCR/NNS/NRT) | `docs/features/baseline-runner.md` | `tests/e2e/tier1_f01_f10.py` | 20 |
-| F-03 | Unified Transactional SQLite State DB (`crates/nexus-store`) | M1 | `docs/features/nexus-store.md` | `tests/e2e/tier1_f01_f10.py` | 24 |
+| F-03 | Unified Transactional SQLite State DB (`crates/nexus-store`) | M1 | `docs/features/nexus-store.md` | `tests/e2e/tier1_f01_f10.py` | 25 |
 | F-04 | Ollama HTTP & SSE Reverse Proxy (`crates/nexus-proxy`) | M2 | `docs/features/nexus-proxy.md` | `tests/e2e/tier1_f01_f10.py` | 21 |
 | F-05 | Data Airlock Tool Output Interceptor (`crates/nexus-airlock`) | M1 | `docs/features/nexus-airlock.md` | `tests/e2e/run_e2e.py` | 24 |
 | F-06 | Token-Budgeted Context Packer & KV-Prefix Stabilizer (`crates/nexus-packer`) | M1 | `docs/features/nexus-packer.md` | `tests/e2e/tier1_f01_f10.py` | 19 |
