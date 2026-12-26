@@ -157,7 +157,9 @@ fn measure(dir: &std::path::Path, stride: usize, label: &str) -> (u64, f64, f64)
 fn dequant_ms(values_per_token: usize) -> f64 {
     let n = TOKENS * LAYERS * values_per_token;
     // One scale per row (per token per layer), as a per-row int8 quantisation would store it.
-    let scales: Vec<f32> = (0..TOKENS * LAYERS).map(|i| 0.01 + (i % 13) as f32 * 0.001).collect();
+    let scales: Vec<f32> = (0..TOKENS * LAYERS)
+        .map(|i| 0.01 + (i % 13) as f32 * 0.001)
+        .collect();
     let q: Vec<i8> = (0..n).map(|i| (i % 255) as i8).collect();
     let mut out = vec![0f32; n];
     let t = Instant::now();

@@ -294,7 +294,11 @@ pub fn probe_and_record_composed_merge_from(
         let src_file = open_nxdb_model(src, &opts)?;
         let src_engine = NexusEngine::from_direct_file(src_file, None)?;
         let m = evaluate_engine_sanity(&src_engine, held_out_seqs, stop_prompt, max_stop_tokens)?;
-        records.extend(sanity_to_evidence(&format!("source:{idx}"), &m, distillation_id)?);
+        records.extend(sanity_to_evidence(
+            &format!("source:{idx}"),
+            &m,
+            distillation_id,
+        )?);
         source_metrics.push(m);
     }
 
@@ -393,8 +397,12 @@ mod tests {
         // NXDB-78: the id the caller gave is written into every record, so the lineage of a model built after a
         // distillation names that signed record.
         let mut recs = sanity_to_evidence("output", &degraded, Some("dst-20261226-01")).unwrap();
-        recs.extend(sanity_to_evidence("source:0", &rep.sources[0], Some("dst-20261226-01")).unwrap());
-        assert!(recs.iter().all(|r| r.distillation_id.as_deref() == Some("dst-20261226-01")));
+        recs.extend(
+            sanity_to_evidence("source:0", &rep.sources[0], Some("dst-20261226-01")).unwrap(),
+        );
+        assert!(recs
+            .iter()
+            .all(|r| r.distillation_id.as_deref() == Some("dst-20261226-01")));
         assert!(sanity_to_evidence("output", &degraded, None)
             .unwrap()
             .iter()

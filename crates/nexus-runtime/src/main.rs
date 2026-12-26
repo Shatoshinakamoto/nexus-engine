@@ -4311,7 +4311,10 @@ async fn dispatch(cli: Cli) -> nexus_runtime::Result<()> {
                 max_stop_tokens,
                 distillation_id.as_deref(),
             )?;
-            println!("{}", serde_json::to_string_pretty(&report).unwrap_or_default());
+            println!(
+                "{}",
+                serde_json::to_string_pretty(&report).unwrap_or_default()
+            );
             if !report.passed {
                 // A failed probe must be visible to a script that runs this before it uses the model.
                 std::process::exit(4);
