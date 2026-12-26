@@ -36,6 +36,7 @@ import { ShareFit } from "./ShareFit";
 import { SharePreview } from "./SharePreview";
 import { ShareProof } from "./ShareProof";
 import { SharePublisher, TrustedPublishers } from "./SharePublisher";
+import { ShareReport } from "./ShareReport";
 import { toast, useAsync } from "../lib/store";
 import { Badge, Button, Callout, Card, Field, Input, KeyValues, Select, Switch, TextArea } from "./ui";
 
@@ -298,6 +299,8 @@ export function CommunityShare() {
               {/* CSH-28: what was measured, by whose key, and who measured it again. */}
               {l.proofs ? <ShareProof cid={l.cid} title={l.title} /> : null}
               <SharePublisher publisher={l.publisher} title={l.title} onChange={() => setTrustChanges((n) => n + 1)} />
+              {/* CSH-55: tell the hub's moderators about a harmful item. */}
+              <ShareReport cid={l.cid} title={l.title} />
               <Button size="sm" onClick={() => void pick(l.cid)}>
                 Get this
               </Button>

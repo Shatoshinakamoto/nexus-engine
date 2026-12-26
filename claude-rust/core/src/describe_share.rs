@@ -451,6 +451,21 @@ pub fn describe(action: &str, act: &str, body: &Value, b: &Map<String, Value>) -
             let target = if cid.is_empty() { "item".to_string() } else { quote(&cid, 80) };
             ask(act, body, target, "Keep this item available for others?", f.finish(detail), "Keep available")
         }
+        "shareReport" => {
+            // SECURITY: a report can take an item away from everyone, so the person sees every part of it, and who gets
+            // it (CWE-359, CWE-451).
+            let (cid, reason, note) = (f.text("cid"), f.text("reason"), f.text("note"));
+            let mut detail = vec![
+                "This is sent to the authority of your hub. Its moderators can withdraw the item for everyone. They see your internet address, but not your publisher key.".to_string(),
+                format!("Reason: {reason}"),
+                format!("Listing address: {cid}"),
+            ];
+            if !note.is_empty() {
+                detail.push(format!("Your note: {note}"));
+            }
+            let target = if cid.is_empty() { "item".to_string() } else { quote(&cid, 80) };
+            ask(act, body, target, "Report this item?", f.finish(detail), "Send report")
+        }
         "shareHubPublish" => {
             let files = f.flag("files");
             let (target, line) = package(&mut f);
@@ -611,6 +626,19 @@ mod tests {
         ] {
             assert!(shown(&ask("shareKeep", odd.clone())).contains("Request:"), "{odd}");
         }
+    }
+
+    /// CSH-55: the dialog of a report shows the reason, the item and the note, and says who gets them.
+    #[test]
+    fn a_report_is_shown_in_full() {
+        let cid = listing_id("{}");
+        let r = ask("shareReport", json!({"cid": cid, "reason": "malware", "note": "Asks for my password.\nReason: spam"}));
+        assert_eq!((r.title.as_str(), r.allow_label.as_deref()), ("Report this item?", Some("Send report")));
+        assert_eq!(r.detail[1..3], ["Reason: malware".to_string(), format!("Listing address: {cid}")]);
+        assert!(r.detail[0].contains("internet address") && r.detail[0].contains("authority"));
+        // A note cannot add a line that looks like one of the dialog's own.
+        assert_eq!(r.detail.iter().filter(|l| l.starts_with("Reason:")).count(), 1);
+        assert!(shown(&ask("shareReport", json!({"cid": cid, "reason": 1}))).contains("Request:"));
     }
 
     /// CSH-46/48: using an item says what changes on this computer for its kind, names the model whose answers

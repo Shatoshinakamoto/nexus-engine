@@ -241,7 +241,7 @@ pub const PROXY_ACTIONS: [&str; 61] = [
 ];
 
 /// nexus-runtime routes the window may ask the shell to call.
-pub const RUNTIME_ACTIONS: [&str; 208] = [
+pub const RUNTIME_ACTIONS: [&str; 209] = [
     "health",
     "models",
     "safeguardsGet",
@@ -379,6 +379,7 @@ pub const RUNTIME_ACTIONS: [&str; 208] = [
     "shareKeepStop",
     "shareKeepers",
     "shareSpace",
+    "shareReport",
     "shareList",
     // NBS-47: read-only pick of the smallest installed model that meets a minimum score here.
     "benchPick",
@@ -510,7 +511,7 @@ pub const SENSITIVE_PROXY_ACTIONS: [&str; 17] = [
 ];
 
 /// Runtime actions that change state: confirmed natively and audited.
-pub const SENSITIVE_RUNTIME_ACTIONS: [&str; 77] = [
+pub const SENSITIVE_RUNTIME_ACTIONS: [&str; 78] = [
     "safeguardsToggle",
     // Switching a media safety rule off or on: confirmed natively and written to the activity log.
     "mediaSafeguardsToggle",
@@ -584,6 +585,8 @@ pub const SENSITIVE_RUNTIME_ACTIONS: [&str; 77] = [
     // CSH-51: keeping an item serves it to others, and the announced promise is public. Stopping only ends that, and
     // `shareSpace` only limits copies that can be fetched again.
     "shareKeep",
+    // CSH-55: sends the person's words to the moderators of their hub.
+    "shareReport",
     // CSH-10 hub: each of these sends to, or changes, the community hub this computer talks to.
     "shareHubSettings",
     "shareHubSync",

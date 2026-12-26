@@ -187,6 +187,11 @@ impl HubSettings {
         format!("{}/v1/hub/revocations", self.revocations_url)
     }
 
+    /// Where the authority takes reports about items (CSH-55); only meaningful with [`HubSettings::has_authority`].
+    pub fn report_url(&self) -> String {
+        format!("{}/v1/hub/reports", self.revocations_url)
+    }
+
     /// The hub's embodied commons scores for its pack listings (gateway route of ENW-21).
     pub fn commons_url(&self) -> String {
         format!("{}/v1/embodied/hub", self.url)
@@ -342,6 +347,67 @@ pub fn parse_leases(
         .filter(|l| l.lease.manifest_cid == manifest_cid && l.lease.root_cid == root_cid)
         .collect();
     Ok(crate::lease::availability(&leases, publisher_key, now))
+}
+
+/// The reasons the authority accepts (nexus-p2p-private `hub_moderation.ts`, `REPORT_REASONS`).
+pub const REPORT_REASONS: [&str; 8] = [
+    "malware",
+    "secret_leak",
+    "illegal",
+    "child_safety",
+    "spam",
+    "licence",
+    "impersonation",
+    "other",
+];
+/// Longest note, in UTF-16 units: the authority counts like JavaScript does.
+pub const MAX_REPORT_NOTE: usize = 500;
+/// Largest report body the authority reads.
+const MAX_REPORT_BYTES: usize = 1024;
+
+/// Builds the body of `POST /v1/hub/reports` about `cid`, an address the caller has checked (CSH-55).
+///
+/// # Errors
+/// `bad_reason` for a reason outside [`REPORT_REASONS`]; `bad_note` for a note that is too long (also when its letters
+/// need more than the authority reads) or holds control characters.
+///
+/// # Security
+/// Exactly the three fields the authority allows, as JSON written by serde (CWE-116); no key and no address of the
+/// person is added (CWE-359).
+pub fn report_body(cid: &str, reason: &str, note: &str) -> Result<Vec<u8>, String> {
+    if !REPORT_REASONS.contains(&reason) {
+        return Err("bad_reason".into());
+    }
+    let note = note.trim();
+    // SECURITY: one line of plain text; a line break could forge a line in a moderator's log (CWE-117).
+    if note.encode_utf16().count() > MAX_REPORT_NOTE
+        || note
+            .chars()
+            .any(|c| c.is_control() || matches!(c, '\u{2028}' | '\u{2029}'))
+    {
+        return Err("bad_note".into());
+    }
+    let body = serde_json::to_vec(&serde_json::json!({"cid": cid, "reason": reason, "note": note}))
+        .map_err(|_| "bad_note")?;
+    if body.len() > MAX_REPORT_BYTES {
+        return Err("bad_note".into());
+    }
+    Ok(body)
+}
+
+/// Reads the authority's answer to a report: whether it was counted, and the state of the item there.
+///
+/// # Errors
+/// `bad_report_answer` for anything but the expected fields. The body is UNTRUSTED (CWE-20).
+pub fn parse_report_answer(body: &[u8]) -> Result<(bool, &'static str), String> {
+    let v: Value = serde_json::from_slice(body).map_err(|_| "bad_report_answer")?;
+    let counted = v["counted"].as_bool().ok_or("bad_report_answer")?;
+    // SECURITY: a fixed word is returned, never the server's own text (CWE-117).
+    let status = ["open", "revoked", "dismissed"]
+        .into_iter()
+        .find(|w| v["status"].as_str() == Some(w))
+        .ok_or("bad_report_answer")?;
+    Ok((counted, status))
 }
 
 /// One page of listings: signed manifest texts (NOT yet verified) and where the next page starts.
@@ -705,5 +771,50 @@ mod tests {
         assert_eq!((a.providers, a.publisher_online), (2, true));
         assert_eq!(a.covered_until, now + 14 * 86_400);
         assert_eq!(read(b"{}").unwrap_err(), "bad_leases");
+    }
+
+    /// CSH-55: what the authority would refuse is refused here, and its answer gives fixed words only.
+    #[test]
+    fn a_report_holds_three_checked_fields() {
+        let cid = "bafkreigh2akiscaildcqabsyg3dfr6chu3fgpregiymsck7e7aqa4s52zy";
+        let b = report_body(cid, "malware", "  Says \"hi\" and deletes files.  ").unwrap();
+        let v: Value = serde_json::from_slice(&b).unwrap();
+        assert_eq!(
+            v,
+            serde_json::json!({"cid": cid, "reason": "malware", "note": "Says \"hi\" and deletes files."})
+        );
+        for r in ["", "Malware", "other ", "rude"] {
+            assert_eq!(report_body(cid, r, ""), Err("bad_reason".into()));
+        }
+        assert!(report_body(cid, "other", &"x".repeat(500)).is_ok());
+        for n in [
+            "x".repeat(501),
+            "a\nb".into(),
+            "a\u{2028}b".into(),
+            "a\u{7f}".into(),
+            // 400 letters, but 1,200 bytes: more than the authority reads.
+            "\u{4e2d}".repeat(400),
+        ] {
+            assert_eq!(report_body(cid, "other", &n), Err("bad_note".into()));
+        }
+        let read = |s: &str| parse_report_answer(s.as_bytes());
+        assert_eq!(
+            read(r#"{"counted":true,"status":"open"}"#),
+            Ok((true, "open"))
+        );
+        for bad in [
+            "",
+            "[]",
+            r#"{"counted":1,"status":"open"}"#,
+            r#"{"counted":true,"status":"x"}"#,
+        ] {
+            assert_eq!(read(bad), Err("bad_report_answer".into()), "{bad}");
+        }
+        let mut s = HubSettings {
+            url: "https://hub.example.org".into(),
+            ..Default::default()
+        };
+        s.revocations_url = "https://master.example.org".into();
+        assert_eq!(s.report_url(), "https://master.example.org/v1/hub/reports");
     }
 }

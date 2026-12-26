@@ -596,6 +596,8 @@ pub mod share_node;
 pub mod share_proof;
 /// The publishers of community items: the keys a person trusts, notices and one page per key (CSH-54, CSH-57).
 pub mod share_publishers;
+/// A report about a community item to the authority of the person's hub (CSH-55).
+pub mod share_report;
 /// HTTP routes for community package seeding and fetching (community sharing hub, CSH-11).
 pub mod share_routes;
 /// Newer versions of installed community items, and what they change (CSH-47).

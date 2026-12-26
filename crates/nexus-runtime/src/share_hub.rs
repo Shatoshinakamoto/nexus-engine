@@ -98,7 +98,7 @@ fn set_last(v: Value) {
     *last().lock().unwrap_or_else(|p| p.into_inner()) = Some(v);
 }
 
-fn record(cause: &str) {
+pub(crate) fn record(cause: &str) {
     // SECURITY: fixed event text only; no address, CID or key in the audit line (CWE-117, CWE-532).
     crate::security_events::record(
         crate::security_events::EventKind::ExposureChange,

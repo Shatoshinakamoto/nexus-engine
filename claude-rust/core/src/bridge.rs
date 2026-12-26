@@ -102,7 +102,7 @@ use crate::workspace::{is_workspace_id, Workspace, Workspaces};
 const PROXY_TOKEN_KEY: &str = "nexus_workflow_token";
 
 /// Proxy and runtime actions that may run longer than the normal 30 s (tool and workflow runs, file checks).
-const LONG_ACTIONS: [&str; 15] = [
+const LONG_ACTIONS: [&str; 16] = [
     // SWM-11: a split generation waits for peer stages (up to 256 tokens).
     "runtime.swarmGenerate",
     "proxy.toolsExecute",
@@ -125,6 +125,7 @@ const LONG_ACTIONS: [&str; 15] = [
     "runtime.shareKeep",
     "runtime.shareKeepers",
     "runtime.shareSpace",
+    "runtime.shareReport",
 ];
 
 /// The answer for the window, or the text for the activity log with the refusal for the window.

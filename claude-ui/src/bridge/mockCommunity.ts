@@ -14,6 +14,7 @@
  *          Kept items and the space for them (CSH-51/52) are made up too: nothing is shared.
  * Dependencies: bridge types only.
  */
+import { MAX_REPORT_NOTE, REPORT_REASONS } from "../lib/shareReport";
 import type { CallResult } from "./types";
 
 /** How long the demo works on a request to use an item, in milliseconds: long enough to see "Working". */
@@ -214,6 +215,7 @@ export interface CommunityDemo {
   stopKeeping(cid: unknown): CallResult;
   keepers(cid: unknown): CallResult;
   space(capGb: unknown): CallResult;
+  report(body: Record<string, unknown>): CallResult;
 }
 
 /**
@@ -225,6 +227,8 @@ export interface CommunityDemo {
 export function createCommunityDemo(quorums: { id: string }[]): CommunityDemo {
   let items: DemoItem[] = structuredClone(ITEMS);
   let last: Last | null = null;
+  /** Items reported in this demo. */
+  const reported = new Set<string>();
   /** The running request: when it ends and what it then changes. */
   let work: { due: number; finish: () => unknown } | null = null;
 
@@ -475,6 +479,14 @@ export function createCommunityDemo(quorums: { id: string }[]): CommunityDemo {
       if (typeof cap !== "number" || !Number.isInteger(cap) || cap < 1 || cap > 2000) return refuse("bad_cap", 422);
       capGb = cap;
       return keepView();
+    },
+    report({ cid, reason, note = "" }) {
+      if (typeof cid !== "string" || !/^bafkrei[a-z2-7]{52}$/.test(cid)) return refuse("bad_cid", 422);
+      if (!(REPORT_REASONS as readonly unknown[]).includes(reason)) return refuse("bad_reason", 422);
+      if (typeof note !== "string" || note.length > MAX_REPORT_NOTE) return refuse("bad_note", 422);
+      const counted = !reported.has(cid);
+      reported.add(cid);
+      return ok({ ok: true, cid, counted, status: "open" });
     },
   };
 }

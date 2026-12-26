@@ -3920,6 +3920,11 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
             "/v1/nexus/swarm/share/space",
             post(crate::share_keep::handle_space),
         )
+        // CSH-55: a report about an item, to the authority of the person's hub.
+        .route(
+            "/v1/nexus/swarm/share/report",
+            post(crate::share_report::handle_report),
+        )
         // CSH-46, CSH-48: the installed items; put one to use, stop using it, remove it from this computer.
         .route(
             "/v1/nexus/swarm/share/installed",

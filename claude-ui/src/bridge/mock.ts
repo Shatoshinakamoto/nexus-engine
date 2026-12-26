@@ -1105,6 +1105,9 @@ export function createMockBridge(): Bridge {
         return demoHub ? community.keepers(b.cid) : { ok: false, error: "no hub is set", status: 409, code: "E_UPSTREAM" };
       case "shareSpace":
         return community.space(b.cap_gb);
+      // CSH-55 demo: a report is counted once per item and goes nowhere.
+      case "shareReport":
+        return demoHub ? community.report(b) : { ok: false, error: "no hub is set", status: 409, code: "E_UPSTREAM" };
       // CSH-46/48 demo: made-up installed items; use, stop and remove really change what the next answer shows.
       case "shareInstalled":
         return community.installed();
