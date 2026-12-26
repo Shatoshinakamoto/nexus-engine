@@ -133,22 +133,17 @@ pub enum ImportOutcome {
 }
 
 /// Loads this node's signing key, creating the folder and key on first use (0600 on Unix, an owner-only ACL on
-/// Windows that is re-applied on every load; a key owned by another account is refused with `bad_key`).
+/// Windows). A key that another account can read, change or owns is refused with `key_not_private`.
 pub fn load_or_create_key(dir: &Path) -> Result<Ed25519KeyPair, SiteLearnError> {
     let path: PathBuf = dir.join(KEY_FILE);
     if let Ok(m) = std::fs::symlink_metadata(&path) {
         if !m.file_type().is_file() || m.len() > 4096 {
             return Err(SiteLearnError("io"));
         }
-        // SECURITY (CWE-732, CWE-345): on Windows refuse a key another account owns, then re-apply the owner-only
-        // ACL so keys created before this fix (which inherited the folder's ACL) are tightened on upgrade.
-        #[cfg(windows)]
-        {
-            if !crate::winacl::owned_by_current_user(&path).map_err(|_| SiteLearnError("io"))? {
-                return Err(SiteLearnError("bad_key"));
-            }
-            crate::winacl::restrict_to_owner(&path).map_err(|_| SiteLearnError("io"))?;
-        }
+        // SECURITY: only a key that no other account can read or change is used, on Unix and on Windows. An open one may
+        // have been copied or exchanged, so it is refused by name and not quietly closed (CWE-732, CWE-345, NIST SC-12).
+        nexus_pq_sign::key_file::check_private(&path)
+            .map_err(|_| SiteLearnError("key_not_private"))?;
         let bytes = std::fs::read(&path).map_err(|_| SiteLearnError("io"))?;
         return Ed25519KeyPair::from_pkcs8(&bytes).map_err(|_| SiteLearnError("bad_key"));
     }

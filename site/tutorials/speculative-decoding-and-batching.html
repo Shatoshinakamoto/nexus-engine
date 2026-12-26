@@ -93,7 +93,7 @@ still running with <strong>Ctrl+C</strong>.</li>
 <tr>
 <td>Guessing ahead in real answers</td>
 <td>Off</td>
-<td><code>NEXUS_SPECULATIVE=prompt-lookup</code></td>
+<td><code>NEXUS_SPECULATIVE=prompt-lookup</code>. On the main branch since 26 December 2026 also the saved setting <code>speculative_decoding</code></td>
 </tr>
 </tbody>
 </table></div>
@@ -199,6 +199,12 @@ model by itself, so you can stop the runtime first:</p>
 Windows, close this window afterwards, or guessing stays on. In
 <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-07_193650Z_runtime-pc-pass_975f1bb/RUN.md" rel="noopener noreferrer" class="src-link">tests on a Windows PC</a> prompt lookup was between
 0.92 and 1.58 times as fast as no guessing, depending on the text. So it can also be slower.</p>
+<p><strong>While the server runs.</strong> A runtime built from the main branch since 26 December 2026 can switch prompt lookup on without a
+restart. Start it without <code>--max-sessions</code>, because with batching nothing guesses, and send:</p>
+<div class="code" data-lang="sh" data-title="sh"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">ask /v1/nexus/runtime/config <span class="hljs-string">&#x27;{&quot;speculative_decoding&quot;: true}&#x27;</span></code></pre></div>
+<div class="code" data-lang="text" data-title="text"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">{"effects":{..., "speculative_decoding_in_use":"prompt-lookup", ...},"ok":true,"persisted":true, ...}</code></pre></div>
+<p>It counts from the next question and also after a restart. If the answer says <code>&quot;off&quot;</code>, batching is still on. Send <code>false</code> to
+switch it off. If <code>NEXUS_SPECULATIVE</code> is set, the variable decides.</p>
 </div></section>
 <h2 id="does-batching-help">Does batching help?</h2>
 <p>With more chats you get more text in total, but each single chat becomes slower. On a

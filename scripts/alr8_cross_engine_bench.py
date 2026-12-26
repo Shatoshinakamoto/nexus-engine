@@ -87,10 +87,10 @@ def bench_endpoint(base_url: str, label: str, kind: str, model: str, timeout_s: 
 
 
 def main() -> int:
-    ap = argparse.ArgumentParser(description="ALR-8 Cross-Engine Benchmark Harness")
+    ap = argparse.ArgumentParser(description="Benchmark the same prompts on different engines")
     ap.add_argument("--endpoint", required=True, help="Loopback base URL (e.g. http://127.0.0.1:18091)")
     ap.add_argument("--label", required=True, help="Engine label (e.g. python-reference, nexus-runtime)")
-    ap.add_argument("--kind", choices=["native", "alternative"], required=True, help="ALR-D7 label")
+    ap.add_argument("--kind", choices=["native", "alternative"], required=True, help="Whose engine it is: the NEXUS runtime (native) or another one (alternative)")
     ap.add_argument("--model", default="reference-echo", help="Model name")
     ap.add_argument("--timeout", type=float, default=15.0)
     ap.add_argument("--token-env", default="", help="Env var holding Bearer token (never pass token on CLI)")

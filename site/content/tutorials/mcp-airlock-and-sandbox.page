@@ -4,7 +4,7 @@ description: Put a file tool behind the tool gateway, see a change wait for your
 group: Build with the API
 order: 28
 status: partial
-status_note: Steps 1 to 6 ran on a Linux cloud computer with a fresh build, step 7 only in an earlier archived run on Linux. No step was tried on Windows or a Mac in this form.
+status_note: All steps ran on a Linux cloud computer with programs built from the source. No step was tried on Windows or a Mac in this form.
 ref: docs/MCP-GATEWAY.md, docs/features/held-tool-calls.md, docs/features/nexus-airlock.md, docs/features/mcp-gateway.md, docs/features/nexus-run-code.md
 lab: tool-pipeline, capability-router
 api: proxy /nexus/airlock
@@ -186,12 +186,17 @@ printf 'Try this:\n\n```python\nprint(6 * 7)\n```\n' > ~/nexus-tools/answer.md
 ```
 
 It shows the code, asks "Run this code block in the sandbox?", and runs it only after your yes, in an empty folder that is
-deleted afterwards and without network. We did not repeat this step for this page.
+deleted afterwards and without network. On Linux, after our `y`, it printed:
+
+```text
+42
+nexus run-code: exit 0 (passed; sandbox: bubblewrap)
+```
 
 | System | Box | Tried |
 |---|---|---|
 | Linux | Yes, if `bubblewrap` is installed | [17 of 17 checks](repo:HistoryTest/runs/2026-12-12_215942Z_claude-rust_8967f79/RUN.md), three of them about this command |
-| Windows | Since 25 December, for Python and JavaScript. Shell scripts are refused | No archived run yet. An older version [had no box and failed](repo:HistoryTest/runs/2026-12-13_000710Z_run-code_a993542/RUN.md) |
+| Windows | On the main branch since 25 December 2026, for Python and JavaScript. Shell scripts are refused | The form before the present one [held in two tries by hand](repo:docs/SECURITY-LOG.md) on 26 December; the present one has not run there yet. An older version [had no box and failed](repo:HistoryTest/runs/2026-12-13_000710Z_run-code_a993542/RUN.md) |
 | macOS | Rules exist | Never |
 
 Without a box the program refuses. `--sandbox off` runs the code with all your rights, and so does `--sandbox auto` on a
@@ -207,6 +212,8 @@ Stop gateway and proxy with **Ctrl+C**.
   `bytes:0-2000` gives the beginning, and `jsonpath:$.content[0].text` the plain text.
 - Stored results have no end date here. They stay in the database `state.db` until you delete the folder `nexus-tools`.
 - The waiting call speaks of NEXUS Desktop. Without it you answer as in step 4.
+- Here the gateway holds the tools you name. The proxy can hold every tool that writes or deletes by itself, off until you
+  switch it on: see [the proxy can hold calls too](../learn/tool-calls.html#the-proxy-can-hold-calls-too).
 - On Windows, archived runs cover [the link between proxy and gateway](repo:HistoryTest/runs/2026-12-02_204811Z_proxy-gateway-bridge_4eb55d3/RUN.md), not these steps.
 :::
 

@@ -55,13 +55,13 @@ def main():
         print(f"[{mark}] {label}{('  ' + detail) if detail else ''}")
         ok = ok and cond
 
-    print("== UNX-QA-11: recipe reproducibility (stated) ==")
+    print("== Recipe reproducibility (stated) ==")
 
     # The contracts in the production job interface.
     src = (ROOT / "crates/nexus-runtime/src/production_job.rs").read_text()
     check("the production job interface carries merge and quantise as job kinds",
           "Merge" in src and "Quantize" in src)
-    check("the production record is digest-keyed (UNX-D18)",
+    check("the production record is digest-keyed",
           "digest" in src and "job_folder_digest" in src)
     check("recipes and inputs are content digests",
           "content digest" in src.lower() or "digest" in src)
@@ -88,7 +88,7 @@ def main():
     # The training tolerance is stated.
     check("the training tolerance is stated (deterministic adapter digest equal)",
           TRAINING_TOLERANCE["deterministic_adapter_digest_equal"])
-    check("the training tolerance is stated (non-deterministic metric within the UNX-QA-10 metric)",
+    check("the training tolerance is stated (non-deterministic metric within the evaluation gate metric)",
           "UNX-QA-10" in TRAINING_TOLERANCE["nondeterministic_metric_within"])
     check("a training difference records its named cause",
           TRAINING_TOLERANCE["difference_cause_recorded"])

@@ -13,7 +13,9 @@ const schema = readJson(new URL('../../../registry/schemas/workflow-v1.schema.js
 const fixture = readJson(new URL('../../../registry/examples/workflow-v1/job.read-only.example.json', import.meta.url));
 
 function compile() {
-  const ajv = new Ajv2020({ allErrors: true, strict: true, validateFormats: true });
+  // `metadata` values may be text, a number, a yes/no or null on purpose. Strict mode refuses such a list of types
+  // unless it is allowed here. Every other strict rule stays on (CWE-20).
+  const ajv = new Ajv2020({ allErrors: true, strict: true, allowUnionTypes: true, validateFormats: true });
   // Ajv intentionally does not bundle format implementations. Keep this local,
   // deterministic check explicit rather than resolving a format plugin at runtime.
   ajv.addFormat('date-time', {
@@ -33,9 +35,11 @@ function compile() {
   return ajv.compile(schema);
 }
 
-describe('NEXUS workflow-v1 contract', () => {
-  const validate = compile();
+// Compiled outside `describe` on purpose: when the schema cannot be compiled, the whole file fails. An error thrown
+// inside `describe` is only printed, `npm test` still ends with exit code 0, and none of these tests runs.
+const validate = compile();
 
+describe('NEXUS workflow-v1 contract', () => {
   it('accepts the checked-in read-only job fixture', () => {
     assert.equal(validate(fixture), true, JSON.stringify(validate.errors));
   });
