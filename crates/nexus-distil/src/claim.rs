@@ -168,10 +168,7 @@ impl LoraVerdict {
             !self.accepted || passes(self.loss, self.answers.as_ref()),
             "gate_not_passed",
         )?;
-        ensure(
-            self.accepted == (self.reason == "accepted"),
-            "bad_accepted",
-        )
+        ensure(self.accepted == (self.reason == "accepted"), "bad_accepted")
     }
 }
 
@@ -203,7 +200,10 @@ pub fn claim_live(claim: &Entry, now: i64) -> bool {
     let Body::Claim(c) = &claim.body else {
         return false;
     };
-    match (unix_secs(&claim.chain.created_at), unix_secs(&c.valid_until)) {
+    match (
+        unix_secs(&claim.chain.created_at),
+        unix_secs(&c.valid_until),
+    ) {
         // SECURITY: a claim from the future or one that would hold a job for weeks is worth nothing (CWE-613).
         (Some(a), Some(x)) => {
             a <= now.saturating_add(SKEW_SECS) && now < x && x.saturating_sub(a) <= MAX_CLAIM_SECS
@@ -497,7 +497,9 @@ mod tests {
         good.check().unwrap();
         verdict(&r, false).check().unwrap();
         let bad: [(&str, fn(&mut LoraVerdict)); 5] = [
-            ("gate_not_passed", |v| v.loss.as_mut().unwrap().after_micro = 1_999_999),
+            ("gate_not_passed", |v| {
+                v.loss.as_mut().unwrap().after_micro = 1_999_999
+            }),
             ("bad_rows", |v| v.loss = None),
             ("bad_rows", |v| v.heldout_rows = 0),
             ("bad_accepted", |v| v.accepted = false),
@@ -634,10 +636,7 @@ mod tests {
         assert_eq!(pick(&turned, None).unwrap(), p);
         // Only admitted keys, when the requester has a list.
         let only = BTreeSet::from([hex_key(3)]);
-        assert_eq!(
-            pick(&claims, Some(&only)).unwrap().provider,
-            hex_key(3)
-        );
+        assert_eq!(pick(&claims, Some(&only)).unwrap().provider, hex_key(3));
         assert_eq!(pick(&claims, Some(&none)).unwrap_err(), "no_claim_holds");
         assert_eq!(pick(&[], None).unwrap_err(), "no_claim_holds");
     }

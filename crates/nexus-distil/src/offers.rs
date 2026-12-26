@@ -100,7 +100,10 @@ impl Offers {
     /// Whether the data may go to the machine behind `claim`; the statement it would be sealed to.
     fn usable(&self, job: &Entry, claim: &Entry, r: &Rules, now: i64) -> Result<&[u8], String> {
         claim_holds(job, claim, now)?;
-        if r.providers.as_ref().is_some_and(|p| !p.contains(&claim.key)) {
+        if r.providers
+            .as_ref()
+            .is_some_and(|p| !p.contains(&claim.key))
+        {
             return Err("provider_not_admitted".into());
         }
         let Body::Claim(c) = &claim.body else {
@@ -170,9 +173,11 @@ mod tests {
     use crate::handover::DataKey;
     use crate::record::seal;
     use crate::record::tests::link;
-    use crate::select::tests::key;
+    use crate::select::tests::{key, run};
     use crate::service::{tests::job, DataClass, Placement, ScoreNeed};
     use nexus_bench::decentral::unix_secs;
+    use nexus_bench::host::{HostCard, HOST_FORMAT};
+    use nexus_share::canonical::canonical;
 
     const NOW: &str = "2026-12-22T12:00:00Z";
 
@@ -251,5 +256,43 @@ mod tests {
         let (none, refused) = o.choose(&j, &Ledger::default(), &Rules::default(), now);
         assert!(none.is_err());
         assert_eq!(refused[0].reason, "no_host_card");
+
+        // The same machine with its signed card and result: enough only when an admitted key measured the same.
+        let score = |producer| run("base", "gsm8k", 100, producer, |i| i < 60);
+        let (own, other) = (score(1), score(2));
+        let mut card = HostCard {
+            format: HOST_FORMAT.into(),
+            node_key: own.result.producer_key.clone(),
+            model_cid: own.result.record.model_cid.clone(),
+            hardware: own.result.record.hardware.clone(),
+            results: vec![own.cid.clone()],
+            issued_at: "2026-12-22T09:00:00Z".into(),
+            expires_at: "2026-12-29T09:00:00Z".into(),
+            sig: None,
+        };
+        o.add(card.sign(&key(1), None).unwrap(), Policy::default());
+        for e in [&own, &other] {
+            o.add(
+                canonical(&serde_json::to_value(&e.result.record).unwrap()).unwrap(),
+                Policy::default(),
+            );
+        }
+        let none = Rules::default();
+        let (_, refused) = o.choose(&j, &Ledger::default(), &none, now);
+        assert_eq!(refused[0].reason, "not_confirmed");
+        // SECURITY: a provider cannot confirm itself (CWE-345).
+        let itself = Rules {
+            measurers: BTreeSet::from([own.result.producer_key.clone()]),
+            ..Rules::default()
+        };
+        let (_, refused) = o.choose(&j, &Ledger::default(), &itself, now);
+        assert_eq!(refused[0].reason, "not_confirmed");
+        let peer = Rules {
+            measurers: BTreeSet::from([other.result.producer_key.clone()]),
+            ..Rules::default()
+        };
+        let (chosen, refused) = o.choose(&j, &Ledger::default(), &peer, now);
+        assert_eq!(chosen.unwrap().pick.provider, own.result.producer_key);
+        assert!(refused.is_empty());
     }
 }

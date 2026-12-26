@@ -16,10 +16,6 @@ use std::collections::BTreeSet;
 
 use serde::{Deserialize, Serialize};
 
-/// Llama and Qwen licences whose naming clause the shared table does not carry yet (row DST-13 fixes the table and
-/// its mirrors; until then the flag is added here).
-const MISSING_NAMING: &[&str] = &["llama3.3", "llama4"];
-
 /// How far the trained student may go.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -78,13 +74,7 @@ impl<'a> Side<'a> {
 }
 
 fn flags(licence: &str) -> Option<BTreeSet<String>> {
-    let mut f: BTreeSet<String> = nexus_share::licence::flags(licence)?.into_iter().collect();
-    let id = licence.trim().to_ascii_lowercase();
-    if MISSING_NAMING.iter().any(|m| {
-        id == *m || id == format!("licenseref-{}-community", m.replacen("llama", "llama-", 1))
-    }) {
-        f.insert("output-naming".into());
-    }
+    let f: BTreeSet<String> = nexus_share::licence::flags(licence)?.into_iter().collect();
     (!f.contains("unknown")).then_some(f)
 }
 

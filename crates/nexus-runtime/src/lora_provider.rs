@@ -179,10 +179,7 @@ pub fn load_config(path: &Path) -> Result<ProviderConfig, String> {
             (1..=data_mb()).contains(&c.max_data_mb),
             "max_data_mb must be 1..=16",
         ),
-        (
-            c.max_ram_mb != Some(0),
-            "max_ram_mb must be above 0",
-        ),
+        (c.max_ram_mb != Some(0), "max_ram_mb must be above 0"),
         (
             (1..=16).contains(&c.max_open_claims),
             "max_open_claims must be 1..=16",
@@ -352,13 +349,13 @@ pub fn tick(
         }
     }
     let waiting = !open.is_empty();
-    let mut step = p.claim_one(&open, &mut refused)?.unwrap_or(state(
-        match (spent_out, waiting) {
+    let mut step = p
+        .claim_one(&open, &mut refused)?
+        .unwrap_or(state(match (spent_out, waiting) {
             (true, _) => "daily_budget_spent",
             (_, true) => "waiting_for_data",
             _ => "nothing_to_do",
-        },
-    ));
+        }));
     refused.truncate(MAX_LISTED);
     step.refused = refused;
     Ok(step)
@@ -522,8 +519,8 @@ impl Provider<'_> {
     /// The caps on model and adapter size (CWE-400).
     fn within_limits(&self, j: &LoraJob) -> Result<(), String> {
         let m = self.model(j).ok_or("base_not_served")?;
-        let (base, extra) = adapter_params(&m.path, j.settings.rank as usize)
-            .map_err(|_| "base_not_usable")?;
+        let (base, extra) =
+            adapter_params(&m.path, j.settings.rank as usize).map_err(|_| "base_not_usable")?;
         self.limits
             .check_planned(
                 base.saturating_add(extra),
@@ -787,7 +784,10 @@ impl Provider<'_> {
             // Only fixed codes are signed; a system message of this machine is not one (CWE-209).
             Err(why) => {
                 let code = why.bytes().all(|b| b.is_ascii_lowercase() || b == b'_');
-                (None, Some(if code { why } else { "training_failed".into() }))
+                (
+                    None,
+                    Some(if code { why } else { "training_failed".into() }),
+                )
             }
         };
         let kept = passes(loss, None);
@@ -807,7 +807,8 @@ impl Provider<'_> {
         };
         // The package is sealed, but the key that opens it is on this machine.
         let data_wiped = wipe(&work).is_ok() & gone(&self.package(claim));
-        let reason = failed.unwrap_or_else(|| if kept { "kept" } else { "loss_gain_too_small" }.into());
+        let reason =
+            failed.unwrap_or_else(|| if kept { "kept" } else { "loss_gain_too_small" }.into());
         let result = Body::Trained(LoraResult {
             job_cid: job.clone(),
             claim_cid: claim.cid.clone(),
@@ -858,11 +859,7 @@ fn job_id(claim: &Entry) -> &str {
 
 /// The trainer's settings for a job. What a job cannot choose (projections, number format) is the trainer's default, and
 /// the receipt names it.
-fn settings(
-    s: &Settings,
-    c: &ProviderConfig,
-    receipt: Option<PathBuf>,
-) -> LoraJobSettings {
+fn settings(s: &Settings, c: &ProviderConfig, receipt: Option<PathBuf>) -> LoraJobSettings {
     LoraJobSettings {
         rank: s.rank as usize,
         alpha: (s.alpha_milli as f64 / 1000.0) as f32,

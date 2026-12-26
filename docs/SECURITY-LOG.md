@@ -1,3 +1,14 @@
+## 2026-12-26 — A machine trains LoRA jobs of others only as its owner allowed, and the result is measured, not believed (LTS-3, LTS-4)
+- **Type:** hardening (new feature with its controls)
+- **CVE / CWE / advisory:** none; CWE-862 / CWE-636 (off by default, named requesters, unknown means no), CWE-345 / CWE-347 (claims, results, verdicts and files by signature and content id), CWE-400 / CWE-770 (caps), CWE-226 / CWE-459 (plain data removed), CWE-73 / CWE-20 (rows are text only), CWE-209 (fixed reasons), CWE-59 (no links); NIST AC-3, AC-4, AU-10, SC-5, SI-7
+- **Severity:** not scored; no existing weakness is fixed. Before this no program trained a job of another machine.
+- **Affected:** `crates/nexus-distil/src/{claim,offers,scores,service,record,licence}.rs`, `crates/nexus-distil/src/bin/nexus-distil.rs`, `crates/nexus-runtime/src/{lora_provider,lora_requester,day_log,lora_job,nxu,main}.rs`
+- **What changed:** `nexus-runtime lora-provider` takes signed jobs from an inbox folder, `nexus-distil claims` / `release` choose one provider and seal the data to its key, `nexus-runtime lora-accept` measures the returned adapter on own rows. Every end of a job is a signed record.
+- **Why it is secure now:** the service is off unless its owner turns it on, and turning it off stops a running job. Strangers' jobs are taken only with data their requester called public. Hours, minutes per day, memory, data size, open claims, disk and starts per job are capped. Plain data is in owner-only files only while a job trains and is overwritten and removed after it, also after a killed program. The requester never uses the provider's numbers: the adapter must be the signed bytes, made with the ordered settings and data, pass the update verifier, and lower the loss on rows the provider did not have. A provider with two signed histories, or without accepted work, does not pass one with it.
+- **Accepted risks:** the provider that trains can read the data, and its deletion is its own word; a small hidden trigger in an adapter can pass the checks, so adapters stay switched off and must not get tools or secrets; overwriting may not reach old blocks on flash storage or snapshots; the files between the machines are moved by the person until LTS-6.
+- **Dependencies:** none added or raised.
+- **Verification:** VERIFY
+
 ## 2026-12-22 — Container builds use the pinned Rust image by digest, a patched UBI image, and no name that a stranger could take
 - **Type:** CVE remediation (base image of `nexus-stuns`) and hardening (builder images, build commands, listen sockets)
 - **CVE / CWE / advisory:** CVE-2026-136270 and CVE-2026-84243 in glibc, fixed by RHSA-2026:110819. CWE-427 (a build that looks for a folder's name in a public registry), CWE-829 and CWE-494 (a tag that can be moved to other content), CWE-1104 (a component that is not kept current)

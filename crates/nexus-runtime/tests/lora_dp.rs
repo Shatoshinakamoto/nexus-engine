@@ -193,7 +193,9 @@ fn dp_training_learns_and_signs_its_epsilon() {
     );
 
     // The claim is the accountant's epsilon for exactly these steps, rounded up, with the clip norm.
-    let eps = nexus_runtime::dp::epsilon(0.5, 0.8, LEARN_STEPS, 1e-5).unwrap().0;
+    let eps = nexus_runtime::dp::epsilon(0.5, 0.8, LEARN_STEPS, 1e-5)
+        .unwrap()
+        .0;
     assert!((dp.epsilon(LEARN_STEPS).unwrap() - eps).abs() < 1e-12);
     let (eps_milli, clip_milli) = dp.claim(LEARN_STEPS).unwrap();
     assert_eq!(eps_milli, (eps * 1000.0).ceil() as u64);

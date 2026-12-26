@@ -140,7 +140,12 @@ impl Scores {
             .filter(|r| r.result.record.model_cid == c.record.model_cid)
             .map(|r| r.cid.as_str())
             .chain([card])
-            .filter_map(|id| Some((self.bytes.get_key_value(id)?.0.as_str(), &self.bytes[id][..])))
+            .filter_map(|id| {
+                Some((
+                    self.bytes.get_key_value(id)?.0.as_str(),
+                    &self.bytes[id][..],
+                ))
+            })
             .collect()
     }
 }

@@ -118,6 +118,7 @@ pub mod cube_sched;
 pub mod dataset_formats;
 pub mod dataset_intake;
 pub mod dataset_ledger_export;
+pub(crate) mod day_log;
 pub mod decision;
 pub mod decode_loop;
 /// Long-running desktop tasks (slice runs/fuses, GPU checks, `.nxu` signing, music/speech streams), owner 2026-12-01.
@@ -125,7 +126,6 @@ pub mod desktop_tasks;
 pub mod dialects;
 pub mod direct_identity;
 pub mod direct_load;
-pub(crate) mod day_log;
 pub mod distil_auto;
 pub mod distil_job;
 pub mod dp;
@@ -341,10 +341,10 @@ pub mod isolation;
 pub mod jobs;
 pub mod json_constraint;
 pub mod lora_job;
-pub mod lora_provider;
-pub mod lora_requester;
 pub mod lora_native;
 pub mod lora_overlay;
+pub mod lora_provider;
+pub mod lora_requester;
 pub mod lora_train;
 pub mod lora_tune;
 /// BML-1: in-place 1-3.5 bit GGML block matvec kernels (Q2_K, Q3_K, IQ1..IQ4_XS); the default for `Q2_K` files.

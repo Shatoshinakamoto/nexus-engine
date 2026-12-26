@@ -1,3 +1,33 @@
+## 2026-12-26 - LoRA training on another machine: a provider that works by its owner's limits, a requester that measures itself
+
+### Added
+- `nexus-runtime lora-provider` ([page](commands/lora-provider.md), [configuration](configuration/lora-provider-json.md)):
+  a machine whose owner switched it on claims signed LoRA jobs, trains them inside its limits and returns a signed adapter,
+  its replay receipt and a signed result. Off by default; named requesters, or strangers with public data only.
+- `nexus-distil claims` and `release` ([page](commands/nexus-distil.md#choosing-a-provider)): choose one provider among the
+  claims by accepted earlier work, and by a proven benchmark score on its own hardware when the job asks for one; then seal
+  the data for that provider alone.
+- `nexus-runtime lora-accept` ([page](commands/lora-accept.md)): checks the returned files, measures the adapter on rows the
+  provider never saw, optionally compares answers row by row, signs the verdict and copies the adapter only when it helps.
+- Records `nexus-lora-claim-v1`, `nexus-lora-result-v1`, `nexus-lora-verdict-v1`, and the optional job field
+  `data.heldout_rows` ([formats](files/distil-record-formats.md)). Programs from before this change refuse them: update every
+  program that shares a ledger folder.
+- Feature page [LoRA training on another machine](features/lora-training-service.md); gate `scripts/real/lts_service_real.sh`
+  ([page](commands/lts-service-real.md)).
+
+### Changed
+- The minutes per day are counted in one place for `distil-auto` and `lora-provider`; with the same ledger folder both stay
+  under one limit together.
+- Held-out loss in LoRA training is measured in parts of 32 rows, so that a stop takes effect in between.
+- `registry/unx-license-flags.json`: Llama 3.3 and Llama 4 carry `output-naming`, as Llama 3.1 and 3.2 do. Their licences have
+  the same clause 1.b.i.
+
+### Fixed
+- The test `dp_training_learns_and_signs_its_epsilon` failed by chance in about 1 run of 16. Its settings and its limit now
+  come from 600 measured runs, and it also shows that noise alone does not pass. The noise in the shipped code is unchanged.
+
+RUNS
+
 ## 2026-12-22 - Both container files build with the pinned Rust release, and the STUN server image can be built again
 
 ### Added

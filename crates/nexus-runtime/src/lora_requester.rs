@@ -23,7 +23,7 @@ use std::path::{Path, PathBuf};
 use serde::Serialize;
 
 use nexus_distil::claim::{
-    job_of, passes, result_fits, split_rows, standing, Loss, LoraVerdict, Standing,
+    job_of, passes, result_fits, split_rows, standing, LoraVerdict, Loss, Standing,
 };
 use nexus_distil::handover::key_hex;
 use nexus_distil::keys;
@@ -150,9 +150,10 @@ pub fn accept(
     store.import(&bytes)?;
     // SECURITY: a provider that signed two histories is worth nothing, whatever this adapter does (NIST AU-10).
     need(store.ledger.held(&result.cid).is_some(), "provider_forked")?;
-    let judged_before = store.ledger.counted().any(|e| {
-        e.key == own && matches!(&e.body, Body::Verdict(v) if v.result_cid == result.cid)
-    });
+    let judged_before = store
+        .ledger
+        .counted()
+        .any(|e| e.key == own && matches!(&e.body, Body::Verdict(v) if v.result_cid == result.cid));
     need(!judged_before, "already_judged")?;
     let believed = [own].into();
     let report = AcceptReport {
@@ -351,7 +352,8 @@ fn judge(
         let n = s.answers.min(held.len());
         if n > 0 {
             let before = rows_right(&engine, &held[..n], s.max_new, stop)?;
-            let overlay = LoraOverlay::from_tensors(engine.file(), &tensors, alpha).map_err(text)?;
+            let overlay =
+                LoraOverlay::from_tensors(engine.file(), &tensors, alpha).map_err(text)?;
             engine.set_adapter(Some(overlay));
             let after = rows_right(&engine, &held[..n], s.max_new, stop)?;
             found.answers = Some(Answers::paired(&before, &after));

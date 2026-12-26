@@ -287,7 +287,11 @@ fn a_provider_takes_only_what_its_owner_allowed() {
     let stranger: fn(&mut Value) = |v| v["requesters"] = json!([]);
     let same: fn(&mut Value) = |_| {};
     for (edit, ask, code) in [
-        (stranger, (|_| {}) as fn(&mut LoraJob), "requester_not_admitted"),
+        (
+            stranger,
+            (|_| {}) as fn(&mut LoraJob),
+            "requester_not_admitted",
+        ),
         (same, |j| named(j, &"ab".repeat(32)), "not_named"),
         (
             same,
@@ -297,9 +301,17 @@ fn a_provider_takes_only_what_its_owner_allowed() {
             },
             "local_job",
         ),
-        (same, |j| j.expires_at = "2026-01-01T00:00:00Z".into(), "job_expired"),
+        (
+            same,
+            |j| j.expires_at = "2026-01-01T00:00:00Z".into(),
+            "job_expired",
+        ),
         (same, |j| j.data.heldout_rows = None, "no_heldout_rows"),
-        (same, |j| j.base_cid = Cid::of(CODEC_RAW, b"x").to_string(), "base_not_served"),
+        (
+            same,
+            |j| j.base_cid = Cid::of(CODEC_RAW, b"x").to_string(),
+            "base_not_served",
+        ),
         (same, |j| j.needs.max_hours = 3, "too_many_hours"),
         (same, |j| j.needs.vram_mb = 1, "no_gpu_offered"),
         (same, |j| j.needs.ram_mb = 1 << 25, "not_enough_memory"),
@@ -357,7 +369,10 @@ fn every_end_is_signed_and_leaves_no_plain_data() {
     assert_eq!(fails(media, |_| {}, &on), "bad_rows");
     // The job says other rows than the data holds.
     let good = rows(0, 12, ANSWER);
-    assert_eq!(fails(good.clone(), |j| j.data.rows = 11, &on), "rows_differ");
+    assert_eq!(
+        fails(good.clone(), |j| j.data.rows = 11, &on),
+        "rows_differ"
+    );
     // A row that would be cut is named, not cut.
     let max_seq: fn(&mut LoraJob) = |j| j.settings.max_seq = 4;
     assert_eq!(fails(good.clone(), max_seq, &on), "row_too_long");
@@ -415,9 +430,14 @@ fn a_provider_that_did_something_else_is_found_out() {
     // An adapter that does not help on the requester's own rows is refused, although the provider's numbers look good.
     let job = w.ask(|_| {});
     run(&job);
-    std::fs::write(w.at("other.jsonl"), rows(500, 4, "QZXJ!7")).unwrap();
+    // Long answers of other signs: that the adapter learned where an answer ends weighs little there.
+    let other = "0123456789 QZXJ !?;:+=".repeat(10);
+    std::fs::write(w.at("other.jsonl"), rows(500, 4, &other)).unwrap();
     let r = w.check(&job, "other.jsonl").unwrap();
-    assert_eq!((r.state, &r.reason[..]), ("rejected", "loss_gain_too_small"));
+    assert_eq!(
+        (r.state, &r.reason[..]),
+        ("rejected", "loss_gain_too_small")
+    );
     assert!(!w.at("mine.nxu").exists());
     assert_eq!((r.standing.accepted, r.standing.rejected), (0, 1));
 
