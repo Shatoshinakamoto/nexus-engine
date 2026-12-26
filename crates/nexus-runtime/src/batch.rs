@@ -25,8 +25,9 @@
 //   so it makes no throughput or latency claim and the `N3` exit gate (measured
 //   tokens/second) stays open. Whole prompts are admitted or refused; chunked
 //   prefill (vLLM's shared per-step token budget across partial prefills) is
-//   deliberately not implemented. Not yet wired into the decode loop behind
-//   the engine.
+//   deliberately not implemented. The callers that run a
+//   model with it are the shared passes of `serving.rs` (`serve --max-sessions`)
+//   and `decode_loop.rs`.
 //
 // Security posture:
 //   - CWE-20: configuration and requests are validated fail closed with fixed

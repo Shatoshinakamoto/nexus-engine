@@ -10,6 +10,8 @@ file's size and the Hub's SHA-256. A download started from the shelf is checked 
   `hub.download {shelf}` bridge methods).
 - **Integrity:** the file's SHA-256 is pinned in `MODEL_SHELF_SHA256`; the shell refuses a shelf whose digest
   differs (fail closed, NIST SI-7). The shelf's trust is therefore the app's own code signature.
+- **Line ends:** the digest is taken over LF line ends. `.gitattributes` keeps the file at LF in every checkout, and
+  the shell also reads a CRLF copy as LF, so a program built on Windows has the same shelf.
 - **Written by:** `scripts/research/nti33_shelf_build.py` (see [command page](../commands/nti33-shelf-build.md));
   never edited by hand.
 

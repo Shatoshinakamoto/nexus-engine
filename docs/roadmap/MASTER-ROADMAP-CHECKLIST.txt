@@ -2,7 +2,7 @@ NEXUS MASTER ROADMAP - COMBINED RECURSIVE CHECKLIST
 Source snapshot: current checkout; run python3 -I scripts/master-roadmap-inventory.py
 
 SCOPE AND COUNTING
-777 reachable local Markdown documents traced recursively from
+778 reachable local Markdown documents traced recursively from
 docs/roadmap/MASTER-UNIFIED-ROADMAP.md; HistoryTest, external URLs and generated/dependency
 folders are excluded. Every Markdown checklist item outside fenced code is
 included, including release, contributor and historical lists (labeled).
@@ -301,6 +301,7 @@ docs/features/desktop-model-intake.md | checkbox-only | total=0 | source-claimed
 docs/features/desktop-native-runtime.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/develop-converge.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/develop-tab.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/features/develop-teams.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/differential-privacy.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/direct-model-loading.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/divergence-scoring.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
@@ -1213,7 +1214,7 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
 [x] ALR-2 | **Proxy: N registered engines** instead of two upstreams, from config (`ALR-D8`), each with label, URL (loopback only), token and model list; routing by model name keeps today's behaviour for Ollama and the native runtime.
     source=docs/roadmap/ALTERNATIVE-RUNTIMES-PLAN.md:131 | source-claims-done | independently-verified=no | status=`[x]` done (`engine_registry.rs`, `upstream.rs` `--registered-engines` / `NEXUS_REGISTERED_ENGINES`, `GET /v1/nexus/engines`, `tests/alr2_registered_engines.rs`
 [ ] ALR-3 | **Supervisor starts engines**: command allow-list in config, sandbox, port and token hand-off, health probe, restart limits, identity-checked sweep.
-    source=docs/roadmap/ALTERNATIVE-RUNTIMES-PLAN.md:132 | source-unchecked | independently-verified=no | status=`[ ]` deferred (owner 2026-12-02)
+    source=docs/roadmap/ALTERNATIVE-RUNTIMES-PLAN.md:132 | source-unchecked | independently-verified=no | status=`[ ]` deferred (owner 2026-12-02). A checker for start commands exists as a library with unit tests (`crates/nexus-runtime/src/engine_allowlist.rs`); nothing st
 [ ] ALR-4 | **Conformance suite** (Python, in `tests/engines/`): runs against any engine URL; checks protocol, streaming, cancellation, limits, error shapes and parity of greedy output with a reference within tolerance.
     source=docs/roadmap/ALTERNATIVE-RUNTIMES-PLAN.md:133 | source-unchecked | independently-verified=no | status=`[ ]` deferred (owner 2026-12-02)
 [ ] ALR-5 | **Python reference engine** in `engines/python/`: FastAPI or standard-library HTTP, PyTorch + transformers, safetensors/GGUF loading, device choice CUDA / ROCm / MPS / XPU / CPU, lockfile with hashes, file headers and docstrings per CLAUDE.md.
@@ -1330,7 +1331,7 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/roadmap/DBRT-ARCHITECTURE-PLAN.md:215 | source-claims-done | independently-verified=no | status=done 2026-12-09
 [x] DBA-6 | Rust executor for `dbrt-cnb-tree-v1` + export catdb to that kind
     source=docs/roadmap/DBRT-ARCHITECTURE-PLAN.md:216 | source-claims-done | independently-verified=no | status=done 2026-12-09
-[x] DBA-7 | MoE expert extents executed from `.dbrt` (arena stage B)
+[x] DBA-7 | MoE expert extents executed from `.dbrt` (arena stage B): container and one layer's executor (`dbrt_moe.rs`); `nexus-runtime` does not open such files yet
     source=docs/roadmap/DBRT-ARCHITECTURE-PLAN.md:217 | source-claims-done | independently-verified=no | status=done 2026-12-09
 [x] DBA-8 | Partitions and catalog as `.nxm` v2 segments
     source=docs/roadmap/DBRT-ARCHITECTURE-PLAN.md:218 | source-claims-done | independently-verified=no | status=done 2026-12-09
@@ -1893,7 +1894,7 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
 [ ] NTI-69 | Audit every approval surface (CLI, desktop cards, MCP gateway, browser agent): the raw action is shown first and any model-written summary is labelled as such
     source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:548 | source-partial | independently-verified=no | status=done 2026-12-12 ([audit](../research/nti69-approval-surfaces.md), 17 surfaces): fixed a `FILE:` approval that showed only line counts, unfiltered terminal escap
 [ ] NTI-70 | Windows (and macOS) path for the `nexus-docconv` helper: AppContainer + Job Object like the S2 converter (`sandbox_windows.rs`), the helper checks it is contained before parsing; ship the helper in the installers
-    source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:549 | source-unmarked | independently-verified=no | status=Windows path built and live-tested 2026-12-25 (`sandbox_windows::spawn_docconv` + `is_in_app_container()`; helper refuses to parse outside AppContainer; person-
+    source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:549 | source-unmarked | independently-verified=no | status=Windows path built 2026-12-25 (`sandbox_windows::spawn_docconv` + `is_in_app_container()`; helper refuses to parse outside AppContainer); tested by hand only (p
 [x] NTI-71 | Use the helper from `nexus-catdb teach` (office/PDF files) and site learning (follow the PDF/DOCX links it skips today), through a converter hook the runtime supplies
     source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:550 | source-claims-done | independently-verified=no | status=done 2026-12-12 (`nexus-catdb` `docs.rs` hook + `ExternalConverter`; `nexus-catdb teach --format`; runtime `teach` op takes `document`+`name`; site learning fol
 [x] NTI-72 | PDF table structure: pdf-inspector merged the list after a table into its last row on the fixture (MarkItDown kept it); report upstream with the fixture or post-process
@@ -1971,7 +1972,7 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
 [ ] NTI-108 | Explain outline for large diffs in the Develop board and `nexus` CLI: checked / reached / assumed / unexplained marks per changed symbol, callees first, links to code and the naming test, opt-in mutation check of the marks; patch made only from a trusted folder (`NTI-85` rule) (found by `NTI-53`)
     source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:587 | source-partial | independently-verified=no | status=partly done 2026-12-13: library `nexus_codescan::explain` + `nexus explain [BASE..HEAD
 [ ] NTI-109 | Real Windows isolation for untrusted code (run-code, desktop Run, Lean solutions): AppContainer or a restricted token plus a firewall rule, so `--sandbox on` can run there again (follow-up of the `NTI-PC-64` failure)
-    source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:588 | source-unmarked | independently-verified=no | status=built for Python/JS `run-code` & desktop Run 2026-12-25 (`claude-rust/core/src/win_sandbox.rs` `app_container` + `code_runner.rs`): dedicated `nexus.untrusted.c
+    source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:588 | source-unmarked | independently-verified=no | status=built for Python/JS `run-code` & desktop Run 2026-12-25 (`claude-rust/core/src/win_sandbox.rs` `app_container` + `code_runner.rs`): dedicated AppContainer (one
 [ ] NTI-111 | Answer-only line against placeholder echoes for small local coding models in NEXUS's own agent prompts (from `NTI-7`: "# YOUR CODE HERE" echoed 8/40 times without it, 0/40 with it); LCB harness default stays verbatim
     source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:589 | source-unmarked | independently-verified=no | status=closed 2026-12-13, gate NOT met, not built: held-out LCB v5 easy 40, Qwen2.5-Coder-1.5B 5 → 4, SmolLM2-1.7B 2 → 4 (both within noise); echoes drop but NEXUS pro
 [x] NTI-112 | CWF worker kind "external CLI": agent spec (`{task}`/`{dir}`/`{base}`/`{model}`), scratch task folder, loopback counting relay with a per-task token budget, coordinator-side sandboxed checks; per-tool presets with terms note and advisory check (no Aider preset while CVE-2026-10175/10177 are unfixed)
@@ -2027,7 +2028,7 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
 [x] NTI-137 | Desktop Settings field for the Hugging Face mirror (found by `NTI-126`): Discover › Sources › "Hugging Face mirror" with the same checks as `HF_ENDPOINT`, a "trust the mirror's hashes" switch with its warning, saved in the settings file, applied without restart
     source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:615 | source-claims-done | independently-verified=no | status=done 2026-12-24: Discover › Sources › "Hugging Face mirror" & "trust the mirror's hashes" in `claude-ui/src/views/Settings.tsx`, `shared/config.ts`, `shared/con
 [ ] NTI-138 | Kaggle download with the person's Kaggle token (found by `NTI-123`): only if Kaggle publishes a per-file SHA-256 (or the owner accepts archive downloads checked another way); licence shown and accepted on Kaggle first, token in the OS key store and sent only to www.kaggle.com
-    source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:616 | source-unmarked | independently-verified=no | status=built (verified 2026-12-25): `claude-rust/core/src/source_kaggle.rs` (`KaggleToken`, `KaggleDownloadSpec`, `download_url`, `build_auth_header`, `verify_and_writ
+    source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:616 | source-partial | independently-verified=no | status=partly built: searching Kaggle is in the desktop, downloading is not. The download code is a library with unit tests and no caller (verified 2026-12-25): `claud
 [ ] NTI-144 | Resume framing after Compact (found by `NTI-83`): when a session has compacted steps, the first turn says the task is being resumed ("do not redo finished work, continue with the next unfinished part") instead of "Give your first step."; summary and packet stay as they are
     source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:617 | source-partial | independently-verified=no | status=partly done 2026-12-24: resume framing implemented in `claude-rust/core/src/agent_cli.rs` (`turns`, verified by `nti144_resumed_after_compact_uses_resume_framin
 [ ] NTI-110 | Browser agent as an opt-in runtime route and MCP-NX tool (`NEXUS_BROWSER_AGENT=1`) so an agent in chat can ask for a browser run; its approvals reach the person as the desktop's native dialogs (the `NTI-78` pipe protocol) and never as a tool argument (follow-up of `NTI-78`, together with `NTI-103`)
@@ -2251,7 +2252,7 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
 [x] RCR-1 | **Depth axis.** Layer-range forward for every native layer kind; `LayerSlice` plan balanced by weight bytes; `CubeTile` carrying residuals between slices; `cube_begin` / `cube_advance` / `cube_finish`.
     source=docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md:83 | source-claims-done | independently-verified=no | status=**done** (PR #360)
 [x] RCR-2 | **Cube scheduler.** Mode A deterministic ring and mode B work-stealing over `CubeTile`s inside the serving scheduler; sessions at the same slice share one batched pass; per-slice duty cycle telemetry; `NEXUS_CUBE_SLICES`, `NEXUS_CUBE_MODE`.
-    source=docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md:84 | source-claims-done | independently-verified=no | status=[x] Closed 2026-12-12 (partial-row review): cube scheduler part 1 merged; benchmark shows no single-socket gain so serving wiring is folded into RCR-4. no remai
+    source=docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md:84 | source-claims-done | independently-verified=no | status=[x] Closed 2026-12-12 (partial-row review): cube scheduler part 1 merged; benchmark shows no single-socket gain, so the scheduler stays a library with unit test
 [x] RCR-3 | **Batched path breadth.** Layer-range form of `forward_embeddings_block` (image blocks), batched MoE (expert-major: sessions routed to one expert share its read), batched Gemma / Phi variants (shared with `NRT-4`).
     source=docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md:85 | source-claims-done | independently-verified=no | status=[x] Closed 2026-12-12 (partial-row review): batched MoE, Gemma 2/3/4, Phi, Granite variants, NNS gate on batched prefill and image blocks through layer slices a
 [x] RCR-4 | **Safe Mutation Windows.** `GenSession::inject(tokens or chat turn)` applied at the next step boundary as a delta prefill at positions `cursor..cursor+k` (RoPE continues, no recompute); mailbox per session; route `POST /v1/nexus/sessions/{id}/inject`; streamed clients see an `injected` event.
@@ -2265,7 +2266,7 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
 [x] RCR-8 | **Cube folding (self-speculative).** Draft with an early exit after slice k (LM head on the partial residual) and verify with the full depth in one batched pass; reuse `verify_greedy_speculative_step`.
     source=docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md:90 | source-claims-done | independently-verified=no | status=done: `NEXUS_SPECULATIVE=early-exit`, lossless on real models; slower than plain decoding on CPU so far (off by default)
 [ ] RCR-9 | **Width sub-models (mode B / C).** Head and FFN-channel subsets as drafts or background readers; dynamic promotion to full width.
-    source=docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md:91 | source-unmarked | independently-verified=no | status=built (opt-in planner, 2026-12-25: `crates/nexus-runtime/src/width_submodel.rs`, GQA-safe KV/Q-head & FFN shard masks, `authorize_emit` draft-only guard enforci
+    source=docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md:91 | source-unmarked | independently-verified=no | status=not connected: a library with unit tests since 2026-12-25 (`crates/nexus-runtime/src/width_submodel.rs`: KV/Q-head and FFN shard masks, the draft-only check of
 [ ] RCR-10 | **Slice placement.** Stage-parallel workers pinned per NUMA node; CPU + GPU slice split once GPU covers whole layers; peers holding slices (with the network-training pipeline).
     source=docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md:92 | source-unchecked | independently-verified=no | status=research
 [x] RCR-11 | **Diffusion.** Requests at the same denoising step share one UNet / DiT pass; prompt or guidance changes at step boundaries (the diffusion form of a mutation window); per-request LoRA; block-wise UNet forward for FLUX-size models under a RAM cap.
@@ -2305,11 +2306,11 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
 [x] RTM-12 | Tensor dedup across loaded models by SHA-256 of tensor bytes; identical tensors mapped once. Measure the dedup ratio over the owner's model folders first.
     source=docs/roadmap/RUNTIME-METHODS-PLAN.md:58 | source-claims-done | independently-verified=no | status=[x] Closed 2026-12-12 (partial-row review): measured 3.0 % identical across the cloud catalog; below the 5 % bar so loader dedup is deliberately not built. rema
 [ ] RTM-13 | Superposed drafts for "give me k alternatives" and short completions, gated by `RTM-6` width cost.
-    source=docs/roadmap/RUNTIME-METHODS-PLAN.md:59 | source-unmarked | independently-verified=no | status=built (opt-in planner, 2026-12-25: `crates/nexus-runtime/src/superposed_drafts.rs`, fails closed to sequential unless `c(k) < 1.5 * c(1)` and KV fits; unit test
+    source=docs/roadmap/RUNTIME-METHODS-PLAN.md:59 | source-unmarked | independently-verified=no | status=not connected: a library with unit tests since 2026-12-25 (`crates/nexus-runtime/src/superposed_drafts.rs`: answers "side by side" only when `c(k) < 1.5 * c(1)`
 [x] RTM-14 | Threads at the bandwidth knee and an "Eco" mode reporting joules per token where Linux powercap or Windows energy counters are readable (read-only).
     source=docs/roadmap/RUNTIME-METHODS-PLAN.md:60 | source-claims-done | independently-verified=no | status=[x] Closed 2026-12-12 (partial-row review): powercap reader, `bench` energy fields and `NEXUS_ECO=1` built. remaining work: PRC-49 in the [closure page](PARTIAL
 [ ] RTM-15 | Workflow stations (assembly line): planner model, writer model and test runner as stations with work-in-progress limits sized by Little's law; one item flows while the next is written.
-    source=docs/roadmap/RUNTIME-METHODS-PLAN.md:61 | source-unmarked | independently-verified=no | status=built (opt-in planner + simulator, 2026-12-25: `crates/nexus-runtime/src/workflow_stations.rs`, Little's Law WIP sizing, bounded backpressure, safe cancel drain
+    source=docs/roadmap/RUNTIME-METHODS-PLAN.md:61 | source-unmarked | independently-verified=no | status=not connected: a library with unit tests since 2026-12-25 (`crates/nexus-runtime/src/workflow_stations.rs`: work-in-progress limits by Little's law, bounded que
 [x] RTM-16 | Auto surface: desktop "Auto" switch and CLI `--auto` read the fit profile and the three knobs; every chosen setting is shown with its reason. Coordinate with the desktop thread.
     source=docs/roadmap/RUNTIME-METHODS-PLAN.md:62 | source-claims-done | independently-verified=no | status=[x] Closed 2026-12-12 (partial-row review): CLI `nexus-fit --auto` built with reasons; cloud A/B 0.99-1.20x same tokens. remaining work: PRC-50, PRC-51 in the [
 [x] RTM-17 | Rewind-and-inject repair and best-of-N forks: checkpoint before an edit, tests after the answer, rollback + inject failure, N forks from one checkpoint batched.
@@ -2474,12 +2475,12 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/roadmap/WORKFLOW-V1-RUNTIME-PLAN.md:13 | source-partial | independently-verified=no | status=partial
 [ ] WFR-2 | Durable job/task/event ledger in `nexus-store`.
     source=docs/roadmap/WORKFLOW-V1-RUNTIME-PLAN.md:14 | source-partial | independently-verified=no | status=partial
-[ ] WFR-3 | Operator-only workflow ingress, status and event replay API.
+[ ] WFR-3 | Workflow ingress, status and event replay API (operator-only at first, since `WFR-4` also for listed principals).
     source=docs/roadmap/WORKFLOW-V1-RUNTIME-PLAN.md:15 | source-partial | independently-verified=no | status=partial
 [x] WFR-4 | Authenticated principal and tenant authorization.
-    source=docs/roadmap/WORKFLOW-V1-RUNTIME-PLAN.md:16 | source-claims-done | independently-verified=no | status=done (control plane: `NEXUS_WORKFLOW_PRINCIPALS` + `authorize_workflow_scope_extended` across ingress/status/events/lease/artifact/approval/verify routes; teste
+    source=docs/roadmap/WORKFLOW-V1-RUNTIME-PLAN.md:16 | source-claims-done | independently-verified=no | status=done (control plane: `NEXUS_WORKFLOW_PRINCIPALS` + `authorize_workflow_scope` across ingress/status/events/lease/artifact/approval/verify routes, checked agains
 [ ] WFR-5 | Durable task attempts and signed worker leases.
-    source=docs/roadmap/WORKFLOW-V1-RUNTIME-PLAN.md:17 | source-partial | independently-verified=no | status=partial (gateway store + `/claim`, `/renew`, `/revoke`, `/leases/expire` routes tested in `workflow_v1_e2e`; worker-signed mTLS/peer lease verification stays wi
+    source=docs/roadmap/WORKFLOW-V1-RUNTIME-PLAN.md:17 | source-partial | independently-verified=no | status=partial (gateway store + `/claim`, `/renew`, `/revoke`, `/leases/expire` routes tested in `workflow_v1_e2e`; a lease ends by itself and the next claim in the jo
 [ ] WFR-6 | Gateway scheduler and dispatch lifecycle.
     source=docs/roadmap/WORKFLOW-V1-RUNTIME-PLAN.md:18 | source-partial | independently-verified=no | status=partial (`MAX_ACTIVE_RUNS_PER_TENANT` quota, atomic `/cancel` with `409` on terminal state, and `/claim`/`/renew`/`/complete` lifecycle tested in `workflow_v1_e
 [ ] WFR-7 | Tenant-isolated artifact service.
@@ -2487,7 +2488,7 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
 [ ] WFR-8 | Worker-local execution enforcement and P2P adapter.
     source=docs/roadmap/WORKFLOW-V1-RUNTIME-PLAN.md:20 | source-partial | independently-verified=no | status=partial (live Go gateway/node dispatch, protocol matrix, wire capture & policy helpers merged in `nexus-p2p-network` PR `#778` `2f9c6f82f`; cross-node Docker E2
 [ ] WFR-9 | Approval binding, independent verification and adversarial end-to-end coverage.
-    source=docs/roadmap/WORKFLOW-V1-RUNTIME-PLAN.md:21 | source-partial | independently-verified=no | status=partial (`workflow_v1_e2e` router E2E done; cross-node Docker E2E waits on `WFR-8`)
+    source=docs/roadmap/WORKFLOW-V1-RUNTIME-PLAN.md:21 | source-partial | independently-verified=no | status=partial (single-use approvals bound to one task, and verdicts that a worker cannot give on its own work, are checked by the ledger and tested in `workflow_v1_e2
 
 ===== Unmarked plan actions and milestones | total=115 | source-claimed complete=28 | needs review=87 | independently verified=0 | not independently verified=115 =====
 [x] docs/architecture/claude-desktop-redesign-plan.md:944 | **1** | This plan and the whole shared UI: design system, layout, command palette, every view on the mock bridge, Help center with the bundled docs (P29, section 5.7), browser preview, screenshots | Builds, unit tests, UI smoke + a11y + contrast pass, screenshots in `docs/screenshots/claude-desktop/`

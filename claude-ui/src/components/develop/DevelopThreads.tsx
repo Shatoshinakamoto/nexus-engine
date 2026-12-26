@@ -19,8 +19,11 @@
  *            rename, export as Markdown and delete; thumbs feedback (kept on this computer only); and the fourth
  *            permission mode, Bypass permissions (time-limited, opened by the person in a native dialog).
  *          In Auto mode each finished reply's ```nexus-develop blocks are applied as the model; in Plan mode they are
- *          listed for the person to apply; in Ask mode they are ignored.
- * Inputs: board threads, conversations in the app store, chat events (lib/chat.ts), proxy model list.
+ *          listed for the person to apply; in Ask mode they are ignored. That, a finished Compact and the tool calls of
+ *          an answer are handled in views/developReplies.ts, which goes on while this chat is not open; this file shows
+ *          what it did and asks the person where a yes is needed.
+ * Inputs: board threads, conversations in the app store, chat events (lib/chat.ts), proxy model list, the chat's notices
+ *         (views/developReplies.ts).
  * Security: replies are untrusted; only allow-listed actions are applied, always with `as: "model"` (also when the
  *          person presses Apply in Plan mode, so a click never widens what model text may do; NIST AC-6, OWASP
  *          LLM01/LLM06). Compaction replies are never parsed for actions. Text renders through the Markdown
@@ -59,7 +62,6 @@ import {
   splitThinking,
   STYLE_LABEL,
   togglePanel,
-  withWindowContext,
   ATTACH_MARK,
   chatHtml,
   MAX_SOURCE_CHARS,
@@ -72,10 +74,7 @@ import {
   type SidePanel,
   chatSystemPrompt,
   COMPACT_PROMPT,
-  contextBreakdown,
   describeAction,
-  estimateTokens,
-  parseDevelopBlocks,
   parseToolBlocks,
   toolResultBlock,
   toolsPrompt,
@@ -83,7 +82,6 @@ import {
   projectArtifacts,
   PROMPT_CARDS,
   type ChatMode,
-  type ParsedAction,
   type ThreadFocus,
 } from "../../lib/develop";
 import { wakeThread } from "../../lib/coordWake";
@@ -95,6 +93,7 @@ import { Badge, Button, Callout, Card, EmptyState, Input, Select, TextArea } fro
 import { Icon } from "../Icon";
 import type { DevPanelProps } from "../../views/Develop";
 import { ensureConversation } from "../../views/developConversation";
+import { applyAccepted, chatBreakdown, chatMode, openChat, resetNotices, setChatMode, takeProposals, takeToolRound, takeTools, trackReply, useNotices } from "../../views/developReplies";
 import { ArtifactTile } from "./DevelopHome";
 import { KIND_LABEL } from "./DevelopRail";
 import { ComparePane } from "./DevelopCompare";
@@ -110,7 +109,6 @@ const TEMPERATURES = [0, 0.2, 0.4, 0.7, 1.0, 1.3];
 const CONTEXT_SIZES = [4096, 8192, 16384, 32768, 65536, 131072];
 
 /** Per-chat UI choices kept for the session (not on the board: they change nothing a model could misuse). */
-const modeOf = new Map<string, ChatMode>();
 const tempOf = new Map<string, number>();
 const styleOf = new Map<string, ResponseStyle>();
 const thinkOf = new Map<string, boolean>();
@@ -221,8 +219,12 @@ export default function DevelopThreads({ board, projectId, act, selectedThread, 
   const [compareOpen, setCompareOpen] = useState(false);
   const [compareId, setCompareId] = useState<string | null>(null);
   const [speakingTurn, setSpeakingTurn] = useState<string | null>(null);
-  const [lastApplied, setLastApplied] = useState<{ applied: string[]; skipped: string[] } | null>(null);
-  const [proposals, setProposals] = useState<{ turn: string; actions: ParsedAction[] } | null>(null);
+  // What this chat's answers changed, and what waits for the person (views/developReplies.ts, also while it is closed).
+  const notice = useNotices().get(thread?.id ?? "");
+  const lastApplied = notice?.applied ?? null;
+  const proposals = notice?.proposals ?? null;
+  const askedTools = notice?.tools ?? null;
+  const compacting = notice?.compacting ?? false;
   const [openArtifact, setOpenArtifact] = useState<string | null>(null);
   const [panels, setPanelsState] = useState<{ open: SidePanel[]; layout: PanelLayout }>(() => loadPanels(localStorage.getItem(PANELS_KEY)));
   const lastPanels = useRef<SidePanel[]>([]);
@@ -244,9 +246,9 @@ export default function DevelopThreads({ board, projectId, act, selectedThread, 
   const conns = useConnections();
   const [mcpOn, setMcpOnState] = useState<string[]>([]);
   const ctools = useConnectorTools(conns, mcpOn);
-  const [toolRunning, setToolRunning] = useState<string | null>(null);
-  /** Rounds of tool results sent since the person's last message (capped at MAX_TOOL_ROUNDS). */
-  const toolRounds = useRef(0);
+  /** The tool call that runs now, with the chat that asked for it (it goes on when another chat is opened). */
+  const [toolCall, setToolCall] = useState<{ thread: string; text: string } | null>(null);
+  const toolRunning = toolCall && toolCall.thread === thread?.id ? toolCall.text : null;
   const [images, setImages] = useState<AttachedImage[]>([]);
   // Attachments for the next message. `kind: "skill"` holds a ready skillBlock (NTI-38 `@` palette); the rest are
   // files fenced as data by fileBlock when sent.
@@ -267,12 +269,9 @@ export default function DevelopThreads({ board, projectId, act, selectedThread, 
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [addKind, setAddKind] = useState<AddKind>("now");
   const [editFrom, setEditFrom] = useState<number | null>(null);
-  const [mode, setModeState] = useState<ChatMode>(() => (thread ? (modeOf.get(thread.id) ?? "auto") : "auto"));
+  const [mode, setModeState] = useState<ChatMode>(() => (thread ? chatMode(thread.id) : "auto"));
   const [temp, setTempState] = useState<number>(() => (thread ? (tempOf.get(thread.id) ?? defaultTemp) : defaultTemp));
-  const compactingTurn = useRef<string | null>(null);
-  const [compacting, setCompacting] = useState(false);
   const conv = thread?.conversationId ? (conversations.find((c) => c.id === thread.conversationId) ?? null) : null;
-  const streamingTurns = useRef(new Set<string>());
   const artifacts = useMemo(() => (thread ? projectArtifacts(board, projectId, thread.id) : []), [board, projectId, thread]);
   const parent = thread?.parentId ? board.threads.find((t) => t.id === thread.parentId) : null;
   const children = thread ? board.threads.filter((t) => t.parentId === thread.id && t.status !== "archived") : [];
@@ -291,14 +290,13 @@ export default function DevelopThreads({ board, projectId, act, selectedThread, 
 
   useEffect(() => {
     if (!thread) return;
-    setModeState(modeOf.get(thread.id) ?? "auto");
+    setModeState(chatMode(thread.id));
     setTempState(tempOf.get(thread.id) ?? defaultTemp);
     setStyleState(styleOf.get(thread.id) ?? "normal");
     setThinkingState(thinkOf.get(thread.id) ?? false);
     setWebState(webOf.get(thread.id) ?? false);
     setResearchState(researchOf.get(thread.id) ?? false);
     setMcpOnState(mcpOf.get(thread.id) ?? []);
-    toolRounds.current = 0;
     setConnectorsOpen(false);
     setGithubOpen(false);
     setImages([]);
@@ -306,8 +304,6 @@ export default function DevelopThreads({ board, projectId, act, selectedThread, 
     setRenaming(null);
     setConfirmDelete(false);
     setBypassAsk(false);
-    setProposals(null);
-    setLastApplied(null);
     setEditFrom(null);
   }, [thread?.id, defaultTemp]);
 
@@ -333,7 +329,7 @@ export default function DevelopThreads({ board, projectId, act, selectedThread, 
   };
 
   const setMode = (m: ChatMode) => {
-    if (thread) modeOf.set(thread.id, m);
+    if (thread) setChatMode(thread.id, m);
     setModeState(m);
   };
   const setTemp = (v: number) => {
@@ -411,79 +407,7 @@ export default function DevelopThreads({ board, projectId, act, selectedThread, 
     },
     [thread, effMode, board, projectId, style, thinking, research, ctools.connectors, workspaces.length],
   );
-  const breakdown = useMemo(() => {
-    if (!thread || !sys) return null;
-    const lastStats = [...(conv?.turns ?? [])].reverse().find((t) => t.role === "assistant" && t.stats?.promptTokens)?.stats;
-    return contextBreakdown({
-      rulesChars: sys.rulesChars,
-      instructions: project?.instructions ?? "",
-      knowledge: project?.knowledge ?? [],
-      boardChars: sys.boardChars,
-      summaryChars: sys.summaryChars,
-      messages: (conv?.turns ?? []).filter((t) => !t.error && t.content),
-      limit: thread.contextLimit,
-      measuredPrompt: lastStats ? (lastStats.promptTokens ?? 0) + (lastStats.completionTokens ?? 0) : null,
-    });
-  }, [thread, sys, conv, project]);
-
-  /** Applies parsed actions as the model actor and reports what happened. */
-  const applyActions = async (actions: ParsedAction[], skippedIn: string[] = []) => {
-    const applied: string[] = [];
-    const skipped = [...skippedIn];
-    for (const raw of actions) {
-      // Window-power actions need the attached folder and project, which the model cannot know.
-      const a = withWindowContext(raw, { workspaceId: workspaces[0]?.id, projectId });
-      // SECURITY: always the model actor, even when the person pressed Apply; the shell re-checks the action
-      // (and, for checkApprove/checkRun, that the project's Bypass window is open right now).
-      const r = await bridge.develop.act(a.action, a.payload, "model");
-      if (r.ok) {
-        const note = (r.value as { note?: string } | undefined)?.note;
-        applied.push(note ? `${a.action}: ${note}` : a.action);
-      } else skipped.push(`${a.action}: ${r.error}`);
-    }
-    if (applied.length || skipped.length) setLastApplied({ applied, skipped });
-  };
-
-  // Handle each reply that finished while this chat was open (never re-handles old turns).
-  useEffect(() => {
-    if (!conv || !thread) return;
-    const last = conv.turns[conv.turns.length - 1];
-    if (!last || last.role !== "assistant") return;
-    if (last.streaming) {
-      streamingTurns.current.add(last.id);
-      return;
-    }
-    if (!streamingTurns.current.has(last.id)) return;
-    streamingTurns.current.delete(last.id);
-    void (async () => {
-      if (compactingTurn.current === last.id) {
-        // Compaction: keep the summary, continue in a fresh conversation (the old one stays in Chat history).
-        compactingTurn.current = null;
-        setCompacting(false);
-        if (last.error || !last.content.trim()) {
-          toast("danger", "Compact did not finish", last.error || "The model returned no summary.");
-          return;
-        }
-        const summary = [thread.summary ? `Earlier: ${thread.summary.slice(0, 800)}` : "", last.content.trim()].filter(Boolean).join("\n\n").slice(0, 16000);
-        const fresh = ensureConversation(conv.model || fallbackModel);
-        await act("threadUpdate", { id: thread.id, summary, conversationId: fresh, contextTokens: estimateTokens(summary) });
-        toast("ok", "Context compacted", "The chat continues from a summary; the full history stays in Chat.");
-        return;
-      }
-      if (effMode === "auto" || effMode === "bypass") {
-        const parsed = parseDevelopBlocks(last.content, effMode === "bypass");
-        await applyActions(parsed.actions, parsed.skipped);
-      } else if (effMode === "plan") {
-        const parsed = parseDevelopBlocks(last.content);
-        if (parsed.actions.length) setProposals({ turn: last.id, actions: parsed.actions });
-      }
-      const tokens = estimateTokens(conv.turns.map((t) => t.content).join("\n"));
-      const level = breakdown?.level;
-      await act("threadUpdate", { id: thread.id, contextTokens: tokens, ...(level === "shrinking" && !thread.shrunkAt ? { shrunk: true } : {}) });
-      if (!last.error && ctools.connectors.length) await runTools(last.content);
-    })();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [conv, thread, bridge, act, effMode]);
+  const breakdown = useMemo(() => (thread && sys ? chatBreakdown(thread, project, sys, conv?.turns ?? []) : null), [thread, sys, conv, project]);
 
   /**
    * Runs the tool calls a reply asked for, one by one. SECURITY: only switched-on connectors and listed tools are
@@ -492,19 +416,19 @@ export default function DevelopThreads({ board, projectId, act, selectedThread, 
    * loop on tools (CWE-400).
    */
   const runTools = async (reply: string) => {
+    if (!thread) return;
     const tp = parseToolBlocks(reply, ctools.connectors);
     if (!tp.calls.length && !tp.skipped.length) return;
-    if (toolRounds.current >= MAX_TOOL_ROUNDS) {
+    if (!takeToolRound(thread.id)) {
       toast("info", "Tool calls stopped", `At most ${MAX_TOOL_ROUNDS} rounds of tool calls run per message. Send a message to continue.`);
       return;
     }
-    toolRounds.current += 1;
     const blocks: string[] = [];
     let declined = 0;
     for (const c of tp.calls) {
       const conn = ctools.connectors.find((x) => x.id === c.connector);
       const name = conn?.name ?? c.connector;
-      setToolRunning(`${name}: ${c.tool}`);
+      setToolCall({ thread: thread.id, text: `${name}: ${c.tool}` });
       try {
         const r = await bridge.mcp.call(c.connector, c.tool, c.arguments);
         if (r.ok) blocks.push(toolResultBlock(name, c.tool, r.text, r.isError));
@@ -516,7 +440,7 @@ export default function DevelopThreads({ board, projectId, act, selectedThread, 
           blocks.push(`${c.tool} on ${name} did not run: ${r.error.replace(/\s+/g, " ").slice(0, 300)}`);
         }
       } finally {
-        setToolRunning(null);
+        setToolCall(null);
       }
     }
     for (const sk of tp.skipped) blocks.push(`Skipped: ${sk}`);
@@ -524,41 +448,47 @@ export default function DevelopThreads({ board, projectId, act, selectedThread, 
     if (tp.calls.length && declined === tp.calls.length && !tp.skipped.length) return;
     if (blocks.length) await send("Tool results", { toolResults: blocks });
   };
+  // While this chat is open its answers' tool calls run from here at once (the shell asks before each); in a closed chat
+  // they wait, and the card below asks the person.
+  const runToolsRef = useRef(runTools);
+  runToolsRef.current = runTools;
+  useEffect(() => (thread ? openChat(thread.id, (reply) => void runToolsRef.current(reply)) : undefined), [thread?.id]);
 
   const send = async (message: string, opts: { compact?: boolean; toolResults?: string[]; wake?: boolean } = {}) => {
     if (!thread || !sys) return;
     // CWF-8: a coordinator wake is its own turn; it never takes the person's draft, files or pictures.
     if (opts.wake) opts = { ...opts, toolResults: [] };
-    // A message the person sends starts a new budget of tool rounds.
-    if (!opts.toolResults) toolRounds.current = 0;
+    const fromPerson = !opts.compact && !opts.toolResults;
     let convId = thread.conversationId;
     if (!convId || !getState().conversations.some((c) => c.id === convId)) {
       convId = ensureConversation(currentModel);
-      await act("threadUpdate", { id: thread.id, conversationId: convId });
+      // An answer in a conversation the chat does not know would never be shown, so nothing is sent then (act says why).
+      if (!(await act("threadUpdate", { id: thread.id, conversationId: convId })).ok) return;
     }
-    if (editFrom !== null && !opts.compact && !opts.toolResults) {
+    if (editFrom !== null && fromPerson) {
       truncateTurns(convId, editFrom);
       setEditFrom(null);
     }
-    if (!opts.wake) setText("");
-    setLastApplied(null);
-    setProposals(null);
-    if (opts.compact) setCompacting(true);
-    const imgs = !opts.compact && !opts.toolResults && images.length ? images : [];
+    if (fromPerson) {
+      setText("");
+      // Only the person's own message replaces what still waits and starts a new budget of tool rounds; a tool result, a
+      // Compact or a coordinator message must not throw away changes the person has not decided on.
+      resetNotices(thread.id);
+    }
+    const imgs = fromPerson && images.length ? images : [];
     if (remote && imgs.length) {
       // SECURITY: pictures never leave the machine through a connection (the shell refuses them too).
       toast("info", "Pictures stay on this computer", "Pick a local vision model to send pictures.");
-      if (opts.compact) setCompacting(false);
       return;
     }
-    const sentFiles = opts.compact || opts.toolResults ? [] : files;
-    if (!opts.compact && !opts.toolResults) {
+    const sentFiles = fromPerson ? files : [];
+    if (fromPerson) {
       setFiles([]);
       setImages([]);
     }
     // Web search (and Research's page reads) through the shell: only when the person turned it on for this chat.
     let webText = "";
-    if (!opts.compact && !opts.toolResults && web && conns.enabled && conns.hasSearch) {
+    if (fromPerson && web && conns.enabled && conns.hasSearch) {
       setSearching(true);
       try {
         const q = message.replace(/\s+/g, " ").trim().slice(0, 400);
@@ -584,21 +514,25 @@ export default function DevelopThreads({ board, projectId, act, selectedThread, 
     const extra = [...sentFiles.map((f) => (f.kind === "skill" ? f.text : fileBlock(f.name, f.text))), ...(webText ? [webText] : []), ...(opts.toolResults ?? [])];
     const note = imgs.length ? `[Attached images: ${imgs.map((x) => x.name).join(", ")}]\n` : "";
     const full = note + (extra.length ? message + ATTACH_MARK + extra.join("\n\n") : message);
+    const follow = () =>
+      trackReply(bridge, {
+        threadId: thread.id,
+        projectId: thread.projectId,
+        convId,
+        kind: opts.compact ? "compact" : "reply",
+        model: currentModel,
+        workspaceId: workspaces[0]?.id,
+        connectors: ctools.connectors,
+        sizes: { rulesChars: sys.rulesChars, boardChars: sys.boardChars, summaryChars: sys.summaryChars },
+      });
     if (remote) {
       const p = sendRemote(bridge, convId, full, remote, { systemPrompt: sys.prompt, temperature: temp });
-      if (opts.compact) {
-        const c = getState().conversations.find((x) => x.id === convId);
-        compactingTurn.current = c?.turns[c.turns.length - 1]?.id ?? null;
-      }
-      const ok = await p;
+      follow();
+      await p;
       persist(bridge);
-      if (!ok && opts.compact) {
-        compactingTurn.current = null;
-        setCompacting(false);
-      }
       return;
     }
-    const id = await sendMessage(bridge, convId, full, {
+    const p = sendMessage(bridge, convId, full, {
       systemPrompt: sys.prompt,
       temperature: temp,
       // DEV-18: Think on a NEXUS runtime model also sets the runtime's thinking budget (MPX-7), so the model cannot
@@ -606,16 +540,10 @@ export default function DevelopThreads({ board, projectId, act, selectedThread, 
       ...(thinking && runtimeModels.has(currentModel) ? { thinkTokens: THINK_BUDGET_TOKENS } : {}),
       ...(imgs.length ? { images: imgs.map((x) => x.png) } : {}),
     });
-    if (!id) {
-      if (opts.compact) setCompacting(false);
-      toast("danger", "The message was not sent", "Check that the proxy service is running (Home).");
-      return;
-    }
-    persist(bridge);
-    if (opts.compact) {
-      const c = getState().conversations.find((x) => x.id === convId);
-      compactingTurn.current = c?.turns[c.turns.length - 1]?.id ?? null;
-    }
+    follow();
+    if (await p) persist(bridge);
+    // A Compact that could not start is reported with its reason by developReplies.
+    else if (!opts.compact) toast("danger", "The message was not sent", "Check that the proxy service is running (Home).");
   };
 
   // CWF-8: wake this thread when coordinator messages arrive for it (lib/coordWake). The check reads the local
@@ -706,6 +634,7 @@ export default function DevelopThreads({ board, projectId, act, selectedThread, 
       case "/clear": {
         const fresh = ensureConversation(currentModel);
         void act("threadUpdate", { id: thread.id, conversationId: fresh, summary: "", contextTokens: 0 });
+        resetNotices(thread.id);
         toast("info", "Chat cleared", "It continues in a fresh conversation; the old one stays in Chat.");
         break;
       }
@@ -1260,17 +1189,14 @@ export default function DevelopThreads({ board, projectId, act, selectedThread, 
           />
         ) : null}
         {proposals ? (
-          <Card className="dev-proposals" title={`Proposed board changes (${proposals.actions.length})`} subtitle="Plan mode: nothing changed yet. Applied changes keep the model's limited rights.">
+          <Card className="dev-proposals" title={`Proposed board changes (${proposals.actions.length})`} subtitle={`${proposals.note || "Plan mode: nothing changed yet."} Applied changes keep the model's limited rights.`}>
             <ul className="plain-list">
               {proposals.actions.map((a, i) => (
                 <li key={i} className="row small">
                   <code className="dev-tree-title">{describeAction(a)}</code>
                   <Button
                     size="sm"
-                    onClick={() => {
-                      void applyActions([a]);
-                      setProposals((p) => (p && p.actions.length > 1 ? { ...p, actions: p.actions.filter((_, j) => j !== i) } : null));
-                    }}
+                    onClick={() => void applyAccepted(bridge, { threadId: thread.id, projectId: thread.projectId, workspaceId: proposals.workspaceId }, takeProposals(thread.id, i))}
                   >
                     Apply
                   </Button>
@@ -1281,21 +1207,50 @@ export default function DevelopThreads({ board, projectId, act, selectedThread, 
               <Button
                 size="sm"
                 variant="primary"
-                onClick={() => {
-                  void applyActions(proposals.actions);
-                  setProposals(null);
-                }}
+                onClick={() => void applyAccepted(bridge, { threadId: thread.id, projectId: thread.projectId, workspaceId: proposals.workspaceId }, takeProposals(thread.id))}
               >
                 Apply all
               </Button>
-              <Button size="sm" variant="ghost" onClick={() => setProposals(null)}>
+              <Button size="sm" variant="ghost" onClick={() => void takeProposals(thread.id)}>
                 Dismiss
               </Button>
             </div>
           </Card>
         ) : null}
+        {askedTools ? (
+          <Card className="dev-proposals" title={`Tool calls that wait for you (${askedTools.wanted.length})`} subtitle="This answer ended while the chat was not open. Nothing has run yet.">
+            <ul className="plain-list small">
+              {askedTools.wanted.map((w, i) => (
+                <li key={i}>
+                  <code>{w}</code>
+                </li>
+              ))}
+              {askedTools.skipped.map((w, i) => (
+                <li key={`s${i}`} className="muted">{`Cannot run: ${w}`}</li>
+              ))}
+            </ul>
+            <div className="row">
+              {/* SECURITY: this only starts the calls; the shell still asks before each one (NIST AC-6). */}
+              <Button
+                size="sm"
+                variant="primary"
+                disabled={!ctools.connectors.length || streaming}
+                onClick={() => {
+                  const reply = takeTools(thread.id);
+                  if (reply) void runTools(reply);
+                }}
+              >
+                Ask me for each call
+              </Button>
+              <Button size="sm" variant="ghost" onClick={() => void takeTools(thread.id)}>
+                Do not run them
+              </Button>
+              {!ctools.connectors.length ? <span className="muted small">The connectors of this chat are off or still loading.</span> : null}
+            </div>
+          </Card>
+        ) : null}
         {lastApplied ? (
-          <Callout tone={lastApplied.skipped.length ? "warn" : "ok"} title="Board updated from the reply">
+          <Callout tone={lastApplied.skipped.length ? "warn" : "ok"} title={lastApplied.applied.length ? "Board updated from the reply" : "Board changes skipped"}>
             {lastApplied.applied.length ? <div className="small">Applied: {lastApplied.applied.join(" · ")}</div> : null}
             {lastApplied.skipped.length ? <div className="small">Skipped: {lastApplied.skipped.join(" · ")}</div> : null}
           </Callout>

@@ -306,7 +306,7 @@ async fn local_tools() -> Result<Vec<Value>, (StatusCode, &'static str, &'static
     let (url, token) = mcp_gateway().ok_or((
         StatusCode::CONFLICT,
         "mcp_not_configured",
-        "set NEXUS_MCP_GATEWAY_URL (loopback) and NEXUS_MCP_GATEWAY_TOKEN for the runtime",
+        "start nexus-runtime by hand with NEXUS_MCP_GATEWAY_URL (loopback) and NEXUS_MCP_GATEWAY_TOKEN; NEXUS Desktop does not pass them on",
     ))?;
     let r = mcp_request(reqwest::Method::GET, format!("{url}/v1/tools"))
         .map_err(|_| {

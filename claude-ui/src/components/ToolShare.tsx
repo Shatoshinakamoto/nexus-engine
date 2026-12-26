@@ -168,7 +168,10 @@ export function ToolShare() {
       >
         <div className="stack">
           {st && st.mcp_configured === false ? (
-            <Callout tone="info">Start the MCP gateway first: the runtime needs NEXUS_MCP_GATEWAY_URL (on this computer) and NEXUS_MCP_GATEWAY_TOKEN.</Callout>
+            <Callout tone="warn" title="Needs a gateway and a runtime that you start yourself">
+              A runtime that this app starts never gets access to the MCP gateway, so it cannot share tools. Start the MCP gateway by hand with a token of your own, and nexus-runtime
+              by hand with --enable-p2p-control, NEXUS_MCP_GATEWAY_URL (the address of the gateway on this computer) and NEXUS_MCP_GATEWAY_TOKEN (the same token).
+            </Callout>
           ) : null}
           <ul className="checklist">
             <li>

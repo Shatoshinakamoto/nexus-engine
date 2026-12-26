@@ -196,7 +196,9 @@ test('a missing image fails the start; the server never runs directly', { skip: 
   const pool = new McpHostPool(undefined, { allowedServers: ['m'] });
   pool.registerServer('m', { type: 'stdio', command: 'node', args: ['-e', `require('fs').writeFileSync(${JSON.stringify(mark)},'x')`],
     contain: { with: 'docker', image: 'nexus-no-such-image:0' } });
-  await assert.rejects(pool.connectServer('m'), /MCP server 'm': its container image is not on this computer/);
+  // A computer may have the docker program without a running engine; both are refusals, and neither may run the server.
+  await assert.rejects(pool.connectServer('m'),
+    /MCP server 'm': (its container image is not on this computer|the container engine does not answer)/);
   await pool.close();
   assert.equal(existsSync(mark), false);
   assert.ok(homedir().length > 0);

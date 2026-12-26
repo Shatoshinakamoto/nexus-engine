@@ -395,9 +395,12 @@ function mcp(v: unknown): DesktopConfig["mcp"] {
   return approvalTools.length > 0 ? { servers, allowedTools, toolPolicies, approvalTools } : { servers, allowedTools, toolPolicies };
 }
 
-/** One live proxy tuning key: how the Settings view renders it and the range the proxy enforces. */
+/**
+ * One live proxy tuning key: how the Settings view renders it and the range the proxy enforces. `unused`: the proxy
+ * accepts and reports the key but nothing reads it, so Settings leaves it out.
+ */
 export type TuningField =
-  | { key: keyof ProxyTuning; label: string; hint: string; kind: "int" | "number"; min: number; max: number; step?: number }
+  | { key: keyof ProxyTuning; label: string; hint: string; kind: "int" | "number"; min: number; max: number; step?: number; unused?: true }
   | { key: keyof ProxyTuning; label: string; hint: string; kind: "bool" }
   | { key: keyof ProxyTuning; label: string; hint: string; kind: "enum"; options: readonly string[]; experimental?: readonly string[] }
   | { key: keyof ProxyTuning; label: string; hint: string; kind: "text"; max: number };
@@ -412,9 +415,9 @@ export const TUNING_FIELDS: readonly TuningField[] = [
   { key: "top_k_tools", label: "Tools offered per prompt", hint: "How many routed ToolCards the model sees. Default 5.", kind: "int", min: 1, max: 50 },
   { key: "working_memory_max_words", label: "Working memory (words)", hint: "Recent conversation kept verbatim in the prompt. Default 650.", kind: "int", min: 100, max: 4096 },
   { key: "episodic_recall_budget_tokens", label: "Memory recall budget (tokens)", hint: "Space for recalled memories in each prompt. Default 256.", kind: "int", min: 32, max: 8192 },
-  { key: "semantic_cache_enabled", label: "Semantic cache", hint: "Reuse answers for near-identical read-only tool calls.", kind: "bool" },
-  { key: "semantic_cache_threshold", label: "Semantic cache similarity", hint: "How similar two calls must be to share a cached answer (0.50–1.00). Default 0.85.", kind: "number", min: 0.5, max: 1, step: 0.01 },
-  { key: "readonly_cache_ttl_ms", label: "Read-only cache lifetime (ms)", hint: "How long cached read-only tool results stay valid; at most 24 hours. Default 60,000.", kind: "int", min: 0, max: 86_400_000 },
+  { key: "semantic_cache_enabled", label: "Reuse read-only answers", hint: "Answers a read-only tool call from memory when the same session already made exactly the same call.", kind: "bool" },
+  { key: "semantic_cache_threshold", label: "Similarity for reused answers", hint: "Has no effect: only exact repeats share an answer. Kept so that older settings files load.", kind: "number", min: 0.5, max: 1, step: 0.01, unused: true },
+  { key: "readonly_cache_ttl_ms", label: "Lifetime of reused answers (ms)", hint: "How long a read-only answer may be reused; 0 switches it off, at most 24 hours. Default 60,000.", kind: "int", min: 0, max: 86_400_000 },
   { key: "failure_loop_guard", label: "Failure loop guard", hint: "Stops the model repeating a tool call that already failed with the same arguments.", kind: "bool" },
   { key: "strict_schema_validation", label: "Strict schema validation", hint: "Rejects tool arguments that do not match the tool's JSON Schema.", kind: "bool" },
   { key: "require_fact_provenance", label: "Require fact provenance", hint: "Only keeps extracted facts that point back to the output they came from.", kind: "bool" },

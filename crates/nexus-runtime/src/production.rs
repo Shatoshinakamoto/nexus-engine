@@ -378,8 +378,8 @@ pub fn build_validated_production_record(
         && consent_record_ids.is_empty()
     {
         return Err(
-                "UNX-ETH-02: voice/likeness production requires at least one explicit consent-<id> record".to_string(),
-            );
+            "voice or likeness work needs at least one consent record (consent-<id>)".to_string(),
+        );
     }
     for cid in &consent_record_ids {
         if !cid.starts_with("consent-") || cid.len() < 16 {
@@ -395,7 +395,7 @@ pub fn build_validated_production_record(
         && tool.connection_mode != "user-installed-isolated"
     {
         return Err(format!(
-            "UNX-LEG-02: copyleft tool '{}' ({}) must execute in user-installed-isolated mode",
+            "copyleft tool '{}' ({}) must execute in user-installed-isolated mode",
             tool.id, tool.spdx_license
         ));
     }
@@ -405,7 +405,7 @@ pub fn build_validated_production_record(
         && evaluation_summary.user_accepted_below_threshold != Some(true)
     {
         return Err(
-            "UNX-PRO-09: output_score fell below promotion threshold and user_accepted_below_threshold is not true"
+            "the output score is below the threshold and user_accepted_below_threshold is not true"
                 .to_string(),
         );
     }

@@ -1,8 +1,9 @@
 // =============================================================================
 // File: crates/nexus-runtime/src/ablation_eval.rs
+// Status: library with unit tests. No NEXUS program uses it yet; there is no flag, setting or route for it.
 // Purpose: Section A-5 / ABLT-05 — fail-closed variant promotion quality gate
-//          comparing base vs candidate-variant next-token logit rows before a
-//          modified/abliterated variant may be promoted for regular use.
+//          comparing base vs candidate-variant next-token logit rows, meant to run before a
+//          modified/abliterated variant is promoted for regular use.
 //          Computes mean KL divergence D_KL(base || variant), top-1 argmax
 //          agreement rate, and perplexity drift ratio (`ppl_variant / ppl_base - 1`).
 // Safety & Legal Invariants:

@@ -1,0 +1,11 @@
+---
+title: A log in which a change shows
+description: NEXUS Desktop writes down what was allowed and what was declined. Each line also holds a fingerprint of the line before it. If someone changes or takes out a line in the middle, the next line no longer matches. A change at the very end, or a whole new chain, is not noticed.
+group: Routing, tools and the sandbox
+order: 30
+scene: audit-chain
+---
+# A log in which a change shows
+
+```gen lab-spec audit-chain
+```

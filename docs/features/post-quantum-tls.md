@@ -63,7 +63,7 @@ provenance keys never get an ML-DSA companion (marks are short-lived receipts, s
 | Forged `.nxu` once Ed25519 is broken | ML-DSA-65 signature required in v2 (AND-composition) | FIPS 204, CWE-347, NIST SI-7 |
 | Downgrade by stripping the PQ signature | Per-version signed prefix (`NEXUS-NXU-V1/V2`) and exact key set per version | CWE-757 |
 | Key substitution | Both signatures cover `peer` and `pq_peer` | CWE-347 |
-| Ed25519 forged + attacker's own ML-DSA key | `trusted_pq_keys` pins the SHA-256 of trusted ML-DSA keys | NIST IA-3 |
+| Ed25519 forged + attacker's own ML-DSA key | `trusted_pq_keys` (network training) and `--trusted-pq-key` (`update verify`) pin the SHA-256 of trusted ML-DSA keys; `require_pq` alone accepts any ML-DSA key | NIST IA-3 |
 | Oversized PQ fields | Exact hex lengths checked before decoding; 512 KiB header cap | CWE-20, CWE-400 |
 | Key theft or swap | Key files owner-only before the key is written (Unix 0600; Windows protected DACL, one ACE for the user, since 2026-12-13 after `NTI-PC-91`); a key others can read or change is refused on load; atomic create, never replaced or printed | CWE-732, CWE-345, CWE-532, NIST SC-12 |
 | Home-made crypto | Only rustls + aws-lc-rs (AWS-LC, FIPS-validated code base) | CWE-327 |
@@ -83,11 +83,14 @@ Signatures:
 nexus-runtime update sign --adapter a.safetensors --base base.safetensors --out u.nxu --arch llama --alpha 16
 # Require a post-quantum signature when verifying
 nexus-runtime update verify u.nxu --base base.safetensors --require-pq
+# Accept only a signer whose ML-DSA-65 key you know (its pq_key_sha256, from `update inspect` on the signer's side)
+nexus-runtime update verify u.nxu --base base.safetensors --trusted-pq-key <64 hex>
 # Old peers: write an Ed25519-only v1 file
 nexus-runtime update sign ... --classical
 ```
 
-Network training: set `"require_pq": true` in `network-training.json` once every peer signs v2
+Network training: set `"require_pq": true` in `network-training.json` once every peer signs v2, and list the keys you
+accept in `"trusted_pq_keys"`
 ([configuration/network-training.md](../configuration/network-training.md)).
 
 ## 5. Dependencies

@@ -8,6 +8,155 @@
 - **Residual risk:** a container shares the kernel. Kata, krun, gVisor, Windows and macOS were not tried. Bubblewrap sets no limits for memory or processors.
 - **Verification:** `packages/mcp-gateway/tests/containment.test.ts` with real Docker, Podman and Bubblewrap; `claude-ui/tests/server-walls.test.ts`; settings parity between the two desktop cores. Runs: [features/contained-mcp-servers.md](features/contained-mcp-servers.md), section 8.
 
+## 2026-12-26 — Tool calls: a caller can no longer release its own call, and workflow steps ask the same question
+- **Type:** patch
+- **CVE / CWE / advisory:** none; CWE-862, CWE-522, CWE-346, CWE-613, CWE-451; NIST SP 800-53 AC-5, AC-3
+- **Severity:** own estimate, not an official score: CVSS 3.1 7.1 (AV:L/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:N), only with `NEXUS_MCP_NX_EXEC=1`, which is off by default. No EPSS and no KEV entry, because there is no CVE.
+- **Affected:** `crates/nexus-proxy/src/mcp_nx/exec_gate.rs`, `crates/nexus-proxy/src/{workflows.rs,routes/tools.rs,routes/workflows.rs,routes/mcp_nx.rs}`, `claude-rust/core/src/{supervisor.rs,gateway_approvals_bridge.rs}`
+- **What changed:** (1) The answer to a held call gave the caller the signed approval card, and the caller could send it back. The caller now gets an id and a summary. (2) Only the holder of `NEXUS_MCP_NX_APPROVER_TOKEN` can release a call. Without that token, or when it is the same as `NEXUS_MANAGEMENT_TOKEN`, every call that writes or deletes is refused. (3) Each step of a workflow goes through the same gate, and a held step pauses the run. (4) NEXUS Desktop makes new approver tokens for every start of the gateway and the proxy, and sends them only to services that it started itself.
+- **Why it is secure now:** the one who asks and the one who allows are two different holders (separation of duties, NIST AC-5), there is one gate for both ways to call a tool (AC-3), and a program that takes the port of a stopped service gets no token (CWE-522).
+- **Residual risk:** a released call still needs the operator's grant for writing or destructive tools. At most 16 calls wait, and a new one pushes out the oldest. The budgets of `NEXUS_GUARDRAIL` apply to single calls and not to workflow steps. A short race remains when the app's own service ends and another program takes its port between the check and the request.
+- **Verification:** [`2026-12-26_170049Z_engine_1b55740`](../HistoryTest/runs/2026-12-26_170049Z_engine_1b55740/RUN.md), [`2026-12-26_170050Z_claude-desktop_1b55740`](../HistoryTest/runs/2026-12-26_170050Z_claude-desktop_1b55740/RUN.md). The older entry that says "writes need a signed card" was true for single tool calls only.
+
+## 2026-12-26 — workflow-v1: leases, approvals and verdicts are checked by the job record itself
+- **Type:** patch
+- **CVE / CWE / advisory:** none; CWE-862, CWE-354, CWE-345, CWE-1059; NIST SP 800-53 AC-3, AU-10
+- **Severity:** own estimate, not an official score: CVSS 3.1 5.4 (AV:N/AC:L/PR:L/UI:N/S:U/C:N/I:L/A:L). It needs a token for the workflow routes. No EPSS and no KEV entry, because there is no CVE.
+- **Affected:** `crates/nexus-store/src/workflow.rs`, `crates/nexus-proxy/src/routes/workflows.rs`, `claude-rust/core/src/{describe.rs,endpoints.rs}`, `claude-ui/src/views/Workflows.tsx`
+- **What changed:** a worker could take a task without the rights that the job asks for, and report it as finished without the approval or the verdict that the job requires. The ledger now refuses both. The question in the desktop says what the record does and what it does not do, and Cancel, Approve and Verify send the fields that the proxy accepts.
+- **Why it is secure now:** the check stands where the state changes, in one transaction with the event, so no route can go around it (AC-3).
+- **Residual risk:** no NEXUS program works on the tasks. Budgets and the choice of model in a job are stored and not enforced; the [page](features/workflow-v1-runtime.md) lists what is stored only.
+- **Verification:** [`2026-12-26_170049Z_engine_1b55740`](../HistoryTest/runs/2026-12-26_170049Z_engine_1b55740/RUN.md). An end-to-end test tries every shortcut to a finished job.
+
+## 2026-12-26 — Model names in requests are compared with the list, never opened as a path
+- **Type:** patch
+- **CVE / CWE / advisory:** none; CWE-22, CWE-73, CWE-203, CWE-918, CWE-209, CWE-200, CWE-451; NIST SP 800-53 AC-3, SI-11, SC-7
+- **Severity:** own estimate, not an official score: CVSS 3.1 5.5 (AV:L/AC:L/PR:L/UI:N/S:U/C:H/I:N/A:N), only with direct loading switched on. No EPSS and no KEV entry, because there is no CVE.
+- **Affected:** `crates/nexus-runtime/src/{direct_load.rs,error.rs,licence_gate.rs,server.rs,main.rs}`, `claude-rust/core/src/{describe_direct_load.rs,bridge.rs}`, `claude-ui/src/components`
+- **What changed:** (1) The model name in a request was used as a path before the check of the allowed folders. It is now only compared with the models that the runtime lists, and a file outside, a missing file and a malformed name get the same answer. (2) Errors name the file without the folders above it. (3) `GET /v1/nexus/direct-load` asks for the management token when one is set, because it holds full paths. (4) Network folders are refused as extra model folders. (5) The question before a change lists every folder, value and switched-off file check. (6) `nexus-runtime run` follows `NEXUS_LICENCE_ACCEPTED` before it opens a model.
+- **Why it is secure now:** text of a caller reaches no file function, so it cannot name a file outside or a network path; on Windows, opening a network path can send the person's sign-in data to that computer. The person sees the whole change before the yes (CWE-451).
+- **Residual risk:** `NEXUS_DIRECT_DIRS`, set by the operator, still accepts network folders, and a mapped drive letter is not recognised as one. The runtime's own console output still shows paths. `bench`, `guard`, `sweep`, `elastic`, `nxn`, `train-lora` and loads inside the server do not ask the licence rule yet; the [page](features/licence-detection-and-pools.md) says so.
+- **Verification:** [`2026-12-26_170049Z_engine_1b55740`](../HistoryTest/runs/2026-12-26_170049Z_engine_1b55740/RUN.md), [`2026-12-26_170050Z_claude-desktop_1b55740`](../HistoryTest/runs/2026-12-26_170050Z_claude-desktop_1b55740/RUN.md)
+
+## 2026-12-26 — Post-quantum pins, key files and helper programs fail closed
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-295, CWE-636, CWE-732, CWE-276, CWE-770, CWE-400, CWE-693, CWE-214, CWE-532; NIST SP 800-53 IA-5, SC-12, SC-39; FIPS 204
+- **Severity:** not scored; each of these needs a setting that is off by default or a local user.
+- **Affected:** `crates/nexus-swarm/src/{grant.rs,settings.rs}`, `crates/nexus-runtime/src/{isolation.rs,speech_tts_worker.rs,voice_clone_worker.rs}`, the key files of tenancy, safeguard receipts and Content Credentials, `crates/nexus-proxy/src/{engine_registry.rs,main.rs}`
+- **What changed:** (1) With post-quantum signatures required and no ML-DSA-65 key pinned, every swarm grant is refused; before, a grant could bring a key that nobody had pinned. (2) New key files are readable by their owner only on Windows too. (3) The Piper worker may use at most 8 GiB and the voice cloning worker at most 16 GiB of address space, and neither starts where it cannot be isolated. (4) `GET /v1/nexus/isolation` says for each helper whether it is confined here. (5) `--registered-engines` refuses a token on the command line, `--help` does not print the variable, and a broken list stops the start. (6) The keys that may give the ML-DSA-65 signature of a `.nxu` update can be named: `trusted_pq_keys` in `network-training.json` and `--trusted-pq-key` of `nexus-runtime update verify`; before, the verifier had the check and no setting reached it.
+- **Why it is secure now:** a second signature counts only from a key that the person chose (IA-5). A key file has its owner-only right before the first byte is written (SC-12). The report names a layer as active only when code applies it.
+- **Residual risk:** key files that an older version made on Windows keep their inherited rights. The two memory limits are not measured with real installs. A token in the environment can be read by programs of the same user. `nexus-swarm` signs its own identity with Ed25519 only.
+- **Verification:** [`2026-12-26_170049Z_engine_1b55740`](../HistoryTest/runs/2026-12-26_170049Z_engine_1b55740/RUN.md). Windows: not run yet.
+
+## 2026-12-26 — Strict Offline Mode and zero-retention mode do what they say, and rules that nothing enforces say so
+- **Type:** patch (two switches without effect) and hardening (honest texts)
+- **CVE / CWE / advisory:** none; CWE-693, CWE-367, CWE-524, CWE-312, CWE-1059, CWE-345; NIST SP 800-53 SC-7, SC-4, SC-28, MP-6, AU-2, SA-5
+- **Severity:** own estimate, not an official score: CVSS 3.1 3.3 (AV:L/AC:L/PR:L/UI:N/S:U/C:L/I:N/A:N) for prompts that stayed in memory or in the prompt cache on disk. No EPSS and no KEV entry, because there is no CVE.
+- **Affected:** `crates/nexus-runtime/src/{fourth_mode_safeguards.rs,remote_records.rs,engine.rs,prefix_disk.rs,main.rs,server.rs}`, `claude-ui/src/lib/safeguardSwitches.ts`
+- **What changed:** (1) "Strict Offline Mode" changed nothing. It now keeps the runtime's Offline Mode on, also after a restart, and a request to go online answers 409 and is logged. (2) In zero-retention mode the prompt cache in memory and on disk, kept sessions, the reuse caches and the local run log stay off, whatever the environment says. (3) Eleven safeguard rules that the runtime only stores read "Recorded only" in their texts, in the question and on the page, and `enforcement` in the API says it to programs.
+- **Why it is secure now:** every place that asks for the offline state also counts the switch, under one lock. Each cache asks for the retention mode itself, so a new caller cannot forget it. The texts and `enforcement` come from the program and not from the state file (SI-7).
+- **Residual risk:** Strict Offline Mode covers the runtime only: not peers, not the gateway's own switch, not the desktop's catalogue search and update check. The eleven stored rules protect nothing unless the program that asks follows the answer. Buffers of a finished request are freed and not overwritten, so the operating system may have swapped them.
+- **Verification:** [`2026-12-26_170049Z_engine_1b55740`](../HistoryTest/runs/2026-12-26_170049Z_engine_1b55740/RUN.md), [`2026-12-26_170050Z_claude-desktop_1b55740`](../HistoryTest/runs/2026-12-26_170050Z_claude-desktop_1b55740/RUN.md)
+
+## 2026-12-26 — Training and sharing: privacy budget, small rounds, sizes, uploads and signatures
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-636, CWE-359, CWE-770, CWE-190, CWE-345, CWE-20; NIST SP 800-226, NIST SP 800-53 SI-7, SC-5, CM-7, AC-3, SC-13; FIPS 204
+- **Severity:** not scored; the features are off by default or local.
+- **Affected:** `crates/nexus-runtime/src/{dp_ledger.rs,aggregate.rs,growth_limits.rs,unx_routes.rs,native_work.rs,passive_train.rs,swarm_node.rs}`, `crates/nexus-swarm/src/settings.rs`
+- **What changed:** (1) A run with differential privacy is written to the ledger before its first step, so a run that fails or is killed counts too. (2) Trimmed mean and median leave out at least one update from three updates on; before, the default trim rounded down to nothing for three and four. (3) Merge, fuse, LoRA-merge and big-model fuse jobs obey the growth limits before they write. (4) Uploading model slices to peers is off until the person turns it on, and a switch or a trusted peer that is taken away ends at once. (5) Every signing path also signs with ML-DSA-65.
+- **Why it is secure now:** the budget is spent before the data is used, so no path trains without a booking. A size or a right is checked before the work, and an unreadable limit refuses.
+- **Residual risk:** the loss values of a private run carry no noise and are not covered by epsilon; the outputs say so. The ledger is local and unsigned, and two runs that start at the same moment are not kept apart. In a round of three or four, one bad update is stopped and not two. The free disk space is checked once before a merge. Updates made earlier carry Ed25519 only. A saved `seed: true` keeps uploading.
+- **Verification:** [`2026-12-26_170049Z_engine_1b55740`](../HistoryTest/runs/2026-12-26_170049Z_engine_1b55740/RUN.md)
+
+## 2026-12-26 — Settings and logs: refused values, bounded sweep requests, no answer text in the log
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-532, CWE-400, CWE-770, CWE-401, CWE-754, CWE-362, CWE-200; NIST SP 800-53 SC-5, SI-10
+- **Severity:** not scored.
+- **Affected:** `crates/nexus-runtime/src/{sweep_exec.rs,server.rs,engine.rs,neuro_gate.rs}`, `claude-rust/core/src/{bridge.rs,limits.rs}`, `claude-ui/src/lib/runtimeLoad.ts`
+- **What changed:** (1) A temporary line that wrote the model's answer to the debug log is gone. (2) The sweep routes have a limit of their own of 26 MiB for the request and 8 MiB for the text, also for requests sent in pieces. (3) `POST /v1/nexus/runtime/config` with one bad value changes nothing. (4) The second copy of the weights that the Neuro-Synaptic gate builds is freed when the gate is switched off. (5) Work in the background yields to a chat at every layer while it reads a prompt. (6) The three desktop settings that wrote unknown options into the start command, so that the runtime did not start, are gone or work.
+- **Why it is secure now:** no text of a person goes to a log (CWE-532); sizes are limited before the parser and after it (CWE-770).
+- **Residual risk:** a program of this computer can make the runtime parse 26 MiB of JSON for each sweep request.
+- **Verification:** [`2026-12-26_170049Z_engine_1b55740`](../HistoryTest/runs/2026-12-26_170049Z_engine_1b55740/RUN.md), [`2026-12-26_170050Z_claude-desktop_1b55740`](../HistoryTest/runs/2026-12-26_170050Z_claude-desktop_1b55740/RUN.md)
+
+## 2026-12-26 — Pages that showed a control or a measurement that did not exist
+- **Type:** hardening (display)
+- **CVE / CWE / advisory:** none; CWE-451, CWE-1059, CWE-636, CWE-200, CWE-923; NIST SP 800-53 SA-5
+- **Severity:** not scored; a person could rely on a protection that was not there.
+- **Affected:** Develop › Teams, Chat, Settings, OmniRoute, the capacity card, the ICM card, Runtime › GPU, IDE / ADE, Workflows, `crates/nexus-bench/src/router_comparison.rs`, `crates/nexus-runtime/src/hardware.rs`, `crates/nexus-proxy/src/routes/tags.rs`
+- **What changed:** labels for a sandbox, a peer, a spending limit, a merge check, a stage budget and passed security checks that no code made are gone or say "not tested", "preview" or "recorded only". The GPU placement plan counts a graphics card as one that draws the screen when this is not known, and gives it no work. `/v1/models` lists registered engines without their address or token.
+- **Why it is secure now:** a page claims a control only where code applies it, and an unknown state counts as the unsafe one (CWE-636).
+- **Residual risk:** none of the three routers on the OmniRoute page has been compared yet. A runtime that the desktop starts has no management token, so every program of this computer can call its management routes; pages say so now.
+- **Verification:** [`2026-12-26_170050Z_claude-desktop_1b55740`](../HistoryTest/runs/2026-12-26_170050Z_claude-desktop_1b55740/RUN.md), [`2026-12-26_170049Z_engine_1b55740`](../HistoryTest/runs/2026-12-26_170049Z_engine_1b55740/RUN.md)
+
+## 2026-12-26 — Runtime routes take a file only from the models folder
+- **Type:** patch
+- **CVE / CWE / advisory:** none; CWE-22, CWE-59, CWE-73, CWE-203, CWE-862; NIST SP 800-53 AC-3, AC-5, SI-10, AU-2
+- **Severity:** own estimate, not an official score: CVSS 3.1 5.5 (AV:L/AC:L/PR:L/UI:N/S:U/C:H/I:N/A:N). No EPSS and no KEV entry, because there is no CVE.
+- **Affected:** `POST /v1/nexus/adapters/merge`, `POST /v1/nexus/production/components`, `POST /v1/nexus/composites/operate`, `GET /v1/nexus/handoff/plan`, the output names of production jobs, `POST /v1/nexus/mcp/wasi/synthesize`
+- **What changed:** (1) A caller of these routes could name any file that the runtime can read, have it copied into the store or a container, or learn its size. The file must now be a plain file inside the models folder after all links are resolved. (2) A link that points to nothing is refused where a route writes. (3) The output name of a production job may not contain a colon. (4) The answer of `wasi/synthesize` holds an id and a summary and no longer the signed approval card.
+- **Why it is secure now:** `..`, network and device paths are refused before the file system is asked, every refusal has the same text, and a security event without the path is written.
+- **Residual risk:** the file could be exchanged between the check and the opening (CWE-367), which needs write access to the models folder. The colon rule was not tried on a Windows PC.
+- **Verification:** [`2026-12-26_170049Z_engine_1b55740`](../HistoryTest/runs/2026-12-26_170049Z_engine_1b55740/RUN.md)
+
+## 2026-12-26 — Accepted: a person may choose model files on a network drive
+- **Type:** accepted risk
+- **CVE / CWE / advisory:** none; CWE-918, CWE-441
+- **Severity:** not scored.
+- **Affected:** the source of a conversion, inputs of training and merge jobs, update files, files to share or to grow, the store folders in `POST /v1/nexus/nxdb/config`; the desktop's start of the runtime
+- **What changed:** nothing. These inputs still take a path anywhere on the computer, network paths included, because people keep models on network drives. The desktop does not hand the address and the token of the MCP gateway to the runtime, so sharing tools over the gateway needs both programs started by hand.
+- **Why it is acceptable:** all of these routes ask for the management rights, and the runtime cannot act with the rights of the gateway. To refuse network paths too would be a decision of the owner.
+- **Verification:** read in the code on 2026-12-26
+
+## 2026-12-26 — Develop: answers are applied once, and a run no longer takes the coordinator role
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-362, CWE-863, CWE-400, CWE-451; NIST SP 800-53 AC-6, AC-3; OWASP LLM01
+- **Severity:** not scored; local, and the person is asked before each change to files.
+- **Affected:** `claude-rust/core/src/{work_loop.rs,agent_tools.rs,agent_cli.rs,settings_bundle.rs}`, `claude-ui/src/lib`, `claude-ui/src/views/develop`
+- **What changed:** (1) `nexus-develop work` took the role of coordinator, which only a person gives, from the project's own chat. Its threads are workers now. (2) Board changes of an answer are applied at most once, to the project of the chat, and those that name another project are skipped. (3) Opening another chat no longer resets the limit on tool rounds. (4) The merge message holds files that models wrote as marked data, at most 60,000 characters. (5) The terminal agent shows a call that waits for a yes as waiting and does not send it again by itself. (6) A settings export holds no start options that fit only one computer, and an import ignores them.
+- **Why it is secure now:** a model acts with the rights of a worker (AC-6), and a waiting call is repeated only with the id that the person approved.
+- **Residual risk:** where an earlier version already took the role, it must be given back once with `nexus-develop coord act roleSet`; the [command page](commands/nexus-develop.md) says how. If the merge chat uses a model of a saved Connection, the files of all finished chats go to that service when the person sends the message.
+- **Verification:** [`2026-12-26_170050Z_claude-desktop_1b55740`](../HistoryTest/runs/2026-12-26_170050Z_claude-desktop_1b55740/RUN.md)
+
+## 2026-12-26 — Windows: a sandbox of its own for each code block, private temporary folders, private key files, unchanged file bytes
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-377, CWE-226, CWE-459, CWE-732, CWE-636, CWE-552, CWE-345, CWE-526, CWE-22; NIST SP 800-53 SC-4, SC-39, AC-3, AC-6, SI-7
+- **Severity:** not scored.
+- **Affected:** `claude-rust/core/src/{win_sandbox.rs,code_runner.rs,mcp_stdio.rs,command_risk.rs,fsutil.rs}`, `crates/nexus-catdb/src/docs.rs`, `crates/nexus-sitelearn/src/code_learn.rs`, `crates/nexus-mesh`, `.gitattributes`
+- **What changed:** (1) Every code block gets an AppContainer profile with a random name, deleted with its folder after the run; before, all blocks shared one, so a block could leave a file for the next one. (2) The document converter, `git clone` and the jailed programs of the site learner get a private temporary folder. (3) New key files of `nexus-mesh` are readable by the current user only. (4) A local connector cannot be given a whole drive or network share. (5) `git checkout` of a file at the top of the drive asks before it runs. (6) Files with a reviewed digest keep their line ends in a Windows checkout.
+- **Why it is secure now:** nothing is carried from one run to the next (SC-4). When Windows makes no profile, the block does not run. One answer that a real PC gave once (`0x8000ffff`) is tried again up to three times, with a new name each time.
+- **Residual risk:** a profile that Windows does not delete stays until a later start. Key files that an older version made keep their rights, and so do `mesh.db-wal` and `mesh.db-shm`.
+- **Verification:** [`2026-12-26_170050Z_claude-desktop_1b55740`](../HistoryTest/runs/2026-12-26_170050Z_claude-desktop_1b55740/RUN.md); the code was compiled for Windows (`x86_64-pc-windows-gnu`) on Linux. The sandbox of the version before (one shared profile) held in two runs of the escape checks on a Windows 11 PC on 2026-12-26. The new version still has to be run there.
+
+## 2026-12-26 — New options that are off by default, animated GIF files, and one exception in the child-safety word screen
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-20, CWE-73, CWE-88, CWE-434, CWE-400, CWE-176; NIST SP 800-53 CM-7, SC-24
+- **Severity:** not scored.
+- **Affected:** `nexus-proxy --router9`, `nexus-runtime serve --share-datasets`, `--bench-pick-key`, `--bench-pick-results`, `nexus video`, `crates/nexus-runtime/src/media_safeguards.rs`
+- **What changed:** (1) Four settings that did nothing in the desktop have start options now. Both switches are off by default. The results folder must be a full path and the key 64 hexadecimal digits, checked on the page and by the runtime. (2) `nexus video` accepts a GIF by its full header only, at most 48 MiB. (3) The broad child-safety screen refused harmless English in which "kind" stands beside "explicitly"; this one pair is an exception now.
+- **Why it is secure now:** each value goes to the program as one argument with an equals sign, so it cannot become another option. The word exception ends at every other signal in the text, at a capital "Kind" and at disguised letters. The locked core rule is unchanged.
+- **Residual risk:** with `--router9` every program on this computer can use the providers in the 9router settings, unless the proxy is started by hand with a key. Some harmless texts about children are still refused.
+- **Verification:** [`2026-12-26_170049Z_engine_1b55740`](../HistoryTest/runs/2026-12-26_170049Z_engine_1b55740/RUN.md), [`2026-12-26_170050Z_claude-desktop_1b55740`](../HistoryTest/runs/2026-12-26_170050Z_claude-desktop_1b55740/RUN.md)
+
+## 2026-12-25 — Windows: the document converter and Python and JavaScript code blocks run in an AppContainer (NTI-109, NTI-70)
+- **Type:** hardening (this entry was missing and was written on 2026-12-26)
+- **CVE / CWE / advisory:** none; CWE-693, CWE-250, CWE-400, CWE-403; NIST SP 800-53 SC-39, SC-7, AC-6
+- **Severity:** not scored.
+- **Affected:** `claude-rust/core/src/win_sandbox.rs`, `claude-rust/core/src/code_runner.rs`, `crates/nexus-runtime/src/sandbox_windows.rs`, `crates/nexus-runtime/src/doc_convert.rs`
+- **What changed:** before, Windows refused these programs. They now start in an AppContainer without capabilities, so without network, inside a Job Object that allows one process and limits memory and time. Shell blocks and Lean checks under `--sandbox on` stay refused.
+- **Why it is secure now:** the program can open only its own folder and what Windows opens for every app container, and it does not start when one of the layers cannot be made (CWE-636).
+- **Residual risk:** system files that every Store app may read stay readable. Before 2026-12-26 all code blocks shared one profile, see the entry of that day.
+- **Verification:** two runs of the escape checks by hand on a Windows 11 PC on 2026-12-26: files of the user, a write outside the folder, the network, a second program and another drive were all refused. No archived run yet.
+
+## 2026-12-26 — Example scripts of the public site could send a question through a web proxy
+- **Type:** patch
+- **CVE / CWE / advisory:** none / CWE-200, CWE-150, CWE-754
+- **Severity:** not scored. It needs a computer with `http_proxy` set and no exception for `127.0.0.1`. No EPSS and no KEV entry, because there is no CVE.
+- **Affected:** `site/examples/scripts/inject.sh` and `site/examples/scripts/stream_chat.py`, the two scripts that the site offers for copying. No NEXUS program uses them.
+- **What changed:** both scripts go around a proxy that is set on the computer (`curl --noproxy '*'`, and an empty `ProxyHandler` in Python). `stream_chat.py` also removes the control characters 0x7F to 0x9F from what it prints, and ends with exit code 1 when the answer breaks off.
+- **Why it is secure now:** the text for a runtime on this computer goes to this computer only (NIST SC-7), and half an answer is not taken for a whole one (CWE-754).
+- **Residual risk:** none known in the two scripts. Other commands on the site use plain `curl`, which follows the proxy setting of the computer; the page "When something goes wrong" says so and names the way out.
+- **Verification:** with a stand-in proxy that writes down what it gets, the question arrived there before the change and nothing after it. `site/tools/test-scripts.sh` passes. Not tried on a Mac.
+
 ## 2026-12-26 — Projects leave and enter as a checked folder, and nothing in it is trusted (FQK-6, FQK-42)
 - **Type:** hardening (new feature with its controls)
 - **CVE / CWE / advisory:** none. CWE-22, CWE-59 and CWE-73 (paths and links), CWE-367 (a file or record that changes after the check), CWE-400 (sizes and depth), CWE-20 (values), CWE-345 (claims about who wrote or approved something), CWE-200 (what leaves the computer), CWE-276 and CWE-377 (rights of the new folder), CWE-862 (person only); OWASP LLM01; NIST SP 800-53 AC-6, SI-7, SI-10, AU-2; OWASP ASVS 4.0.3 V5.1.3, V8, V12.1.1, V12.3.1

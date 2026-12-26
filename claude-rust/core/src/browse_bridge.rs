@@ -43,8 +43,9 @@ use std::path::Path;
 use std::sync::OnceLock;
 use tokio::io::{AsyncBufRead, AsyncBufReadExt, AsyncWriteExt};
 
-/// Longest task accepted, in characters.
-const MAX_TASK_CHARS: usize = 2_000;
+/// Longest task accepted, in characters: what `nexus-browse` and the tool route of the proxy take too (`MAX_TASK_CHARS`
+/// in crates/nexus-proxy/src/mcp_nx/browser_agent.rs). claude-ui/tests/browse.test.ts compares them.
+const MAX_TASK_CHARS: usize = 4_000;
 /// Most sites per run.
 const MAX_HOSTS: usize = 8;
 /// Most private-address exceptions per run.
@@ -181,7 +182,7 @@ pub(crate) fn check_start(p: &Value) -> Result<StartPlan, &'static str> {
     }
     let task = obj.get("task").and_then(Value::as_str).map(str::trim).unwrap_or("");
     if task.is_empty() || task.chars().count() > MAX_TASK_CHARS {
-        return Err("Describe the task in 1 to 2,000 characters.");
+        return Err("Describe the task in 1 to 4,000 characters.");
     }
     if task.chars().any(|c| c.is_control() && c != '\n' && c != '\t') {
         return Err("The task contains control characters.");
@@ -800,6 +801,8 @@ mod tests {
         let bad = |v: Value| check_start(&v).is_err();
         assert!(bad(json!({"task": "x", "hosts": ["a.example"], "extra": 1})));
         assert!(bad(json!({"task": " ", "hosts": ["a.example"]})));
+        assert!(!bad(json!({"task": "é".repeat(4_000), "hosts": ["a.example"]})));
+        assert!(bad(json!({"task": "é".repeat(4_001), "hosts": ["a.example"]})));
         assert!(bad(json!({"task": "a\u{1b}[2J", "hosts": ["a.example"]})));
         assert!(bad(json!({"task": "x", "hosts": []})));
         assert!(bad(json!({"task": "x", "hosts": ["10.0.0.1"]})));

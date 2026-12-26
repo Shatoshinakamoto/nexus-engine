@@ -23,6 +23,7 @@ import { useState } from "react";
 import { useBridge, asLoad } from "../lib/bridge-context";
 import {
   fetchNames,
+  grantsPqPinMissing,
   peerRows,
   swarmChangeBody,
   swarmEnableBody,
@@ -64,7 +65,7 @@ interface SettingsAnswer {
 
 const SWITCHES: { key: SwarmSwitch; label: string; hint: string }[] = [
   { key: "lan_listen", label: "Find computers on this network", hint: "Listen for other NEXUS computers on your local network." },
-  { key: "seed", label: "Share model slices I have", hint: "Other computers in the same swarm can download slices from this one." },
+  { key: "seed", label: "Share model slices I have", hint: "Uploads pieces of the GGUF models in your models folder to other computers. A new installation starts with this off." },
   { key: "share_nxn", label: "Share speed profiles (.nxn)", hint: "Signed Neuro-Synaptic profiles of shared models." },
   { key: "share_nxu", label: "Share model updates (.nxu)", hint: "Signed LoRA updates this computer made." },
   {
@@ -87,11 +88,11 @@ const SWITCHES: { key: SwarmSwitch; label: string; hint: string }[] = [
     label: "Share benchmark results",
     hint: "Pass signed benchmark jobs, results and scores on to other computers and collect theirs. Needs \"Share community packages\".",
   },
-  { key: "inference_enabled", label: "Help peers answer prompts", hint: "Peers may run parts of a model on this computer." },
-  { key: "training_enabled", label: "Help peers train", hint: "Peers may send training work to this computer." },
+  { key: "inference_enabled", label: "Help peers answer prompts", hint: "Peers may run parts of a model on this computer. They can see which of your GGUF models you offer for this." },
+  { key: "training_enabled", label: "Help peers train", hint: "Peers may send training work to this computer. They can see which of your GGUF models you offer for this." },
   { key: "grants_accept", label: "Accept signed swarm grants", hint: "Let pinned gateway issuers authorize staged runs (off by default)." },
   { key: "grants_own_peering", label: "Allow own-peering head-only runs", hint: "Counts only while swarm grants are accepted and at least one issuer is pinned." },
-  { key: "grants_require_pq", label: "Require post-quantum (ML-DSA-65) grant signatures", hint: "Refuse Ed25519-only v1 grants; require hybrid Ed25519 + ML-DSA-65 v2 envelopes." },
+  { key: "grants_require_pq", label: "Require post-quantum (ML-DSA-65) grant signatures", hint: "Refuses grants that carry only an Ed25519 signature. The issuer's ML-DSA-65 key must also be pinned with the command line; until one is pinned, every grant is refused." },
 ];
 
 /** The Peer swarm card on the Swarm page. */
@@ -322,6 +323,11 @@ export function PeerSwarm() {
               </div>
               {s.inference.peers === "all" || s.training.peers === "all" ? (
                 <Callout tone="warn">Every authenticated peer can now use this computer for that work. Choose “Only trusted peers” to narrow it.</Callout>
+              ) : null}
+              {grantsPqPinMissing(s.grants) ? (
+                <Callout tone="warn">
+                  Every swarm grant is refused now: post-quantum signatures are required, but no ML-DSA-65 issuer key is pinned. Pin the key id of your gateway with “nexus-runtime swarm grants add-pq”.
+                </Callout>
               ) : null}
               <span className="small muted">{`Trusted peers: ${s.trusted_peers_count}. Pinned grant issuers: ${s.grants?.issuers_count ?? 0} (ML-DSA-65 PQ: ${s.grants?.pq_issuers_count ?? 0}). STUN servers, rendezvous points, trusted peers and grant issuer keys are pinned with the command line (nexus-runtime swarm), on purpose.`}</span>
             </div>
