@@ -368,9 +368,10 @@ pub const POOL_MISMATCH: &str =
 /// * `exclude` - part ids already shape-checked by `nexus_p2p_profile::parse_licence_pool`.
 ///
 /// Returns `Ok(())` only when the model is a `.nxm` v2.1 composite and every excluded id is one of its OPTIONAL
-/// components. The chat and generate paths load only a model's compiled / embedded text weights and never a
-/// composite's optional components, so after this check the run cannot use an excluded part. Any other case
-/// (unknown id, a required component, a non-composite model) is refused with [`POOL_MISMATCH`].
+/// components, and none of them is the packed text model that the run itself would load (RRB-013). The chat and
+/// generate paths load only that model or the compiled / embedded text weights, so after this check the run cannot use
+/// an excluded part. Any other case (unknown id, a required component, a non-composite model) is refused with
+/// [`POOL_MISMATCH`].
 ///
 /// # Security
 /// Fails closed (NIST AC-3, CWE-863): a pool the runtime cannot prove it honours is refused, never ignored.
@@ -389,7 +390,11 @@ pub fn check_pool_exclude(path: Option<&Path>, exclude: &[String]) -> Result<(),
     let ok = exclude
         .iter()
         .all(|id| comps.iter().any(|c| &c.id == id && !c.required));
-    if ok {
+    // SECURITY: a composite's packed text model is what runs, optional or not, so it cannot be left out (CWE-863).
+    let runs = nexus_ollama::composite_v21::runnable_component(&opened)
+        .map_err(|_| POOL_MISMATCH)?
+        .is_some_and(|(c, _)| exclude.contains(&c.id));
+    if ok && !runs {
         Ok(())
     } else {
         Err(POOL_MISMATCH)

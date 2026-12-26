@@ -1984,10 +1984,24 @@ pub(crate) fn open_container(path: &Path, check: bool) -> Result<(NexusFile, boo
         }
         nexus_ollama::UniversalContainer::NxmV2(nxm) => match nxm.embedded_nexus {
             Some(file) => Ok((file, false)),
-            None => Err(RuntimeError::InvalidInput(format!(
-                "Model '{}' uses .nxm v2 Micro-Cell metadata without compiled text-generation weights (inspect via /nexus/models/inspect or compile with `nexus-ollama compile --format nxm-v2`)",
-                path.display()
-            ))),
+            None => {
+                // RRB-013: a v2.1 composite may pack a `.nexus` text model as one of its components. A plain v2 file
+                // has no composite directory and keeps the message below; a damaged composite says what is wrong.
+                let composite = serde_json::from_str::<serde_json::Value>(&nxm.seg0_superblock_json)
+                    .is_ok_and(|v| v["nxm_profile"] == "2.1-composite");
+                if composite {
+                    if let Some(file) =
+                        nexus_ollama::composite_v21::open_runnable_component(path, check)?
+                    {
+                        // `check` hashed every byte of the component, so the payload is not hashed again.
+                        return Ok((file, check));
+                    }
+                }
+                Err(RuntimeError::InvalidInput(format!(
+                    "Model '{}' uses .nxm v2 Micro-Cell metadata without compiled text-generation weights (inspect via /nexus/models/inspect or compile with `nexus-ollama compile --format nxm-v2`)",
+                    path.display()
+                )))
+            }
         },
         nexus_ollama::UniversalContainer::SafetensorsNx { .. } => Err(RuntimeError::InvalidInput(format!(
             "Model '{}' is a raw SafeTensors-NX tensor shard without a compiled runtime manifest; compile with `nexus-ollama compile` first",

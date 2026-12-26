@@ -57,7 +57,7 @@ fn record_for(path: &Path, display: &str) -> TagRecord {
     let mut f = fs::File::open(path).unwrap();
     let report = sniff_reader(&mut f, len, Path::new(display), reg, &limits).unwrap();
     let fmt = report.format.clone();
-    let (mut st, mut gg) = (None, None);
+    let (mut st, mut gg, mut tensors) = (None, None, Vec::new());
     let facts = if fmt.as_deref() == Some("safetensors") {
         let mut f = fs::File::open(path).unwrap();
         st = Some(read_safetensors_header(&mut f, len, &limits).unwrap());
@@ -68,6 +68,7 @@ fn record_for(path: &Path, display: &str) -> TagRecord {
         let t = read_gguf_tensors(&mut f, len, &h, &limits).unwrap();
         let facts = facts_from_gguf(&h, &t, fmt.as_deref());
         gg = Some(h);
+        tensors = t;
         facts
     };
     let outcome = nexus_detect::tagger::tag(&facts).outcome;
@@ -78,6 +79,7 @@ fn record_for(path: &Path, display: &str) -> TagRecord {
         display_name: None,
         sniff: &report,
         gguf: gg.as_ref(),
+        gguf_tensors: &tensors,
         safetensors: st.as_ref(),
         rules: Some(&outcome),
         integrity: Integrity::NotCovered,
@@ -93,10 +95,10 @@ fn record_for(path: &Path, display: &str) -> TagRecord {
 /// Real files and what the pinned model cards say about them.
 /// (relative path, expected arch tag, expected encoding)
 const EXPECT: &[(&str, &str, &str)] = &[
-    // The llama2.c converters write no `general.file_type`; the record must say
-    // "unknown" and list it in `unknowns` rather than guess (RRB-W2-02, low).
-    ("tiny-llama-260k/stories260K.gguf", "arch:llama", "unknown"),
-    ("tiny-llama-15m/stories15M.gguf", "arch:llama", "unknown"),
+    // The llama2.c converters write no `general.file_type`: the encoding is read off the tensor descriptors
+    // (RRB-057, RRB-W2-02).
+    ("tiny-llama-260k/stories260K.gguf", "arch:llama", "f32"),
+    ("tiny-llama-15m/stories15M.gguf", "arch:llama", "f32"),
     ("tiny-llama-15m/stories15M-q8_0.gguf", "arch:llama", "q8_0"),
     ("tiny-llama-15m/stories15M-q4_0.gguf", "arch:llama", "q4_0"),
     (

@@ -858,6 +858,9 @@ pub struct RecordInput<'a> {
     pub sniff: &'a SniffReport,
     /// GGUF header, when the file is GGUF.
     pub gguf: Option<&'a GgufHeader>,
+    /// GGUF tensor descriptors, when they were read; empty otherwise. They name the encoding of a file that
+    /// declares no `general.file_type` (RRB-057).
+    pub gguf_tensors: &'a [GgufTensor],
     /// Safetensors header, when the file is safetensors.
     pub safetensors: Option<&'a SafetensorsHeader>,
     /// Stage 4 result.
@@ -897,6 +900,31 @@ fn gguf_encoding(ftype: u64) -> Option<&'static str> {
         32 => "bf16",
         _ => return None,
     })
+}
+
+/// The encoding that holds most of a GGUF file's values, from its tensor descriptors (RRB-057).
+///
+/// Weighted by element count, not by tensor count: a small quantised model has many tiny `F32` norm tensors.
+/// Ties go to the alphabetically first name, so the answer does not depend on file order. The name is the GGML
+/// block type (`q4_k`), never a recipe such as `q4_k_m`, which the descriptors do not tell.
+///
+/// # Security
+/// Descriptors are attacker-controlled: products and sums saturate (CWE-190), and only a short plain token is
+/// returned (CWE-116). `None` when there is nothing to go by.
+fn gguf_tensor_encoding(tensors: &[GgufTensor]) -> Option<String> {
+    let mut elements: BTreeMap<u32, u64> = BTreeMap::new();
+    for t in tensors {
+        let n = t.shape.iter().fold(1u64, |a, d| a.saturating_mul(*d));
+        let sum = elements.entry(t.ggml_type).or_default();
+        *sum = sum.saturating_add(n);
+    }
+    elements
+        .into_iter()
+        .filter(|(_, n)| *n > 0)
+        .map(|(ty, n)| (crate::gguf::ggml_type_name(ty).to_ascii_lowercase(), n))
+        .max_by(|a, b| a.1.cmp(&b.1).then_with(|| b.0.cmp(&a.0)))
+        .map(|(name, _)| name)
+        .filter(|name| is_token(name, 64))
 }
 
 fn gguf_uint(h: &GgufHeader, key: &str) -> Option<u64> {
@@ -1273,7 +1301,8 @@ pub fn build_record(
             .filter(|d| is_token(d, 64))
             .unwrap_or_else(|| "unknown".into())
     } else {
-        "unknown".into()
+        // No declared `general.file_type`: read it off the tensor descriptors instead of saying "unknown" (RRB-057).
+        gguf_tensor_encoding(input.gguf_tensors).unwrap_or_else(|| "unknown".into())
     };
     // SECURITY: fail closed; an unidentified file is S2 (page 02, CWE-436).
     let safety_class = input.sniff.safety_class.unwrap_or(SafetyClass::S2);
@@ -2048,6 +2077,7 @@ mod tests {
             display_name: None,
             sniff: s,
             gguf: None,
+            gguf_tensors: &[],
             safetensors: Some(h),
             rules: o,
             integrity: Integrity::DigestPending,
@@ -2138,6 +2168,37 @@ mod tests {
         assert_eq!(r.generated_at.len(), 20);
         let json = serde_json::to_string(&r).unwrap();
         assert!(!json.contains("alice") && !json.contains('\u{202E}'));
+    }
+
+    /// RRB-057: the tensor descriptors name the encoding when the file declares none; hostile sizes do not overflow.
+    #[test]
+    fn gguf_encoding_comes_from_the_tensors_when_undeclared() {
+        let t = |name: &str, ggml_type: u32, shape: &[u64]| GgufTensor {
+            name: name.into(),
+            ggml_type,
+            shape: shape.to_vec(),
+            offset: 0,
+        };
+        assert_eq!(gguf_tensor_encoding(&[]), None);
+        assert_eq!(gguf_tensor_encoding(&[t("e", 0, &[0, 8])]), None);
+        // Three small F32 norms against one large Q4_K weight: the weight decides.
+        let mixed = [
+            t("n1", 0, &[8]),
+            t("n2", 0, &[8]),
+            t("n3", 0, &[8]),
+            t("w", 12, &[64, 64]),
+        ];
+        assert_eq!(gguf_tensor_encoding(&mixed).as_deref(), Some("q4_k"));
+        // A tie is decided by name, in either order.
+        let (a, b) = (t("a", 1, &[4]), t("b", 0, &[4]));
+        assert_eq!(
+            gguf_tensor_encoding(&[a.clone(), b.clone()]).as_deref(),
+            Some("f16")
+        );
+        assert_eq!(gguf_tensor_encoding(&[b, a]).as_deref(), Some("f16"));
+        // Hostile: the element count overflows, and the type number has no name.
+        let big = [t("x", 999, &[u64::MAX, u64::MAX]), t("y", 999, &[u64::MAX])];
+        assert_eq!(gguf_tensor_encoding(&big).as_deref(), Some("ggml_999"));
     }
 
     #[test]

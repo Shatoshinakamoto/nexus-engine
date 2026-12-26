@@ -454,6 +454,7 @@ pub fn explain_with_budget(
     // Parse headers only for S0/S1 bounded formats (`gguf`, `safetensors`, `onnx`);
     // S2 pickle/archive formats are never parsed beyond Stage 1 (`UNX-SR-01`).
     let mut gguf = None;
+    let mut gguf_tensors = Vec::new();
     let mut st = None;
     let mut onnx_hdr = None;
     let mut piper_cfg = None;
@@ -469,6 +470,7 @@ pub fn explain_with_budget(
                     .map_err(|_| TagError::Unreadable)?;
                 facts = facts_from_gguf(&h, &t, Some("gguf"));
                 gguf = Some(h);
+                gguf_tensors = t;
             }
             Some(fmt @ ("safetensors" | "safetensors-nx")) => {
                 let h = read_safetensors_header(&mut file.file, len, &limits)
@@ -536,6 +538,7 @@ pub fn explain_with_budget(
         display_name: display.as_deref(),
         sniff: &report,
         gguf: gguf.as_ref(),
+        gguf_tensors: &gguf_tensors,
         safetensors: st.as_ref(),
         rules: Some(&outcome),
         integrity: Integrity::NotCovered,

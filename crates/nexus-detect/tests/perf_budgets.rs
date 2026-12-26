@@ -237,6 +237,7 @@ fn build_record_1k_tensors_is_within_budget() {
         display_name: None,
         sniff: &report,
         gguf: None,
+        gguf_tensors: &[],
         safetensors: Some(&header),
         rules: Some(&outcome),
         integrity: Integrity::NotCovered,

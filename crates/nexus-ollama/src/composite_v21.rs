@@ -2595,6 +2595,82 @@ pub fn open_composite(path: &Path) -> Result<OpenedComposite> {
     })
 }
 
+/// The one packed `.nexus` v1 text model of a composite, or `None` when it holds none (RRB-013).
+///
+/// Linked models do not count: their bytes are not in the file, so this file alone cannot run them.
+///
+/// # Errors
+/// [`Error::Format`] when the composite packs more than one: which one a person means is not guessed (CWE-754).
+pub fn runnable_component(
+    opened: &OpenedComposite,
+) -> Result<Option<(&CompositeComponent, &BlobLocation)>> {
+    let locations = &opened.directory.location.blob_locations;
+    let mut found = opened
+        .directory
+        .identity
+        .components
+        .iter()
+        .filter(|c| c.format == "nexus-v1")
+        .filter_map(|c| {
+            let l = locations.iter().find(|l| l.sha256 == c.blob_sha256)?;
+            (l.storage_mode == "packed").then_some((c, l))
+        });
+    let first = found.next();
+    if first.is_some() && found.next().is_some() {
+        return fmt_err(
+            "this composite packs more than one `.nexus` model; unpack the one to run with `nexus-ollama composite-unpack`",
+        );
+    }
+    Ok(first)
+}
+
+/// Opens the text model packed in a `.nxm` v2.1 composite in place, without unpacking it (RRB-013).
+///
+/// `check` = `true` hashes the packed bytes against the component's recorded SHA-256 first. Answers `None` when the
+/// composite holds no packed `.nexus` v1 model.
+///
+/// # Errors
+/// A malformed composite, several packed models, an offset or length that does not fit the file, bytes that do not
+/// match their digest, or a packed `.nexus` file that is malformed or has bytes after its payload.
+///
+/// # Security
+/// The file is untrusted. [`open_composite`] checks the directory digest and that no two extents overlap; the packed
+/// range is bounds-checked again when mapped (CWE-125, CWE-190); the hash and the map use one file handle, so the
+/// file is not looked up again between them (CWE-367); trailing bytes are refused as in a file of its own (CWE-345).
+pub fn open_runnable_component(path: &Path, check: bool) -> Result<Option<crate::NexusFile>> {
+    let opened = open_composite(path)?;
+    let Some((component, location)) = runnable_component(&opened)? else {
+        return Ok(None);
+    };
+    let number = |v: &Option<String>| -> Result<u64> {
+        v.as_deref()
+            .and_then(|s| s.parse().ok())
+            .ok_or_else(|| Error::Format("packed model has no valid offset or length".into()))
+    };
+    let (offset, len) = (number(&location.offset)?, number(&location.byte_len)?);
+    let mut file = File::open(path)?;
+    if check {
+        file.seek(SeekFrom::Start(offset))?;
+        let actual = hex::encode(sha256_bounded(&mut file, len)?);
+        if actual != component.blob_sha256 {
+            return Err(Error::Digest {
+                what: format!("component {}", component.id),
+                expected: component.blob_sha256.clone(),
+                actual,
+            });
+        }
+    }
+    let len_usize = usize::try_from(len)
+        .map_err(|_| Error::Format("packed model length exceeds address space".into()))?;
+    let model =
+        crate::NexusFile::open_range_from_handle(path.to_path_buf(), &file, offset, len_usize)?;
+    let end = (model.header().payload_offset as u64).saturating_add(model.header().payload_len);
+    if end != len {
+        return fmt_err("the packed `.nexus` model has unexpected bytes after its payload");
+    }
+    Ok(Some(model))
+}
+
 /// Performs deep verification of a `.nxm` v2.1 composite container, optionally
 /// hashing every packed/linked blob + RFC 6962 Merkle root, checking signatures,
 /// and enforcing the `ComponentStore` anti-rollback ledger (`UNX-CMP-07`,

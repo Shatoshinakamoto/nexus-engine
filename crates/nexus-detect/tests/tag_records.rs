@@ -186,6 +186,7 @@ fn records_from_real_headers_match_the_schema_and_round_trip_the_cache() {
             display_name: None,
             sniff: &report,
             gguf: gg.as_ref(),
+            gguf_tensors: &[],
             safetensors: st.as_ref(),
             rules: Some(&outcome),
             integrity: Integrity::NotCovered,

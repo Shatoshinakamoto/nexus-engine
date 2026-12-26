@@ -299,8 +299,9 @@ class Real(unittest.TestCase):
             self.assertNotIn("11434", json.dumps(d))  # host-only message: no port, scheme or path
             st, o = jget(st2.proxy_url + "/nexus/offline")
             self.assertGreaterEqual(o["blocked_outbound_attempts"], 1)
+            # RRB-037 (W4-03): exactly the two documented fields; a misspelt one is refused, never dropped (CWE-20).
             extra = jpost(st2.proxy_url + "/nexus/offline", {"offline_mode": True, "extra": 1})[0]
-            print(f"\n[W4-METRIC] POST /nexus/offline with an unknown field -> HTTP {extra} (docs say 'exactly' the two fields; RRB-W4-03)")
+            self.assertEqual(extra, 422)
         finally:
             st2.stop()
         # real runtime on loopback keeps working with offline mode on
