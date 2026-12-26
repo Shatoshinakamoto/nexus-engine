@@ -1,3 +1,13 @@
+## 2026-12-26 — Agents cannot spend past a limit, and a changed file is not overwritten
+- **Type:** hardening (two new features with their controls)
+- **CVE / CWE / advisory:** none; CWE-770 / CWE-400 (spending without end, OWASP LLM10), CWE-362 / CWE-367 (two writers, and a file that changes between the question and the write), CWE-639 / CWE-862 (acting for another agent), CWE-833 (deadlock), CWE-22, CWE-636; NIST AC-3, AC-6, AU-2, SC-5
+- **Severity:** not scored; no vulnerability with an advisory is fixed. Before this, `nexus` wrote a file after your yes even when it had changed since the question.
+- **Affected:** `claude-rust/core/src/{path_locks,task_budget,guards_cli,guards_bridge,agent_cli,agent_stream,coord_runner,work_loop,bridge}.rs`, `bin/{nexus,nexus-develop}.rs`. No new dependency.
+- **What changed:** agents claim paths before they write; a file is read again right before the write; each model call of a budgeted run is reserved first; child processes inherit the budget.
+- **Why it is secure now:** claims and reservations are checked and saved in one step under an operating-system lock; the holder of a lock comes from how the program was started and never from model text; only the person unlocks, extends and resumes, in the window through a native dialog; a table or ledger that cannot be read stops writes or model calls. This describes controls. It is not a claim of compliance, which needs a formal assessment.
+- **Accepted risks:** path locks are advisory: commands, editors and other programs do not ask. A budget limits NEXUS programs, not a command that the person approves. Tokens can end a little over the limit. After a holder of the shared store lock hangs for more than 30 seconds another program takes the lock over (as in all Develop stores).
+- **Verification:** EVIDENCE_PLACEHOLDER. Windows is not checked yet (SHP-PC-E1, SHP-PC-E14).
+
 ## 2026-12-22 — Container builds use the pinned Rust image by digest, a patched UBI image, and no name that a stranger could take
 - **Type:** CVE remediation (base image of `nexus-stuns`) and hardening (builder images, build commands, listen sockets)
 - **CVE / CWE / advisory:** CVE-2026-136270 and CVE-2026-84243 in glibc, fixed by RHSA-2026:110819. CWE-427 (a build that looks for a folder's name in a public registry), CWE-829 and CWE-494 (a tag that can be moved to other content), CWE-1104 (a component that is not kept current)

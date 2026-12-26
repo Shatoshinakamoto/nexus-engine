@@ -55,7 +55,8 @@ test("the preview unlocks a path once", () => {
   assert.equal(mockGuardsAct("unlock", { ...p, folder: "/other" }).ok, false);
   assert.equal(mockGuardsAct("unlock", p).ok, true);
   assert.equal(mockGuardsAct("unlock", p).ok, false);
-  assert.equal(mockGuardsGet().locks[0]!.leases.length, 0);
+  const after = mockGuardsGet().locks[0]!;
+  assert.deepEqual([after.leases[0]!.holder, after.waiters.length], [f.waiters[0]!.holder, 0], "the next in line has it");
 });
 
 const budget = (more: Partial<TaskBudget> = {}): TaskBudget => ({

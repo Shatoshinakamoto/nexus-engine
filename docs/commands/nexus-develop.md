@@ -26,6 +26,10 @@ nexus-develop [--nexus-data-dir=PATH] locks claim [--folder DIR] [--minutes N] [
 nexus-develop [--nexus-data-dir=PATH] locks release [--folder DIR] [PATH...]
 nexus-develop [--nexus-data-dir=PATH] locks unlock [--folder DIR] LOCK | --holder ID | --all
 nexus-develop [--nexus-data-dir=PATH] locks reset [--folder DIR]
+nexus-develop [--nexus-data-dir=PATH] budget create [--turns N] [--tokens N] [--seconds N] [--project ID] [--label TEXT]
+nexus-develop [--nexus-data-dir=PATH] budget show [ID] [--project ID] [--json]
+nexus-develop [--nexus-data-dir=PATH] budget extend ID [--turns N] [--tokens N] [--seconds N]
+nexus-develop [--nexus-data-dir=PATH] budget pause|resume|close ID
 nexus-develop docs check|scaffold|index|changes|summary|changelog|runs|roadmap [--root=DIR] [--docs=NAME] [--history=NAME] [--json] [--write]
 nexus-develop docs changes --base=REV [--write] [--json]
 nexus-develop docs memory-verify DIR
@@ -70,6 +74,7 @@ the board lives in your own data folder.
 | `runner --max-turns N` | whole number | 0 (forever) | Stop after N turns in total. | – |
 | `runner --once` | flag | off | One pass over the threads' unread mail, then exit (for scripts and cron-free tests). | – |
 | `runner --max-tokens N` | 64-8192 | 1024 | Answer length per model call. | Bounded. |
+| `runner --budget ID`, `work --budget ID` | `bg_...` | none, or the inherited one | `SHP-14`: every model call is paid from this [budget](../features/task-budgets.md). When it is used up the command stops with exit code 1 and says how to go on; `work` leaves its items blocked, `runner` leaves unread messages unread. | Inside a budgeted run another budget is refused (CWE-770). |
 | `runner --show-answer` | flag | off | Writes each raw model answer to stderr (debugging). | The answer may repeat message text: keep such logs local. Control characters are escaped (CWE-117). |
 | `--nexus-data-dir=PATH` | absolute path | Linux `$XDG_DATA_HOME` or `~/.local/share` + `/dev.nexusengine.nexus-desktop`; macOS `~/Library/Application Support/dev.nexusengine.nexus-desktop`; Windows `%APPDATA%\dev.nexusengine.nexus-desktop` | The NEXUS Desktop data folder (Develop › Project shows the exact path). | Relative paths are refused (CWE-427). |
 | `--version` | – | – | Prints `nexus-develop <version>` and exits 0 (used by the installer packaging, CLI-9). | – |
@@ -104,6 +109,28 @@ exists only on a server started with `--thread=ID` and acts only for that thread
 | `--json` | flag | text | The table as JSON. | – |
 
 Exit codes: `0` done, `1` refused (the path is taken, a bad path, a damaged table), `2` wrong use.
+
+## `budget`: what agents may spend (SHP-14)
+
+See [task budgets](../features/task-budgets.md). These commands act as **you**. Inside a run that has a budget they are
+refused, except `show`.
+
+| Command or option | Argument | Default | What it does | Security |
+|---|---|---|---|---|
+| `budget create` | at least one limit | – | Makes a budget and prints its id. | At most 200 budgets. |
+| `budget show [ID]` | `bg_...` | all | Used, limit and state. | Read-only. |
+| `budget extend ID` | at least one limit | – | Adds to limits that the budget has. | Lets agents spend more. Audited (NIST AU-2). |
+| `budget pause ID` / `resume ID` | `bg_...` | – | No new calls, and calls again. A call that is running still ends. | Audited. |
+| `budget close ID` | `bg_...` | – | Ends it for good. | Audited. |
+| `--turns N` | 1-100000 | no limit | Model calls. | The exact limit. |
+| `--tokens N` | 1-10000000000 | no limit | Tokens the server reports, else estimated. | Can end a little over the limit. |
+| `--seconds N` | 1-31536000 | no limit | Model time. | Each request gets what is left as its time limit. |
+| `--project ID` | `pj_...` | none | Shows the budget with this project; with `show`: this project's budgets and those without a project. | – |
+| `--label TEXT` | up to 100 characters | `budget` | A name for you. | Control characters are refused (CWE-150). |
+| `--json` | flag | text | The budgets as JSON. | – |
+
+**Environment:** `NEXUS_BUDGET_ID` is set by a budgeted run for the programs it starts; do not set it yourself.
+Exit codes: `0` done, `1` refused, `2` wrong use.
 
 ## `docs`: the documenter and summaries
 

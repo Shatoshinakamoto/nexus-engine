@@ -74,5 +74,9 @@ export function mockGuardsAct(action: GuardsAction, p: Record<string, unknown>):
   const i = f?.leases.findIndex((l) => l.id === p.lease) ?? -1;
   if (!f || i < 0) return fail("That lock is already gone.");
   f.leases.splice(i, 1);
+  // The next in line gets its turn, as in the shell.
+  const next = f.leases.length ? undefined : f.waiters.shift();
+  const now = Date.now();
+  next?.paths.forEach((path, n) => f.leases.push({ id: `lk_${String(n).padStart(16, "0")}`, path, holder: next.holder, note: next.note, since: now, until: now + 900_000 }));
   return { ok: true };
 }

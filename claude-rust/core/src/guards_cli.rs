@@ -139,7 +139,11 @@ fn locks(more: &[&str], develop_dir: &Path, out: &mut dyn Write) -> Result<(), S
         "unlock" => (&["--folder", "--holder"], &["--all"]),
         _ => return Err(Stop::Usage("unknown command".into())),
     };
-    let a = Args::parse(more, valued, flags).map_err(usage_err)?;
+    let mut a = Args::parse(more, valued, flags).map_err(usage_err)?;
+    if cfg!(windows) {
+        // A person types `src\a.rs` there; `lock_path` checks the result.
+        a.rest.iter_mut().for_each(|p| *p = p.replace('\\', "/"));
+    }
     let folder = a
         .value("--folder")
         .map_or(PathBuf::from("."), PathBuf::from);

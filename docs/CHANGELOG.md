@@ -1,3 +1,22 @@
+## 2026-12-26 - Agents have budgets, and no longer overwrite each other's files
+
+### Added
+- [Agent path locks](features/agent-path-locks.md) (SHP-1): `nexus`, `nexus schedule`, `nexus-develop work` and saves
+  in the window ask for a file before they change it. `nexus-develop locks show|claim|release|unlock|reset`, the MCP
+  tool `path_locks` for a model bound to one thread, and the card "Locked paths" in Develop, Coordinator. The locks are
+  an agreement between agents, not a security boundary.
+- [Task budgets](features/task-budgets.md) (SHP-14): limits for turns, tokens and seconds of model time.
+  `nexus-develop budget create|show|pause|resume|extend|close`, `nexus --budget ID` and
+  `--budget-turns/-tokens/-seconds`, `--budget ID` for `work` and `runner`, and the card "Budgets". Everything a
+  budgeted run starts spends from the same budget.
+- Bridge methods `guards.get` and `guards.act`.
+
+### Changed
+- `nexus` reads a file again after you said yes to a change. If someone changed it meanwhile, nothing is written.
+- A save in the window of a file that an agent has locked is refused with the holder's name (`E_PATH_LOCKED`).
+
+EVIDENCE_PLACEHOLDER
+
 ## 2026-12-22 - Both container files build with the pinned Rust release, and the STUN server image can be built again
 
 ### Added
