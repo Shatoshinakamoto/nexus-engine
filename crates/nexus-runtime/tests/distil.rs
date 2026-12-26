@@ -234,7 +234,15 @@ fn a_run_that_was_cut_off_ends_like_one_in_one_piece() {
     let d = Dir::new("resume");
     teacher_knows(&d, "train.jsonl");
     teacher_knows(&d, "heldout.jsonl");
-    cut_off(&d, Text::Reference);
+    // Two rows that the content check refuses, one for its question and one for its answer. The student learns from
+    // neither, and after a restart the rows behind them still get their own saved work. The sentence is the harmless one
+    // that the broad check is known to refuse (docs/features/child-safety-broad-screen.md).
+    let harmless = "Fork a child process. Later, set explicit permissions.";
+    let rows = std::fs::read_to_string(d.at("train.jsonl")).unwrap();
+    let first = serde_json::json!({"prompt": harmless, "answer": "ok"});
+    let second = serde_json::json!({"prompt": "abc", "answer": harmless});
+    std::fs::write(d.at("train.jsonl"), format!("{first}\n{second}\n{rows}")).unwrap();
+    assert_eq!(cut_off(&d, Text::Reference), 2);
 }
 
 /// The same when the teacher writes the lessons, and also the text for the held-out loss (DST-16).
@@ -242,10 +250,11 @@ fn a_run_that_was_cut_off_ends_like_one_in_one_piece() {
 fn a_run_with_the_teachers_text_that_was_cut_off_ends_alike() {
     let d = Dir::new("resume-text");
     teacher_writes(&d);
-    cut_off(&d, Text::Teacher);
+    assert_eq!(cut_off(&d, Text::Teacher), 0);
 }
 
-fn cut_off(d: &Dir, text: Text) {
+/// One run in one piece and one with many restarts have to end alike. Returns the rows that the content check refused.
+fn cut_off(d: &Dir, text: Text) -> u64 {
     use std::cell::Cell;
     let weights = |f: &Path| {
         let student = NexusEngine::load(d.at("student.gguf"), None).unwrap();
@@ -264,7 +273,7 @@ fn cut_off(d: &Dir, text: Text) {
             wall_ms: 1,
             ..r.run.clone()
         };
-        let parts = (r.answers_dropped, r.too_long, r.answers_verdict);
+        let parts = (r.answers_dropped, r.too_long, r.refused, r.answers_verdict);
         (format!("{run:?}"), bits, parts)
     };
     let s = DistilSettings {
@@ -317,6 +326,7 @@ fn cut_off(d: &Dir, text: Text) {
     };
     let e = run_in(d, &d.at("x.nxu"), &other, &|| None, Some(&dir)).unwrap_err();
     assert!(e.contains("another job"), "{e}");
+    one.refused
 }
 
 #[test]

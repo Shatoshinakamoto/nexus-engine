@@ -1,7 +1,7 @@
 ## 2026-12-26 - Lessons survive a restart, check their answers, and share their records between machines (DST-9, DST-16, DST-17)
 
 ### Added
-- `nexus-runtime distil --checkpoint DIR`: a run that was cut off by a restart goes on when the same command is given again, and ends with the same adapter bit for bit. At most 25 training steps are repeated ([how](commands/distil.md#going-on-after-a-restart)). Lessons that start by themselves use it too: one that the daily limit ends goes on the next day. `dst_long_lesson.py --continue` does the same for the long lesson and refuses a changed pass rule.
+- `nexus-runtime distil --checkpoint DIR`: a run that was cut off by a restart goes on when the same command is given again, and ends with the same adapter bit for bit. At most 25 training steps are repeated ([how](commands/distil.md#going-on-after-a-restart)). Lessons that start by themselves use it too: one that the daily limit ends goes on the next day. `dst_long_lesson.py --continue` does the same for the long lesson and refuses a changed pass rule. The content check of the lessons (entry below) also looks at saved lessons and at the text for the loss check.
 - Training records travel between your machines without a gateway: swarm switch `share_distil`, off by default, and **Share training records** in NEXUS Desktop. A machine takes only records of signers it believes ([page](features/training-record-swarm.md)).
 - `distil --text student`: the student writes the answer itself and learns the teacher's word probabilities on it.
 
