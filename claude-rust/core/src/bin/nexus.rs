@@ -1631,15 +1631,18 @@ fn main() -> ExitCode {
         return fail("--max-steps is 1..60, --max-tokens 64..8192, --command-timeout 1..3600");
     };
     // SHP-3: --worktree ID (or the thread that owns it) of the repository in --root or the current folder.
-    if let Some(id) = opts.get("--worktree") {
-        let Some(d) = &data_dir else { return fail("--worktree needs the NEXUS data folder; pass --nexus-data-dir=PATH") };
-        let here = std::fs::canonicalize(opts.get("--root").map_or(".", String::as_str)).map_err(|_| "the project folder does not exist".to_string());
-        match here.and_then(|h| AgentWorktrees::open(&d.join("develop"), &h)?.folder_of(id)) {
-            Ok(f) => opts.insert("--root", f.to_string_lossy().into_owned()),
-            Err(e) => return fail(&e),
-        };
-    }
-    let root = match opts.get("--root").cloned().or_else(|| meta.as_ref().map(|m| m.root.clone()).filter(|v| !v.is_empty())) {
+    let worktree = match opts.get("--worktree") {
+        None => None,
+        Some(id) => {
+            let Some(d) = &data_dir else { return fail("--worktree needs the NEXUS data folder; pass --nexus-data-dir=PATH") };
+            let here = std::fs::canonicalize(opts.get("--root").map_or(".", String::as_str)).map_err(|_| "the project folder does not exist".to_string());
+            match here.and_then(|h| AgentWorktrees::open(&d.join("develop"), &h)?.folder_of(id)) {
+                Ok(f) => Some(f.to_string_lossy().into_owned()),
+                Err(e) => return fail(&e),
+            }
+        }
+    };
+    let root = match worktree.or_else(|| opts.get("--root").cloned()).or_else(|| meta.as_ref().map(|m| m.root.clone()).filter(|v| !v.is_empty())) {
         Some(r) => PathBuf::from(r),
         None => match std::env::current_dir() {
             Ok(d) => d,
