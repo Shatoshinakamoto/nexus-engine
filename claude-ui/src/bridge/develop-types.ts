@@ -222,7 +222,64 @@ export type DevelopAction =
   | "cliWorkerPresets"
   | "cliWorkerRun"
   | "cliWorkerApply"
-  | "cliWorkerDiscard";
+  | "cliWorkerDiscard"
+  // FQK-42: share a project as a folder (claude-rust core/src/handoff.rs); only the person, never a model.
+  | "handoffPreview"
+  | "handoffExport"
+  | "handoffOpen"
+  | "handoffApply";
+
+/** How many records of each kind. */
+export interface HandoffCounts {
+  items: number;
+  checks: number;
+  notes: number;
+}
+
+/** `handoffPreview`: what a folder of the project would hold. */
+export interface HandoffPreview extends HandoffCounts {
+  plans: number;
+  memory: number;
+  files: number;
+  bytes: number;
+  /** What was taken out of the texts: kind and count, never the value. */
+  redactions: Record<string, number>;
+}
+
+/** `handoffExport`: the folder that was written. */
+export interface HandoffExported {
+  folder: string;
+  files: number;
+  redactions: Record<string, number>;
+}
+
+/** `handoffOpen`: what taking the folder in would do. Nothing has changed yet. */
+export interface HandoffOpened {
+  /** Names the checked contents in the app for ten minutes; good for one `handoffApply`. */
+  token: string;
+  folderName: string;
+  added: HandoffCounts;
+  updated: HandoffCounts;
+  same: number;
+  /** Records that changed on both sides, with the fields that differ. */
+  conflicts: { id: string; kind: string; local: Record<string, unknown>; incoming: Record<string, unknown> }[];
+  deletions: { id: string; kind: string; title: string }[];
+  /** Imported texts that a model could read later. */
+  texts: { where: string; text: string }[];
+  /** True when `texts` is cut short. */
+  cut: boolean;
+  rules: { text: string }[];
+  memory: { name: string; description: string }[];
+}
+
+/** `handoffApply`: what was done. */
+export interface HandoffApplied {
+  added: number;
+  updated: number;
+  deleted: number;
+  kept: number;
+  memory: number;
+}
 
 /** One ranked function from a fast-anything scan (fast_kit::scan_view). */
 export interface FastHotspot {

@@ -125,6 +125,10 @@ pub mod http;
 pub mod hub;
 pub mod hub_downloads;
 pub mod hub_shelf;
+// FQK-3/4/43: "Choose your IDE": the stored choice, the checked start of our own IDE, the external IDE contract.
+pub mod external_ide;
+pub mod ide_choice;
+pub mod ide_program;
 pub mod keystore;
 pub mod mcp_client;
 pub mod mcp_link;

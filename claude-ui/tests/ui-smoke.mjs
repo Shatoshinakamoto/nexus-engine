@@ -40,7 +40,7 @@ mkdirSync(out, { recursive: true });
 
 const URL_BASE = "http://127.0.0.1:4173/";
 const AXE = readFileSync(join(root, "node_modules/axe-core/axe.min.js"), "utf8");
-const VIEWS = ["Home", "Chat", "Models", "Tools", "Workflows", "Memory", "Runtime", "API", "Connections", "Activity", "Help", "Settings", "Router", "Swarm & Graph", "Fourth mode"];
+const VIEWS = ["Home", "Chat", "Models", "Tools", "Workflows", "Memory", "Runtime", "API", "Connections", "Activity", "Help", "Settings", "Router", "Swarm & Graph", "Fourth mode", "IDE / ADE"];
 
 /** Starts `vite preview` and resolves once it answers. */
 async function startPreview() {
@@ -136,7 +136,7 @@ async function run(theme) {
   for (const view of VIEWS) {
     await openView(page, view);
     await page.waitForTimeout(350);
-    if (shots) await page.screenshot({ path: join(out, `${theme}-${view.toLowerCase()}.png`), fullPage: false });
+    if (shots) await page.screenshot({ path: join(out, `${theme}-${view.toLowerCase().replace(" / ", "-")}.png`), fullPage: false });
     await axe(page, `[${theme}] ${view}`);
   }
 
@@ -272,7 +272,7 @@ async function run(theme) {
   const signIt = page.getByRole("button", { name: "Sign package" });
   check(`[${theme}] publish: signing waits for consent to the cleaned copy`, await signIt.isDisabled());
   await axe(page, `[${theme}] Swarm › Publish review`);
-  if (shots) await page.getByLabel("Review").screenshot({ path: join(out, `${theme}-publish-review.png`) });
+  if (shots) await page.getByLabel("Review", { exact: true }).screenshot({ path: join(out, `${theme}-publish-review.png`) });
   await page.locator("#publish-title").fill("SQL helper 2");
   check(`[${theme}] publish: an edit drops the review`, await hides(signIt));
   await checkFolder.click();

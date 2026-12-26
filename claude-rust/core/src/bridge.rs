@@ -436,6 +436,8 @@ pub struct Bridge {
     connections_turn: tokio::sync::Mutex<()>,
     /// Hugging Face download manager (plan NTI-32), created on first use (crate::hub_bridge).
     hub: std::sync::OnceLock<Arc<crate::hub_downloads::Downloads>>,
+    /// Limits of "Choose your IDE"; the lock allows one open question at a time (crate::ide_bridge).
+    ide_turns: tokio::sync::Mutex<ide_bridge::IdeTurns>,
 }
 
 impl Bridge {
@@ -454,6 +456,7 @@ impl Bridge {
             workspaces: Arc::new(Workspaces::default()),
             connections_turn: tokio::sync::Mutex::new(()),
             hub: std::sync::OnceLock::new(),
+            ide_turns: tokio::sync::Mutex::default(),
         })
     }
 
@@ -720,6 +723,12 @@ impl Bridge {
             "coord.get" => self.coord_get(&p).await,
             "coord.act" => self.coord_act(&p).await,
             "coord.export" => self.coord_export(&p).await,
+            // "Choose your IDE" in the Develop tab (plan FQK-3, FQK-4): person only, each change asks first.
+            "ide.get" => self.ide_get().await,
+            "ide.select" => self.ide_select(&p).await,
+            "ide.setShowOther" => self.ide_set_show_other(&p).await,
+            "ide.pickPath" => self.ide_pick_path(&p).await,
+            "ide.open" => self.ide_open(&p).await,
             // Documenter panel (plan DOC-10, 2026-12-07): attached folders only; writes need the project's opt-in.
             "docs.get" => self.docs_get(&p).await,
             "docs.act" => self.docs_act(&p).await,
@@ -2189,6 +2198,10 @@ mod settings_bridge;
 #[path = "remote_chat_bridge.rs"]
 mod remote_chat_bridge;
 
+// "Choose your IDE" (plan FQK-3, FQK-4); remove with its five match arms to drop it.
+#[path = "ide_bridge.rs"]
+mod ide_bridge;
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -2615,21 +2628,21 @@ mod tests {
         }
     }
 
-    struct Setup {
-        bridge: Arc<Bridge>,
+    pub(super) struct Setup {
+        pub(super) bridge: Arc<Bridge>,
         // Read only by the Unix-only tests that run scripted programs.
         #[cfg_attr(not(unix), allow(dead_code))]
         runner: Arc<ScriptedRunner>,
-        dir: PathBuf,
-        dialog: Arc<ScriptedDialog>,
-        audit: Arc<AuditLog>,
+        pub(super) dir: PathBuf,
+        pub(super) dialog: Arc<ScriptedDialog>,
+        pub(super) audit: Arc<AuditLog>,
         http: Arc<FakeHttp>,
         shell: Arc<FakeShell>,
         services: Arc<FakeServices>,
         config: Arc<ConfigStore>,
         keys: Arc<MemoryKeyStore>,
         fetcher: Arc<FakeFetcher>,
-        clock: Arc<Mutex<f64>>,
+        pub(super) clock: Arc<Mutex<f64>>,
     }
 
     impl Drop for Setup {
@@ -2642,18 +2655,18 @@ mod tests {
         async fn call(&self, method: &str, payload: Value) -> Result<Value, BridgeError> {
             self.bridge.dispatch(true, method, payload).await
         }
-        async fn ok(&self, method: &str, payload: Value) -> Value {
+        pub(super) async fn ok(&self, method: &str, payload: Value) -> Value {
             self.call(method, payload).await.unwrap()
         }
-        fn answers(&self, answer: Option<bool>) {
+        pub(super) fn answers(&self, answer: Option<bool>) {
             *self.dialog.answer.lock().unwrap() = answer;
         }
-        fn asked(&self) -> usize {
+        pub(super) fn asked(&self) -> usize {
             self.dialog.asked.lock().unwrap().len()
         }
     }
 
-    fn setup(tag: &str, replies: Vec<Reply>) -> Setup {
+    pub(super) fn setup(tag: &str, replies: Vec<Reply>) -> Setup {
         let dir = test_dir(tag);
         std::fs::create_dir_all(dir.join("hist")).unwrap();
         std::fs::create_dir_all(dir.join("vault")).unwrap();

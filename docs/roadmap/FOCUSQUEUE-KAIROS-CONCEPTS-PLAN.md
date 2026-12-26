@@ -174,7 +174,8 @@ stated limit: this plan already holds some facts that the planners learned from 
 ### 4.1 What the person sees
 
 The "IDE / ADE" tab of NEXUS Desktop stops saying "Coming later" and shows **Choose your IDE**, with one sentence:
-"Your project data stays in NEXUS. This choice only decides which IDE NEXUS opens for you."
+"Your project data stays in NEXUS. This choice only decides which IDE NEXUS opens for you." Built on 2026-12-26, with
+the differences named in the build log (section 11). The page as built: `docs/features/ide-chooser.md` in nexus-engine.
 
 | | Tile 1: NEXUS P2P IDE | Tile 2: Kairos |
 |---|---|---|
@@ -182,7 +183,7 @@ The "IDE / ADE" tab of NEXUS Desktop stops saying "Coming later" and shows **Cho
 | Platform line | Windows and Linux | macOS 15 or later on Apple silicon: works on its author's Mac. Linux: untested by its author. Windows: no desktop app package yet |
 | State | Found / Not found at first. After FQK-41: Not installed / Installed (version) / Running / Unknown | macOS and Linux: Not installed / Command found / Services not running / Running / Desktop app found / Unknown. Windows: Not found / Command files found, with "No desktop app for Windows yet". Services and version always read "Unknown" there |
 | Pin line | n/a | "We read Kairos at commit 70c2dd9 (2026-12-21). We have not run it. Yours: same / different / cannot tell." On Windows it always says "cannot tell" |
-| Buttons | Check again · Use NEXUS P2P IDE as my IDE (shown while Kairos is chosen) · Open | Check again · How to install (opens the upstream guide) · Use Kairos as my IDE · Open Kairos. On Windows the last two are switched off |
+| Buttons | Check again · Choose the program file · Use NEXUS P2P IDE as my IDE (shown while Kairos is chosen) · Open | Check again · How to install (opens the upstream guide) · Use Kairos as my IDE · Open Kairos. On Windows the last two are switched off |
 | Shown when | Wherever the tab is shown. FQK-3 takes the tab off the developer-only list once its gate passes | Only after the four conditions in 4.2 are met and the person switches on "Show other IDEs (experimental)" |
 
 When row FQK-43 is built and the registry value of the fork exists, the Kairos tile on Windows uses the states of the
@@ -289,7 +290,10 @@ and the same tests. FQK-43 later starts a Windows build of the fork, with the ch
    `id` by name, so the child gets a fixed `PATH` that holds system folders only (CWE-426, CWE-427). The one later
    exception to "constants only" is FQK-9, which is an owner decision.
 7. **Environment.** The child starts with an empty environment. NEXUS adds only a fixed `PATH`, `HOME`, `LANG`,
-   `LC_ALL`, `XDG_RUNTIME_DIR` on Linux and `SystemRoot` on Windows. It never passes `NEXUS_*`, any name that ends
+   `LC_ALL`, `XDG_RUNTIME_DIR` on Linux and `SystemRoot` on Windows. Our own IDE is a window program and cannot work
+   with so little, so since 2026-12-26 it gets a few more names. On Linux these are fixed names that say which desktop
+   and which display is in use. On Windows it gets the person's normal environment as the Start menu gives it, not the
+   one of NEXUS, and the names below are taken out of it. NEXUS never passes `NEXUS_*`, any name that ends
    in `_KEY`, `_TOKEN` or `_SECRET`, `NODE_OPTIONS`, `NODE_PATH`, `LD_*`, `DYLD_*`, `BASH_ENV`, `ENV`, proxy
    variables or `KAIROS_*`. `XDG_DATA_HOME` is not passed in the first version, so a person who moved the Kairos
    data folder sees "Unknown".

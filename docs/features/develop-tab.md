@@ -70,7 +70,7 @@ It keeps, per project:
 You never have to click through it: in any Develop thread, text the model ("add a goal to ship X with a checklist and
 a test check", "move the CLI roadmap item to now", "save what we found as research notes") and the board updates.
 
-A separate **IDE / ADE** tab (marked "Soon") is reserved for the P2P-AI-IDE.
+The separate **IDE / ADE** tab chooses and opens an IDE and shares a project with it: [Choose your IDE](ide-chooser.md).
 
 ### Bypass permissions
 

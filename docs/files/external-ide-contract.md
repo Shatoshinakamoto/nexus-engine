@@ -7,8 +7,11 @@ this is a Windows build of the project owner's fork of Kairos-IDE
 unofficial and not affiliated with haelyra, the author of Kairos-IDE. Any other IDE may implement this page too. Our
 own IDE, NEXUS P2P IDE, does not use it and has its own plan row (FQK-41).
 
-**Status:** draft, 2026-12-22. No part of this interface is built on either side, and nothing here has been tried on a
-Windows PC. MUST and MUST NOT mark fixed rules. NEXUS tests its own rules. The team that builds the IDE tests the
+**Status:** draft, 2026-12-22, status updated 2026-12-26. NEXUS has the parts that do not depend on Windows, with tests
+that compare them with this page (`claude-rust/core/src/external_ide.rs`): the command lines and times, the exit codes
+and their texts, reading the text line, the rules for the Open button, and the limit of three presses. The registry
+value, the consent and the start of a control program are not built, the table in section 2 has no entry, and nothing
+here has been tried with an IDE on a Windows PC. MUST and MUST NOT mark fixed rules. NEXUS tests its own rules. The team that builds the IDE tests the
 rules for the IDE.
 
 **Licence and origin.** This page is part of nexus-engine (MIT OR Apache-2.0). A program under any licence may
@@ -308,7 +311,9 @@ folder.
 
 ## 10. How it will be tested
 
-The automatic tests use a small stub written in this repository and never Kairos. No test has been written yet.
+The automatic tests use a small stub written in this repository and never Kairos. Written so far (2026-12-26): the
+tables of sections 2 and 5, the examples and broken lines of section 6, the command lines and times, and the limit of
+three presses. Every case that starts the stub or reads the registry is still open.
 
 | Case | Result |
 |---|---|
