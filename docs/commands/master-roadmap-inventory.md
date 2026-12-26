@@ -40,6 +40,22 @@ one line:
 python3 -I scripts/master-roadmap-inventory.py --full /tmp/roadmap-full.txt
 ```
 
+## How a plan's state is read
+
+`FEATURE_PLANS` in the script names the counted plans and the form of their row ids. The state comes from the column named
+exactly `Status`. A table without that column may have the state in bold in front of the task, such as `**Done 2026-12-21**`;
+otherwise the row has no mark and is listed as open.
+
+| The cell starts with | Counted as |
+|---|---|
+| `[x]`, `Done`, `Passed` | done; partial when the cell also says open, pending, awaited or not yet |
+| `[~]`, `Partial`, `Built` | partial. "Built" does not say that it was tested or that a person can use it |
+| `[ ]`, `Planned`, `Todo`, `Open`, `Waiting`, `Next`, `Research`, `Blocked`, `Not started` | not started |
+| anything else, or nothing | no mark, counted with the open rows |
+
+Not counted, on purpose: decision rows; `KALI-PENTEST-BUNDLE-PLAN.md`, whose rows are counted in the native tools plan; and the
+idea lists `BASALT-OPTIMIZATIONS-PLAN.md` and `LATENCY-IDEAS.md`, where an idea becomes a task only after its measurement.
+
 ## Security
 
 The script reads files of this checkout only. Links that lead out of it are refused (CWE-22), text is never executed and

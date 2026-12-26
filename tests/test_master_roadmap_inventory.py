@@ -79,6 +79,11 @@ class InventoryTests(unittest.TestCase):
         self.assertEqual(f('fixtures done; real run on the PC'), 'source-partial')
         self.assertEqual(f('blocked on `NRT-7`'), 'source-unchecked')
         self.assertEqual(f('Planned'), 'source-unchecked')
+        self.assertEqual(f('open'), 'source-unchecked')
+        self.assertEqual(f('Waiting'), 'source-unchecked')
+        self.assertEqual(f('**Built (first cut)** 2026-12-21'), 'source-partial')   # built is not tested
+        self.assertEqual(f('**passed 2026-12-22**: 28 tests'), 'source-claims-done')
+        self.assertEqual(f('owned by another plan'), 'source-unmarked')
         self.assertEqual(f(''), 'source-unmarked')
         self.assertEqual(f('see the notes'), 'source-unmarked')
 
@@ -99,18 +104,41 @@ class InventoryTests(unittest.TestCase):
             self.assertEqual(got, {'SWP-01': 'source-claims-done', 'SWP-C3': 'source-unchecked',
                                    'SWP-99': 'source-unmarked'})
 
+    def test_state_in_front_of_the_task_counts_only_without_a_status_column(self):
+        """CSH and NBS write the state as bold text in front of the task (2026-12-26)."""
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            name = 'docs/roadmap/COMMUNITY-SHARING-HUB-PLAN.md'
+            plan = root / name
+            plan.parent.mkdir(parents=True)
+            plan.write_text(
+                '| Id | Repo | Task | Depends |\n|---|---|---|---|\n'
+                '| CSH-1 | engine | **Done 2026-12-21.** crate; later work is open | 0 |\n'
+                '| CSH-2 | engine | **Done in the cloud (PC recheck open):** card | 0 |\n'
+                '| CSH-3 | engine | **Partial 2026-12-22**: listing | 0 |\n'
+                '| CSH-4 | engine | Docs, not done yet | 0 |\n'
+                '\n| Id | Task | Status |\n|---|---|---|\n'
+                '| CSH-5 | **Done** in the text, but the status decides | Planned |\n', encoding='utf-8')
+            got = {i.key: i.state for i in inventory.extract(root, [Path(name)])
+                   if i.kind == inventory.FEATURE_PLAN_KIND}
+            self.assertEqual(got, {'CSH-1': 'source-claims-done', 'CSH-2': 'source-partial',
+                                   'CSH-3': 'source-partial', 'CSH-4': 'source-unmarked',
+                                   'CSH-5': 'source-unchecked'})
+
     def test_every_registered_feature_plan_is_counted_in_the_live_inventory(self):
         items = inventory.extract(ROOT, inventory.reachable(ROOT))
         rows = [i for i in items if i.kind == inventory.FEATURE_PLAN_KIND]
         self.assertEqual({i.source for i in rows}, set(inventory.FEATURE_PLANS))
         keys = {i.key for i in rows}
-        for expected in ('NRT-1', 'NFL-1', 'RCR-1', 'NNS-6', 'OGEC-4', 'MPI-5', 'SWM-9', 'NT-13', 'SWP-C1'):
+        for expected in ('NRT-1', 'NFL-1', 'RCR-1', 'NNS-6', 'OGEC-4', 'MPI-5', 'SWM-9', 'NT-13', 'SWP-C1',
+                         'CSH-1', 'NBS-1', 'FQK-1', 'SHP-1', 'DST-1'):
             self.assertIn(expected, keys)
-        # LAT-D<n> are real desktop tasks in LATENCY-PLAN.md (decisions there use LAT-DEC<n>).
+        # LAT-D<n> are real desktop tasks in LATENCY-PLAN.md (decisions there use LAT-DEC<n>);
+        # OMS-D<n> and LTX-D<n> are tasks for the database repository.
         self.assertFalse({
             k for k in keys
             if '-G' in k or '-SR' in k or '-M' in k or '-DEC' in k
-            or ('-D' in k and not k.startswith('LAT-D'))
+            or ('-D' in k and not k.startswith(('LAT-D', 'OMS-D', 'LTX-D')))
         })
         self.assertFalse(any(i.audit for i in rows))   # a status cell is never verification
 

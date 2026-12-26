@@ -4,6 +4,9 @@
 - `nexus-runtime` opens the `.nexus` text model packed in a `.nxm` v2.1 composite, in place (`RRB-013`,
   [page](features/unx-composite-and-production.md)).
 - PC results of 2026-12-26 are archived in `HistoryTest/`.
+- The roadmap totals count 12 more plans (382 rows: 123 done, 74 partial, 185 open), so the engine's feature plans have
+  1,023 rows now: 638 done, 119 partial, 266 open. "Built" without a test counts as partial
+  ([command page](commands/master-roadmap-inventory.md)).
 - Row [PRC-79](roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md): run the changed Windows helpers on a PC.
 
 ### Changed

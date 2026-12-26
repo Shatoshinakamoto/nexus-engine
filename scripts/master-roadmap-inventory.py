@@ -131,6 +131,22 @@ FEATURE_PLANS = {
  'docs/roadmap/DB-SELF-LEARNING-PLAN.md': r'LRN-\d+[a-z]?',
  # 2026-12-12: native tools and integrations (thread "Plan native tools and integrations for NEXUS").
  'docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md': r'NTI-\d+[a-z]?',
+ # 2026-12-26 (thread "Audit and finish all roadmaps"): plans that the totals left out until then. Decision rows (for
+ # example DST-D1, CSH-D1) have another form of id and are not tasks. Left out on purpose: KALI-PENTEST-BUNDLE-PLAN.md
+ # (its NTI rows are counted in the native tools plan), BASALT-OPTIMIZATIONS-PLAN.md and LATENCY-IDEAS.md (idea lists: an
+ # idea becomes a task only when its measurement shows a gain).
+ 'docs/roadmap/CONNECTOME-JEPA-IMPLEMENTATION-PLAN.md': r'CWM-\d+[a-z]?',
+ 'docs/roadmap/DECEPTICON-INTEGRATION-PLAN.md': r'DCP-\d+[a-z]?',
+ 'docs/roadmap/RUSTYFILES-LOOP-CRYPTO-NETWORK-PLAN.md': r'RLC-\d+[a-z]?',
+ 'docs/roadmap/MODEL-BUILDING-TERMS-PLAN.md': r'MBT-\d+[a-z]?',
+ 'docs/roadmap/AUTONOMOUS-DISTILLATION-AND-LORA-SERVICE-PLAN.md': r'(?:DST|LTS)-\d+[a-z]?',
+ 'docs/roadmap/FOCUSQUEUE-KAIROS-CONCEPTS-PLAN.md': r'FQK-\d+[a-z]?',
+ 'docs/roadmap/LTX-CONCEPTS-PLAN.md': r'LTX-(?:[A-Z]+-?)?\d+[a-z]?',
+ 'docs/roadmap/OMASHEET-CONCEPTS-PLAN.md': r'OMS-(?:[A-Z]+-?)?\d+[a-z]?',
+ 'docs/roadmap/SHEPRD-CONCEPTS-PLAN.md': r'SHP-(?:[A-Z]+-?)?\d+[a-z]?',
+ 'docs/roadmap/UNIVERSAL-ECOSYSTEM-AND-GUI-EXPANSION-PLAN.md': r'(?:UEG|GUI-EXP)-\d+[a-z]?',
+ 'docs/roadmap/COMMUNITY-SHARING-HUB-PLAN.md': r'CSH-\d+[a-z]?',
+ 'docs/roadmap/NETWORK-BENCHMARK-SCORING-PLAN.md': r'NBS-\d+[a-z]?',
 }
 FEATURE_ROW = {path: re.compile(r'^\|\s*`?(' + ident + r')`?(?=[\s|])([^|]*)\|(.*)\|\s*$')
                for path, ident in FEATURE_PLANS.items()}
@@ -144,7 +160,8 @@ def feature_state(status: str) -> str:
     done. A status word is read conservatively: "done" that also names
     something open, pending, awaited or still to do counts as partial (the rule
     `unx_state` applies to the universal backlog), and so does a cell that only
-    mentions "done" for one part ("fixtures done; real run open").
+    mentions "done" for one part ("fixtures done; real run open"). "Built" alone
+    is partial: it does not say that the result was tested or used.
     Returns one of the five known states; an empty cell is `source-unmarked`.
     """
     text = re.sub(r'[*`]', '', status).strip()
@@ -153,17 +170,28 @@ def feature_state(status: str) -> str:
     mark = re.match(r'^\[([ xX~])\]', text)
     if mark:
         return {'x': 'source-claims-done', '~': 'source-partial', ' ': 'source-unchecked'}[mark.group(1).lower()]
-    if re.match(r'^(?:part\b|partly\b|partial\b)', text, re.I):
+    if re.match(r'^(?:part\b|partly\b|partial\b|built\b)', text, re.I):
         return 'source-partial'
-    if re.match(r'^(?:done\b|in this PR\b)', text, re.I):
+    if re.match(r'^(?:done\b|passed\b|in this PR\b)', text, re.I):
         if re.search(r'\b(?:open|pending|await\w*|provisional|not yet|still (?:to|todo|open))\b', text, re.I):
             return 'source-partial'
         return 'source-claims-done'
-    if re.match(r'^(?:todo\b|planned\b|research\b|next\b|blocked\b|not started\b)', text, re.I):
+    if re.match(r'^(?:todo\b|planned\b|research\b|next\b|blocked\b|not started\b|open\b|waiting\b)', text, re.I):
         return 'source-unchecked'
     if re.search(r'\bdone\b', text, re.I):
         return 'source-partial'
     return 'source-unmarked'
+
+
+def task_label(cell: str) -> str:
+    """Return the bold mark at the start of a task cell, or '' when there is none.
+
+    Two plans (CSH, NBS) have tables without a Status column and write the state in
+    front of the task: "**Done 2026-12-21** (...)", "**Partial 2026-12-22, engine side
+    done** ...". Only the bold text counts; the description after it is not read.
+    """
+    m = re.match(r'^\*\*((?:done|partial)\b[^*]*)\*\*', cell.strip(), re.I)
+    return m.group(1) if m else ''
 
 
 @dataclass(frozen=True)
@@ -270,6 +298,7 @@ def extract(root: Path, paths: list[Path]) -> list[Item]:
         heading = ''
         in_section = False
         status_col = None
+        task_col = None
         plan_status_col = None
         cfg = PLAN_SECTIONS.get(p.as_posix())
         for number, line in visible_lines(text):
@@ -297,12 +326,14 @@ def extract(root: Path, paths: list[Path]) -> list[Item]:
             frow = FEATURE_ROW.get(p.as_posix())
             if frow is not None:
                 if not line.startswith('|'):
-                    status_col = None          # a table ended; forget its header
+                    status_col = task_col = None          # a table ended; forget its header
                 elif status_col is None and not frow.match(line):
                     # A header row names the status column, wherever it sits.
                     head = [c.strip().lower() for c in line.strip().strip('|').split('|')]
                     if 'status' in head:
                         status_col = head.index('status')
+                    elif task_col is None and 'task' in head:
+                        task_col = head.index('task')   # state may stand in front of the task
                 m = frow.match(line)
                 if m:
                     ident, lead, rest = m.groups()
@@ -314,6 +345,8 @@ def extract(root: Path, paths: list[Path]) -> list[Item]:
                     status = ''
                     if status_col is not None and 1 <= status_col <= len(cells):
                         status = cells[status_col - 1]
+                    elif status_col is None and task_col is not None and 1 <= task_col <= len(cells):
+                        status = task_label(cells[task_col - 1])
                     state = feature_state(status)
                     items.append(Item(FEATURE_PLAN_KIND, p.as_posix(), number, ident,
                                       title, state, False,
@@ -460,7 +493,7 @@ SCOPE AND COUNTING
 folders are excluded. Every Markdown checklist item outside fenced code is
 included, including release, contributor and historical lists (labeled).
 Also included: all UNX section-3 task rows, the task rows of the registered
-feature plans (NRT, NFL, RCR, NNS, OGEC, MPI, MPX, SWM, NT, SWP, DEV, CLI, MDC, ALR, WFR; see FEATURE_PLANS
+feature plans (NRT, NFL, RCR, NNS, OGEC, MPI, MPX, SWM, NT, SWP, DEV, CLI, MDC, ALR, WFR, CSH, NBS and others; see FEATURE_PLANS
 in the generator), PAR/BR/DR requirement rows, and selected explicitly
 registered non-checkbox action/milestone sections. See PLAN_SECTIONS in the
 generator for exact section boundaries. Source lines are
@@ -563,7 +596,7 @@ BY CATEGORY (states sum to the category total)
 ''' + '\n'.join(by_group) + '\n\nBY SOURCE DOCUMENT (source entries, not deduplicated)\n' + '\n'.join(source_rows) + '''
 
 Scope: all reachable Markdown checkbox items, 191-style UNX backlog rows,
-feature-plan task rows (NRT, NFL, RCR, NNS, OGEC, MPI, MPX, SWM, NT, SWP, MDC, ALR, WFR),
+feature-plan task rows (NRT, NFL, RCR, NNS, OGEC, MPI, MPX, SWM, NT, SWP, MDC, ALR, WFR, CSH, NBS and others),
 PAR/BR/DR parity rows and registered action/phase sections; no HistoryTest,
 external links, fenced examples or second copy of the CAP encyclopedia.
 Unstructured prose and unregistered tables are not automatically counted.
