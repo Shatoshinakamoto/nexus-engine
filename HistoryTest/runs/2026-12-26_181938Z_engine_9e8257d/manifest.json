@@ -1,0 +1,78 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "b3b43805c54e36195079675c8595bb0aa985a074726a9a793e86bee95395c969",
+   "size": 2184
+  },
+  "command.txt": {
+   "sha256": "c12a9880651a75dd6734a14b7321fee4e36da4d141530af7c2a14cb0e35c45f9",
+   "size": 150
+  },
+  "environment.md": {
+   "sha256": "9a5e78f406d2ccd445ef928abd9bbda40a9f39320bd8f1ab9e24fce439f4bd88",
+   "size": 125
+  },
+  "logs/e2e-all.log": {
+   "sha256": "abe559a768b4a9c5d341ff82320da9b3c41fe2364df98300a6cdbe14c3160985",
+   "size": 28653
+  },
+  "logs/m-core.log": {
+   "sha256": "4caa19bfa4103e2b743491419c2917147f4f040521c17a7a606100d21b58ec3b",
+   "size": 77959
+  },
+  "logs/m-engine.log": {
+   "sha256": "93f5971727cbfce2f3cf12a3e8666998189669fd7ddabdb1fbb1ba7d3e3d1e04",
+   "size": 58750
+  },
+  "logs/m-ui.log": {
+   "sha256": "70f9c79687724036e1f134ff153a0ac4350860ff93862172169430efc2dbaec5",
+   "size": 175595
+  },
+  "logs/ut.log": {
+   "sha256": "e17bf37095e8652cd9de03de300e1879211af2e34e38f1b9c7ecff20f7b9731e",
+   "size": 926
+  },
+  "results/summary.txt": {
+   "sha256": "c06289a5601bb7290b10b96fb933a1fc059ccc4ff343c0fe103427f092a11bd7",
+   "size": 254
+  }
+ },
+ "previous": {
+  "manifest_sha256": "1f4c93cb435c75626cb8f87a006b5460b70596f4ff58dce70b7fcc7393db34c4",
+  "run_id": "2026-12-26_170050Z_claude-desktop_1b55740"
+ },
+ "run": {
+  "area": "engine",
+  "branch_or_pr": "588",
+  "collected_utc": "2026-12-26T18:19:38Z",
+  "commit": "9e8257d4d56845a8212806388663b03ce1099951",
+  "count_unit": "",
+  "date_utc": "2026-12-26T18:19:38Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-26_181938Z_engine_9e8257d",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 3002,
+  "record": "imported",
+  "redactions": {
+   "logs/m-core.log": {
+    "secret": 1
+   }
+  },
+  "requested_by": "Support security audits for any project",
+  "shortened_logs": [],
+  "skipped": 44,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "PR 588 after merging main: Rust, desktop, end-to-end and script tests",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}
