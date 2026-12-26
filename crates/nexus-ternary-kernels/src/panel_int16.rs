@@ -987,7 +987,9 @@ mod tests {
         let out = &run(PanelKind::Q8, rows, &data, &[&x], PART_BYTES)[0];
         for (row, got) in data.chunks_exact(cols / 32 * 34).zip(out) {
             let sum: i64 = row
-                .chunks_exact(34)
+                .as_chunks::<34>()
+                .0
+                .iter()
                 .flat_map(|blk| blk[2..].iter())
                 .zip(&x)
                 .map(|(q, v)| i64::from(*q as i8) * *v as i64)
@@ -1003,7 +1005,7 @@ mod tests {
         assert!(Int16Panel::new(&[&[]]).is_none());
         assert!(Int16Panel::new(&[&x[..250]]).is_none());
         assert!(Int16Panel::new(&[&x, &x[..128]]).is_none());
-        assert!(Int16Panel::new(&vec![x.as_slice(); PANEL_MAX + 1]).is_none());
+        assert!(Int16Panel::new(&[x.as_slice(); PANEL_MAX + 1]).is_none());
         if !features_ok() {
             return;
         }
