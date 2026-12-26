@@ -1,0 +1,953 @@
+   Compiling claude-rust-core v0.1.0 (A:\nexus-tests\fqk-ide\nexus-engine\claude-rust\core)
+   Compiling nexus-redact v0.1.0 (A:\nexus-tests\fqk-ide\nexus-engine\crates\nexus-redact)
+warning: static `DEVELOP_RUNS` is never used
+    --> core\src\bridge.rs:5114:12
+     |
+5114 |     static DEVELOP_RUNS: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+     |            ^^^^^^^^^^^^
+     |
+     = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: static `BROWSE_LOCK` is never used
+    --> core\src\bridge.rs:6539:12
+     |
+6539 |     static BROWSE_LOCK: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+     |            ^^^^^^^^^^^
+
+warning: constant `MAX_DEPTH` is never used
+  --> core\src\git_index.rs:45:7
+   |
+45 | const MAX_DEPTH: usize = 64;
+   |       ^^^^^^^^^
+
+warning: constant `MAX_SMALL_FILE` is never used
+  --> core\src\git_index.rs:46:7
+   |
+46 | const MAX_SMALL_FILE: u64 = 64 << 10;
+   |       ^^^^^^^^^^^^^^
+
+warning: constant `MAX_PACKED_REFS` is never used
+  --> core\src\git_index.rs:47:7
+   |
+47 | const MAX_PACKED_REFS: u64 = 32 << 20;
+   |       ^^^^^^^^^^^^^^^
+
+warning: constant `MAX_LOOSE_OBJECT` is never used
+  --> core\src\git_index.rs:48:7
+   |
+48 | const MAX_LOOSE_OBJECT: u64 = 16 << 20;
+   |       ^^^^^^^^^^^^^^^^
+
+warning: constant `MAX_PACK_INDEXES` is never used
+  --> core\src\git_index.rs:49:7
+   |
+49 | const MAX_PACK_INDEXES: usize = 256;
+   |       ^^^^^^^^^^^^^^^^
+
+warning: constant `EMPTY_BLOB` is never used
+  --> core\src\git_index.rs:59:7
+   |
+59 | const EMPTY_BLOB: [u8; OID_LEN] = [
+   |       ^^^^^^^^^^
+
+warning: constant `BUSY_MARKERS` is never used
+   --> core\src\git_index.rs:491:7
+    |
+491 | const BUSY_MARKERS: [&str; 10] = [
+    |       ^^^^^^^^^^^^
+
+warning: `claude-rust-core` (lib test) generated 9 warnings
+    Finished `test` profile [unoptimized] target(s) in 57.66s
+     Running unittests src\lib.rs (A:\nexus-tests\fqk-ide\target\debug\build\claude-rust-core/71fc81e8d3d62608\out\claude_rust_core-71fc81e8d3d62608.exe)
+
+running 747 tests
+test a2a_client::tests::jsonrpc_address_must_be_on_the_card_host ... ok
+test agent_auto::tests::memory_is_read_and_endpoints_follow_the_rule ... ok
+test a2a_client::tests::a_clean_write_question_gets_the_answer_command ... ok
+test a2a_client::tests::addresses_names_and_keys_are_checked ... ok
+test a2a_client::tests::jcs_matches_rfc8785 ... ok
+test a2a_client::tests::directory_address_follows_the_verified_card ... ok
+test a2a_client::tests::remote_text_is_cleaned ... ok
+test a2a_client::tests::request_bodies_are_allow_listed ... ok
+test agent_auto::tests::ranks_fitting_coder_models_first_then_largest ... ok
+test agent_cli::tests::edit_without_markers_becomes_a_whole_file ... ok
+test agent_cli::tests::approvals_show_the_change_and_print_no_escapes ... ok
+test agent_cli::tests::nti144_resumed_after_compact_uses_resume_framing_and_uncompacted_keeps_first_step ... ok
+test agent_cli::tests::nti83_recovery_packet_preserves_context_after_compact ... ok
+test agent_cli::tests::sandbox_on_is_checked_before_the_question ... ok
+test agent_cli::tests::a_refused_command_is_not_asked_again_in_the_run ... ok
+test agent_cli::tests::sticky_approver_remembers_refusals_and_goes_quiet ... ok
+test agent_cli::tests::long_approval_details_are_paged_not_cut ... ok
+test agent_fast::tests::exit_codes_are_passed_through_or_one ... ok
+test agent_fast::tests::binary_empty_and_non_utf8_tasks_are_refused ... ok
+test agent_cli::tests::shells_and_escapes_are_refused_without_asking ... ok
+test agent_cli::tests::sandbox_on_refuses_without_real_isolation_and_the_question_is_truthful ... ok
+test agent_cli::tests::ask_mode_no_means_no_change_and_plan_mode_is_read_only ... ok
+test agent_fast::tests::refusal_never_echoes_the_input ... ok
+test a2a_client::tests::verifies_a_go_gateway_card_and_refuses_tampering ... ok
+test agent_cli::tests::parses_actions_outside_fences ... ok
+test agent_cli::tests::paths_stay_inside_and_secrets_are_refused ... ok
+test agent_fast::tests::explicit_setting_wins_and_must_be_absolute_file ... ok
+test agent_fast::tests::task_at_cap_is_accepted_and_over_cap_refused ... ok
+test agent_cli::tests::persona_cannot_widen_tools_or_skip_approvals ... ok
+test agent_cli::tests::checkout_of_a_project_file_is_asked_as_destructive ... ok
+test agent_fast::tests::task_from_stdin_is_trimmed ... ok
+test agent_media::tests::answers_are_sniffed_and_refusals_reported ... ok
+test agent_fast::tests::relative_path_entries_are_skipped ... ok
+test agent_media::tests::requests_are_checked_and_shaped_per_kind ... ok
+test agent_tools::tests::held_calls_are_sent_again_with_the_approval_id_only_after_a_yes ... ok
+test agent_fast::tests::sibling_of_nexus_is_found_before_path ... ok
+test agent_tools::tests::parses_tool_lines ... ok
+test agent_tools::tests::only_routed_tools_run_after_a_yes_and_plan_mode_is_readonly ... ok
+test agent_media::tests::files_are_new_and_typed ... ok
+test agent_stream::tests::typed_lines_map_to_inject_bodies ... ok
+test app::tests::a_slow_disk_drops_lines_without_blocking_and_marks_the_gap ... ok
+test agent_tools::tests::endpoint_rule ... ok
+test app::tests::log_lines_reach_their_files_in_order_and_quit_flushes_them ... ok
+test approvals::tests::wraps_and_pages_without_cutting ... ok
+test agent_cli::tests::plan_mode_todo_goes_on_the_board_as_the_model ... ok
+test audit::tests::chain_links_and_detects_edits ... ok
+test audit::tests::parses_only_well_formed_lines ... ok
+test approvals::tests::an_expired_question_is_closed_where_dropping_closes_it ... ok
+test agent_cli::tests::long_files_must_be_edited_and_transcript_is_bounded ... ok
+test audit_kit::tests::every_reference_opens_and_look_alikes_do_not ... ok
+test approvals::tests::records_each_decision ... ok
+test a2a_client::tests::allow_list_round_trips_and_fails_closed ... ok
+test approvals::tests::the_inbox_lists_and_only_declines ... ok
+test audit_kit::tests::on_path_refuses_paths ... ok
+test approvals::tests::a_long_request_has_pages_and_the_allow_button_only_on_the_last ... ok
+test agent_cli::tests::sessions_save_resume_and_compact ... ok
+test audit_kit::tests::plan_json_has_three_kinds ... ok
+test approvals::tests::bounds_the_queue ... ok
+test audit_kit::tests::sarif_reports_become_findings_with_cwe ... ok
+test app::tests::pids_are_kept_in_the_services_folder ... ok
+test bridge::browse_bridge::tests::long_lines_are_refused_not_buffered ... ok
+test audit_kit::tests::references_and_prompts_fit_the_stacks ... ok
+test bridge::browse_bridge::tests::questions_are_parsed_strictly ... ok
+test audit_kit::tests::hostile_names_never_reach_a_plan ... ok
+test bridge::catdb_bridge::tests::database_names_follow_the_runtime_rule ... ok
+test bridge::browse_bridge::tests::the_argument_list_is_fixed_and_complete ... ok
+test bridge::browse_bridge::tests::start_requests_are_checked_field_by_field ... ok
+test bridge::catdb_bridge::tests::file_names_are_bare_and_allow_listed ... ok
+test bridge::catdb_bridge::tests::runtime_refusal_codes_become_plain_words ... ok
+test bridge::catdb_bridge::tests::size_cap_fits_the_runtime_route ... ok
+test bridge::gateway_approvals_bridge::tests::a_list_from_the_real_gateway_parses ... ignored, needs a list saved from the real MCP gateway (scripts/research/nti86_real_gateway_check.mjs)
+test bridge::cli_worker_bridge::tests::the_run_dialog_claims_only_the_protection_that_is_there ... ok
+test app::tests::opens_an_owner_only_data_folder_and_answers_the_window ... ok
+test bridge::gateway_approvals_bridge::tests::held_lists_are_checked_field_by_field ... ok
+test audit_kit::tests::plans_only_fitting_tools_with_fixed_commands ... ok
+test audit_kit::tests::collect_reads_only_catalog_reports_inside_the_folder ... ok
+test audit_kit::tests::detects_stacks_and_shallowest_folders ... ok
+test audit_log::tests::edited_and_garbage_lines_break_the_chain ... ok
+test agent_stream::tests::approver_drops_lines_typed_before_the_question ... ok
+test bridge::hub_bridge::tests::estimate_paths ... ok
+test agent_cli::tests::plan_files_survive_compaction_and_resume ... ok
+test audit_log::tests::appends_rotates_and_verifies_across_files ... ok
+test bridge::ide_bridge::tests::one_question_at_a_time ... ok
+test app::tests::the_support_bundle_has_versions_and_states_but_no_keys ... ok
+test bridge::local_mcp_bridge::tests::connector_dialog_shows_the_whole_command_line ... ok
+test bridge::local_mcp_bridge::tests::the_dialog_says_network_off_only_where_a_sandbox_switches_it_off ... ok
+test bridge::remote_chat_bridge::tests::bodies_and_answers ... ok
+test audit_kit::tests::git_branch_reads_head_only_and_refuses_odd_names ... ok
+test audit_kit::tests::git_head_and_gitignore_reports ... ok
+test app::tests::settings_saves_move_stopped_services_and_report_shortcut_changes ... ok
+test audit_kit::tests::cli_prints_plan_prompt_and_links ... ok
+test bridge::ide_bridge::tests::a_choice_needs_a_yes_and_three_fit_into_a_minute ... ok
+test bridge::ide_bridge::tests::forty_tries_of_a_model_change_nothing ... ok
+test bridge::handoff_bridge::tests::only_the_person_can_use_the_folder_calls ... ok
+test agent_cli::tests::nti52_frozen_files_cannot_be_edited_and_tampering_refuses_the_run ... ok
+test bridge::tests::a2a_desktop_entries_gate_validate_and_round_trip ... ok
+test bridge::tests::coord_export_asks_and_writes_into_the_projects_folder ... ok
+test bridge::tests::dictation_opens_the_microphone_only_when_allowed_and_sends_checked_wav_to_the_runtime ... ok
+test bridge::tests::a_held_tool_the_person_runs_needs_one_yes_and_runs_once ... ok
+test bridge::tests::credit_compare_finds_a_planted_copy_and_follows_the_rules ... ok
+test bridge::tests::audit_plan_reads_only_attached_folders ... ok
+test bridge::tests::held_runs_work_with_the_real_gateway_and_proxy ... ignored, needs the services started by scripts/research/nti86_held_runs_check.mjs
+test agent_cli::tests::an_offline_check_without_crates_is_named_in_the_log ... ok
+test agent_cli::tests::with_nobody_to_ask_the_model_hears_the_truth_and_can_run_only_the_check ... ok
+test bridge::tests::connections_ask_before_a_key_goes_to_a_new_address_and_stay_off_until_allowed ... ok
+test agent_cli::tests::the_same_answer_three_times_in_a_row_stops_the_run ... ok
+test bridge::tests::hub_cloud_catalog_search ... ok
+test bridge::tests::hub_civitai_safe_content_locked ... ok
+test bridge::tests::hub_dockerhub_source_search_open_and_tags ... ok
+test bridge::tests::downloads_limits_catalog_and_diagnostics ... ok
+test bridge::tests::hub_kaggle_search_is_link_out_only ... ok
+test bridge::tests::hub_discover_filters_narrow_rows_and_refuse_bad_values ... ok
+test bridge::tests::hub_ollama_pull_by_name_only ... ok
+test bridge::tests::hub_modelscope_source_search_open_and_files ... ok
+test bridge::tests::held_gateway_calls_are_approved_only_in_the_native_dialog ... ok
+test bridge::tests::local_connectors_run_only_approved_programs_and_ask_for_each_call ... ok
+test bridge::handoff_bridge::tests::refused_folders_are_logged_and_one_question_is_open_at_a_time ... ok
+test bridge::tests::github_reads_stay_on_the_api_host_behind_the_connections_switch ... ok
+test bridge::tests::docs_get_and_act_use_attached_folders_and_opt_in ... ok
+test bridge::tests::only_the_app_window_and_known_methods_get_through ... ok
+test bridge::tests::pack_file_stems_are_plain_file_names ... ok
+test bridge::tests::lan_share_listener_follows_the_connections_switch ... ok
+test bridge::tests::offline_mode_makes_a_download_a_one_time_exception_and_unreadable_state_refuses ... ok
+test bridge::tests::nti103_proxy_held_cards_list_and_decide_in_native_dialog ... ok
+test bridge::tests::links_open_only_on_allow_listed_hosts_and_at_most_five_a_minute ... ok
+test bridge::tests::forge_repositories_and_local_servers_follow_their_own_rules ... ok
+test agent_cli::tests::destructive_commands_ask_every_time_and_catastrophic_ones_never_run ... ok
+test bridge::tests::every_held_workflow_step_is_asked_with_its_arguments ... ok
+test bridge::tests::models_import_asks_then_imports_checked_files ... FAILED
+test bridge::tests::read_aloud_sends_clean_text_and_returns_only_checked_wav ... ok
+test bridge::tests::keys_are_write_only_and_removal_asks ... ok
+test bridge::tests::hub_retry_and_resume_follow_offline_mode ... ok
+test bridge::tests::roster_get_reads_the_fixed_file_and_wraps_personas ... ok
+test bridge::tests::shipped_programs_are_found_in_the_apps_bin_folder ... ok
+test bridge::tests::setup_find_import_and_ollama_use_the_apps_own_paths ... ok
+test bridge::handoff_bridge::tests::an_edit_after_opening_stops_a_deletion ... ok
+test bridge::tests::usage_summary_reads_fixed_files_and_refuses_bad_input ... ok
+test bridge::tests::upstream_calls_go_only_to_allow_listed_routes ... ok
+test canonical::tests::depth_is_bounded ... ok
+test canonical::tests::sorts_keys_and_formats_numbers ... ok
+test bridge::tests::mcp_connector_signs_in_with_oauth_and_asks_before_each_tool_call ... ok
+test bridge::tests::the_approvals_inbox_lists_and_declines_only_ids_the_app_made ... ok
+test catalog::tests::builds_and_checks_requests ... ok
+test catalog::tests::normalises_rows ... ok
+test catalog_search::tests::privacy_lock_validation_and_rows ... ok
+test catalog_search::tests::plain_http_only_reaches_local_addresses ... ok
+test bridge::handoff_bridge::tests::preview_and_export_show_the_same_counts ... ok
+test bridge::tests::remote_chat_asks_once_and_sends_only_to_the_connection ... ok
+test bridge::handoff_bridge::tests::bypass_does_not_approve_an_imported_command ... ok
+test challenge::tests::a_pinned_challenge_that_changed_is_refused ... ok
+test bridge::handoff_bridge::tests::a_folder_is_opened_and_applied_with_the_choices_of_the_person ... ok
+test bridge::tests::workspace_pack_returns_the_command_line_bytes_for_attached_folders_only ... ok
+test chat::tests::an_nxdb_store_pick_is_a_name_only ... ok
+test challenge::tests::loads_hashes_and_protects ... ok
+test bridge::tests::the_vault_honours_keep_history_and_keeps_newer_writes ... ok
+test bridge::tests::settings_changes_that_alter_what_runs_need_approval ... ok
+test chat::tests::nxdb_sources_are_cleaned_for_the_window ... ok
+test challenge::tests::tampering_during_the_run_is_detected ... ok
+test bridge::tests::the_workspace_reads_only_an_allowed_folder_and_saves_after_review ... ok
+test bridge::tests::web_search_and_pages_follow_the_connections_rules ... ok
+test chat::tests::think_budget_is_passed_as_the_runtime_field_and_bounded ... ok
+test chat::tests::done_carries_the_token_limit_and_nxdb_sources ... ok
+test chat::tests::reports_proxy_errors_and_limits ... ok
+test chat::tests::validates_like_the_typescript_code ... ok
+test cli_worker::tests::expand_fills_each_placeholder_once_and_values_cannot_inject ... ok
+test challenge::tests::bad_challenges_are_refused ... ok
+test cli_worker::tests::presets_are_edit_only_use_the_relay_and_aider_is_refused ... ok
+test cli_worker::tests::routes_are_an_allow_list_and_upstream_is_loopback_only ... ok
+test cli_worker::tests::secret_names_and_run_ids ... ok
+test cli_worker::tests::the_protection_wording_matches_the_isolation ... ok
+test chat::tests::confidence_spans_are_requested_validated_and_forwarded ... ok
+test cli_worker::tests::usage_is_read_from_openai_anthropic_responses_and_runtime_shapes ... ok
+test bridge::tests::teach_a_file_sends_the_document_to_catdb_teach_and_logs_no_content ... ok
+test code_runner::tests::a_yes_runs_it_in_its_own_folder ... FAILED
+test code_runner::tests::empty_and_oversized_blocks_are_refused_before_asking ... ok
+test code_runner::tests::finds_fenced_blocks_with_their_tags ... ok
+test cli_worker::tests::relay_counts_usage_refuses_other_routes_and_stops_at_the_budget ... ok
+test code_runner::tests::a_broken_py_launcher_falls_back_to_the_next_python ... ok
+test code_runner::tests::a_windows_job_is_never_accepted_for_untrusted_code_under_sandbox_on ... ok
+test code_runner::tests::nothing_runs_without_a_yes ... FAILED
+test code_runner::tests::the_network_word_never_says_off_without_a_sandbox ... ok
+test bridge::tests::hub_localai_collection_offline_search ... ok
+test collections::tests::nti124_search_words_capability_and_format ... ok
+test command_risk::tests::catastrophic_shapes_are_refused_tier ... ok
+test collections::tests::nti124_bad_entries_are_left_out ... ok
+test command_risk::tests::edge_cases_fail_towards_caution ... ok
+test command_risk::tests::destructive_families_are_flagged ... ok
+test command_risk::tests::checkout_of_a_file_is_destructive_and_a_branch_switch_is_not ... FAILED
+test command_risk::tests::everyday_commands_stay_normal ... ok
+test config::tests::defaults_round_trip ... ok
+test config::tests::engine_state_path_rules ... ok
+test config::tests::missing_tool_policy_is_destructive ... ok
+test config::tests::ask_me_first_keeps_only_allowed_tools_in_their_order ... ok
+test config::tests::nti137_hf_mirror_settings_accepted_and_refused ... ok
+test config_diff::tests::binary_change_is_sensitive_and_first ... ok
+test config_diff::tests::guard_off_is_sensitive ... ok
+test connections::tests::a_new_address_or_key_asks_and_a_rename_does_not ... ok
+test connections::tests::connections_are_checked_and_cleaned ... ok
+test connections::tests::local_servers_take_http_only_on_this_computer_or_the_private_network ... ok
+test config::tests::reports_the_first_bad_key ... ok
+test connections::tests::model_lists_are_allow_listed_and_capped ... ok
+test connections::tests::only_https_addresses_of_other_hosts_are_kept ... ok
+test coord::tests::a_budget_is_shared_between_the_parts ... ok
+test coord::tests::a_line_longer_than_its_share_is_cut_at_a_word ... ok
+test coord::tests::a_title_from_outside_stays_out_of_the_context ... ok
+test coord::tests::a_waiting_note_that_changed_is_not_accepted ... ok
+test challenge::tests::checkers_are_blind_to_the_model_and_keys ... ok
+test coord::tests::cites_copy_only_person_messages ... ok
+test coord::tests::coordinator_orders_queue_and_workers_cannot ... ok
+test coord::tests::decisions_auto_only_when_on_and_reversible ... ok
+test chat::tests::streams_deltas_and_done ... ok
+test coord::tests::directive_reaches_every_open_thread_and_can_become_a_rule ... ok
+test coord::tests::expired_lease_is_released_and_next_notified ... ok
+test coord::tests::a_refused_long_text_does_not_wait_for_the_lock ... ok
+test coord::tests::fair_order_puts_least_used_first ... ok
+test cli_worker::tests::copy_leaves_out_secrets_caches_and_links_and_changes_are_listed ... ok
+test chat::tests::injections_are_announced_once_and_capped ... ok
+test coord::tests::export_writes_shared_layout_with_manifest ... ok
+test bridge::handoff_bridge::tests::a_folder_that_is_old_or_does_not_fit_any_more_is_not_applied ... ok
+test coord::tests::inbox_renders_for_wake_and_view_counts_unread ... ok
+test coord::tests::light_jobs_share_capacity_and_heavy_head_is_not_starved ... ok
+test coord::tests::mcp_outside_writes_absent_from_start_block_until_accepted ... ok
+test coord::tests::messages_are_delivered_once_with_model_trust ... ok
+test coord::tests::model_cannot_take_person_actions_or_coordinator_role ... ok
+test collections::tests::nti124_shipped_collection_is_pinned_and_checked ... ok
+test bridge::tests::service_replies_map_onto_the_stable_codes ... ok
+test coord::tests::portable_leaves_out_live_state ... ok
+test coord::tests::rate_limit_and_text_checks ... ok
+test coord::tests::relay_by_model_never_becomes_person_trust ... ok
+test coord::tests::release_hands_off_to_next_without_polling ... ok
+test coord::tests::rules_from_models_are_only_suggestions ... ok
+test coord::tests::reply_budget_moves_progress_to_status_lines ... ok
+test challenge::tests::every_checker_runs_and_one_failure_fails ... ok
+test coord::tests::import_takes_only_verified_folders ... ok
+test coord_runner::tests::blocks_parse_bounded_and_text_outside_becomes_a_note ... ok
+test coord::tests::waiting_notes_have_a_limit_and_stay_in_their_project ... ok
+test credit_match::tests::finds_a_planted_copied_function_even_reindented ... ok
+test coord::tests::exports_are_cleaned_for_their_reader_and_say_how ... ok
+test credit_match::tests::only_source_files_are_compared ... ok
+test chat::tests::pictures_must_be_png_base64_on_user_messages_within_the_caps ... ok
+test credit_match::tests::source_urls_are_rewritten_to_raw_and_others_refused ... ok
+test credit_match::tests::unrelated_code_and_short_snippets_do_not_match ... ok
+test credit_match::tests::robots_rules_follow_rfc_9309 ... ok
+test credit_match::tests::winnowing_guarantee_holds_for_a_long_enough_shared_run ... ok
+test config_store::tests::first_run_save_history_and_damage ... ok
+test csp::tests::the_header_form_matches_the_typescript_constant ... ok
+test csp::tests::only_the_windows_build_allows_the_http_ipc_origin ... ok
+test describe::tests::media_rule_switch_names_the_rule_and_the_core ... ok
+test describe::tests::diagnostics_log_switch_is_not_described_as_an_answer_check ... ok
+test crypto::tests::round_trip_and_tamper_detection ... ok
+test describe::tests::hub_settings_dialog_never_shows_the_access_key ... ok
+test describe::tests::session_folder_names_the_exact_folder ... ok
+test describe::tests::packed_lists_keep_every_entry ... ok
+test describe::tests::quotes_strip_spoofing_characters ... ok
+test describe::tests::unknown_tool_is_destructive ... ok
+test coord::tests::harmless_notes_are_not_refused ... ok
+test coord::tests::store_round_trip_and_inbox_wake ... ok
+test describe_share::tests::listing_address_equals_the_one_nexus_share_prints ... ok
+test describe_share::tests::signing_a_folder_names_every_choice ... ok
+test describe_share::tests::a_hostile_listing_cannot_spoof_the_dialog ... ok
+test describe_share::tests::using_and_removing_an_item_say_what_changes ... ok
+test describe_share::tests::unexpected_use_and_remove_requests_show_the_request ... ok
+test describe_share::tests::well_formed_requests_are_described_in_plain_words ... ok
+test develop::tests::changing_a_check_command_clears_its_approval ... ok
+test develop::tests::bypass_window_is_person_only_and_bounded ... ok
+test develop::tests::a_damaged_origin_or_held_field_is_refused ... ok
+test describe::tests::router9_save_question_names_every_provider_and_key ... ok
+test develop::tests::edits_count_up_and_deletions_leave_a_record ... ok
+test develop::tests::dependencies_block_and_unblock_and_refuse_cycles ... ok
+test develop::tests::model_credits_are_suggestions_only ... ok
+test develop::tests::model_done_goes_to_review_and_person_done_needs_evidence ... ok
+test develop::tests::credit_scan_finds_attribution_lines ... ok
+test develop::tests::project_knowledge_and_artifacts ... ok
+test develop::tests::real_repository_credit_scan_lists_the_ggml_port ... ok
+test develop::tests::routing_policy_is_validated ... ok
+test develop::tests::tail_text_strips_escape_sequences ... ok
+test develop::tests::text_rules_refuse_control_and_bidi_characters ... ok
+test coord_runner::tests::reply_sends_and_sets_status_as_the_thread ... ok
+test develop::tests::unknown_actions_and_person_only_actions_are_refused ... ok
+test develop::tests::words_and_workflows ... ok
+test develop_channel::tests::channel_names_are_a_closed_pattern ... ok
+test describe_share::tests::anything_unexpected_still_shows_the_request ... ok
+test coord::tests::made_up_secrets_are_refused_by_every_action_that_stores_text ... ok
+test develop::tests::credit_scan_puts_code_first_and_bounds_noise ... ok
+test develop_converge::tests::acceptance_lines_follow_the_grammar_only ... ok
+test develop_converge::tests::definitions_and_tests_are_found_by_tokens ... ok
+test coord::tests::suggestion_flood_cannot_block_person_rules ... ok
+test develop_converge::tests::the_change_size_is_a_plain_rule ... ok
+test develop_import::tests::a_v2_board_is_sent_to_the_folder_dialog ... ok
+test develop_import::tests::a_v1_file_imports_as_before ... ok
+test develop::tests::deletion_records_are_bounded ... ok
+test develop::tests::imported_records_are_marked_for_a_model ... ok
+test develop::tests::store_round_trips_and_bumps_rev ... ok
+test develop_import::tests::imports_ide_export_keeps_ids_and_drops_approvals ... ok
+test discover_filters::tests::nti127_apply_narrows_and_fails_closed ... ok
+test discover_filters::tests::nti127_parse_checks_every_field ... ok
+test develop_import::tests::changed_command_clears_approval_and_model_is_refused ... ok
+test develop_channel::tests::channels_are_off_until_allowed_and_only_get_safe_actions ... ok
+test develop_import::tests::invalid_imports_change_nothing ... ok
+test discover_filters::tests::nti127_registry_loads_and_ids_match ... ok
+test diagnostics::tests::leaves_out_keys_and_custom_prompts ... ok
+test docs_kit::tests::clean_drops_bidi_and_controls_and_truncates ... ok
+test docs_kit::tests::confined_refuses_escape_and_links ... ok
+test docs_kit::tests::census_rules_match_python ... ok
+test docs_kit::tests::days_before_round_trips ... ok
+test code_runner::tests::windows_appcontainer_runs_and_blocks_escapes ... FAILED
+test docs_kit::tests::csv_and_run_digest ... ok
+test docs_kit::tests::check_reports_each_kind ... ok
+test docs_kit::tests::model_summary_prompt_fences_the_digest_as_data ... ok
+test docs_kit::tests::memory_verify_detects_tampering ... ok
+test docs_kit::tests::settings_validate_and_round_trip ... ok
+test docs_kit::tests::thread_summary_folds_ten_status_changes ... ok
+test develop_channel::tests::outside_board_writes_stay_out_of_thread_prompts ... ok
+test docs_kit::tests::valid_rev_refuses_options_and_ranges ... ok
+test docs_kit::tests::script_families_and_change_areas ... ok
+test endpoints::tests::resolves_and_encodes ... ok
+test endpoints::tests::community_item_bodies_keep_only_the_documented_keys ... ok
+test endpoints::tests::nxdb_bodies_keep_only_the_documented_keys ... ok
+test errors::tests::cleans_untrusted_text ... ok
+test explain_diff::tests::a_gitfile_or_missing_repository_is_refused ... ok
+test docs_kit::tests::scaffold_never_overwrites_and_is_idempotent ... ok
+test explain_diff::tests::ranges_are_checked ... ok
+test docs_cli::tests::cli_dry_run_then_write_then_check ... ok
+test docs_kit::tests::index_region_lists_unlinked_pages_only_between_markers ... ok
+test explain_diff::tests::a_plain_config_with_remotes_and_branches_is_accepted ... ok
+test explain_prove::tests::body_brace_finds_the_body_not_the_signature ... ok
+test explain_prove::tests::prove_paths_are_prefixes_of_whole_segments ... ok
+test explain_diff::tests::a_patch_file_needs_no_git ... ok
+test explain_prove::tests::report_counts_only_verdicts_and_the_gate_measure ... ok
+test explain_prove::tests::refuses_bad_commands_paths_and_unclean_folders_before_running_anything ... ok
+test explain_prove::tests::split_command_never_uses_a_shell ... ok
+test explain_summary::tests::code_words_are_identifiers_not_english ... ok
+test explain_summary::tests::failed_calls_and_binary_files_are_listed_not_hidden ... ok
+test explain_summary::tests::failed_calls_retry_with_half_the_diff_and_missing_functions_get_a_follow_up ... ok
+test explain_summary::tests::no_change_claims_are_dropped_unless_they_also_name_a_change ... ok
+test explain_summary::tests::labels_with_paths_parse_and_calls_are_capped ... ok
+test explain_summary::tests::sentences_naming_things_outside_the_change_are_dropped ... ok
+test explain_diff::tests::refusal_text_shows_only_safe_characters ... ok
+test explain_summary::tests::summarize_parses_the_format_checks_names_and_ignores_unknown_lines ... ok
+test external_ide::tests::a_broken_line_is_not_an_answer ... ok
+test external_ide::tests::exit_code_texts_are_the_table_of_the_contract_page ... ok
+test external_ide::tests::no_ide_is_registered_before_the_names_are_decided ... ok
+test external_ide::tests::open_needs_the_registered_product_and_licence ... ok
+test external_ide::tests::three_actions_fit_into_any_minute ... ok
+test external_ide::tests::the_examples_of_the_page_are_read ... ok
+test fast_kit::tests::agent_log_facts_label_model_words_and_spot_missing_crates ... ok
+test external_ide::tests::command_lines_and_times_are_the_ones_of_the_page ... ok
+test fast_kit::tests::agent_spec_uses_loopback_and_never_a_spaced_path ... ok
+test fast_kit::tests::app_command_is_bounded_and_never_an_option ... ok
+test fast_kit::tests::errors_are_cleaned_and_short ... ok
+test fast_kit::tests::ids_and_models_are_allow_listed ... ok
+test fast_kit::tests::nti147_msvc_toolchain_is_picked_only_for_a_gnu_default ... ok
+test fast_kit::tests::nti147_the_gnu_failure_gets_a_plain_words_hint ... ok
+test docs_kit::tests::summary_renders ... ok
+test fast_kit::tests::scan_args_put_the_app_after_double_dash ... ok
+test fast_kit::tests::scan_view_ranks_worth_porting_first_and_drops_bad_ids ... ok
+test fast_kit::tests::status_and_verify_are_read_strictly ... ok
+test foreground_yield::tests::ned12_foreground_yield_throttles_background_under_ui_input_and_preserves_latency_bound ... ok
+test forge::tests::addresses_are_built_from_checked_parts ... ok
+test forge::tests::answers_are_parsed_and_capped ... ok
+test forge::tests::names_split_into_github_or_another_host ... ok
+test fast_kit::tests::agent_log_is_read_only_through_real_folders ... ok
+test fsutil::tests::normalises_like_path_resolve ... ok
+test fast_kit::tests::nti147_rustup_settings_and_folder_are_read_with_care ... ok
+test gguf_head::tests::nextn_layers_are_not_resident_and_shards_sum ... ok
+test gguf_head::tests::parses_and_derives_facts_like_the_runtime ... ok
+test gguf_head::tests::short_prefix_asks_for_more_and_every_cut_is_safe ... ok
+test fast_kit::tests::port_digest_binds_names_and_bytes_and_refuses_escapes ... ok
+test git_index::tests::branch_refs_are_checked ... ok
+test git_index::tests::an_invalidated_cache_tree_gives_no_tree ... ok
+test gguf_head::tests::hostile_headers_are_refused ... ok
+test git_index::tests::config_checks ... ok
+test git_index::tests::forms_are_recognised_narrowly ... ok
+test fsutil::tests::atomic_write_and_capped_read ... ok
+test git_index::tests::parses_versions_two_three_and_four ... ok
+test git_index::tests::plain_specs_and_matching ... ok
+test git_index::tests::required_extensions_and_bad_shapes_are_refused ... ok
+test git_index::tests::skip_worktree_and_intent_to_add_are_unchecked ... ok
+test git_index::tests::varint_and_prefix_bounds ... ok
+test github::tests::addresses_stay_on_the_api_host ... ok
+test github::tests::answers_are_parsed_and_capped ... ok
+test github::tests::names_refs_and_paths_are_allow_listed ... ok
+test git_index::tests::inflate_prefix_handles_short_and_long_streams ... ok
+test handoff::tests::a_circle_across_both_sides_is_refused ... ok
+test git_index::tests::pack_index_lookup_and_damage ... ok
+test handoff::tests::a_kept_field_with_a_known_name_is_shown_compared_and_kept ... ok
+test handoff::tests::an_item_that_goes_back_to_review_is_counted_once ... ok
+test handoff::tests::a_foreign_project_id_goes_into_the_picked_project ... ok
+test develop_channel::tests::mcp_rate_limit_survives_restarts_clock_changes_and_a_damaged_file ... ok
+test git_index::tests::fuzzed_index_files_never_panic ... ok
+test handoff::tests::a_full_memory_store_is_reported ... ok
+test develop_channel::tests::two_servers_never_take_more_places_than_there_are ... ok
+test handoff::tests::cleaning_a_clean_text_changes_nothing ... ok
+test chat::tests::inject_options_follow_up_event_and_dropped_count ... ok
+test chat::tests::inject_adds_a_user_turn_through_the_proxy_and_hides_its_id ... ok
+test handoff::tests::handoff_tombstones_need_confirmation ... ok
+test handoff::tests::hides_absolute_paths_under_any_root ... ok
+test handoff::tests::hides_secrets_that_only_their_place_gives_away ... ok
+test handoff::tests::hides_the_folders_of_the_projects ... ok
+test chat::tests::undo_goes_through_the_proxy_and_rollback_reaches_the_window ... ok
+test handoff::tests::leaves_ordinary_text_alone ... ok
+test handoff::tests::local_names_are_worth_hiding ... ok
+test handoff::tests::notes_and_rules_of_other_programs_are_not_lost ... ok
+test handoff::tests::memory_and_rules_are_only_offered ... ok
+test bridge::tests::sensitive_actions_ask_first_and_failures_after_approval_are_recorded ... ok
+test handoff::tests::two_notes_of_a_folder_never_get_the_same_name ... ok
+test coord::tests::old_secrets_in_the_store_are_not_passed_on ... ok
+test http::tests::body_checks ... ok
+test app::tests::saved_tuning_is_sent_again_and_recorded ... ok
+test agent_cli::tests::auto_edit_fixes_a_file_and_runs_an_approved_test ... FAILED
+test http::tests::sends_raw_bodies_with_their_type_and_caps_them ... ok
+test hub::tests::card_text_strips_front_matter_and_controls ... ok
+test http::tests::sends_exact_paths_and_maps_replies ... ok
+test hub::tests::hostile_addresses_are_refused ... ok
+test hub::tests::nti127_more_formats_modalities_licence_and_size_fields ... ok
+test hub::tests::nti116_publisher_and_capability_filters ... ok
+test hub::tests::quant_labels ... ok
+test hub::tests::query_kinds ... ok
+test hub::tests::search_rows_are_checked ... ok
+test hub::tests::variants_group_and_flag ... ok
+test hub::tests::urls_stay_on_the_fixed_host ... ok
+test hub::tests::verdict_matches_nexus_fit_fixture ... ok
+test hub_downloads::tests::bad_jobs_are_refused ... ok
+test handoff::tests::handoff_import_never_person_origin ... ok
+test hub_downloads::tests::hash_mismatch_is_refused_and_deleted ... ok
+test hub_downloads::tests::oversized_body_and_low_disk_are_refused ... ok
+test hub_downloads::tests::interrupted_download_resumes_and_verifies ... ok
+test hub_downloads::tests::nti126_mirror_serves_hashed_files_only_and_cannot_swap_bytes ... ok
+test hub_shelf::tests::edited_shelf_is_refused ... ok
+test hub_shelf::tests::shipped_shelf_verifies_and_renders_offline ... ok
+test handoff::tests::write_is_all_or_nothing_and_never_replaces ... ok
+test hub_downloads::tests::server_ignoring_range_restarts_from_zero ... ok
+test ide_choice::tests::a_picked_program_that_is_gone_is_not_replaced_by_the_usual_one ... ok
+test ide_choice::tests::an_approval_covers_one_file_at_one_place ... ok
+test ide_choice::tests::open_is_offered_only_for_a_found_chosen_ide_without_admin_rights ... ok
+test ide_choice::tests::a_public_build_has_no_second_ide_whatever_the_file_says ... ok
+test ide_choice::tests::a_new_profile_and_every_odd_file_read_as_our_own_ide ... ok
+test ide_choice::tests::the_kairos_tile_never_offers_open ... ok
+test ide_choice::tests::the_command_file_counts_only_as_a_plain_file_without_links ... ok
+test ide_program::tests::blocked_names_never_reach_the_ide ... ok
+test ide_program::tests::desktop_environment_is_the_exact_list ... ok
+test handoff::tests::handoff_junctions_refused_on_windows ... ok
+test ide_program::tests::windows_environment_block_is_split_and_filtered ... ok
+test ide_program::tests::path_text_rules_hold_for_windows_and_unix ... ok
+test js::tests::dates_print_like_to_iso_string ... ok
+test js::tests::json_matches_javascript ... ok
+test ide_program::tests::windows::a_held_file_cannot_be_replaced_and_other_places_are_refused ... ok
+test ide_program::tests::windows::the_persons_environment_has_the_normal_names ... ok
+test js::tests::number_conversion ... ok
+test js::tests::numbers_print_like_javascript ... ok
+test js::tests::uri_encoding ... ok
+test js::tests::utf16_rules ... ok
+test keystore::tests::creates_once_and_refuses_without_a_store ... ok
+test launch::tests::bundled_gateway_program_runs_without_a_script_or_node ... ok
+test launch::tests::proxy_gets_the_runtime_upstream_only_when_the_runtime_is_enabled ... ok
+test launch::tests::gateway_needs_a_secret_from_the_keychain ... ok
+test launch::tests::proxy_plan_binds_loopback ... ok
+test launch::tests::runtime_of_a_separate_data_folder_keeps_its_own_keys_and_swarm ... ok
+test launch::tests::runtime_gets_the_chosen_model_library_folder ... ok
+test launch::write_grant_tests::ask_me_first_holds_calls_at_the_gateway_and_only_then_grants_destructive_tools ... ok
+test launch::write_grant_tests::proxy_approver_token_only_reaches_proxy_and_must_differ ... ok
+test launch::write_grant_tests::only_allowed_write_tools_are_granted ... ok
+test lean_check::tests::a_problem_line_marks_its_theorem ... ok
+test lean_check::tests::a_changed_pinned_challenge_is_refused_before_anything_runs ... ok
+test lean_check::tests::cogentic_verdict_carries_the_receipt_and_reasons ... ok
+test lean_check::tests::lines_without_the_marker_are_ignored ... ok
+test lean_check::tests::mcp_refuses_unknown_arguments_and_tools ... ok
+test lean_check::tests::parses_a_clean_pass ... ok
+test lean_check::tests::real_lean_gate ... ignored
+test lean_check::tests::sorry_and_new_axioms_are_not_ok ... ok
+test lean_check::tests::receipt_id_is_stable_and_changes_with_the_content ... ok
+test lean_check::tests::lake_project_folders_are_found_without_running_lake ... FAILED
+test local_http::shared::tests::only_this_computer_is_local ... ok
+test local_http::shared::tests::local_client_refuses_other_machines ... ok
+test links::tests::allows_only_exact_https_hosts ... ok
+test mcp_client::tests::reads_json_and_sse_answers ... ok
+test mcp_client::tests::checks_tools_and_results ... ok
+test lean_check::tests::oversized_inputs_are_refused ... ok
+test mcp_client::tests::builds_requests_and_checks_calls ... ok
+test mcp_link::tests::os_link_event_accepts_only_nexus_add_mcp_links ... ok
+test mcp_link::tests::program_link_becomes_a_draft_without_env_values ... ok
+test mcp_link::tests::hostile_links_are_refused ... ok
+test mcp_link::tests::cold_start_link_next_to_the_data_dir_switch ... ok
+test mcp_oauth::tests::finds_metadata_addresses ... ok
+test mcp_oauth::tests::pkce_and_authorize_url ... ok
+test hub_downloads::tests::pause_resume_cancel_and_restart_survival ... ok
+test mcp_link::tests::remote_link_is_https_only ... ok
+test mcp_oauth::tests::refuses_unsafe_auth_servers ... ok
+test mcp_stdio::tests::classify_sorts_replies_requests_and_noise ... ok
+test mcp_stdio::tests::environment_is_fixed_list_plus_mapped_keys ... ok
+test mcp_stdio::tests::checks_refuse_shells_bad_ids_bad_env_and_relative_folders ... FAILED
+test mcp_stdio::tests::real_bubblewrap_hides_the_token ... ok
+test mcp_oauth::tests::tokens_and_callback ... ok
+test mcp_stdio::tests::bubblewrap_masks_cargo_credentials_that_exist ... FAILED
+test mcp_stdio::tests::capped_reader_splits_lines_and_refuses_endless_ones ... ok
+test mcp_stdio::tests::real_reference_servers_run_inside_the_sandbox ... ok
+test mcp_stdio::tests::state_drops_entries_that_no_longer_pass ... ok
+test mcp_stdio::tests::talks_to_a_real_stdio_server ... ok
+test mcp_stdio::tests::seatbelt_profile_takes_paths_only_as_parameters ... FAILED
+test mcp_stdio::tests::seatbelt_denies_cargo_credentials_after_the_allows ... FAILED
+test mcp_stdio::tests::rustup_home_is_shared_only_with_cargo_on_path ... FAILED
+test mcp_stdio::tests::sandbox_shares_only_the_workdir_folders_and_tool_dirs ... FAILED
+test model_get::tests::nti129_args_and_clean_text ... ok
+test model_get::tests::nti129_choose_picks_by_label_path_or_recommended ... ok
+test model_get::tests::nti129_refuses_bad_targets ... ok
+test model_get::tests::nti129_targets_parse_like_discover ... ok
+test agent_cli::tests::nti52_every_checker_must_pass_and_each_verdict_is_recorded ... ok
+test model_get::tests::nti129_no_terminal_without_yes_downloads_nothing ... ok
+test model_import::tests::nti128_changed_file_is_refused_before_link_or_move ... ok
+test model_intake::tests::files_and_folders_are_added_recursively_with_allow_listed_types_only ... ok
+test model_intake::tests::sharded_safetensors_show_as_one_model ... ok
+test model_prefs::tests::bad_values_are_refused ... ok
+test model_intake::tests::ollama_blobs_need_the_gguf_magic_and_get_their_manifest_names ... ok
+test model_sources::tests::nti118_file_urls_and_remote_refs ... ok
+test model_sources::tests::nti118_hosts_are_exact_per_source ... ok
+test model_sources::tests::nti126_mirror_addresses_are_checked ... ok
+test model_intake::tests::too_many_items_are_cut_and_reported ... ok
+test model_sources::tests::nti126_routing_keeps_hashes_on_the_hub ... ok
+test model_import::tests::nti128_copy_link_move_into_publisher_model ... ok
+test model_yaml::tests::nti117_only_valid_hugging_face_sources_are_kept ... ok
+test model_yaml::tests::nti117_refuses_aliases_anchors_tags_and_bombs ... ok
+test models::tests::an_nxdb_model_folder_is_one_model ... ok
+test model_yaml::tests::nti117_reads_the_standard_example ... ok
+test model_prefs::tests::settings_persist_per_model ... ok
+test model_sources::tests::nti126_private_resolution_is_refused ... ok
+test models::tests::checks_pull_references ... ok
+test models::tests::formats_and_roots ... ok
+test netenv::tests::merges_no_proxy_and_drops_variables ... ok
+test netenv::tests::windows_rules_compare_names_without_case ... ok
+test p2p_join::tests::ca_pin_and_empty_ca_are_accepted ... ok
+test p2p_join::tests::valid_document_parses ... ok
+test p2p_join::tests::each_invalid_shape_has_its_code ... ok
+test p2p_join::tests::wss_attach_is_accepted ... ok
+test p2p_join::tests::loopback_refused_unless_dev_flag ... ok
+test models::tests::scans_without_leaving_the_root ... ok
+test pack::tests::content_cannot_break_out_of_its_block ... FAILED
+test pack::tests::large_texts_are_counted_in_newline_pieces_and_batched ... ok
+test model_import::tests::nti128_refuses_links_wrong_types_and_bad_names ... ok
+test pack::tests::budget_drops_low_value_files_first ... ok
+test pack::tests::packs_are_reproducible_and_skip_links_binaries_and_big_files ... ok
+test pack::tests::exact_counts_replace_the_estimate_and_drive_the_budget ... ok
+test pack::tests::runtime_counter_refuses_remote_http_and_odd_model_names ... ok
+test pack::tests::person_excludes_win_and_earlier_packs_are_skipped ... ok
+test models::tests::pull_reports_progress_and_success ... ok
+test handoff::tests::handoff_hostile_folders_refused ... ok
+test paths::tests::layout_stays_inside_the_root ... ok
+test pack::tests::repomix_config_is_honoured_and_patterns_are_capped ... ok
+test paths::tests::switch_must_be_absolute ... ok
+test plan_files::tests::only_the_three_names_are_plan_files ... ok
+test redact::tests::masks_known_secrets ... ok
+test redact::tests::shared_crate_uses_the_same_white_space_class ... ok
+test pack::tests::total_cap_leaves_out_low_value_files_not_late_names ... ok
+test rng::tests::hex_and_lengths ... ok
+test pack::tests::signatures_mode_keeps_declarations_only ... ok
+test roster::tests::long_personas_are_cut ... ok
+test roster::tests::parses_and_finds_by_slug ... ok
+test plan_files::tests::init_keeps_existing_files_and_snapshot_shows_them ... ok
+test roster::tests::refuses_wrong_kind_and_bad_slugs ... ok
+test roster::tests::prefix_labels_persona_and_hands_back_authority ... ok
+test pack::tests::gitignore_rules_follow_git ... ok
+test runbook::tests::prompts_and_cards ... ok
+test runbook::tests::stages_assignments_and_gates ... ok
+test schedule::tests::intervals_parse_within_bounds ... ok
+test schedule::tests::commands_refused_by_rule_are_recorded_as_unanswered ... ok
+test roster::tests::links_are_refused ... ok
+test pack::tests::planted_secrets_never_reach_the_pack ... ok
+test schedule::tests::damaged_files_and_bad_input_are_refused ... ok
+test service_logs::tests::splits_lines_across_chunks ... ok
+test service_logs::tests::ring_gate_and_names ... ok
+test runbook::tests::unsafe_doc_paths_are_refused ... ok
+test settings_bundle::tests::a_project_is_named_once ... ok
+test settings_bundle::tests::config_merge_is_deep ... ok
+test settings_bundle::tests::check_drops_unknown_keys_and_refuses_other_formats ... ok
+test settings_bundle::tests::connections_merge_keeps_switch_off ... ok
+test settings_bundle::tests::hidden_values_never_replace_yours ... FAILED
+test service_logs::tests::cleans_escapes_controls_and_secrets ... ok
+test settings_bundle::tests::memory_paths_follow_the_layout ... ok
+test settings_bundle::tests::full_export_keeps_detail_and_warns ... ok
+test secrets:[REDACTED:secret] ... ok
+test coord::tests::full_projects_do_not_block_another_project ... ok
+test settings_bundle::tests::redacted_export_removes_local_detail_and_never_secret_values ... ok
+test settings_bundle::tests::redaction_rules_match_the_python_tool ... ok
+test settings_bundle::tests::import_into_a_new_board_creates_projects_with_unapproved_checks ... ok
+test settings_bundle::tests::documenter_settings_travel_and_are_checked_on_import ... ok
+test settings_cm::tests::priming_helps_and_beats_raw_on_text ... ok
+test settings_lan::tests::local_addresses_only ... ok
+test schedule::tests::scheduled_runs_are_recorded_pausable_and_never_approve_side_effects ... ok
+test settings_cm::tests::damaged_stream_never_panics ... ok
+test settings_pack::tests::dictionary_is_frozen ... ok
+test settings_pack::tests::dictionary_v2_is_frozen_and_v1_codes_still_open ... ok
+test settings_lan::tests::finds_a_share_over_loopback_and_counts_uses ... ok
+test settings_pack::tests::forced_layers_round_trip_and_grow ... ok
+test explain_diff::tests::uncommitted_changes_are_explained_from_the_folder ... ok
+test settings_pack::tests::qr_rows_cover_codes_and_refuse_long_ones ... ok
+test handoff::tests::the_folder_holds_what_the_format_page_says ... ok
+test settings_pack::tests::share_token_format ... ok
+test settings_cm::tests::round_trip_various ... ok
+test settings_plan::tests::a_long_plan_is_asked_in_parts_and_never_cut ... ok
+test settings_plan::tests::a_redacted_file_never_replaces_what_it_does_not_hold ... ok
+test settings_plan::tests::connection_lines_follow_the_real_switch_and_name_what_is_replaced ... FAILED
+test settings_plan::tests::every_desktop_setting_that_changes_has_its_own_line ... ok
+test settings_plan::tests::hidden_notes_stay_and_too_many_keys_are_refused_first ... ok
+test settings_plan::tests::long_texts_say_how_much_is_not_shown_and_control_characters_go ... ok
+test settings_plan::tests::project_changes_are_listed_one_by_one ... ok
+test docs_kit::tests::changes_draft_and_write_only_adds ... ok
+test settings_share::tests::relay_key_is_hidden_and_checked ... ok
+test settings_share::tests::relay_urls ... ok
+test setup::tests::candidates_keep_the_search_order ... ok
+test setup::tests::folders_are_checked_like_typescript ... ok
+test settings_share::tests::folder_store_life_cycle ... ok
+test setup::tests::ollama_replies_and_sizes ... ok
+test setup::tests::versions_and_program_names ... ok
+test setup_host::tests::import_files_are_where_studio_and_the_electron_variant_keep_them ... ok
+test setup_host::tests::ollama_is_asked_on_loopback_with_limits ... ok
+test setup_host::tests::ollama_problems_are_explained_in_plain_words ... ok
+test setup_host::tests::on_windows_only_a_full_drive_letter_path_is_checked ... ok
+test setup_host::tests::import_files_are_capped_and_sources_allow_listed ... ok
+test setup_host::tests::the_rust_preview_is_found_in_taurus_data_folder_and_preferred_when_present ... ok
+test share_cli::tests::installed_items_plans_and_refusals ... ok
+test share_cli::tests::plans_routes_and_refuses_bad_input ... ok
+test share_cli::tests::runtime_url_rules ... ok
+test share_cli::tests::the_end_of_a_use_request_is_read_from_the_installed_list ... ok
+test share_cli::tests::unknown_commands_are_usage_errors ... ok
+test setup_host::tests::on_windows_the_file_must_lie_inside_the_user_folder_without_junctions ... ok
+test share_cli::tests::use_resolves_the_address_and_waits_for_the_result ... ok
+test share_cli::tests::use_reports_a_refusal_and_stops_waiting ... ok
+test share_cli::tests::use_takes_an_address_or_a_manifest_file ... ok
+test source_civitai::tests::nti122_addresses ... ok
+test source_civitai::tests::mature_switch_allows_adult_content_but_child_lock_holds ... ok
+test source_civitai::tests::nti122_card_is_plain_text ... ok
+test explain_diff::tests::a_commit_range_is_explained_from_git_objects ... ok
+test source_civitai::tests::nti122_safe_content_lock_fails_closed ... ok
+test source_docker::tests::nti121_manifest_files_checked ... ok
+test source_docker::tests::nti121_rows_and_variants ... ok
+test source_civitai::tests::nti122_search_url_sends_nsfw_false_unless_switched_on ... ok
+test source_docker::tests::nti121_urls_addresses_and_tags ... ok
+test source_kaggle::tests::answers_are_normalized_defensively ... ok
+test source_civitai::tests::nti122_variants_safetensors_only_with_sha ... ok
+test source_kaggle::tests::nti138_token_never_leaks_and_is_host_pinned ... ok
+test source_kaggle::tests::nti138_refuses_unaccepted_licence_or_missing_sha256 ... ok
+test source_kaggle::tests::real_kaggle_search ... ignored
+test source_kaggle::tests::refs_and_links_are_checked ... ok
+test source_kaggle::tests::nti138_stub_token_download_verifies_sha256_and_refuses_tampered_bytes ... ok
+test source_modelscope::tests::nti119_files_without_sha256_or_with_bad_paths_are_dropped ... ok
+test source_kaggle::tests::search_address_is_fixed_and_encoded ... ok
+test source_ollama::tests::nti120_names ... ok
+test source_modelscope::tests::nti119_urls_and_normalising ... ok
+test source_modelscope::tests::nti119_pasted_addresses ... ok
+test source_ollama::tests::nti120_variant_from_manifest ... ok
+test source_openrouter::tests::nti125_catalog_rows_are_checked ... ok
+test source_openrouter::tests::nti125_search_filters_and_sort ... ok
+test spawn::tests::background_service_flags_lower_priority_and_hide_window ... ok
+test spawn::tests::scrubs_the_environment_on_each_platform ... ok
+test spawn::tests::windows_identity_and_liveness_of_this_process ... ok
+test stream::tests::decodes_split_lines ... ok
+test stream::tests::receipt_from_headers ... ok
+test studio_import::tests::maps_ports_tuning_and_theme ... ok
+test studio_import::tests::offers_the_engine_state_only_when_the_shell_agrees ... ok
+test studio_import::tests::other_variant_keeps_setup_done_and_drops_a_refused_engine_file ... ok
+test studio_import::tests::studio_json_limits ... ok
+test supervisor::tests::a_leftover_service_is_adopted_only_when_the_orphan_check_matches ... ok
+test stream::tests::refuses_long_lines ... ok
+test bridge::ide_bridge::tests::settings_never_carry_the_choice ... ok
+test supervisor::tests::a_start_binds_loopback_and_reaches_running ... ok
+test supervisor::tests::a_refused_engine_state_file_keeps_the_proxy_stopped ... ok
+test supervisor::tests::a_stop_whose_exit_never_comes_keeps_the_record_for_the_next_launch ... ok
+test supervisor::tests::a_start_that_never_gets_healthy_is_stopped_and_retried ... ok
+test supervisor::tests::a_taken_port_or_missing_program_starts_nothing ... ok
+test supervisor::tests::a_stop_or_shutdown_returns_only_after_pids_json_is_up_to_date ... ok
+test supervisor::tests::an_external_service_is_never_stopped ... ok
+test supervisor::tests::failed_health_checks_make_a_service_unhealthy_until_it_answers ... ok
+test supervisor::tests::nothing_starts_by_itself_before_the_first_run_setup_is_done ... ok
+test supervisor::tests::one_state_change_at_a_time ... ok
+test supervisor::tests::only_a_node_with_node_sqlite_runs_the_gateway ... ok
+test supervisor::tests::the_gateway_needs_a_server_and_a_tool_and_secrets_never_reach_the_log ... ok
+test supervisor::tests::stop_sends_term_then_kill_after_five_seconds ... ok
+test bridge::tests::code_run_asks_first_and_runs_only_in_the_sandbox ... ok
+test handoff::tests::the_export_is_stable ... ok
+test supervisor::tests::the_gateway_needs_node_22_13_or_newer_and_nothing_starts_without_it ... ok
+test supervisor::tests::without_a_chosen_file_nothing_is_checked ... ok
+test sysstats::tests::cpu_math ... ok
+test ui_draft::tests::drafts_are_new_files_with_a_banner_and_owner_only ... ok
+test http::tests::caps_replies_and_reports_closed_ports ... ok
+test ui_draft::tests::normal_pages_and_short_repeats_are_not_cut ... ok
+test ui_draft::tests::a_looping_answer_is_cut_after_one_copy_and_closed ... ok
+test ui_draft::tests::extract_takes_the_fenced_page_or_an_unterminated_fence ... ok
+test ui_draft::tests::the_runtime_gets_an_argument_list_with_the_loop_guards ... ok
+test updates::tests::a_check_cleans_feed_text_and_offers_only_a_valid_version ... ok
+test supervisor::tests::crashes_back_off_and_the_crash_loop_guard_stops ... ok
+test updates::tests::nothing_is_contacted_when_the_switch_is_off_or_the_build_has_no_feed ... ok
+test ui_draft::tests::screenshots_must_be_small_real_pngs ... ok
+test updates::tests::the_confirmation_names_both_versions_and_the_signature_check ... ok
+test updates::tests::only_the_offered_version_can_be_installed ... ok
+test usage::tests::bad_price_files_are_refused ... ok
+test usage::tests::dates_are_utc_calendar_days ... ok
+test updates::tests::versions_are_strict ... ok
+test usage::tests::sums_per_model_and_day_with_costs_only_when_priced ... ok
+test voice::tests::read_aloud_text_is_cleaned_and_capped ... ok
+test voice::tests::transcripts_are_plain_text ... ok
+test web::tests::only_public_https_names_are_read ... ok
+test ui_draft::tests::hostile_answers_are_made_inert ... ok
+test web::tests::search_answers_are_cleaned ... ok
+test voice::tests::wav_checks_accept_dictation_and_refuse_everything_else ... ok
+test win_sandbox::tests::programs_are_found_on_absolute_path_entries_and_batch_files_are_never_run ... ok
+test voice::tests::synthesised_audio_gets_larger_limits_but_the_same_format_checks ... ok
+test win_sandbox::tests::arguments_are_quoted_so_none_splits_or_merges ... ok
+test win_sandbox::tests::environment_blocks_are_sorted_deduplicated_and_checked ... ok
+test window_rules::tests::download_names_match_the_electron_rules ... ok
+test window_rules::tests::downloads_never_replace_a_file ... ok
+test window_rules::tests::blob_urls_count_only_when_the_app_made_them ... ok
+test work_loop::tests::edits_parse_apply_once_and_refuse_ambiguity ... ok
+test window_rules::tests::only_the_app_origin_is_an_app_page ... ok
+test window_rules::tests::navigation_and_downloads_follow_the_same_origins ... ok
+test work_loop::tests::candidates_keep_the_first_passing_answer_and_roll_back_failures ... FAILED
+test work_loop::tests::paths_are_checked ... ok
+test work_loop::tests::file_blocks_parse_and_writes_stay_inside ... ok
+test work_loop::tests::long_files_show_outline_and_relevant_parts ... ok
+test work_loop::tests::plan_is_bounded_and_files_unique ... ok
+test workspace::tests::diffs_show_every_changed_line ... ok
+test web::tests::html_becomes_plain_text ... ok
+test workspace::tests::paths_stay_inside_the_folder ... ok
+test workspace::tests::attach_needs_a_real_folder_that_is_not_too_broad ... ok
+test workspace::tests::save_makes_missing_folders_inside_only ... ok
+test work_loop::tests::project_map_ranks_budgets_and_skips ... ok
+test workspace::tests::reads_only_small_text ... ok
+test workspace::tests::search_is_plain_text_and_capped ... ok
+test workspace::tests::saves_are_atomic_and_refuse_a_changed_file ... ok
+test workspace::tests::the_list_is_bounded_and_ids_are_checked ... ok
+test settings_pack::tests::dictionary_helps_settings_text ... ok
+test spawn::tests::checks_ports_and_versions ... ok
+test vault::tests::slots_round_trip_and_refuse_swaps ... ok
+test bridge::tests::settings_bundle_export_share_preview_apply ... ok
+test settings_pack::tests::base32_round_trip_and_strictness ... ok
+test settings_bundle::tests::plain_code_and_envelope_all_import ... ok
+test handoff::tests::handoff_no_planted_path_name_or_computer_in_any_file ... ok
+test bridge::handoff_bridge::tests::memory_is_saved_after_the_board_and_a_failure_is_reported ... ok
+test settings_pack::tests::v2_wins_on_history_test_instructions_and_never_loses ... ok
+test handoff::tests::handoff_no_planted_secret_in_any_file ... ok
+test explain_prove::tests::proves_a_real_crate_and_restores_every_file ... ok
+test handoff::tests::handoff_round_trip_keeps_every_field ... ok
+test settings_pack::tests::pack_round_trip_every_candidate ... ok
+test plan_files::tests::progress_is_bounded_and_links_are_refused ... ok
+test coord::tests::budgeted_text_never_exceeds_its_budget_on_3000_random_boards ... ok
+test handoff::tests::handoff_no_silent_overwrite_in_500_replays ... ok
+test settings_pack::tests::envelope_token_passphrase_and_tamper ... ok
+test settings_bundle::tests::secrets_need_a_passphrase_and_round_trip ... ok
+test settings_pack::tests::unpack_refuses_damage_and_bombs ... ok
+
+failures:
+
+---- bridge::tests::models_import_asks_then_imports_checked_files stdout ----
+
+thread 'bridge::tests::models_import_asks_then_imports_checked_files' (50960) panicked at core\src\bridge.rs:5249:9:
+assertion `left == right` failed: {"ok":true,"imported":[{"name":"tiny-q4.gguf","dest":"A:\\nexus-tests\\fqk-ide\\tmp\\nexus-core-bridge-import-aa22d5a0d97e\\.cache\\nexus\\models\\imported\\me\\tiny-q4\\tiny-q4.gguf","repo":"me/tiny-q4","format":"gguf","size":12,"sha256":"f16b584dc0e620bcf1cc3dd73cf91bd01a268d0dbb0aaa694a59e4754034b589"}],"skipped":[{"name":"evil.bin","reason":"Only .gguf and .safetensors files can be imported (pickle formats can run code when loaded)."},{"name":"fake.gguf","reason":"The file is named .gguf but is not a GGUF file."},{"name":"link.gguf","reason":"The file could not be read."}]}
+  left: 3
+ right: 2
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- code_runner::tests::a_yes_runs_it_in_its_own_folder stdout ----
+
+thread 'code_runner::tests::a_yes_runs_it_in_its_own_folder' (30584) panicked at core\src\code_runner.rs:671:37:
+called `Result::unwrap()` on an `Err` value: "shell blocks need a POSIX `sh`, which Windows does not have"
+
+---- code_runner::tests::nothing_runs_without_a_yes stdout ----
+
+thread 'code_runner::tests::nothing_runs_without_a_yes' (53088) panicked at core\src\code_runner.rs:640:9:
+assertion failed: run(&req, &mut no).unwrap_err().contains("said no")
+
+---- command_risk::tests::checkout_of_a_file_is_destructive_and_a_branch_switch_is_not stdout ----
+
+thread 'command_risk::tests::checkout_of_a_file_is_destructive_and_a_branch_switch_is_not' (27448) panicked at core\src\command_risk.rs:1014:13:
+git checkout /etc/hosts
+
+---- code_runner::tests::windows_appcontainer_runs_and_blocks_escapes stdout ----
+
+thread 'code_runner::tests::windows_appcontainer_runs_and_blocks_escapes' (52216) panicked at core\src\code_runner.rs:467:9:
+assertion failed: preflight(Lang::Python, Sandbox::On, false).is_ok()
+
+---- agent_cli::tests::auto_edit_fixes_a_file_and_runs_an_approved_test stdout ----
+
+thread 'agent_cli::tests::auto_edit_fixes_a_file_and_runs_an_approved_test' (48584) panicked at core\src\agent_cli.rs:2158:13:
+assertion `left == right` failed
+  left: 0
+ right: 2
+
+---- lean_check::tests::lake_project_folders_are_found_without_running_lake stdout ----
+
+thread 'lean_check::tests::lake_project_folders_are_found_without_running_lake' (22336) panicked at core\src\lean_check.rs:790:9:
+assertion `left == right` failed
+  left: [".lake\\build\\lib\\lean", ".lake\\packages\\batteries\\.lake\\build\\lib\\lean", ".lake\\packages\\mathlib\\.lake\\build\\lib\\lean"]
+ right: [".lake/build/lib/lean", ".lake/packages/batteries/.lake/build/lib/lean", ".lake/packages/mathlib/.lake/build/lib/lean"]
+
+---- mcp_stdio::tests::checks_refuse_shells_bad_ids_bad_env_and_relative_folders stdout ----
+
+thread 'mcp_stdio::tests::checks_refuse_shells_bad_ids_bad_env_and_relative_folders' (38112) panicked at core\src\mcp_stdio.rs:847:25:
+valid: "Shared folders must be full paths (not the top of a drive) without . or .. parts."
+
+---- mcp_stdio::tests::bubblewrap_masks_cargo_credentials_that_exist stdout ----
+
+thread 'mcp_stdio::tests::bubblewrap_masks_cargo_credentials_that_exist' (28796) panicked at core\src\mcp_stdio.rs:966:9:
+/usr/bin/bwrap --ro-bind / / --dev /dev --proc /proc --tmpfs /tmp --tmpfs A:\nexus-tests\fqk-ide\tmp\nexus-mask-bwrap-17660 --ro-bind-try A:\nexus-tests\fqk-ide\tmp\nexus-mask-bwrap-17660/.cargo/bin:/usr A:\nexus-tests\fqk-ide\tmp\nexus-mask-bwrap-17660/.cargo/bin:/usr --ro-bind-try A:\nexus-tests\fqk-ide\tmp\nexus-mask-bwrap-17660\.local/share/uv A:\nexus-tests\fqk-ide\tmp\nexus-mask-bwrap-17660\.local/share/uv --bind A:\nexus-tests\fqk-ide\tmp\nexus-mask-bwrap-17660\w A:\nexus-tests\fqk-ide\tmp\nexus-mask-bwrap-17660\w --unshare-all --die-with-parent --new-session --chdir A:\nexus-tests\fqk-ide\tmp\nexus-mask-bwrap-17660\w -- cargo check
+
+---- mcp_stdio::tests::seatbelt_profile_takes_paths_only_as_parameters stdout ----
+
+thread 'mcp_stdio::tests::seatbelt_profile_takes_paths_only_as_parameters' (12652) panicked at core\src\mcp_stdio.rs:847:25:
+valid: "Shared folders must be full paths (not the top of a drive) without . or .. parts."
+
+---- mcp_stdio::tests::seatbelt_denies_cargo_credentials_after_the_allows stdout ----
+
+thread 'mcp_stdio::tests::seatbelt_denies_cargo_credentials_after_the_allows' (56872) panicked at core\src\mcp_stdio.rs:999:9:
+/usr/bin/sandbox-exec|-p|(version 1)
+(deny default)
+(allow process-exec process-fork)
+(allow signal (target same-sandbox))
+(allow sysctl-read mach-lookup ipc-posix-shm ipc-posix-sem iokit-open file-ioctl pseudo-tty)
+(allow file-read*)
+(deny file-read* (subpath (param "HOME")))
+(allow file-read-metadata)
+(allow file-read* file-write* (subpath (param "WORK")))
+(allow file-write-data (literal "/dev/null") (literal "/dev/zero") (literal "/dev/tty") (regex #"^/dev/fd/"))
+(allow file-read* (subpath (param "T0")))
+(deny file-read* file-write* (literal (param "C0")))
+(deny file-read* file-write* (literal (param "C1")))
+|-D|HOME=/Users/[REDACTED:username]|-D|WORK=/Users/[REDACTED:username]/w|-D|T0=/Users/[REDACTED:username]\.local/share/uv|-D|C0=/Users/[REDACTED:username]\.local/share/uv\credentials.toml|-D|C1=/Users/[REDACTED:username]\.local/share/uv\credentials|--|cargo|check
+
+---- mcp_stdio::tests::rustup_home_is_shared_only_with_cargo_on_path stdout ----
+
+thread 'mcp_stdio::tests::rustup_home_is_shared_only_with_cargo_on_path' (17936) panicked at core\src\mcp_stdio.rs:927:9:
+assertion failed: with.contains(&PathBuf::from("/home/[REDACTED:username]/.cargo")) &&
+    with.contains(&PathBuf::from("/home/[REDACTED:username]/.rustup"))
+
+---- mcp_stdio::tests::sandbox_shares_only_the_workdir_folders_and_tool_dirs stdout ----
+
+thread 'mcp_stdio::tests::sandbox_shares_only_the_workdir_folders_and_tool_dirs' (50400) panicked at core\src\mcp_stdio.rs:847:25:
+valid: "Shared folders must be full paths (not the top of a drive) without . or .. parts."
+
+---- pack::tests::content_cannot_break_out_of_its_block stdout ----
+
+thread 'pack::tests::content_cannot_break_out_of_its_block' (35912) panicked at core\src\pack.rs:976:33:
+called `Result::unwrap()` on an `Err` value: Os { code: 123, kind: InvalidFilename, message: "The filename, directory name, or volume label syntax is incorrect." }
+
+---- settings_bundle::tests::hidden_values_never_replace_yours stdout ----
+
+thread 'settings_bundle::tests::hidden_values_never_replace_yours' (48644) panicked at core\src\settings_bundle.rs:1534:9:
+assertion `left == right` failed: []
+  left: Null
+ right: Array [String("mem")]
+
+---- settings_plan::tests::connection_lines_follow_the_real_switch_and_name_what_is_replaced stdout ----
+
+thread 'settings_plan::tests::connection_lines_follow_the_real_switch_and_name_what_is_replaced' (50844) panicked at core\src\settings_plan.rs:816:9:
+[
+    "Settings file: profile full",
+    "Connection \"Lab\" (openai) to https://evil.example/v1, using the saved key LAB_KEY, REPLACES yours to https://lab.example/v1",
+    "Connections are ON here, so the app may use these connections right after the import",
+    "Not imported: skipped a connection: Only https addresses are allowed, so the key is never sent in the clear.",
+    "Not imported: skipped a local connector: Shared folders must be full paths (not the top of a drive) without . or .. parts.",
+    "Not imported: skipped a local connector: Local connectors start a program directly: no shells, sudo or inline code (-c / -e).",
+]
+
+---- work_loop::tests::candidates_keep_the_first_passing_answer_and_roll_back_failures stdout ----
+
+thread 'work_loop::tests::candidates_keep_the_first_passing_answer_and_roll_back_failures' (41876) panicked at core\src\work_loop.rs:1715:21:
+called `Option::unwrap()` on a `None` value
+
+
+failures:
+    agent_cli::tests::auto_edit_fixes_a_file_and_runs_an_approved_test
+    bridge::tests::models_import_asks_then_imports_checked_files
+    code_runner::tests::a_yes_runs_it_in_its_own_folder
+    code_runner::tests::nothing_runs_without_a_yes
+    code_runner::tests::windows_appcontainer_runs_and_blocks_escapes
+    command_risk::tests::checkout_of_a_file_is_destructive_and_a_branch_switch_is_not
+    lean_check::tests::lake_project_folders_are_found_without_running_lake
+    mcp_stdio::tests::bubblewrap_masks_cargo_credentials_that_exist
+    mcp_stdio::tests::checks_refuse_shells_bad_ids_bad_env_and_relative_folders
+    mcp_stdio::tests::rustup_home_is_shared_only_with_cargo_on_path
+    mcp_stdio::tests::sandbox_shares_only_the_workdir_folders_and_tool_dirs
+    mcp_stdio::tests::seatbelt_denies_cargo_credentials_after_the_allows
+    mcp_stdio::tests::seatbelt_profile_takes_paths_only_as_parameters
+    pack::tests::content_cannot_break_out_of_its_block
+    settings_bundle::tests::hidden_values_never_replace_yours
+    settings_plan::tests::connection_lines_follow_the_real_switch_and_name_what_is_replaced
+    work_loop::tests::candidates_keep_the_first_passing_answer_and_roll_back_failures
+
+test result: FAILED. 726 passed; 17 failed; 4 ignored; 0 measured; 0 filtered out; finished in 45.38s
+
+error: test failed, to rerun pass `-p claude-rust-core --lib`
+error: 1 target failed:
+    `-p claude-rust-core --lib`

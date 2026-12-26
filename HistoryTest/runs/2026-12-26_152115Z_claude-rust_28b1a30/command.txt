@@ -1,0 +1,1 @@
+cargo test --locked --no-fail-fast --manifest-path claude-rust/Cargo.toml -p claude-rust-core

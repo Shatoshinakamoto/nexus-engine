@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>How NEXUS fits together · NEXUS Engine</title>
-<meta name="description" content="The runtime, the proxy, the MCP gateway and the desktop app - what each one does, which port it uses, and how a request flows through them.">
+<meta name="description" content="Which programs NEXUS consists of, what each one does, how one question travels through them, what you need to start, and where to go next.">
 <meta name="color-scheme" content="dark light">
 <meta name="theme-color" content="#0b0f17">
 <meta property="og:title" content="How NEXUS fits together">
-<meta property="og:description" content="The runtime, the proxy, the MCP gateway and the desktop app - what each one does, which port it uses, and how a request flows through them.">
+<meta property="og:description" content="Which programs NEXUS consists of, what each one does, how one question travels through them, what you need to start, and where to go next.">
 <meta property="og:type" content="website">
 <link rel="icon" href="../favicon.png" type="image/png">
 <link rel="icon" href="../favicon.ico" sizes="any">
@@ -32,157 +32,154 @@
 <nav class="eco" aria-label="NEXUS projects"><div class="eco-in"><span class="eco-h">NEXUS projects</span><a class="eco-link is-here" aria-current="true" href="../index.html">Engine</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Database</a><a class="eco-link" rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">P2P Network</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">IDE</a></div></nav>
 <div class="shell">
 <nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Learn <span class="count">1</span></summary><ul><li><a href="../learn/index.html">Overview</a></li></ul></details>
-<details class="side-group" open><summary>Start here <span class="count">3</span></summary><ul><li><a href="../learn/full-stack-architecture.html">Full-stack architecture across all 11 Rust crates, TypeScript packages and NEXUS Desktop</a></li><li><a href="../learn/engine.html" aria-current="page">How NEXUS fits together</a></li><li><a href="../learn/glossary.html">Glossary</a></li></ul></details>
-<details class="side-group"><summary>The model runtime <span class="count">2</span></summary><ul><li><a href="../learn/mathematical-foundations.html">Mathematical foundations of NEXUS Engine</a></li><li><a href="../learn/serving-engine-kv-batching-speculative.html">The serving engine — Paged KV, continuous batching, speculative decoding, and Gated DeltaNet</a></li></ul></details>
-<details class="side-group"><summary>Running big models <span class="count">2</span></summary><ul><li><a href="../learn/big-models.html">Running models bigger than your RAM</a></li><li><a href="../learn/low-bit-and-experts.html">Running big models with less memory</a></li></ul></details>
-<details class="side-group"><summary>New execution methods <span class="count">5</span></summary><ul><li><a href="../learn/rubiks-cube-runtime.html">The Rubik's Cube runtime</a></li><li><a href="../learn/mid-prompt-injection.html">Mid-prompt injection</a></li><li><a href="../learn/sweep-modes.html">Sweeps - reading documents longer than the model</a></li><li><a href="../learn/neuro-synaptic.html">The Neuro-Synaptic gate</a></li><li><a href="../learn/generative-cortex.html">The omnimodal generative cortex</a></li></ul></details>
-<details class="side-group"><summary>Model files and formats <span class="count">4</span></summary><ul><li><a href="../learn/file-formats.html">Model files and formats</a></li><li><a href="../learn/direct-loading.html">Running GGUF, safetensors, Ollama and LM Studio models directly</a></li><li><a href="../learn/native-backends-and-backports.html">Native backends, format backports and the unified format matrix</a></li><li><a href="../learn/model-detection-and-unx.html">Model detection, tagging, and the .nxm v2.1 composite container</a></li></ul></details>
-<details class="side-group"><summary>Making and changing models <span class="count">2</span></summary><ul><li><a href="../learn/model-production-growth-and-dp.html">Model production, growth, fusion, differential privacy, and Byzantine-robust aggregation</a></li><li><a href="../learn/distillation.html">Distillation, a stronger model teaches a weaker one</a></li></ul></details>
-<details class="side-group"><summary>Agents and tools <span class="count">7</span></summary><ul><li><a href="../learn/tool-calls.html">How models call tools</a></li><li><a href="../learn/terminal-agent.html">The nexus terminal agent</a></li><li><a href="../learn/develop-and-coordinator.html">The Develop tab and coordinator workflows</a></li><li><a href="../learn/browser-agent.html">The browser agent and remote hands</a></li><li><a href="../learn/documents-and-notebook.html">Reading documents and asking your own sources</a></li><li><a href="../learn/memory-and-learning.html">What NEXUS can remember and learn</a></li><li><a href="../learn/quality-and-docs-hub.html">The quality hub and the documenter</a></li></ul></details>
-<details class="side-group"><summary>The peer network <span class="count">2</span></summary><ul><li><a href="../learn/peer-swarm.html">The peer swarm</a></li><li><a href="../learn/network-training.html">Network training</a></li></ul></details>
+<details class="side-group" open><summary>Start here <span class="count">3</span></summary><ul><li><a href="../learn/full-stack-architecture.html">The map for engineers: crates, packages, processes and files</a></li><li><a href="../learn/engine.html" aria-current="page">How NEXUS fits together</a></li><li><a href="../learn/glossary.html">Glossary</a></li></ul></details>
+<details class="side-group"><summary>The model runtime <span class="count">2</span></summary><ul><li><a href="../learn/mathematical-foundations.html">The formulas the runtime really computes</a></li><li><a href="../learn/serving-engine-kv-batching-speculative.html">Serving several people at once</a></li></ul></details>
+<details class="side-group"><summary>Running big models <span class="count">2</span></summary><ul><li><a href="../learn/big-models.html">Models bigger than your memory</a></li><li><a href="../learn/low-bit-and-experts.html">Running big models with less memory</a></li></ul></details>
+<details class="side-group"><summary>New execution methods <span class="count">5</span></summary><ul><li><a href="../learn/rubiks-cube-runtime.html">"The Rubik's Cube runtime: sharing one model between many chats"</a></li><li><a href="../learn/mid-prompt-injection.html">Adding a message while the model answers</a></li><li><a href="../learn/sweep-modes.html">Reading documents longer than the model can hold</a></li><li><a href="../learn/neuro-synaptic.html">The Neuro-Synaptic gate</a></li><li><a href="../learn/generative-cortex.html">Making pictures, speech, music and short clips on your own computer</a></li></ul></details>
+<details class="side-group"><summary>Model files and formats <span class="count">4</span></summary><ul><li><a href="../learn/file-formats.html">Model files and formats</a></li><li><a href="../learn/direct-loading.html">Running the model files you already have</a></li><li><a href="../learn/native-backends-and-backports.html">What NEXUS calculates itself and what other programs do</a></li><li><a href="../learn/model-detection-and-unx.html">Finding out what a model file is before it is loaded</a></li></ul></details>
+<details class="side-group"><summary>Making and changing models <span class="count">2</span></summary><ul><li><a href="../learn/model-production-growth-and-dp.html">Making new models from existing ones</a></li><li><a href="../learn/distillation.html">Distillation, a stronger model teaches a weaker one</a></li></ul></details>
+<details class="side-group"><summary>Agents and tools <span class="count">8</span></summary><ul><li><a href="../learn/tool-calls.html">How models call tools</a></li><li><a href="../learn/workflows.html">Workflows and missions</a></li><li><a href="../learn/terminal-agent.html">The nexus terminal agent</a></li><li><a href="../learn/develop-and-coordinator.html">The Develop tab and coordinator workflows</a></li><li><a href="../learn/browser-agent.html">The browser agent and remote hands</a></li><li><a href="../learn/documents-and-notebook.html">Reading documents and asking your own sources</a></li><li><a href="../learn/memory-and-learning.html">What NEXUS can remember and learn</a></li><li><a href="../learn/quality-and-docs-hub.html">The quality hub and the documenter</a></li></ul></details>
+<details class="side-group"><summary>The peer network <span class="count">2</span></summary><ul><li><a href="../learn/peer-swarm.html">The peer swarm</a></li><li><a href="../learn/network-training.html">Training together over the network</a></li></ul></details>
 <details class="side-group"><summary>Scores, sharing and licences <span class="count">4</span></summary><ul><li><a href="../learn/benchmark-scores.html">Benchmark scores you can check</a></li><li><a href="../learn/community-hub.html">The community sharing hub</a></li><li><a href="../learn/licences-and-routing.html">Licences and routing with the 9router tab</a></li><li><a href="../learn/settings-share-codes.html">Export, import and share your settings</a></li></ul></details>
-<details class="side-group"><summary>Desktop, security and operations <span class="count">4</span></summary><ul><li><a href="../learn/sandbox-and-mcp-security.html">Sandbox isolation, MCP gateway security, safeguards and supply-chain verification</a></li><li><a href="../learn/configuration-master-guide.html">Configuration master guide: JSON policies, CLI flags and NEXUS_* environment variables</a></li><li><a href="../learn/desktop-cogentic-and-safeguards.html">NEXUS Desktop, token packing, failure memory, Cogentic proof search, quorums, safeguards, and media provenance</a></li><li><a href="../learn/credits.html">Credits and licences</a></li></ul></details></nav>
+<details class="side-group"><summary>Desktop, security and operations <span class="count">4</span></summary><ul><li><a href="../learn/sandbox-and-mcp-security.html">How NEXUS limits what tools and helper programs can do</a></li><li><a href="../learn/configuration-master-guide.html">Settings: where they come from and which one wins</a></li><li><a href="../learn/desktop-cogentic-and-safeguards.html">NEXUS Desktop: the app, its views and its safeguards</a></li><li><a href="../learn/credits.html">Credits and licences</a></li></ul></details></nav>
 <main id="main" class="main">
 <button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
 <p class="crumbs"><a href="../learn/index.html">Learn</a><span class="sep">/</span><span>Start here</span><span class="sep">/</span><span>How NEXUS fits together</span></p>
 <article class="content prose">
 <h1 id="how-nexus-fits-together">How NEXUS fits together</h1>
+<div class="page-meta"><p class="meta-status"><span class="status status-tested" title="Code is merged and an archived passing test run names this task. The full acceptance text has not been run independently.">implemented, tests pass, acceptance not run</span> <span class="meta-note">Runtime and proxy have archived runs on Linux and on one Windows PC. The Windows run also used the desktop app. No archived run covers a Mac.</span></p><p class="meta-links"><a class="pill pill-lab" href="../lab/direct-loading.html">See it move: Direct loading of foreign model files</a><a class="pill pill-lab" href="../lab/tool-pipeline.html">See it move: Tool calls, MCP gateway and the sandbox</a><a class="pill" href="../reference/features/claude-desktop.html">Full reference: NEXUS Desktop (redesign): the Tauri app and its interface</a><a class="pill" href="../reference/features/nexus-proxy.html">Full reference: Ollama HTTP/SSE Reverse Proxy &amp; Verifier</a><a class="pill" href="../reference/features/mcp-gateway.html">Full reference: TypeScript MCP Gateway</a><a class="pill" href="../reference/features/nexus-agent-cli.html">Full reference: Feature: nexus terminal coding agent</a><a class="pill" href="../reference/features/nexus-cli.html">Full reference: Developer CLI</a><a class="pill" href="../tutorials/run-the-runtime.html">Follow along: Start the NEXUS runtime</a><a class="pill" href="../tutorials/first-chat.html">Follow along: Your first chat request</a></p></div>
+
 <aside class="callout plain"><p class="callout-title">In plain English</p><div class="callout-body">
-<p>Think of NEXUS as a small kitchen on your computer. The <strong>runtime</strong> is the cook: it runs the model and writes the
-answer. The <strong>proxy</strong> is the waiter: it takes your order, removes repetition so the cook has less to read, and brings
-the answer back. The <strong>gateway</strong> is the pantry door: if the model wants to use a tool, the gateway checks the rules
-and, for anything risky, asks you first. The <strong>desktop app</strong> is the dining room where you sit.</p>
+<p>NEXUS runs AI models on your own computer. Think of a small kitchen. The <strong>runtime</strong> is the cook: it runs the model and
+writes the answer. The <strong>proxy</strong> is the waiter: it takes the order, shortens it where it can and carries it to the cook.
+The <strong>gateway</strong> is the pantry door: tools for the model pass through it under rules you set. The <strong>desktop app</strong> is the
+room where you sit. For a first try you need only the cook and one model file.</p>
 </div></aside>
-<h2 id="the-parts">The parts</h2>
+<h2 id="what-you-can-do-with-it">What you can do with it</h2>
+<ul>
+<li>Ask a model on your own computer, without internet once the model file is there.</li>
+<li>Point programs made for OpenAI or Ollama at NEXUS, because it understands both formats.</li>
+<li>Use many of the models that you already have for Ollama or LM Studio.</li>
+</ul>
+<h2 id="the-programs">The programs</h2>
 <div class="table-wrap"><table>
 <thead>
 <tr>
-<th>Part</th>
-<th>Crate / folder</th>
-<th>Default address</th>
+<th>Program</th>
 <th>What it does</th>
+<th>State</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>Runtime</td>
-<td><code>crates/nexus-runtime</code></td>
-<td><code>127.0.0.1:11436</code></td>
-<td>Loads models (<code>.nexus</code>, <code>.nxm</code>, GGUF, safetensors), runs them natively (CPU kernels; GPU kernels only where a parity test passed), serves OpenAI and Ollama-shaped HTTP, plus NEXUS routes: sweeps, injection, swarm, updates, growth</td>
+<td><strong>Runtime</strong> (<code>nexus-runtime</code>)</td>
+<td>Loads model files and writes answers. Listens on <code>127.0.0.1:11436</code></td>
+<td>Runs when you start it</td>
 </tr>
 <tr>
-<td>Proxy</td>
-<td><code>crates/nexus-proxy</code></td>
-<td><code>127.0.0.1:11435</code></td>
-<td>Packs prompts (deduplication, the Vision Airlock for pictures), routes requests by capability, forwards to the runtime or an Ollama upstream, relays mid-prompt injection</td>
+<td><strong>Proxy</strong> (<code>nexus-proxy</code>)</td>
+<td>Shortens long chats, offers fitting tools, sends the question to the runtime or to Ollama. Listens on <code>127.0.0.1:11435</code></td>
+<td>Optional. Without <code>--runtime-url http://127.0.0.1:11436</code> it sends every question to Ollama</td>
 </tr>
 <tr>
-<td>MCP gateway</td>
-<td><code>packages/mcp-gateway</code> (TypeScript)</td>
-<td><code>127.0.0.1:11437</code></td>
-<td>Runs MCP tool servers under a policy: read-only, write and destructive levels, an operator allow-list, and an ask-the-owner approval for risky calls</td>
+<td><strong>NEXUS Desktop</strong></td>
+<td>A window for chat, models, tools and settings. It starts the other programs</td>
+<td>Build it from source, see <a href="desktop-cogentic-and-safeguards.html">the desktop guide</a></td>
 </tr>
 <tr>
-<td>Desktop app</td>
-<td><code>claude-rust/</code>, <code>claude-electron/</code>, <code>claude-ui/</code></td>
-<td>local window</td>
-<td>Chat, model library, settings; starts and supervises the runtime and proxy</td>
+<td><strong>MCP gateway</strong></td>
+<td>Starts tool servers and lets through only the tools you allowed. Listens on <code>127.0.0.1:11437</code></td>
+<td>Off. Needs Node.js 22.13 or newer</td>
 </tr>
 <tr>
-<td>CLI tools</td>
-<td><code>nexus-runtime &lt;command&gt;</code>, <code>packages/nexus-cli</code>, <code>crates/nexus-ollama</code></td>
-<td>none</td>
-<td>Convert, grow, verify, sign updates, sweep files, benchmark</td>
+<td><strong>Terminal agent</strong> (<code>nexus</code>)</td>
+<td>A local model works on code in one folder and asks you before changes</td>
+<td>Build it from source, see <a href="terminal-agent.html">its guide</a></td>
+</tr>
+<tr>
+<td><strong>Terminal tools</strong></td>
+<td><code>nexus-ollama</code> converts model files, <code>nexus-ir</code> shows what is inside one, <code>nexus-cli</code> shows what the proxy stored</td>
+<td>Run once per command</td>
+</tr>
+<tr>
+<td><strong>Locked helpers</strong></td>
+<td><code>nexus-s2-converter</code> opens PyTorch files and <code>nexus-docconv</code> opens office files in a <a href="sandbox-and-mcp-security.html">separate process with fewer rights</a></td>
+<td>Started by the runtime when a file needs them. Built from source</td>
 </tr>
 </tbody>
 </table></div>
-<p>Everything listens on loopback by default. A non-loopback address is refused unless a profile (for example the
-P2P-AI node profile, which also requires a bearer token) allows it.</p>
-<h2 id="how-a-chat-request-flows">How a chat request flows</h2>
-<figure class="diagram"><a class="only-dark" href="../diagrams/433b66e665bf3bc8-dark.svg" title="Open the diagram at full size"><img src="../diagrams/433b66e665bf3bc8-dark.svg" alt="Request flow through proxy and runtime" loading="lazy"></a><a class="only-light" href="../diagrams/433b66e665bf3bc8-light.svg" title="Open the diagram at full size"><img src="../diagrams/433b66e665bf3bc8-light.svg" alt="Request flow through proxy and runtime" loading="lazy"></a></figure>
-<p>Clients can also talk to the runtime directly, which is what the <a href="../tutorials/index.html">tutorials</a> do: it speaks
-the same OpenAI and Ollama shapes.</p>
-<h2 id="inside-the-runtime">Inside the runtime</h2>
-<figure class="diagram"><a class="only-dark" href="../diagrams/979ce806c2ac643e-dark.svg" title="Open the diagram at full size"><img src="../diagrams/979ce806c2ac643e-dark.svg" alt="Runtime internals" loading="lazy"></a><a class="only-light" href="../diagrams/979ce806c2ac643e-light.svg" title="Open the diagram at full size"><img src="../diagrams/979ce806c2ac643e-light.svg" alt="Runtime internals" loading="lazy"></a></figure>
-<div class="table-wrap"><table>
-<thead>
-<tr>
-<th>Piece</th>
-<th>Where</th>
-<th>Read more</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>Loader and formats</td>
-<td><code>crates/nexus-runtime/src/</code> (<code>nexus_format</code>, <code>direct_load</code>, composite loader)</td>
-<td><a href="file-formats.html">Model files</a>, <a href="direct-loading.html">direct loading</a></td>
-</tr>
-<tr>
-<td>Kernels</td>
-<td><code>crates/nexus-ternary-kernels</code></td>
-<td><a href="../reference/features/nexus-ternary-kernels.html">Ternary kernels</a></td>
-</tr>
-<tr>
-<td>Serving</td>
-<td><code>serving.rs</code>, <code>server.rs</code></td>
-<td><a href="../reference/features/serving-runtime.html">Serving runtime</a></td>
-</tr>
-<tr>
-<td>Content gate</td>
-<td><code>media_content_gate.rs</code>, <code>media_stream_gate.rs</code></td>
-<td><a href="../tutorials/streaming-chat.html#why-text-arrives-in-pieces-of-about-160-bytes">Streaming tutorial</a></td>
-</tr>
-</tbody>
-</table></div>
-<h2 id="security-model-in-one-table">Security model in one table</h2>
-<div class="table-wrap"><table>
-<thead>
-<tr>
-<th>Boundary</th>
-<th>Control</th>
-<th>Standard</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>Other websites → runtime</td>
-<td>CORS allow-list: only <code>http://localhost:*</code> and <code>http://127.0.0.1:*</code> origins can read answers</td>
-<td>NIST SC-7</td>
-</tr>
-<tr>
-<td>Web pages and other programs → settings</td>
-<td>Management routes (<code>POST</code> on policy routes, <code>GET</code> on job and production records) refuse foreign origins (403) and, when <code>NEXUS_MANAGEMENT_TOKEN</code> is set, calls without it (401, constant-time compare)</td>
-<td>CWE-306, NIST AC-3</td>
-</tr>
-<tr>
-<td>Model → tools</td>
-<td>Policy levels, operator allow-lists, owner approval, sandboxed helpers where the OS supports it</td>
-<td>NIST AC-6, OWASP LLM07</td>
-</tr>
-<tr>
-<td>Model output → user</td>
-<td>Content gate on prompts and output, streamed output checked before release</td>
-<td>OWASP LLM02</td>
-</tr>
-<tr>
-<td>Downloads and peers → model files</td>
-<td>SHA-256 manifests, signatures (Ed25519 / ECDSA P-256), verified slices, strikes for bad peers</td>
-<td>NIST SI-7</td>
-</tr>
-</tbody>
-</table></div>
-<aside class="callout honest"><p class="callout-title">Formal compliance</p><div class="callout-body">
-<p>NEXUS's code follows controls from NIST SP 800-53, the OWASP ASVS and the DISA Application Security STIG, and each
-control is cited where it is applied. That does not make NEXUS &quot;certified&quot; or &quot;compliant&quot;; formal compliance needs an
-assessment.</p>
+<p><code>127.0.0.1</code> means &quot;this computer only&quot;. The number after the colon is the <strong>port</strong>, like a room number in a house.</p>
+<h2 id="how-one-question-travels">How one question travels</h2>
+<figure class="diagram"><a class="only-dark" href="../diagrams/d619612a8be97b2b-dark.svg" title="Open the diagram at full size"><img src="../diagrams/d619612a8be97b2b-dark.svg" alt="A question goes from the app to the proxy, from there to the runtime or Ollama, and the answer comes back the same way" loading="lazy"></a><a class="only-light" href="../diagrams/d619612a8be97b2b-light.svg" title="Open the diagram at full size"><img src="../diagrams/d619612a8be97b2b-light.svg" alt="A question goes from the app to the proxy, from there to the runtime or Ollama, and the answer comes back the same way" loading="lazy"></a></figure>
+<ol>
+<li><strong>You ask.</strong> The app sends your question and the earlier messages to the proxy. It may also talk to the runtime directly.</li>
+<li><strong>The proxy packs.</strong> It keeps the newest part of the chat, leaves out a picture that it has already passed on, and
+adds a short text about its built-in tools.</li>
+<li><strong>The proxy chooses.</strong> If the runtime lists the model, the question goes there. All other models go to Ollama or,
+in versions newer than the download, to <a href="configuration-master-guide.html">programs that you name</a>.</li>
+<li><strong>The runtime answers.</strong> It loads the model at the first question, reads the text and writes the answer in small
+pieces called tokens.</li>
+<li><strong>The answer comes back</strong>, whole or piece by piece.</li>
+</ol>
+<p>If the model wants to use a tool, your app gets that wish, not the runtime. <a href="tool-calls.html">How models call tools</a> shows the rest.</p>
+<aside class="callout secure"><p class="callout-title">How it is kept safe</p><div class="callout-body">
+<ul>
+<li><strong>Only your computer can connect.</strong> Runtime and proxy answer requests only on <code>127.0.0.1</code> and refuse another address
+(NIST SC-7). The exception is the profile <code>p2p-ai</code>, and it needs a token file. The <a href="peer-swarm.html">peer swarm</a> opens
+a port for other computers once you turn it on.</li>
+<li><strong>Web pages are held back.</strong> Both programs tell the browser to give their answers only to pages from your own computer
+(CORS). Other programs on your computer can ask freely.</li>
+<li><strong>A token for management.</strong> Set <code>NEXUS_MANAGEMENT_TOKEN</code>, and the runtime's management routes need that secret. The
+<a href="../api/runtime.html">HTTP API</a> marks them.</li>
+</ul>
+</div></aside>
+<h2 id="what-you-need">What you need</h2>
+<ul>
+<li>A computer with Linux or Windows on a 64-bit Intel or AMD processor, or a Mac with an Apple chip. A graphics card is not needed.</li>
+<li>A model file. The model in our tutorials is about 0.5 GB. It is quick, but it makes mistakes.</li>
+<li>Free memory of about twice the size of the model file, because the runtime <a href="direct-loading.html">rewrites many files</a>
+while it loads them. <a href="big-models.html">Bigger models</a> can be read from the disk, slowly.</li>
+<li>The program. The <a href="https://github.com/Shatoshinakamoto/nexus-engine/releases" rel="noopener noreferrer" class="ext">public download</a> is a test version with
+five terminal programs, among them runtime, proxy and <code>nexus-ollama</code>. The Linux runtime in it needs the system library
+glibc 2.43, as in Ubuntu 26.04. Desktop app, gateway, <code>nexus</code> and <code>nexus-cli</code> are only in the source code.</li>
+</ul>
+<h2 id="try-it">Try it</h2>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">nexus-runtime serve --models-dir ./models
+curl http://127.0.0.1:11436/v1/models
+nexus-proxy --runtime-url http://127.0.0.1:11436</code></pre></div>
+<p>The second line lists the models. Give each <code>nexus-</code> program its own terminal window. The tutorial <a href="../tutorials/run-the-runtime.html">Start the NEXUS runtime</a> goes through every step.</p>
+<aside class="callout honest"><p class="callout-title">What does not work yet</p><div class="callout-body">
+<ul>
+<li><strong>The proxy cuts long texts.</strong> It passes on about 650 words of your chat (<code>working_memory_max_words</code>). Older messages
+go first, and one very long message loses its end. For long documents ask the runtime directly or use
+<a href="sweep-modes.html">sweeps</a>.</li>
+<li><strong>Short questions get longer.</strong> The text that the proxy adds is bigger than a short question.</li>
+<li><strong>The proxy passes on a picture only once.</strong> Ask about it again, even in a new chat, and the model gets only a short
+note. A <a href="configuration-master-guide.html">setting</a> changes that.</li>
+<li><strong>The proxy waits only 30 seconds for an answer in one piece</strong>, then it reports error 502. Ask for a streamed answer
+(<code>&quot;stream&quot;: true</code>), or start the proxy with <code>NEXUS_UPSTREAM_TIMEOUT_SECS=600</code>.</li>
+<li><strong>The download is not signed.</strong> We have not started its Windows and Mac files ourselves.</li>
+<li>On Windows, a recorded run <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-07_114551Z_runtime-pc-pass_ec2e41a/RUN.md" rel="noopener noreferrer" class="src-link">chatted through the desktop app, proxy and runtime</a>.
+Only its written report is archived, not the logs.</li>
+</ul>
+</div></aside>
+<h2 id="where-to-go-next">Where to go next</h2>
+<ul>
+<li><a href="../tutorials/first-chat.html">Your first chat request</a>, then <a href="glossary.html">the glossary</a> for words you do not know.</li>
+<li><a href="configuration-master-guide.html">Every setting and where it comes from</a>.</li>
+<li><a href="full-stack-architecture.html">The map for engineers</a>: all crates, packages and folders.</li>
+</ul>
+<aside class="callout source"><p class="callout-title">Where it lives in the code</p><div class="callout-body">
+<p><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-runtime/src/main.rs" rel="noopener noreferrer" class="src-link"><code>crates/nexus-runtime</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-proxy/src/main.rs" rel="noopener noreferrer" class="src-link"><code>crates/nexus-proxy</code></a>,
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/packages/mcp-gateway/src/host/service.ts" rel="noopener noreferrer" class="src-link"><code>packages/mcp-gateway</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/packages/nexus-cli/src/index.ts" rel="noopener noreferrer" class="src-link"><code>packages/nexus-cli</code></a>,
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/claude-ui/package.json" rel="noopener noreferrer" class="src-link"><code>claude-ui</code></a> and <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/claude-rust/Cargo.toml" rel="noopener noreferrer" class="src-link"><code>claude-rust</code></a> (desktop app and <code>nexus</code>).</p>
 </div></aside>
 
 </article>
 
-<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../learn/full-stack-architecture.html"><span>Previous</span>Full-stack architecture across all 11 Rust crates, TypeScript packages and NEXUS Desktop</a><a class="pager-next" href="../learn/glossary.html"><span>Next</span>Glossary</a></nav>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../learn/full-stack-architecture.html"><span>Previous</span>The map for engineers: crates, packages, processes and files</a><a class="pager-next" href="../learn/glossary.html"><span>Next</span>Glossary</a></nav>
 </main>
-<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#the-parts">The parts</a></li><li class="toc-l2"><a href="#how-a-chat-request-flows">How a chat request flows</a></li><li class="toc-l2"><a href="#inside-the-runtime">Inside the runtime</a></li><li class="toc-l2"><a href="#security-model-in-one-table">Security model in one table</a></li></ul></nav>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#what-you-can-do-with-it">What you can do with it</a></li><li class="toc-l2"><a href="#the-programs">The programs</a></li><li class="toc-l2"><a href="#how-one-question-travels">How one question travels</a></li><li class="toc-l2"><a href="#what-you-need">What you need</a></li><li class="toc-l2"><a href="#try-it">Try it</a></li><li class="toc-l2"><a href="#where-to-go-next">Where to go next</a></li></ul></nav>
 </div>
 <footer class="foot">
   <div class="foot-in">

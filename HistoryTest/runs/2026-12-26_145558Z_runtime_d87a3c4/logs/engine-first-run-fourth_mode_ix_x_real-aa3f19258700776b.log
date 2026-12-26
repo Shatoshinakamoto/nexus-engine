@@ -1,0 +1,46 @@
+
+running 5 tests
+test cap340_contrastive_decoding_on_a_real_model_pair ... FAILED
+test swp_r10_evidence_check_rejects_the_bridge_and_accepts_the_answer ... FAILED
+test cap358_confidence_colours_stream_from_a_real_model ... FAILED
+test cap376_citation_entailment_on_a_real_nli_model ... FAILED
+test cap382_orthogonal_advocate_slice_real_model ... FAILED
+
+failures:
+
+---- cap340_contrastive_decoding_on_a_real_model_pair stdout ----
+
+thread 'cap340_contrastive_decoding_on_a_real_model_pair' (4918) panicked at crates/nexus-runtime/tests/fourth_mode_ix_x_real.rs:25:9:
+NEXUS_REAL_MODELS is not set: fetch qwen2.5-coder-1.5b-instruct-gguf with scripts/real/fetch_models.py (see file header)
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- swp_r10_evidence_check_rejects_the_bridge_and_accepts_the_answer stdout ----
+
+thread 'swp_r10_evidence_check_rejects_the_bridge_and_accepts_the_answer' (4922) panicked at crates/nexus-runtime/tests/fourth_mode_ix_x_real.rs:25:9:
+NEXUS_REAL_MODELS is not set: fetch nli-minilm2-l6-h768 with scripts/real/fetch_models.py (see file header)
+
+---- cap358_confidence_colours_stream_from_a_real_model stdout ----
+
+thread 'cap358_confidence_colours_stream_from_a_real_model' (4919) panicked at crates/nexus-runtime/tests/fourth_mode_ix_x_real.rs:25:9:
+NEXUS_REAL_MODELS is not set: fetch qwen2.5-0.5b-instruct-gguf with scripts/real/fetch_models.py (see file header)
+
+---- cap376_citation_entailment_on_a_real_nli_model stdout ----
+
+thread 'cap376_citation_entailment_on_a_real_nli_model' (4920) panicked at crates/nexus-runtime/tests/fourth_mode_ix_x_real.rs:25:9:
+NEXUS_REAL_MODELS is not set: fetch nli-minilm2-l6-h768 with scripts/real/fetch_models.py (see file header)
+
+---- cap382_orthogonal_advocate_slice_real_model stdout ----
+
+thread 'cap382_orthogonal_advocate_slice_real_model' (4921) panicked at crates/nexus-runtime/tests/fourth_mode_ix_x_real.rs:25:9:
+NEXUS_REAL_MODELS is not set: fetch qwen2.5-coder-1.5b-instruct-gguf with scripts/real/fetch_models.py (see file header)
+
+
+failures:
+    cap340_contrastive_decoding_on_a_real_model_pair
+    cap358_confidence_colours_stream_from_a_real_model
+    cap376_citation_entailment_on_a_real_nli_model
+    cap382_orthogonal_advocate_slice_real_model
+    swp_r10_evidence_check_rejects_the_bridge_and_accepts_the_answer
+
+test result: FAILED. 0 passed; 5 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+

@@ -42,7 +42,7 @@ const APPEARANCE_KEY = "nexus.appearanceExtras.v1";
 const LOCKED_VIEWS: ReadonlySet<ViewId> = new Set(["home", "settings"]);
 export const SIMPLE_MODE_VIEWS: ReadonlySet<ViewId> = new Set(["home", "chat", "models", "tools", "help", "settings"]);
 /** Views hidden at the Power level (developer and experimental engine tools; NTI-36). */
-export const DEVELOPER_ONLY_VIEWS: ReadonlySet<ViewId> = new Set(["api", "router", "router9", "omniroute", "swarm", "fourth", "artex", "research", "ide"]);
+export const DEVELOPER_ONLY_VIEWS: ReadonlySet<ViewId> = new Set(["api", "router", "router9", "omniroute", "swarm", "fourth", "artex", "research"]);
 
 const DEFAULT_ORDER: ViewId[] = NAV.map((n) => n.id);
 
