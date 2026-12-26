@@ -14,7 +14,7 @@ import {
   validateMcpSessionPolicy,
 } from "../src/lib/mcpRouting";
 
-describe("MCP routing & containment policy (MCP-ROUTE-01..04)", () => {
+describe("MCP routing & containment policy (MCP-ROUTE-01..05)", () => {
   it("defaults to Peer Sandbox Only and refuses local host MCP calls", () => {
     const policy = defaultMcpRoutingPolicy();
     assert.equal(policy.routeMode, "peer-sandbox");
