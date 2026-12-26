@@ -10,7 +10,7 @@ This page documents both and the upkeep rule that keeps them in step.
 
 | Key | Contents |
 |---|---|
-| `licenses` | One entry per known licence: `id` (lower-case), `spdx` (the SPDX string as recorded, e.g. `Apache-2.0`), and `flags` - the ids from `flag_definitions` that apply |
+| `licenses` | One entry per known licence: `id` (lower-case), `spdx` (the SPDX string as recorded, e.g. `Apache-2.0`), and `flags` - the ids from `flag_definitions` that apply. Optional since 2026-12-26: `aliases` (other names on model cards) and `notice` (one sentence about a revenue or user limit, shown before a person accepts) |
 | `architectures` | The `arch:*` ids the corpus and records may name (page 03 vocabulary) |
 | `base_groups` | The `base:*` ids for derived-from groups |
 | `flag_definitions` | The flag vocabulary itself: `permissive`, `commercial-allowed`, `attribution`, `copyleft`, `share-alike`, `non-commercial`, `use-restrictions`, `rail`, `unknown`, plus the corpus-review flags `test-fixture` and `per-voice-dataset-license-varies`, each with its meaning |
@@ -39,6 +39,22 @@ and checked by P2P-AI `scripts/licence_mirror_sync_check.py`.
 | flag `host-is-distribution` (on `gemma`) | Serving counts as distribution, so the terms pass to the people served (Gemma Terms 1.1(e)) |
 | flag `distill-derivative` (on `gemma`) | A model trained on outputs is a derivative under the same terms (Gemma Terms 1.1(b)) |
 | flag `output-naming` (on `llama3.1`, `llama3.2`, `qwen`, `qwen-research`) | Outputs used to train a distributed model oblige a name or notice (Llama 1.b.i, Qwen 4.b) |
+
+### Entries added 2026-12-26 (`LTX-E26`)
+
+Requested by the LTX concepts plan (`docs/roadmap/LTX-CONCEPTS-PLAN.md`), because the weights of the LTX video models are not
+under the Apache licence of their code. P2P-AI's mirror (`internal/licence/licence.go`) does not have these ids yet; there
+they count as unknown, which refuses them.
+
+| Entry | Why |
+|---|---|
+| licence `ltx-2-community` (`LicenseRef-LTX-2-Community`), flags `use-restrictions`, `rail`, `attribution`, `share-alike`, `host-is-distribution`, `distill-derivative` | LTX-2 Community License Agreement of January 5, 2026: free below USD 10,000,000 annual revenue, a list of forbidden uses, derivatives only under the same terms |
+| licence `ltx-2x-community` (`LicenseRef-LTX-2.x-Community`), the same flags | LTX-2.x Community License Agreement: as above, and it names the Apache licence for the code only |
+| `aliases` `ltx-2-community-license-agreement`, `ltx-2.x-community-license-agreement`, `stabilityai-community` | the names used on model cards and in the model fetcher's record. The program does not start when an alias already means another licence |
+| `notice` on `llama3.1`, `llama3.2`, `llama3.3`, `llama4`, `qwen`, `stabilityai-ai-community` and both LTX entries | the limits (700 or 100 million monthly users, USD 1 or 10 million annual revenue) are not visible in the flags |
+
+A notice is first-party text and is shown as it is. Read the licence again before changing one: a wrong amount misleads the
+person who accepts it.
 
 Risk of misconfiguring: a flag removed from an entry silently widens what a shared network serves; change these
 rows only together with the P2P-AI registry and with the licence text re-read.
