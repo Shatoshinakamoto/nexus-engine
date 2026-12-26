@@ -138,13 +138,10 @@ Model: Qwen2.5-Coder-1.5B-Instruct in `IQ3_XS` and `Q2_K` (bartowski GGUFs). "Co
 
 ### PC results (`BML-PC-1`)
 
-**These Windows numbers have no archived run.** They were written down during the PC test pass of 2026-12-22, but
-`HistoryTest/` has no folder for that pass, so nobody can check them against a log. The default for `Q2_K` files was
-decided on them. Read them as a report and not as evidence until the check is repeated on a PC and archived. The archived
-cloud runs show the same direction for `Q2_K` with a smaller gain ([long prompts](#long-prompts)).
-
-As noted then: Ryzen 5900X, Windows 11, engine `089cf17a`, quiet machine, 128 greedy tokens, two rounds (both shown),
-and the output of every run byte for byte the output of the first PC run at `9cc0d4cb8`.
+Ryzen 5900X, Windows 11, engine `089cf17a`, quiet machine, 128 greedy tokens, two rounds (both shown). The output of
+every run is byte for byte the output of the first PC run at `9cc0d4cb8`. The numbers
+come from the PC test pass of 2026-12-22, run
+[`162617Z`](../../HistoryTest/runs/2026-12-22_162617Z_runtime-lowbit-pc_089cf17/RUN.md).
 
 | | Copy (Q8_0) | In place | In place against the copy |
 |---|---|---|---|
