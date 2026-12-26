@@ -564,7 +564,7 @@ pub async fn update_handler(headers: HeaderMap, Json(body): Json<Value>) -> Resp
         )
         .into_response();
     };
-    let outcome = state.ended().then(|| Outcome {
+    let outcome = state.ended().then_some(Outcome {
         answer: b.answer,
         stop: b.stop,
         steps: b.steps,
