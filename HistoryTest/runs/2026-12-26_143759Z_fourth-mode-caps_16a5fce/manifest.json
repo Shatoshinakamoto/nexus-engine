@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "3780b16cd2a9988389d1b06489407e602b71c2cd6c406f558265002c671f6a6f",
+   "size": 1487
+  },
+  "command.txt": {
+   "sha256": "333e7b50f83caafd8a21940bdfb07b4e80fcbcf00d5e4b71ab9b68d10efd1199",
+   "size": 125
+  },
+  "environment.md": {
+   "sha256": "b881acad06f0705895827f126e479b8b7c6e9ffe3e24d3dfcc8a7a5d4d451533",
+   "size": 297
+  },
+  "logs/output.log": {
+   "sha256": "4e63c4499e94382895bad9315f58f1e875d7d5203c8476b750ea20f5d7261a8c",
+   "size": 1788
+  },
+  "results/summary.txt": {
+   "sha256": "6a0d2285eeb9753e9fe2af638af4a135ef6cae06b9c68fca18ebd005c599b9da",
+   "size": 258
+  }
+ },
+ "previous": {
+  "manifest_sha256": "ae07c0295dc468a599d7eeb96cbaf6f7253564a7613a9fb2aa1f68bce8a8b216",
+  "run_id": "2026-12-26_142653Z_fourth-mode-caps_522753f"
+ },
+ "run": {
+  "area": "fourth-mode-caps",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "16a5fcea28696c966804b7dfe5220f1a239f0f6e",
+  "count_unit": "tests",
+  "date_utc": "2026-12-26T14:37:59Z",
+  "dirty": false,
+  "duration_s": 170.8,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-26_143759Z_fourth-mode-caps_16a5fce",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 9,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Claude",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Fourth mode: proxy engine columns incl. GET cancel (CAP-16360, 16385)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

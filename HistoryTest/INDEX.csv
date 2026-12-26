@@ -2826,6 +2826,8 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-26_135908Z_runtime_b736f35,2026-12-26T13:59:08Z,runtime,b736f35,,cloud container,invalid,,,,"INVALID (The container's disk was full while the test programs were linked (No space left on device), so the build ended before any test ran. The run says nothing about the code. The package is tested"
 2026-12-26_142415Z_distil_e692ed2,2026-12-26T14:24:15Z,distil,e692ed2,,cloud container,pass,86,0,0,nexus-distil: unit and program tests with the provider's offer for a training board
 2026-12-26_142417Z_runtime_e692ed2,2026-12-26T14:24:17Z,runtime,e692ed2,,cloud container,fail,3642,19,122,"nexus-runtime: the whole package with the LoRA provider, requester and offers"
+2026-12-26_142653Z_fourth-mode-caps_522753f,2026-12-26T14:26:53Z,fourth-mode-caps,522753f,,cloud container,pass,91,0,0,"Fourth mode: 42 developer-API rows (streamed-answer gates, cancel, proxy canary)"
+2026-12-26_143759Z_fourth-mode-caps_16a5fce,2026-12-26T14:37:59Z,fourth-mode-caps,16a5fce,,cloud container,pass,9,0,0,"Fourth mode: proxy engine columns incl. GET cancel (CAP-16360, 16385)"
 2026-12-26_144923Z_runtime_1f7120b,2026-12-26T14:49:23Z,runtime,1f7120b,,cloud container,pass,102,0,3,"nexus-runtime: the 7 test programs that had met the free-space guard, run again with free space"
 2026-12-26_145318Z_runtime_6bc547f,2026-12-26T14:53:18Z,runtime,6bc547f,,cloud container,pass,5,0,0,"nexus-runtime: the real-model test program (CAP-340, 358, 376, 382, SWP-R10) as CI runs it"
 2026-12-26_145558Z_runtime_d87a3c4,2026-12-26T14:55:58Z,runtime,d87a3c4,claude/local-request-gate-17982918919,cloud container,pass,4527,0,136,"Local request gate: engine, proxy, router, desktop, end-to-end and real-model tests"

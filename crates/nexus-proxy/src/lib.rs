@@ -863,5 +863,6 @@ pub mod xiv_api_shape;
 #[path = "../../nexus-runtime/src/xiv_engine.rs"]
 pub mod xiv_engine;
 /// Proxy savepoint participant for the Domain XIV engine column 8 (SQLite-NX database + proxy store).
+pub mod xiv_proxy_canary;
 pub mod xiv_proxy_host;
 pub mod xiv_proxy_schemas;

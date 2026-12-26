@@ -241,8 +241,8 @@ two-hop pipeline held the true rate 92-98% of the time. Limitations: the additiv
 ## Profile rows on the engine qualities (2026-12-12)
 `tests/fourth_mode_xiv_profile_rows.rs` proves the canary gate (`x-nexus-canary: 1`, see the engine qualities in `xiv_engine.rs`) on each group's named
 routes: parity commits, a regressed suite rolls every call back to the exact pre-call digest and turns a success into `409 canary_regression`
-(rows CAP-1841, 1843, 1844, 1846, 1848). The sweep (1842) and convert (1845) groups include streamed answers, which cannot be held back for the gate,
-and the db group (1847) lives in nexus-proxy, which runs no model, so those stay open. Rollback (rows 1817..1824) was exact on every group route
+(rows CAP-1841, 1843, 1844, 1846, 1848). Since 2026-12-26 also the sweep (1842), convert (1845) and db (1847) groups: see
+"Streams, cancel and the proxy canary" below. Rollback (rows 1817..1824) was exact on every group route
 but first measured at a median of about 2.2 ms; see the next section for how it now meets the promised 1 ms. Evidence: HistoryTest/runs/2026-12-12_144139Z_fourth-mode-caps_5842af1.
 
 ## Proprioception rows for the slicer and sweep groups (2026-12-12)
@@ -306,10 +306,7 @@ checks the plan bound against 4,000 simulated samples (coverage >= 95 %) and the
 Assumption: isotropic probe inputs (the route has no in-domain activations).
 Evidence: HistoryTest/runs/2026-12-12_160553Z_fourth-mode-caps_dc493b0.
 
-## Profile rows that stay open (2026-12-12)
-- CAP-1842 (sweep canary) and CAP-1845 (convert canary): these groups answer with streams (heatmap SSE, convert/stream SSE) whose events are
-  already delivered before a canary gate could judge them; holding the stream back would break its contract.
-- CAP-1847 (db/latent canary): `db/twin` and `db/query` run in nexus-proxy, which holds no model, so no canary suite can run there.
+## Profile rows that stay open
 - CAP-1851..1856 (proprioception for the state, growth, convert, mesh, db and SLA groups): those handlers have no cell width or #B to step
   down; only the layer-wide concurrency cap and shedding apply, which the rows' width step-down promise does not cover.
 
@@ -329,6 +326,30 @@ Evidence: HistoryTest/runs/2026-12-12_160553Z_fourth-mode-caps_dc493b0.
   applies the same fixed four-field envelope when `x-nexus-error-envelope: 1` is set (refusal bodies read with a 64 KiB cap). Run `HistoryTest/runs/2026-12-19_124238Z_fourth-mode-caps_4801f87` (runtime 33/33, proxy 25/25, router_builds 1/1). Tests
   `xiv_layer_error_envelope_schema_triggered_endpoints` (7 runtime routes) and `xiv_proxy_layer_error_envelope_schema_triggered`
   (`artifacts/{id}/exists`).
-- **Still open on purpose:** column 15 on `POST airlock/ingest` (it ingests any JSON by design, so there is no deterministic error
-  to wrap); column 25 (cancel) on GET routes (they finish well under the 2 ms interrupt bound, so there is nothing in flight to
-  cancel and a test would only race); columns 6/17/19 on the streamed routes and column 19 on the proxy (see the engine page).
+- **Still open on purpose:** column 17 on `GET slices/telemetry` (CAP-14902): it reports live process memory, which no
+  lock can make reproducible.
+
+## Streams, cancel and the proxy canary (2026-12-26)
+
+- **Whole-answer qualities on streams.** With `x-nexus-canary`, `x-nexus-wire: shm` or `x-nexus-deterministic`, a
+  streamed answer (`heatmap`, `convert/stream`, `state-patch`) is now stored and forwarded like the replay/scrub cases:
+  bounded in bytes (16 MiB) and time (`NEXUS_XIV_STREAM_BUFFER_MS`). The canary gate decides before the client sees a
+  frame. A stream that does not end in time is refused and its savepoint rolled back.
+- **Deterministic streams.** SSE and NDJSON documents are written canonically. Wall-clock and memory fields
+  (`elapsed_ms`, `peak_rss_growth_bytes`, `within_ram_ceiling`), timer-driven hash progress and keep-alive comments are
+  left out of a locked answer, and a locked conversion's `job_id` is derived from what it converts.
+- **Files written under a savepoint.** `convert/stream` and `chimera/graft` write to a staging file that is renamed into
+  place only when the call commits. The state-patch database is part of the savepoint. Other files written by other
+  routes are still not rolled back.
+- **Cancel and preempt (column 25) on GET and streams.** A background `GET` is received in full (64 KiB cap) inside the
+  cancellable future, so it can be cancelled while it is still arriving, like a `POST`. A streamed background answer
+  stays cancellable after its headers: it ends with `event: cancelled` (SSE) or one `{"reason": ...}` line (NDJSON);
+  other media types are aborted. Most GETs finish in far under 2 ms, so in practice this matters for slow uploads of the
+  request and for long streams. A cancelled background conversion stops at its next checkpoint and publishes nothing;
+  a compile that already started runs to its end first.
+- **Proxy canary (column 19, row 1847).** `NEXUS_XIV_CANARY_SUITE` also works on nexus-proxy
+  ([engine qualities](fourth-mode-xiv-engine-qualities.md)).
+- **Error envelope on `airlock/ingest`** is proven with its own triggers (bad label, bad `ttl_ms`, empty payload).
+
+Security: a tenant can signal only its own namespace's calls (NIST AC-4); a cancelled stream carries no signed receipt;
+the gate fails closed when the suite cannot run (NIST SI-7, SI-10; CWE-636).

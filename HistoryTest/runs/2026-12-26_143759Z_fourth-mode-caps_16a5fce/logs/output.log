@@ -1,0 +1,42 @@
+warning: unused workspace dependency `nexus-ir`
+  --> Cargo.toml:96:1
+   |
+96 | nexus-ir = { path = "crates/nexus-ir" }
+   | ^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_dependencies` is set to `warn` by default
+help: consider removing the workspace dependency `nexus-ir`
+warning: unused workspace dependency `nexus-proxy`
+  --> Cargo.toml:95:1
+   |
+95 | nexus-proxy = { path = "crates/nexus-proxy" }
+   | ^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `nexus-proxy`
+warning: unused field `authors` in `workspace.package`
+  --> Cargo.toml:88:1
+   |
+88 | authors = ["NEXUS Engine Contributors"]
+   | ^^^^^^^
+   |
+   = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
+help: consider removing the field `workspace.package.authors`
+warning: workspace (manifest) generated 3 warnings
+   Compiling nexus-runtime v0.1.0 (/home/user/nexus-engine/crates/nexus-runtime)
+   Compiling nexus-proxy v0.1.0 (/home/user/nexus-engine/crates/nexus-proxy)
+    Finished `test` profile [unoptimized] target(s) in 2m 46s
+     Running tests/fourth_mode_xiv_proxy_engine.rs (target/debug/build/nexus-proxy/62fa53c631eb0800/out/fourth_mode_xiv_proxy_engine-62fa53c631eb0800)
+
+running 9 tests
+test xiv_proxy_engine_attribution_every_endpoint ... ok
+test xiv_proxy_engine_canary_every_endpoint ... ok
+test xiv_proxy_engine_backpressure_every_endpoint ... ok
+test xiv_proxy_engine_cancel_preempt_get_endpoints ... ok
+test xiv_proxy_engine_deterministic_every_endpoint ... ok
+test xiv_proxy_engine_savepoint_db_endpoints ... ok
+test xiv_proxy_engine_wire_every_endpoint ... ok
+test xiv_proxy_profile_canary_db_group ... ok
+test xiv_proxy_profile_rollback_db_group ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.84s
+

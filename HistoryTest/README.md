@@ -181,6 +181,8 @@ runs.
 | 2026-12-26 14:55:58 | runtime | `d87a3c4` | pass | [Local request gate: engine, proxy, router, desktop, end-to-end and real-model tests](runs/2026-12-26_145558Z_runtime_d87a3c4/RUN.md) |
 | 2026-12-26 14:53:18 | runtime | `6bc547f` | pass | [nexus-runtime: the real-model test program (CAP-340, 358, 376, 382, SWP-R10) as CI runs it](runs/2026-12-26_145318Z_runtime_6bc547f/RUN.md) |
 | 2026-12-26 14:49:23 | runtime | `1f7120b` | pass | [nexus-runtime: the 7 test programs that had met the free-space guard, run again with free space](runs/2026-12-26_144923Z_runtime_1f7120b/RUN.md) |
+| 2026-12-26 14:37:59 | fourth-mode-caps | `16a5fce` | pass | [Fourth mode: proxy engine columns incl. GET cancel (CAP-16360, 16385)](runs/2026-12-26_143759Z_fourth-mode-caps_16a5fce/RUN.md) |
+| 2026-12-26 14:26:53 | fourth-mode-caps | `522753f` | pass | [Fourth mode: 42 developer-API rows (streamed-answer gates, cancel, proxy canary)](runs/2026-12-26_142653Z_fourth-mode-caps_522753f/RUN.md) |
 | 2026-12-26 14:24:17 | runtime | `e692ed2` | fail | [nexus-runtime: the whole package with the LoRA provider, requester and offers](runs/2026-12-26_142417Z_runtime_e692ed2/RUN.md) |
 | 2026-12-26 14:24:15 | distil | `e692ed2` | pass | [nexus-distil: unit and program tests with the provider's offer for a training board](runs/2026-12-26_142415Z_distil_e692ed2/RUN.md) |
 | 2026-12-26 13:59:08 | runtime | `b736f35` | invalid | [INVALID (The container's disk was full while the test programs were linked (No space left on device), so the build ended before any test ran. The run says nothing about the code. The package is tested](runs/2026-12-26_135908Z_runtime_b736f35/RUN.md) |

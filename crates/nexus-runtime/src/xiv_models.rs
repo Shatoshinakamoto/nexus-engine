@@ -174,6 +174,8 @@ fn convert_gate() -> &'static tokio::sync::Semaphore {
 pub async fn handle_convert_stream(
     State(state): State<Arc<RuntimeAppState>>,
     scope: Option<axum::Extension<crate::xiv_layer::TenantScope>>,
+    headers: axum::http::HeaderMap,
+    artifacts: Option<axum::Extension<crate::xiv_layer::CallArtifacts>>,
     Json(req): Json<ConvertStream>,
 ) -> Response {
     // Profile row 1837: a tenant converts only inside its own model folder; its job id is registered under its prefix.
@@ -259,6 +261,19 @@ pub async fn handle_convert_stream(
         );
     };
     drop(permit);
+    // Qualities 8/19: inside a savepoint the model is written to a staging file, published only when the call commits.
+    // Quality 25: a cancelled background conversion stops at its next checkpoint and publishes nothing.
+    let background = headers
+        .get("x-nexus-priority")
+        .is_some_and(|v| v == "background");
+    let published = out.clone();
+    let out = match &artifacts {
+        Some(axum::Extension(a)) => a.stage(&out),
+        None => out,
+    };
+    // Quality 17: a locked call names its job after what it converts, so two identical calls report the same id.
+    let locked = headers.contains_key("x-nexus-deterministic");
+    let out_name = req.out.clone();
     let (tx, rx) = tokio::sync::mpsc::channel::<serde_json::Value>(64);
     let opts = nexus_ollama::CompileOptions {
         policy: pol,
@@ -270,16 +285,18 @@ pub async fn handle_convert_stream(
             return;
         };
         let tx2 = tx.clone();
+        let unique = if locked {
+            format!("{label}|{out_name}|{:?}|{group_size}", opts.policy)
+        } else {
+            format!(
+                "{label}|{:?}|{}",
+                std::time::SystemTime::now(),
+                std::process::id()
+            )
+        };
         let job_id = format!(
             "job_{}",
-            &hex::encode(Sha256::digest(
-                format!(
-                    "{label}|{:?}|{}",
-                    std::time::SystemTime::now(),
-                    std::process::id()
-                )
-                .as_bytes()
-            ))[..16]
+            &hex::encode(Sha256::digest(unique.as_bytes()))[..16]
         );
         let jid = job_id.clone();
         let res = tokio::task::spawn_blocking(move || -> Result<serde_json::Value, String> {
@@ -315,6 +332,9 @@ pub async fn handle_convert_stream(
                     }
                     h.update(&buf[..k]);
                     done += k as u64;
+                    if background && tx2.is_closed() {
+                        return Err("cancelled".into());
+                    }
                     if last.elapsed().as_millis() >= 100 {
                         send(json!({"phase": "hash", "bytes_done": done, "bytes_total": total}));
                         last = Instant::now();
@@ -329,6 +349,9 @@ pub async fn handle_convert_stream(
                     return Err("Ollama blob does not match its manifest digest".into());
                 }
             }
+            if background && tx2.is_closed() {
+                return Err("cancelled".into());
+            }
             send(json!({"phase": "compile", "policy": format!("{:?}", opts.policy), "group_size": opts.group_size}));
             let report = match &src {
                 Src::Gguf(p) => nexus_ollama::compile_gguf_to_nxm_v2(p, &out, &opts, max_bytes),
@@ -338,6 +361,11 @@ pub async fn handle_convert_stream(
             let bytes = std::fs::read(&out).map_err(|_| "cannot read output back")?;
             let verified = nexus_ollama::verify_nxm_v2_preimage_sha256(&bytes).unwrap_or(false) && hex::encode(Sha256::digest(&bytes)) == report.file_sha256;
             drop(bytes);
+            // The compile cannot be interrupted; a call cancelled meanwhile removes what it wrote.
+            if background && tx2.is_closed() {
+                let _ = std::fs::remove_file(&out);
+                return Err("cancelled".into());
+            }
             send(json!({"phase": "verify", "preimage_ok": verified}));
             if !verified {
                 let _ = std::fs::remove_file(&out);
@@ -349,7 +377,7 @@ pub async fn handle_convert_stream(
             let growth = hwm1.saturating_sub(hwm0.max(rss0));
             let card = scorecard(&report);
             register_scorecard(&format!("{job_prefix}{jid}"), card.clone());
-            Ok(json!({"phase": "done", "job_id": jid, "out": out.file_name().map(|f| f.to_string_lossy().to_string()), "scorecard": card, "peak_rss_growth_bytes": growth, "ram_ceiling_bytes": CONVERT_RAM_CEILING_BYTES, "within_ram_ceiling": growth <= CONVERT_RAM_CEILING_BYTES, "elapsed_ms": t0.elapsed().as_secs_f64() * 1e3}))
+            Ok(json!({"phase": "done", "job_id": jid, "out": published.file_name().map(|f| f.to_string_lossy().to_string()), "scorecard": card, "peak_rss_growth_bytes": growth, "ram_ceiling_bytes": CONVERT_RAM_CEILING_BYTES, "within_ram_ceiling": growth <= CONVERT_RAM_CEILING_BYTES, "elapsed_ms": t0.elapsed().as_secs_f64() * 1e3}))
         })
         .await;
         let last = match res {
@@ -449,6 +477,16 @@ pub fn graft(
     models_dir: &Path,
     req: &GraftRequest,
 ) -> Result<serde_json::Value, (StatusCode, String)> {
+    graft_staged(models_dir, req, None)
+}
+
+/// [`graft`] inside a savepoint (qualities 8/19): the model and its provenance sidecar are written to staging files,
+/// published only when the call commits.
+fn graft_staged(
+    models_dir: &Path,
+    req: &GraftRequest,
+    artifacts: Option<&crate::xiv_layer::CallArtifacts>,
+) -> Result<serde_json::Value, (StatusCode, String)> {
     let e400 = |m: &str| (StatusCode::BAD_REQUEST, m.to_string());
     let t0 = Instant::now();
     if req.donors.is_empty()
@@ -473,7 +511,8 @@ pub fn graft(
     }
     let pol = policy(req.policy.as_deref()).ok_or_else(|| e400("bad policy"))?;
     let base_dir = inside(models_dir, &req.base).map_err(&e400)?;
-    let out = inside(models_dir, &req.out).map_err(&e400)?;
+    let published = inside(models_dir, &req.out).map_err(&e400)?;
+    let out = artifacts.map_or_else(|| published.clone(), |a| a.stage(&published));
     let open = |p: &Path| {
         nexus_ollama::SafetensorsModel::open(p).map_err(|_| {
             (
@@ -656,9 +695,9 @@ pub fn graft(
         )
     })?;
     let side = json!({"format": "nexus-chimera/v1", "base": req.base, "donors": donors_report, "aligned": align, "provenance": provenance, "nxm_sha256": report.file_sha256});
-    let side_path = out.with_extension("nxm.chimera.json");
+    let side_path = published.with_extension("nxm.chimera.json");
     std::fs::write(
-        &side_path,
+        artifacts.map_or_else(|| side_path.clone(), |a| a.stage(&side_path)),
         serde_json::to_vec_pretty(&side).unwrap_or_default(),
     )
     .map_err(|_| {
@@ -683,6 +722,7 @@ pub fn graft(
 pub async fn handle_graft(
     State(state): State<Arc<RuntimeAppState>>,
     scope: Option<axum::Extension<crate::xiv_layer::TenantScope>>,
+    artifacts: Option<axum::Extension<crate::xiv_layer::CallArtifacts>>,
     Json(req): Json<GraftRequest>,
 ) -> Response {
     // Profile row 1837: base, donors, staging, output and sidecar all live in the tenant's own folder.
@@ -693,7 +733,8 @@ pub async fn handle_graft(
         Ok(d) => d,
         Err(e) => return refuse(StatusCode::INTERNAL_SERVER_ERROR, e),
     };
-    match tokio::task::spawn_blocking(move || graft(&dir, &req)).await {
+    let artifacts = artifacts.map(|axum::Extension(a)| a);
+    match tokio::task::spawn_blocking(move || graft_staged(&dir, &req, artifacts.as_ref())).await {
         Ok(Ok(v)) => Json(v).into_response(),
         Ok(Err((s, m))) => refuse(s, &m),
         Err(_) => refuse(StatusCode::INTERNAL_SERVER_ERROR, "graft task failed"),

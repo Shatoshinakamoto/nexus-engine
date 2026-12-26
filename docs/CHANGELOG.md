@@ -1,3 +1,20 @@
+## 2026-12-26 - Fourth mode: 42 developer-API rows (streamed-answer gates, cancel, proxy canary)
+
+### Added
+- `x-nexus-canary`, `x-nexus-wire` and `x-nexus-deterministic` work on the streamed endpoints; background `GET` and
+  streamed calls can be cancelled and preempted; nexus-proxy runs the sealed canary suite on its upstream
+  ([quality layer](features/fourth-mode-domain-xiv-quality-layer.md), [engine qualities](features/fourth-mode-xiv-engine-qualities.md)).
+
+### Changed
+- A canary call on a streamed endpoint was refused (`409 canary_needs_buffered_answer`); it is now held back until the
+  gate has decided.
+- Under a savepoint, `convert/stream` and `chimera/graft` publish their files only on commit.
+
+### Fixed
+- A rolled-back `stream/state-patch` call now removes its patch rows (the database joined the savepoint).
+- A store-and-forward timeout or size refusal no longer keeps the changes of a savepoint call.
+- The heatmap stream task ends when its client goes away.
+
 ## 2026-12-26 - Texts, switches and pages say what the code does
 
 Second pass over the changes of 23 to 26 December: every sentence that promises a protection, a limit, a measurement or
