@@ -1,3 +1,14 @@
+## 2026-12-26 - Community hub: items that need you, and a computer that helps by itself if you let it (CSH-51)
+
+### Added
+- **"Items that need you"** on "My community items": your installed items that too few people keep, with a button to keep each. Your
+  hub does not learn what you have installed.
+- **"Keep such items by itself"** (off by default): this computer looks twice a day and keeps up to 5 more such items for 14 days
+  each, in half of your space for sharing.
+- Routes `share/needed` and `share/keep/help`; fields `help`, `helped_at`, `not_these` and `items[].auto` in `share/keep.json`.
+
+Feature page: [section 4l](features/community-sharing-hub.md#4l-keep-an-item-available-and-the-space-for-it-csh-51-csh-52).
+
 ## 2026-12-26 - Community hub: collections, what goes with what, the quant of a model, and reports (CSH-34, 49, 53, 55)
 
 ### Added

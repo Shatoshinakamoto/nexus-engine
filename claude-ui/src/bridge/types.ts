@@ -291,6 +291,8 @@ export const RUNTIME_ACTIONS = [
   "shareKeep",
   "shareKeepStop",
   "shareKeepers",
+  "shareNeeded",
+  "shareHelp",
   "shareSpace",
   "shareReport",
   "shareRelated",
@@ -511,6 +513,8 @@ export const SENSITIVE_RUNTIME_ACTIONS: readonly RuntimeAction[] = [
   // CSH-51: keeping an item serves it to others, and the announced promise is public. Stopping only ends that, and
   // `shareSpace` only limits copies that can be fetched again.
   "shareKeep",
+  // CSH-51: promises are then made, and shown on the hub, without a click.
+  "shareHelp",
   // CSH-55: sends the person's words to the moderators of their hub.
   "shareReport",
   // CSH-10 hub: each of these sends to, or changes, the community hub this computer talks to.

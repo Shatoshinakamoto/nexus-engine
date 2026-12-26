@@ -767,6 +767,8 @@ coverage audit (`scripts/coverage-audit.py`) checks every row against the source
 | `GET` | `/v1/nexus/swarm/share/related` | Mounted in `crates/nexus-runtime/src/server.rs` |
 | `GET` | `/v1/nexus/swarm/share/collection` | Mounted in `crates/nexus-runtime/src/server.rs` |
 | `POST` | `/v1/nexus/swarm/share/report` | Mounted in `crates/nexus-runtime/src/server.rs` |
+| `POST` | `/v1/nexus/swarm/share/needed` | Mounted in `crates/nexus-runtime/src/server.rs` |
+| `POST` | `/v1/nexus/swarm/share/keep/help` | Mounted in `crates/nexus-runtime/src/server.rs` |
 | `POST` | `/v1/nexus/swarm/share/space` | Mounted in `crates/nexus-runtime/src/server.rs` |
 | `GET` | `/v1/nexus/swarm/share/proof` | Mounted in `crates/nexus-runtime/src/server.rs` |
 | `POST` | `/v1/nexus/swarm/share/use` | Mounted in `crates/nexus-runtime/src/server.rs` |

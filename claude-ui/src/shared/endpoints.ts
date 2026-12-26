@@ -611,6 +611,10 @@ export const RUNTIME_ENDPOINTS: Record<RuntimeAction, Builder> = {
   shareKeep: (b) => ({ method: "POST", path: "/v1/nexus/swarm/share/keep", body: pick(obj(b), ["cid", "days", "announce"]) }),
   shareKeepStop: (b) => ({ method: "POST", path: "/v1/nexus/swarm/share/keep/stop", body: pick(obj(b), ["cid"]) }),
   shareKeepers: (b) => ({ method: "POST", path: "/v1/nexus/swarm/share/keepers", body: pick(obj(b), ["cid"]) }),
+  // The installed items that too few people keep, and whether this computer may keep such items by itself.
+  // shareHelp is a SENSITIVE_RUNTIME_ACTION: promises are then made and shown on the hub without a click.
+  shareNeeded: () => ({ method: "POST", path: "/v1/nexus/swarm/share/needed", body: {} }),
+  shareHelp: (b) => ({ method: "POST", path: "/v1/nexus/swarm/share/keep/help", body: pick(obj(b), ["on"]) }),
   shareSpace: (b) => ({ method: "POST", path: "/v1/nexus/swarm/share/space", body: pick(obj(b), ["cap_gb"]) }),
   // CSH-55: a report about an item to the authority of the person's hub. SENSITIVE_RUNTIME_ACTION: it sends their words.
   shareReport: (b) => ({ method: "POST", path: "/v1/nexus/swarm/share/report", body: pick(obj(b), ["cid", "reason", "note"]) }),

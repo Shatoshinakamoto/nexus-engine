@@ -142,6 +142,16 @@ impl HubSettings {
         format!("{}/v1/hub/listings", self.url)
     }
 
+    /// One page of the listings that too few people promise to keep, from `offset` on (CSH-51).
+    ///
+    /// SECURITY: the request names no item, so the hub does not learn what this computer has (CWE-359).
+    pub fn needed_url(&self, offset: usize) -> String {
+        format!(
+            "{}/v1/hub/listings?needs_keepers=true&limit={NEEDED_PAGE}&offset={offset}&mature={}",
+            self.url, self.mature
+        )
+    }
+
     /// Where a signed vote is posted (CSH-50).
     pub fn votes_url(&self) -> String {
         format!("{}/v1/hub/votes", self.url)
@@ -347,6 +357,60 @@ pub fn parse_leases(
         .filter(|l| l.lease.manifest_cid == manifest_cid && l.lease.root_cid == root_cid)
         .collect();
     Ok(crate::lease::availability(&leases, publisher_key, now))
+}
+
+/// Rows of one page of items that need keepers (the most the gateway sends).
+pub const NEEDED_PAGE: usize = 200;
+/// Largest such page read.
+pub const MAX_NEEDED_BYTES: usize = 4 << 20;
+
+/// A listing that too few people promise to keep, as the hub counts.
+///
+/// This is a hint about what to host. It says nothing about the content, which is checked by its signature.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Needed {
+    /// The listing's manifest CID.
+    pub cid: String,
+    /// Keys that promise to keep it now.
+    pub providers: u64,
+    /// Unix seconds: the end of the longest promise; 0 without one.
+    pub covered_until: u64,
+}
+
+/// Reads one page of `GET /v1/hub/listings?needs_keepers=true`: the items, and how many rows the page had.
+///
+/// A gateway that does not know the option sends its newest listings instead, so only rows that say `recruit` count.
+///
+/// # Errors
+/// `bad_needed` when the answer is not the expected list.
+///
+/// # Security
+/// The body is UNTRUSTED: the CID goes through its parser, numbers are bounded, the count is capped (CWE-20, CWE-400).
+pub fn parse_needed(body: &[u8]) -> Result<(Vec<Needed>, usize), String> {
+    if body.len() > MAX_NEEDED_BYTES {
+        return Err("bad_needed".into());
+    }
+    let v: serde_json::Value = serde_json::from_slice(body).map_err(|_| "bad_needed")?;
+    let data = v["data"].as_array().ok_or("bad_needed")?;
+    let rows = data
+        .iter()
+        .take(NEEDED_PAGE)
+        .filter_map(|e| {
+            let a = &e["availability"];
+            if a["recruit"].as_bool() != Some(true) {
+                return None;
+            }
+            let cid = e["cid"].as_str().filter(|c| c.len() <= 120)?;
+            Some(Needed {
+                cid: crate::cid::Cid::parse(cid).ok()?.to_string(),
+                providers: a["providers"].as_u64().filter(|n| *n <= 1_000_000)?,
+                covered_until: a["covered_until"]
+                    .as_u64()
+                    .filter(|t| *t < 253_402_300_800)?,
+            })
+        })
+        .collect();
+    Ok((rows, data.len()))
 }
 
 /// The reasons the authority accepts (nexus-p2p-private `hub_moderation.ts`, `REPORT_REASONS`).
@@ -670,6 +734,32 @@ mod tests {
         assert_eq!(s.car_url("../../admin"), Err("bad_cid".into()));
         let c = crate::cid::Cid::of(0x55, b"x").to_string();
         assert!(s.car_url(&c).unwrap().ends_with(&format!("/{c}/car")));
+    }
+
+    /// CSH-51: only rows in need count, bad rows are dropped, and the page length is the hub's.
+    #[test]
+    fn items_in_need_are_read_strictly() {
+        let c = crate::cid::Cid::of(0x55, b"x").to_string();
+        let row = |cid: &str, recruit: Value, n: Value| json!({"cid": cid, "availability": {"providers": n, "covered_until": 5, "recruit": recruit}});
+        let body = json!({"data": [row(&c, json!(true), json!(1)), row(&c, json!(false), json!(3)),
+            row("../x", json!(true), json!(1)), row(&c, json!("true"), json!(1)), row(&c, json!(true), json!(-1)), {"cid": c}, 7]});
+        let (rows, had) = parse_needed(&serde_json::to_vec(&body).unwrap()).unwrap();
+        let good = Needed {
+            cid: c.clone(),
+            providers: 1,
+            covered_until: 5,
+        };
+        assert_eq!((rows, had), (vec![good], 7));
+        let many = json!({"data": vec![row(&c, json!(true), json!(0)); NEEDED_PAGE + 5]});
+        let many = serde_json::to_vec(&many).unwrap();
+        assert_eq!(parse_needed(&many).unwrap().0.len(), NEEDED_PAGE);
+        for bad in [&b"{}"[..], b"<html>", br#"{"data":{}}"#] {
+            assert_eq!(parse_needed(bad).unwrap_err(), "bad_needed");
+        }
+        assert_eq!(
+            parse_needed(&vec![b' '; MAX_NEEDED_BYTES + 1]).unwrap_err(),
+            "bad_needed"
+        );
     }
 
     #[test]

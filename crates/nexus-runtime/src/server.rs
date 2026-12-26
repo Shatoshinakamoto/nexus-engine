@@ -3975,6 +3975,14 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
             post(crate::share_keep::handle_keepers),
         )
         .route(
+            "/v1/nexus/swarm/share/needed",
+            post(crate::share_keep::handle_needed),
+        )
+        .route(
+            "/v1/nexus/swarm/share/keep/help",
+            post(crate::share_keep::handle_help),
+        )
+        .route(
             "/v1/nexus/swarm/share/space",
             post(crate::share_keep::handle_space),
         )
@@ -4398,6 +4406,9 @@ pub async fn serve_runtime(config: ServerConfig) -> Result<()> {
     // SWM-9: the peer swarm (does nothing until the user turns it on with consent; NEXUS_SWARM_NETWORK=0 keeps it
     // off whatever the settings say).
     tokio::spawn(crate::swarm_node::run_loop(config.models_dir.clone()));
+    // CSH-51: promises installed community items that too few people keep (does nothing until the person switches it on
+    // and the community swarm runs).
+    tokio::spawn(crate::share_keep::help_loop(Arc::clone(&state)));
     // NBS-34: pull benchmark records from peers; idle while the switches are off.
     tokio::spawn(crate::bench_swarm::sync_loop());
     // NT-08: network training (does nothing until a model is enabled in network-training.json and the swarm's

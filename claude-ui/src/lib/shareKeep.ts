@@ -5,7 +5,7 @@
  * Security: CWE-20 / NIST SP 800-53 SI-10 (strict parsing, caps), CWE-345 (a promise of others is told as a promise, not
  *          as a fact), CWE-359 (says what becomes public before the shell asks), CWE-209 (refusals without internals),
  *          CWE-79 (texts are only rendered as React text nodes), OWASP ASVS V5.1.
- * Inputs:  the untyped JSON of `/v1/nexus/swarm/share/{keep,keep/stop,keepers,space}`
+ * Inputs:  the untyped JSON of `/v1/nexus/swarm/share/{keep,keep/stop,keep/help,keepers,needed,space}`
  *          (crates/nexus-runtime/src/share_keep.rs).
  * Outputs: typed values and sentences. No DOM, no network.
  * Trust boundary: the runtime is local; how many others keep an item comes from signed promises that it checked.
@@ -31,6 +31,19 @@ export interface KeptItem {
   announced: boolean;
   /** False: its data is missing in the shared store. Null: the community swarm does not run, so nobody can tell. */
   held: boolean | null;
+  /** Promised by this computer itself, not by a click. */
+  auto: boolean;
+}
+
+/** An installed item that too few people keep, as the hub counts. */
+export interface NeededItem {
+  cid: string;
+  title: string;
+  version: string;
+  bytes: number | null;
+  providers: number;
+  /** The last day that is covered, or null. */
+  until: string | null;
 }
 
 /** The checked answer of `shareKeeps`. */
@@ -40,6 +53,8 @@ export interface KeepState {
   items: KeptItem[];
   usedBytes: number | null;
   capGb: number;
+  /** This computer may keep items that need it by itself. */
+  help: boolean;
   /** Why the hub was not told about the promise that was just made (a code), or null. */
   notTold: string | null;
 }
@@ -67,10 +82,30 @@ export function parseKeep(v: unknown): KeepState | null {
   const items = o.items.slice(0, MAX_ITEMS).map(rec).flatMap((i) => {
     const until = day(i.until);
     return typeof i.cid === "string" && ITEM_CID.test(i.cid) && until
-      ? [{ cid: i.cid, until, announced: i.announced === true, held: typeof i.held === "boolean" ? i.held : null }]
+      ? [{ cid: i.cid, until, announced: i.announced === true, held: typeof i.held === "boolean" ? i.held : null, auto: i.auto === true }]
       : [];
   });
-  return { running: o.running === true, items, usedBytes: count(o.used_bytes), capGb: cap, notTold: typeof o.not_told === "string" ? o.not_told : null };
+  return { running: o.running === true, items, usedBytes: count(o.used_bytes), capGb: cap, help: o.help === true, notTold: typeof o.not_told === "string" ? o.not_told : null };
+}
+
+/** Reads the answer of `shareNeeded`; null when it is not one. Rows that cannot be read are left out. */
+export function parseNeeded(v: unknown): NeededItem[] | null {
+  const o = rec(v);
+  if (o.ok !== true || !Array.isArray(o.items)) return null;
+  return o.items.slice(0, MAX_ITEMS).map(rec).flatMap((i) => {
+    const providers = count(i.providers);
+    const title = cleanText(i.title, 200) || cleanText(i.name, 200);
+    return typeof i.cid === "string" && ITEM_CID.test(i.cid) && providers !== null && title
+      ? [{ cid: i.cid, title, version: cleanText(i.version, 64) ?? "", bytes: count(i.bytes), providers, until: day(i.covered_until) }]
+      : [];
+  });
+}
+
+/** Why an item is on the list, in one sentence. The numbers are the hub's. */
+export function neededText(n: NeededItem): string {
+  const who = n.providers === 0 ? "Nobody keeps it" : n.providers === 1 ? "1 key keeps it" : `${n.providers} keys keep it`;
+  const size = n.bytes === null ? "" : ` It takes ${gb(n.bytes)}.`;
+  return `${who}${n.until && n.providers ? `, the longest until ${n.until}` : ""}.${size}`;
 }
 
 /** Reads the answer of `shareKeepers` about `cid`; null when it is not one. */
@@ -84,7 +119,7 @@ export function parseKeepers(v: unknown, cid: string): Keepers | null {
 /** What this computer does for an item, in one sentence. */
 export function keptState(k: KeptItem | undefined, running: boolean): string {
   if (!k) return "This computer has not promised to keep this item.";
-  const told = k.announced ? " Your hub knows it." : "";
+  const told = `${k.announced ? " Your hub knows it." : ""}${k.auto ? " This computer promised it by itself, as you allowed." : ""}`;
   if (!running) return `You promised to keep this item until ${k.until}, but your community swarm is off, so nobody can get it from you now.`;
   if (k.held === false) return `You promised to keep this item until ${k.until}, but its shared data is missing. Choose "Keep it available" again.`;
   return `Others can get this item from this computer until ${k.until}.${told}`;
@@ -125,6 +160,7 @@ const SENTENCES: Record<string, string> = {
   keep_unreadable: "NEXUS cannot read its list of the items you keep, so it changes nothing. To start with an empty list, move the file keep.json out of the swarm/share folder.",
   keep_unavailable: "NEXUS could not finish this. The log of the runtime on Home says more.",
   write_failed: "NEXUS could not save this. Check the free space of your drive.",
+  bad_needed: "The hub's answer could not be read, so nothing is shown.",
   bad_leases: "The hub's answer could not be read, so nothing is shown.",
 };
 

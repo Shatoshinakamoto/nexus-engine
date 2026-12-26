@@ -1,11 +1,12 @@
 /**
  * File: claude-ui/src/components/ShareKeep.tsx
- * Purpose: "Keep available" under an installed community item, and the space that shared items may take (community
- *          sharing hub plan rows CSH-51 and CSH-52, docs/features/community-sharing-hub.md).
+ * Purpose: "Keep available" under an installed community item, the installed items that too few people keep, and the space
+ *          that shared items may take (community sharing hub plan rows CSH-51 and CSH-52, docs/features/community-sharing-hub.md).
  * Inputs: the address and title of an installed item; the answers of `shareKeeps`, `shareKeep`, `shareKeepStop`,
- *         `shareKeepers` and `shareSpace` through the bridge (UNTRUSTED until lib/shareKeep parses them).
+ *         `shareKeepers`, `shareNeeded`, `shareHelp` and `shareSpace` through the bridge (UNTRUSTED until lib/shareKeep parses them).
  * Outputs: `shareKeep` (SENSITIVE_RUNTIME_ACTION: the shell shows the whole promise and asks first, NIST AC-3),
- *          `shareKeepStop`, `shareKeepers` (asks the person's own hub, only after a click), `shareSpace`.
+ *          `shareKeepStop`, `shareKeepers` and `shareNeeded` (ask the person's own hub, only after a click), `shareSpace`;
+ *          `shareHelp` (SENSITIVE_RUNTIME_ACTION: a standing permission, off by default).
  * Security: opening a view uses no network. Nothing is promised by itself (CWE-862). What others can see is said before
  *           the click (CWE-359). The runtime checks the files against the signature before it shares them (CWE-345).
  *           Text renders as React text (CWE-79).
@@ -15,7 +16,7 @@
 import { useState } from "react";
 import type { CallResult } from "../bridge/types";
 import { useBridge } from "../lib/bridge-context";
-import { gb, KEEP_DAYS, keepersText, keepRefusal, keptState, MAX_SPACE_GB, parseKeep, parseKeepers, spaceOf, type Keepers, type KeepState } from "../lib/shareKeep";
+import { gb, KEEP_DAYS, keepersText, keepRefusal, keptState, MAX_SPACE_GB, neededText, parseKeep, parseKeepers, parseNeeded, spaceOf, type Keepers, type KeepState, type NeededItem } from "../lib/shareKeep";
 import { toast } from "../lib/store";
 import { Button, Callout, Field, Input, Select, Switch } from "./ui";
 
@@ -123,6 +124,79 @@ export function ShareKeep({ cid, title }: { cid: string; title: string }) {
             <p className="muted small">Reading…</p>
           )}
         </div>
+      ) : null}
+    </div>
+  );
+}
+
+/**
+ * "Items that need you": the installed items that too few people keep, a button to keep each, and the switch that lets
+ * this computer do it by itself.
+ */
+export function ShareNeeded() {
+  const { bridge, state, problem, busy, setBusy, load, send } = useKeep();
+  const [open, setOpen] = useState(false);
+  const [rows, setRows] = useState<NeededItem[] | null>(null);
+
+  const toggle = () => {
+    if (!open) void load();
+    setOpen(!open);
+  };
+  const ask = async () => {
+    setBusy("ask");
+    const r = await bridge.runtime.call<unknown>("shareNeeded").finally(() => setBusy(null));
+    const n = r.ok ? parseNeeded(r.data) : null;
+    if (n) setRows(n);
+    else toast("danger", "No answer", r.ok ? UNREADABLE : keepRefusal(r.error));
+  };
+  const keep = async (n: NeededItem) => {
+    const s = await send(n.cid, "Not kept", () => bridge.runtime.call<unknown>("shareKeep", { cid: n.cid, days: 14, announce: true }));
+    const until = s?.items.find((i) => i.cid === n.cid)?.until;
+    if (!s || !until) return;
+    setRows((all) => all?.filter((x) => x.cid !== n.cid) ?? null);
+    if (s.notTold) toast("info", `Kept until ${until}, but your hub does not know it`, keepRefusal(s.notTold));
+    else toast("ok", `Kept available until ${until}`, n.title);
+  };
+  const help = async (on: boolean) => {
+    if (await send("help", "Not changed", () => bridge.runtime.call<unknown>("shareHelp", { on }))) {
+      if (on) toast("ok", "This computer now helps by itself", "It looks twice a day while NEXUS runs with the community swarm on.");
+      else toast("ok", "Switched off", "Promises already made stay until they end or you stop them.");
+    }
+  };
+
+  return (
+    <div style={{ marginTop: 12 }}>
+      <Button size="sm" variant="ghost" aria-expanded={open} onClick={toggle}>
+        {open ? "Hide items that need you" : "Items that need you"}
+      </Button>
+      {open && state ? (
+        <div aria-live="polite">
+          <p className="small">When fewer than three people keep an item, it can disappear from the community. You can help with the items you have installed.</p>
+          <Button size="sm" onClick={() => void ask()} busy={busy === "ask"} disabled={busy !== null}>
+            Ask my hub which ones
+          </Button>
+          <p className="muted small">Your hub sends its whole list and does not learn what you have installed.</p>
+          {rows?.length === 0 ? <p className="small">None of your items needs help now.</p> : null}
+          {rows?.length ? (
+            <ul aria-label="Items that need you" style={{ listStyle: "none", margin: 0, padding: 0 }}>
+              {rows.map((n) => (
+                <li key={n.cid} style={{ padding: "8px 0" }}>
+                  <strong>{n.title}</strong> <span className="muted small">{n.version}</span>
+                  <p className="small">{neededText(n)}</p>
+                  <Button size="sm" onClick={() => void keep(n)} busy={busy === n.cid} disabled={busy !== null} aria-label={`Keep it for 14 days: ${n.title}`}>
+                    Keep it for 14 days
+                  </Button>
+                </li>
+              ))}
+            </ul>
+          ) : null}
+          <div className="row small" style={{ padding: "10px 0" }}>
+            <Switch checked={state.help} onChange={(on) => void help(on)} disabled={busy !== null} label="Keep such items by itself" /> <span aria-hidden="true">Keep such items by itself</span>
+          </div>
+          <p className="muted small">This computer then keeps up to 5 such items at a time, for 14 days each, in half of your space for sharing. Your hub shows these promises with your publisher key.</p>
+        </div>
+      ) : open && problem ? (
+        <Callout tone="warn">{problem}</Callout>
       ) : null}
     </div>
   );

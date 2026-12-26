@@ -12,7 +12,7 @@ import { describe, it } from "node:test";
 import { createMockBridge } from "../src/bridge/mock";
 import { DEMO_LORA_CID, DEMO_SHARE_CID } from "../src/bridge/mockCommunity";
 import { SENSITIVE_RUNTIME_ACTIONS } from "../src/bridge/types";
-import { gb, keepersText, keepRefusal, keptState, parseKeep, parseKeepers, spaceOf } from "../src/lib/shareKeep";
+import { gb, keepersText, keepRefusal, keptState, neededText, parseKeep, parseKeepers, parseNeeded, spaceOf } from "../src/lib/shareKeep";
 import { RUNTIME_ENDPOINTS } from "../src/shared/endpoints";
 
 type Row = Record<string, unknown>;
@@ -24,11 +24,22 @@ const state = (over: Row = {}): Row => ({ ok: true, running: true, items: [kept(
 describe("reading the answers", () => {
   it("takes the runtime's shape and drops what is not one", () => {
     const s = parseKeep(state())!;
-    assert.deepEqual(s, { running: true, items: [{ cid: DEMO_LORA_CID, until: "2027-01-15", announced: true, held: true }], usedBytes: 1_500_000_000, capGb: 20, notTold: null });
+    assert.deepEqual(s, { running: true, items: [{ cid: DEMO_LORA_CID, until: "2027-01-15", announced: true, held: true, auto: false }], usedBytes: 1_500_000_000, capGb: 20, help: false, notTold: null });
     for (const bad of [null, [], {}, state({ ok: "true" }), state({ items: {} }), state({ cap_gb: 0 }), state({ cap_gb: "20" })]) assert.equal(parseKeep(bad), null);
     const rows = [kept({ cid: "../x" }), kept({ until: -1 }), kept({ until: 1e300 }), null, "x", kept({ held: "yes", announced: 1 })];
-    assert.deepEqual(parseKeep(state({ items: rows }))!.items, [{ cid: DEMO_LORA_CID, until: "2027-01-15", announced: false, held: null }]);
+    assert.deepEqual(parseKeep(state({ items: rows }))!.items, [{ cid: DEMO_LORA_CID, until: "2027-01-15", announced: false, held: null, auto: false }]);
     assert.equal(parseKeep(state({ items: Array(600).fill(kept()) }))!.items.length, 500);
+  });
+
+  it("items in need: rows without an address, a title or a number are left out", () => {
+    const row = (over: Row = {}): Row => ({ cid: DEMO_LORA_CID, title: "SQL adapter", version: "1.0.0", bytes: 5, providers: 1, covered_until: UNTIL, ...over });
+    const good = { cid: DEMO_LORA_CID, title: "SQL adapter", version: "1.0.0", bytes: 5, providers: 1, until: "2027-01-15" };
+    assert.deepEqual(parseNeeded({ ok: true, items: [row(), row({ cid: "../x" }), row({ title: "", name: null }), row({ providers: "0" }), 7] }), [good]);
+    for (const bad of [null, {}, { ok: true }, { ok: false, items: [] }]) assert.equal(parseNeeded(bad), null);
+    assert.equal(neededText(good), "1 key keeps it, the longest until 2027-01-15. It takes less than 0.1 GB.");
+    assert.equal(neededText({ ...good, providers: 0, until: null, bytes: null }), "Nobody keeps it.");
+    assert.equal(parseKeep(state({ help: "true" }))!.help, false);
+    assert.equal(parseKeep(state({ help: true, items: [kept({ auto: true })] }))!.items[0].auto, true);
   });
 
   it("counts of another item or without a number are no answer", () => {
@@ -69,15 +80,17 @@ describe("the sentences", () => {
 describe("the bridge", () => {
   it("passes only the named keys, and only the promise needs a yes", () => {
     const at = (p: string) => `/v1/nexus/swarm/share/${p}`;
-    const all = { cid: "c", days: 14, announce: true, cap_gb: 5, root: "r" };
+    const all = { cid: "c", days: 14, announce: true, cap_gb: 5, on: true, root: "r" };
     const call = (a: string) => (RUNTIME_ENDPOINTS as unknown as Record<string, (b: unknown) => unknown>)[a](all);
     assert.deepEqual(call("shareKeeps"), { method: "GET", path: at("keep") });
     assert.deepEqual(call("shareKeep"), { method: "POST", path: at("keep"), body: { cid: "c", days: 14, announce: true } });
     assert.deepEqual(call("shareKeepStop"), { method: "POST", path: at("keep/stop"), body: { cid: "c" } });
     assert.deepEqual(call("shareKeepers"), { method: "POST", path: at("keepers"), body: { cid: "c" } });
     assert.deepEqual(call("shareSpace"), { method: "POST", path: at("space"), body: { cap_gb: 5 } });
-    const names = ["shareKeeps", "shareKeep", "shareKeepStop", "shareKeepers", "shareSpace"];
-    assert.deepEqual(names.filter((a) => (SENSITIVE_RUNTIME_ACTIONS as readonly string[]).includes(a)), ["shareKeep"]);
+    assert.deepEqual(call("shareNeeded"), { method: "POST", path: at("needed"), body: {} });
+    assert.deepEqual(call("shareHelp"), { method: "POST", path: at("keep/help"), body: { on: true } });
+    const names = ["shareNeeded", "shareHelp", "shareKeeps", "shareKeep", "shareKeepStop", "shareKeepers", "shareSpace"];
+    assert.deepEqual(names.filter((a) => (SENSITIVE_RUNTIME_ACTIONS as readonly string[]).includes(a)), ["shareHelp", "shareKeep"]);
   });
 
   it("starts closed and names its item", async () => {
@@ -98,11 +111,15 @@ describe("the demo", () => {
       const r = await b.runtime.call<unknown>(a as never, body);
       return r.ok ? r.data : String(r.error);
     };
+    assert.equal(await data("shareNeeded"), "no hub is set");
     const ask = { cid: DEMO_LORA_CID, days: 14, announce: true };
     assert.equal(parseKeep(await data("shareKeep", ask))!.notTold, "no hub is set");
     await data("shareHubSettings", { url: "https://hub.example.org" });
     const s = parseKeep(await data("shareKeep", ask))!;
     assert.deepEqual([s.items.length, s.items[0].announced, s.notTold], [1, true, null]);
+    const needed = parseNeeded(await data("shareNeeded"))!;
+    assert.ok(needed.length > 0 && needed.every((n) => n.cid !== DEMO_LORA_CID));
+    assert.equal(parseKeep(await data("shareHelp", { on: true }))!.help, true);
     assert.equal(parseKeepers(await data("shareKeepers", { cid: DEMO_LORA_CID }), DEMO_LORA_CID)!.providers, 3);
     assert.match(String(await data("shareKeep", { ...ask, days: 31 })), /^bad_days/);
     assert.match(String(await data("shareSpace", { cap_gb: 0 })), /^bad_cap/);

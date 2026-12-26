@@ -856,6 +856,17 @@ async function communityItems(browser, theme) {
   await button("Save the space for sharing").click();
   check(`[${theme}] keep: the space is saved`, await shows(card.getByText("of 5 GB. You keep 1 item available.", { exact: false })));
   await axe(page, `[${theme}] Swarm › My community items, keeping an item`);
+  await button("Items that need you").click();
+  await button("Ask my hub which ones").click();
+  const needs = card.getByRole("list", { name: "Items that need you" });
+  check(`[${theme}] needed: an item nobody keeps is listed, a kept one is not`, (await shows(needs.getByText("Careful reviewer"))) && (await needs.getByText("SQL adapter").count()) === 0);
+  await axe(page, `[${theme}] Swarm › My community items, items that need you`);
+  if (shots) await card.screenshot({ path: join(out, `${theme}-items-needed.png`) });
+  await button("Keep it for 14 days: Careful reviewer").click();
+  check(`[${theme}] needed: a kept item leaves the list`, await hides(needs.getByText("Careful reviewer")));
+  const alone = await card.getByRole("switch", { name: "Keep such items by itself", checked: false }).count();
+  await card.getByRole("switch", { name: "Keep such items by itself" }).click();
+  check(`[${theme}] needed: help is off until it is switched on`, alone === 1 && await shows(card.getByRole("switch", { name: "Keep such items by itself", checked: true })));
   if (shots) await card.screenshot({ path: join(out, `${theme}-items-keep.png`) });
   await button("Stop keeping: SQL adapter").click();
   check(`[${theme}] keep: it can be stopped`, await shows(adapter.getByText("This computer has not promised to keep this item.")));

@@ -814,6 +814,8 @@ fn runtime(action: &str, b: Option<&Value>) -> Result<EndpointCall, String> {
         "shareKeep" => EndpointCall::post("/v1/nexus/swarm/share/keep", Value::Object(pick_keys(&o, &["cid", "days", "announce"]))),
         "shareKeepStop" => EndpointCall::post("/v1/nexus/swarm/share/keep/stop", Value::Object(pick_keys(&o, &["cid"]))),
         "shareKeepers" => EndpointCall::post("/v1/nexus/swarm/share/keepers", Value::Object(pick_keys(&o, &["cid"]))),
+        "shareNeeded" => EndpointCall::post("/v1/nexus/swarm/share/needed", serde_json::json!({})),
+        "shareHelp" => EndpointCall::post("/v1/nexus/swarm/share/keep/help", Value::Object(pick_keys(&o, &["on"]))),
         // CSH-49: what goes with a listed item or an installed model. SECURITY: fixed keys, capped and encoded (CWE-74).
         "shareRelated" => {
             let mut pairs: Vec<(String, String)> = Vec::new();
@@ -1366,11 +1368,13 @@ mod tests {
             assert_eq!(call(action, all.clone()), ("POST", share(path), Some(body)), "{action}");
         }
         assert_eq!(call("shareKeeps", json!({"cid": "x"})), ("GET", share("keep"), None));
-        let all = json!({"cid": "c", "days": 14, "announce": true, "cap_gb": 5, "root": "r", "until": 9, "reason": "spam", "note": "t"});
+        let all = json!({"cid": "c", "days": 14, "announce": true, "cap_gb": 5, "on": true, "root": "r", "until": 9, "reason": "spam", "note": "t"});
         for (action, path, body) in [
             ("shareKeep", "keep", json!({"cid": "c", "days": 14, "announce": true})),
             ("shareKeepStop", "keep/stop", json!({"cid": "c"})),
             ("shareKeepers", "keepers", json!({"cid": "c"})),
+            ("shareNeeded", "needed", json!({})),
+            ("shareHelp", "keep/help", json!({"on": true})),
             ("shareReport", "report", json!({"cid": "c", "reason": "spam", "note": "t"})),
             ("shareSpace", "space", json!({"cap_gb": 5})),
         ] {

@@ -1118,6 +1118,10 @@ export function createMockBridge(): Bridge {
         return community.stopKeeping(b.cid);
       case "shareKeepers":
         return demoHub ? community.keepers(b.cid) : { ok: false, error: "no hub is set", status: 409, code: "E_UPSTREAM" };
+      case "shareNeeded":
+        return demoHub ? community.needed() : { ok: false, error: "no hub is set", status: 409, code: "E_UPSTREAM" };
+      case "shareHelp":
+        return community.help(b.on);
       case "shareSpace":
         return community.space(b.cap_gb);
       case "shareCollection":

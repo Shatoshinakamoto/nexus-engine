@@ -203,12 +203,28 @@ want "B counts both, with the publisher" '"providers":2,"publisher_online":true'
 s="$(curl -s -H "Authorization: Bearer $READER" "$HUB/v1/hub/listings/$CID/leases")"
 want "the hub holds the signed promises" 'nexus-share-lease-v1' "$s"
 if grep -qE "$W|/home/|127\.0\.0\.1|node_key" <<< "$s"; then echo "FAIL a promise holds an address or a path"; exit 1; fi; echo "ok a promise holds no address and no path"
+# The list of items that too few people keep, and help by itself. The hub learns no item name from the question.
+want "B's kept item is not asked for again" '"items":\[\]' "$(post "$B$P/needed" '{}')"
+want "the list needs an empty body" '422$|400$' "$(post "$B$P/needed" '{"cid":"x"}')"
+want "items in need need the token" '401|403' "$(curl -s -o /dev/null -w '%{http_code}' -X POST -H 'Content-Type: application/json' -d '{}' "$B$P/needed")"
+want "help is off by itself" '"help":false' "$(get "$B$P/keep")"
 want "keep.json is owner-only" '^600$' "$(stat -c %a "$(find "$W/b" -name keep.json)")"
 want "no space of 0 GB" 'bad_cap' "$(post "$B$P/space" '{"cap_gb":0}')"
 want "the space is saved" '"cap_gb":3' "$(post "$B$P/space" '{"cap_gb":3}')"
 want "the store uses it" '"store_cap":3000000000' "$(get "$B$P/status")"
 want "B stops keeping it" '"items":\[\]' "$(post "$B$P/keep/stop" '{"cid":"'"$CID"'"}')"
 want "it cannot be stopped twice" 'not_kept' "$(post "$B$P/keep/stop" '{"cid":"'"$CID"'"}')"
+want "now B sees that the item needs keepers" '"cid":"'"$CID"'"' "$(post "$B$P/needed" '{}')"
+want "help needs a yes or no" '422$|400$' "$(post "$B$P/keep/help" '{"on":"yes"}')"
+want "B lets its computer help" '"help":true' "$(post "$B$P/keep/help" '{"on":true}')"
+for _ in $(seq 80); do grep -q '"helped_at":[0-9]' <<< "$(get "$B$P/keep")" && break; sleep 0.5; done; sleep 2
+want "help does not undo what the person stopped" '"items":\[\]' "$(get "$B$P/keep")"
+post "$B$P/keep" '{"cid":"'"$CID"'","days":1,"announce":false}' > /dev/null
+want "B helps again after keeping it by hand" '"help":true' "$(post "$B$P/keep/help" '{"on":true}')"
+for _ in $(seq 80); do grep -q '"auto":true' <<< "$(get "$B$P/keep")" && break; sleep 0.5; done
+want "the ending promise is made again by itself, and the hub knows" '"announced":true,"auto":true|"auto":true.*"announced":true' "$(get "$B$P/keep")"
+want "help is switched off" '"help":false' "$(post "$B$P/keep/help" '{"on":false}')"
+want "B stops keeping it for good" '"items":\[\]' "$(post "$B$P/keep/stop" '{"cid":"'"$CID"'"}')"
 
 # CSH-53: a collection is made from listed items only and holds no other collection. CSH-49: a read that names models.
 col() { printf '{"kind":"collection","items":["%s"],"name":"kit","version":"%s","title":"Kit","summary":"A kit.","licence":"CC0-1.0"}' "$1" "$2"; }

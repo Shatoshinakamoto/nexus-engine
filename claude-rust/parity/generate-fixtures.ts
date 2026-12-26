@@ -621,6 +621,8 @@ const POST_FREEZE_ACTIONS: ReadonlySet<string> = new Set([
   "shareKeep",
   "shareKeepStop",
   "shareKeepers",
+  "shareNeeded",
+  "shareHelp",
   "shareSpace",
   "shareReport",
   "shareRelated",

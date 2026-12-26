@@ -236,6 +236,8 @@ export interface CommunityDemo {
   keep(body: Record<string, unknown>, hub: boolean): CallResult;
   stopKeeping(cid: unknown): CallResult;
   keepers(cid: unknown): CallResult;
+  needed(): CallResult;
+  help(on: unknown): CallResult;
   space(capGb: unknown): CallResult;
   report(body: Record<string, unknown>): CallResult;
   related(body: Record<string, unknown>): CallResult;
@@ -278,8 +280,9 @@ export function createCommunityDemo(quorums: { id: string }[]): CommunityDemo {
   /** CSH-51/52: the promised items by address, and the space for shared items in GB. */
   const kept = new Map<string, { since: number; until: number; announced: boolean }>();
   let capGb = 20;
+  let helps = false;
   const keepView = (notTold: string | null = null): CallResult => ok({
-    ok: true, running: true, cap_gb: capGb, not_told: notTold,
+    ok: true, running: true, cap_gb: capGb, help: helps, helped_at: null, not_told: notTold,
     used_bytes: 1_240_000_000 + items.filter((i) => kept.has(i.cid)).reduce((n, i) => n + i.bytes, 0),
     items: items.filter((i) => kept.has(i.cid)).map((i) => ({ cid: i.cid, held: true, title: i.title, name: i.name, version: i.version, kind: i.kind, bytes: i.bytes, ...kept.get(i.cid) })),
   });
@@ -498,6 +501,19 @@ export function createCommunityDemo(quorums: { id: string }[]): CommunityDemo {
       const providers = others + (mine?.announced ? 1 : 0);
       const until = Math.max(others ? Math.floor(Date.now() / 1000) + 9 * 86400 : 0, mine?.announced ? mine.until : 0);
       return ok({ ok: true, cid, providers, publisher_online: others > 0, covered_until: until || null, state: providers >= 3 ? "healthy" : providers ? "few" : "none" });
+    },
+    // Two made-up others keep the demo adapter; nobody keeps the rest.
+    needed: () => ok({
+      ok: true, listed: 7,
+      items: items.filter((i) => !i.withdrawn && !kept.has(i.cid)).map((i) => ({
+        cid: i.cid, title: i.title, name: i.name, version: i.version, bytes: i.bytes, providers: i.cid === DEMO_LORA_CID ? 2 : 0,
+        covered_until: i.cid === DEMO_LORA_CID ? Math.floor(Date.now() / 1000) + 9 * 86400 : null,
+      })).sort((a, b) => a.providers - b.providers),
+    }),
+    help(on) {
+      if (typeof on !== "boolean") return refuse("invalid request", 422);
+      helps = on;
+      return keepView();
     },
     space(cap) {
       if (typeof cap !== "number" || !Number.isInteger(cap) || cap < 1 || cap > 2000) return refuse("bad_cap", 422);

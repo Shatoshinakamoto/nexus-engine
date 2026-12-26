@@ -5,8 +5,8 @@ sharing hub plan rows CSH-54, CSH-57, CSH-50, CSH-51 and CSH-52). They live in `
 [features/community-sharing-hub.md](../features/community-sharing-hub.md), sections 4j to 4l. Security references:
 CWE-20, CWE-200, CWE-345, CWE-362, CWE-400, CWE-636, CWE-732, NIST AC-3, NIST SI-7.
 
-The files are made by the person's own choices, one entry per choice. NEXUS adds no entry of its own: a fresh install has
-none of them. No file is sent anywhere.
+The files are made by the person's own choices. NEXUS adds no entry of its own, except kept items after the person
+switched "Keep such items by itself" on: a fresh install has none of them. No file is sent anywhere.
 
 ## `publishers.json`
 
@@ -42,7 +42,8 @@ Limits: 1,000 items (the oldest go first), 16 models per item, 32 counted pairs 
 
 ```json
 {"cap_gb": 20, "items": [
-  {"cid": "bafkrei...", "root": "bafybei...", "since": 1798300000, "until": 1799509600, "announced": true}]}
+  {"cid": "bafkrei...", "root": "bafybei...", "since": 1798300000, "until": 1799509600, "announced": true, "auto": true}],
+ "help": true, "helped_at": 1798300000, "not_these": ["bafkrei..."]}
 ```
 
 | Field | Type | Default | Allowed | What it is for |
@@ -52,8 +53,13 @@ Limits: 1,000 items (the oldest go first), 16 models per item, 32 counted pairs 
 | `items[].root` | text | - | content address | its files; they are never cleared while the promise holds |
 | `items[].since`, `until` | number | - | seconds since 1970; at most 30 days apart when made here | the period. An entry whose time is over has no effect and goes at the next change |
 | `items[].announced` | true or false | false | - | the hub took the signed promise |
+| `items[].auto` | true or false | false | - | this computer made the promise by itself, because `help` is on |
+| `help` | true or false | false | - | "Keep such items by itself". Security: a standing permission to share installed items and to say so on the hub; leave it off unless you want that (NIST AC-3) |
+| `helped_at` | number | none | seconds since 1970 | the last look for items in need; the next one is 12 hours later |
+| `not_these` | list | empty | at most 500 item addresses | items whose promise you ended; `help` leaves them alone |
 
-At most 500 items and 512 KiB. Every entry comes from "Keep it available". Change it with "Keep available" and "Space for
+At most 500 items and 512 KiB. Every entry comes from "Keep it available", or from this
+computer itself while `help` is on. Change it with "Keep available" and "Space for
 sharing", or with the routes of section 4l; a `cap_gb` changed by hand counts after a restart of the community swarm.
 
 ## Security

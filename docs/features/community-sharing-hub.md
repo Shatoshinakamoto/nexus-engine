@@ -852,6 +852,18 @@ one per key. A promise is not a measurement: nobody checks that the other comput
 the download that is running, and everything you installed, which is a separate copy. When the promised items alone need the
 space, the new item is refused (`store_full`). The free space that your growth limits ask for stays free (`disk_floor`).
 
+**"Items that need you"** (at the end of the card) shows which of your installed items fewer than three people keep, or whose
+last promise ends within two days. "Ask my hub which ones" gets the hub's whole list, and your computer compares it with
+what you have, so the hub does not learn what is installed. The numbers are the hub's own count. "Keep it for 14 days" is
+the same promise as above, with your hub told.
+
+**"Keep such items by itself"** lets this computer do that without a click. It is off until you switch it on, and a
+confirmation says what it means. Then, while NEXUS runs with the community swarm on, it asks your hub at most every
+12 hours and keeps up to 5 more items, for 14 days each. All promises together stay within half of the space for sharing.
+A promise that ends within two days is made again if the item still needs it. An item whose promise you ended yourself is
+left alone until you keep it again. Items that were withdrawn, changed, or may not be copied are never taken. Switching it
+off ends no promise. Keep in mind that your hub then shows, with your publisher key, items that you have installed.
+
 ```mermaid
 flowchart LR
   I["installed item"] -->|"files give exactly the signed root"| S[("store of shared data")]
@@ -863,10 +875,12 @@ flowchart LR
 
 | Request (management token) | What it does |
 |---|---|
-| `GET /v1/nexus/swarm/share/keep` | no network: `running`, `items[]` (`cid`, `title`, `since`, `until`, `announced`, `held`), `used_bytes`, `cap_gb` |
+| `GET /v1/nexus/swarm/share/keep` | no network: `running`, `items[]` (`cid`, `title`, `since`, `until`, `announced`, `auto`, `held`), `used_bytes`, `cap_gb`, `help`, `helped_at` |
 | `POST /v1/nexus/swarm/share/keep` `{"cid", "days", "announce"}` | keeps the item for 1 to 30 days; answers like the GET, with `not_told` (why the hub does not know, or `null`) |
 | `POST /v1/nexus/swarm/share/keep/stop` `{"cid"}` | ends the promise on this computer |
 | `POST /v1/nexus/swarm/share/keepers` `{"cid"}` | asks the hub, counts here: `providers`, `publisher_online`, `covered_until`, `state` |
+| `POST /v1/nexus/swarm/share/needed` `{}` | asks the hub for the items in need and answers with the installed ones: `items[]` (`cid`, `title`, `name`, `version`, `bytes`, `providers`, `covered_until`), `listed` (rows of the hub's list, at most 1,000) |
+| `POST /v1/nexus/swarm/share/keep/help` `{"on"}` | switches "by itself" on or off; the first round starts within about 20 seconds; answers like the GET |
 | `POST /v1/nexus/swarm/share/space` `{"cap_gb"}` | saves the space and clears what no longer fits |
 
 Errors: 422 `bad_cid`, `bad_days`, `bad_cap`; 404 `not_listed`, `not_here`, `not_kept`; 409 `sharing_off`, `withdrawn`,
@@ -1057,6 +1071,9 @@ the signed test records (section 4h): the runtime already contained the readers 
 - A promise to keep an item (section 4l) holds only while your computer is on, NEXUS runs and the community swarm is on.
   A promise on the hub links your publisher key to the item until its period ends.
 - NEXUS does not yet look by itself for new keepers when a publisher goes away; the hub has no request for that.
+- "Items that need you" believes the hub's count. A hub that lies can make your computer keep installed items that need no
+  help, within the bounds of section 4l, and nothing else. A hub from before 2026-12-26 does not know the question and sends
+  its newest 1,000 listings; only those that need keepers are used, so older items can be missing.
 - When an item is withdrawn later, it cannot be promised again, but data that is already in the store stays until its space
   is needed. Other computers with the same list of withdrawals refuse to install it.
 - Keeping a very large item reads and checks all of its files, which can take longer than the window waits. The promise is
@@ -1177,6 +1194,9 @@ the signed test records (section 4h): the runtime already contained the readers 
 | `no_peers_left:N` | no peer could provide N more blocks (missing, banned or busy) | add another peer store / wait for seeders; the fetch resumes from what is held |
 | `store_full` | the block store reached its cap, and what is in it was promised | raise the space ("Space for sharing", or `--store-max-bytes` of the tool), or stop keeping an item |
 | `disk_floor` | the drive would have less free space than your growth limits ask for | free some space |
+| "Items that need you" stays empty | nothing that you installed is short of keepers, or your hub shows mature items only when you allow them | nothing to do |
+| Nothing is kept by itself | NEXUS, the community swarm and a hub are needed; the next look is up to 12 hours away; the promises use half of the space already | switch "Keep such items by itself" off and on for a look now, or raise the space |
+| `bad_needed` | the hub's list could not be read | try later, or ask the operator of the hub |
 | `keep_unreadable` | `share/keep.json` is damaged; nothing is cleared, because a promise could be in it | see [share-people-files](../files/share-people-files.md#repair) |
 | `no_authority` | your hub settings name no authority, so nobody can take a report | add the authority address and key in the hub settings |
 | `wrong_quant_tag` | a `quant-` tag names another quant than the model file has | remove the tag; NEXUS adds the right one |

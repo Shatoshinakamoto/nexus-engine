@@ -464,6 +464,23 @@ pub fn describe(action: &str, act: &str, body: &Value, b: &Map<String, Value>) -
             let target = if cid.is_empty() { "item".to_string() } else { quote(&cid, 80) };
             ask(act, body, target, "Keep this item available for others?", f.finish(detail), "Keep available")
         }
+        "shareHelp" => {
+            // SECURITY: a standing permission, so its bounds and what becomes public are said in full (CWE-359, CWE-451).
+            let on = f.flag("on");
+            f.odd |= !b.get("on").is_some_and(Value::is_boolean);
+            let detail = if on {
+                vec![
+                    "This computer then looks twice a day which community items too few people keep. It keeps the ones that you have installed, 5 at a time, for 14 days each.".to_string(),
+                    "Other people can get these items from this computer while your community swarm is on.".to_string(),
+                    "Your hub shows each promise to everyone who uses it, with your publisher key. This tells others what you have installed.".to_string(),
+                    "It uses at most half of your space for sharing. It leaves an item alone when you stop keeping it.".to_string(),
+                ]
+            } else {
+                vec!["No new promises are made by themselves. The ones already made stay until they end or you stop them.".to_string()]
+            };
+            let (title, label) = if on { ("Let this computer keep items by itself?", "Allow") } else { ("Stop keeping items by itself?", "Stop") };
+            ask(act, body, "items that need it".to_string(), title, f.finish(detail), label)
+        }
         "shareReport" => {
             // SECURITY: a report can take an item away from everyone, so the person sees every part of it, and who gets
             // it (CWE-359, CWE-451).
@@ -638,6 +655,21 @@ mod tests {
             json!({"cid": cid, "days": -1, "announce": "yes"}),
         ] {
             assert!(shown(&ask("shareKeep", odd.clone())).contains("Request:"), "{odd}");
+        }
+    }
+
+    /// CSH-51: the standing permission is told with its bounds; anything but a plain yes or no is shown as text.
+    #[test]
+    fn help_is_asked_for_in_full() {
+        let r = ask("shareHelp", json!({"on": true}));
+        assert_eq!((r.title.as_str(), r.allow_label.as_deref()), ("Let this computer keep items by itself?", Some("Allow")));
+        for said in ["twice a day", "5 at a time", "publisher key", "what you have installed", "half of your space"] {
+            assert!(shown(&r).contains(said), "{said}");
+        }
+        assert!(!shown(&r).contains("Request:"));
+        assert_eq!(ask("shareHelp", json!({"on": false})).title, "Stop keeping items by itself?");
+        for odd in [json!({}), json!({"on": "yes"}), json!({"on": 1})] {
+            assert!(shown(&ask("shareHelp", odd.clone())).contains("Request:"), "{odd}");
         }
     }
 

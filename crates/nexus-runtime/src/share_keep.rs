@@ -14,13 +14,19 @@
 //! - `POST /v1/nexus/swarm/share/keep/stop` `{"cid"}`: takes the promise back on this computer.
 //! - `POST /v1/nexus/swarm/share/keepers` `{"cid"}`: asks the hub for the leases and counts them here.
 //! - `POST /v1/nexus/swarm/share/space` `{"cap_gb"}`: the space for shared items.
+//! - `POST /v1/nexus/swarm/share/needed` `{}`: the installed items that too few people keep, as the hub counts.
+//! - `POST /v1/nexus/swarm/share/keep/help` `{"on"}`: lets this computer promise such items by itself (off by default).
 //!
 //! Inputs/outputs and trust boundaries: requests (from the owner's app with the management token); the files of an
 //! installed item (checked against the signed root); the hub's answer (UNTRUSTED); a lease leaves this computer.
 //!
 //! Security controls:
-//! - Consent (CWE-862, CWE-359): nothing is promised or announced by itself. The desktop shell shows the whole promise and
-//!   asks. A lease holds the item, the period and the publisher key; no node address and no name (CWE-200).
+//! - Consent (CWE-862, CWE-359): nothing is promised or announced by itself until the person switches "help" on, which the
+//!   desktop shell explains and asks about. Help only takes items the person installed, 5 per round, in half of the space
+//!   for shared items, and never again an item whose promise the person ended.
+//! - The hub's list of items in need is asked for as a whole, so the hub does not learn what is installed (CWE-359). It is
+//!   a hint only: a hub that lies about it can use up the bounds above and nothing more (CWE-345).
+//! - The desktop shell shows a single promise as a whole and asks. A lease holds the item, the period and the publisher key; no node address and no name (CWE-200).
 //! - Integrity (CWE-345): blocks made from installed files are written only when they give exactly the signed root.
 //! - Licence and withdrawal: an item that may not be copied, or that was withdrawn, cannot be promised.
 //! - Limits (CWE-400, CWE-770, NIST SC-5): 1 to 2,000 GB, 30 days, 500 promised items, and the free-space floor of the
@@ -43,6 +49,7 @@ use axum::response::{IntoResponse, Response};
 use axum::Json;
 use nexus_share::blocks::{missing, Blocks, DiskBlocks};
 use nexus_share::cid::Cid;
+use nexus_share::hub::Needed;
 use nexus_share::lease::{Lease, MAX_DAYS};
 use nexus_share::unixfs::BlockSink;
 use serde::{Deserialize, Serialize};
@@ -81,6 +88,9 @@ struct Kept {
     /// The hub took the lease for this period.
     #[serde(default)]
     announced: bool,
+    /// Promised by "help", not by a click.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    auto: bool,
 }
 
 /// `keep.json`.
@@ -92,7 +102,27 @@ struct File {
     cap_gb: Option<u64>,
     #[serde(default)]
     items: Vec<Kept>,
+    /// This computer may promise installed items that too few people keep.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    help: bool,
+    /// Unix seconds of the last round of help.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    helped_at: Option<u64>,
+    /// Items whose promise the person ended: help leaves them alone.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    not_these: Vec<String>,
 }
+
+/// Days of a promise that help makes.
+const HELP_DAYS: u64 = 14;
+/// Most promises of one round.
+const HELP_ITEMS: usize = 5;
+/// Time between two rounds, also across restarts.
+const HELP_EVERY: u64 = 12 * 3600;
+/// A promise that ends this soon may be made again: the hub counts the item as in need from then on.
+const RENEW: u64 = 2 * 86_400;
+/// Most pages read from the hub's list.
+const NEEDED_PAGES: usize = 5;
 
 /// One change of the file at a time (CWE-362).
 static CHANGE: Mutex<()> = Mutex::new(());
@@ -127,6 +157,8 @@ fn read(swarm_dir: &Path) -> Result<File, String> {
     let f: File = serde_json::from_slice(&b).map_err(|_| bad)?;
     let ok = f.items.len() <= MAX_KEPT
         && f.cap_gb.is_none_or(|g| (1..=MAX_CAP_GB).contains(&g))
+        && f.not_these.len() <= MAX_KEPT
+        && f.not_these.iter().all(|c| item_cid(c).is_some())
         && f.items
             .iter()
             .all(|k| item_cid(&k.cid).is_some() && Cid::parse(&k.root).is_ok());
@@ -333,7 +365,7 @@ fn view(swarm_dir: &Path, store: Option<&DiskBlocks>, at: u64) -> Result<Value, 
             let m = signed_manifest(swarm_dir, &k.cid).ok().flatten();
             let m = m.as_ref().map(|s| &s.v.manifest);
             let held = store.zip(Cid::parse(&k.root).ok()).map(|(s, r)| s.has(&r));
-            json!({"cid": k.cid, "since": k.since, "until": k.until, "announced": k.announced, "held": held,
+            json!({"cid": k.cid, "since": k.since, "until": k.until, "announced": k.announced, "auto": k.auto, "held": held,
                 "title": m.map(|m| &m.title), "name": m.map(|m| &m.name), "version": m.map(|m| &m.version),
                 "kind": m.map(|m| m.kind),
                 "bytes": m.map(|m| m.files.iter().map(|f| f.bytes).sum::<u64>())})
@@ -342,7 +374,7 @@ fn view(swarm_dir: &Path, store: Option<&DiskBlocks>, at: u64) -> Result<Value, 
     Ok(
         json!({"ok": true, "running": store.is_some(), "items": items,
         "used_bytes": store.map(DiskBlocks::used_bytes),
-        "cap_gb": f.cap_gb.unwrap_or(DEFAULT_CAP_GB)}),
+        "cap_gb": f.cap_gb.unwrap_or(DEFAULT_CAP_GB), "help": f.help, "helped_at": f.helped_at}),
     )
 }
 
@@ -366,6 +398,9 @@ const CODES: &[&str] = &[
     "hub_timeout",
     "answer_too_large",
     "bad_leases",
+    "bad_needed",
+    "offline mode is on",
+    "no hub is set",
     "hub_settings_unreadable",
     "revocations_unreadable",
 ];
@@ -390,7 +425,9 @@ fn refuse(e: &str) -> Response {
         "not_listed" | "not_here" | "not_kept" => StatusCode::NOT_FOUND,
         "write_failed" | "keep_unavailable" => StatusCode::INTERNAL_SERVER_ERROR,
         "store_full" | "disk_floor" => StatusCode::INSUFFICIENT_STORAGE,
-        c if c.starts_with("hub_") || matches!(c, "answer_too_large" | "bad_leases") => {
+        c if c.starts_with("hub_")
+            || matches!(c, "answer_too_large" | "bad_leases" | "bad_needed") =>
+        {
             StatusCode::BAD_GATEWAY
         }
         _ => StatusCode::CONFLICT,
@@ -453,6 +490,7 @@ fn keep(
     store: &DiskBlocks,
     r: &KeepRequest,
     at: u64,
+    auto: bool,
 ) -> Result<(Cid, Cid), String> {
     if !(1..=MAX_DAYS).contains(&r.days) {
         return Err("bad_days".into());
@@ -479,7 +517,9 @@ fn keep(
             since: at,
             until: at + r.days * 86_400,
             announced: false,
+            auto,
         });
+        f.not_these.retain(|c| *c != r.cid);
         Ok(())
     })?;
     if let Err(e) = fill(swarm_dir, store, &s) {
@@ -503,39 +543,74 @@ pub async fn handle_keep(
     let Some(cid) = item_cid(&req.cid) else {
         return refuse("bad_cid");
     };
-    req.cid = cid.clone();
+    req.cid = cid;
     let Some((_, store, sd)) = crate::swarm_node::community() else {
         return refuse("sharing_off");
     };
-    let at = now();
-    let (dir, st, r) = (sd.clone(), Arc::clone(&store), req.clone());
-    let (item, root) = match off_thread(move || keep(&dir, &st, &r, at)).await {
-        Ok(x) => x,
-        Err(e) => return refuse(&e),
-    };
-    // The promise holds without the hub too, so a hub that does not answer is told and is no failure.
-    let not_told = if req.announce {
-        announce(&state, &sd, &item, &root, at, req.days)
-            .await
-            .err()
-    } else {
-        None
-    };
-    let done = off_thread(move || {
-        if req.announce && not_told.is_none() {
-            change(&sd, at, |f| {
-                if let Some(k) = f.items.iter_mut().find(|k| k.cid == cid) {
-                    k.announced = true;
-                }
-                Ok(())
-            })?;
-        }
-        let mut v = view(&sd, Some(store.as_ref()), at)?;
-        v["not_told"] = json!(not_told);
-        Ok(v)
-    })
+    let r = async {
+        let not_told = promise(&state, &sd, &store, &req, now(), false).await?;
+        off_thread(move || {
+            let mut v = view(&sd, Some(store.as_ref()), now())?;
+            v["not_told"] = json!(not_told);
+            Ok(v)
+        })
+        .await
+    }
     .await;
-    respond(done)
+    respond(r)
+}
+
+/// Keeps the item and, when asked for, tells the hub. Returns why the hub was not told, or `None`.
+///
+/// # Errors
+/// Codes of [`keep`].
+async fn promise(
+    state: &Arc<RuntimeAppState>,
+    sd: &Path,
+    store: &Arc<DiskBlocks>,
+    req: &KeepRequest,
+    at: u64,
+    auto: bool,
+) -> Result<Option<String>, String> {
+    let (dir, st, r) = (sd.to_path_buf(), Arc::clone(store), req.clone());
+    let (item, root) = off_thread(move || keep(&dir, &st, &r, at, auto)).await?;
+    // The promise holds without the hub too, so a hub that does not answer is told and is no failure.
+    if !req.announce {
+        return Ok(None);
+    }
+    if let Err(e) = announce(state, sd, &item, &root, at, req.days).await {
+        return Ok(Some(e));
+    }
+    let (dir, cid) = (sd.to_path_buf(), req.cid.clone());
+    off_thread(move || {
+        change(&dir, at, |f| {
+            if let Some(k) = f.items.iter_mut().find(|k| k.cid == cid) {
+                k.announced = true;
+            }
+            Ok(())
+        })
+    })
+    .await?;
+    Ok(None)
+}
+
+/// The person's hub and its access key, with the refusals of [`gate`] as codes.
+///
+/// # Errors
+/// `offline mode is on`, `no hub is set`, `hub_settings_unreadable`.
+async fn hub_of(
+    state: &Arc<RuntimeAppState>,
+    sd: &Path,
+) -> Result<(nexus_share::hub::HubSettings, Option<String>), String> {
+    if crate::remote_records::offline_mode(state).await {
+        return Err("offline mode is on".into());
+    }
+    let has_hub = crate::share_hub::load(sd)?.is_some();
+    match gate(state).await {
+        Ok((_, hub, key)) => Ok((hub, key)),
+        Err(_) if !has_hub => Err("no hub is set".into()),
+        Err(_) => Err("hub_settings_unreadable".into()),
+    }
 }
 
 /// Signs the lease and sends it to the hub.
@@ -547,15 +622,7 @@ async fn announce(
     at: u64,
     days: u64,
 ) -> Result<(), String> {
-    if crate::remote_records::offline_mode(state).await {
-        return Err("offline mode is on".into());
-    }
-    let has_hub = crate::share_hub::load(sd)?.is_some();
-    let (_, hub, key) = match gate(state).await {
-        Ok(x) => x,
-        Err(_) if !has_hub => return Err("no hub is set".into()),
-        Err(_) => return Err("hub_settings_unreadable".into()),
-    };
+    let (hub, key) = hub_of(state, sd).await?;
     let (item, root) = (*item, *root);
     let text = off_thread(move || {
         let keys = crate::share_vote::key_dir().ok_or("no_identity")?;
@@ -597,6 +664,11 @@ pub async fn handle_stop(Json(req): Json<ItemRequest>) -> Response {
                 if f.items.len() == n {
                     return Err("not_kept".into());
                 }
+                // Help must not undo what the person just did; the oldest entry goes when the list is full.
+                if f.not_these.len() >= MAX_KEPT {
+                    f.not_these.remove(0);
+                }
+                f.not_these.push(cid);
                 Ok(())
             })?;
             view(&sd, store().as_deref(), at)
@@ -639,6 +711,233 @@ pub async fn handle_keepers(
     }
     .await;
     respond(r)
+}
+
+/// One installed item that the hub says too few people keep.
+#[derive(Debug, Clone)]
+struct InNeed {
+    need: Needed,
+    bytes: u64,
+    title: String,
+    name: String,
+    version: String,
+}
+
+/// Asks the hub for the items in need, the ones with the fewest keepers first.
+///
+/// # Errors
+/// Codes of [`hub_of`] and of the hub request, `bad_needed`.
+///
+/// # Security
+/// The whole list is asked for and compared here, so the hub does not learn what is installed (CWE-359).
+async fn ask_needed(state: &Arc<RuntimeAppState>, sd: &Path) -> Result<Vec<Needed>, String> {
+    let (hub, key) = hub_of(state, sd).await?;
+    let client = crate::share_ipfs::client()?;
+    let mut out: Vec<Needed> = Vec::new();
+    for page in 0..NEEDED_PAGES {
+        let url = hub.needed_url(page * nexus_share::hub::NEEDED_PAGE);
+        let get = with_key(client.get(url), key.as_deref());
+        let body = call(get, nexus_share::hub::MAX_NEEDED_BYTES, CALL).await?;
+        let (rows, had) = nexus_share::hub::parse_needed(&body)?;
+        out.extend(rows);
+        if had < nexus_share::hub::NEEDED_PAGE {
+            break;
+        }
+    }
+    Ok(out)
+}
+
+/// The items of `list` that are installed here, may be shared, and are not promised beyond `until`.
+///
+/// # Errors
+/// `keep_unreadable`.
+fn here_and_needed(swarm_dir: &Path, list: &[Needed], until: u64) -> Result<Vec<InNeed>, String> {
+    let kept = read(swarm_dir)?.items;
+    let (items, _) = crate::share_installed::installed_items(swarm_dir);
+    let mut seen = std::collections::HashSet::new();
+    Ok(list
+        .iter()
+        .filter(|n| seen.insert(n.cid.as_str()))
+        .filter(|n| !kept.iter().any(|k| k.cid == n.cid && k.until > until))
+        .filter_map(|n| {
+            let i = items.iter().find(|i| i.cid == n.cid)?;
+            let m = &i.signed.v.manifest;
+            // SECURITY: neither a withdrawn item nor one that may not be copied is suggested; doubt counts as withdrawn.
+            nexus_share::licence::may_seed(m).ok()?;
+            crate::share_hub::check_revoked(swarm_dir, &i.cid, &i.signed.v.publisher_key).ok()?;
+            Some(InNeed {
+                need: n.clone(),
+                bytes: i.bytes,
+                title: m.title.clone(),
+                name: m.name.clone(),
+                version: m.version.clone(),
+            })
+        })
+        .collect())
+}
+
+/// Body of `POST /v1/nexus/swarm/share/needed`: nothing.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct NeededRequest {}
+
+/// `POST /v1/nexus/swarm/share/needed` (management token): the installed items that too few people keep.
+pub async fn handle_needed(
+    State(state): State<Arc<RuntimeAppState>>,
+    Json(_): Json<NeededRequest>,
+) -> Response {
+    let Some(sd) = share_dir() else {
+        return no_folder();
+    };
+    let r = async {
+        let list = ask_needed(&state, &sd).await?;
+        off_thread(move || {
+            let rows: Vec<Value> = here_and_needed(&sd, &list, now())?
+                .into_iter()
+                .map(|i| {
+                    json!({"cid": i.need.cid, "providers": i.need.providers, "title": i.title, "name": i.name,
+                        "covered_until": (i.need.covered_until > 0).then_some(i.need.covered_until),
+                        "version": i.version, "bytes": i.bytes})
+                })
+                .collect();
+            Ok(json!({"ok": true, "items": rows, "listed": list.len()}))
+        })
+        .await
+    }
+    .await;
+    respond(r)
+}
+
+/// Body of `POST /v1/nexus/swarm/share/keep/help`.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct HelpRequest {
+    pub on: bool,
+}
+
+/// `POST /v1/nexus/swarm/share/keep/help` (management token). Switching it off ends no promise.
+pub async fn handle_help(Json(req): Json<HelpRequest>) -> Response {
+    let Some(sd) = share_dir() else {
+        return no_folder();
+    };
+    respond(
+        off_thread(move || {
+            let at = now();
+            change(&sd, at, |f| {
+                f.help = req.on;
+                // A person who switches it on sees it work soon, not half a day later.
+                f.helped_at = None;
+                Ok(())
+            })?;
+            record(if req.on {
+                "share-help-on"
+            } else {
+                "share-help-off"
+            });
+            view(&sd, store().as_deref(), at)
+        })
+        .await,
+    )
+}
+
+/// What one round of help promises: at most [`HELP_ITEMS`], and with everything already promised at most `most` bytes.
+fn choose(swarm_dir: &Path, list: &[Needed], at: u64, most: u64) -> Result<Vec<InNeed>, String> {
+    let f = read(swarm_dir)?;
+    let size = |cid: &str| {
+        signed_manifest(swarm_dir, cid)
+            .ok()
+            .flatten()
+            .map_or(0, |s| s.v.manifest.files.iter().map(|f| f.bytes).sum())
+    };
+    let mut used: u64 = f
+        .items
+        .iter()
+        .filter(|k| k.until > at)
+        .map(|k| size(&k.cid))
+        .sum();
+    let mut out = Vec::new();
+    for i in here_and_needed(swarm_dir, list, at + RENEW)? {
+        // A renewed item is counted already.
+        let more = if f.items.iter().any(|k| k.cid == i.need.cid && k.until > at) {
+            0
+        } else {
+            i.bytes
+        };
+        // SECURITY: bounds on what a hub's list can make this computer hold (CWE-400).
+        if f.not_these.contains(&i.need.cid) || used.saturating_add(more) > most {
+            continue;
+        }
+        used += more;
+        out.push(i);
+        if out.len() == HELP_ITEMS {
+            break;
+        }
+    }
+    Ok(out)
+}
+
+/// One round of help, when it is switched on and due. Returns how many items were promised.
+///
+/// # Errors
+/// Codes of [`ask_needed`] and [`read`]. The next try is then only after the usual time.
+async fn help_round(
+    state: &Arc<RuntimeAppState>,
+    sd: &Path,
+    store: &Arc<DiskBlocks>,
+    at: u64,
+) -> Result<usize, String> {
+    let dir = sd.to_path_buf();
+    let due = off_thread(move || {
+        let f = read(&dir)?;
+        if !f.help || f.helped_at.is_some_and(|t| t <= at && at - t < HELP_EVERY) {
+            return Ok(false);
+        }
+        // Written first: a hub that fails is asked again after the usual time, not every few minutes.
+        change(&dir, at, |f| {
+            f.helped_at = Some(at);
+            Ok(())
+        })?;
+        Ok(true)
+    })
+    .await?;
+    if !due {
+        return Ok(0);
+    }
+    let list = ask_needed(state, sd).await?;
+    let dir = sd.to_path_buf();
+    let mut n = 0;
+    for i in off_thread(move || choose(&dir, &list, at, cap_bytes(&dir) / 2)).await? {
+        let dir = sd.to_path_buf();
+        // SECURITY: switching help off or the swarm off counts at once, also in the middle of a round (CWE-862).
+        if !off_thread(move || Ok(read(&dir)?.help)).await? || self::store().is_none() {
+            break;
+        }
+        let req = KeepRequest {
+            cid: i.need.cid,
+            days: HELP_DAYS,
+            announce: true,
+        };
+        // An item that cannot be kept (changed files, no space) does not stop the others.
+        if promise(state, sd, store, &req, at, true).await.is_ok() {
+            n += 1;
+        }
+    }
+    Ok(n)
+}
+
+/// Runs the rounds of help for as long as the runtime runs. Without the switch it reads one small file and does nothing.
+pub async fn help_loop(state: Arc<RuntimeAppState>) {
+    loop {
+        tokio::time::sleep(Duration::from_secs(20)).await;
+        if let Some((_, store, sd)) = crate::swarm_node::community() {
+            if help_round(&state, &sd, &store, now())
+                .await
+                .is_ok_and(|n| n > 0)
+            {
+                record("share-help-kept");
+            }
+        }
+    }
 }
 
 /// Body of `POST /v1/nexus/swarm/share/space`.
@@ -737,7 +1036,7 @@ mod tests {
         let d = Scratch::new("keep");
         let st = open(&d);
         let (a, b) = (item(&d, "one", b'a'), item(&d, "two", b'b'));
-        let (_, ra) = keep(&d.0, &st, &ask(&a, 14), now()).unwrap();
+        let (_, ra) = keep(&d.0, &st, &ask(&a, 14), now(), false).unwrap();
         assert!(missing(&st, &ra, 100).unwrap().is_empty());
         let v = view(&d.0, Some(&st), now()).unwrap();
         assert_eq!(
@@ -772,6 +1071,52 @@ mod tests {
         assert!(!st.has(&ra));
     }
 
+    fn need(cid: &str, providers: u64) -> Needed {
+        Needed {
+            cid: cid.into(),
+            providers,
+            covered_until: 0,
+        }
+    }
+
+    /// Help takes installed items only, in the hub's order, within its bounds, and respects a stop by the person.
+    #[test]
+    fn help_chooses_within_its_bounds() {
+        let d = Scratch::new("keep-help");
+        let st = open(&d);
+        let all: Vec<String> = (0..7u8)
+            .map(|i| item(&d, &format!("item-{i}"), b'a' + i))
+            .collect();
+        let stranger = Cid::of(nexus_share::cid::CODEC_RAW, b"x").to_string();
+        let mut list = vec![need(&stranger, 0), need(&all[0], 0)];
+        list.extend(all.iter().map(|c| need(c, 1)));
+        let cids = |v: Vec<InNeed>| v.into_iter().map(|i| i.need.cid).collect::<Vec<_>>();
+        assert_eq!(cids(choose(&d.0, &list, NOW, GB).unwrap()), all[..5]);
+        // Bytes count, not only items: room for two and a half gives two.
+        assert_eq!(choose(&d.0, &list, NOW, 250_025).unwrap().len(), 2);
+        // A long promise leaves the list, one that ends soon can be made again.
+        keep(&d.0, &st, &ask(&all[0], 14), NOW, true).unwrap();
+        assert_eq!(cids(choose(&d.0, &list, NOW, GB).unwrap()), all[1..6]);
+        assert_eq!(cids(here_and_needed(&d.0, &list, NOW).unwrap()), all[1..]);
+        assert_eq!(
+            cids(choose(&d.0, &list, NOW + 13 * 86_400, GB).unwrap()),
+            all[..5]
+        );
+        // What the person ended stays ended, until the person keeps it again.
+        change(&d.0, NOW, |f| {
+            f.not_these.push(all[1].clone());
+            Ok(())
+        })
+        .unwrap();
+        assert_eq!(cids(choose(&d.0, &list, NOW, GB).unwrap()), all[2..7]);
+        keep(&d.0, &st, &ask(&all[1], 1), NOW, false).unwrap();
+        assert_eq!(read(&d.0).unwrap().not_these, Vec::<String>::new());
+        let v = view(&d.0, Some(&st), NOW).unwrap();
+        assert_eq!(v["help"], json!(false));
+        assert_eq!(v["items"][0]["auto"], json!(true));
+        assert_eq!(v["items"][1]["auto"], json!(false));
+    }
+
     #[test]
     fn what_cannot_be_kept_is_refused_and_leaves_nothing() {
         let d = Scratch::new("keep-refused");
@@ -779,39 +1124,42 @@ mod tests {
         let a = item(&d, "one", b'a');
         for days in [0, 31, u64::MAX] {
             assert_eq!(
-                keep(&d.0, &st, &ask(&a, days), NOW).unwrap_err(),
+                keep(&d.0, &st, &ask(&a, days), NOW, false).unwrap_err(),
                 "bad_days"
             );
         }
         let none = Cid::of(nexus_share::cid::CODEC_RAW, b"x").to_string();
         assert_eq!(
-            keep(&d.0, &st, &ask(&none, 1), NOW).unwrap_err(),
+            keep(&d.0, &st, &ask(&none, 1), NOW, false).unwrap_err(),
             "not_listed"
         );
         // A changed file: nothing is served, and there is no promise.
         let f = installed_dir(&share_root(&d.0), &a).join("prompt.md");
         std::fs::write(&f, b"Say something else.").unwrap();
         assert_eq!(
-            keep(&d.0, &st, &ask(&a, 5), now()).unwrap_err(),
+            keep(&d.0, &st, &ask(&a, 5), now(), false).unwrap_err(),
             "files_changed"
         );
         assert_eq!(st.used_bytes(), 0);
         assert_eq!(read(&d.0).unwrap().items, vec![]);
         // Removing an item ends its promise.
         std::fs::write(&f, b"Say hello.").unwrap();
-        keep(&d.0, &st, &ask(&a, 5), now()).unwrap();
+        keep(&d.0, &st, &ask(&a, 5), now(), false).unwrap();
         forget(&d.0, &a);
         assert_eq!(read(&d.0).unwrap().items, vec![]);
         // An older promise survives a failed new one.
         std::fs::write(&f, b"Say hello.").unwrap();
-        keep(&d.0, &st, &ask(&a, 5), now()).unwrap();
+        keep(&d.0, &st, &ask(&a, 5), now(), false).unwrap();
         let old = read(&d.0).unwrap().items;
         std::fs::write(&f, b"Say something else.").unwrap();
         st.remove(&Cid::parse(&old[0].root).unwrap());
-        assert!(keep(&d.0, &st, &ask(&a, 9), now()).is_err());
+        assert!(keep(&d.0, &st, &ask(&a, 9), now(), false).is_err());
         assert_eq!(read(&d.0).unwrap().items, old);
         std::fs::remove_dir_all(installed_dir(&share_root(&d.0), &a)).unwrap();
-        assert_eq!(keep(&d.0, &st, &ask(&a, 5), now()).unwrap_err(), "not_here");
+        assert_eq!(
+            keep(&d.0, &st, &ask(&a, 5), now(), false).unwrap_err(),
+            "not_here"
+        );
     }
 
     #[test]
@@ -819,7 +1167,7 @@ mod tests {
         let d = Scratch::new("keep-bad");
         let st = open(&d);
         let a = item(&d, "one", b'a');
-        let (_, root) = keep(&d.0, &st, &ask(&a, 5), now()).unwrap();
+        let (_, root) = keep(&d.0, &st, &ask(&a, 5), now(), false).unwrap();
         #[cfg(unix)]
         {
             use std::os::unix::fs::PermissionsExt;
@@ -832,6 +1180,8 @@ mod tests {
             "[]",
             r#"{"items":[],"x":1}"#,
             r#"{"cap_gb":0}"#,
+            r#"{"help":1}"#,
+            r#"{"not_these":["../x"]}"#,
             r#"{"items":[{"cid":"../x","root":"y","since":0,"until":9}]}"#,
         ] {
             std::fs::write(file(&d.0), bad).unwrap();

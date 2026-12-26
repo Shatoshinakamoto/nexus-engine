@@ -34,7 +34,7 @@ import { navigate, toast, useAsync } from "../lib/store";
 import type { CallResult } from "../bridge/types";
 import { ShareCollection } from "./ShareCollection";
 import { ShareFit } from "./ShareFit";
-import { ShareKeep, ShareSpace } from "./ShareKeep";
+import { ShareKeep, ShareNeeded, ShareSpace } from "./ShareKeep";
 import { ShareRelated } from "./ShareRelated";
 import { ShareReport } from "./ShareReport";
 import { ShareProof } from "./ShareProof";
@@ -267,6 +267,7 @@ export function CommunityItems({ installed, onGet }: { installed: string; onGet:
           })}
         </ul>
       ) : null}
+      {got ? <ShareNeeded /> : null}
       {got ? <ShareSpace /> : null}
       {got?.more ? <p className="muted small">You have more items than are listed here.</p> : null}
     </Card>

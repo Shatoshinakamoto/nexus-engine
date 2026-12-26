@@ -104,7 +104,7 @@ use crate::workspace::{is_workspace_id, Workspace, Workspaces};
 const PROXY_TOKEN_KEY: &str = "nexus_workflow_token";
 
 /// Proxy and runtime actions that may run longer than the normal 30 s (tool and workflow runs, file checks).
-const LONG_ACTIONS: [&str; 17] = [
+const LONG_ACTIONS: [&str; 18] = [
     // SWM-11: a split generation waits for peer stages (up to 256 tokens).
     "runtime.swarmGenerate",
     "proxy.toolsExecute",
@@ -126,6 +126,7 @@ const LONG_ACTIONS: [&str; 17] = [
     // CSH-51/52: every file of the item is read and hashed again; the hub gets 30 s; clearing space deletes many files.
     "runtime.shareKeep",
     "runtime.shareKeepers",
+    "runtime.shareNeeded",
     "runtime.shareSpace",
     "runtime.shareReport",
     // A document sweep runs the model several times, which takes longer than 30 s on most computers.
