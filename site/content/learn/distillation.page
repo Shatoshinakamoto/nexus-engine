@@ -5,7 +5,7 @@ group: Making and changing models
 order: 20
 status: partial
 status_note: The whole chain ran with real models on Linux in a cloud container, but no lesson has yet shown more right answers, and training by distillation has no archived run on Windows.
-ref: docs/features/autonomous-distillation.md, docs/features/building-from-existing-models.md, docs/features/native-training.md, docs/features/adapter-generations.md, docs/features/lora-data-handover.md
+ref: docs/features/autonomous-distillation.md, docs/features/building-from-existing-models.md, docs/features/native-training.md, docs/features/adapter-generations.md, docs/features/lora-data-handover.md, docs/features/lora-training-service.md
 lab: model-growth-fusion-dp
 tutorial: model-workshop-lora-and-fusion
 ---
@@ -21,6 +21,7 @@ Distillation means that a small model learns from the answers of a stronger one.
 - Run one lesson by hand, or let your computer choose the next one within limits you set.
 - Keep a signed record of every plan and result, and check the records of others.
 - Follow a model back to its teachers, with the licence duties that came along.
+- Let another computer train an add-on for you, and measure its work yourself before you use it.
 
 ## What is on and what is off
 
@@ -33,7 +34,8 @@ Distillation means that a small model learns from the answers of a stronger one.
 | Signed records | Written only when you call it, or by automatic lessons | `nexus-distil plan` and `nexus-distil result` |
 | Using a new adapter | Off until you name it | `--adapter FILE` with `nexus-runtime run` |
 | Stored adapter versions, used each time `serve` loads the model | Off until you enable one | `nexus-runtime generations add MODEL FILE.nxu --enable` |
-| Sealed training data for another computer | Only when you call it | `nexus-distil data-seal` |
+| Training on another computer, as the one who asks | Only when you call it, experimental | `nexus-distil job`, `claims` and `release`, then `nexus-runtime lora-accept` |
+| Training for others on your computer | Off by default, experimental | `nexus-runtime lora-provider --config FILE` with `level` set to `trusted` (people you list) or `open` (also strangers, with public data only) |
 
 Training uses the processor only, not the graphics card. The desktop app has no button for distillation.
 
@@ -71,15 +73,31 @@ Unless noted, these ran in a Linux cloud container on the processor.
 - **Training too hard was refused,** also without a teacher. 60 steps at a high learning rate [broke the 5 % limit](repo:HistoryTest/runs/2026-12-20_212825Z_nxdb48-selftrain-round_a9da6c2/RUN.md). [A gentler round passed](repo:HistoryTest/runs/2026-12-20_214611Z_nxdb48-selftrain-round_a9da6c2/RUN.md), and the model then knew the few made-up facts it had been trained on.
 - **Storing answers instead of training** is a different method. On a Windows PC, [12 of 12 repeated questions were answered from the store](repo:HistoryTest/runs/2026-12-22_135016Z_runtime-nxdb49-distil-real-pc_3a42f9f/RUN.md) without the teacher, but 0 of 12 when they were worded differently. Only a written report of that run is archived.
 
-## Handing training data to another computer
+## Letting another computer train for you
 
-A lesson always trains on your own computer. For training on another computer, only the first part exists: bringing the training data there. `nexus-distil` seals it for one computer you chose, in a file that you pass on yourself.
+An own lesson always trains on your own computer. For a plain add-on without a teacher, another computer can do the work. Both sides exchange files. These programs open no connection, so you pass the files on yourself.
 
-1. The other computer makes a key with `data-key` and gives you the public part, valid for 30 days unless set otherwise.
-2. You sign a job with `job`. It names the data and who may have it. Then `data-seal` makes the package. It refuses without `--release-yes`.
-3. The other computer opens the package with `data-open`, and removes its copy later with `data-wipe`.
+```mermaid alt="You sign a job, other computers claim it, you release the data to one of them, it trains, and you measure the result before you accept it"
+sequenceDiagram
+  participant Y as You
+  participant O as The other computer
+  Y->>O: Signed job
+  O->>Y: Signed claim with its data key
+  Y->>O: Data, sealed for this one computer
+  O->>O: Train, measure, delete its copy
+  O->>Y: Add-on file and signed result
+  Y->>Y: Measure again, accept or reject
+```
 
-Data marked `private` is never sealed, for anybody. The other computer can read the data, and nobody can check that it deletes its copy. In a test on Linux, [sealing 3,000 maths questions took 0.07 seconds, and opening them the same](repo:HistoryTest/runs/2026-12-22_184755Z_distil_117a282/RUN.md), and six changed packages were refused.
+1. **You ask.** `nexus-distil job` signs what you want: the model, the data, how long it may take and who may have the data.
+2. **Others claim.** `nexus-distil claims` lists the claims that hold. Computers whose earlier work you accepted come first.
+3. **You release the data to one of them.** `nexus-distil release` seals it for that computer only. It refuses without `--release-yes`. Data marked `private` is never sealed, for anybody.
+4. **The other computer trains** inside the limits its owner set, and sends back the add-on with a signed result.
+5. **You check.** `nexus-runtime lora-accept` compares the files with the signed job and measures the error on questions the other computer never saw. It signs `accepted` or `rejected`, and copies the add-on only when it is accepted. Nothing switches it on.
+
+In [the first run with a real model](repo:HistoryTest/runs/2026-12-26_134434Z_lora-service_b736f35/RUN.md), on a Linux cloud machine with 4 processor cores, training on 136 questions took 5 minutes and about 11 GB of memory. The error on unseen questions fell by 29 %. The right answers went from 15 to 13 of 24, which is too few to tell. So the service works, and it has not yet made a model better.
+
+**The other computer can read your data.** Encryption protects the way there, not the training itself. Its signed result says that it deleted its copy, and nobody can check that. A stranger's add-on could also hide a trigger that no check finds. Do not give such an add-on tools or secrets.
 
 ## Building from existing models in other ways
 
@@ -90,7 +108,8 @@ Distillation is one of several ways. NEXUS can also convert a model to its own f
 - Any computer can work out the choice again from the signed scores with `nexus-distil audit` (CWE-345).
 - For `nexus-distil` and automatic lessons, an unknown licence means no (CWE-636).
 - Automatic lessons have a daily limit, 240 minutes unless you change it, and leave 10 GiB of disk space free. Limits for model size and stored add-ons count once you set them (CWE-400).
-- `nexus-distil` makes no network connections. Records and sealed data move between computers as files.
+- `nexus-distil`, `lora-provider` and `lora-accept` make no network connections. Records and sealed data move between computers as files.
+- Your computer trains for others only after you switch it on. A missing or damaged settings file counts as off (CWE-636, NIST `AC-3`). It takes one job at a time, with limits for hours, memory, data size and free disk space (CWE-400).
 - Sealed data is encrypted with AES-256-GCM. The key comes from two methods together, X25519 and ML-KEM-768, so breaking one of them is not enough (NIST `SC-8`, CWE-311).
 :::
 
@@ -100,8 +119,8 @@ Distillation is one of several ways. NEXUS can also convert a model to its own f
 - A new add-on is valid for 168 hours. After that `nexus-runtime run` refuses it. `--lifetime-hours` allows up to 720.
 - An automatic lesson that reaches the daily limit stops with an error. Its work is lost, and its minutes stay used for that day. Loading a model counts too. Choose a limit that is longer than one lesson.
 - If the file with the used minutes is damaged, automatic lessons stop until the next day.
-- Training happens on this computer only. Another computer can open sealed data, but training there for you and returning a checked result are not built.
-- The sealed package format had no outside review and was not tried on Windows.
+- Training on another computer works for plain add-ons only, not for lessons with a teacher, and on the processor only. In the archived run both sides were on one computer.
+- The sealed package format had no outside review.
 - Lessons are newer than the public download v0.1.0-alpha.4, and `nexus-distil` is not part of it. Build both programs with cargo.
 - Stored adapter versions work for models that `nexus-runtime serve` loads from a file, such as `.nexus` and GGUF, but not for [NXDB model folders](file-formats.html). `nexus-runtime run` does not use them: there, name the add-on with `--adapter`.
 :::
@@ -132,7 +151,7 @@ How to measure scores first is on the page [Benchmark scores you can check](benc
 :::code Where it lives in the code
 - Choice, licences and records: [select.rs](repo:crates/nexus-distil/src/select.rs), [licence.rs](repo:crates/nexus-distil/src/licence.rs), [record.rs](repo:crates/nexus-distil/src/record.rs), [ledger.rs](repo:crates/nexus-distil/src/ledger.rs)
 - Training and automatic steps: [distil_job.rs](repo:crates/nexus-runtime/src/distil_job.rs), [distil_auto.rs](repo:crates/nexus-runtime/src/distil_auto.rs), [lora_train.rs](repo:crates/nexus-runtime/src/lora_train.rs)
-- Sealed training data: [handover.rs](repo:crates/nexus-distil/src/handover.rs)
+- Training on another computer: [claim.rs](repo:crates/nexus-distil/src/claim.rs), [handover.rs](repo:crates/nexus-distil/src/handover.rs), [lora_provider.rs](repo:crates/nexus-runtime/src/lora_provider.rs), [lora_requester.rs](repo:crates/nexus-runtime/src/lora_requester.rs)
 - Stored versions: [adapter_generations.rs](repo:crates/nexus-runtime/src/adapter_generations.rs)
-- More detail: [autonomous distillation](doc:docs/features/autonomous-distillation.md) and [building from existing models](doc:docs/features/building-from-existing-models.md)
+- More detail: [autonomous distillation](doc:docs/features/autonomous-distillation.md), [LoRA training on another machine](doc:docs/features/lora-training-service.md) and [building from existing models](doc:docs/features/building-from-existing-models.md)
 :::
