@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "9184ae776622d7edd51a7c4f2b294365025f2e6f492bd8ec490c39762f18276d",
+   "size": 1459
+  },
+  "command.txt": {
+   "sha256": "748347a067a0083c0d9139a3971a77b3b853e852a3b8c7d198ccb61975f16136",
+   "size": 230
+  },
+  "environment.md": {
+   "sha256": "051fefcb1fd2b0cfe76dad382b2fc82c4a87aef64cb2ef244627e6a9ea6c97bc",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "5dfd48ab49ab5ab47f60d1cc08b999f3775b2c5f373c1d30295b4eb07a0fb814",
+   "size": 788
+  },
+  "results/summary.txt": {
+   "sha256": "be12b706b215d24222fdcb1fd19952e81880c27215b0dcba0e774c8bde94d691",
+   "size": 289
+  }
+ },
+ "previous": {
+  "manifest_sha256": "98344504e49811f8647c021f5605958d2cdb91cee5f9e12054dc7cb45d64a2e6",
+  "run_id": "2026-12-26_223601Z_runtime_a4d49c1"
+ },
+ "run": {
+  "area": "runtime",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "0966df499c27aeb53e1bb15a054c7969e1328037",
+  "count_unit": "",
+  "date_utc": "2026-12-26T23:05:16Z",
+  "dirty": false,
+  "duration_s": 852.5,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-26_230516Z_runtime_0966df4",
+  "kind": "eval",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "CAP-415/437 context folding after keeping related older lines",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

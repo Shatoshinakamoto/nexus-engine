@@ -1176,6 +1176,7 @@ pub async fn api_chat_handler(
     if let Some(ref sys) = tuning.system_instructions_override {
         packer_cfg.system_instructions = sys.clone();
     }
+    auto_budget(&mut packer_cfg, active_query);
     let mut packer = ContextPacker::new(packer_cfg);
     packer.set_ephemeral_stage_tools(
         stage_tools.engram_lines,
@@ -1440,6 +1441,7 @@ pub async fn openai_chat_completions_handler(
     if let Some(ref sys) = tuning.system_instructions_override {
         packer_cfg.system_instructions = sys.clone();
     }
+    auto_budget(&mut packer_cfg, active_query);
     let mut packer = ContextPacker::new(packer_cfg);
     packer.set_ephemeral_stage_tools(
         stage_tools.engram_lines,
@@ -1763,6 +1765,7 @@ pub async fn api_generate_handler(
     if let Some(ref sys) = tuning.system_instructions_override {
         packer_cfg.system_instructions = sys.clone();
     }
+    auto_budget(&mut packer_cfg, prompt);
     let mut packer = ContextPacker::new(packer_cfg);
     packer.push_message("turn_0", "user", prompt, None);
     let packed = packer.pack_prompt(session_id, prompt, &state.store)?;
@@ -1956,6 +1959,7 @@ pub async fn packer_preview_handler(
     if let Some(ref sys) = tuning.system_instructions_override {
         packer_cfg.system_instructions = sys.clone();
     }
+    auto_budget(&mut packer_cfg, &active_query);
     let mut packer = ContextPacker::new(packer_cfg);
     packer.set_ephemeral_stage_tools(
         stage_tools.engram_lines,
@@ -2005,6 +2009,22 @@ pub async fn packer_preview_handler(
         "mounted_tool_schemas": packed.mounted_tool_schemas,
         "virtual_tool_definitions": packed.virtual_tool_definitions,
     })))
+}
+
+/// The switch for CAP-425. Off by default.
+pub const AUTO_BUDGET_VAR: &str = "NEXUS_PACK_AUTO_BUDGET";
+
+/// CAP-425: with `NEXUS_PACK_AUTO_BUDGET=1` the Working Memory size follows the question (250 words
+/// for a short one, up to 2,000 for work over several files) instead of the fixed setting.
+/// SECURITY: the size is clamped to that range whatever the text says (CWE-400).
+fn auto_budget(cfg: &mut PackerConfig, query: &str) {
+    if std::env::var(AUTO_BUDGET_VAR).as_deref() != Ok("1") {
+        return;
+    }
+    let (words, tokens) =
+        nexus_packer::budget::budget_for(nexus_packer::budget::task_complexity(query, ""));
+    cfg.working_memory_word_budget = words;
+    cfg.working_memory_token_budget = tokens;
 }
 
 #[cfg(test)]

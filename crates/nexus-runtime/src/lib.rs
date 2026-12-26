@@ -160,6 +160,7 @@ pub mod cognitive_scheduler;
 /// Fourth mode cognitive git with a branchable SQLite database and KV anchors (opt-in, CAP-401..404, 527..529).
 pub mod cognitive_workspace;
 pub mod context_fold;
+pub mod context_live;
 pub mod degradation;
 pub mod dreaming;
 pub mod energy_task;

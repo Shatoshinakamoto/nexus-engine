@@ -1,0 +1,6 @@
+off plain: 4/6 right, 1338 prompt tokens, 3.0 s per answer, last answer: '57'
+off near: 6/6 right, 1289 prompt tokens, 8.6 s per answer, last answer: '9462'
+off far: 4/6 right, 1349 prompt tokens, 12.3 s per answer, last answer: '9462'
+on plain: 3/6 right, 722 prompt tokens, 0.9 s per answer, last answer: '57'
+on near: 6/6 right, 691 prompt tokens, 4.2 s per answer, last answer: '9462'
+on far: 6/6 right, 2493 prompt tokens, 26.1 s per answer, last answer: '9462'

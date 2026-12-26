@@ -1,0 +1,115 @@
+# Fourth mode Domain XI on the live path
+
+## Overview
+
+Domain XI rows that existed as library code and are now reached by the running runtime. Every
+switch is off by default: without it the runtime behaves as before.
+
+| Row | What it does | Switch |
+|---|---|---|
+| CAP-425 | The proxy's packing size follows the question: 250 words for a short one, up to 2,000 for work over several files | `NEXUS_PACK_AUTO_BUDGET=1` (proxy) |
+| CAP-434 | Adds one line with the operating system, shell, path separator, time zone, locale and local time to chat requests | `NEXUS_ENV_CONTEXT=1` |
+| CAP-437 | A long last message ("material, blank line, question") is cut to the lines the question is about | `NEXUS_CONTEXT_FOLD_WORDS=<n>` |
+| CAP-415 | A long history keeps the last 3 turns, tagged facts and the older lines the last message is about | `NEXUS_CONTEXT_FOLD_WORDS=<n>` |
+
+## How it works
+
+`/v1/chat/completions` and `/api/chat` add the line as a system message after the caller's own
+system prompt. A request with `"nexus_auto_context": false` gets nothing. On Unix the UTC offset
+comes from the operating system. Elsewhere the line says UTC.
+
+Folding happens only when a request has more than `<n>` words (at least 64). Every message has
+passed the content gate first. The working copy is an in-memory database that is dropped with the
+request.
+
+## Measured
+
+CAP-434, Qwen2.5-0.5B-Instruct (q8_0) on the cloud CPU, temperature 0, one run of
+`scripts/real/measure_env_context.py`
+([run](../../HistoryTest/runs/2026-12-26_222413Z_runtime_714cff6/RUN.md)):
+
+| | Switch off | Switch on |
+|---|---|---|
+| Right answers, 12 questions about the computer | 2 | 10 |
+| Right answers, 10 unrelated questions | 10 | 10 |
+| Prompt tokens per request | about 38 | about 112 |
+
+With the switch on it still got the date's year wrong once and the path separator wrong (right
+without the line), and it added a disclaimer to "Which planet do we live on?".
+This is one small model and a small question set, so it shows a direction, not a rate.
+
+CAP-415 and CAP-437, same model, `NEXUS_CONTEXT_FOLD_WORDS=1500`, one run of
+`scripts/real/measure_context_fold.py`
+([run](../../HistoryTest/runs/2026-12-26_230516Z_runtime_0966df4/RUN.md)). Each case asks for one
+door code.
+
+| Cases | Off: right, seconds per answer | On: right, seconds per answer |
+|---|---|---|
+| Document that fits the model's window (8) | 8, 63 | 7, 3 |
+| Document too long for the server (8) | 0 (refused) | 7, 3 |
+| Long chat, fact tagged `FACT:` (4) | 4, 28 | 4, 10 |
+| Long chat, fact in an ordinary sentence (4) | 4, 28 | 4, 9 |
+
+An [earlier run](../../HistoryTest/runs/2026-12-26_223601Z_runtime_a4d49c1/RUN.md) kept only tagged
+lines of old turns and got 0 of 4 on ordinary sentences, so the older lines related to the last
+message are now kept too. That fix was made after seeing these cases, so their score after it is
+not an independent check.
+
+Folding trades a little accuracy on requests that already fit (7 of 8 against 8 of 8) for speed,
+and answers requests that were refused before. That is why it stays a switch.
+
+CAP-425, proxy in front of the runtime, same model, one run of `scripts/real/measure_pack_budget.py`
+([run](../../HistoryTest/runs/2026-12-26_233338Z_proxy_457c450/RUN.md)):
+
+| Cases (6 each) | Off: right, prompt tokens, seconds | On: right, prompt tokens, seconds |
+|---|---|---|
+| Short sum after a long chat | 4, 1338, 3 | 3, 722, 1 |
+| Code stated about 400 words back | 6, 1289, 9 | 6, 691, 4 |
+| Code stated about 1,200 words back, asked as multi-file work | 4, 1349, 12 | 6, 2493, 26 |
+
+The sums are within what this small model gets wrong by chance. A short question about something
+further back than about 250 words may lose it: that was not measured here.
+
+## Domain XI rows not connected here, and why
+
+| Row | Why not |
+|---|---|
+| CAP-422 typing-time prefetch | Nothing in the product reads its cache, so connecting it would speed nothing up. |
+| CAP-428 scheduler plugins | No running path picks slices step by step, so there is nothing to schedule. |
+| CAP-432 shadow-clone test | The engine does not apply an `.nxdelta` overlay while it generates. |
+| CAP-433 streaming with proof handles | It needs a chat client that shows the handles and opens them; none does yet. |
+| CAP-438 overnight goal runner | It needs an agent that proposes and runs tool actions under the envelope. The `nexus` terminal agent could, but is not wired to it. |
+| CAP-440 degradation ladder | A chat request has no lower sweep modes or evidence store to fall back to. |
+
+CAP-426, 427, 431 and 436 were already partly reached and are not changed here. CAP-407 to 411 and
+418 to 420 are handled with the engine rows.
+
+## How it is secure
+
+- Off by default (NIST SP 800-53 CM-7, least functionality).
+- Every value is matched against an allow-list or bounded (CWE-20, CWE-117). The workspace path is
+  never sent, only a short hash of it (CWE-200).
+- The line tells the model which computer it runs on. It goes only to the model this server runs.
+
+## How to use it
+
+```sh
+NEXUS_ENV_CONTEXT=1 NEXUS_CONTEXT_FOLD_WORDS=1500 nexus-runtime serve --models-dir ./models
+```
+
+## Dependencies
+
+No new crate. `libc` (already pinned in `nexus-runtime`) is used for the local UTC offset.
+
+## Limitations and known risks
+
+- A small model can still misread the line.
+- Folding drops text. A question about something whose words do not appear near the answer, or one
+  that needs the whole document (a summary, a count), will be answered from too little. Lines are
+  matched by words, not meaning. Leave the switch off for such work.
+- Unrelated answers can change, because the prompt changes.
+
+## Troubleshooting
+
+No time or computer facts in answers: check that the variable is exactly `1` and that the request
+does not send `nexus_auto_context: false`.

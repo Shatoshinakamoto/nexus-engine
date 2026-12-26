@@ -1,0 +1,11 @@
+id: 2026-12-26_233338Z_proxy_457c450
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 331.9
+commit: 457c450a606906510ec38b13959f67aff5738989
+machine: cloud
