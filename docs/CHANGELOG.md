@@ -1,3 +1,23 @@
+## 2026-12-26 - Measured what an int8 latent prefix file would cost (NXDB-81)
+
+### Added
+- `crates/nexus-runtime/tests/nxdb81_prefix_latent.rs` (ignored, a measurement): writes and reads one prefix of
+  1,024 tokens by 8 layers through `prefix_disk` in three shapes and prints bytes and times. Today's MHA `f32`
+  rows 8,193 bytes a token a layer (read 98 to 99 ms), an `f32` latent of 576 values 2,305 bytes (read 23 to
+  25 ms), and a payload of the size an int8 latent would have 577 bytes (read 3.9 to 4.0 ms, plus 2.3 to 2.8 ms for
+  the dequantisation the read path would add, timed in the same run). It asserts the byte ratios the strides imply,
+  so a broken run fails instead of reporting a number. Run folder
+  [`2026-12-26_174204Z_runtime-nxdb81_b642306`](../HistoryTest/runs/2026-12-26_174204Z_runtime-nxdb81_b642306),
+  with a dated note giving both runs' timings.
+
+### Notes
+- The measurement matters because of what the code does today, not because of the ratio: `KvLayerCache::export_rows`
+  refuses the `int8c` and `k8v5` stores (re-quantising decoded rows would not rebuild the same pages) and
+  `persist_prefix` then writes nothing, so a DeepSeek-style model with a compressed latent cache has no prefix file
+  on disk at all. The verdict and the design it settles are in nexus-database
+  `docs/research/nxdb81-latent-prefix-bytes.md` (plan row NXDB-81): store the cache's own int8 bytes, its scales and
+  its exact first page, never a re-quantisation of decoded rows.
+
 ## 2026-12-26 - Embodied pack texts are read from named fields only, and the merge check has a command
 
 ### Added

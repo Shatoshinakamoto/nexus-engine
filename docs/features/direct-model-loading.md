@@ -374,6 +374,9 @@ the security log entry of 2026-11-30 (`cargo audit` run with the archived eviden
 - `NXDB-50/60` step 1: `crates/nexus-runtime/tests/nxdb_direct_load.rs` — bit-identical logits to the
   source GGUF for a folder imported with `nxdb model import`, `/api/show` digest, and a non-model folder
   refused (`HistoryTest/runs/2026-12-16_112738Z_runtime_e26a063`).
+- `NXDB-81` prefix bytes and read time: `crates/nexus-runtime/tests/nxdb81_prefix_latent.rs` (ignored, a measurement) over `prefix_disk`, run [`2026-12-26_174204Z_runtime-nxdb81_b642306`](../../HistoryTest/runs/2026-12-26_174204Z_runtime-nxdb81_b642306)
+  (8,193 / 2,305 / 577 bytes a token a layer for MHA `f32`, an `f32` latent and an int8 latent; an `int8c`
+  layer is written nowhere today, because `KvLayerCache::export_rows` refuses it).
 - `NXDB-78` the evidence names its distillation: `crates/nexus-runtime/src/merge_probe.rs` unit test (every record of a run carries the id the caller gave, none carries one without it), run [`2026-12-26_170511Z_runtime-nxdb78_ced3e62`](../../HistoryTest/runs/2026-12-26_170511Z_runtime-nxdb78_ced3e62)
   (1 passed, 0 failed).
 - `NFL-6` identity: unit [`2026-12-07_224122Z_runtime-direct-identity_3ba26a2`](../../HistoryTest/runs/2026-12-07_224122Z_runtime-direct-identity_3ba26a2/RUN.md), real GGUF over the server (digest equals hashlib, cached across restart; verify refuses no pin and a wrong pin) [`2026-12-07_224123Z_runtime-direct-identity_3ba26a2`](../../HistoryTest/runs/2026-12-07_224123Z_runtime-direct-identity_3ba26a2/RUN.md).

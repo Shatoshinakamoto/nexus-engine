@@ -2843,3 +2843,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-26_164041Z_site_1b4a4da,2026-12-26T16:40:41Z,site,1b4a4da,,cloud container,pass,68,0,0,"Whole engine site at desktop and phone size, final content of the large site pull request"
 2026-12-26_170451Z_runtime-nxdb78_ced3e62,2026-12-26T17:04:51Z,runtime-nxdb78,ced3e62,,cloud container,pass,1,0,,NXDB-78: merge-probe writes the distillation record id into the lineage evidence
 2026-12-26_170511Z_runtime-nxdb78_ced3e62,2026-12-26T17:05:11Z,runtime-nxdb78,ced3e62,,cloud container,pass,1,0,0,NXDB-78: merge-probe writes the distillation record id into the lineage evidence (recorder ran the test itself)
+2026-12-26_174204Z_runtime-nxdb81_b642306,2026-12-26T17:42:04Z,runtime-nxdb81,b642306,,cloud container,pass,1,0,0,NXDB-81: bytes and read time per prefix for f32 rows against an int8 latent form

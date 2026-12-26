@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "f792bcb0abd515251c3904524b75300d589bc80e41c0f20e3d4c1d49eb81ae93",
+   "size": 3195
+  },
+  "command.txt": {
+   "sha256": "6e2ee36a7f5de55eab4020ab83692ec5590f50a446e2d89042d52be0c5b09acb",
+   "size": 164
+  },
+  "environment.md": {
+   "sha256": "ff778f796b62fd49c4aecdb1a9c1bc0ee98aef50538686a014917aad0148de19",
+   "size": 204
+  },
+  "logs/output.log": {
+   "sha256": "4e58243ff4d36a172eb466beb196d658e02a01bf426de69749b00f7f2aa2382a",
+   "size": 1690
+  },
+  "results/summary.txt": {
+   "sha256": "df8060459de638abe04bd745bea67f9d04a3466788c6ed617089014f24ccdcbc",
+   "size": 261
+  }
+ },
+ "previous": {
+  "manifest_sha256": "51cd4024b7d56e5dabe17f8cc300c93b7ca08a33b8e7a1c45a2d1699db438239",
+  "run_id": "2026-12-26_170511Z_runtime-nxdb78_ced3e62"
+ },
+ "run": {
+  "area": "runtime-nxdb81",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "b642306964277dea3fe420a1b7914d039e0314a0",
+  "count_unit": "",
+  "date_utc": "2026-12-26T17:42:04Z",
+  "dirty": false,
+  "duration_s": 1.4,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-26_174204Z_runtime-nxdb81_b642306",
+  "kind": "bench",
+  "machine": "cloud",
+  "passed": 1,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Claude Opus 5 (thread: build NXDB and embodied AI databases)",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NXDB-81: bytes and read time per prefix for f32 rows against an int8 latent form",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
