@@ -292,6 +292,9 @@ impl EvidenceCheck {
         // SWP-R10: the thresholds travel with the model so the executor's gate reads the same
         // values the caller configured (previously the gate always used the defaults and the
         // bench's custom thresholds were ignored).
+        // LTX-E34: the operator's licence list comes before any weight (NIST AC-3).
+        crate::licence_gate::enforce_media("evidence-model", Path::new(&self.model_dir), &[])
+            .map_err(RuntimeError::Security)?;
         let mut m = NliModel::load(Path::new(&self.model_dir))?;
         m.min_entailment = self.min_entailment;
         m.max_question_contra = self.max_question_contra;

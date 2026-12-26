@@ -19,7 +19,7 @@ use std::sync::OnceLock;
 /// The NEXUS licence registry (LIC plan), shared with the runtime, gateway and CLI.
 const LICENCE_REGISTRY: &str = include_str!("../../../registry/unx-license-flags.json");
 
-/// Most licence ids a request may tick (the registry has 26).
+/// Most licence ids a request may tick (the registry has 28).
 pub const MAX_LICENCES: usize = 64;
 
 /// Bytes per parameter of a Q4_K_M GGUF (about 4.85 bits per weight), used for the "fits this PC" estimate when
@@ -32,6 +32,10 @@ pub struct Licence {
     pub id: String,
     pub spdx: String,
     pub flags: Vec<String>,
+    /// Other names of the same licence, as model cards write them (`license_name:`).
+    pub aliases: Vec<String>,
+    /// One sentence a person must see before accepting it (revenue or user limits); empty when there is none.
+    pub notice: String,
 }
 
 /// The registry's licences, parsed once. An unreadable registry yields an empty list, so every licence filter
@@ -47,12 +51,14 @@ pub fn licences() -> &'static [Licence] {
                     .filter_map(|l| {
                         let id = l.get("id")?.as_str()?.to_string();
                         let spdx = l.get("spdx").and_then(Value::as_str).unwrap_or("").to_string();
-                        let flags = l
-                            .get("flags")
-                            .and_then(Value::as_array)
-                            .map(|f| f.iter().filter_map(Value::as_str).map(String::from).collect())
-                            .unwrap_or_default();
-                        Some(Licence { id, spdx, flags })
+                        let list = |key: &str| -> Vec<String> {
+                            l.get(key)
+                                .and_then(Value::as_array)
+                                .map(|f| f.iter().filter_map(Value::as_str).map(String::from).collect())
+                                .unwrap_or_default()
+                        };
+                        let notice = l.get("notice").and_then(Value::as_str).unwrap_or("").to_string();
+                        Some(Licence { id, spdx, flags: list("flags"), aliases: list("aliases"), notice })
                     })
                     .filter(|l| l.id != "unknown")
                     .collect()
@@ -61,12 +67,15 @@ pub fn licences() -> &'static [Licence] {
     })
 }
 
-/// The registry entry for a licence id as a source reports it (case-insensitive; SPDX spellings accepted too).
+/// The registry entry for a licence id as a source reports it (case-insensitive; SPDX spellings and the registry's
+/// aliases accepted too).
 pub fn licence(id: &str) -> Option<&'static Licence> {
     let id = id.trim();
-    licences()
-        .iter()
-        .find(|l| l.id.eq_ignore_ascii_case(id) || (!l.spdx.is_empty() && l.spdx.eq_ignore_ascii_case(id)))
+    licences().iter().find(|l| {
+        l.id.eq_ignore_ascii_case(id)
+            || (!l.spdx.is_empty() && l.spdx.eq_ignore_ascii_case(id))
+            || l.aliases.iter().any(|a| a.eq_ignore_ascii_case(id))
+    })
 }
 
 /// The `hub.licences` answer: every registry licence with its flags, for the Discover licence picker.
@@ -79,6 +88,8 @@ pub fn licences_value() -> Value {
                 "spdx": l.spdx,
                 "flags": l.flags,
                 "commercial": l.flags.iter().any(|f| f == "commercial-allowed"),
+                // LTX-E26: shown where the person ticks the licence, before they accept it.
+                "notice": l.notice,
             })
         })
         .collect();
@@ -253,6 +264,21 @@ mod tests {
             .unwrap()
             .iter()
             .any(|l| l["id"] == "cc-by-nc-4.0" && l["commercial"] == false));
+    }
+
+    /// LTX-E26: the names on model cards resolve, and a licence with a revenue limit says so when it is offered.
+    #[test]
+    fn ltx_e26_aliases_and_notices() {
+        assert_eq!(licence("LTX-2-community-license-agreement").unwrap().id, "ltx-2-community");
+        assert_eq!(licence("stabilityai-community").unwrap().id, "stabilityai-ai-community");
+        let v = licences_value();
+        let row = |id: &str| v["licences"].as_array().unwrap().iter().find(|l| l["id"] == id).unwrap().clone();
+        for id in ["ltx-2-community", "ltx-2x-community", "stabilityai-ai-community"] {
+            let r = row(id);
+            assert_eq!(r["commercial"], false, "{id}");
+            assert!(r["notice"].as_str().unwrap().contains("annual revenue"), "{id}");
+        }
+        assert_eq!(row("mit")["notice"], "");
     }
 
     #[test]

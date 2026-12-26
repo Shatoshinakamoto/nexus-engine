@@ -1049,13 +1049,9 @@ async fn run_response(
     let asr = match crate::speech_transcribe::load_asr(&ctx.state, &ctx.asr_dir, &ctx.asr_key).await
     {
         Ok(a) => a,
-        Err(()) => {
+        Err(e) => {
             let _ = tx
-                .send(Out::Event(error_event(
-                    "asr-unavailable",
-                    "the speech model could not be loaded",
-                    None,
-                )))
+                .send(Out::Event(error_event("asr-unavailable", &e, None)))
                 .await;
             return;
         }

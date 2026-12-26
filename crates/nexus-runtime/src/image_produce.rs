@@ -91,6 +91,29 @@ pub enum Backend {
     Sana(std::path::PathBuf),
 }
 
+impl Backend {
+    /// The licence gate for one picture job (LTX-E34): the model folder and every adapter the job names, checked
+    /// before the engine, the planner or an adapter reads a weight. With the gate off (the default) nothing is read.
+    ///
+    /// # Errors
+    /// `licence-gate-refused:<outcome>:<licence ids>`.
+    ///
+    /// Security: NIST AC-3 / CWE-863 - one place in front of all five engines, so none of them can be reached around
+    /// the operator's list. An adapter has its own licence, so it is checked on its own.
+    fn licence_check(&self, adapters: &[crate::image_lora::Adapter]) -> Result<(), String> {
+        let (dir, parts): (_, &[&str]) = match self {
+            Self::Turbo(d) | Self::MultiStep(d) | Self::Instruct(d) | Self::Sdxl(d) => (d, &[]),
+            // The text model inside every Sana folder is Gemma 2, under the Gemma Terms of Use.
+            Self::Sana(d) => (d, &["gemma"]),
+        };
+        crate::licence_gate::enforce_media("picture-model", dir, parts)?;
+        for a in adapters {
+            crate::licence_gate::enforce_media("picture-adapter", &a.path, &[])?;
+        }
+        Ok(())
+    }
+}
+
 /// LTX-E31: the Sana-Sprint backend is opt-in. SECURITY: only the literal `1` turns it on (allow-list, CWE-20); it
 /// loads about 6 GB, so it never starts by surprise (CWE-400).
 pub fn sana_enabled() -> bool {
@@ -326,8 +349,11 @@ const MAX_INIT_BYTES: usize = 8 * 1024 * 1024;
 /// input, not a server fault: 400 with the allow-listed refusal (only the checked adapter name is echoed).
 /// LTX-E30: a refusal of the opt-in planner hook means the job does not fit in the memory that is free right
 /// now and nothing was loaded: 503 (try again later) with the hook's fixed code. Everything else is a 500
-/// with the code behind `generation-failed:`.
+/// with the code behind `generation-failed:`. LTX-E34: a licence refusal is a 403 (the operator's policy).
 fn generation_error(e: String) -> (StatusCode, String) {
+    if let Some(refusal) = crate::licence_gate::media_answer(&e) {
+        return refusal;
+    }
     if e.starts_with("part-does-not-fit-base:") || e.starts_with("adapter-") {
         return (StatusCode::BAD_REQUEST, e);
     }
@@ -644,6 +670,7 @@ async fn run(
     let req_steps = req.steps;
     let generated = tokio::task::spawn_blocking(
         move || -> Result<(Vec<u8>, String, Vec<(String, String, f64)>), String> {
+            backend.licence_check(&adapters)?;
             match backend {
                 Backend::Turbo(dir) => {
                     let steps = req_steps.unwrap_or(1);

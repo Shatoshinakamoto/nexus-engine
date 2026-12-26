@@ -19,6 +19,13 @@
 //! Outputs: a [`GateDecision`] (allowed or not, the licence found, the outcome
 //! and, for `.nxm` composites, the optional components left out).
 //!
+//! Which models (LTX-E34, 2026-12-26): language models through [`enforce`] and
+//! [`enforce_direct`]; picture, video, music, speech, transcription, vision,
+//! text-recognition and evidence-check models, LoRA adapters and the tiny
+//! preview decoder through [`enforce_media`]. Not covered, on purpose: the
+//! classifiers of the content gate (`media_safety_models`), because refusing
+//! one of them would weaken a safety check.
+//!
 //! How a licence is decided:
 //! - `.nxm` v2.1 composite: every component's licence record
 //!   (`runtime_license_manifest`) through `select_licence_pool`; `routed` and
@@ -265,7 +272,13 @@ fn decide(id: String, conflict: bool, accepted: &[String], allow_unknown: bool) 
         (
             false,
             "licence_denied",
-            format!("licence {id} is not in {ENV_ACCEPTED}"),
+            // LTX-E26: whoever is about to add the licence reads its revenue or user limit first.
+            match Vocabulary::builtin().licence_notice(&id) {
+                Some(n) => {
+                    format!("licence {id} is not in {ENV_ACCEPTED}. Before you accept it: {n}")
+                }
+                None => format!("licence {id} is not in {ENV_ACCEPTED}"),
+            },
         )
     };
     GateDecision {
@@ -280,10 +293,11 @@ fn decide(id: String, conflict: bool, accepted: &[String], allow_unknown: bool) 
 /// LIC-7: the licence this node reports for a model in `/api/show`
 /// (`nexus_licence`), so P2P-AI can show it as an advisory record.
 ///
-/// Returns `{id, spdx, source, conflict, components}`: for a `.nxm` v2.1
+/// Returns `{id, spdx, source, conflict, notice, components}`: for a `.nxm` v2.1
 /// composite `id` is `composite` and `components` lists each component's
 /// licence ids; otherwise `id` is a registry id or `unknown` and `source` is
-/// the evidence that decided it. Registry ids only, no paths or raw licence
+/// the evidence that decided it, and `notice` is the registry's sentence about a
+/// revenue or user limit (or null). Registry ids only, no paths or raw licence
 /// text (CWE-200). It is a report, not a permission: the gateway never routes
 /// on it unless an operator trusts this node for licence attestations.
 pub fn describe(vocab: &Vocabulary, path: &Path) -> serde_json::Value {
@@ -316,6 +330,7 @@ pub fn describe(vocab: &Vocabulary, path: &Path) -> serde_json::Value {
         "spdx": det.spdx,
         "source": det.decided_by.map(|s| s.label()),
         "conflict": det.conflict,
+        "notice": vocab.licence_notice(&det.id),
         "components": [],
     })
 }
@@ -347,6 +362,105 @@ pub fn enforce_direct(
         check_path(Vocabulary::builtin(), path, policy)
     };
     finish(d)
+}
+
+/// Start of every refusal of [`enforce_media`]: `licence-gate-refused:<outcome>:<licence ids>`.
+pub const MEDIA_REFUSED: &str = "licence-gate-refused:";
+
+/// What a media route answers after a licence refusal: 403 and the refusal itself, or `None` for any other error.
+///
+/// # Security
+/// The refusal holds an outcome word and registry ids only, so it may leave the server as it is (CWE-209). 403 says
+/// that the operator's policy decides, not the request: trying again changes nothing.
+pub fn media_answer(error: &str) -> Option<(axum::http::StatusCode, String)> {
+    error
+        .starts_with(MEDIA_REFUSED)
+        .then(|| (axum::http::StatusCode::FORBIDDEN, error.to_string()))
+}
+
+/// Decides whether a media model folder (or one adapter file) may load.
+///
+/// * `path` - the folder or file the engine is about to read.
+/// * `parts` - registry ids of parts that are known to carry a licence of their own, for example `gemma` for the
+///   text model inside a Sana folder. They must be accepted IN ADDITION to the folder's licence.
+///
+/// Returns the first refusal, or an allowed decision that names every licence, joined with ` AND `.
+///
+/// # Security
+/// Fails closed (NIST AC-3, CWE-863): no evidence and conflicting evidence are `unknown`. Evidence that names the
+/// licence of a listed part speaks about that part, so it does not count as a conflict with the rest of the folder;
+/// it can never help the folder, because the part's licence is always required too.
+pub fn check_media(
+    vocab: &Vocabulary,
+    path: &Path,
+    parts: &[&str],
+    policy: &GatePolicy,
+) -> GateDecision {
+    let (accepted, allow_unknown) = match policy {
+        GatePolicy::Invalid(reason) => return invalid(reason),
+        GatePolicy::Enforce {
+            accepted,
+            allow_unknown,
+        } => (accepted, *allow_unknown),
+    };
+    let found = detect_model_licence(vocab, path, &Limits::default());
+    let rest: Vec<_> = found
+        .evidence
+        .iter()
+        .filter(|e| !parts.contains(&e.id.as_str()))
+        .cloned()
+        .collect();
+    // Without any other statement the part's licence is the folder's licence too.
+    let whole = if rest.iter().any(|e| e.id != "unknown") {
+        nexus_detect::licence_detect::resolve_evidence(vocab, rest)
+    } else {
+        found
+    };
+    let mut ids = vec![whole.id.clone()];
+    for part in parts {
+        let mut d = decide(part.to_string(), false, accepted, allow_unknown);
+        if !d.allowed {
+            d.reason = format!("a part of this model: {}", d.reason);
+            return d;
+        }
+        if !ids.iter().any(|i| i == part) {
+            ids.push(part.to_string());
+        }
+    }
+    let mut d = decide(whole.id, whole.conflict, accepted, allow_unknown);
+    if d.allowed {
+        d.licence = ids.join(" AND ");
+    }
+    d
+}
+
+/// Loader hook of the media engines (LTX-E34): call it right before weights are read.
+///
+/// * `kind` - what is loaded, for the security log (`picture-model`, `music-model`, ...): a fixed word, not input.
+/// * `path`, `parts` - as in [`check_media`].
+///
+/// Returns `Ok(())` when the gate is off (the default: one look at a cached value, no file is read) or the licences
+/// fit, otherwise [`MEDIA_REFUSED`] with the outcome and the licence ids.
+///
+/// # Security
+/// NIST AC-3 (the check comes before any weight is read), AU-2 (a refusal is a security event), CWE-200 (no path and
+/// no licence text in the answer or in the event).
+pub fn enforce_media(kind: &'static str, path: &Path, parts: &[&str]) -> Result<(), String> {
+    let Some(policy) = policy_from_env() else {
+        return Ok(());
+    };
+    let d = check_media(Vocabulary::builtin(), path, parts, policy);
+    if d.allowed {
+        return Ok(());
+    }
+    crate::security_events::record(
+        crate::security_events::EventKind::Refusal,
+        kind,
+        "licence-gate-refused",
+        &d.licence,
+    );
+    tracing::warn!("licence gate, {kind}: {}", d.reason);
+    Err(format!("{MEDIA_REFUSED}{}:{}", d.outcome, d.licence))
 }
 
 fn finish(d: GateDecision) -> Result<Option<GateDecision>, String> {
@@ -515,6 +629,118 @@ mod tests {
         assert_eq!(v["source"], "model_card");
         assert!(!v.to_string().contains(d.to_str().unwrap()));
         fs::remove_dir_all(&d).ok();
+    }
+
+    /// LTX-E34: picture, sound and helper models follow the same list as language models.
+    #[test]
+    fn media_folders_need_an_accepted_licence() {
+        let d = tmpdir("media");
+        let check = |list: &str, unk: Option<&str>, parts: &[&str]| {
+            let g = check_media(v(), &d, parts, &enforce_policy(list, unk));
+            (g.allowed, g.outcome, g.licence)
+        };
+        let is = |a: bool, o: &str, l: &str| (a, o.to_string(), l.to_string());
+        // Nothing in the folder says what it is: refused, unless unknown licences are allowed.
+        assert_eq!(
+            check("mit", None, &[]),
+            is(false, "licence_unknown", "unknown")
+        );
+        assert_eq!(check("mit", Some("1"), &[]), is(true, "routed", "unknown"));
+        // The fetcher's record is enough.
+        let record = |l: &str| {
+            fs::write(d.join(".verified.json"), format!(r#"{{"licence":"{l}"}}"#)).unwrap();
+        };
+        record("cc-by-nc-4.0");
+        assert_eq!(
+            check("mit", Some("1"), &[]),
+            is(false, "licence_denied", "cc-by-nc-4.0")
+        );
+        assert_eq!(
+            check("cc-by-nc-4.0", None, &[]),
+            is(true, "routed", "cc-by-nc-4.0")
+        );
+        // An unusable list refuses everything.
+        let g = check_media(v(), &d, &[], &GatePolicy::Invalid("x".into()));
+        assert_eq!((g.allowed, g.outcome.as_str()), (false, "invalid_policy"));
+        fs::remove_dir_all(&d).ok();
+    }
+
+    /// LTX-E34: a Sana folder as it is published: an Apache licence file, Gemma terms in the record.
+    #[test]
+    fn a_part_with_its_own_licence_is_required_too() {
+        let d = tmpdir("parts");
+        fs::write(
+            d.join("LICENSE"),
+            "Apache License\nVersion 2.0, January 2004",
+        )
+        .unwrap();
+        fs::write(d.join(".verified.json"), r#"{"licence":"gemma"}"#).unwrap();
+        let check = |list: &str, unk: Option<&str>, parts: &[&str]| {
+            let g = check_media(v(), &d, parts, &enforce_policy(list, unk));
+            (g.allowed, g.outcome, g.licence)
+        };
+        let is = |a: bool, o: &str, l: &str| (a, o.to_string(), l.to_string());
+        // Both licences accepted, in any order.
+        assert_eq!(
+            check("gemma,apache-2.0", None, &["gemma"]),
+            is(true, "routed", "apache-2.0 AND gemma")
+        );
+        // SECURITY: one of the two is not enough, and allowing unknown licences does not help.
+        assert_eq!(
+            check("apache-2.0", Some("1"), &["gemma"]),
+            is(false, "licence_denied", "gemma")
+        );
+        assert_eq!(
+            check("gemma", Some("1"), &["gemma"]),
+            is(false, "licence_denied", "apache-2.0")
+        );
+        // Without knowing the part, the two statements contradict each other: unknown.
+        assert_eq!(
+            check("gemma,apache-2.0", None, &[]),
+            is(false, "licence_unknown", "unknown")
+        );
+        // A third statement about the rest is a conflict again.
+        fs::write(d.join("README.md"), "---\nlicense: mit\n---\n").unwrap();
+        assert_eq!(
+            check("gemma,apache-2.0,mit", None, &["gemma"]),
+            is(false, "licence_unknown", "unknown")
+        );
+        // Only the part's licence is stated: it holds for the folder.
+        fs::remove_file(d.join("README.md")).unwrap();
+        fs::remove_file(d.join("LICENSE")).unwrap();
+        assert_eq!(
+            check("gemma", None, &["gemma"]),
+            is(true, "routed", "gemma")
+        );
+        fs::remove_dir_all(&d).ok();
+    }
+
+    /// LTX-E34: refusals become a 403 as they are, everything else is left to the route.
+    #[test]
+    fn only_refusals_are_answered_for_the_route() {
+        let e = format!("{MEDIA_REFUSED}licence_denied:gemma");
+        assert_eq!(
+            media_answer(&e),
+            Some((axum::http::StatusCode::FORBIDDEN, e.clone()))
+        );
+        assert_eq!(media_answer("weights-missing"), None);
+        assert_eq!(media_answer(&format!("x {e}")), None);
+    }
+
+    /// LTX-E26: whoever is about to accept a licence with a revenue limit reads the limit in the refusal.
+    #[test]
+    fn a_refusal_names_the_revenue_limit() {
+        let g = check_ollama_text(
+            Some("LTX-2 Community License Agreement"),
+            &enforce_policy("mit", None),
+        );
+        assert_eq!(g.licence, "ltx-2-community");
+        assert!(g.reason.contains("10,000,000"), "{}", g.reason);
+        let g = check_ollama_text(
+            Some("MIT License. Permission is hereby granted, free of charge"),
+            &enforce_policy("gemma", None),
+        );
+        assert!(!g.reason.contains("Before you accept"), "{}", g.reason);
     }
 
     /// LIC-10b: a pool may leave out only optional components of a v2.1 composite; anything else is refused.
