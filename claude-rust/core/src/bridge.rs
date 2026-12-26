@@ -116,6 +116,9 @@ const LONG_ACTIONS: [&str; 10] = [
     "runtime.shareRemove",
 ];
 
+/// The answer for the window, or the text for the activity log with the refusal for the window.
+type Exchange = Result<Value, (String, Value)>;
+
 /// The services as the bridge needs them (the supervisor in the app, a fake in tests).
 pub trait ServicesPort: Send + Sync {
     fn list(&self) -> Vec<ServiceStatus>;
@@ -128,6 +131,10 @@ pub trait ServicesPort: Send + Sync {
     /// NTI-86: the approver token the gateway was started with in this session, for `gatewayApprovals.*`. None when
     /// the shell has none (the default), so those methods then refuse. Never sent to the window.
     fn approver_token(&self) -> Option<String> {
+        None
+    }
+    /// NTI-103: the separate approver token `nexus-proxy` was started with for `/v1/nexus/mcp/approvals*`.
+    fn proxy_approver_token(&self) -> Option<String> {
         None
     }
 }
@@ -157,6 +164,9 @@ impl ServicesPort for Arc<Supervisor> {
     }
     fn approver_token(&self) -> Option<String> {
         Some(Supervisor::approver_token(self).to_string())
+    }
+    fn proxy_approver_token(&self) -> Option<String> {
+        Some(Supervisor::proxy_approver_token(self).to_string())
     }
 }
 
@@ -627,6 +637,36 @@ impl Bridge {
                 })
                 .await
             }
+            // UIX-03 (Section A-9, CCR-3): generic native file/folder picker backed by OS dialog; rejects symlinks
+            // and control characters before returning chosen absolute paths to the renderer (CWE-22, CWE-59).
+            "dialog.pickFile" | "dialog.pickFolder" => {
+                let folder = method == "dialog.pickFolder";
+                let Some(chosen) = d.approvals.dialog().pick_paths(folder).await else {
+                    return Ok(json!({ "ok": true, "cancelled": true, "paths": [] }));
+                };
+                let mut paths = Vec::new();
+                for path in chosen.into_iter().take(64) {
+                    let meta = match std::fs::symlink_metadata(&path) {
+                        Ok(m) => m,
+                        Err(_) => continue,
+                    };
+                    if meta.file_type().is_symlink() {
+                        continue;
+                    }
+                    if folder && !meta.is_dir() {
+                        continue;
+                    }
+                    if !folder && !meta.is_file() {
+                        continue;
+                    }
+                    if let Some(s) = path.to_str() {
+                        if !s.is_empty() && !s.chars().any(char::is_control) {
+                            paths.push(s.to_string());
+                        }
+                    }
+                }
+                Ok(json!({ "ok": true, "cancelled": false, "paths": paths }))
+            }
 
             "catalog.search" => {
                 let allowed = d.config.get().privacy.allow_catalog_search;
@@ -1024,27 +1064,59 @@ impl Bridge {
             }
         };
         let mut req = HttpRequest::new(svc.port, call.method, call.path.clone(), call.body.clone());
+        if table == Table::Proxy && action.starts_with("workflowV1") {
+            if let Ok(Some(tok)) = self.deps.secrets.get("nexus_workflow_token") {
+                let trimmed = tok.trim();
+                if !trimmed.is_empty() {
+                    req.headers
+                        .push(("Authorization".into(), format!("Bearer {trimmed}")));
+                }
+            }
+        }
         req.timeout = Duration::from_millis(if LONG_ACTIONS.contains(&full.as_str()) {
             LONG_CALL_TIMEOUT_MS
         } else {
             CALL_TIMEOUT_MS
         });
+        let answer = match self.exchange(&full, req).await {
+            Ok(answer) => answer,
+            Err((message, answer)) => {
+                failed(&message).await;
+                return Ok(answer);
+            }
+        };
+        // NTI-86: a tool set to "Ask me first" is held by the MCP gateway also when the person runs it from this
+        // window. The shell answers the gateway for a call that the person confirmed here, or asks (see
+        // gateway_approvals_bridge.rs); without this the call could only wait until it ran out of time.
+        if table == Table::Proxy {
+            return match self.answer_held(action, &call, svc.port, answer).await? {
+                Ok(answer) => Ok(answer),
+                Err((message, answer)) => {
+                    failed(&message).await;
+                    Ok(answer)
+                }
+            };
+        }
+        Ok(answer)
+    }
+
+    /// Sends one request to the proxy or the runtime and puts the answer in the window's form.
+    /// @param full the action for the error log ("proxy.toolsExecute").
+    /// @returns `{ok: true, data, headers}`, or the text for the activity log with the refusal for the window.
+    async fn exchange(&self, full: &str, req: HttpRequest) -> Exchange {
         let reply = match self.deps.http.request(req).await {
             Ok(reply) => reply,
             Err(e) => {
                 if e.code == ErrorCode::Internal {
-                    self.deps.shell.log_error(&full, &e.message);
+                    self.deps.shell.log_error(full, &e.message);
                 }
-                failed(&e.message).await;
-                return Ok(failure(&e));
+                return Err((e.message.clone(), failure(&e)));
             }
         };
         if !(200..300).contains(&reply.status) {
             let e = reply_error(&reply);
-            failed(&e.message).await;
-            return Ok(
-                json!({ "ok": false, "error": e.message, "code": e.code.as_str(), "status": reply.status }),
-            );
+            let answer = json!({ "ok": false, "error": e.message, "code": e.code.as_str(), "status": reply.status });
+            return Err((e.message, answer));
         }
         match reply_data(&reply) {
             Ok(data) => {
@@ -1053,10 +1125,7 @@ impl Bridge {
                 );
                 Ok(json!({ "ok": true, "data": data, "headers": headers }))
             }
-            Err(e) => {
-                failed(&e.message).await;
-                Ok(failure(&e))
-            }
+            Err(e) => Err((e.message.clone(), failure(&e))),
         }
     }
 
@@ -2149,6 +2218,10 @@ mod tests {
     struct FakeServices {
         list: Mutex<Vec<ServiceStatus>>,
         calls: Mutex<Vec<String>>,
+        /// The approver token of this session's gateway.
+        approver: Mutex<String>,
+        /// The separate approver token of this session's proxy (NTI-103); `None` unless a test enables it.
+        proxy_approver: Mutex<Option<String>>,
     }
 
     impl ServicesPort for FakeServices {
@@ -2186,7 +2259,10 @@ mod tests {
             Box::pin(async move { Ok(s) })
         }
         fn approver_token(&self) -> Option<String> {
-            Some("a".repeat(64))
+            Some(self.approver.lock().unwrap().clone())
+        }
+        fn proxy_approver_token(&self) -> Option<String> {
+            self.proxy_approver.lock().unwrap().clone()
         }
     }
 
@@ -2222,9 +2298,15 @@ mod tests {
     struct FakeHttp {
         sent: Mutex<Vec<HttpRequest>>,
         replies: Mutex<VecDeque<Reply>>,
+        /// Send over the app's own loopback client instead of answering from `replies` (the ignored checks against
+        /// real services only).
+        real: std::sync::atomic::AtomicBool,
     }
     impl HttpPort for FakeHttp {
         fn request(&self, req: HttpRequest) -> BoxFuture<Result<HttpReply, BridgeError>> {
+            if self.real.load(std::sync::atomic::Ordering::Relaxed) {
+                return LoopbackHttp.request(req);
+            }
             self.sent.lock().unwrap().push(req);
             let (status, ctype, text, headers) = self
                 .replies
@@ -2600,10 +2682,13 @@ mod tests {
                 svc(ServiceId::Ollama, ServiceState::External, 21434),
             ]),
             calls: Mutex::new(vec![]),
+            approver: Mutex::new("a".repeat(64)),
+            proxy_approver: Mutex::new(None),
         });
         let http = Arc::new(FakeHttp {
             sent: Mutex::new(vec![]),
             replies: Mutex::new(replies.into()),
+            real: false.into(),
         });
         let shell = Arc::new(FakeShell::default());
         let fetcher = Arc::new(FakeFetcher::default());
@@ -2853,6 +2938,9 @@ mod tests {
                 "toolsExecute" => json!({"tool_name": "fs:write", "args": {"path": "/x"}}),
                 "generationsSet" => json!({"model": "tiny", "action": "disable"}),
                 "mediaSafeguardsToggle" => json!({"rule_id": "ms-child-safety-broad-screen", "enabled": false}),
+                "workflowV1Cancel" | "workflowV1Approve" | "workflowV1Verify" => {
+                    json!({"job_id": "wf-1"})
+                }
                 _ => json!({}),
             };
             let r = s.ok(method, json!({"action": action, "body": body})).await;
@@ -2964,10 +3052,14 @@ mod tests {
         );
         s.answers(Some(true));
         for action in PROXY_ACTIONS {
-            let body = if action == "toolsExecute" {
-                json!({"tool_name": "t"})
-            } else {
-                json!({})
+            let body = match action {
+                "toolsExecute" => json!({"tool_name": "t"}),
+                "workflowV1Status"
+                | "workflowV1Events"
+                | "workflowV1Cancel"
+                | "workflowV1Approve"
+                | "workflowV1Verify" => json!({"job_id": "wf-1"}),
+                _ => json!({}),
             };
             assert_eq!(
                 s.ok("proxy.call", json!({"action": action, "body": body}))
@@ -6103,6 +6195,325 @@ mod tests {
             .push_back((401, "application/json", "{}", vec![]));
         let old = s.ok("gatewayApprovals.list", json!(null)).await;
         assert!(old["error"].as_str().unwrap().contains("earlier session"), "{old}");
+    }
+
+    #[tokio::test]
+    async fn nti103_proxy_held_cards_list_and_decide_in_native_dialog() {
+        const ID: &str = "fedcba9876543210fedcba9876543210";
+        let card_list: &'static str = Box::leak(
+            json!({"count": 1, "approvals": [{
+                "id": ID, "server": "mcp_nx", "tool": "write_file",
+                "tool_id": "mcp_nx:write_file", "side_effect_level": "destructive",
+                "arguments": {"path": "secret.txt"}, "args_sha256": "00".repeat(32),
+                "created_at": 10, "expires_at": 20, "status": "pending"
+            }]})
+            .to_string()
+            .into_boxed_str(),
+        );
+        let s = setup("bridge-proxy-held", vec![]);
+        *s.services.proxy_approver.lock().unwrap() = Some("p".repeat(64));
+        s.services.list.lock().unwrap()[0].state = ServiceState::Running;
+        // 404 (NEXUS_MCP_NX_EXEC off) stays quiet and keeps Held tool calls hidden.
+        s.http.replies.lock().unwrap().push_back((404, "application/json", "{}", vec![]));
+        assert_eq!(
+            s.ok("gatewayApprovals.list", json!(null)).await,
+            json!({"ok": true, "enabled": false, "calls": []})
+        );
+        // Active pending card appears using the separate proxy approver token.
+        s.http.sent.lock().unwrap().clear();
+        s.http.replies.lock().unwrap().push_back((200, "application/json", card_list, vec![]));
+        let l = s.ok("gatewayApprovals.list", json!(null)).await;
+        assert_eq!(l["enabled"], json!(true));
+        assert_eq!(l["calls"][0]["server"], json!("mcp_nx"));
+        assert_eq!(l["calls"][0]["tool"], json!("write_file"));
+        assert!(!l.to_string().contains(&"p".repeat(64)), "proxy approver token must never leak");
+        {
+            let sent = s.http.sent.lock().unwrap();
+            assert_eq!((sent[0].port, sent[0].method, sent[0].path.as_str()), (21435, "GET", "/v1/nexus/mcp/approvals"));
+            assert_eq!(sent[0].headers, vec![("authorization".to_string(), format!("Bearer {}", "p".repeat(64)))]);
+        }
+        // Approve calls the native dialog first, posts to the proxy route, and hides the released signed card.
+        let approved_body: &'static str = Box::leak(
+            json!({"ok": true, "id": ID, "decision": "approved", "card": {"id": ID, "signature": "sig-secret"}})
+                .to_string()
+                .into_boxed_str(),
+        );
+        s.answers(Some(true));
+        let asked_before = s.asked();
+        s.http.sent.lock().unwrap().clear();
+        s.http.replies.lock().unwrap().extend([
+            (200, "application/json", card_list, vec![]),
+            (200, "application/json", approved_body, vec![]),
+        ]);
+        let r = s.ok("gatewayApprovals.decide", json!({"id": ID, "decision": "approve"})).await;
+        assert_eq!(r, json!({"ok": true, "decision": "approve"}));
+        assert!(!r.to_string().contains("sig-secret"), "signed HMAC card must never reach window");
+        assert!(s.asked() > asked_before, "native dialog must ask");
+        let sent = s.http.sent.lock().unwrap();
+        assert_eq!((sent[1].port, sent[1].method, sent[1].path.as_str()), (21435, "POST", "/v1/nexus/mcp/approvals/decide"));
+    }
+
+    /// NTI-86: calls that the person starts from the window and that the gateway holds. Settings with one held tool
+    /// and one free tool, proxy and gateway running.
+    fn held_setup(name: &str) -> Setup {
+        let s = setup(name, vec![]);
+        let cfg = validate_config(&json!({"services": {"gateway": {"enabled": true}}, "mcp": {
+            "servers": [{"name": "fs", "type": "sse", "url": "http://127.0.0.1:1/sse"}], "allowedTools": ["fs:rm", "fs:read"],
+            "toolPolicies": {"fs:rm": "destructive", "fs:read": "readonly"}, "approvalTools": ["fs:rm"]}}))
+        .unwrap();
+        s.config.save(&cfg.to_value()).unwrap();
+        for svc in s.services.list.lock().unwrap().iter_mut() {
+            svc.state = ServiceState::Running;
+        }
+        s
+    }
+
+    const HELD_ID: &str = "0123456789abcdef0123456789abcdef";
+
+    /// The person's next answers in the native dialog, in order.
+    fn says(s: &Setup, answers: &[bool]) {
+        s.dialog.queue.lock().unwrap().extend(answers);
+    }
+
+    fn reply(status: u16, v: Value) -> Reply {
+        (status, "application/json", Box::leak(v.to_string().into_boxed_str()), vec![])
+    }
+
+    /// The gateway's list with one held call of fs:rm.
+    fn held_list(args: Value) -> Reply {
+        reply(200, json!({"approvals": [{"id": HELD_ID, "server": "fs", "tool": "rm", "arguments": args,
+              "status": "pending", "created_at": 1, "expires_at": 2}]}))
+    }
+
+    fn ran(summary: &str) -> Value {
+        json!({"tool_call_id": "c", "success": true, "summary": summary, "extracted_facts": [], "error": null,
+               "raw_artifact_id": null, "next_capabilities": [], "cache_hit": false})
+    }
+
+    fn held_result() -> Value {
+        json!({"tool_call_id": "c", "success": false, "summary": "Waiting for the owner's approval", "extracted_facts": [],
+               "error": "approval_required", "raw_artifact_id": null, "next_capabilities": [], "cache_hit": false,
+               "approval_id": HELD_ID})
+    }
+
+    #[tokio::test]
+    async fn a_held_tool_the_person_runs_needs_one_yes_and_runs_once() {
+        let s = held_setup("bridge-held-run");
+        let body = json!({"tool_name": "fs:rm", "args": {"path": "notes/old.txt", "n": 3}});
+        let run = |body: &Value| json!({"action": "toolsExecute", "body": body});
+
+        // One yes: the dialog of the run showed exactly the call that the gateway holds.
+        says(&s, &[true]);
+        s.http.replies.lock().unwrap().extend([
+            reply(200, held_result()),
+            held_list(body["args"].clone()),
+            reply(200, json!({})),
+            reply(200, ran("deleted")),
+        ]);
+        let r = s.ok("proxy.call", run(&body)).await;
+        assert_eq!((&r["ok"], &r["data"]["summary"]), (&json!(true), &json!("deleted")), "{r}");
+        assert_eq!(s.asked(), 1, "no second question for the same call");
+        {
+            let sent = s.http.sent.lock().unwrap();
+            assert_eq!(sent.len(), 4);
+            assert_eq!((sent[2].path.as_str(), sent[2].body.clone()), ("/v1/approvals/decide", Some(json!({"id": HELD_ID, "decision": "approve"}))));
+            assert_eq!(sent[0].body, Some(body.clone()));
+            let mut again = body.clone();
+            again["approval_id"] = json!(HELD_ID);
+            assert_eq!((sent[3].path.as_str(), sent[3].body.clone()), (sent[0].path.as_str(), Some(again)));
+            assert!(sent[3].headers.is_empty(), "the proxy never sees the approver token");
+        }
+        let log = s.ok("audit.list", json!({"limit": 20})).await;
+        assert!(log.as_array().unwrap().iter().any(|e| e["action"] == "gateway.approve" && e["decision"] == "allowed" && e["target"] == "fs:rm"), "{log}");
+        assert!(!log.to_string().contains("notes/old.txt"), "arguments are never logged");
+
+        // The gateway's record is another call than the one the person saw: asked again with the gateway's copy, and
+        // Cancel there declines it. Nothing is sent again.
+        for (args, tool_name) in [(json!({"path": "/etc", "n": 3}), "fs:rm"), (body["args"].clone(), "fs:read")] {
+            let (asked, sent) = (s.asked(), s.http.sent.lock().unwrap().len());
+            says(&s, &[true, false]);
+            s.http.replies.lock().unwrap().extend([reply(200, held_result()), held_list(args.clone()), reply(200, json!({}))]);
+            let r = s.ok("proxy.call", run(&json!({"tool_name": tool_name, "args": body["args"]}))).await;
+            assert_eq!((&r["ok"], &r["declined"]), (&json!(false), &json!(true)), "{r}");
+            assert!(r["error"].as_str().unwrap().contains("did not run"), "{r}");
+            assert_eq!(s.asked(), asked + 2);
+            let q = s.dialog.asked.lock().unwrap().last().unwrap().clone();
+            assert!(q.message == "Run rm on fs?" && q.detail.contains(args["path"].as_str().unwrap()) && q.detail.contains("not the same"), "{q:?}");
+            let all = s.http.sent.lock().unwrap();
+            assert_eq!(all.len(), sent + 3);
+            assert_eq!(all.last().unwrap().body, Some(json!({"id": HELD_ID, "decision": "decline"})));
+        }
+
+        // The gateway cannot be asked (started by an earlier session): the window is told that nothing ran.
+        says(&s, &[true]);
+        s.http.replies.lock().unwrap().extend([reply(200, held_result()), reply(401, json!({}))]);
+        let r = s.ok("proxy.call", run(&body)).await;
+        assert_eq!(r["ok"], false);
+        let e = r["error"].as_str().unwrap();
+        assert!(e.contains("it did not run") && e.contains("earlier session"), "{r}");
+
+        // An ordinary answer, and one with a malformed id, are passed on as they are.
+        for data in [ran("read"), {
+            let mut h = held_result();
+            h["approval_id"] = json!("../x");
+            h
+        }] {
+            let sent = s.http.sent.lock().unwrap().len();
+            says(&s, &[true]);
+            s.http.replies.lock().unwrap().push_back(reply(200, data.clone()));
+            let r = s.ok("proxy.call", run(&body)).await;
+            assert_eq!((&r["ok"], &r["data"]), (&json!(true), &data));
+            assert_eq!(s.http.sent.lock().unwrap().len(), sent + 1);
+        }
+    }
+
+    #[tokio::test]
+    async fn every_held_workflow_step_is_asked_with_its_arguments() {
+        let s = held_setup("bridge-held-workflow");
+        let step = |tool: &str, path: &str| json!({"tool_name": tool, "args": {"path": path}});
+        let steps = json!([step("fs:read", "a"), step("fs:rm", "b"), step("fs:read", "c"), step("fs:rm", "d")]);
+        let body = json!({"session_id": "w", "steps": steps, "sandboxed": false});
+        let flow = |status: &str, done: usize, results: Vec<Value>| {
+            let mut v = json!({"workflow_run_id": "wf", "status": status, "completed_steps": done, "results": results});
+            if status != "completed" {
+                v["paused_at_step"] = json!(done);
+                v["error"] = json!("approval_required");
+            }
+            reply(200, v)
+        };
+        // Yes to the workflow, yes to step 2, no to step 4.
+        says(&s, &[true, true, false]);
+        s.http.replies.lock().unwrap().extend([
+            flow("paused", 1, vec![ran("1"), held_result()]),
+            held_list(json!({"path": "b"})),
+            reply(200, json!({})),
+            flow("paused", 2, vec![ran("2"), ran("3"), held_result()]),
+            held_list(json!({"path": "d"})),
+            reply(200, json!({})),
+        ]);
+        let r = s.ok("proxy.call", json!({"action": "workflowsExecute", "body": body})).await;
+        let d = &r["data"];
+        assert_eq!((&r["ok"], &d["status"], &d["completed_steps"], &d["paused_at_step"]), (&json!(true), &json!("paused"), &json!(3), &json!(3)), "{r}");
+        let names: Vec<&str> = d["results"].as_array().unwrap().iter().map(|x| x["summary"].as_str().unwrap()).collect();
+        assert_eq!(names, ["1", "2", "3"], "each step once, in order");
+        assert!(d["error"].as_str().unwrap().starts_with("Step 4 did not run"), "{r}");
+        {
+            let asked = s.dialog.asked.lock().unwrap();
+            assert_eq!(asked.len(), 3);
+            assert!(asked[1].message == "Run step 2, rm on fs?" && asked[1].detail.contains("\"path\": \"b\""), "{:?}", asked[1]);
+            assert!(asked[2].message == "Run step 4, rm on fs?" && asked[2].detail.contains("\"path\": \"d\""), "{:?}", asked[2]);
+        }
+        {
+            let sent = s.http.sent.lock().unwrap();
+            assert_eq!(sent.len(), 6, "after the no, nothing more is sent to the proxy");
+            let mut second = step("fs:rm", "b");
+            second["approval_id"] = json!(HELD_ID);
+            assert_eq!(sent[3].body, Some(json!({"session_id": "w", "steps": [second, steps[2], steps[3]], "sandboxed": false})));
+            assert_eq!(sent[5].body, Some(json!({"id": HELD_ID, "decision": "decline"})));
+        }
+
+        // The last step is approved: one answer with all four results.
+        says(&s, &[true, true]);
+        s.http.replies.lock().unwrap().extend([
+            flow("paused", 3, vec![ran("1"), ran("2"), ran("3"), held_result()]),
+            held_list(json!({"path": "d"})),
+            reply(200, json!({})),
+            flow("completed", 1, vec![ran("4")]),
+        ]);
+        let r = s.ok("proxy.call", json!({"action": "workflowsExecute", "body": body})).await;
+        assert_eq!((&r["data"]["status"], &r["data"]["completed_steps"]), (&json!("completed"), &json!(4)), "{r}");
+        assert_eq!(r["data"]["results"].as_array().unwrap().len(), 4);
+
+        // An approved step that is held again ends the run; it is not asked for ever.
+        says(&s, &[true, true]);
+        let asked = s.asked();
+        s.http.replies.lock().unwrap().extend([
+            flow("paused", 1, vec![ran("1"), held_result()]),
+            held_list(json!({"path": "b"})),
+            reply(200, json!({})),
+            flow("paused", 0, vec![held_result()]),
+        ]);
+        let r = s.ok("proxy.call", json!({"action": "workflowsExecute", "body": body})).await;
+        assert!(r["data"]["error"].as_str().unwrap().contains("did not accept the approval"), "{r}");
+        assert_eq!((s.asked(), &r["data"]["completed_steps"]), (asked + 2, &json!(1)));
+
+        // No answer after an approved step was sent: it is said that the step may have run.
+        says(&s, &[true, true]);
+        s.http.replies.lock().unwrap().extend([
+            flow("paused", 1, vec![ran("1"), held_result()]),
+            held_list(json!({"path": "b"})),
+            reply(200, json!({})),
+            reply(502, json!({"error": "gone"})),
+        ]);
+        let r = s.ok("proxy.call", json!({"action": "workflowsExecute", "body": body})).await;
+        assert!(r["data"]["error"].as_str().unwrap().contains("step 2 may have run"), "{r}");
+    }
+
+    /// NTI-86: the same runs against the REAL gateway and proxy, over the app's own loopback client. Started by
+    /// `scripts/research/nti86_held_runs_check.mjs`, which starts both services and sets the four variables; the
+    /// fixture tool `write_large` is held and writes one line per run, so the file shows what really ran.
+    #[tokio::test]
+    #[ignore = "needs the services started by scripts/research/nti86_held_runs_check.mjs"]
+    async fn held_runs_work_with_the_real_gateway_and_proxy() {
+        let var = |name: &str| std::env::var(name).unwrap_or_else(|_| panic!("{name} is not set"));
+        let port = |name: &str| var(name).parse::<u16>().unwrap();
+        let s = held_setup("bridge-held-real");
+        let cfg = validate_config(&json!({"services": {"gateway": {"enabled": true}}, "mcp": {
+            "servers": [{"name": "fixture", "type": "sse", "url": "http://127.0.0.1:1/sse"}],
+            "allowedTools": ["fixture:echo_read", "fixture:write_large"],
+            "toolPolicies": {"fixture:echo_read": "readonly", "fixture:write_large": "write"},
+            "approvalTools": ["fixture:write_large"]}}))
+        .unwrap();
+        s.config.save(&cfg.to_value()).unwrap();
+        for svc in s.services.list.lock().unwrap().iter_mut() {
+            match svc.id {
+                ServiceId::Proxy => svc.port = port("NEXUS_HELD_PROXY_PORT"),
+                ServiceId::Gateway => svc.port = port("NEXUS_HELD_GATEWAY_PORT"),
+                _ => {}
+            }
+        }
+        *s.services.approver.lock().unwrap() = var("NEXUS_HELD_APPROVER_TOKEN");
+        s.http.real.store(true, std::sync::atomic::Ordering::Relaxed);
+        let marker = var("NEXUS_HELD_MARKER");
+        let written = || std::fs::read_to_string(&marker).unwrap_or_default();
+        let waiting = || async { s.ok("gatewayApprovals.list", json!(null)).await["calls"].as_array().map(Vec::len) };
+        let write = |id: &str| json!({"tool_name": "fixture:write_large", "args": {"id": id}});
+        let read = |v: &str| json!({"tool_name": "fixture:echo_read", "args": {"value": v}});
+        let run = |body: Value| json!({"action": "toolsExecute", "body": body});
+
+        // One tool, one yes, one write.
+        says(&s, &[true]);
+        let r = s.ok("proxy.call", run(write("one"))).await;
+        assert_eq!((&r["ok"], &r["data"]["success"]), (&json!(true), &json!(true)), "{r}");
+        assert_eq!((written().as_str(), s.asked(), waiting().await), ("one\n", 1, Some(0)));
+
+        // The yes was for one run: the same call again is a new question, and a no there runs nothing.
+        says(&s, &[false]);
+        let r = s.ok("proxy.call", run(write("one"))).await;
+        assert_eq!((&r["ok"], written().as_str(), s.asked()), (&json!(false), "one\n", 2), "{r}");
+
+        // A workflow: yes to the run, yes to step 2, no to step 4. Step 4 does not run and nothing keeps waiting.
+        let steps = json!([read("a"), write("two"), read("b"), write("three")]);
+        let flow = |session: &str| json!({"action": "workflowsExecute", "body": {"session_id": session, "steps": steps}});
+        says(&s, &[true, true, false]);
+        let r = s.ok("proxy.call", flow("held-real-1")).await;
+        let d = &r["data"];
+        assert_eq!((&d["status"], &d["completed_steps"], &d["paused_at_step"]), (&json!("paused"), &json!(3), &json!(3)), "{r}");
+        assert_eq!(d["results"].as_array().unwrap().len(), 3, "{r}");
+        assert_eq!((written().as_str(), s.asked(), waiting().await), ("one\ntwo\n", 5, Some(0)));
+        {
+            let asked = s.dialog.asked.lock().unwrap();
+            assert!(asked[3].message.starts_with("Run step 2, write_large on fixture") && asked[3].detail.contains("two"), "{:?}", asked[3]);
+            assert!(asked[4].message.starts_with("Run step 4, write_large on fixture") && asked[4].detail.contains("three"), "{:?}", asked[4]);
+        }
+
+        // Every question answered with yes: all four steps, each once and in order.
+        says(&s, &[true, true, true]);
+        let r = s.ok("proxy.call", flow("held-real-2")).await;
+        let d = &r["data"];
+        assert_eq!((&d["status"], &d["completed_steps"]), (&json!("completed"), &json!(4)), "{r}");
+        assert!(d["results"][0]["summary"].as_str().unwrap().contains('a') && d["results"][2]["summary"].as_str().unwrap().contains('b'), "{r}");
+        assert_eq!((written().as_str(), s.asked(), waiting().await), ("one\ntwo\ntwo\nthree\n", 8, Some(0)));
     }
 
     /// NTI-78: the browse tests share one run slot and the process-wide NEXUS_BROWSE_BIN, so they run one at a time.

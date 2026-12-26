@@ -162,8 +162,9 @@ Claude Desktop, LM Studio, AnythingLLM and Antigravity also run MCP servers as p
   the isolation. The first start in each app run asks again (unless you just saved it); **Check tools** starts it and
   lists its tools. Each tool call asks, like a remote connector's.
 - In a Develop chat the local connector appears in the Connectors menu ("local program; you approve each call").
-- **Isolation.** On Linux with bubblewrap (`/usr/bin/bwrap`) the program sees the system read-only, an empty home
-  folder and a fresh `/tmp`; it can change only its own folder (`<data>/local-connectors/<id>`) and the folder you
+- **Isolation.** On Linux with bubblewrap (`/usr/bin/bwrap`) the program sees the system read-only, a home
+  folder that is empty but for the program folders on your PATH (read-only, for example `~/.cargo`, without its
+  credential files) and a fresh `/tmp`; it can change only its own folder (`<data>/local-connectors/<id>`) and the folder you
   shared; it gets its own process, IPC and host-name namespaces, the network only when allowed, and it dies with the
   app. On macOS the program runs under the built-in sandbox (`/usr/bin/sandbox-exec`, Seatbelt): it cannot read
   your home folder except its own folder, the shared folder and its toolchain folders, can write only to its own
@@ -442,7 +443,7 @@ Whisper model folder installed; without one it answers "no speech backend" and t
 | A repository name steers a request or a token to another server | `host/path` names are allow-listed (no `..`, 2 to 6 segments); only gitlab.com, codeberg.org, gitea.com or a saved code-server connection with the same host and port; addresses built from checked parts and checked against that server's API root before sending; each key goes only to its own server | CWE-918, CWE-22, CWE-522 |
 | A model or a hijacked window starts a program | Only the person saves a command line (native dialog with every argument, key, folder, network setting and isolation); first start per app run asks again; every tool call asks; the board and chat blocks cannot reach the `local-connectors` slot | NIST AC-3, CM-7, OWASP LLM06 |
 | A command line hides a shell or extra code | argv only (no shell); shells, privilege raisers and inline code refused; control and direction characters refused so the dialog shows what runs | CWE-78, CWE-250, CWE-451 |
-| A local server reads the person's files or keys | bubblewrap on Linux: system read-only, empty home and `/tmp`, writable only its folder and the shared one; empty environment plus a fixed list and the mapped keys; loader variables refused | CWE-552, CWE-526, CWE-427, NIST SC-39 |
+| A local server reads the person's files or keys | bubblewrap on Linux: system read-only, a home that is empty but for the program folders on your PATH, an empty `/tmp`, writable only its folder and the shared one; empty environment plus a fixed list and the mapped keys; loader variables refused | CWE-552, CWE-526, CWE-427, NIST SC-39 |
 | A local server floods the app | Lines capped at 4 MiB, 60 s per request (180 s for the first start), 4 running, idle stop after 15 minutes, process group killed on stop | CWE-400 |
 | A shared page runs code | All text escaped; page CSP `default-src 'none'; style-src 'unsafe-inline'` | CWE-79 |
 | Saved panel layout or feedback tampered with | Parsed with allow-lists; unknown values dropped | CWE-20 |

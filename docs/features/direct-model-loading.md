@@ -42,6 +42,9 @@ sequenceDiagram
 - **Transcode the rest once.** K-quants (Q4_K_M and friends), IQ4, BF16, MXFP4, and split or fused tensors are
   decoded and re-encoded into RAM when the model loads (Q8_0 by default, or Q4_0 / F16 by setting). Stage `NFL-2`
   adds native kernels so the common ones stay zero-copy.
+- **No copy that does not fit** (`BML-12`, 2026-12-22). When the copies of one GGUF would take more than the computer can
+  hold (the installed memory less one eighth less 2 GiB) or more than `max_transcoded_mb`, every K-quant, low-bit and
+  BF16 tensor stays zero-copy instead ([both rules](native-lowbit-kernels.md#1-overview)).
 - **Region-backed `NexusFile`.** `NexusFile::from_direct_parts` builds the file over a virtual payload made of the
   mapped source files and the RAM buffers. `tensor_bytes` keeps its signature, so the engine, sweeps, batching, the
   LoRA trainer and GPU offload work unchanged.
@@ -62,7 +65,7 @@ sequenceDiagram
 |---|---|---|
 | Hostile file makes the reader read out of bounds | Bounds-checked GGUF / safetensors readers; every borrowed range is checked when recorded, again when the `NexusFile` is built, and on every read | CWE-125, CWE-190 |
 | HTTP model name used to open an arbitrary file | Names are matched against the listing only and never joined into a path; models-folder entries must canonicalise inside the folder (links that point outside are neither listed nor loaded) | CWE-22, CWE-59, CWE-73 |
-| A model that needs more RAM than the machine has | Optional cap on transcoded bytes, checked before each allocation; the load is refused with a message | CWE-400 |
+| A model that needs more RAM than the machine has | A GGUF whose copies would not fit runs on its stored blocks; an optional cap on transcoded bytes is checked before each allocation, and what still has to be copied over it is refused with a message | CWE-400 |
 | File changes between parse and map | The mapped length must equal the parsed length (every shard of a split set) | CWE-367 |
 | Split set incomplete or mixed with another set | Every shard must exist, carry `split.no` = its position and the same `split.count`; no tensor name twice; tensor total equal to `split.tensors.count`; at most 4096 shards; a shard linked from outside the models folder hides the set | CWE-754, CWE-345, CWE-59, CWE-400 |
 | A llamafile's program runs, or its ZIP records point outside the file | Only the ZIP records and the stored `.gguf` member are read; offsets checked with checked arithmetic against the file length; directory capped at 16 MiB / 65,536 entries; compressed, encrypted or size-mismatched members refused; member must start with `GGUF`; listing is opt-in | CWE-125, CWE-190, CWE-400, CWE-20 |
@@ -265,16 +268,21 @@ official F16 GGUF as the template (header caps, bounds checks, exclusive create 
 known tensor names). 49-3 uses about 10 GB RAM at 0.5B. The engine has no full-parameter LLM trainer, so the
 "scratch" arm is LoRA on a random model: it shows how far a random start is behind, not a true pre-training run.
 
-PC results (2026-12-22, the owner's Windows PC, CPU only, XMP off; the 49-3 PC run is still open):
+PC results (2026-12-22, the owner's Windows PC, CPU only, XMP off):
 
 | Check | PC result |
 |---|---|
 | 49-1 quick model, Qwen2.5-1.5B (LiveCodeBench v6 easy 40, seed 1, greedy, 1000 tokens; answers made on the PC, graded in the cloud sandbox) | base 1/40 (2.5 %, all 40 answers cut at the token limit); Instruct 14/40 (35.0 %, interval 22.13 to 50.49); merged 10/40 (25.0 %, interval 14.19 to 40.19). Merged minus Instruct: -10.0 points (interval -22.5 to +2.5, not significant at 40 problems); merged minus base: +22.5 points (interval +7.5 to +37.5). **The quick merged model does not beat its best source**: it keeps the chat behaviour (it stops by itself on 39 of 40 answers) and scores between its two sources. |
 | 49-2 distil savings, 7B teacher (Qwen2.5-Coder-7B-Instruct) | test ok in 584 s; 12/12 pages stored, 0 refused; exact repeats 12/12 from the store in 1.04 ms in total instead of 115 teacher tokens / 236 s; paraphrases 0/12 (teacher 104 tokens / 229 s), 0 wrong pages. Same shape as the cloud run. |
+| 49-3 grow plus one training round, Qwen2.5-1.5B-Instruct (28 -> 35 layers, 0 tensor bytes written; LoRA rank 8, 40 steps x 4 rows x 96 tokens for each arm; 91 minutes) | test ok; held-out loss: grown 5.07 -> 2.43; best source 2.71 -> 2.24; scratch 12.21 -> 11.15. The grown model ends 0.19 nats/token behind its source and 8.72 ahead of scratch. Same shape as the cloud run at 0.5B (0.20 behind, 8.67 ahead). |
 
 What the 49-1 number means for use: a plain half-and-half merge of a tuned model with its untuned base is a way to
 get a model between the two, not a better one. Use the tuned source as it is when the score matters; the store-side
 merge stays useful as the checked reference for merges and for lineage records.
+
+What the 49-3 number means for use: growing a model costs little and one short round wins nearly all of it back, but
+the grown model is not better than its source after the same training. Grow when the added layers are to be trained
+further, not to get a better model at once.
 
 ## 5. Dependencies
 
@@ -284,8 +292,9 @@ the security log entry of 2026-11-30 (`cargo audit` run with the archived eviden
 ## 6. Limitations and known risks
 
 - **RAM for transcoded types.** A Q4_K_M model is held in RAM at Q8_0 (about 1.06 bytes per weight): a 7B model
-  needs about 7.5 GB. Use `transcode: q4_0` to halve it, set a cap, or convert to `.nxm` for big models. Since
-  2026-12-07 `NEXUS_KQUANT_NATIVE=1` keeps Q4_K / Q6_K / BF16 in place instead (opt-in,
+  needs about 7.5 GB. Use `transcode: q4_0` to halve it. A model whose copy does not fit runs on its stored blocks
+  since 2026-12-22 (`BML-12`); that needs a kernel for the type, so an MXFP4 or Q5_0 file is still copied whatever its
+  size. Since 2026-12-07 `NEXUS_KQUANT_NATIVE=1` keeps Q4_K / Q6_K / BF16 in place also in smaller files (opt-in,
   [native K-quant kernels](native-kquant-kernels.md)); `NFL-3` (slice-wise transcode) is still open. A `Q2_K` file needs
   no such copy since 2026-12-22: on a CPU with AVX2 it runs on its stored blocks by default, in about a third of the memory
   ([native low-bit kernels](native-lowbit-kernels.md)).
@@ -311,7 +320,8 @@ the security log entry of 2026-11-30 (`cargo audit` run with the archived eviden
 |---|---|
 | `this is a GGUF / safetensors model and direct loading is turned off` | Turn it on (desktop switch, `POST /v1/nexus/direct-load`, or `NEXUS_DIRECT_LOAD=1`), or convert the model. |
 | `... is a vision projector (mmproj), not a language model` | Load the model file; its projector is picked up from the Ollama manifest or a single `mmproj*.gguf` next to it. |
-| `loading this model directly needs more than N MiB of RAM ...` | The cap was reached: raise `max_transcoded_mb`, choose `q4_0`, or convert. |
+| `loading this model directly needs more than N MiB of RAM ...` | The cap was reached by tensors that have to be copied (a type without a kernel, or a switch set to `0`): raise `max_transcoded_mb`, choose `q4_0`, or convert. |
+| `note: a q8_0 copy of this model needs ... GiB of memory and the limit here is ... GiB, so every tensor that can run as it is stored stays in the file` | Not an error: the copy would not fit (`BML-12`). To make it anyway, set `NEXUS_KQUANT_NATIVE=0` and `NEXUS_LOWBIT_NATIVE=0`; if `max_transcoded_mb` is the limit, raise it. |
 | `architecture '...' is not supported ...` | Same refusal as the converter; see the native runtime plan for when it is added. |
 | A model in the models folder is not listed | It is a link to a file outside the folder (refused on purpose), a name with characters other than letters, digits, `.`, `_`, `-`, or a `mmproj*` file. |
 | `shard missing: ...` or `shard ... declares split.no=...` | A split set is incomplete or its files were renamed: all `-0000i-of-0000N` files must sit side by side with their original names. |
@@ -322,7 +332,7 @@ the security log entry of 2026-11-30 (`cargo audit` run with the archived eviden
 ## 8. Test evidence
 
 - `NXDB-47` store-built models: `tests/nxdb47_lineage_real.rs` 2/2, depth grow and linear merge bit-identical [`2026-12-22_073432Z_runtime-nxdb47-lineage-real_7aa884a`](../../HistoryTest/runs/2026-12-22_073432Z_runtime-nxdb47-lineage-real_7aa884a/RUN.md).
-- `NXDB-49` checks: 49-3 heal vs best source vs scratch [`2026-12-22_083548Z_runtime-nxdb49-heal-real_186a3aa`](../../HistoryTest/runs/2026-12-22_083548Z_runtime-nxdb49-heal-real_186a3aa/RUN.md) (pass); 49-2 distil savings [`2026-12-22_091357Z_runtime-nxdb49-distil-real_186a3aa`](../../HistoryTest/runs/2026-12-22_091357Z_runtime-nxdb49-distil-real_186a3aa/RUN.md) (pass); 49-1 0.5B LiveCodeBench smoke [`2026-12-22_084535Z_lcb-nxdb49-quick-model_186a3aa`](../../HistoryTest/runs/2026-12-22_084535Z_lcb-nxdb49-quick-model_186a3aa/RUN.md) (partial); PC 49-1 at 1.5B [`2026-12-22_135016Z_lcb-nxdb49-quick-model-pc_3a42f9f`](../../HistoryTest/runs/2026-12-22_135016Z_lcb-nxdb49-quick-model-pc_3a42f9f/RUN.md) (pass; merged 25 % vs Instruct 35 %); PC 49-2 with a 7B teacher [`2026-12-22_135016Z_runtime-nxdb49-distil-real-pc_3a42f9f`](../../HistoryTest/runs/2026-12-22_135016Z_runtime-nxdb49-distil-real-pc_3a42f9f/RUN.md) (pass).
+- `NXDB-49` checks: 49-3 heal vs best source vs scratch [`2026-12-22_083548Z_runtime-nxdb49-heal-real_186a3aa`](../../HistoryTest/runs/2026-12-22_083548Z_runtime-nxdb49-heal-real_186a3aa/RUN.md) (pass); 49-2 distil savings [`2026-12-22_091357Z_runtime-nxdb49-distil-real_186a3aa`](../../HistoryTest/runs/2026-12-22_091357Z_runtime-nxdb49-distil-real_186a3aa/RUN.md) (pass); 49-1 0.5B LiveCodeBench smoke [`2026-12-22_084535Z_lcb-nxdb49-quick-model_186a3aa`](../../HistoryTest/runs/2026-12-22_084535Z_lcb-nxdb49-quick-model_186a3aa/RUN.md) (partial); PC 49-1 at 1.5B [`2026-12-22_135016Z_lcb-nxdb49-quick-model-pc_3a42f9f`](../../HistoryTest/runs/2026-12-22_135016Z_lcb-nxdb49-quick-model-pc_3a42f9f/RUN.md) (pass; merged 25 % vs Instruct 35 %); PC 49-2 with a 7B teacher [`2026-12-22_135016Z_runtime-nxdb49-distil-real-pc_3a42f9f`](../../HistoryTest/runs/2026-12-22_135016Z_runtime-nxdb49-distil-real-pc_3a42f9f/RUN.md) (pass); PC 49-3 at 1.5B [`2026-12-22_190406Z_runtime-nxdb49-heal-real-pc_0bc2a85`](../../HistoryTest/runs/2026-12-22_190406Z_runtime-nxdb49-heal-real-pc_0bc2a85/RUN.md) (pass; 0.19 behind the best source, 8.72 ahead of scratch).
 
 - `PRC-12b` llamafile: unit + synthetic (absolute, relative and ZIP64 offsets, odd member offset, refusals, opt-in listing) [`2026-12-12_133902Z_runtime-llamafile_9bd34dd`](../../HistoryTest/runs/2026-12-12_133902Z_runtime-llamafile_9bd34dd/RUN.md); real llamafile `mofosyne/TinyLLama-v0-5M-F16-llamafile` (Apache-2.0) against its own GGUF: 75/75 tensors byte-identical and the same 16 greedy tokens [`2026-12-12_133904Z_runtime-llamafile-real_9bd34dd`](../../HistoryTest/runs/2026-12-12_133904Z_runtime-llamafile-real_9bd34dd/RUN.md).
 

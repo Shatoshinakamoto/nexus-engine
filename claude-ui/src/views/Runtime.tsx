@@ -41,6 +41,7 @@ import { Diagnostics } from "./RuntimeDiagnostics";
 import { DriveHealthCard } from "./RuntimeDriveHealth";
 import { MediaRulesCard } from "./RuntimeMediaRules";
 import { DirectLoadPanel } from "../components/DirectLoad";
+import { ModelPicker, useLocalModelSpecs } from "../components/ModelPicker";
 
 /* ------------------------------------------------------------------ shapes (nexus-runtime 0.1.0) */
 
@@ -669,6 +670,7 @@ function toDraft(c: GovernorConfig): GovernorDraft {
 
 function Governor() {
   const bridge = useBridge();
+  const { specs: localModels } = useLocalModelSpecs();
   const gov = useAsync(() => asLoad(bridge.runtime.call<GovernorResponse>("governorGet")), []);
   const [flags, setFlags] = useState<GovernorConfig | null>(null);
   const [draft, setDraft] = useState<GovernorDraft | null>(null);
@@ -759,8 +761,17 @@ function Governor() {
           <SettingRow title="Governor on" description="Re-balances slices before each prompt.">
             <Switch label="Governor on" checked={current.enabled} onChange={(v) => setFlag({ enabled: v })} />
           </SettingRow>
-          <Field label="Model id" htmlFor="gov-model">
-            <Input id="gov-model" value={fields.model_id} maxLength={160} onChange={(e) => set("model_id", e.target.value)} />
+          <Field label="Model id" htmlFor="gov-model" hint="Pick a discovered local model or enter a model id manually.">
+            <ModelPicker
+              id="gov-model"
+              ariaLabel="Governor model id"
+              value={fields.model_id}
+              onChange={(v) => set("model_id", v.slice(0, 160))}
+              specs={localModels}
+              allowEmpty
+              emptyLabel="Select a local model…"
+              placeholder="e.g. llama3:8b or model.nexus"
+            />
           </Field>
           <div className="grid cols-3">
             <NumberField id="gov-total" label="Total size (B)" value={fields.total_model_b} onChange={(v) => set("total_model_b", v)} min={0.1} max={50000} />

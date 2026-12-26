@@ -1,0 +1,16 @@
+Dockerfile                         the pin as committed   want passed   got passed   ok
+Dockerfile                         Windows line ends      want passed   got passed   ok
+Dockerfile                         another release        want stopped  got stopped  ok
+#7 ERROR: process "/bin/sh -c tr -d '\\r' < /tmp/rust-pin.toml | grep -Fxq \"channel = \\\"$(rustc --version | cut -d ' ' -f 2)\\\"\"" did not complete successfully: exit code: 1
+Dockerfile                         a moving channel       want stopped  got stopped  ok
+#7 ERROR: process "/bin/sh -c tr -d '\\r' < /tmp/rust-pin.toml | grep -Fxq \"channel = \\\"$(rustc --version | cut -d ' ' -f 2)\\\"\"" did not complete successfully: exit code: 1
+Dockerfile                         no pin file            want stopped  got stopped  ok
+ERROR: failed to build: failed to solve: failed to compute cache key: failed to calculate checksum of ref kcgkzc6hlbcuuw6x9sqf84lbz::lzfmogg4o3nlehcrn27p6uc16: "/rust-toolchain.toml": not found
+deploy/nexus-stuns/Containerfile   the pin as committed   want passed   got passed   ok
+deploy/nexus-stuns/Containerfile   Windows line ends      want passed   got passed   ok
+deploy/nexus-stuns/Containerfile   another release        want stopped  got stopped  ok
+#7 ERROR: process "/bin/sh -c tr -d '\\r' < /tmp/rust-pin.toml | grep -Fxq \"channel = \\\"$(rustc --version | cut -d ' ' -f 2)\\\"\"" did not complete successfully: exit code: 1
+deploy/nexus-stuns/Containerfile   a moving channel       want stopped  got stopped  ok
+#7 ERROR: process "/bin/sh -c tr -d '\\r' < /tmp/rust-pin.toml | grep -Fxq \"channel = \\\"$(rustc --version | cut -d ' ' -f 2)\\\"\"" did not complete successfully: exit code: 1
+deploy/nexus-stuns/Containerfile   no pin file            want stopped  got stopped  ok
+ERROR: failed to build: failed to solve: failed to compute cache key: failed to calculate checksum of ref kcgkzc6hlbcuuw6x9sqf84lbz::5xzphbkfcf8euu1zwi7zf7m5c: "/rust-toolchain.toml": not found

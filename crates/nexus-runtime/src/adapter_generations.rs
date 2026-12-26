@@ -1,5 +1,6 @@
 // =============================================================================
 // File: crates/nexus-runtime/src/adapter_generations.rs
+// @security CWE-20 / CWE-22 / CWE-59 / CWE-345 / CWE-347 / CWE-353 / CWE-494 (detail below)
 // Purpose: Persistent adapter generations per model (roadmap NT-05). A model
 //          keeps a list of verified `.nxu` LoRA updates ("generations") next
 //          to it, linked by the signed `parent` field of each manifest into a

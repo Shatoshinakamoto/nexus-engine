@@ -220,6 +220,7 @@
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/features/lmstudio-api</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/features/local-diagnostics</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/features/local-only-http</loc></url>
+  <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/features/lora-data-handover</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/features/mcp-gateway</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/features/mcp-nx</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/features/mdns-dns-sd</loc></url>
@@ -344,6 +345,7 @@
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/features/user-interrupt</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/features/video-input</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/features/weightpack</loc></url>
+  <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/features/workflow-v1-runtime</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/features/zk-audit-disclosure</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/configuration/cargo-config</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/configuration/catdb-json</loc></url>
@@ -362,6 +364,7 @@
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/configuration/passive-training</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/configuration/retrieval-settings</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/configuration/router9-json</loc></url>
+  <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/configuration/rust-pin-age-workflow</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/configuration/rust-toolchain</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/configuration/site-live-workflow</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/configuration/site-vercel</loc></url>
@@ -415,6 +418,7 @@
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/commands/latency-lab</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/commands/licence-detect</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/commands/licence-pool</loc></url>
+  <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/commands/lts-handover-real</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/commands/ltx-e31-sana-step0</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/commands/media-plan-cells</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/commands/mend-conflicts</loc></url>
@@ -467,6 +471,7 @@
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/commands/nti124-localai-collection</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/commands/nti128-import-gate</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/commands/nti33-shelf-build</loc></url>
+  <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/commands/nti86-held-checks</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/commands/nxdb-chat-eval</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/commands/nxn</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/commands/ogec-sd-decode-check</loc></url>
@@ -479,6 +484,7 @@
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/commands/retrieval-settings</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/commands/rust-toolchain</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/commands/script-sweep</loc></url>
+  <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/commands/site-browse</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/commands/site-check-ecosystem</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/commands/site-check-labs</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/commands/site-check-pages</loc></url>
@@ -581,6 +587,7 @@
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/roadmap/bandwidth-physics-and-10wave-plan</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/roadmap/basalt-optimizations-plan</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/roadmap/community-sharing-hub-plan</loc></url>
+  <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/roadmap/connectome-jepa-implementation-plan</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/roadmap/coordinator-workflows-plan</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/roadmap/db-self-learning-plan</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/roadmap/dbrt-architecture-plan</loc></url>
@@ -629,6 +636,7 @@
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/roadmap/universal-ecosystem-and-gui-expansion-plan</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/roadmap/universal-source-traceability</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/roadmap/verification-and-debug-goals</loc></url>
+  <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/roadmap/workflow-v1-runtime-plan</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/roadmap/universal-100k/d01</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/roadmap/universal-100k/d02</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/roadmap/universal-100k/d03</loc></url>
@@ -658,6 +666,9 @@
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/research/arena-ideas-catalog</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/research/arena-suggestions-audit</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/research/benchmark-catalog-2026-12</loc></url>
+  <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/research/connectome-and-jepa-world-models</loc></url>
+  <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/research/cross-project-agent-workflows-and-world-models</loc></url>
+  <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/research/cross-project-workflow-runtime-audit-2026-12-23</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/research/data/nti53-outline-nti84</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/research/dba12-server-runtime-study</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/research/dba3-rust-hot-path-benchmark</loc></url>
@@ -759,6 +770,7 @@
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/security/audit-2026-12-05</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/security/fuzzing</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/security/gpu-safety-rules</loc></url>
+  <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/security/runtime-flags-settings-inventory</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/user-guide/deployment-and-security</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/user-guide/getting-started</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/user-guide/using-with-clients</loc></url>

@@ -1,0 +1,25 @@
+{'model': 'Qwen2.5-Coder-1.5B-Instruct-Q3_K_M', 'setting': 'copy', 'round': 1, 'load_s': 16.05, 'kind': 'long', 'prompt_tokens': 1236, 'read_s': 32.472, 'tokens': 48, 'write_tok_s': 8.21, 'text': 'eab5e115e471', 'peak_mib': 2563}
+  loaded 'Qwen2.5-Coder-1.5B-Instruct-Q3_K_M.gguf' directly (gguf-direct): 141 of 338 tensors used in place, 1564 MiB transcoded into RAM
+{'model': 'Qwen2.5-Coder-1.5B-Instruct-Q3_K_M', 'setting': 'ones', 'round': 1, 'load_s': 0.16, 'kind': 'long', 'prompt_tokens': 1236, 'read_s': 37.511, 'tokens': 48, 'write_tok_s': 12.66, 'text': 'eab5e115e471', 'peak_mib': 972}
+  loaded 'Qwen2.5-Coder-1.5B-Instruct-Q3_K_M.gguf' directly (gguf-direct): 338 of 338 tensors used in place, 0 MiB transcoded into RAM | 112 low-bit tensors run as stored; NEXUS_LOWBIT_NATIVE=0 copies them to q8_0 at load instead
+{'model': 'Qwen2.5-Coder-1.5B-Instruct-IQ4_XS', 'setting': 'copy', 'round': 1, 'load_s': 15.46, 'kind': 'long', 'prompt_tokens': 1236, 'read_s': 28.39, 'tokens': 48, 'write_tok_s': 8.95, 'text': 'eab5e115e471', 'peak_mib': 2630}
+  loaded 'Qwen2.5-Coder-1.5B-Instruct-IQ4_XS.gguf' directly (gguf-direct): 141 of 338 tensors used in place, 1564 MiB transcoded into RAM
+{'model': 'Qwen2.5-Coder-1.5B-Instruct-IQ4_XS', 'setting': 'ones', 'round': 1, 'load_s': 0.17, 'kind': 'long', 'prompt_tokens': 1236, 'read_s': 28.505, 'tokens': 48, 'write_tok_s': 12.09, 'text': 'eab5e115e471', 'peak_mib': 1039}
+  loaded 'Qwen2.5-Coder-1.5B-Instruct-IQ4_XS.gguf' directly (gguf-direct): 338 of 338 tensors used in place, 0 MiB transcoded into RAM | 168 low-bit tensors run as stored; NEXUS_LOWBIT_NATIVE=0 copies them to q8_0 at load instead
+{'model': 'Qwen2.5-Coder-1.5B-Instruct-IQ2_M', 'setting': 'copy', 'round': 1, 'load_s': 19.59, 'kind': 'long', 'prompt_tokens': 1236, 'read_s': 27.958, 'tokens': 48, 'write_tok_s': 8.94, 'text': '1ed3b88178fd', 'peak_mib': 2350}
+  loaded 'Qwen2.5-Coder-1.5B-Instruct-IQ2_M.gguf' directly (gguf-direct): 141 of 338 tensors used in place, 1564 MiB transcoded into RAM
+{'model': 'Qwen2.5-Coder-1.5B-Instruct-IQ2_M', 'setting': 'ones', 'round': 1, 'load_s': 0.18, 'kind': 'long', 'prompt_tokens': 1236, 'read_s': 36.703, 'tokens': 48, 'write_tok_s': 8.59, 'text': '1ed3b88178fd', 'peak_mib': 758}
+  loaded 'Qwen2.5-Coder-1.5B-Instruct-IQ2_M.gguf' directly (gguf-direct): 338 of 338 tensors used in place, 0 MiB transcoded into RAM | 168 low-bit tensors run as stored; NEXUS_LOWBIT_NATIVE=0 copies them to q8_0 at load instead
+{'model': 'Qwen2.5-Coder-1.5B-Instruct-Q3_K_M', 'setting': 'ones', 'round': 2, 'load_s': 0.18, 'kind': 'long', 'prompt_tokens': 1236, 'read_s': 35.862, 'tokens': 48, 'write_tok_s': 12.59, 'text': 'eab5e115e471', 'peak_mib': 972}
+  loaded 'Qwen2.5-Coder-1.5B-Instruct-Q3_K_M.gguf' directly (gguf-direct): 338 of 338 tensors used in place, 0 MiB transcoded into RAM | 112 low-bit tensors run as stored; NEXUS_LOWBIT_NATIVE=0 copies them to q8_0 at load instead
+{'model': 'Qwen2.5-Coder-1.5B-Instruct-Q3_K_M', 'setting': 'copy', 'round': 2, 'load_s': 15.63, 'kind': 'long', 'prompt_tokens': 1236, 'read_s': 28.391, 'tokens': 48, 'write_tok_s': 8.96, 'text': 'eab5e115e471', 'peak_mib': 2561}
+  loaded 'Qwen2.5-Coder-1.5B-Instruct-Q3_K_M.gguf' directly (gguf-direct): 141 of 338 tensors used in place, 1564 MiB transcoded into RAM
+{'model': 'Qwen2.5-Coder-1.5B-Instruct-IQ4_XS', 'setting': 'ones', 'round': 2, 'load_s': 0.18, 'kind': 'long', 'prompt_tokens': 1236, 'read_s': 28.608, 'tokens': 48, 'write_tok_s': 11.57, 'text': 'eab5e115e471', 'peak_mib': 1040}
+  loaded 'Qwen2.5-Coder-1.5B-Instruct-IQ4_XS.gguf' directly (gguf-direct): 338 of 338 tensors used in place, 0 MiB transcoded into RAM | 168 low-bit tensors run as stored; NEXUS_LOWBIT_NATIVE=0 copies them to q8_0 at load instead
+{'model': 'Qwen2.5-Coder-1.5B-Instruct-IQ4_XS', 'setting': 'copy', 'round': 2, 'load_s': 14.68, 'kind': 'long', 'prompt_tokens': 1236, 'read_s': 27.925, 'tokens': 48, 'write_tok_s': 9.08, 'text': 'eab5e115e471', 'peak_mib': 2631}
+  loaded 'Qwen2.5-Coder-1.5B-Instruct-IQ4_XS.gguf' directly (gguf-direct): 141 of 338 tensors used in place, 1564 MiB transcoded into RAM
+{'model': 'Qwen2.5-Coder-1.5B-Instruct-IQ2_M', 'setting': 'ones', 'round': 2, 'load_s': 0.16, 'kind': 'long', 'prompt_tokens': 1236, 'read_s': 36.572, 'tokens': 48, 'write_tok_s': 8.45, 'text': '1ed3b88178fd', 'peak_mib': 759}
+  loaded 'Qwen2.5-Coder-1.5B-Instruct-IQ2_M.gguf' directly (gguf-direct): 338 of 338 tensors used in place, 0 MiB transcoded into RAM | 168 low-bit tensors run as stored; NEXUS_LOWBIT_NATIVE=0 copies them to q8_0 at load instead
+{'model': 'Qwen2.5-Coder-1.5B-Instruct-IQ2_M', 'setting': 'copy', 'round': 2, 'load_s': 18.17, 'kind': 'long', 'prompt_tokens': 1236, 'read_s': 28.256, 'tokens': 48, 'write_tok_s': 8.99, 'text': '1ed3b88178fd', 'peak_mib': 2350}
+  loaded 'Qwen2.5-Coder-1.5B-Instruct-IQ2_M.gguf' directly (gguf-direct): 141 of 338 tensors used in place, 1564 MiB transcoded into RAM
+exit 0

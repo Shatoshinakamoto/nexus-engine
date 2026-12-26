@@ -17,6 +17,9 @@
 //          attention) used only by blocks built inside `fast::build_fast` (SDXL); resnet.rs is candle's ResnetBlock2D
 //          vendored so its convolutions can use them, and vae.rs is candle's AutoEncoderKL vendored onto these
 //          blocks (the SDXL VAE builds it inside `build_fast`). fast.rs has the one bounds-checked `unsafe` call (gemm).
+// NEXUS change (LTX-E32, 2026-12-22): conv.rs holds the 3x3 and 1x1 convolutions (cut into cache-sized bands, and Winograd's
+//          algorithm for SD-Turbo's opt-in fast kernels); par.rs runs the element-wise layers on every core with
+//          candle's exact results (one `unsafe` call, candle's own sum over one live slice).
 // Dependencies: candle-core / candle-nn / candle-transformers 0.11.1 and tracing 0.1.44 (all already in the
 //          lockfile through candle; no new crate).
 // =============================================================================
@@ -25,7 +28,9 @@
 
 pub mod attention;
 pub mod clip;
+mod conv;
 pub mod fast;
+pub mod par;
 pub mod resnet;
 pub mod unet_2d_blocks;
 pub mod vae;

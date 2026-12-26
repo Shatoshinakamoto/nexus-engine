@@ -118,6 +118,17 @@ static TASK_ID: LazyLock<Regex> =
 static PEER_ID: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"^[A-Za-z0-9._-]{1,64}$").expect("static pattern"));
 
+static WF_JOB_ID: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$").expect("static pattern"));
+
+fn wf_job_id(o: &Map<String, Value>) -> Result<String, String> {
+    let id = units_lossy(&param(o.get("job_id"), ""));
+    if !WF_JOB_ID.is_match(&id) {
+        return Err("Invalid job_id".to_string());
+    }
+    Ok(id)
+}
+
 /// `param()`: a string or number as trimmed text, at most 512 UTF-16 units (kept as code units, because a cut
 /// can leave half a surrogate pair, which `encodeURIComponent` refuses), or the fallback.
 fn param(value: Option<&Value>, fallback: &str) -> Vec<u16> {
@@ -351,6 +362,68 @@ fn proxy(action: &str, b: Option<&Value>) -> Result<EndpointCall, String> {
             Value::Object(pick_keys(&o, &["name", "goal", "scope_targets"])),
         ),
         "artexFindings" => EndpointCall::get("/v1/nexus/artex/findings"),
+        // ALR-2 external engine registry & WFR-4..9 workflow-v1 control plane.
+        "registeredEnginesList" => EndpointCall::get("/v1/nexus/engines"),
+        "workflowV1Submit" => EndpointCall::post("/v1/nexus/workflows", Value::Object(o)),
+        "workflowV1Status" => {
+            let jid = wf_job_id(&o)?;
+            let tid = enc(&param(o.get("tenant_id"), ""))?;
+            EndpointCall::get(format!("/v1/nexus/workflows/{jid}?tenant_id={tid}"))
+        }
+        "workflowV1Events" => {
+            let jid = wf_job_id(&o)?;
+            let tid = enc(&param(o.get("tenant_id"), ""))?;
+            let after = o
+                .get("after_sequence")
+                .and_then(Value::as_f64)
+                .filter(|f| f.fract() == 0.0 && (0.0..=9_007_199_254_740_991.0).contains(f))
+                .unwrap_or(0.0) as u64;
+            let lim = int_param(o.get("limit"), 50, 500);
+            EndpointCall::get(format!(
+                "/v1/nexus/workflows/{jid}/events?tenant_id={tid}&after_sequence={after}&limit={lim}"
+            ))
+        }
+        "workflowV1Cancel" => {
+            let jid = wf_job_id(&o)?;
+            EndpointCall::post(
+                format!("/v1/nexus/workflows/{jid}/cancel"),
+                Value::Object(pick_keys(&o, &["tenant_id"])),
+            )
+        }
+        "workflowV1Approve" => {
+            let jid = wf_job_id(&o)?;
+            EndpointCall::post(
+                format!("/v1/nexus/workflows/{jid}/approvals"),
+                Value::Object(pick_keys(
+                    &o,
+                    &[
+                        "tenant_id",
+                        "task_id",
+                        "approval_id",
+                        "approver_id",
+                        "decision",
+                        "approved_digest",
+                        "expires_at_ms",
+                    ],
+                )),
+            )
+        }
+        "workflowV1Verify" => {
+            let jid = wf_job_id(&o)?;
+            EndpointCall::post(
+                format!("/v1/nexus/workflows/{jid}/verify"),
+                Value::Object(pick_keys(
+                    &o,
+                    &[
+                        "tenant_id",
+                        "task_id",
+                        "verdict",
+                        "evidence_digest",
+                        "checks_passed",
+                    ],
+                )),
+            )
+        }
         _ => return Err(not_allowed(action)),
     })
 }
@@ -484,7 +557,7 @@ fn runtime(action: &str, b: Option<&Value>) -> Result<EndpointCall, String> {
         "retrievalModelDefaultsSet" => EndpointCall::post("/v1/nexus/retrieval/model-defaults", Value::Object(pick_keys(&o, &["model", "retrieval", "out"]))),
         // Direct model loading (NFL-1). SECURITY: documented keys only (CWE-20, CWE-915); a sensitive action.
         "directLoadGet" => EndpointCall::get("/v1/nexus/direct-load"),
-        "directLoadSet" => EndpointCall::post("/v1/nexus/direct-load", Value::Object(pick_keys(&o, &["enabled", "transcode", "max_transcoded_mb", "ollama", "lmstudio", "verify_ollama_digest", "identity"]))),
+        "directLoadSet" => EndpointCall::post("/v1/nexus/direct-load", Value::Object(pick_keys(&o, &["enabled", "transcode", "max_transcoded_mb", "ollama", "lmstudio", "verify_ollama_digest", "identity", "extra_dirs"]))),
         "directLoadModels" => EndpointCall::get("/v1/nexus/direct-load/models"),
         "compositeCreate" => EndpointCall::post("/v1/nexus/composites/create", Value::Object(o)),
         "compositeVerify" => EndpointCall::post("/v1/nexus/composites/verify", Value::Object(o)),
@@ -625,6 +698,9 @@ fn runtime(action: &str, b: Option<&Value>) -> Result<EndpointCall, String> {
                     "inference_peers",
                     "training_enabled",
                     "training_peers",
+                    "grants_accept",
+                    "grants_own_peering",
+                    "grants_require_pq",
                 ],
             )),
         ),
@@ -716,6 +792,26 @@ fn runtime(action: &str, b: Option<&Value>) -> Result<EndpointCall, String> {
             let refs: Vec<(&str, &str)> = pairs.iter().map(|(k, v)| (k.as_str(), v.as_str())).collect();
             EndpointCall::get(format!("/v1/nexus/bench/pick?{}", url_search_params(&refs)))
         }
+        // KNOW-04 (Section A-8): management-gated open-knowledge catalog, search/plan preview, and read-only SQL check.
+        "openKnowledgeSources" => EndpointCall::get("/v1/nexus/open-knowledge/sources"),
+        "openKnowledgeSearch" => EndpointCall::post(
+            "/v1/nexus/open-knowledge/search",
+            Value::Object(pick_keys(
+                &o,
+                &[
+                    "query",
+                    "category",
+                    "destination",
+                    "allow_non_commercial",
+                    "require_verified_license",
+                    "selected_ids",
+                ],
+            )),
+        ),
+        "openKnowledgeSqlCheck" => EndpointCall::post(
+            "/v1/nexus/open-knowledge/sql-check",
+            Value::Object(pick_keys(&o, &["query"])),
+        ),
         // CSH-10 publish wizard: review or pack one local folder; the runtime checks every value and the folder.
         "sharePack" => EndpointCall::post(
             "/v1/nexus/swarm/share/pack",
@@ -806,6 +902,9 @@ fn runtime(action: &str, b: Option<&Value>) -> Result<EndpointCall, String> {
         "gpuCheckStart" => EndpointCall::post("/v1/nexus/tasks/gpu-check", Value::Object(pick_keys(&o, &["confirmed"]))),
         // Lists adapters only; nothing runs on any GPU (GPU safety).
         "gpuAdapters" => EndpointCall::get("/v1/nexus/gpu/adapters"),
+        // MDC-6 / MDC-16: read-only multi-backend device inventory and advisory MDC-9 placement plan (no device created).
+        "gpuInventory" => EndpointCall::get("/v1/nexus/gpu/inventory"),
+        "gpuPlacement" => EndpointCall::get("/v1/nexus/gpu/placement"),
         "gpuTensors" => EndpointCall::post("/v1/nexus/gpu/tensors", Value::Object(pick_keys(&o, &["model"]))),
         "gpuBenchStart" => EndpointCall::post(
             "/v1/nexus/tasks/gpu-bench",

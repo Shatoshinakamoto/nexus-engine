@@ -9,7 +9,8 @@
 #   bash scripts/release-check.sh                 # full run (all gates)
 #   bash scripts/release-check.sh --skip-build    # reuse existing artifacts
 #   bash scripts/release-check.sh --tiers 1,2     # subset of tiers
-#   bash scripts/release-check.sh --with-docker   # also build/run container
+#   bash scripts/release-check.sh --with-docker   # also build/run container (needs the nexus-database repository
+#                                                 # checked out next to this one, see Gate D1)
 #
 # Outputs (all gitignored):
 #   e2e-reports/summary.md
@@ -219,8 +220,11 @@ if [[ "${WITH_DOCKER}" -eq 1 ]]; then
     record "Gate D: container" "FAIL" "-"
     GATE_D=1
   else
+    # The Rust stage of `Dockerfile` copies the crate `nxdb` from the nexus-database repository beside this one.
+    # SECURITY: a folder on this computer. Without the option the build looks for an image called "nexus-database" in
+    # a public registry, where a stranger could take that name (CWE-427). CI and docker-compose.yml pass it too.
     run_gate "Gate D1: docker build" "${REPORT_DIR}/gate-d1-docker-build.log" \
-      docker build -t nexus-engine:release-check . || GATE_D=1
+      docker build --build-context nexus-database=../nexus-database -t nexus-engine:release-check . || GATE_D=1
     if [[ "${GATE_D}" -eq 0 ]]; then
       info "Gate D2: container smoke test"
       CID="$(docker run -d -p 127.0.0.1::11435 -e NEXUS_MOCK_OLLAMA=1 nexus-engine:release-check)"

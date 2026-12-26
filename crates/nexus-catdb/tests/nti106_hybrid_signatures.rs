@@ -16,8 +16,10 @@ use std::io::Write;
 use nexus_catdb::archive::{
     seal_archive, verify_and_attach_archive_with, ArchiveEnvelope, ArchiveInputExtent, DBAR_MAGIC,
 };
+#[cfg(unix)]
+use nexus_catdb::lesson_bundle::PQ_KEY_FILE;
 use nexus_catdb::lesson_bundle::{
-    load_or_create_key, load_or_create_pq_key, verify_with, SignedLessonBundle, PQ_KEY_FILE,
+    load_or_create_key, load_or_create_pq_key, verify_with, SignedLessonBundle,
 };
 use nexus_catdb::lessons::LessonLimits;
 use nexus_catdb::CatDb;
@@ -167,6 +169,7 @@ fn lesson_bundles_are_hybrid_and_old_bundles_still_verify() {
     );
 
     // The ML-DSA-65 key file: owner-only, stable across loads, and a damaged file is refused, not replaced.
+    #[cfg(unix)]
     let p = da.join(PQ_KEY_FILE);
     #[cfg(unix)]
     {

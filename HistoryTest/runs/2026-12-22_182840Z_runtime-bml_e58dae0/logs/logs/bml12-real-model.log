@@ -1,0 +1,10 @@
+
+running 1 test
+test a_real_model_too_big_for_a_copy_loads_without_a_switch ... note: a q8_0 copy of this model needs 13.3 GiB of memory and the limit here is 11.7 GiB, so every tensor that can run as it is stored stays in the file
+loaded in 25.8 s: 10.55 GiB of tensors, 5.77 GiB run as stored, 2.56 GiB copied (types without a kernel); predicted 10.55 GiB
+answer: " Paris.\n\nThe capital"
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 29.47s
+
+exit 0 after 29.5 s, peak resident 7.56 GiB, major faults 5933

@@ -1,0 +1,11 @@
+id: 2026-12-22_184833Z_runtime_9126202
+verdict: pass
+verdict_reason: All tests passed and the real check shows no text of the database for remote callers.
+passed: 2066
+failed: 0
+skipped: 13
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 9126202c640cec9fdfe39c7a880e9ba0419b0322
+machine: cloud

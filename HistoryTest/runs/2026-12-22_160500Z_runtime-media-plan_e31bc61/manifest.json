@@ -1,0 +1,78 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "43443bb9974dcf184860df1ece23d7300617f4641ae9934f76b900123b7c9798",
+   "size": 3520
+  },
+  "command.txt": {
+   "sha256": "64627c2b6b15ba906c5e95bff2e61fd5ae09ba217dab7e4b1b7e6df2d82d52b9",
+   "size": 4027
+  },
+  "environment.md": {
+   "sha256": "61ea65ee73a205d79e62b8622556f9c7526b2587700537c9a3ff0d3ff25b8b27",
+   "size": 227
+  },
+  "logs/pc2-grid.log": {
+   "sha256": "126340cac242cdb0d9dfac947fcf1c25a3d4fadb029b8475c2ab29e3837be497",
+   "size": 1031
+  },
+  "results/res/compare.py.txt": {
+   "sha256": "2c6cd149873d9b766d1dfe979dd080a8175d448448e5a889adaf63092be702f9",
+   "size": 2832
+  },
+  "results/res/compare.txt": {
+   "sha256": "aecd194c070426876db4c2b7ad2cf371874d6b2361c57ab5f2560f71a848ed0b",
+   "size": 2466
+  },
+  "results/res/pc2-cells.jsonl": {
+   "sha256": "b46b6ac665ee0ab64d9807b63b86cc58d6695a67b2986469a9c1655bcfef15d7",
+   "size": 13398
+  },
+  "results/res/pc2-loader.jsonl": {
+   "sha256": "acc969936c62564c3d9907ae5dcebbe49f481716e6ed29c2ca49c36514e6681d",
+   "size": 961
+  },
+  "results/res/pc2-paths.jsonl": {
+   "sha256": "2d6730d44320a66d9bfff3c36c0c71943bfe695d4cbc24e4c5f0fd8028dfe576",
+   "size": 1642
+  },
+  "results/summary.txt": {
+   "sha256": "acd27677e3e6f7792c0a1d13c9c265a6a780005da769f5518debe9b40983206f",
+   "size": 420
+  }
+ },
+ "previous": {
+  "manifest_sha256": "81ec1a1a5dff9dad77b52d28c689ae47b5fe18b9fb38aef75b2c60884f52ec25",
+  "run_id": "2026-12-22_154031Z_mcp-gateway_75575ae"
+ },
+ "run": {
+  "area": "runtime-media-plan",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-22T17:38:02Z",
+  "commit": "e31bc6121841f663127a30fc51710c54163bc508",
+  "count_unit": "",
+  "date_utc": "2026-12-22T16:05:00Z",
+  "dirty": false,
+  "duration_s": 1200.0,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-22_160500Z_runtime-media-plan_e31bc61",
+  "kind": "bench",
+  "machine": "pc",
+  "passed": 31,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "thread: Bring LTX Desktop ideas into NEXUS (LTX-PC-2, LTX-E4, LTX-E28..E30)",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "LTX-PC-2: the media planner's cloud law against 25 real SD-Turbo pictures on the owner's Windows PC",
+  "verdict": "pass",
+  "verdict_reason": "Every bar of the step list is met: kept memory within 10 %, loader peak at least 2 GiB lower, working memory at 768 pixels within 15 % (3.35 against 3.50 GiB), max_abs 1, hook 0."
+ },
+ "schema": 1
+}

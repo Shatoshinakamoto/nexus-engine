@@ -35,6 +35,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { DevelopSidePanels, fmtLeft } from "./DevelopSidePanels";
+import { ModelSpecBadges, formatModelOptionLabel, useLocalModelSpecs } from "../ModelPicker";
 import { ConnectorsMenu, forgetConnectorTools, GithubPicker, useConnections, useConnectorTools } from "./DevelopConnectors";
 import { MAX_IMAGES_PER_MESSAGE, toPngAttachment, type AttachedImage } from "../../lib/images";
 import type { DevThread, ThreadKind } from "../../bridge/develop-types";
@@ -384,13 +385,21 @@ export default function DevelopThreads({ board, projectId, act, selectedThread, 
     return { ok: true as const, data: (r.data.models ?? []).map((m) => String(m.name ?? "")).filter(Boolean) };
   }, [proxyState]);
   const currentModel = conv?.model || thread?.model || fallbackModel;
+  const { specs } = useLocalModelSpecs([proxyState]);
   const modelOptions = useMemo(() => {
-    const names = new Set(models.data ?? []);
+    const specById = new Map(specs.map((s) => [s.id, s]));
+    const names = new Set([...(models.data ?? []), ...specs.map((s) => s.id)]);
     const remoteIds = new Set(conns.remote.map((r) => r.value));
     if (!remoteIds.has(currentModel)) names.add(currentModel);
-    // Local models first, then models on saved Connections (ids "conn:<id>/<model>"; sent by the shell, asked once).
-    return [...[...names].map((n) => ({ value: n, label: n })), ...conns.remote];
-  }, [models.data, currentModel, conns.remote]);
+    // Local models first (with size/source specs), then models on saved Connections.
+    return [
+      ...[...names].map((n) => {
+        const spec = specById.get(n);
+        return { value: n, label: spec ? formatModelOptionLabel(spec) : n };
+      }),
+      ...conns.remote,
+    ];
+  }, [models.data, specs, currentModel, conns.remote]);
   const remote = parseRemoteModel(currentModel);
 
   const sys = useMemo(
@@ -1507,6 +1516,7 @@ export default function DevelopThreads({ board, projectId, act, selectedThread, 
                 void act("threadUpdate", { id: thread.id, model: e.target.value });
               }}
             />
+            <ModelSpecBadges modelId={currentModel} specs={specs} />
             <div className="dev-env-modes" role="radiogroup" aria-label="Mode">
               {CHAT_MODES.map((m) => (
                 <button

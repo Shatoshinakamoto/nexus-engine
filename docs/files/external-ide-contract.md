@@ -7,8 +7,9 @@ this is a Windows build of the project owner's fork of Kairos-IDE
 unofficial and not affiliated with haelyra, the author of Kairos-IDE. Any other IDE may implement this page too. Our
 own IDE, NEXUS P2P IDE, does not use it and has its own plan row (FQK-41).
 
-**Status:** draft, 2026-12-22. Nothing on either side is built, and nothing here has been tried on a Windows PC. MUST
-and MUST NOT mark fixed rules. NEXUS tests its own rules. The team that builds the IDE tests the rules for the IDE.
+**Status:** draft, 2026-12-22. No part of this interface is built on either side, and nothing here has been tried on a
+Windows PC. MUST and MUST NOT mark fixed rules. NEXUS tests its own rules. The team that builds the IDE tests the
+rules for the IDE.
 
 **Licence and origin.** This page is part of nexus-engine (MIT OR Apache-2.0). A program under any licence may
 implement it. It has two sources:
@@ -56,7 +57,7 @@ name is compared without regard to upper and lower case. `product` and `licence`
 
 | Id | Program file name | `product` | `licence` | Why it is here |
 |---|---|---|---|---|
-| not decided yet | not decided yet | not decided yet | `AGPL-3.0-only` | The owner's fork of Kairos-IDE (row FQK-43, 2026-12-22). The names wait until the author has been asked whether the fork should use another name |
+| not decided yet | not decided yet | not decided yet | `AGPL-3.0-only` | The owner's fork of Kairos-IDE (row FQK-43, 2026-12-22). The fork uses a neutral working name for now. The final names wait until the author has been asked about them |
 
 **Checks.** The registry value is a hint and not proof, because every program that runs as the person can write it.
 It is the only place where NEXUS looks for this program. NEXUS MUST refuse the path unless all of these hold:

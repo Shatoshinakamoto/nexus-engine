@@ -19,6 +19,7 @@
 
 import { useEffect, useState } from "react";
 import { Badge, Button, Callout, CodeBlock, EmptyState, Field, Input, ScrollArea, Tabs, TextArea, fmtBytes } from "./ui";
+import { PathPicker } from "./PathPicker";
 import { useBridge } from "../lib/bridge-context";
 import { toast } from "../lib/store";
 import type { WorkspaceDiff, WorkspaceFile, WorkspaceHit, WorkspaceInfo } from "../bridge/types";
@@ -132,8 +133,17 @@ export function WorkspacePanel({ onInsert }: { onInsert: (text: string) => void 
   return (
     <div className="stack">
       <Field label="Attach a folder" htmlFor="ws-folder" hint="The full path of a project folder. The app asks you before the chat may read it.">
-        <div className="row">
-          <Input id="ws-folder" value={folder} placeholder="/home/you/projects/my-app" onChange={(e) => setFolder(e.target.value)} spellCheck={false} />
+        <div className="row" style={{ alignItems: "flex-start" }}>
+          <div style={{ flex: 1 }}>
+            <PathPicker
+              id="ws-folder"
+              value={folder}
+              placeholder="/home/you/projects/my-app"
+              suggestions={list.map((w) => ({ value: w.path, label: `${w.name} — ${w.path}` }))}
+              suggestionsLabel="Attached folder"
+              onChange={setFolder}
+            />
+          </div>
           <Button icon="folder" busy={busy} disabled={!folder.trim()} onClick={() => void attach()}>
             Attach
           </Button>

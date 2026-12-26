@@ -78,6 +78,7 @@ CREATE TABLE skills(name TEXT PRIMARY KEY, app TEXT NOT NULL, start_state TEXT N
 
 /// One step of a skill.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(deny_unknown_fields)]
 pub struct SkillStep {
     /// Screen the step starts on.
     pub expect_from: String,
@@ -86,6 +87,35 @@ pub struct SkillStep {
     pub expect_to: String,
     /// For `type` steps: the parameter whose value is typed (never a literal).
     pub param: Option<String>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct SkillExportBody {
+    kind: String,
+    name: String,
+    app: String,
+    start_state: String,
+    goal_state: String,
+    steps: Vec<SkillStep>,
+    params: Vec<String>,
+    #[serde(default)]
+    intent: Option<String>,
+}
+
+fn parse_skill_body(body: &serde_json::Value) -> Result<SkillExportBody, EmbError> {
+    let object = body.as_object().ok_or(EmbError("bad_export"))?;
+    let steps = object
+        .get("steps")
+        .and_then(serde_json::Value::as_array)
+        .ok_or(EmbError("bad_export"))?;
+    for step in steps {
+        let step = step.as_object().ok_or(EmbError("bad_export"))?;
+        if !step.get("action").is_some_and(serde_json::Value::is_object) {
+            return Err(EmbError("bad_export"));
+        }
+    }
+    serde_json::from_value(body.clone()).map_err(|_| EmbError("bad_export"))
 }
 
 /// A compiled skill.
@@ -271,8 +301,8 @@ impl SkillLibrary {
         let mut steps = Vec::new();
         let mut params_v = Vec::new();
         for s in &route.steps {
-            // SECURITY/quality: chunk only what has been seen to work repeatedly.
-            let (ok, _) = atlas.edge_counts(&s.from, &s.action, &s.to)?;
+            // SECURITY/quality: chunk only what has been seen to work locally on this machine (NXDB-101).
+            let (ok, _) = atlas.local_edge_counts(&s.from, &s.action, &s.to)?;
             if ok < min_successes {
                 return Err(EmbError("not_proven"));
             }
@@ -440,7 +470,7 @@ impl SkillLibrary {
                 if let Some(r) = atlas.plan(fid, tid, 0.5)? {
                     let mut proven = !r.steps.is_empty() && r.steps.len() > 1;
                     for s in &r.steps {
-                        if atlas.edge_counts(&s.from, &s.action, &s.to)?.0 < min_successes {
+                        if atlas.local_edge_counts(&s.from, &s.action, &s.to)?.0 < min_successes {
                             proven = false;
                         }
                     }
@@ -583,20 +613,7 @@ impl SkillLibrary {
             .and_then(|d| d.as_str())
             .ok_or(EmbError("bad_export"))?;
         // Re-serialise through a typed struct so key order and fields are canonical before hashing.
-        #[derive(Deserialize)]
-        #[serde(deny_unknown_fields)]
-        struct Body {
-            kind: String,
-            name: String,
-            app: String,
-            start_state: String,
-            goal_state: String,
-            steps: Vec<SkillStep>,
-            params: Vec<String>,
-            #[serde(default)]
-            intent: Option<String>,
-        }
-        let b: Body = serde_json::from_value(body.clone()).map_err(|_| EmbError("bad_export"))?;
+        let b = parse_skill_body(body)?;
         let mut canon = serde_json::json!({"kind": b.kind, "name": b.name, "app": b.app, "start_state": b.start_state,
             "goal_state": b.goal_state, "steps": b.steps, "params": b.params});
         // SECURITY: the tag is covered by the digest when present (CWE-345).
@@ -650,5 +667,26 @@ impl SkillLibrary {
         };
         self.insert(&skill)?;
         Ok(b.name)
+    }
+}
+
+#[cfg(test)]
+mod cross_language_vectors {
+    use super::*;
+    use serde_json::Value;
+
+    #[test]
+    fn skill_body_shape_matches_shared_cross_language_vectors() {
+        let doc: Value = serde_json::from_str(include_str!(
+            "../tests/data/embodied-pack-cross-language-vectors.json"
+        ))
+        .unwrap();
+        for case in doc["skill_body_cases"].as_array().unwrap() {
+            let name = case["name"].as_str().unwrap();
+            let raw = case["body"].as_str().unwrap();
+            let body: Value = serde_json::from_str(raw).unwrap();
+            let expected = case["valid"].as_bool().unwrap();
+            assert_eq!(parse_skill_body(&body).is_ok(), expected, "{name}");
+        }
     }
 }

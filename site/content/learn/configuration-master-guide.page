@@ -111,7 +111,7 @@ allowed tools and the secret. The desktop app fills them in for you.
 |---|---|---|
 | `enabled` | `true` | Use foreign model files as they are |
 | `transcode` | `"q8_0"` | Number format for parts that cannot be used as stored: `q8_0`, `q4_0` or `f16` |
-| `max_transcoded_mb` | none | Refuse a model that needs more memory than this for that step, in MiB |
+| `max_transcoded_mb` | none | Most memory for that step, in MiB. A GGUF file that needs more is used from the file, or refused if the engine has no way to compute with its format |
 | `ollama`, `lmstudio` | `true` | Show the models of these two programs |
 | `verify_ollama_digest` | `false` | Check an Ollama file against its fingerprint before use. Safer, but it reads the whole file |
 | `identity` | `"off"` | Fingerprint other model files: `off`, `digest` or `verify` |

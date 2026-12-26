@@ -345,6 +345,12 @@ pub struct CatDb {
     path: PathBuf,
 }
 
+/// The number in front of passage `i` (from 0) of a context block: `[K1]`, `[K2]`, … The passages of an NXDB store are
+/// `[1]`, `[2]`, …, and one prompt can hold both, so an answer that cites `[1]` always means the store.
+pub fn passage_mark(i: usize) -> String {
+    format!("[K{}]", i + 1)
+}
+
 impl CatDb {
     /// Opens (creating when missing) the catdb file at `path`.
     ///
@@ -1060,8 +1066,8 @@ impl CatDb {
                 break;
             }
             let head = format!(
-                "[{}] ({}; {})\n",
-                i + 1,
+                "{} ({}; {})\n",
+                passage_mark(i),
                 p.category,
                 truncate_chars(&p.source, 120)
             );

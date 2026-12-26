@@ -1,0 +1,94 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "2b97318cbc412263b7b66607f369a678950f80a1435259098502c73117b2da10",
+   "size": 3184
+  },
+  "command.txt": {
+   "sha256": "74f67586f8638192b12bc44eecc5833245ec24dc658097bc234e8297974c2ad1",
+   "size": 386
+  },
+  "environment.md": {
+   "sha256": "f315c9a51e6db0aa900ed405c41e8f3fb785b490278e7198f7e3ccb8969f5999",
+   "size": 135
+  },
+  "logs/evd/clippy.log": {
+   "sha256": "a5d79afbe63c2578cabe190124d7e8caa506018b76b5bf7fc4d55cb86855102e",
+   "size": 1537
+  },
+  "logs/evd/core.log": {
+   "sha256": "731dbd46344b6b39b60a5d4e09fc961ddf8491ed757c2257d8a762fe79ec8cb9",
+   "size": 60481
+  },
+  "logs/evd/held/result.json": {
+   "sha256": "248c94faae2aab420d897489eaf1fc3795a7fec10e23391469a8303e665eb7b0",
+   "size": 588
+  },
+  "logs/evd/held/test.log": {
+   "sha256": "142dd2f0cb42395cffded4f34015fc6d0f5bdd382f9fc22013265883c420c22c",
+   "size": 116
+  },
+  "logs/evd/i18n.log": {
+   "sha256": "3b6957163867e3af01863fd3e80074a87f3e1bb9e03239edea4280acb4cd163a",
+   "size": 135
+  },
+  "logs/evd/proxy.log": {
+   "sha256": "d86b1282d2387622c1dd632080e3f401060f9e64d5702cdc4ecb86a385d3577c",
+   "size": 43100
+  },
+  "logs/evd/shell.log": {
+   "sha256": "957bde10061c93f591cbe14ab9a532a8aedfea35004e59c796638b895c5334af",
+   "size": 10797
+  },
+  "logs/evd/ui-types.log": {
+   "sha256": "9de475cab8236cdeda262471edfc1e1f0e9e50ff751b10530efa4f0e8ad7429b",
+   "size": 76
+  },
+  "logs/evd/ui.log": {
+   "sha256": "951e87352fb1ff757aaef3c630795e314f362c75b18f54746e1b08645aee5cec",
+   "size": 150216
+  },
+  "results/summary.txt": {
+   "sha256": "e1a40e58448f2acfcbd1b6e347a71b03ff6a16393664685cc0b094947e09be92",
+   "size": 309
+  }
+ },
+ "previous": {
+  "manifest_sha256": "91e3191e688db712ba2c49bccb96f1e107cfd84ee878c8e28a8bff886eae37b3",
+  "run_id": "2026-12-22_184833Z_runtime_9126202"
+ },
+ "run": {
+  "area": "approval-desktop",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-22T19:01:02Z",
+  "commit": "1f3e627a5875d1d2ab65cf74e0a61c316d5b3251",
+  "count_unit": "",
+  "date_utc": "2026-12-22T19:01:01Z",
+  "dirty": true,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-22_190101Z_approval-desktop_1f3e627",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 2082,
+  "record": "imported",
+  "redactions": {
+   "logs/evd/core.log": {
+    "secret": 1
+   }
+  },
+  "requested_by": "thread Fix false safety claims in NEXUS",
+  "shortened_logs": [],
+  "skipped": 38,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Ask me first for tools you run yourself, with the real gateway and proxy; sandbox labels",
+  "verdict": "pass",
+  "verdict_reason": "All tests passed and each approved call ran exactly once."
+ },
+ "schema": 1
+}

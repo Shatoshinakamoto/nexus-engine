@@ -1,0 +1,485 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>.github/workflows/rust-pin-age.yml: a weekly check that the Rust pin is not old · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content=".github/workflows/rust-pin-age.yml: a weekly check that the Rust pin is not old">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.png" type="image/png">
+<link rel="icon" href="../../favicon.ico" sizes="any">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><img src="../../assets/logo.png" alt="" class="logo-mark" width="28" height="28"><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<nav class="eco" aria-label="NEXUS projects"><div class="eco-in"><span class="eco-h">NEXUS projects</span><a class="eco-link is-here" aria-current="true" href="../../index.html">Engine</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Database</a><a class="eco-link" rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">P2P Network</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">IDE</a></div></nav>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../reference/features/index.html">Features (228)</a>
+<details class="side-group" open><summary>Configuration <span class="count">24</span></summary><ul><li><a href="../../reference/configuration/index.html">Configuration: overview</a></li><li><a href="../../reference/configuration/cargo-config.html">.cargo/config.toml (workspace Cargo settings)</a></li><li><a href="../../reference/configuration/ci-workflow.html">.github/workflows/ci.yml - continuous integration for the engin…</a></li><li><a href="../../reference/configuration/claude-desktop-workflow.html">.github/workflows/claude-desktop.yml - installer builds of the …</a></li><li><a href="../../reference/configuration/rust-pin-age-workflow.html" aria-current="page">.github/workflows/rust-pin-age.yml</a></li><li><a href="../../reference/configuration/site-live-workflow.html">.github/workflows/site-live.yml</a></li><li><a href="../../reference/configuration/catdb-json.html">catdb.json (category database switch)</a></li><li><a href="../../reference/configuration/claude-desktop-json.html">claude-desktop.json: NEXUS Desktop (redesign) settings</a></li><li><a href="../../reference/configuration/mcp-servers.html">Configuration Reference</a></li><li><a href="../../reference/configuration/environment-variables.html">Configuration Reference: Environment Variables</a></li><li><a href="../../reference/configuration/direct-load-json.html">direct-load.json (direct model loading setting)</a></li><li><a href="../../reference/configuration/embodb-json.html">embodb.json — embodied databases runtime configuration</a></li><li><a href="../../reference/configuration/growth-limits.html">growth-limits.json</a></li><li><a href="../../reference/configuration/network-training.html">network-training.json: network training policy</a></li><li><a href="../../reference/configuration/nexus-mesh-toml.html">nexus-mesh.toml (private knowledge mesh)</a></li><li><a href="../../reference/configuration/nxdb-json.html">nxdb.json (NXDB store chat context)</a></li><li><a href="../../reference/configuration/passive-training.html">passive-training.json</a></li><li><a href="../../reference/configuration/retrieval-settings.html">retrieval-settings.json</a></li><li><a href="../../reference/configuration/router9-json.html">router9.json — 9router routing configuration</a></li><li><a href="../../reference/configuration/rust-toolchain.html">rust-toolchain.toml (the pinned Rust release)</a></li><li><a href="../../reference/configuration/site-vercel.html">site/vercel.json</a></li><li><a href="../../reference/configuration/sitelearn-json.html">sitelearn.json — site learning configuration</a></li><li><a href="../../reference/configuration/swarm-json.html">swarm.json</a></li><li><a href="../../reference/configuration/claude-rust-tauri-conf.html">tauri.conf.json: claude-rust window and security settings</a></li></ul></details>
+<a class="side-link" href="../../reference/commands/index.html">Commands (138)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (49)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (10)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (82)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (70)</a>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (17)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (4)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/configuration/index.html">Configuration</a><span class="sep">/</span><span>.github/workflows/rust-pin-age.yml: a weekly check that the Rust pin is not old</span></p>
+<article class="content prose">
+<h1 id="githubworkflowsrust-pin-ageyml-a-weekly-check-that-the-rust-pin-is-not-old"><code>.github/workflows/rust-pin-age.yml</code>: a weekly check that the Rust pin is not old</h1>
+<p><em>Added 2026-12-22; the container files were added the same day. The file has a comment on every setting; this page is
+the reference.</em></p>
+<h2 id="overview">Overview</h2>
+<p><a href="rust-toolchain.html"><code>rust-toolchain.toml</code></a> names one exact Rust release for every build. A pin does not move by
+itself, so it can grow old without anyone noticing. Once a week this workflow compares the pin with the newest
+stable Rust release and turns red when the pin has been behind it for more than 14 days, or is two or more feature
+releases behind.</p>
+<p>It also turns red when a container file (<code>Dockerfile</code>, <code>deploy/nexus-stuns/Containerfile</code>) does not build with the image
+of the pinned release. <code>rustup</code> does not choose that image, so each container file names the release itself and can be
+left behind.</p>
+<p>It only reports. It never changes the pin or a container file, never pushes, and never opens a pull request or an issue.
+Raising the pin stays a reviewed commit (steps:
+<a href="rust-toolchain.html"><code>rust-toolchain.toml</code>, &quot;How and how often to raise it&quot;</a>).</p>
+<h2 id="how-it-works">How it works</h2>
+<figure class="diagram"><a class="only-dark" href="../../diagrams/e5ad2c78bfbd7181-dark.svg" title="Open the diagram at full size"><img src="../../diagrams/e5ad2c78bfbd7181-dark.svg" alt="Diagram" loading="lazy"></a><a class="only-light" href="../../diagrams/e5ad2c78bfbd7181-light.svg" title="Open the diagram at full size"><img src="../../diagrams/e5ad2c78bfbd7181-light.svg" alt="Diagram" loading="lazy"></a></figure>
+<p>The job downloads four files of the repository, <code>rust-toolchain.toml</code>, <code>Dockerfile</code>, <code>deploy/nexus-stuns/Containerfile</code>
+and <code>scripts/rust_toolchain.py</code>, and runs <a href="../commands/rust-toolchain.html"><code>rust_toolchain.py freshness</code></a> with its normal
+limit. The script asks <code>static.rust-lang.org</code> for the newest stable release and its date, and compares the container
+files with the pin. The job needs no Rust, no container engine and no Python package.</p>
+<p>What each result looks like:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Exit code of the script</th>
+<th>Job</th>
+<th>Sentence at the top of the run</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0: the pin is the newest release, or has been behind for 14 days or less, and the container files follow it</td>
+<td>green</td>
+<td>none</td>
+</tr>
+<tr>
+<td>1: the pin or a container file is out of date</td>
+<td>red</td>
+<td>&quot;The pinned Rust release or a container file is out of date&quot;, with the page to follow; the log of the step says which</td>
+</tr>
+<tr>
+<td>3: the newest release could not be read</td>
+<td>red</td>
+<td>&quot;Could not find the newest Rust release&quot;: the age is unknown, so run it again</td>
+</tr>
+<tr>
+<td>2 or anything else: the pin file, a container file or the check is broken</td>
+<td>red</td>
+<td>&quot;The Rust pin could not be read&quot;</td>
+</tr>
+</tbody>
+</table></div>
+<p>The log of the step names the pinned release, the newest release and its date, the days left or passed, and for each
+container file that is behind its name, the line and the image to use.</p>
+<p>Example with the release expected on Thursday 2026-12-24 (1.101.0) and the pin left at 1.100.1: the runs on
+2026-12-25 (day 1) and 2027-01-01 (day 8) are green and say how many days are left; the run on 2027-01-08 (day 15)
+is red.</p>
+<h2 id="location-format-and-reload">Location, format and reload</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Question</th>
+<th>Answer</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Where</td>
+<td><code>.github/workflows/rust-pin-age.yml</code></td>
+</tr>
+<tr>
+<td>Format</td>
+<td>YAML (GitHub Actions workflow), with comments</td>
+</tr>
+<tr>
+<td>Precedence</td>
+<td>A scheduled run uses the copy on <code>main</code>. A pull request run uses the copy in the pull request. No other file overrides it.</td>
+</tr>
+<tr>
+<td>Reload</td>
+<td>Merge a change to <code>main</code>. It applies from the next run.</td>
+</tr>
+<tr>
+<td>Switch off</td>
+<td>Actions tab, &quot;Rust pin age&quot;, menu &quot;...&quot;, Disable workflow. Or delete the file.</td>
+</tr>
+<tr>
+<td>Secrets</td>
+<td>None.</td>
+</tr>
+<tr>
+<td>Privileges</td>
+<td>A GitHub-hosted runner, the runner's normal user. The run's token may read the repository and nothing else.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="keys">Keys</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Type</th>
+<th>Default (GitHub)</th>
+<th>Value here</th>
+<th>Required</th>
+<th>What it does</th>
+<th>Security impact</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>name</code></td>
+<td>string</td>
+<td>file name</td>
+<td><code>Rust pin age</code></td>
+<td>no</td>
+<td>Name shown in the Actions tab.</td>
+<td>None.</td>
+</tr>
+<tr>
+<td><code>on.schedule[0].cron</code></td>
+<td>string, 5 fields, UTC</td>
+<td>not set</td>
+<td><code>17 6 * * 5</code></td>
+<td>yes</td>
+<td>One run every Friday at 06:17 UTC. Rust releases come out on Thursdays, so the first run after the 14 days is on day 15.</td>
+<td>How long an old pin can go unnoticed (NIST SP 800-53 SI-2). GitHub delays or drops scheduled runs at the full hour when it is busy, so the minute is an odd one.</td>
+</tr>
+<tr>
+<td><code>on.workflow_dispatch</code></td>
+<td>object</td>
+<td>not set</td>
+<td>empty</td>
+<td>no</td>
+<td>Lets a person with write access start a run from the Actions tab.</td>
+<td>It has no inputs, so nothing a person types reaches the script (CWE-78).</td>
+</tr>
+<tr>
+<td><code>on.pull_request.branches</code></td>
+<td>list</td>
+<td>all branches</td>
+<td><code>[main]</code></td>
+<td>no</td>
+<td>Runs for pull requests into <code>main</code>.</td>
+<td>None.</td>
+</tr>
+<tr>
+<td><code>on.pull_request.paths</code></td>
+<td>list</td>
+<td>all paths</td>
+<td>this workflow, <code>rust-toolchain.toml</code>, <code>Dockerfile</code>, <code>deploy/nexus-stuns/Containerfile</code>, <code>scripts/rust_toolchain.py</code></td>
+<td>no</td>
+<td>Runs only when one of these files changes, so a change to the check, or a raise that forgets a container file, is seen before it is merged.</td>
+<td><code>pull_request</code>, never <code>pull_request_target</code>: code from a fork gets a read-only token and no secrets (CWE-829).</td>
+</tr>
+<tr>
+<td><code>permissions</code> (top level)</td>
+<td>object</td>
+<td>repository default</td>
+<td><code>{}</code></td>
+<td>yes</td>
+<td>Grants nothing to the workflow as a whole.</td>
+<td>Least privilege (NIST SP 800-53 AC-6). Keep it empty.</td>
+</tr>
+<tr>
+<td><code>jobs.freshness.name</code></td>
+<td>string</td>
+<td>job id</td>
+<td><code>Pinned Rust release is not out of date</code></td>
+<td>no</td>
+<td>Name of the check on a pull request.</td>
+<td>None.</td>
+</tr>
+<tr>
+<td><code>jobs.freshness.runs-on</code></td>
+<td>string</td>
+<td>none</td>
+<td><code>ubuntu-24.04</code></td>
+<td>yes</td>
+<td>GitHub-hosted runner image with Python 3.12 (the script needs 3.11 or newer).</td>
+<td>A fixed image version instead of <code>latest</code>.</td>
+</tr>
+<tr>
+<td><code>jobs.freshness.timeout-minutes</code></td>
+<td>number</td>
+<td>360</td>
+<td><code>5</code></td>
+<td>no</td>
+<td>Ends a stuck run.</td>
+<td>Bounded use of runner time (CWE-400).</td>
+</tr>
+<tr>
+<td><code>jobs.freshness.permissions.contents</code></td>
+<td>string</td>
+<td>none after <code>permissions: {}</code></td>
+<td><code>read</code></td>
+<td>yes</td>
+<td>Lets the job download the four files.</td>
+<td>The only permission granted. Do not add others: the job reports and never writes.</td>
+</tr>
+<tr>
+<td><code>steps[0].uses</code></td>
+<td>string</td>
+<td>none</td>
+<td><code>actions/checkout</code> at a full commit id (v7.0.1)</td>
+<td>yes</td>
+<td>Downloads the files.</td>
+<td>A commit id cannot be moved to other code, a tag can (CWE-829, NIST SP 800-161 SR-3). The same id is used in <code>ci.yml</code>; raise both together.</td>
+</tr>
+<tr>
+<td><code>steps[0].with.persist-credentials</code></td>
+<td>boolean</td>
+<td><code>true</code></td>
+<td><code>false</code></td>
+<td>yes</td>
+<td>Does not leave the token in the checkout.</td>
+<td>Later steps cannot read it from disk.</td>
+</tr>
+<tr>
+<td><code>steps[0].with.sparse-checkout</code></td>
+<td>text, one pattern per line</td>
+<td>whole repository</td>
+<td>the pin file, the two container files and the script</td>
+<td>no</td>
+<td>Downloads four files instead of the whole repository. It must hold every file of <code>CONTAINER_FILES</code> in the script; a missing one ends the run with exit code 2, and a test compares both lists.</td>
+<td>Less code on the runner (NIST SP 800-53 CM-7).</td>
+</tr>
+<tr>
+<td><code>steps[0].with.sparse-checkout-cone-mode</code></td>
+<td>boolean</td>
+<td><code>true</code></td>
+<td><code>false</code></td>
+<td>yes, with file patterns</td>
+<td>Reads the patterns as file names; the default mode takes folders only.</td>
+<td>None.</td>
+</tr>
+<tr>
+<td><code>steps[1].run</code></td>
+<td>string</td>
+<td>none</td>
+<td>the script</td>
+<td>yes</td>
+<td>Runs the check, adds one fixed sentence for each kind of failure, and ends with the check's own exit code.</td>
+<td>No text from the network or from an event is put into the sentences (CWE-117) or into the shell (CWE-78). <code>python3 -I</code> loads no module from the folder (CWE-427).</td>
+</tr>
+</tbody>
+</table></div>
+<p>There is no <code>concurrency</code> key. The job takes seconds and changes nothing, so two runs at once do no harm.</p>
+<p>No value in this file is a secret, and none comes from the environment or a secrets manager.</p>
+<h2 id="how-it-is-secure">How it is secure</h2>
+<p>Threat model: the workflow runs by itself and reads a file from the internet. The questions are what it could change
+if something went wrong, and whether a broken check could look healthy.</p>
+<ul>
+<li><strong>It cannot change anything.</strong> <code>permissions: {}</code> at the top, <code>contents: read</code> on the one job, no secret, and no
+token left on disk (NIST SP 800-53 AC-6).</li>
+<li><strong>One action, pinned to a commit.</strong> No package is installed (CWE-829, NIST SP 800-161 SR-3).</li>
+<li><strong>The internet file is untrusted.</strong> The script reads two fields from it through strict patterns, over HTTPS from
+one fixed address, without redirects, with a size cap and a time limit
+(<a href="../commands/rust-toolchain.html">details</a>, Security).</li>
+<li><strong>It fails closed.</strong> &quot;Could not find out&quot;, a broken pin file and a missing program all turn the run red.</li>
+<li><strong>A test keeps it that way.</strong> <code>tests/test_rust_pin_age_workflow.py</code> fails when someone adds a permission, a secret,
+another trigger, an action that is not pinned, a second command, or an option that loosens the 14 days.</li>
+</ul>
+<p>This page describes controls. It is not a statement that the project meets any of these standards; that needs a
+formal assessment.</p>
+<h2 id="how-to-use-it">How to use it</h2>
+<p>Nothing to do in normal weeks. When the run is red, open it and read the sentence at the top:</p>
+<ol>
+<li>&quot;The pinned Rust release or a container file is out of date&quot;: read the log of the step. If the pin is behind, raise it
+with the steps on the <a href="rust-toolchain.html"><code>rust-toolchain.toml</code> page</a>. If a line starts with <code>STALE</code>, only the container
+file named there is behind: do step 3 of the same list.</li>
+<li>&quot;Could not find the newest Rust release&quot;: start the workflow again (Actions tab, &quot;Rust pin age&quot;, Run workflow).</li>
+</ol>
+<p>GitHub notifies the person who created the workflow or last changed its schedule, as far as their own notification
+settings allow it
+(<a href="https://docs.github.com/en/actions/concepts/workflows-and-actions/notifications-for-workflow-runs" rel="noopener noreferrer" class="ext">GitHub docs</a>,
+read on 2026-12-22). Everybody else sees the result in the Actions tab.</p>
+<p>The same check on your own machine:</p>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">python3 -I scripts/rust_toolchain.py freshness</code></pre></div>
+<h2 id="complete-example">Complete example</h2>
+<p>The settings without the comments of the real file:</p>
+<div class="code" data-lang="yaml" data-title="yaml"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-attr">name:</span> <span class="hljs-string">Rust</span> <span class="hljs-string">pin</span> <span class="hljs-string">age</span>
+<span class="hljs-attr">on:</span>
+  <span class="hljs-attr">schedule:</span>
+    <span class="hljs-bullet">-</span> <span class="hljs-attr">cron:</span> <span class="hljs-string">&quot;17 6 * * 5&quot;</span>
+  <span class="hljs-attr">workflow_dispatch:</span>
+  <span class="hljs-attr">pull_request:</span>
+    <span class="hljs-attr">branches:</span> [<span class="hljs-string">main</span>]
+    <span class="hljs-attr">paths:</span>
+      <span class="hljs-bullet">-</span> <span class="hljs-string">&quot;.github/workflows/rust-pin-age.yml&quot;</span>
+      <span class="hljs-bullet">-</span> <span class="hljs-string">&quot;rust-toolchain.toml&quot;</span>
+      <span class="hljs-bullet">-</span> <span class="hljs-string">&quot;Dockerfile&quot;</span>
+      <span class="hljs-bullet">-</span> <span class="hljs-string">&quot;deploy/nexus-stuns/Containerfile&quot;</span>
+      <span class="hljs-bullet">-</span> <span class="hljs-string">&quot;scripts/rust_toolchain.py&quot;</span>
+<span class="hljs-attr">permissions:</span> {}
+<span class="hljs-attr">jobs:</span>
+  <span class="hljs-attr">freshness:</span>
+    <span class="hljs-attr">name:</span> <span class="hljs-string">Pinned</span> <span class="hljs-string">Rust</span> <span class="hljs-string">release</span> <span class="hljs-string">is</span> <span class="hljs-string">not</span> <span class="hljs-string">out</span> <span class="hljs-string">of</span> <span class="hljs-string">date</span>
+    <span class="hljs-attr">runs-on:</span> <span class="hljs-string">ubuntu-24.04</span>
+    <span class="hljs-attr">timeout-minutes:</span> <span class="hljs-number">5</span>
+    <span class="hljs-attr">permissions:</span>
+      <span class="hljs-attr">contents:</span> <span class="hljs-string">read</span>
+    <span class="hljs-attr">steps:</span>
+      <span class="hljs-bullet">-</span> <span class="hljs-attr">uses:</span> <span class="hljs-string">actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1</span> <span class="hljs-comment"># v7.0.1</span>
+        <span class="hljs-attr">with:</span>
+          <span class="hljs-attr">persist-credentials:</span> <span class="hljs-literal">false</span>
+          <span class="hljs-attr">sparse-checkout:</span> <span class="hljs-string">|
+            /rust-toolchain.toml
+            /Dockerfile
+            /deploy/nexus-stuns/Containerfile
+            /scripts/rust_toolchain.py
+</span>          <span class="hljs-attr">sparse-checkout-cone-mode:</span> <span class="hljs-literal">false</span>
+      <span class="hljs-comment"># The real step also adds one sentence for each kind of failure.</span>
+      <span class="hljs-bullet">-</span> <span class="hljs-attr">run:</span> <span class="hljs-string">python3</span> <span class="hljs-string">-I</span> <span class="hljs-string">scripts/rust_toolchain.py</span> <span class="hljs-string">freshness</span></code></pre></div>
+<h2 id="dependencies">Dependencies</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Name</th>
+<th>Version</th>
+<th>Purpose</th>
+<th>Check</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>actions/checkout</code></td>
+<td>v7.0.1, commit <code>3d3c42e5aac5ba805825da76410c181273ba90b1</code></td>
+<td>Downloads the four files.</td>
+<td>2026-12-22: OSV.dev lists no advisory for <code>actions/checkout</code>. <code>ci.yml</code> and <code>claude-desktop.yml</code> use the same commit.</td>
+</tr>
+<tr>
+<td>Python</td>
+<td>3.12 on the <code>ubuntu-24.04</code> runner image</td>
+<td>Runs the check script, standard library only.</td>
+<td>Maintained by GitHub with the runner image; not pinned by this repository.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="limitations-and-known-risks">Limitations and known risks</h2>
+<ul>
+<li><strong>It knows only the date of the newest release.</strong> A point release restarts the day count; the rule &quot;two feature
+releases behind is always out of date&quot; bounds this to one release cycle, about six weeks.</li>
+<li><strong>It does not read Rust's security advisories.</strong> &quot;Raise at once for an advisory&quot; stays a rule for people.</li>
+<li><strong>It compares names, it builds nothing.</strong> It reads the release and the digest that a container file writes down. It does
+not ask a registry whether that digest really is that release. The build checks that itself: a step right after <code>FROM</code>
+compares the compiler in the image with the pin and stops when they differ.</li>
+<li><strong>It does not cover everything that moves.</strong> The nightly compiler of the <code>fuzz</code> job, the Node images of <code>Dockerfile</code> and
+the packages that the container builds install are outside the check (see the
+<a href="rust-toolchain.html"><code>rust-toolchain.toml</code> page</a>, Limitations).</li>
+<li><strong>A red run does not block anything.</strong> It is not a required check and CI does not depend on it.</li>
+<li><strong>GitHub may start a scheduled run late or drop it when it is busy, and it switches schedules off in a public
+repository after 60 days without activity</strong>
+(<a href="https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows" rel="noopener noreferrer" class="ext">GitHub docs</a>,
+read on 2026-12-22). One dropped run delays the report by a week.</li>
+</ul>
+<h2 id="troubleshooting">Troubleshooting</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Symptom</th>
+<th>Cause and fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Red, &quot;The pinned Rust release or a container file is out of date&quot;, and the log says that the pin is behind</td>
+<td>Follow &quot;How and how often to raise it&quot; on the <a href="rust-toolchain.html"><code>rust-toolchain.toml</code> page</a>. Do not raise the limit of 14 days.</td>
+</tr>
+<tr>
+<td>The same title, and the log has a line that starts with <code>STALE</code></td>
+<td>That container file builds with another release than the pin, or its image has no digest. Bring it to the pinned release (step 3 of the same list).</td>
+</tr>
+<tr>
+<td>Red, &quot;Could not find the newest Rust release&quot;</td>
+<td><code>static.rust-lang.org</code> did not answer or sent something unexpected. Run it again. If it stays red, run the command on your own machine and read its message.</td>
+</tr>
+<tr>
+<td>Red, &quot;The Rust pin could not be read&quot;</td>
+<td><code>rust-toolchain.toml</code> or a container file is missing or malformed, or the script could not start. Run <code>python3 -I scripts/rust_toolchain.py check</code>. After adding a file to <code>CONTAINER_FILES</code>, add it to <code>sparse-checkout</code> too.</td>
+</tr>
+<tr>
+<td>Red on a pull request that does not touch the pin</td>
+<td>The pull request changes the script or this workflow, and the pin on <code>main</code> is out of date. Raise the pin in its own commit first.</td>
+</tr>
+<tr>
+<td>No scheduled run for weeks</td>
+<td>Actions tab, &quot;Rust pin age&quot;: the workflow may be disabled. Enable it there.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="tests">Tests</h2>
+<p><code>tests/test_rust_pin_age_workflow.py</code> (15 tests, no network; the CI job &quot;E2E suite validation&quot; runs it with
+<code>unittest discover</code>): the rights, the triggers, the weekly time, the pinned action and the one command; the step's own
+shell text, run with a stand-in for the script for the exit codes 0, 1, 2, 3 and 127; and the real script on made-up
+release dates (day 14 passes, day 15 fails, an unreadable release file is &quot;unknown&quot;). Two of them compare the download
+list and the pull request paths with the script's own list of container files.</p>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">python3 -m unittest tests.test_rust_pin_age_workflow</code></pre></div>
+<h2 id="test-evidence">Test evidence</h2>
+<ul>
+<li><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-22_142056Z_ci-rust-pin-age_83721bf/RUN.md" rel="noopener noreferrer" class="src-link"><code>HistoryTest/runs/2026-12-22_142056Z_ci-rust-pin-age_83721bf/</code></a>: the 13 tests
+inside the whole Python test run on Python 3.11 and 3.13, 19 forbidden changes to the workflow that the tests refuse,
+the check against the real release list, a scan with zizmor 1.33.1 (no findings with its normal rules) and the
+documentation checks.</li>
+<li><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-22_185833Z_ci-rust-toolchain_4bbd624/RUN.md" rel="noopener noreferrer" class="src-link"><code>HistoryTest/runs/2026-12-22_185833Z_ci-rust-toolchain_4bbd624/</code></a>: the same check with the container files:
+the download list checked out from a commit, 15 tests of the workflow, and 34 forbidden changes that the tests refuse.</li>
+</ul>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/configuration/rust-pin-age-workflow.md"><code>docs/configuration/rust-pin-age-workflow.md</code></a> in the public repository.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/configuration/claude-desktop-workflow.html"><span>Previous</span>.github/workflows/claude-desktop.yml - installer builds of the …</a><a class="pager-next" href="../../reference/configuration/site-live-workflow.html"><span>Next</span>.github/workflows/site-live.yml</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#overview">Overview</a></li><li class="toc-l2"><a href="#how-it-works">How it works</a></li><li class="toc-l2"><a href="#location-format-and-reload">Location, format and reload</a></li><li class="toc-l2"><a href="#keys">Keys</a></li><li class="toc-l2"><a href="#how-it-is-secure">How it is secure</a></li><li class="toc-l2"><a href="#how-to-use-it">How to use it</a></li><li class="toc-l2"><a href="#complete-example">Complete example</a></li><li class="toc-l2"><a href="#dependencies">Dependencies</a></li><li class="toc-l2"><a href="#limitations-and-known-risks">Limitations and known risks</a></li><li class="toc-l2"><a href="#troubleshooting">Troubleshooting</a></li><li class="toc-l2"><a href="#tests">Tests</a></li><li class="toc-l2"><a href="#test-evidence">Test evidence</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><img src="../../assets/logo.png" alt="" class="logo-mark" width="28" height="28"> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory archive</a><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../gallery/index.html">Screenshots</a><a href="../../learn/credits.html">Credits &amp; licences</a></div>
+    <div class="foot-col foot-col-eco"><p class="foot-h">NEXUS Ecosystem</p><p class="foot-eco"><b>NEXUS Database</b><a rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Docs</a><a rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/lab/">Visual lab</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-database">GitHub</a></p><p class="foot-eco"><b>NEXUS P2P Network</b><a rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">Docs</a><a rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/lab/">Visual lab</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-network">GitHub</a></p><p class="foot-eco"><b>NEXUS P2P IDE</b><a rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">Docs</a><a rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/visuals/">Visual lab</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-ide">GitHub</a></p></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

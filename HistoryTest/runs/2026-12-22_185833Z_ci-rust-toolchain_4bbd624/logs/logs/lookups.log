@@ -1,0 +1,6 @@
+OSV crates.io socket2 0.6.5: no advisory
+OSV crates.io tokio 1.54.1: no advisory
+OSV GitHub Actions actions/checkout 7.0.1: no advisory
+ubi-micro latest               index sha256:1e9b608b3cc00106edb… created 2026-12-16 version 9.9-1797409667
+ubi-micro 9.9                  index sha256:1e9b608b3cc00106edb… created 2026-12-16 version 9.9-1797409667
+ubi-micro sha256:dbd325b96bcd  index sha256:dbd325b96bcd432dd42… created 2026-11-12 version 9.9-1794478307

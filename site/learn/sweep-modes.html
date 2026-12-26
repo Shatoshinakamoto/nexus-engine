@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Sweeps - reading documents longer than the model · NEXUS Engine</title>
-<meta name="description" content="Why small context windows fail on long documents, how a grounded sweep works, the four modes, BM25 ranking, and the measured results.">
+<title>Reading documents longer than the model can hold · NEXUS Engine</title>
+<meta name="description" content="A sweep lets a model read a long text piece by piece and accepts an answer only with a word-for-word quote. The four modes, what each one costs, how accurate they were in archived runs, and the limits.">
 <meta name="color-scheme" content="dark light">
 <meta name="theme-color" content="#0b0f17">
-<meta property="og:title" content="Sweeps - reading documents longer than the model">
-<meta property="og:description" content="Why small context windows fail on long documents, how a grounded sweep works, the four modes, BM25 ranking, and the measured results.">
+<meta property="og:title" content="Reading documents longer than the model can hold">
+<meta property="og:description" content="A sweep lets a model read a long text piece by piece and accepts an answer only with a word-for-word quote. The four modes, what each one costs, how accurate they were in archived runs, and the limits.">
 <meta property="og:type" content="website">
 <link rel="icon" href="../favicon.png" type="image/png">
 <link rel="icon" href="../favicon.ico" sizes="any">
@@ -32,120 +32,270 @@
 <nav class="eco" aria-label="NEXUS projects"><div class="eco-in"><span class="eco-h">NEXUS projects</span><a class="eco-link is-here" aria-current="true" href="../index.html">Engine</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Database</a><a class="eco-link" rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">P2P Network</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">IDE</a></div></nav>
 <div class="shell">
 <nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Learn <span class="count">1</span></summary><ul><li><a href="../learn/index.html">Overview</a></li></ul></details>
-<details class="side-group"><summary>Start here <span class="count">3</span></summary><ul><li><a href="../learn/full-stack-architecture.html">Full-stack architecture across all 11 Rust crates, TypeScript packages and NEXUS Desktop</a></li><li><a href="../learn/engine.html">How NEXUS fits together</a></li><li><a href="../learn/glossary.html">Glossary</a></li></ul></details>
-<details class="side-group"><summary>The model runtime <span class="count">2</span></summary><ul><li><a href="../learn/mathematical-foundations.html">Mathematical foundations of NEXUS Engine</a></li><li><a href="../learn/serving-engine-kv-batching-speculative.html">The serving engine — Paged KV, continuous batching, speculative decoding, and Gated DeltaNet</a></li></ul></details>
-<details class="side-group"><summary>Running big models <span class="count">2</span></summary><ul><li><a href="../learn/big-models.html">Running models bigger than your RAM</a></li><li><a href="../learn/low-bit-and-experts.html">Running big models with less memory</a></li></ul></details>
-<details class="side-group" open><summary>New execution methods <span class="count">5</span></summary><ul><li><a href="../learn/rubiks-cube-runtime.html">The Rubik's Cube runtime</a></li><li><a href="../learn/mid-prompt-injection.html">Mid-prompt injection</a></li><li><a href="../learn/sweep-modes.html" aria-current="page">Sweeps - reading documents longer than the model</a></li><li><a href="../learn/neuro-synaptic.html">The Neuro-Synaptic gate</a></li><li><a href="../learn/generative-cortex.html">The omnimodal generative cortex</a></li></ul></details>
-<details class="side-group"><summary>Model files and formats <span class="count">4</span></summary><ul><li><a href="../learn/file-formats.html">Model files and formats</a></li><li><a href="../learn/direct-loading.html">Running GGUF, safetensors, Ollama and LM Studio models directly</a></li><li><a href="../learn/native-backends-and-backports.html">Native backends, format backports and the unified format matrix</a></li><li><a href="../learn/model-detection-and-unx.html">Model detection, tagging, and the .nxm v2.1 composite container</a></li></ul></details>
-<details class="side-group"><summary>Making and changing models <span class="count">2</span></summary><ul><li><a href="../learn/model-production-growth-and-dp.html">Model production, growth, fusion, differential privacy, and Byzantine-robust aggregation</a></li><li><a href="../learn/distillation.html">Distillation, a stronger model teaches a weaker one</a></li></ul></details>
+<details class="side-group"><summary>Start here <span class="count">3</span></summary><ul><li><a href="../learn/full-stack-architecture.html">The map for engineers: crates, packages, processes and files</a></li><li><a href="../learn/engine.html">How NEXUS fits together</a></li><li><a href="../learn/glossary.html">Glossary</a></li></ul></details>
+<details class="side-group"><summary>The model runtime <span class="count">2</span></summary><ul><li><a href="../learn/mathematical-foundations.html">The formulas the runtime really computes</a></li><li><a href="../learn/serving-engine-kv-batching-speculative.html">Serving several people at once</a></li></ul></details>
+<details class="side-group"><summary>Running big models <span class="count">2</span></summary><ul><li><a href="../learn/big-models.html">Models bigger than your memory</a></li><li><a href="../learn/low-bit-and-experts.html">Running big models with less memory</a></li></ul></details>
+<details class="side-group" open><summary>New execution methods <span class="count">5</span></summary><ul><li><a href="../learn/rubiks-cube-runtime.html">"The Rubik's Cube runtime: sharing one model between many chats"</a></li><li><a href="../learn/mid-prompt-injection.html">Adding a message while the model answers</a></li><li><a href="../learn/sweep-modes.html" aria-current="page">Reading documents longer than the model can hold</a></li><li><a href="../learn/neuro-synaptic.html">The Neuro-Synaptic gate</a></li><li><a href="../learn/generative-cortex.html">Making pictures, speech, music and short clips on your own computer</a></li></ul></details>
+<details class="side-group"><summary>Model files and formats <span class="count">4</span></summary><ul><li><a href="../learn/file-formats.html">Model files and formats</a></li><li><a href="../learn/direct-loading.html">Running the model files you already have</a></li><li><a href="../learn/native-backends-and-backports.html">What NEXUS calculates itself and what other programs do</a></li><li><a href="../learn/model-detection-and-unx.html">Finding out what a model file is before it is loaded</a></li></ul></details>
+<details class="side-group"><summary>Making and changing models <span class="count">2</span></summary><ul><li><a href="../learn/model-production-growth-and-dp.html">Making new models from existing ones</a></li><li><a href="../learn/distillation.html">Distillation, a stronger model teaches a weaker one</a></li></ul></details>
 <details class="side-group"><summary>Agents and tools <span class="count">7</span></summary><ul><li><a href="../learn/tool-calls.html">How models call tools</a></li><li><a href="../learn/terminal-agent.html">The nexus terminal agent</a></li><li><a href="../learn/develop-and-coordinator.html">The Develop tab and coordinator workflows</a></li><li><a href="../learn/browser-agent.html">The browser agent and remote hands</a></li><li><a href="../learn/documents-and-notebook.html">Reading documents and asking your own sources</a></li><li><a href="../learn/memory-and-learning.html">What NEXUS can remember and learn</a></li><li><a href="../learn/quality-and-docs-hub.html">The quality hub and the documenter</a></li></ul></details>
-<details class="side-group"><summary>The peer network <span class="count">2</span></summary><ul><li><a href="../learn/peer-swarm.html">The peer swarm</a></li><li><a href="../learn/network-training.html">Network training</a></li></ul></details>
+<details class="side-group"><summary>The peer network <span class="count">2</span></summary><ul><li><a href="../learn/peer-swarm.html">The peer swarm</a></li><li><a href="../learn/network-training.html">Training together over the network</a></li></ul></details>
 <details class="side-group"><summary>Scores, sharing and licences <span class="count">4</span></summary><ul><li><a href="../learn/benchmark-scores.html">Benchmark scores you can check</a></li><li><a href="../learn/community-hub.html">The community sharing hub</a></li><li><a href="../learn/licences-and-routing.html">Licences and routing with the 9router tab</a></li><li><a href="../learn/settings-share-codes.html">Export, import and share your settings</a></li></ul></details>
-<details class="side-group"><summary>Desktop, security and operations <span class="count">4</span></summary><ul><li><a href="../learn/sandbox-and-mcp-security.html">Sandbox isolation, MCP gateway security, safeguards and supply-chain verification</a></li><li><a href="../learn/configuration-master-guide.html">Configuration master guide: JSON policies, CLI flags and NEXUS_* environment variables</a></li><li><a href="../learn/desktop-cogentic-and-safeguards.html">NEXUS Desktop, token packing, failure memory, Cogentic proof search, quorums, safeguards, and media provenance</a></li><li><a href="../learn/credits.html">Credits and licences</a></li></ul></details></nav>
+<details class="side-group"><summary>Desktop, security and operations <span class="count">4</span></summary><ul><li><a href="../learn/sandbox-and-mcp-security.html">How NEXUS limits what tools and helper programs can do</a></li><li><a href="../learn/configuration-master-guide.html">Settings: where they come from and which one wins</a></li><li><a href="../learn/desktop-cogentic-and-safeguards.html">NEXUS Desktop: the app, its views and its safeguards</a></li><li><a href="../learn/credits.html">Credits and licences</a></li></ul></details></nav>
 <main id="main" class="main">
 <button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
-<p class="crumbs"><a href="../learn/index.html">Learn</a><span class="sep">/</span><span>New execution methods</span><span class="sep">/</span><span>Sweeps - reading documents longer than the model</span></p>
+<p class="crumbs"><a href="../learn/index.html">Learn</a><span class="sep">/</span><span>New execution methods</span><span class="sep">/</span><span>Reading documents longer than the model can hold</span></p>
 <article class="content prose">
-<h1 id="sweeps-reading-documents-longer-than-the-model">Sweeps: reading documents longer than the model</h1>
+<h1 id="reading-documents-longer-than-the-model-can-hold">Reading documents longer than the model can hold</h1>
+<div class="page-meta"><p class="meta-status"><span class="status status-tested" title="Code is merged and an archived passing test run names this task. The full acceptance text has not been run independently.">implemented, tests pass, acceptance not run</span> <span class="meta-note">Tested with real documents on Linux and Windows. The best setting gave 7 right answers of 7 with Gemma 4 E2B; the much smaller Qwen2.5 0.5B failed.</span></p><p class="meta-links"><a class="pill pill-lab" href="../lab/sweep-modes.html">See it move: Sweep and cycle modes</a><a class="pill" href="../reference/features/sweep-modes.html">Full reference: Sweep modes and configurable retrieval</a><a class="pill" href="../reference/commands/sweep.html">Full reference: nexus-runtime sweep</a><a class="pill" href="../reference/configuration/retrieval-settings.html">Full reference: retrieval-settings.json</a><a class="pill" href="../reference/research/selective-retrieval-plan.html">Full reference: Research plan</a><a class="pill" href="../tutorials/sweep-long-documents.html">Follow along: Answer questions over long documents</a></p></div>
+
 <aside class="callout plain"><p class="callout-title">In plain English</p><div class="callout-body">
-<p>Give a small model a 300-page manual and it either cannot fit it or quietly loses track. A sweep reads the manual a
-few pages at a time and asks, each time, &quot;is the answer here? quote the sentence&quot;. The runtime then checks the quote
-is really on those pages. You get either an answer with its proof or an honest &quot;not found&quot;.</p>
+<p>A model can take in only a limited amount of text at once. A 300-page manual does not fit. A <strong>sweep</strong> works like a
+person with a stack of papers: take a few pages, ask &quot;is the answer here?&quot;, put them away, take the next few. The
+model must copy the sentence that proves its answer, and the program checks that this sentence is really on those
+pages. You get an answer with its proof, or an honest &quot;not found&quot;.</p>
 </div></aside>
-<p>Hands-on: <a href="../tutorials/sweep-long-documents.html">tutorial</a> · <a href="../examples/sweep.html">example page</a> ·
-<a href="../lab/sweep-modes.html">animated</a>.</p>
-<h2 id="the-grounding-rule">The grounding rule</h2>
-<p>A cycle's reply is accepted only when its <code>EVIDENCE</code> quote, after normalising whitespace and case, is found in one of
-the slices shown in that cycle (<code>find_quote</code> in <code>crates/nexus-runtime/src/sweep_exec.rs</code>). An answer whose quote is
-not found is kept as <code>unverified_candidate</code> and never used as the answer. With <code>confirm: true</code>, an accepted answer is
-asked again and must repeat.</p>
-<h2 id="modes-orders-and-schedules">Modes, orders and schedules</h2>
+<p>Try it: <a href="../tutorials/sweep-long-documents.html">step by step</a>, <a href="../examples/sweep.html">as a small web page</a>, or
+<a href="../lab/sweep-modes.html">as a picture</a>.</p>
+<h2 id="what-you-can-do-with-it">What you can do with it</h2>
+<ul>
+<li>Ask a question about one long text without cutting it up yourself.</li>
+<li>See the sentence that supports the answer, and in which part it stands.</li>
+<li>Stop after one step and go on later.</li>
+</ul>
+<p>A normal chat never starts a sweep by itself. You choose it.</p>
 <div class="table-wrap"><table>
 <thead>
 <tr>
-<th>Option</th>
-<th>Values</th>
-<th>Effect</th>
+<th>Part</th>
+<th>State</th>
+<th>How to use it</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><code>mode</code></td>
-<td><code>until_answered</code>, <code>incremental</code>, <code>cycles</code>, <code>full</code></td>
-<td>When to stop: first grounded answer, one cycle per call, N cycles, or every slice</td>
+<td>Sweep in the desktop chat</td>
+<td>Off until you open it</td>
+<td>In <strong>Chat</strong>, the button <strong>Answer from a document</strong></td>
 </tr>
 <tr>
+<td>Test card with all options</td>
+<td>Off until you use it</td>
+<td><strong>Runtime › Retrieval</strong>, card <strong>Try a sweep</strong></td>
+</tr>
+<tr>
+<td>Command line</td>
+<td>Ready</td>
+<td><code>nexus-runtime sweep</code></td>
+</tr>
+<tr>
+<td>Routes</td>
+<td>Ready</td>
+<td><code>POST /v1/nexus/sweep/run</code>, or <code>POST /v1/nexus/sweep/stream</code> to see each step as it ends</td>
+</tr>
+<tr>
+<td>Reading folders through the server</td>
+<td>Off until you allow a folder</td>
+<td><code>NEXUS_SWEEP_ROOTS</code></td>
+</tr>
+<tr>
+<td>Extra ranking, voting and splitting</td>
+<td>Experimental, off</td>
+<td><code>extras</code> in the request, or <code>--extras</code> with a file</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="how-it-works-step-by-step">How it works, step by step</h2>
+<ol>
+<li>The runtime cuts the text into <strong>slices</strong> of 1,500 characters, at the end of a paragraph, line or sentence if possible.</li>
+<li>It decides which slices to read first. By default it ranks them with <strong>BM25</strong>, a formula search engines use: a
+slice that shares rare words with the question comes first.</li>
+<li>In each <strong>cycle</strong> the model sees the question and a few slices (4 by default). It must reply with an answer and one
+copied sentence, or with &quot;NOT FOUND&quot;.</li>
+<li>The runtime looks for the copied sentence in the slices of this cycle. If it is there, the answer is accepted. If
+not, the answer is only reported as an unverified candidate.</li>
+<li>It stops, or takes the next slices. Short notes from one cycle can be carried to the next.</li>
+</ol>
+<h2 id="the-four-modes">The four modes</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Mode</th>
+<th>What it reads</th>
+<th>Stops early</th>
+<th>Choose it when</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>until_answered</code> (default)</td>
+<td>Slices until an answer is accepted, 32 cycles at most</td>
+<td>Yes</td>
+<td>You look for one fact</td>
+</tr>
+<tr>
+<td><code>incremental</code></td>
+<td>One cycle for each call, and gives you a saved state to go on with</td>
+<td>Yes</td>
+<td>You want to pause, or decide after each step</td>
+</tr>
+<tr>
+<td><code>cycles</code></td>
+<td>Exactly the number of cycles you set</td>
+<td>No</td>
+<td>You have a fixed amount of time</td>
+</tr>
+<tr>
+<td><code>full</code></td>
+<td>Every slice, then the most frequent accepted answer</td>
+<td>No</td>
+<td>Nothing may be skipped</td>
+</tr>
+</tbody>
+</table></div>
+<p>Two more choices change the cost:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Choice</th>
+<th>Values</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
 <td><code>order</code></td>
-<td><code>ranked</code> (BM25), <code>sequential</code>, <code>stratified</code></td>
+<td><code>ranked</code> (default), <code>sequential</code>, <code>stratified</code>, <code>random</code>, <code>hotspot</code>, <code>antithetic</code></td>
 <td>Which slices come first</td>
 </tr>
 <tr>
 <td><code>schedule</code></td>
-<td><code>fixed</code>, <code>doubling</code></td>
-<td>Same number of slices per cycle, or 1, 2, 4 ... up to <code>slices_per_cycle</code></td>
-</tr>
-<tr>
-<td><code>slices_per_cycle</code></td>
-<td>1 to 64</td>
-<td>Slices shown in one prompt</td>
-</tr>
-<tr>
-<td><code>carry_notes</code></td>
-<td>on / off</td>
-<td>Up to two <code>NOTE:</code> lines per cycle are carried into later cycles</td>
-</tr>
-<tr>
-<td><code>confirm</code></td>
-<td>on / off</td>
-<td>Re-ask before accepting</td>
+<td><code>fixed</code> (default), <code>doubling</code></td>
+<td>4 slices every time, or 1, then 2, then 4</td>
 </tr>
 </tbody>
 </table></div>
-<p>Options merge in this order, first wins: the request, the machine-wide <a href="../reference/configuration/retrieval-settings.html">retrieval settings</a>,
-the model file's own <code>retrieval</code> block, built-in defaults. The response's <code>resolved.sources</code> says where each came from.</p>
-<div class="transcript"><p class="transcript-head"><span class="verb verb-get">GET</span> <code>/v1/nexus/retrieval/settings</code> <span class="chip chip-real">recorded from a real run</span></p><p class="live-meta">Response: HTTP 200 in 1 ms · recorded 2026-12-01T15:21:11Z at commit <code>0b7c3a04</code></p><pre><code class="hljs"><span class="hljs-punctuation">{</span>
-  <span class="hljs-attr">&quot;ok&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">true</span></span><span class="hljs-punctuation">,</span>
-  <span class="hljs-attr">&quot;persisted&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">true</span></span><span class="hljs-punctuation">,</span>
-  <span class="hljs-attr">&quot;settings&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span>
-    <span class="hljs-attr">&quot;allow_model_defaults&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">true</span></span><span class="hljs-punctuation">,</span>
-    <span class="hljs-attr">&quot;profile&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span><span class="hljs-punctuation">}</span>
-  <span class="hljs-punctuation">}</span>
-<span class="hljs-punctuation">}</span></code></pre></div>
-<h2 id="measured">Measured</h2>
+<p><code>confirm</code> (off) asks a second time with only the quoted slice, and accepts the answer only if it is the same.</p>
+<p>Your request decides first. What you leave out comes from the computer's
+<a href="../reference/configuration/retrieval-settings.html">retrieval settings</a>, then from the model file, then from the defaults above.</p>
+<h2 id="how-well-it-worked">How well it worked</h2>
+<p>Seven questions about three real documents (27,793 characters in 21 slices), with Gemma 4 E2B on
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-07_114551Z_runtime-pc-pass_ec2e41a/RUN.md" rel="noopener noreferrer" class="src-link">a Windows computer without a graphics card in use</a>:</p>
 <div class="table-wrap"><table>
 <thead>
 <tr>
-<th>Run</th>
-<th>Model</th>
-<th>Result</th>
+<th>Setting</th>
+<th>Right</th>
+<th>Word pieces read, average</th>
+<th>Seconds, average</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>Owner's PC, 4 questions × 7 configurations</td>
-<td>Llama 3.1 8B q4_0</td>
-<td>Ranked until-answered and incremental: 4/4 correct in the first cycle, 32–47% of the one-shot prompt tokens; no wrong stops in any configuration</td>
+<td>Everything in one question</td>
+<td>7 of 7</td>
+<td>9,521</td>
+<td>259</td>
 </tr>
 <tr>
-<td>Cloud, 1 question × 4 configurations</td>
-<td>Phi-4-mini Q4</td>
-<td>Every configuration correct; until-ranked-doubling used 197 prompt tokens against 649 for one-shot</td>
+<td><code>full</code></td>
+<td>7 of 7</td>
+<td>10,753</td>
+<td>254</td>
 </tr>
 <tr>
-<td>This site's recording</td>
-<td>Qwen2.5 0.5B q4_k_m</td>
-<td><code>exhausted</code>, all cycles <code>NOT FOUND</code>: too small to answer; the sweep did not invent an answer</td>
+<td><code>cycles</code> with 2 cycles, in order</td>
+<td>5 of 7</td>
+<td>3,766</td>
+<td>79</td>
+</tr>
+<tr>
+<td><code>until_answered</code>, in order</td>
+<td>7 of 7</td>
+<td>4,354</td>
+<td>91</td>
+</tr>
+<tr>
+<td><code>until_answered</code>, ranked (the default)</td>
+<td>6 of 7</td>
+<td>1,898</td>
+<td>45</td>
+</tr>
+<tr>
+<td><code>until_answered</code>, ranked, <code>doubling</code></td>
+<td><strong>7 of 7</strong></td>
+<td><strong>783</strong></td>
+<td><strong>18</strong></td>
+</tr>
+<tr>
+<td><code>incremental</code>, ranked</td>
+<td>6 of 7</td>
+<td>1,898</td>
+<td>46</td>
 </tr>
 </tbody>
 </table></div>
-<p>Sources: <a href="../reference/features/sweep-modes.html">sweep modes, section 8</a> and the transcript in the
-<a href="../tutorials/sweep-long-documents.html">tutorial</a>.</p>
+<p>So for a single fact, try <code>doubling</code> first. The default gave one wrong answer: the quote was real, but it did not
+answer the question. The <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-07_070218Z_runtime-sweep-http_e158430/RUN.md" rel="noopener noreferrer" class="src-link">same question went wrong</a>
+on a Linux computer.</p>
+<p>Bad results, also from archived runs:</p>
+<ul>
+<li><strong>Small models fail.</strong> Qwen2.5 0.5B had <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-07_041700Z_runtime-sweep-http_80f9480/RUN.md" rel="noopener noreferrer" class="src-link">1 right answer in 49 tries</a>
+on the same documents. It mostly said &quot;NOT FOUND&quot; while the fact was in front of it, and 9 accepted answers were wrong.</li>
+<li><strong>Questions in other words are harder.</strong> With Qwen2.5 1.5B, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-07_220325Z_runtime-sweep-bench_772f8d4/RUN.md" rel="noopener noreferrer" class="src-link">none of four reworded questions</a>
+got an accepted answer. For three of them the model knew the answer but did not copy a sentence exactly.</li>
+<li><strong>The extras did not help</strong> in that run. Voting read three times as much for no gain. That is why they are off.</li>
+</ul>
+<p>An earlier test with Llama 3.1 8B on a made-up text gave
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-30_092102Z_runtime_9cc115a/RUN.md" rel="noopener noreferrer" class="src-link">26 right of 28</a>; the two misses were the fixed two-cycle setting.</p>
+<h2 id="try-it">Try it</h2>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">nexus-runtime sweep --model model.nexus --file manual.txt \
+  --question <span class="hljs-string">&quot;How often must the filter be changed?&quot;</span> --schedule doubling</code></pre></div>
+<p><code>--model</code> also takes a GGUF file. The program prints a report with <code>status</code>, <code>answer</code>, the quote (<code>evidence</code>), the slice and the cost of each
+cycle. The status is <code>answered</code>, <code>exhausted</code> (everything read, nothing accepted), <code>cycle_limit</code> or <code>in_progress</code>.</p>
+<p>The same through the running server:</p>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">curl http://127.0.0.1:11436/v1/nexus/sweep/run -H <span class="hljs-string">&quot;Content-Type: application/json&quot;</span> -d <span class="hljs-string">&#x27;{
+  &quot;model&quot;: &quot;my-model&quot;, &quot;question&quot;: &quot;What colour is the door?&quot;,
+  &quot;text&quot;: &quot;The house is old. The door is green.&quot;,
+  &quot;options&quot;: {&quot;mode&quot;: &quot;until_answered&quot;, &quot;schedule&quot;: &quot;doubling&quot;}}&#x27;</span></code></pre></div>
+<p>A sweep runs in the background lane: when somebody chats with the same runtime, the sweep waits between two layers of the
+model, for at most 10 seconds each time.</p>
+<aside class="callout secure"><p class="callout-title">How it is kept safe</p><div class="callout-body">
+<ul>
+<li>The text is marked as data for the model, and only a quote that the program itself found can end a sweep. A text that
+contains instructions can still change the wording of an answer.</li>
+<li>A saved state fits only the same question and the same text. Anything else is refused (CWE-345).</li>
+<li>Folders are closed by default. With <code>NEXUS_SWEEP_ROOTS</code> you list the folders the server may read, and links are not
+followed. Everyone who can reach the runtime can then ask about them, so list project folders only.</li>
+<li>Limits: 8 MiB of text, 4,096 slices, 256 cycles.</li>
+</ul>
+</div></aside>
+<aside class="callout honest"><p class="callout-title">What does not work well yet</p><div class="callout-body">
+<ul>
+<li><strong>A real quote is not a right answer.</strong> It proves that the sentence exists, not that the model understood it. Read
+the quote, and use <code>confirm</code> when the answer matters.</li>
+<li>Facts that must be put together from different parts of the text are often missed.</li>
+<li>Counting or listing questions need <code>full</code>, and the answer is still one short reply.</li>
+<li>The desktop does not show the cycles while they run.</li>
+<li>The routes <code>/v1/nexus/sweeps/start</code> and <code>/v1/nexus/sweeps/step</code> have a similar name but only move a counter. They
+read no text and ask no model.</li>
+<li>Seven questions are a small test. Your documents can behave differently.</li>
+</ul>
+</div></aside>
+<aside class="callout source"><p class="callout-title">Where it lives in the code</p><div class="callout-body">
+<ul>
+<li><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-runtime/src/sweep_exec.rs" rel="noopener noreferrer" class="src-link"><code>sweep_exec.rs</code></a>: the modes, BM25 ranking, the quote check, the saved state.</li>
+<li><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-runtime/src/sweep_plus.rs" rel="noopener noreferrer" class="src-link"><code>sweep_plus.rs</code></a>: the experimental extras.</li>
+<li><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-runtime/src/sweep_sources.rs" rel="noopener noreferrer" class="src-link"><code>sweep_sources.rs</code></a>: folders and stored documents as sources.</li>
+<li><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-runtime/src/retrieval_settings.rs" rel="noopener noreferrer" class="src-link"><code>retrieval_settings.rs</code></a>: which setting wins.</li>
+</ul>
+</div></aside>
 
 </article>
 
-<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../learn/mid-prompt-injection.html"><span>Previous</span>Mid-prompt injection</a><a class="pager-next" href="../learn/neuro-synaptic.html"><span>Next</span>The Neuro-Synaptic gate</a></nav>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../learn/mid-prompt-injection.html"><span>Previous</span>Adding a message while the model answers</a><a class="pager-next" href="../learn/neuro-synaptic.html"><span>Next</span>The Neuro-Synaptic gate</a></nav>
 </main>
-<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#the-grounding-rule">The grounding rule</a></li><li class="toc-l2"><a href="#modes-orders-and-schedules">Modes, orders and schedules</a></li><li class="toc-l2"><a href="#measured">Measured</a></li></ul></nav>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#what-you-can-do-with-it">What you can do with it</a></li><li class="toc-l2"><a href="#how-it-works-step-by-step">How it works, step by step</a></li><li class="toc-l2"><a href="#the-four-modes">The four modes</a></li><li class="toc-l2"><a href="#how-well-it-worked">How well it worked</a></li><li class="toc-l2"><a href="#try-it">Try it</a></li></ul></nav>
 </div>
 <footer class="foot">
   <div class="foot-in">

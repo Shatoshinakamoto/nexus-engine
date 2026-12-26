@@ -26,6 +26,7 @@ import { useBridge, asLoad } from "../lib/bridge-context";
 import { useAsync } from "../lib/store";
 import { Badge, Button, Callout, Card, Field, Input, KeyValues, Select, TextArea } from "./ui";
 import { GatewayAdmin } from "./GatewayAdmin";
+import { useLocalModelSpecs, formatModelOptionLabel } from "./ModelPicker";
 
 /** The three simple-mode choices. */
 export type ShareChoice = "off" | "join" | "host";
@@ -206,6 +207,7 @@ export function ShareCompute() {
   const [hostArgs, setHostArgs] = useState("");
   const [nodeName, setNodeName] = useState("nexus-desktop");
   const [models, setModels] = useState("");
+  const { specs: localModels } = useLocalModelSpecs();
   const [servePublic, setServePublic] = useState(false);
   const [node, setNode] = useState<NodeStatus | null>(null);
   const [showAdvanced, setShowAdvanced] = useState(false);
@@ -330,8 +332,26 @@ export function ShareCompute() {
                   <Field label="Node name" htmlFor="share-node-name">
                     <Input id="share-node-name" value={nodeName} onChange={(e) => setNodeName(e.target.value)} />
                   </Field>
-                  <Field label="Models to offer" htmlFor="share-models" hint="Installed Ollama models, separated by commas. Nothing is downloaded.">
-                    <Input id="share-models" value={models} onChange={(e) => setModels(e.target.value)} placeholder="qwen2.5:0.5b" />
+                  <Field label="Models to offer" htmlFor="share-models" hint="Pick installed local models below to append, or edit the comma-separated list directly. Nothing is downloaded.">
+                    <div className="stack" style={{ gap: 4 }}>
+                      {localModels.length ? (
+                        <Select
+                          aria-label="Add local model to offer"
+                          value=""
+                          onChange={(e) => {
+                            const picked = e.target.value.trim();
+                            if (!picked) return;
+                            const cur = models.split(/[,\n]/).map((s) => s.trim()).filter(Boolean);
+                            if (!cur.includes(picked)) setModels(cur.length ? `${cur.join(", ")}, ${picked}` : picked);
+                          }}
+                          options={[
+                            { value: "", label: "Add a discovered local model…" },
+                            ...localModels.map((m) => ({ value: m.id, label: formatModelOptionLabel(m) })),
+                          ]}
+                        />
+                      ) : null}
+                      <Input id="share-models" value={models} onChange={(e) => setModels(e.target.value)} placeholder="qwen2.5:0.5b" />
+                    </div>
                   </Field>
                   <label className="small">
                     <input type="checkbox" checked={servePublic} onChange={(e) => setServePublic(e.target.checked)} /> Also run work from the

@@ -5,7 +5,7 @@ group: New execution methods
 order: 10
 status: partial
 status_note: Sharing one pass between chats works on Linux and Windows and is off by default. Turning chats through slices of a model was built and measured, but no server uses it because it was not faster.
-ref: docs/features/rubiks-cube-runtime.md, docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md, docs/reports/20261201-rubiks-cube-benchmarks.md, docs/commands/cube-bench-report.md
+ref: docs/features/rubiks-cube-runtime.md, docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md, docs/commands/cube-bench-report.md
 lab: rubiks-cube
 tutorial: speculative-decoding-and-batching
 ---
@@ -142,4 +142,5 @@ benchmarks/cube_bench_report.sh ./models/my-model.gguf
 - [`engine.rs`](repo:crates/nexus-runtime/src/engine.rs): `forward_batch`, `checkpoint`, `rollback`, `early_exit_drafts`.
 - [`cube.rs`](repo:crates/nexus-runtime/src/cube.rs) and [`cube_sched.rs`](repo:crates/nexus-runtime/src/cube_sched.rs): slices and the turning schedule.
 - [`cube_bench.rs`](repo:crates/nexus-runtime/examples/cube_bench.rs): the comparison program.
+- [The measurements of 1 December](repo:docs/reports/20261201-rubiks-cube-benchmarks.md) as a report.
 :::

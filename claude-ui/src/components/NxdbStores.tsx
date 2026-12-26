@@ -38,6 +38,7 @@ import {
 } from "../lib/nxdb";
 import type { LocalModel } from "../bridge/types";
 import { Badge, Button, Callout, Card, CodeBlock, Field, Input, Select, Switch, TextArea } from "./ui";
+import { PathPicker } from "./PathPicker";
 
 interface StoreRow extends StoreEntry {
   ok: boolean;
@@ -274,7 +275,14 @@ export function NxdbStores({ models }: { models: LocalModel[] }) {
           <Input id="nxdb-name" placeholder="wiki" value={name} onChange={(e) => setName(e.target.value)} />
         </Field>
         <Field label="Store folder" htmlFor="nxdb-path" hint="Full path of the folder holding router.nxdbp; it is only read">
-          <Input id="nxdb-path" placeholder="/home/you/stores/wiki" value={path} onChange={(e) => setPath(e.target.value)} />
+          <PathPicker
+            id="nxdb-path"
+            value={path}
+            placeholder="/home/you/stores/wiki"
+            suggestions={list.stores.map((s) => ({ value: s.path, label: `${s.name} — ${s.path}` }))}
+            suggestionsLabel="Known store path"
+            onChange={setPath}
+          />
         </Field>
         <Field label="Give its context to model (optional)" htmlFor="nxdb-model">
           <Select id="nxdb-model" value={model} onChange={(e) => setModel(e.target.value)} options={modelOptions} />

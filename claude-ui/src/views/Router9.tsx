@@ -24,6 +24,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Badge, Button, Callout, Card, CodeBlock, Field, Input, Page, Select, Skeleton, Stat, Switch, TableWrap, Tabs, TextArea, fmtBytes, fmtDuration } from "../components/ui";
 import { useBridge } from "../lib/bridge-context";
+import { formatModelOptionLabel, useLocalModelSpecs } from "../components/ModelPicker";
 
 type Strategy = "fallback" | "round-robin" | "smart" | "fusion" | "warm-first" | "swarm";
 type Member = string | { model: string; tags?: string[] };
@@ -643,6 +644,7 @@ function WarmPool({ cfg, models, onApplied }: { cfg: Config; models: string[]; o
   // NSR-42: network models are never planned into the warm pool; the benchmark can score them on the same tasks.
   const networkIds = useMemo(() => cfg.providers.filter((p) => p.network && p.enabled !== false).map((p) => p.id), [cfg]);
   const [networkPicked, setNetworkPicked] = useState("");
+  const { specs: localModels } = useLocalModelSpecs();
   const networkList = networkPicked
     .split(",")
     .map((x) => x.trim())
@@ -778,8 +780,29 @@ function WarmPool({ cfg, models, onApplied }: { cfg: Config; models: string[]; o
       >
         <Callout tone="warn">Models load through Ollama and may use the graphics card, so the screen can slow down during the run. Uses the model choice, count and context above. Stop ends it between steps.</Callout>
         {networkIds.length ? (
-          <Field label="P2P network models to include (optional)" hint={`Comma-separated, up to 6, e.g. ${networkIds[0]}/qwen2.5:7b#tier=apex. They get the same tasks as real requests to the network; nothing loads on this computer and they are never put in the warm pool.`}>
-            <Input aria-label="P2P network models to benchmark" value={networkPicked} onChange={(e) => setNetworkPicked(clip(e.target.value, 2000))} />
+          <Field label="P2P network models to include (optional)" hint={`Pick a local model + provider to append, or edit comma-separated entries (up to 6, e.g. ${networkIds[0]}/qwen2.5:7b#tier=apex). Nothing loads on this computer and they are never put in the warm pool.`}>
+            <div className="stack" style={{ gap: 4 }}>
+              {localModels.length ? (
+                <Select
+                  aria-label="Add P2P network model to benchmark"
+                  value=""
+                  onChange={(e) => {
+                    const picked = e.target.value.trim();
+                    if (!picked) return;
+                    const entry = `${networkIds[0]}/${picked}`;
+                    const cur = networkPicked.split(",").map((s) => s.trim()).filter(Boolean);
+                    if (!cur.includes(entry) && cur.length < 6) {
+                      setNetworkPicked(clip(cur.length ? `${cur.join(", ")}, ${entry}` : entry, 2000));
+                    }
+                  }}
+                  options={[
+                    { value: "", label: `Add model via ${networkIds[0]}/…` },
+                    ...localModels.map((m) => ({ value: m.id, label: formatModelOptionLabel(m) })),
+                  ]}
+                />
+              ) : null}
+              <Input aria-label="P2P network models to benchmark" value={networkPicked} onChange={(e) => setNetworkPicked(clip(e.target.value, 2000))} />
+            </div>
           </Field>
         ) : null}
         {networkBad.length ? <Callout tone="warn">{networkBad.join(", ")}: not on a P2P network provider.</Callout> : null}

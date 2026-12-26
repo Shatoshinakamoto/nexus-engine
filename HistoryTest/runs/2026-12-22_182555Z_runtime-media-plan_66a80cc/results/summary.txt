@@ -1,0 +1,11 @@
+id: 2026-12-22_182555Z_runtime-media-plan_66a80cc
+verdict: partial
+verdict_reason: Every product check passed; the open failures are test setup: missing chat models, and a link that could only be written once this run had a name.
+passed: 3525
+failed: 5
+skipped: 120
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 66a80cc870e94b0c5e85d94564a9519fb017b91a
+machine: cloud

@@ -95,6 +95,18 @@ The commands above talk to the **runtime** on port 11436. Other programs usually
 These are its routes, read from the source code when this site is built. Each one opens its entry in the
 [API reference](api/proxy.html).
 
+## Workflow control plane (operator-only)
+
+The workflow-v1 API lets an operator submit a validated job contract, inspect its durable status and replay its event history. It is separate from the older in-process workflow endpoint.
+
+- `POST /v1/nexus/workflows` — validates and atomically queues a workflow-v1 contract.
+- `GET /v1/nexus/workflows/:job_id` — reads status within an explicit tenant scope.
+- `GET /v1/nexus/workflows/:job_id/events` — replays durable events after a sequence cursor.
+
+These endpoints require the server-side `NEXUS_MANAGEMENT_TOKEN`. It is a cluster-wide operator credential: never place it in browser code, worker configuration, model context or tool output. A caller-provided `tenant_id` is a data-scope selector, not proof of identity. Do not expose these routes to tenant clients until authenticated principal-to-tenant mapping is implemented.
+
+[Read the proxy API reference](api/proxy.html).
+
 ```gen route-index service=proxy
 ```
 

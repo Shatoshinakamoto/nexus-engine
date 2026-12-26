@@ -1,0 +1,35 @@
+$ the image with the UBI build of 2026-12-16
+user=10001 cmd=[serve --listen 0.0.0.0:3478] ports=map[3478/udp:{}] size=42762545 bytes
+PRETTY_NAME="Red Hat Enterprise Linux 9.9 (Plow)"
+CMD ["serve" "--listen" "0.0.0.0:3478"]
+ENTRYPOINT ["/usr/local/bin/nexus-stuns"]
+EXPOSE 3478/udp
+USER 10001
+COPY --chown=10001:0 --chmod=0700 /state /va…
+COPY /out/nexus-stuns /usr/local/bin/nexus-s…
+LABEL org.opencontainers.image.title=nexus-s…
+/bin/sh -c #(nop) LABEL "org.opencontainers.…
+/bin/sh -c #(nop) COPY dir:b474f39ab34cfae25…
+/bin/sh -c #(nop) COPY dir:b474f39ab34cfae25…
+/bin/sh -c #(nop) CMD /bin/sh
+/bin/sh -c #(nop) COPY file:1376702515d596f4…
+
+$ documented command 1 (STUN only), asked from a private address: public mode must not answer
+no answer within 3 s
+{"answered":0,"dropped_malformed":0,"dropped_not_request":0,"dropped_oversize":0,"dropped_rate_limited":0,"dropped_reserved_source":1,"dropped_table_full":0,"event":"stopped","relay":null}
+exit code 0
+
+$ the same in lab mode: must answer
+answer type 0x0101 (0x0101 = binding success), 32 bytes, same transaction: True
+Uid:	10001	10001	10001	10001
+CapEff:	0000000000000000
+CapBnd:	0000000000000000
+NoNewPrivs:	1
+touch: cannot touch '/tmp/x': Read-only file system
+exit code 0
+
+$ documented command 3 (rendezvous, key on a named volume)
+{"event":"listening","lab":false,"relay":null,"rendezvous":{"pin":"b38c279b...@0.0.0.0:3479"},"stun":["0.0.0.0:3478"]}
+total 4
+-rw------- 1 10001 0 83 Dec 22 18:53 identity.pk8
+exit code 0

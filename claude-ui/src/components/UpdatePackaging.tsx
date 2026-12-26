@@ -19,11 +19,17 @@ import { useBridge } from "../lib/bridge-context";
 import { nxuSignBody, nxuSignProblem, nxuWireBody, nxuWireProblem, type NxuSignForm } from "../lib/desktopTasks";
 import { toast, useApp } from "../lib/store";
 import { TaskStatus, useRuntimeTask } from "./TaskStatus";
+import { PathPicker } from "./PathPicker";
+import { useLocalModelSpecs } from "./ModelPicker";
 import { Button, Callout, Card, CodeBlock, Field, Input, Segmented } from "./ui";
 
 /** Sign / pack / unpack card. */
 export function UpdatePackaging() {
   const bridge = useBridge();
+  const { specs } = useLocalModelSpecs();
+  const safetensorSuggestions = specs
+    .filter((s) => s.id.toLowerCase().endsWith(".safetensors") || s.source.toLowerCase().includes("safetensors"))
+    .map((s) => ({ value: s.id, label: s.label }));
   const runtimeUp = useApp((s) => s.services.some((x) => x.id === "runtime" && (x.state === "running" || x.state === "external")));
   const [sign, setSign] = useState<NxuSignForm>({ adapter: "", base: "", arch: "llama", alpha: "16", rows: "0", steps: "0", days: "30", output: "my-update" });
   const signTask = useRuntimeTask();
@@ -59,10 +65,10 @@ export function UpdatePackaging() {
         <strong className="small">Sign a LoRA adapter</strong>
         <div className="grid cols-2">
           <Field label="Adapter (.safetensors)" htmlFor="nxu-adapter" hint="Tensors named <target>.lora_A.weight / .lora_B.weight (PEFT names work)">
-            <Input id="nxu-adapter" placeholder="/home/you/adapters/adapter_model.safetensors" value={sign.adapter} onChange={(e) => setSign({ ...sign, adapter: e.target.value })} />
+            <PathPicker id="nxu-adapter" placeholder="/home/you/adapters/adapter_model.safetensors" value={sign.adapter} suggestions={safetensorSuggestions} suggestionsLabel="Pick detected .safetensors" onChange={(v) => setSign({ ...sign, adapter: v })} />
           </Field>
           <Field label="Base model (.safetensors)" htmlFor="nxu-base" hint="The exact file the adapter was trained on (it is hashed)">
-            <Input id="nxu-base" placeholder="/home/you/models/model.safetensors" value={sign.base} onChange={(e) => setSign({ ...sign, base: e.target.value })} />
+            <PathPicker id="nxu-base" placeholder="/home/you/models/model.safetensors" value={sign.base} suggestions={safetensorSuggestions} suggestionsLabel="Pick detected base .safetensors" onChange={(v) => setSign({ ...sign, base: v })} />
           </Field>
           <Field label="Family id and alpha" hint="Family: lowercase id such as llama or qwen2; alpha: the LoRA alpha used in training">
             <div className="row" style={{ gap: 8 }}>
@@ -95,10 +101,10 @@ export function UpdatePackaging() {
         <Segmented label="Pack or unpack" value={mode} onChange={(v) => { setMode(v); setWireResult(null); }} options={[{ value: "pack", label: "Pack .nxu → .nxz" }, { value: "unpack", label: "Unpack .nxz → .nxu" }]} />
         <div className="grid cols-2">
           <Field label={mode === "pack" ? "Signed update (.nxu)" : "Received file (.nxz)"} htmlFor="nxz-file">
-            <Input id="nxz-file" placeholder={mode === "pack" ? "/home/you/models/updates/my-update.nxu" : "/home/you/Downloads/update.nxz"} value={file} onChange={(e) => setFile(e.target.value)} />
+            <PathPicker id="nxz-file" placeholder={mode === "pack" ? "/home/you/models/updates/my-update.nxu" : "/home/you/Downloads/update.nxz"} value={file} onChange={setFile} />
           </Field>
           <Field label="Previous update (optional)" htmlFor="nxz-against" hint="Same signer, earlier round: only the difference is sent">
-            <Input id="nxz-against" placeholder="/home/you/models/updates/round1.nxu" value={against} onChange={(e) => setAgainst(e.target.value)} />
+            <PathPicker id="nxz-against" placeholder="/home/you/models/updates/round1.nxu" value={against} onChange={setAgainst} />
           </Field>
           {mode === "pack" ? (
             <Field label="Number width" htmlFor="nxz-stride" hint="2 for BF16/F16 adapters (most), 4 for F32, 1 for none">

@@ -1,0 +1,34 @@
+# LTX-PC-2: how well the cloud law predicts the PC, with no, one, or one factor per stage. Reads the cells file only.
+import json,statistics as st,sys
+p=lambda c,x:max(0.0,c[0]+c[1]*x+c[2]*x*x)
+LOAD,ENC=6.357,0.689
+STEP={'whole':(2.3370661345496067,0.001016054631641992,9.68285495227891e-08),'sliced':(2.3445906499429867,0.0007382053043966441,6.881697320032045e-08)}
+DEC={'full':(4.024600000000068,5.879211425781181e-05,1.309439539909373e-10),'banded':(0.0,0.00012184309023659381,2.949609509290371e-11),'tiny':(0.017400000000006816,8.127848307291602e-06,1.148631175359186e-12)}
+RES={'full':5183242240,'banded':5046642688,'tiny':4851511296}
+EX={'whole':(139248350.29,20163.468430315123,40.27374610803454),'sliced':(168796244.07,33300.675225193154,0.689018860154453)}
+DX={'full':(80789504.0,5716.9375,0),'banded':(123851168.54,2265.38019,0),'tiny':(40404699.43,1526.3112245,0)}
+LP=5518168064
+rows=[json.loads(l) for l in open(sys.argv[1]) if l.strip()]
+def pred(r,f):
+    cells=r['width']*r['height']/64; px=r['width']*r['height']; s=p(STEP[r['attention']],cells); d=p(DEC[r['decode']],px)
+    return LOAD*f['load']+ENC*f['enc']+s*r['steps']*f['step']+d*f[('dec',r['decode'])]
+def meas(r): return r['load_s']+r['first_s']+(r['step_s'] or 0)*(r['steps']-1)+r['decode_s']
+fit=[r for r in rows if r['role']=='fit']; chk=[r for r in rows if r['role']=='check']
+one=lambda v:{'load':v,'enc':v,'step':v,('dec','full'):v,('dec','banded'):v,('dec','tiny'):v}
+g=st.median(meas(r)/pred(r,one(1)) for r in fit)
+steps=[(r['step_s'],p(STEP[r['attention']],r['width']*r['height']/64)) for r in fit if r['step_s']]
+per={'load':st.median(r['load_s'] for r in fit)/LOAD,'step':st.median(a/b for a,b in steps),
+ 'enc':st.median(max(0,r['first_s']-r['step_s']) for r in fit if r['step_s'])/ENC}
+for d in DEC: per[('dec',d)]=st.median(r['decode_s']/p(DEC[d],r['width']*r['height']) for r in fit if r['decode']==d)
+print('one factor %.3f'%g,'| per stage',{str(k):round(v,3) for k,v in per.items()})
+for name,f in (('no factor',one(1)),('one factor',one(g)),('per stage',per)):
+    for lab,s in (('check',chk),('all',rows)):
+        e=[abs(pred(r,f)/meas(r)-1) for r in s]; print(f'{name:10} {lab:5} mean {100*st.mean(e):5.1f}% worst {100*max(e):5.1f}%')
+print('memory (measured / law, resident and need without margin):')
+worst=9
+for r in rows:
+    c=r['width']*r['height']/64; px=r['width']*r['height']; d=r['decode']
+    need=max(LP,RES[d]+p(EX[r['attention']],c),RES[d]+p(DX[d],px)); peak=max(r['peak_load'],r['peak_denoise'],r['peak_decode'])
+    worst=min(worst,need/peak)
+    print(f"{r['width']}x{r['height']} {r['steps']} {d:6} {r['attention']:6} kept {r['resident']/2**30:.2f}/{RES[d]/2**30:.2f} peak {peak/2**30:.2f}/{need/2**30:.2f} GiB {100*(need/peak-1):+.1f}%  t {meas(r):.1f}/{pred(r,one(1)):.1f} s")
+print('worst law/measured %.3f'%worst)

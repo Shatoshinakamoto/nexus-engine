@@ -71,9 +71,15 @@ flowchart LR
 4. **Run.** After that the model runs in the same engine as a converted one.
 
 **Number formats.** Files with these formats load: Q2_K to Q6_K, the IQ types, Q4_1, Q5_0, Q5_1, BF16, MXFP4, and
-safetensors packed as GPTQ, 4-bit AWQ, MLX or FP8. There is one exception to rewriting: a file that is mostly Q2_K
-stays in place on a processor with AVX2 (fast calculation commands that most PC processors have). This rule and the
-types IQ1 to IQ3 are newer than the public download. `NEXUS_LOWBIT_NATIVE` and `NEXUS_KQUANT_NATIVE` change the rule by hand.
+safetensors packed as GPTQ, 4-bit AWQ, MLX or FP8. There are two exceptions to rewriting:
+
+- A file that is mostly **Q2_K** stays in place on a processor with AVX2 (fast calculation commands that most PC processors
+  have).
+- A GGUF file whose rewritten **copy would not fit in memory** stays in place, except for the parts whose format the engine
+  cannot compute with. The limit is the installed memory less one eighth less 2 GiB, or your own memory limit.
+
+Both rules and the types IQ1 to IQ3 are newer than the public download. `NEXUS_LOWBIT_NATIVE` and `NEXUS_KQUANT_NATIVE`
+change the rules by hand.
 
 **Model families.** GGUF files of Llama, Mistral, Qwen 2 to 3.5, Gemma 1 to 4, Phi-3, GLM-4, Granite, gpt-oss,
 DeepSeek 2 and 3, Mamba, Jamba and LFM2 are known to the code. Safetensors folders get only the plain Llama rules,
@@ -87,7 +93,8 @@ A model with $P$ numbers that must be rewritten to Q8_0 needs about
 $$P \times \frac{34}{32}\ \text{bytes} \approx 1.06\,P\ \text{bytes}$$
 
 of extra memory. With **Precision for re-encoded tensors** set to Q4_0 it is $P \times 18/32$ bytes, about half, and
-the answers get a little less exact. **Memory limit for re-encoded tensors (MiB)** refuses a load that would need more.
+the answers get a little less exact. **Memory limit for re-encoded tensors (MiB)** is the most memory such copies may
+take. A GGUF file that needs more is used in place where the engine can do that, and refused where it cannot.
 :::
 
 | Measured | Result | Where |
@@ -96,6 +103,7 @@ the answers get a little less exact. **Memory limit for re-encoded tensors (MiB)
 | Same model as Q8_0 | All 290 from the file, 0 MiB rewritten | same run |
 | Qwen 2.5 7B, Q4_K_M | Loading took 73.8 s with rewriting and 0.1 s in place, but writing the answer was slower in place: 2.80 instead of 3.04 tokens per second | [Linux cloud computer, 4 cores](repo:HistoryTest/runs/2026-12-07_212515Z_runtime-kquant-native_3ea4556/RUN.md) |
 | Qwen 2.5 Coder 1.5B, Q2_K | In place 14.60 tokens per second, rewritten 7.97. With a long question the gain was 1.14 to 1.43 times | [Linux cloud computer](repo:HistoryTest/runs/2026-12-22_164636Z_runtime-bml_b1e524c/RUN.md) |
+| DeepSeek-Coder-V2-Lite (15.7 billion numbers), Q4_K_M, on 15.7 GiB of memory | The copy would take 13.3 GiB and the limit was 11.7 GiB, so the file was used in place: loaded in 25 s, 5.6 tokens per second. Forcing the copy ended in a crash | [Linux cloud computer](repo:HistoryTest/runs/2026-12-22_182840Z_runtime-bml_e58dae0/RUN.md) |
 | Gemma 4 26B, Q4_K_M | 22,884 MiB rewritten, peak 35.2 GiB | [Windows PC, processor only](repo:HistoryTest/runs/2026-12-07_114551Z_runtime-pc-pass_ec2e41a/RUN.md) |
 | DeepSeek-V3 mix with 671 billion numbers, Q4_0 in 9 parts | All from the file, on 96 GB of memory. First word after more than two minutes, then 9 to 12 s per word piece | [Windows PC](repo:HistoryTest/runs/2026-12-01_001000Z_runtime-deepseek-671b_d7a2639/RUN.md) |
 

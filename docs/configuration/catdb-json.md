@@ -9,7 +9,7 @@ Feature page: [`features/catdb-context.md`](../features/catdb-context.md).
 | Key | Type | Default | Allowed | Required | Description |
 |---|---|---|---|---|---|
 | `enabled` | boolean | `false` | `true`, `false` | no | Master switch. Off: every `/v1/nexus/catdb/op` answers `409 catdb_disabled`, chats naming `nexus_catdb` are refused, no context is added. `GET /v1/nexus/catdb/list` still lists existing files read-only. |
-| `auto_bound` | boolean | `false` | `true`, `false` | no | With `enabled`: chats with a model that a database is bound to get that database's context without `nexus_catdb`, on `/v1/chat/completions` and `/api/chat` (the desktop's Chat view). |
+| `auto_bound` | boolean | `false` | `true`, `false` | no | With `enabled`: chats with a model that a database is bound to get that database's context without `nexus_catdb`, on `/v1/chat/completions` and `/api/chat` (the desktop's Chat view). Not for a request with `"nexus_auto_context": false`, and never in the [P2P-AI profile](../features/p2p-ai-profile.md). |
 
 **Security impact**
 

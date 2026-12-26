@@ -1,0 +1,86 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "554bc0ce90dd504d238a03f73e12fb2ea2c62d8402deafb8e25df1e852d377ec",
+   "size": 4320
+  },
+  "command.txt": {
+   "sha256": "35f37c056927467871775855a14b2fc80355066159c5ff4323cd4b1ac0fce4f1",
+   "size": 469
+  },
+  "environment.md": {
+   "sha256": "88c9a4ed5f4a9c8a31483c021b86fe67a8f7edecc5f1b3467d45fb66c4fa35b6",
+   "size": 193
+  },
+  "logs/pinage-logs/docs.log": {
+   "sha256": "f5ec593176e4a7cd70b085a5a4f8622bc243ebacd3846a448fd27f12fa55fd95",
+   "size": 891
+  },
+  "logs/pinage-logs/freshness.log": {
+   "sha256": "cb75215e5e5d2e207e5adda5acb3354a9f72bed421b0add09d06a67398157e60",
+   "size": 237
+  },
+  "logs/pinage-logs/mutations.log": {
+   "sha256": "274867ff0d11a726191b413b8d23e4569f84f578a18639dce1408f82c7ce6c02",
+   "size": 1996
+  },
+  "logs/pinage-logs/pinage_mutate.py": {
+   "sha256": "ccdf4a0bd43db4940f182e7a048dc0f0479df05523e13ccc17d1b86dfd4b0b43",
+   "size": 3218
+  },
+  "logs/pinage-logs/python311_all.log": {
+   "sha256": "ebac8e4921fb04bf6f7e71696a982c3ae8d5eec9bde051d9f7315474680755a8",
+   "size": 971
+  },
+  "logs/pinage-logs/python313_all.log": {
+   "sha256": "42477b9a9739e8347fa667e95e344ff100becc05e0eafb62ef39803b1dbaa1bc",
+   "size": 971
+  },
+  "logs/pinage-logs/unit.log": {
+   "sha256": "05d25326061c93141f18df292fc1e57f035ec1100d5a4aef94918d91d0b6165e",
+   "size": 4225
+  },
+  "logs/pinage-logs/zizmor.log": {
+   "sha256": "711c755f3d62728cb650cc334a146d520a7db94cddd8dd5994f83b301d682d53",
+   "size": 1470
+  },
+  "results/summary.txt": {
+   "sha256": "68ab4d64c1fa26a46edc733a14d857570fa26639423b48fbfad208936a80597d",
+   "size": 313
+  }
+ },
+ "previous": {
+  "manifest_sha256": "aadb478d313d684e228165adde30344a3ec0c4469fcade1e3df35cc9ff021b1c",
+  "run_id": "2026-12-22_141026Z_distil_19c040e"
+ },
+ "run": {
+  "area": "ci-rust-pin-age",
+  "branch_or_pr": "claude/project-thread-37a4f5",
+  "collected_utc": "2026-12-22T14:20:56Z",
+  "commit": "83721bfce4164cd97170e5a6ae993894adbf1eec",
+  "count_unit": "",
+  "date_utc": "2026-12-22T14:20:56Z",
+  "dirty": false,
+  "duration_s": 75.0,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-22_142056Z_ci-rust-pin-age_83721bf",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 565,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "thread Learn big-model speed tricks from TPU video (coordinator request: weekly check of the pin's age)",
+  "shortened_logs": [],
+  "skipped": 12,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Weekly read-only check of the Rust pin's age: the workflow, its 13 tests, and 19 forbidden changes that the tests refuse",
+  "verdict": "pass",
+  "verdict_reason": "Every check passed, and every forbidden change was refused by the test."
+ },
+ "schema": 1
+}

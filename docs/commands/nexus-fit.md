@@ -12,7 +12,7 @@ memory-bandwidth probe and the files' headers. Part of the [runtime methods plan
 
 | Flag | Type | Default | Allowed | What it does | Security notes |
 |---|---|---|---|---|---|
-| `--layout` | word | `nexus` | `nexus`, `as-stored` | Which in-memory layout to model. `nexus`: as this computer loads the file today (K-quants as Q8_0, except in a `Q2_K` file on a CPU with AVX2; follows `NEXUS_LOWBIT_NATIVE` and `NEXUS_KQUANT_NATIVE`), f32 KV. `as-stored`: every type as stored, f16 KV. | none |
+| `--layout` | word | `nexus` | `nexus`, `as-stored` | Which in-memory layout to model. `nexus`: as this computer loads the file today (K-quants as Q8_0, except in a `Q2_K` file on a CPU with AVX2 and in a file whose copy does not fit in this computer's memory; follows `NEXUS_LOWBIT_NATIVE` and `NEXUS_KQUANT_NATIVE`), f32 KV. `as-stored`: every type as stored, f16 KV. | none |
 | `--ctx` | integer | 2048 | 0 to 4,194,304 | Context length for KV size and KV read per token. | range-checked (CWE-20) |
 | `--probe-mib` | integer | 256 | clamped to 16..1024 and to 1/8 of available RAM | Probe buffer size. | capped (CWE-400) |
 | `--threads` | integer | sweep 1, 2, 4, ... cores | 1 to 64 | Probe with one fixed thread count instead of the sweep. | capped (CWE-770) |

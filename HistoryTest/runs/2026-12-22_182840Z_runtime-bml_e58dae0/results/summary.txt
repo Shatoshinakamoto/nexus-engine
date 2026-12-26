@@ -1,0 +1,11 @@
+id: 2026-12-22_182840Z_runtime-bml_e58dae0
+verdict: pass
+verdict_reason: All tests pass. The real model that was killed before now loads without a switch and answers. No default changes for the three formats before the PC check BML-PC-4.
+passed: 2745
+failed: 0
+skipped: 17
+count_unit: not recorded
+exit_code: not recorded
+duration_s: 3600.0
+commit: e58dae067
+machine: cloud

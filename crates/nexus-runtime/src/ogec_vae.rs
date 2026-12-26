@@ -41,7 +41,10 @@
 use std::path::Path;
 
 use candle_core::{DType, Device, Module, Tensor, D};
-use candle_nn::{conv2d, Conv2d, Conv2dConfig, Linear, VarBuilder};
+use candle_nn::{Conv2dConfig, Linear, VarBuilder};
+
+use crate::sd_blocks::fast::{self, FastConv2d};
+use crate::sd_blocks::par;
 
 use crate::ogec_decode::{decode_tiled_features, tile_starts, TileSpec, MAX_LATENT_SIDE};
 
@@ -211,6 +214,8 @@ struct NormCtx<'a> {
 struct GroupNorm {
     weight: Tensor,
     bias: Tensor,
+    /// The SiLU of the kernels this decoder was built with (LTX-E32).
+    silu: par::Act,
 }
 
 impl GroupNorm {
@@ -218,6 +223,7 @@ impl GroupNorm {
         Ok(Self {
             weight: vb.get(c, "weight")?,
             bias: vb.get(c, "bias")?,
+            silu: par::Act::silu_now(),
         })
     }
 
@@ -229,37 +235,26 @@ impl GroupNorm {
 
     /// Normalises any row band of the layer (statistics per group, affine
     /// per channel, so a band of rows normalises exactly like the whole).
+    /// LTX-E32: on every core, the same bits as candle's operations.
     fn apply(&self, x: &Tensor, mean: &Tensor, var: &Tensor) -> candle_core::Result<Tensor> {
-        let (b, c, h, w) = x.dims4()?;
-        let y = x
-            .reshape((b, GROUPS, c / GROUPS * h * w))?
-            .broadcast_sub(mean)?
-            .broadcast_div(&(var + EPS)?.sqrt()?)?
-            .reshape((b, c, h, w))?;
-        y.broadcast_mul(&self.weight.reshape((1, c, 1, 1))?)?
-            .broadcast_add(&self.bias.reshape((1, c, 1, 1))?)
+        par::norm_with(
+            x,
+            (mean, var, EPS),
+            (&self.weight, &self.bias),
+            par::Act::None,
+        )
+    }
+
+    /// `apply`, then SiLU, in one pass.
+    fn apply_silu(&self, x: &Tensor, mean: &Tensor, var: &Tensor) -> candle_core::Result<Tensor> {
+        par::norm_with(x, (mean, var, EPS), (&self.weight, &self.bias), self.silu)
     }
 
     /// The (mean, variance) per group, each `(1, GROUPS, 1)`, chosen by `ctx`.
     fn stats(&self, x: &Tensor, ctx: &mut NormCtx) -> candle_core::Result<(Tensor, Tensor)> {
-        let (b, c, h, w) = x.dims4()?;
-        let n = c / GROUPS * h * w;
-        let xg = x.reshape((b, GROUPS, n))?;
-        // Local statistics; the variance goes 4 groups at a time so the
-        // centred temporary is an eighth of the layer, not a full copy.
-        let local = |xg: &Tensor| -> candle_core::Result<(Tensor, Tensor)> {
-            let mean = xg.mean_keepdim(2)?;
-            let mut parts = Vec::with_capacity(GROUPS / 4);
-            for g in (0..GROUPS).step_by(4) {
-                parts.push(
-                    xg.narrow(1, g, 4)?
-                        .broadcast_sub(&mean.narrow(1, g, 4)?)?
-                        .sqr()?
-                        .mean_keepdim(2)?,
-                );
-            }
-            Ok((mean, Tensor::cat(&parts, 1)?))
-        };
+        // Local statistics, one group per task (LTX-E32; the same bits as candle's `mean_keepdim`). A task
+        // holds one group of centred squares, so the temporary stays a small part of the layer.
+        let local = |x: &Tensor| par::group_stats(x, GROUPS);
         let shared = |s: &GroupSums| -> candle_core::Result<(Tensor, Tensor)> {
             let mean: Vec<f32> = s.mean.iter().map(|v| *v as f32).collect();
             let var: Vec<f32> = s.m2.iter().map(|q| (q / s.count).max(0.0) as f32).collect();
@@ -271,7 +266,7 @@ impl GroupNorm {
         let i = ctx.idx;
         ctx.idx += 1;
         let (mean, var) = match &mut ctx.mode {
-            Norms::Local => local(&xg)?,
+            Norms::Local => local(x)?,
             Norms::Fixed(stats) => match stats.get(i) {
                 Some(s) => shared(s)?,
                 None => candle_core::bail!("norm-stats-missing"),
@@ -289,7 +284,7 @@ impl GroupNorm {
                 acc[i].add(cnt, &pm, &pv);
                 match fixed.and_then(|f| f.get(i)) {
                     Some(st) => shared(st)?,
-                    None => local(&xg)?,
+                    None => local(x)?,
                 }
             }
             Norms::Synced {
@@ -341,7 +336,7 @@ impl GroupNorm {
 ///
 /// Security: CWE-400 - the unfolded buffer per band is bounded by
 /// `BAND_BYTES` instead of growing with the picture.
-struct Conv3(Conv2d);
+struct Conv3(FastConv2d);
 
 impl Conv3 {
     /// `conv(pre(x))`, or `conv(upsample2x(pre(x)))` when `up`, computed in
@@ -371,7 +366,7 @@ impl Conv3 {
         pre: &dyn Fn(&Tensor) -> candle_core::Result<Tensor>,
         residual: Option<&dyn Fn(usize, usize) -> candle_core::Result<Tensor>>,
     ) -> candle_core::Result<Tensor> {
-        let (_, _, h, w) = x.dims4()?;
+        let (_, _, h, _) = x.dims4()?;
         let f = if up { 2 } else { 1 };
         let ho = h * f;
         let band = band.max(1);
@@ -386,9 +381,7 @@ impl Conv3 {
             let (sa, sb) = (a / f, (b - 1) / f + 1);
             let mut part = pre(&x.narrow(2, sa, sb - sa)?.contiguous()?)?;
             if up {
-                part =
-                    part.upsample_nearest2d(2 * (sb - sa), 2 * w)?
-                        .narrow(2, a - 2 * sa, b - a)?;
+                part = par::upsample_2x(&part)?.narrow(2, a - 2 * sa, b - a)?;
             }
             let (top, bottom) = (usize::from(y0 == 0), usize::from(y1 == ho));
             if top + bottom > 0 {
@@ -398,7 +391,7 @@ impl Conv3 {
             // and last only saw padding: drop them.
             let mut o = self.0.forward(&part.contiguous()?)?.narrow(2, 1, y1 - y0)?;
             if let Some(r) = residual {
-                o = (o + r(y0, y1)?)?;
+                o = par::add_scaled(&o, &r(y0, y1)?, 1.0)?;
             }
             out.put(&o, y0, ho)?;
             y0 = y1;
@@ -476,7 +469,8 @@ impl BandWriter {
 const BAND_BYTES: usize = 64 * 1024 * 1024;
 
 fn conv3(cin: usize, cout: usize, vb: VarBuilder) -> candle_core::Result<Conv3> {
-    Ok(Conv3(conv2d(
+    // LTX-E32: candle's convolution, or NEXUS's kernel when the decoder is loaded inside `fast::build_fast_shared`.
+    Ok(Conv3(fast::conv2d(
         cin,
         cout,
         3,
@@ -488,8 +482,8 @@ fn conv3(cin: usize, cout: usize, vb: VarBuilder) -> candle_core::Result<Conv3> 
     )?))
 }
 
-fn conv1(cin: usize, cout: usize, vb: VarBuilder) -> candle_core::Result<Conv2d> {
-    conv2d(cin, cout, 1, Conv2dConfig::default(), vb)
+fn conv1(cin: usize, cout: usize, vb: VarBuilder) -> candle_core::Result<FastConv2d> {
+    fast::conv2d(cin, cout, 1, Conv2dConfig::default(), vb)
 }
 
 struct Resnet {
@@ -497,7 +491,7 @@ struct Resnet {
     conv1: Conv3,
     norm2: GroupNorm,
     conv2: Conv3,
-    shortcut: Option<Conv2d>,
+    shortcut: Option<FastConv2d>,
 }
 
 impl Resnet {
@@ -519,9 +513,9 @@ impl Resnet {
         // Norm + SiLU are fused into each convolution band (OGEC-1b memory):
         // only the statistics are taken from the whole layer.
         let (m1, v1) = self.norm1.stats(x, ctx)?;
-        let h = self.conv1.forward_pre(x, false, &|t| {
-            candle_nn::ops::silu(&self.norm1.apply(t, &m1, &v1)?)
-        })?;
+        let h = self
+            .conv1
+            .forward_pre(x, false, &|t| self.norm1.apply_silu(t, &m1, &v1))?;
         let (m2, v2) = self.norm2.stats(&h, ctx)?;
         // The residual (x, or its 1x1 shortcut when channels change) is added
         // band by band inside the last convolution.
@@ -537,7 +531,7 @@ impl Resnet {
             &h,
             Conv3::band_for(c2, w2),
             false,
-            &|t| candle_nn::ops::silu(&self.norm2.apply(t, &m2, &v2)?),
+            &|t| self.norm2.apply_silu(t, &m2, &v2),
             Some(&skip),
         )
     }
@@ -618,7 +612,7 @@ struct UpBlock {
 /// NEXUS's copy of the SD KL-VAE decoder (block channels 128, 256, 512, 512;
 /// two layers per block; 32 groups), with shareable GroupNorm statistics.
 pub struct VaeDecoder {
-    post_quant_conv: Conv2d,
+    post_quant_conv: FastConv2d,
     conv_in: Conv3,
     mid_res0: Resnet,
     mid_attn: Attention,
@@ -739,9 +733,9 @@ impl VaeDecoder {
             // Statistics passes stop here (the head is not needed).
             return Ok(x);
         }
-        let px = self.conv_out.forward_pre(&x, false, &|t| {
-            candle_nn::ops::silu(&self.norm_out.apply(t, &mo, &vo)?)
-        })?;
+        let px = self
+            .conv_out
+            .forward_pre(&x, false, &|t| self.norm_out.apply_silu(t, &mo, &vo))?;
         // Pixels: decoder output is in [-1, 1].
         ((px * 0.5)? + 0.5)?.clamp(0.0, 1.0)
     }

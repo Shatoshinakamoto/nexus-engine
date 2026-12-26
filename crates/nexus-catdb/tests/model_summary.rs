@@ -203,6 +203,8 @@ fn loopback_client_speaks_openai_chat_and_refuses_other_hosts() {
     .unwrap();
     assert_eq!(body["model"], "qwen2.5-0.5b-instruct");
     assert_eq!(body["temperature"], 0);
+    // The runtime must not add passages the prompt does not have (a notebook answers from the picked sources only).
+    assert_eq!(body["nexus_auto_context"], false);
     // MCP lookup shows it, labelled with its model.
     let msg = json!({"jsonrpc": "2.0", "id": 1, "method": "tools/call",
         "params": {"name": "lesson_lookup", "arguments": {"tool": "cargo:build", "error": "linker cc not found"}}});

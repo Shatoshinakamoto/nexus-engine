@@ -114,7 +114,8 @@ pub use dbrt::{
     DBRT_MAGIC, DBRT_NEXUS_KIND,
 };
 pub use direct::{
-    direct_source_files, open_direct, open_gguf_direct, open_nxdb_parts_direct,
+    direct_source_files, open_direct, open_gguf_direct, open_gguf_direct_with_native,
+    open_nxdb_parts_direct, open_nxdb_parts_direct_with_native,
     open_nxdb_parts_direct_with_projector, open_ollama_direct, open_safetensors_direct,
     sibling_mmproj, sniff_direct_source, DirectLoadOptions, DirectSourceKind, NxdbParts,
 };
@@ -129,7 +130,7 @@ pub use ggml_ternary_bridge::{
 };
 pub use gguf::{GgufFile, GgufTensorInfo, GgufValue};
 pub use lmstudio::{discover_lmstudio_dir, list_lmstudio_models, LmStudioKind, LmStudioModel};
-pub use native_weights::NativeWeights;
+pub use native_weights::{CopyPlan, NativeWeights};
 pub use nexus_format::{
     ConversionReport, DirectRegion, DirectRegionData, HardwareProfileHint, LayerConversionMetrics,
     LowBitKind, NexusFile, NexusHeader, NexusManifest, NexusSourceInfo, NexusTensorDtype,

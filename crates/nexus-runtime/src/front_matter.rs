@@ -40,6 +40,8 @@ pub const DOC_TYPES: &[&str] = &[
 pub const PROMPT_CHARS: usize = 3000;
 /// Largest model answer read (bytes).
 pub const MAX_ANSWER: usize = 64 * 1024;
+/// Roles (prompt v4) that designate a meeting chair; a chair who ALSO signed minutes is kept as an author (NTI-153).
+const CHAIR_ROLES: &[&str] = &["chair", "chairman", "chairwoman", "chairperson"];
 /// Roles (prompt v4) that do NOT make a person an author. Any other role the model gives (writer, signer, contact,
 /// or a function it names itself such as "note-taker") makes the person a candidate author.
 pub const NON_AUTHOR_ROLES: &[&str] = &[
@@ -52,6 +54,8 @@ pub const NON_AUTHOR_ROLES: &[&str] = &[
     "chairman",
     "chairwoman",
     "chairperson",
+    // NTI-153: an illustrator named beside the writer is not the document's author.
+    "illustrator",
     "member",
     "participant",
     "speaker",
@@ -86,6 +90,9 @@ pub struct FrontMatter {
     /// Working data, never written out: authors whose only role was "contact" (see [`ground`]).
     #[serde(skip)]
     pub contact_only: Vec<String>,
+    /// Working data, never written out: people named only as chair; kept on minutes when they also signed (NTI-153).
+    #[serde(skip)]
+    pub chair_only: Vec<String>,
 }
 
 /// The instruction sent with the document head.
@@ -150,10 +157,12 @@ pub fn parse_answer(text: &str) -> FrontMatter {
     let get = |k: &str| o.get(k).unwrap_or(&null);
     // v4: `people` is a list of [name, role] pairs (an object with name and role is read too).
     let mut contact_only = Vec::new();
+    let mut chair_only = Vec::new();
     let authors = match (get("people"), get("authors")) {
         (serde_json::Value::Array(people), _) => {
-            let (authors, contacts) = people_to_authors(people);
+            let (authors, contacts, chairs) = people_to_authors(people);
             contact_only = contacts;
+            chair_only = chairs;
             authors
         }
         // Answers in the older shape (a plain list of authors) are still read.
@@ -182,6 +191,7 @@ pub fn parse_answer(text: &str) -> FrontMatter {
         language,
         dropped: Vec::new(),
         contact_only,
+        chair_only,
     }
 }
 
@@ -192,9 +202,9 @@ pub fn parse_answer(text: &str) -> FrontMatter {
 /// them is outside [`NON_AUTHOR_ROLES`]. This only decides which names are CANDIDATES: every candidate must still be
 /// a personal name that the document contains ([`ground`]), so a wrong or hostile role cannot add a fact
 /// (CWE-20, OWASP LLM09). At most [`MAX_PEOPLE`] entries are read and 10 authors kept (CWE-400).
-fn people_to_authors(people: &[serde_json::Value]) -> (Vec<String>, Vec<String>) {
-    // (name, has an author role, has an author role other than "contact")
-    let mut seen: Vec<(String, bool, bool)> = Vec::new();
+fn people_to_authors(people: &[serde_json::Value]) -> (Vec<String>, Vec<String>, Vec<String>) {
+    // (name, has an author role, has an author role other than "contact", has a chair role)
+    let mut seen: Vec<(String, bool, bool, bool)> = Vec::new();
     for p in people.iter().take(MAX_PEOPLE) {
         let (name, roles): (Option<String>, Vec<String>) = match p {
             serde_json::Value::Array(parts) => (
@@ -220,12 +230,14 @@ fn people_to_authors(people: &[serde_json::Value]) -> (Vec<String>, Vec<String>)
         let primary = roles
             .iter()
             .any(|r| !NON_AUTHOR_ROLES.contains(&r.as_str()) && r != "contact");
-        match seen.iter_mut().find(|(n, _, _)| *n == name) {
+        let chair = roles.iter().any(|r| CHAIR_ROLES.contains(&r.as_str()));
+        match seen.iter_mut().find(|(n, _, _, _)| *n == name) {
             Some(entry) => {
                 entry.1 |= author;
                 entry.2 |= primary;
+                entry.3 |= chair;
             }
-            None => seen.push((name, author, primary)),
+            None => seen.push((name, author, primary, chair)),
         }
     }
     let authors = seen
@@ -239,7 +251,12 @@ fn people_to_authors(people: &[serde_json::Value]) -> (Vec<String>, Vec<String>)
         .filter(|s| s.1 && !s.2)
         .map(|s| s.0.clone())
         .collect();
-    (authors, contacts)
+    let chairs = seen
+        .iter()
+        .filter(|s| !s.1 && s.3)
+        .map(|s| s.0.clone())
+        .collect();
+    (authors, contacts, chairs)
 }
 
 /// `(y, m, d)` of a valid ISO date string.
@@ -360,7 +377,8 @@ pub fn dates_in(text: &str) -> Vec<String> {
         .filter(|t| !t.is_empty())
         .collect();
     let num = |t: &str| -> Option<u32> {
-        let t = t.trim_end_matches(['.', ',']);
+        // NTI-153: accept Romance ordinal suffixes such as "1° luglio 2025".
+        let t = t.trim_end_matches(['.', ',', '°', 'º', 'ª']);
         (!t.is_empty() && t.len() <= 4 && t.bytes().all(|b| b.is_ascii_digit()))
             .then(|| t.parse().ok())
             .flatten()
@@ -377,7 +395,8 @@ pub fn dates_in(text: &str) -> Vec<String> {
             let (y, m, d) = iso_date(t).unwrap_or_default();
             push(y, m, d);
         }
-        for sep in ['.', '/'] {
+        // NTI-153: also accept day-month-year separated by '-' (e.g. "31-10-2025"); ISO YYYY-MM-DD has len 2 last part.
+        for sep in ['.', '/', '-'] {
             let parts: Vec<&str> = t.split(sep).collect();
             if parts.len() == 3 && parts[2].len() == 4 {
                 if let (Some(a), Some(b), Some(y)) = (num(parts[0]), num(parts[1]), num(parts[2])) {
@@ -570,6 +589,9 @@ pub fn looks_like_company(name: &str, org: Option<&str>) -> bool {
         "technologies",
         "group",
         "associates",
+        // NTI-153: Italian professional partnerships ("Studio Associato ...").
+        "associato",
+        "associati",
     ];
     n.split(|c: char| !c.is_alphanumeric())
         .any(|w| company_tokens.contains(&w))
@@ -595,6 +617,7 @@ pub fn ground(mut fm: FrontMatter, markdown: &str) -> FrontMatter {
     let before = fm.authors.len();
     let org_ref = fm.organization.clone();
     let contact_only = std::mem::take(&mut fm.contact_only);
+    let chair_only = std::mem::take(&mut fm.chair_only);
     // Tidies one candidate and keeps it only when it is a personal name the document contains.
     let tidy = |raw: &str| -> Option<String> {
         // NTI-145: a job title glued to the name by the converter's joined lines is not part of the name.
@@ -638,7 +661,21 @@ pub fn ground(mut fm: FrontMatter, markdown: &str) -> FrontMatter {
         .filter(|n| kept.iter().any(|(k, contact)| k == *n && !contact))
         .cloned()
         .collect();
-    let model = if primary.is_empty() { names } else { primary };
+    let mut model = if primary.is_empty() { names } else { primary };
+    // NTI-153: on minutes, keep a chair who also signed the document (detected by rule-based signers).
+    if fm.doc_type.as_deref() == Some("minutes") && !chair_only.is_empty() {
+        let detected: Vec<String> = signers::signers(markdown, org_ref.as_deref())
+            .into_iter()
+            .filter_map(|raw| tidy(&raw))
+            .collect();
+        for raw_chair in chair_only {
+            if let Some(clean) = tidy(&raw_chair) {
+                if detected.contains(&clean) && !model.contains(&clean) {
+                    model.push(clean);
+                }
+            }
+        }
+    }
     // Fallbacks when the model named no usable author: signer and contact lines (NTI-145), then the last line of
     // the form "Label: Personal Name" (NTI-149). Both go through the same tidy-up and grounding.
     fm.authors = if !model.is_empty() {
@@ -1290,5 +1327,51 @@ mod tests {
         ] {
             assert_eq!(strip_honorific(raw), want, "{raw}");
         }
+    }
+
+    /// NTI-153: covers the five gaps left after set 7 (Studio Associato, illustrator beside writer,
+    /// chair who signed minutes, customer on an invoice without a person, and `1° luglio 2025` / `31-10-2025`).
+    #[test]
+    fn nti153_set7_gaps_covered() {
+        // 1. Studio Associato is treated as a company, never an author.
+        assert!(looks_like_company("Studio Associato Rossi & Bianchi", None));
+        assert!(looks_like_company("Studi Associati Verdi", None));
+
+        // 2. An illustrator named beside the writer is excluded from authors.
+        let ill = parse_answer(
+            "{\"people\": [[\"Clara Conti\", \"writer\"], [\"Marco Neri\", \"illustrator\"]], \"doc_type\": \"report\"}",
+        );
+        assert_eq!(ill.authors, vec!["Clara Conti".to_string()]);
+
+        // 3. A chair who ALSO signed minutes is kept as an author; a non-signing chair stays excluded.
+        let minutes_md = "# Board Minutes\n\nHeld on 31-10-2025.\nPresent: Ann Lee (chair), Bo Li.\n\nSigned:\nAnn Lee";
+        let minutes_fm = parse_answer(
+            "{\"people\": [[\"Ann Lee\", \"chair\"], [\"Bo Li\", \"attendee\"]], \"date\": \"2025-10-31\", \"doc_type\": \"minutes\"}",
+        );
+        let grounded_minutes = ground(minutes_fm, minutes_md);
+        assert_eq!(grounded_minutes.authors, vec!["Ann Lee".to_string()]);
+
+        let minutes_unsigned_chair_md =
+            "# Board Minutes\n\nHeld on 31-10-2025.\nChair: Ann Lee\n\nMinutes by:\nBo Li";
+        let minutes_unsigned_chair_fm = parse_answer(
+            "{\"people\": [[\"Ann Lee\", \"chair\"], [\"Bo Li\", \"note-taker\"]], \"date\": \"2025-10-31\", \"doc_type\": \"minutes\"}",
+        );
+        assert_eq!(
+            ground(minutes_unsigned_chair_fm, minutes_unsigned_chair_md).authors,
+            vec!["Bo Li".to_string()]
+        );
+
+        // 4. Customer on an invoice without a personal author is never promoted by labelled_person.
+        let inv_md = "# Invoice 42\n\nACME Supplies Ltd\nCustomer: Jane Doe\nBill to: John Smith\n\nTotal: 100 EUR";
+        let inv_fm = parse_answer(
+            "{\"people\": [[\"Jane Doe\", \"customer\"]], \"doc_type\": \"invoice\", \"organization\": \"ACME Supplies Ltd\"}",
+        );
+        assert!(ground(inv_fm, inv_md).authors.is_empty());
+
+        // 5. Dates such as "1° luglio 2025" and "31-10-2025" are extracted.
+        let d = dates_in("Data: 1° luglio 2025; scadenza 31-10-2025; ISO 2025-07-02");
+        assert!(d.contains(&"2025-07-01".to_string()), "{d:?}");
+        assert!(d.contains(&"2025-10-31".to_string()), "{d:?}");
+        assert!(d.contains(&"2025-07-02".to_string()), "{d:?}");
     }
 }
