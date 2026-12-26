@@ -457,6 +457,62 @@ enum Commands {
         growth_limits: Option<PathBuf>,
     },
 
+    /// Train LoRA adapters for other people on this machine (LTS-3): claim signed jobs from an inbox folder, train them
+    /// when their sealed data arrives, and put signed results into an outbox folder. Off unless the configuration says
+    /// `trusted` or `open`; see docs/commands/lora-provider.md.
+    LoraProvider {
+        /// Configuration file (JSON).
+        #[arg(long)]
+        config: PathBuf,
+        /// Repeat the step with this pause (1..=1440). Without it one step runs.
+        #[arg(long, value_parser = clap::value_parser!(u64).range(1..=1440))]
+        every_minutes: Option<u64>,
+        /// Growth limits policy file (default: NEXUS_GROWTH_LIMITS or the per-user growth-limits.json).
+        #[arg(long)]
+        growth_limits: Option<PathBuf>,
+    },
+
+    /// Check an adapter that a provider trained for you (LTS-4): measure it on rows the provider never saw, sign the
+    /// verdict and copy it to `--out` only when it helps; see docs/commands/lora-accept.md.
+    LoraAccept {
+        /// Your signed job record (LEDGER/<job cid>.json).
+        #[arg(long)]
+        job: PathBuf,
+        /// Folder the provider sent back.
+        #[arg(long)]
+        from: PathBuf,
+        /// Your copy of the base model.
+        #[arg(long)]
+        model: PathBuf,
+        /// The training data you sent.
+        #[arg(long)]
+        data: PathBuf,
+        /// JSONL rows {"prompt","answer"} that were not in that data.
+        #[arg(long)]
+        heldout: PathBuf,
+        /// Your ledger folder.
+        #[arg(long)]
+        ledger: PathBuf,
+        /// Folder of your ledger key.
+        #[arg(long)]
+        key_dir: PathBuf,
+        /// New file for the accepted adapter (.nxu).
+        #[arg(long)]
+        out: PathBuf,
+        /// Held-out rows answered with and without the adapter; 0 checks the loss only.
+        #[arg(long, default_value_t = 0, value_parser = clap::value_parser!(u32).range(0..=2000))]
+        check_answers: u32,
+        /// Longest answer in tokens.
+        #[arg(long, default_value_t = 384, value_parser = clap::value_parser!(u32).range(1..=1024))]
+        max_new: u32,
+        /// Memory for the model weights in MiB; above it one layer is held at a time.
+        #[arg(long, value_parser = clap::value_parser!(u64).range(1..=16_777_216))]
+        max_resident_mb: Option<u64>,
+        /// Also sign the verdict with ML-DSA-65.
+        #[arg(long)]
+        pq: bool,
+    },
+
     /// Start the OpenAI/Ollama-compatible HTTP/SSE inference server.
     Serve {
         /// Directory containing `.nexus` model files.
@@ -3451,6 +3507,29 @@ fn train_lora_command(
     Ok(())
 }
 
+/// DRV-15: files written while the returned value lives go through the drive write safeguards' defaults (free-space
+/// floor, slowdown pause, throttle).
+fn guarded_writes() -> nexus_runtime::Result<nexus_ollama::write_guard::WriteScope> {
+    let guard = nexus_ollama::write_guard::WriteGuard::new(
+        nexus_runtime::fourth_mode_safeguards::SafeguardPolicyRegistry::new().drive_write_config(),
+    )
+    .map_err(|_| {
+        nexus_runtime::RuntimeError::InvalidInput("drive safeguard settings refused".into())
+    })?;
+    Ok(nexus_ollama::write_guard::enter_scope(std::sync::Arc::new(
+        guard,
+    )))
+}
+
+/// Prints a report as one JSON line.
+fn print_json(v: &impl serde::Serialize) -> nexus_runtime::Result<()> {
+    let line = serde_json::to_string(v).map_err(|_| {
+        nexus_runtime::RuntimeError::Format("the result could not be encoded".into())
+    })?;
+    println!("{line}");
+    Ok(())
+}
+
 fn main() -> ExitCode {
     // SECURITY (NTI-92): install the workspace aws-lc-rs TLS provider before any HTTPS/TLS client exists, so every
     // connection offers the hybrid X25519MLKEM768 group first (FIPS 203); reqwest has no ring fallback any more.
@@ -3801,13 +3880,7 @@ async fn dispatch(cli: Cli) -> nexus_runtime::Result<()> {
                     &Default::default(),
                 )
                 .map_err(bad)?;
-                // DRV-15: adapters and records are written under the drive write safeguards' defaults.
-                let guard = nexus_ollama::write_guard::WriteGuard::new(
-                    nexus_runtime::fourth_mode_safeguards::SafeguardPolicyRegistry::new()
-                        .drive_write_config(),
-                )
-                .map_err(|_| bad("drive safeguard settings refused".into()))?;
-                let _scope = nexus_ollama::write_guard::enter_scope(std::sync::Arc::new(guard));
+                let _scope = guarded_writes()?;
                 let done = nexus_runtime::distil_auto::tick(
                     &c,
                     &limits,
@@ -3821,19 +3894,93 @@ async fn dispatch(cli: Cli) -> nexus_runtime::Result<()> {
                 )
                 // SECURITY: an error ends the loop, so a broken setup cannot retrain or sign forever (CWE-400).
                 .map_err(bad)?;
-                println!(
-                    "{}",
-                    serde_json::to_string(&done).map_err(|_| {
-                        nexus_runtime::RuntimeError::Format(
-                            "the result could not be encoded".into(),
-                        )
-                    })?
-                );
+                print_json(&done)?;
                 match every_minutes {
                     Some(m) => std::thread::sleep(std::time::Duration::from_secs(m * 60)),
                     None => return Ok(()),
                 }
             }
+        }
+
+        Commands::LoraProvider {
+            config,
+            every_minutes,
+            growth_limits,
+        } => {
+            use nexus_runtime::lora_provider::{load_config, tick, ServeLevel};
+            let bad = nexus_runtime::RuntimeError::InvalidInput;
+            // SECURITY: a configuration that is gone or broken counts as "off", also in the middle of a job (CWE-636).
+            let still_on = || load_config(&config).is_ok_and(|c| c.level != ServeLevel::Off);
+            loop {
+                let c = load_config(&config).map_err(bad)?;
+                let (limits, _) = nexus_runtime::growth_limits::resolve(
+                    growth_limits.as_deref(),
+                    &Default::default(),
+                )
+                .map_err(bad)?;
+                let done = {
+                    let _scope = guarded_writes()?;
+                    tick(
+                        &c,
+                        &limits,
+                        nexus_runtime::passive_train::on_ac_power(),
+                        &nexus_share::publish::now_utc,
+                        &still_on,
+                        &|n, of, _| {
+                            if n % 10 == 0 || n == of {
+                                eprintln!("[nexus-runtime] lora-provider: step {n}/{of}");
+                            }
+                        },
+                    )
+                    // SECURITY: an error is a problem of this machine, never of a job, and ends the loop (CWE-400).
+                    .map_err(bad)?
+                };
+                print_json(&done)?;
+                match every_minutes {
+                    Some(m) => std::thread::sleep(std::time::Duration::from_secs(m * 60)),
+                    None => return Ok(()),
+                }
+            }
+        }
+
+        Commands::LoraAccept {
+            job,
+            from,
+            model,
+            data,
+            heldout,
+            ledger,
+            key_dir,
+            out,
+            check_answers,
+            max_new,
+            max_resident_mb,
+            pq,
+        } => {
+            use nexus_runtime::lora_requester::{accept, CheckSettings, Returned};
+            let _scope = guarded_writes()?;
+            let report = accept(
+                &Returned {
+                    job: &job,
+                    from: &from,
+                    model: &model,
+                    data: &data,
+                    heldout: &heldout,
+                    ledger: &ledger,
+                    keys: &key_dir,
+                    out: &out,
+                },
+                &CheckSettings {
+                    answers: check_answers as usize,
+                    max_new: max_new as usize,
+                    max_resident_mb,
+                    pq,
+                },
+                &nexus_share::publish::now_utc(),
+                &|| None,
+            )
+            .map_err(nexus_runtime::RuntimeError::InvalidInput)?;
+            print_json(&report)
         }
 
         Commands::TrainLora {

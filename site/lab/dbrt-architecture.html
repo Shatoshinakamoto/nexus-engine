@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>.dbrt Architecture, Partitions &amp; Sparse MoE · NEXUS Engine</title>
-<meta name="description" content="Interactive 3D &amp; Structural visualizer for the NEXUS .dbrt container family (DBA-1..12): calibrated confidence gate routing, Hot/Warm/Archive SQLite partitions, mmap .dbex extents, sparse k/E MoE paging, .nxm v2 SEG 4/5 packs, and Ed25519-signed public snapshots.">
+<title>What a .dbrt file holds, and how much of it is read · NEXUS Engine</title>
+<meta name="description" content="A .dbrt file starts with a table of contents. After it come the numbers of a model, cut into pieces. Each piece has its own fingerprint. A program can jump to the pieces it needs, check only those and leave the rest on the disk.">
 <meta name="color-scheme" content="dark light">
 <meta name="theme-color" content="#0b0f17">
-<meta property="og:title" content=".dbrt Architecture, Partitions &amp; Sparse MoE">
-<meta property="og:description" content="Interactive 3D &amp; Structural visualizer for the NEXUS .dbrt container family (DBA-1..12): calibrated confidence gate routing, Hot/Warm/Archive SQLite partitions, mmap .dbex extents, sparse k/E MoE paging, .nxm v2 SEG 4/5 packs, and Ed25519-signed public snapshots.">
+<meta property="og:title" content="What a .dbrt file holds, and how much of it is read">
+<meta property="og:description" content="A .dbrt file starts with a table of contents. After it come the numbers of a model, cut into pieces. Each piece has its own fingerprint. A program can jump to the pieces it needs, check only those and leave the rest on the disk.">
 <meta property="og:type" content="website">
 <link rel="icon" href="../favicon.png" type="image/png">
 <link rel="icon" href="../favicon.ico" sizes="any">
@@ -34,26 +34,30 @@
 
 <main id="main" class="main">
 
-<p class="crumbs"><a href="../lab/index.html">Visual Lab</a><span class="sep">/</span><span>Database architectures</span><span class="sep">/</span><span>.dbrt Architecture, Partitions &amp; Sparse MoE</span></p>
+<p class="crumbs"><a href="../lab/index.html">Visual Lab</a><span class="sep">/</span><span>Database architectures</span><span class="sep">/</span><span>What a .dbrt file holds, and how much of it is read</span></p>
 <article class="content prose">
-<h1 id="dbrt-architecture-partitions--sparse-moe">.dbrt Architecture, Partitions &amp; Sparse MoE</h1>
-<div class="page-meta"><p class="meta-status"> <span class="meta-note">Calibrated confidence routing (routing.rs), partitioned LRU tiers (partitions.rs), sealed .dbar chains (archive.rs), mmap .dbex stores (extents.rs), zero-copy CNB trees (cnb_tree.rs), sparse k/E MoE (dbrt_moe.rs), .nxm v2 SEG 4/5 carrier (nxm_dbrt_segments.rs), and signed public snapshots (catdb_snapshot_routes.rs) are built and tested.</span></p><p class="meta-links"><a class="pill pill-lab" href="../lab/catdb-and-site-learning.html">See it move: Category DB &amp; Background Site Learning</a><a class="pill pill-lab" href="../lab/file-formats.html">See it move: NEXUS file formats</a><a class="pill" href="../reference/roadmap/dbrt-architecture-plan.html">Full reference: .dbrt as its own architecture and runtime</a><a class="pill" href="../reference/features/dbrt-container.html">Full reference: .dbrt model container in the native engine</a><a class="pill" href="../reference/features/catdb-context.html">Full reference: Category database (catdb) for .dbrt and NEXUS models</a></p></div>
-
-<div class="lab-embed" data-lab-scene="dbrt-architecture"><noscript><p class="muted">This interactive 3D scene needs JavaScript and WebGL.</p></noscript></div>
-<aside class="callout plain"><p class="callout-title">In plain English</p><div class="callout-body">
-<p>A <code>.dbrt</code> (&quot;database runtime&quot;) model stores tensors and catalog structures in <strong>4 KiB-aligned, per-extent SHA-256 verified spans</strong> instead of one giant opaque blob. Queries use a calibrated confidence margin (<code>p1 - p2</code>) so uncertain prompts fall back cleanly to the whole store instead of missing facts, while confident prompts touch only a single hot partition or the exact <code>top-k</code> of <code>E</code> sparse MoE experts. Unused partitions demote automatically (<code>Hot</code> → <code>Warm</code> → Ed25519-sealed <code>Archive</code>), and opt-in public snapshots exclude <code>lessons/*</code> and sign every manifest and extent before serving.</p>
+<h1 id="what-a-dbrt-file-holds-and-how-much-of-it-is-read">What a .dbrt file holds, and how much of it is read</h1>
+<p class="lead">A .dbrt file starts with a table of contents. After it come the numbers of a model, cut into pieces. Each piece has its own fingerprint. A program can jump to the pieces it needs, check only those and leave the rest on the disk.</p>
+<p><span class="chip chip-warn">Experimental</span> Reading single experts (DbrtMoeModel) is a library part with tests. No command or server uses it yet. A normal model file made with nexus-ollama dbrt-pack works today, but the runtime reads and checks that whole file.</p>
+<div class="lab-embed" data-lab-scene="dbrt-architecture"><noscript><p class="muted">This interactive lab needs JavaScript and WebGL.</p></noscript></div>
+<aside class="callout plain"><p class="callout-title">How to read this lab</p><div class="callout-body">
+<p>The <strong>Claude view</strong> walks through the steps one at a time. The <strong>Gemini view</strong> charts the main number across the whole range of the first slider and marks your setting. Move a slider or pick another case and both views work the result out again. Numbers are worked out in your browser from the formula. They are not measurements.</p>
 </div></aside>
-<h2 id="core-components">Core Components</h2>
+<h2 id="formula">Formula</h2>
+<div class="code" data-lang="text" data-title="Formula"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">read = experts used × size of one expert;  whole layer = experts in the layer × size of one expert;  checks = 3 × experts read</code></pre></div>
+<h2 id="where-this-is-in-the-code">Where this is in the code</h2>
+<p>The model in this lab follows these files. The names after each file are the functions, types or constants it uses.</p>
 <ul>
-<li><strong>Confidence-gated routing (<code>DBA-1</code>)</strong>: calibrated probability margin <code>p1 - p2</code> avoids losing known-item recall while boosting precision@k.</li>
-<li><strong>Tiered Partitions &amp; Atomic Split (<code>DBA-2/5</code>)</strong>: bounded LRU handle pool (<code>Hot</code>), disk SQLite (<code>Warm</code>), and signed <code>DBAR</code> archives (<code>Archive</code>).</li>
-<li><strong>mmap Extents &amp; Sparse MoE (<code>DBA-3/6/7/8</code>)</strong>: zero-copy <code>memmap2</code> <code>.dbex</code> BM25/vector extents, <code>dbrt-cnb-tree-v1</code> parity, sparse <code>k/E</code> MoE paging, and <code>.nxm</code> v2 SEG 4/5 carriers.</li>
-<li><strong>Public Signed Snapshots (<code>DBA-11</code>)</strong>: opt-in read-only endpoints with per-IP RPM limits, bounded HTTP <code>Range</code>, and automatic exclusion of <code>lessons/*</code> and raw <code>research</code> notes.</li>
+<li><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-ollama/src/dbrt_moe.rs"><code>crates/nexus-ollama/src/dbrt_moe.rs</code></a>: <code>DbrtMoeModel</code>, <code>forward_topk</code>, <code>verify_and_slice</code>, <code>MoeForwardStats</code>, <code>extents_touched</code>, <code>bytes_touched</code>, <code>write_dbrt_moe</code></li>
+<li><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-ollama/src/dbrt.rs"><code>crates/nexus-ollama/src/dbrt.rs</code></a>: <code>verify_tensors</code>, <code>parse_dbrt_header</code>, <code>write_dbrt</code>, <code>DBRT_ALIGN</code>, <code>MAX_DBRT_HEADER</code>, <code>MAX_DBRT_TENSORS</code></li>
+<li><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-runtime/src/engine.rs"><code>crates/nexus-runtime/src/engine.rs</code></a>: <code>open_container</code>, <code>verify_tensors</code>, <code>NEXUS_VERIFY_WEIGHTS</code></li>
+<li><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-ollama/src/main.rs"><code>crates/nexus-ollama/src/main.rs</code></a>: <code>DbrtPack</code></li>
+<li><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-catdb/src/dbrt_export.rs"><code>crates/nexus-catdb/src/dbrt_export.rs</code></a>: <code>export_dbrt</code>, <code>DBRT_KIND</code></li>
 </ul>
 
 </article>
 
-<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../lab/model-growth-fusion-dp.html"><span>Previous</span>Model Growth (Net2Net/MoE), SLERP/TIES Fusion, DP-SGD &amp; Multi-Krum</a><a class="pager-next" href="../lab/catdb-and-site-learning.html"><span>Next</span>Category DB &amp; Background Site Learning</a></nav>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../lab/settings-share-codes.html"><span>Previous</span>The settings code: 16 characters that open a stored copy</a><a class="pager-next" href="../lab/catdb-and-site-learning.html"><span>Next</span>How the category database picks a topic for your question</a></nav>
 </main>
 
 </div>

@@ -1,0 +1,291 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Free knowledge sources and their licences · NEXUS Engine</title>
+<meta name="description" content="The built-in list of 35 free sources of books, courses, code and data, how to search it, the rule that refuses unclear licences, and what a click really does today. It writes a list and downloads nothing.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="Free knowledge sources and their licences">
+<meta property="og:description" content="The built-in list of 35 free sources of books, courses, code and data, how to search it, the rule that refuses unclear licences, and what a click really does today. It writes a list and downloads nothing.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../favicon.png" type="image/png">
+<link rel="icon" href="../favicon.ico" sizes="any">
+<link rel="stylesheet" href="../assets/site.css">
+<script src="../assets/theme.js"></script>
+</head>
+<body data-root="../" data-section="learn">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../index.html"><img src="../assets/logo.png" alt="" class="logo-mark" width="28" height="28"><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../learn/index.html" aria-current="true">Learn</a><a href="../tutorials/index.html">Tutorials</a><a href="../examples/index.html">Examples</a><a href="../lab/index.html">Visual Lab</a><a href="../api/index.html">API</a><a href="../benchmarks/index.html">Benchmarks</a><a href="../test-history/index.html">TestHistory</a><a href="../reference/index.html">Reference</a><a href="../roadmap/index.html">Roadmap</a><a href="../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<nav class="eco" aria-label="NEXUS projects"><div class="eco-in"><span class="eco-h">NEXUS projects</span><a class="eco-link is-here" aria-current="true" href="../index.html">Engine</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Database</a><a class="eco-link" rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">P2P Network</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">IDE</a></div></nav>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Learn <span class="count">1</span></summary><ul><li><a href="../learn/index.html">Overview</a></li></ul></details>
+<details class="side-group"><summary>Start here <span class="count">3</span></summary><ul><li><a href="../learn/full-stack-architecture.html">The map for engineers: crates, packages, processes and files</a></li><li><a href="../learn/engine.html">How NEXUS fits together</a></li><li><a href="../learn/glossary.html">Glossary</a></li></ul></details>
+<details class="side-group"><summary>The model runtime <span class="count">7</span></summary><ul><li><a href="../learn/mathematical-foundations.html">The formulas the runtime really computes</a></li><li><a href="../learn/serving-engine-kv-batching-speculative.html">Serving several people at once</a></li><li><a href="../learn/quick-decisions.html">Quick decisions: yes, no or a label</a></li><li><a href="../learn/connect-other-programs.html">Use NEXUS with programs made for other AI services</a></li><li><a href="../learn/search-by-meaning.html">Search by meaning</a></li><li><a href="../learn/seeing-and-hearing.html">Seeing and hearing</a></li><li><a href="../learn/better-answers.html">Trading time for better answers</a></li></ul></details>
+<details class="side-group"><summary>Running big models <span class="count">3</span></summary><ul><li><a href="../learn/big-models.html">Models bigger than your memory</a></li><li><a href="../learn/low-bit-and-experts.html">Running big models with less memory</a></li><li><a href="../learn/will-it-run.html">Will this model run on my computer, and how fast?</a></li></ul></details>
+<details class="side-group"><summary>New execution methods <span class="count">5</span></summary><ul><li><a href="../learn/rubiks-cube-runtime.html">The Rubik's Cube runtime: sharing one model between many chats</a></li><li><a href="../learn/mid-prompt-injection.html">Adding a message while the model answers</a></li><li><a href="../learn/sweep-modes.html">Reading documents longer than the model can hold</a></li><li><a href="../learn/neuro-synaptic.html">The Neuro-Synaptic gate</a></li><li><a href="../learn/generative-cortex.html">Making pictures, speech, music and short clips on your own computer</a></li></ul></details>
+<details class="side-group"><summary>Model files and formats <span class="count">4</span></summary><ul><li><a href="../learn/file-formats.html">Model files and formats</a></li><li><a href="../learn/direct-loading.html">Running the model files you already have</a></li><li><a href="../learn/native-backends-and-backports.html">What NEXUS calculates itself and what other programs do</a></li><li><a href="../learn/model-detection-and-unx.html">Finding out what a model file is before it is loaded</a></li></ul></details>
+<details class="side-group"><summary>Making and changing models <span class="count">2</span></summary><ul><li><a href="../learn/model-production-growth-and-dp.html">Making new models from existing ones</a></li><li><a href="../learn/distillation.html">Distillation, a stronger model teaches a weaker one</a></li></ul></details>
+<details class="side-group" open><summary>Agents and tools <span class="count">11</span></summary><ul><li><a href="../learn/tool-calls.html">How models call tools</a></li><li><a href="../learn/workflows.html">Workflows and missions</a></li><li><a href="../learn/terminal-agent.html">The nexus terminal agent</a></li><li><a href="../learn/develop-and-coordinator.html">The Develop tab and coordinator workflows</a></li><li><a href="../learn/teams.html">The Teams view, one leading agent and its helpers</a></li><li><a href="../learn/browser-agent.html">The browser agent and remote hands</a></li><li><a href="../learn/documents-and-notebook.html">Reading documents and asking your own sources</a></li><li><a href="../learn/open-knowledge.html" aria-current="page">Free knowledge sources and their licences</a></li><li><a href="../learn/memory-and-learning.html">What NEXUS can remember and learn</a></li><li><a href="../learn/quality-and-docs-hub.html">The quality hub and the documenter</a></li><li><a href="../learn/terminal-extras.html">More commands of the terminal program nexus</a></li></ul></details>
+<details class="side-group"><summary>The peer network <span class="count">2</span></summary><ul><li><a href="../learn/peer-swarm.html">The peer swarm</a></li><li><a href="../learn/network-training.html">Training together over the network</a></li></ul></details>
+<details class="side-group"><summary>Scores, sharing and licences <span class="count">5</span></summary><ul><li><a href="../learn/benchmark-scores.html">Benchmark scores you can check</a></li><li><a href="../learn/community-hub.html">The community sharing hub</a></li><li><a href="../learn/licences-and-routing.html">Licences and routing with the 9router tab</a></li><li><a href="../learn/settings-share-codes.html">Export, import and share your settings</a></li><li><a href="../learn/sheets.html">Plain text sheets for measured numbers</a></li></ul></details>
+<details class="side-group"><summary>Desktop, security and operations <span class="count">7</span></summary><ul><li><a href="../learn/model-library.html">Finding, downloading and keeping models</a></li><li><a href="../learn/when-something-goes-wrong.html">When something goes wrong</a></li><li><a href="../learn/sandbox-and-mcp-security.html">How NEXUS limits what tools and helper programs can do</a></li><li><a href="../learn/configuration-master-guide.html">Settings: where they come from and which one wins</a></li><li><a href="../learn/desktop-cogentic-and-safeguards.html">NEXUS Desktop: the app, its views and its safeguards</a></li><li><a href="../learn/connections-and-signatures.html">How NEXUS protects connections and files</a></li><li><a href="../learn/credits.html">Credits and licences</a></li></ul></details></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../learn/index.html">Learn</a><span class="sep">/</span><span>Agents and tools</span><span class="sep">/</span><span>Free knowledge sources and their licences</span></p>
+<article class="content prose">
+<h1 id="free-knowledge-sources-and-their-licences">Free knowledge sources and their licences</h1>
+<div class="page-meta"><p class="meta-status"><span class="status status-partial" title="Some of the done-when text is built; the rest is missing or blocked.">partial</span> <span class="meta-note">The search and the licence rule were tried on Linux, the screen only in a browser with sample data. Each destination button just writes a list of sources. Nothing is downloaded, indexed or trained, and no archived run covers this part.</span></p><p class="meta-links"><a class="pill pill-lab" href="../lab/catdb-and-site-learning.html">See it move: How the category database picks a topic for your question</a><a class="pill" href="../reference/features/nexus-runtime.html">Full reference: Native .nexus Inference Runtime</a><a class="pill" href="../reference/features/catdb-context.html">Full reference: Category database (catdb) for .dbrt and NEXUS models</a><a class="pill" href="../reference/features/site-learning.html">Full reference: Site learning</a></p></div>
+
+<aside class="callout plain"><p class="callout-title">In plain English</p><div class="callout-body">
+<p>Think of a library that hands you a card index, but not the books. NEXUS carries such an index of 35 places on the
+internet with free books, courses, program code and data. You can search it, and a rule stops you when the licence (the
+terms of use) does not fit your plan. The big button at the end writes down the cards you picked. It does not fetch the
+books, put them into a database or train a model.</p>
+</div></aside>
+<h2 id="what-you-can-do-with-it">What you can do with it</h2>
+<ul>
+<li><strong>Find a source</strong> by a word or a subject.</li>
+<li><strong>See its licence</strong> and whether the list marks it as fit for commercial use.</li>
+<li><strong>Copy a list</strong> of the sources you picked, with their addresses and licences.</li>
+<li><strong>Check a database question</strong> written in SQL, the language of many databases: does it only read?</li>
+</ul>
+<h2 id="what-is-on-and-what-is-off">What is on and what is off</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Part</th>
+<th>State</th>
+<th>How to switch it on</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>The screen</td>
+<td>On. Needs the desktop app, built from source</td>
+<td><strong>Models › Model Workshop › Open knowledge</strong></td>
+</tr>
+<tr>
+<td>Search and licence rule by address</td>
+<td>On while the runtime runs</td>
+<td><code>POST /v1/nexus/open-knowledge/search</code></td>
+</tr>
+<tr>
+<td><strong>Download only</strong>, <strong>Index Knowledge DB</strong>, <strong>Prepare Training JSONL</strong></td>
+<td>Preview. Each only writes a list that names this destination. Training has the strictest licence rule</td>
+<td>The three buttons</td>
+</tr>
+<tr>
+<td>Auto-queue</td>
+<td>Off. Preview: it caps the number of sources. No queue runs</td>
+<td>The switch beside &quot;Search &amp; Confirm&quot;</td>
+</tr>
+<tr>
+<td>Import of your own list</td>
+<td>Code with automated tests, but no program, route or button calls it</td>
+<td>Not possible yet</td>
+</tr>
+<tr>
+<td>Windows</td>
+<td>Not tried</td>
+<td>No archived run covers this part on any system</td>
+</tr>
+</tbody>
+</table></div>
+<p>The public download v0.1.0-alpha.4 does not hold this part. It is only in the source.</p>
+<h2 id="what-is-in-the-list">What is in the list</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Subject</th>
+<th>Entries</th>
+<th>Examples</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Programming and computers</td>
+<td>3</td>
+<td>Free Programming Books</td>
+</tr>
+<tr>
+<td>Textbooks: maths, science, medicine, society</td>
+<td>12</td>
+<td>OpenStax, Open Textbook Library</td>
+</tr>
+<tr>
+<td>Older books and archives</td>
+<td>2</td>
+<td>Project Gutenberg, Internet Archive</td>
+</tr>
+<tr>
+<td>Text collections for training language models</td>
+<td>8</td>
+<td>Common Pile, Dolma, Common Crawl</td>
+</tr>
+<tr>
+<td>Data sets and public databases</td>
+<td>8</td>
+<td>Awesome Public Datasets, Ensembl</td>
+</tr>
+<tr>
+<td>Code hosting and design books</td>
+<td>2</td>
+<td>Codeberg</td>
+</tr>
+</tbody>
+</table></div>
+<p>There is no encyclopedia among them. A search for <code>wikipedia</code> finds only RedPajama, a mixture of texts for training.</p>
+<p>Many entries are themselves lists or tools. The licence shown is then the one of the list or tool, not of every book or
+text behind it. Each book in Free Programming Books, for example, has its own terms.</p>
+<p>The search looks for your text as one piece in the title, short name, subject, licence and keywords.
+<code>university physics</code> finds a textbook, <code>physics calculus</code> finds nothing.</p>
+<h2 id="the-licence-rule">The licence rule</h2>
+<p>Each entry carries a licence name and two marks: &quot;verified&quot; and &quot;commercial use allowed&quot;. The rule asks in this order:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Question</th>
+<th>Answer when refused</th>
+<th>Can you change it?</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Is it for training, and does the licence forbid changed versions (NoDerivs)?</td>
+<td><code>no_derivatives</code></td>
+<td>No</td>
+</tr>
+<tr>
+<td>Is the licence unknown or not verified?</td>
+<td><code>license_unverified</code></td>
+<td>Not for training. Otherwise switch off <strong>Require verified licence</strong></td>
+</tr>
+<tr>
+<td>Is commercial use not allowed?</td>
+<td><code>non_commercial_only</code></td>
+<td>Yes, with <strong>Allow CC-BY-NC sources</strong></td>
+</tr>
+</tbody>
+</table></div>
+<p>The unverified entries are all marked &quot;no commercial use&quot; too, so they need both switches. For the list as it is now:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Your choice</th>
+<th>Accepted of 35</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Nothing changed</td>
+<td>25</td>
+</tr>
+<tr>
+<td>Non-commercial sources allowed</td>
+<td>26</td>
+</tr>
+<tr>
+<td>Also without a verified licence, to download or index</td>
+<td>35</td>
+</tr>
+<tr>
+<td>The same, for training</td>
+<td>26</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="what-a-click-really-does">What a click really does</h2>
+<ol>
+<li><strong>The screen opens</strong> with two sources ticked. If the runtime is not running, the app uses its own copy of the list.</li>
+<li><strong>Preview</strong> shows the address, licence and notes.</li>
+<li><strong>Confirm … source(s)</strong> writes one line of text per source on the screen. With auto-queue the button says <strong>Queue</strong>
+and does the same. You can copy the text. It is not saved, and no part of NEXUS reads it.</li>
+<li><strong>Verify with live runtime</strong> sends your search to the runtime and shows the number of matches. It visits no source
+and checks no licence text.</li>
+<li><strong>Check SQL</strong> asks the runtime to look at the words of your question. It does not connect to a database.</li>
+</ol>
+<p>To really use a source, download it yourself. Then teach the text to a category database, or let <strong>Learned sites</strong> read
+web pages for you: see <a href="memory-and-learning.html">What NEXUS can remember and learn</a>. Training needs the text itself,
+not this list: see <a href="model-production-growth-and-dp.html">Making new models</a>.</p>
+<h2 id="your-own-list-of-data-sets">Your own list of data sets</h2>
+<p>The code can read such a list as JSONL (one record per line) or CSV (a table as text), but nothing calls it yet. The
+same holds for its readers of whole catalogues, such as Free Programming Books. A record needs an <code>id</code> and an <code>https</code>
+address in <code>url</code>. Without a licence it counts as unverified. Records with another kind of address or a repeated <code>id</code> are
+left out, and a broken line stops the import. At these limits the rest can be left out without a message:</p>
+<div class="table-wrap"><table class="fields"><thead><tr><th>Constant</th><th>Value in the code</th><th>Meaning (from the source comment)</th><th>File</th></tr></thead><tbody><tr><td><code>MAX_CATALOG_SOURCES</code></td><td><code>10_000</code></td><td>Maximum entries loaded from a catalog or feed import (<code>CWE-400</code>).</td><td><a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-runtime/src/open_knowledge.rs#L26"><code>nexus-runtime/src/open_knowledge.rs</code></a></td></tr><tr><td><code>MAX_DATASET_MANIFEST_ROWS</code></td><td><code>50_000</code></td><td>Maximum non-empty rows accepted from a user-selected JSONL dataset manifest. The manifest is metadata only. It never downloads or executes a dataset.</td><td><a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-runtime/src/open_knowledge.rs#L29"><code>nexus-runtime/src/open_knowledge.rs</code></a></td></tr><tr><td><code>MAX_DATASET_MANIFEST_LINE_BYTES</code></td><td><code>1 &lt;&lt; 20</code></td><td>Maximum bytes in one JSONL manifest row (<code>CWE-400</code>).</td><td><a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-runtime/src/open_knowledge.rs#L31"><code>nexus-runtime/src/open_knowledge.rs</code></a></td></tr></tbody></table></div>
+<aside class="callout secure"><p class="callout-title">How it is kept safe</p><div class="callout-body">
+<ul>
+<li><strong>Unclear means no.</strong> Without your change, an unverified licence is refused. For training the runtime refuses it
+even when a request asks otherwise.</li>
+<li><strong>No network use.</strong> The routes read a list built into the program. It may hold only <code>https</code> addresses (CWE-20).</li>
+<li><strong>Who may ask.</strong> A call that names a foreign website as its origin gets 403. With <code>NEXUS_MANAGEMENT_TOKEN</code> set, a call
+without that token gets 401 (CWE-306). Otherwise any program on your computer can ask.</li>
+<li><strong>Small requests.</strong> At most 256 bytes of search text and 128 picked sources (CWE-400).</li>
+<li><strong>The SQL check</strong> accepts one statement that begins with a reading word such as <code>SELECT</code>, and refuses comments and
+words that change data (CWE-89). It is a word filter, not a lock: it also refuses a harmless <code>WHERE a = 'insert'</code>.</li>
+</ul>
+</div></aside>
+<aside class="callout honest"><p class="callout-title">What does not work yet</p><div class="callout-body">
+<ul>
+<li><strong>The button names promise more than happens.</strong> Nothing is downloaded, indexed or prepared for training, although the
+screen speaks of polite fetching.</li>
+<li>The screen counts &quot;35 verified sources&quot;. Nine of them are marked <code>verify-per-file</code>.</li>
+<li>&quot;Verified&quot; is a mark written into the list. The program does not check it. Read the terms at the source.</li>
+</ul>
+</div></aside>
+<h2 id="try-it">Try it</h2>
+<p>With a <a href="../tutorials/run-the-runtime.html">runtime</a> built from the current source:</p>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">curl http://127.0.0.1:11436/v1/nexus/open-knowledge/sources
+curl http://127.0.0.1:11436/v1/nexus/open-knowledge/search -H <span class="hljs-string">&quot;Content-Type: application/json&quot;</span> \
+  -d <span class="hljs-string">&#x27;{&quot;query&quot;: &quot;calculus&quot;, &quot;destination&quot;: &quot;prepare_training_jsonl&quot;}&#x27;</span>
+curl http://127.0.0.1:11436/v1/nexus/open-knowledge/sql-check -H <span class="hljs-string">&quot;Content-Type: application/json&quot;</span> \
+  -d <span class="hljs-string">&#x27;{&quot;query&quot;: &quot;SELECT gene_id FROM genes LIMIT 10&quot;}&#x27;</span></code></pre></div>
+<p>The second answer holds the <code>matches</code> and a <code>plan</code> with <code>accepted_ids</code> and <code>refused</code>. Other destinations:
+<code>download_only</code>, <code>index_knowledge_db</code>. Other fields: <code>category</code>, <code>selected_ids</code>, <code>allow_non_commercial</code>,
+<code>require_verified_license</code>.</p>
+<aside class="callout source"><p class="callout-title">Where it lives in the code</p><div class="callout-body">
+<ul>
+<li>The list: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/registry/open-knowledge-sources-v1.json" rel="noopener noreferrer" class="src-link"><code>open-knowledge-sources-v1.json</code></a></li>
+<li>Rule, search and importers: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-runtime/src/open_knowledge.rs" rel="noopener noreferrer" class="src-link"><code>open_knowledge.rs</code></a>, routes: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-runtime/src/open_knowledge_routes.rs" rel="noopener noreferrer" class="src-link"><code>open_knowledge_routes.rs</code></a></li>
+<li>Screen: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/claude-ui/src/components/OpenKnowledgePanel.tsx" rel="noopener noreferrer" class="src-link"><code>OpenKnowledgePanel.tsx</code></a>, its own copy of the rule: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/claude-ui/src/lib/openKnowledge.ts" rel="noopener noreferrer" class="src-link"><code>openKnowledge.ts</code></a></li>
+</ul>
+</div></aside>
+
+</article>
+
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../learn/documents-and-notebook.html"><span>Previous</span>Reading documents and asking your own sources</a><a class="pager-next" href="../learn/memory-and-learning.html"><span>Next</span>What NEXUS can remember and learn</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#what-you-can-do-with-it">What you can do with it</a></li><li class="toc-l2"><a href="#what-is-on-and-what-is-off">What is on and what is off</a></li><li class="toc-l2"><a href="#what-is-in-the-list">What is in the list</a></li><li class="toc-l2"><a href="#the-licence-rule">The licence rule</a></li><li class="toc-l2"><a href="#what-a-click-really-does">What a click really does</a></li><li class="toc-l2"><a href="#your-own-list-of-data-sets">Your own list of data sets</a></li><li class="toc-l2"><a href="#try-it">Try it</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><img src="../assets/logo.png" alt="" class="logo-mark" width="28" height="28"> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../learn/index.html">Guides</a><a href="../tutorials/index.html">Tutorials</a><a href="../examples/index.html">Example apps</a><a href="../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../api/index.html">HTTP API</a><a href="../reference/index.html">Documentation</a><a href="../reference/configuration/environment-variables.html">Environment variables</a><a href="../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../benchmarks/index.html">Benchmarks</a><a href="../test-history/index.html">TestHistory archive</a><a href="../roadmap/index.html">Roadmap and status</a><a href="../gallery/index.html">Screenshots</a><a href="../learn/credits.html">Credits &amp; licences</a></div>
+    <div class="foot-col foot-col-eco"><p class="foot-h">NEXUS Ecosystem</p><p class="foot-eco"><b>NEXUS Database</b><a rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Docs</a><a rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/lab/">Visual lab</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-database">GitHub</a></p><p class="foot-eco"><b>NEXUS P2P Network</b><a rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">Docs</a><a rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/lab/">Visual lab</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-network">GitHub</a></p><p class="foot-eco"><b>NEXUS P2P IDE</b><a rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">Docs</a><a rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/visuals/">Visual lab</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-ide">GitHub</a></p></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../assets/site.js"></script>
+</body>
+</html>

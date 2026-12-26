@@ -43,7 +43,7 @@ import { dirname, join, posix, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { makeRenderer, esc, escAttr } from './lib/md.mjs';
 import { renderPage, rootOf } from './lib/shell.mjs';
-import { loadEcosystem, ecoHome, ecoCredits, ecoLabs, hidePrivate } from './ecosystem.mjs';
+import { loadEcosystem, ecoHome, ecoCredits, ecoLabs, hidePrivate, unlinkUnlisted } from './ecosystem.mjs';
 import { loadSpecs, writeWrappers } from './labs.mjs';
 import { syncLabPages, labSpecHtml } from './lab-pages.mjs';
 import { validateSpec } from '../assets/lab/studio-model.js';
@@ -111,7 +111,8 @@ function frontMatter(raw, file) {
     if (!line.trim() || line.trim().startsWith('#')) continue;
     const i = line.indexOf(':');
     if (i === -1) throw new Error(`${file}: bad front matter line: ${line}`);
-    meta[line.slice(0, i).trim()] = line.slice(i + 1).trim();
+    // A value in double quotes, as in YAML, is the text between them. Without this the quotes stood in the page title.
+    meta[line.slice(0, i).trim()] = line.slice(i + 1).trim().replace(/^"(.*)"$/, '$1');
   }
   return { meta, body: text.slice(end + 5) };
 }
@@ -309,6 +310,8 @@ function substitute(text, file) {
     return String(facts[k]);
   });
 }
+// The title and the description of a page may name facts too. They are used in the page head, the search index and the lists.
+for (const p of pages) if (p.kind === 'page') { p.title = substitute(p.title, p.file); p.description = substitute(p.description, p.file); }
 
 const ctx = {
   repo: REPO, repoUrl: REPO_URL, sources, api, roadmap, benchmarks, testHistory, docs, published, pages, gallery, env: envVars,
@@ -434,9 +437,12 @@ function metaBox(page) {
     links.push(`<a class="pill" href="${escAttr(`${root}api/${svc}.html#family-${fam.key.replace(/[^a-z0-9]+/gi, '-').replace(/^-+|-+$/g, '').toLowerCase()}`)}">API routes: ${esc(fam.title)}</a>`);
   }
   if (m.tutorial) {
-    const tp = byUrl.get(`tutorials/${m.tutorial}.html`);
-    if (!tp) throw new Error(`${page.file}: tutorial not found: ${m.tutorial}`);
-    links.push(`<a class="pill" href="${escAttr(root + tp.url)}">Follow along: ${esc(tp.title)}</a>`);
+    // One or more tutorials, separated by commas, the same way as `lab`.
+    for (const id of m.tutorial.split(',').map((s) => s.trim())) {
+      const tp = byUrl.get(`tutorials/${id}.html`);
+      if (!tp) throw new Error(`${page.file}: tutorial not found: ${id}`);
+      links.push(`<a class="pill" href="${escAttr(root + tp.url)}">Follow along: ${esc(tp.title)}</a>`);
+    }
   }
   if (!m.status && !links.length) return '';
   const status = m.status ? `<p class="meta-status">${statusBadge(m.status)}${m.status_note ? ` <span class="meta-note">${snippet(m.status_note)}</span>` : ''}</p>` : '';
@@ -540,7 +546,8 @@ const written = [];
 function emit(rel, raw) {
   const out = resolve(SITE, rel);
   // SECURITY: the name of a private repository never leaves the repository through a page or a data file (CWE-200).
-  const content = hidePrivate(raw);
+  // A repository document may link to any repository; on the site only the public ones keep their link.
+  const content = hidePrivate(rel.startsWith('reference/') ? unlinkUnlisted(raw) : raw);
   // SECURITY: an output path must stay inside site/ (CWE-22).
   if (!out.startsWith(SITE + sep)) throw new Error(`build.mjs: output path escapes site/: ${rel}`);
   mkdirSync(dirname(out), { recursive: true });
@@ -587,7 +594,7 @@ for (const page of pages) {
 emit('assets/search-index.json', JSON.stringify(searchIndex));
 emit('assets/history-runs.json', testHistory.clientJson);
 emit('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${
-  pages.map((p) => `  <url><loc>${PUBLIC_URL}/${p.url === 'index.html' ? '' : p.url.replace(/\.html$/, '').replace(/\/index$/, '/')}</loc></url>`).join('\n')}\n</urlset>\n`);
+  pages.map((p) => `  <url><loc>${PUBLIC_URL}/${p.url === 'index.html' ? '' : p.url.replace(/(^|\/)index\.html$/, '$1')}</loc></url>`).join('\n')}\n</urlset>\n`);
 for (const name of existsSync(join(SITE, 'diagrams')) ? readdirSync(join(SITE, 'diagrams')) : []) if (name.endsWith('.svg')) written.push(`diagrams/${name}`);
 
 // Remove files a previous build wrote that this build no longer produces.

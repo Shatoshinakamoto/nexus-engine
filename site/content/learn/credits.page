@@ -15,9 +15,9 @@ code are part of the story. It has four groups, because they are not the same th
 whose ideas we followed, work we wrote again in our own code, and code of others that is inside.
 :::
 
-Being named here does not mean that a person or company supports, sponsors or checks NEXUS. This page is a summary. The full
-list, with every link and what exactly was taken, is [CREDITS.md](repo:CREDITS.md) in the source code. The notices that
-licences ask for are in [NOTICE](repo:NOTICE) and [third_party/licenses](repo:third_party/licenses).
+Being named here does not mean that a person or company supports, sponsors or checks NEXUS. This page is a summary. A longer
+list, with more links and what exactly was taken, is [CREDITS.md](repo:CREDITS.md) in the source code. LiteLLM, OmniRoute,
+FreeLLMAPI, Decepticon and OpenSandbox are named only here so far. The notices that licences ask for are in [NOTICE](repo:NOTICE) and [third_party/licenses](repo:third_party/licenses).
 
 ## Tools that helped to write it
 
@@ -31,7 +31,8 @@ Much of the code was written with AI assistants. The project owner directed and 
 
 ## Work whose ideas we followed
 
-From these projects NEXUS took ideas or published methods, and no source code.
+From these projects NEXUS took ideas or published methods, and no source code. Some of the ideas are plans that are not
+built yet.
 
 | Work | Licence | What it inspired |
 |---|---|---|
@@ -41,14 +42,19 @@ From these projects NEXUS took ideas or published methods, and no source code.
 | Claude desktop and Claude Code | proprietary | The layout of the Develop tab and the permission modes of the terminal agent |
 | [Hermes Agent](https://hermes-agent.nousresearch.com/docs/user-guide/features/kanban) by Nous Research | MIT | The task board that a model can use |
 | [FocusQueue](https://github.com/haelyra/FocusQueue) by haelyra | none published | The "Today's focus" list and one ordered queue in the Develop tab |
+| [Kairos-IDE](https://github.com/haelyra/Kairos-IDE) by haelyra | AGPL-3.0-only | Plans only, nothing of it is built yet: a short start text for an agent with a fixed size, and an honest display of what an agent is doing |
 | [Repomix](https://github.com/yamadashy/repomix) by Kazuki Yamada and contributors | MIT | `nexus pack`: one file that holds a whole repository for a model |
 | [Omasheet](https://github.com/librasteve/omasheet) by Stephen Roe | MIT | Sheets with units and exact numbers |
 | [Sheprd](https://github.com/sheprd-labs/sheprd) by Fabien Penso and contributors | Apache-2.0 | Plans for several agents that work side by side |
 | [LTX Desktop](https://github.com/Lightricks/LTX-Desktop) by Lightricks | Apache-2.0 | The planner that estimates if a picture or video fits into memory |
+| [LiteLLM](https://github.com/BerriAI/litellm) by Berri AI, [OmniRoute](https://github.com/cheaper-inference/omniroute) and [FreeLLMAPI](https://github.com/tashfeenahmed/freellmapi) | MIT, except the `enterprise` folder of LiteLLM | A model that says "too many requests" gets a pause and is asked last. NEXUS also has its own reader for LiteLLM's price list, which no program uses yet |
+| [Decepticon](https://github.com/BitterSecurity/Decepticon) by BitterSecurity | Apache-2.0 | Plans for security tests in fixed steps, with a person's yes before each active step |
+| [OpenSandbox](https://github.com/opensandbox-group/OpenSandbox) | Apache-2.0 | Read as an example of closed-off rooms for programs. Nothing is built from it yet |
 
-:::note No licence means no copying
-FocusQueue publishes no licence, so all rights stay with its author. Only the ideas in the table were used. No code was
-copied, linked or included.
+:::note Ideas only
+FocusQueue publishes no licence, so all rights stay with its author. Kairos-IDE is under the AGPL, which has other rules than
+the licences of NEXUS. From both we took ideas only. We read their public documents and some source files; no code was
+copied, linked or included. We are not connected with their author.
 :::
 
 ## Work we wrote again in our own code
@@ -69,12 +75,16 @@ notice is in [NOTICE](repo:NOTICE).
 
 - **Libraries.** NEXUS uses many open-source packages, among them [Candle](https://github.com/huggingface/candle) and
   [Tokenizers](https://github.com/huggingface/tokenizers) by Hugging Face, Tokio, axum, SQLite, wgpu, Tauri, React and, on
-  this site, three.js. Each keeps its own licence. The exact versions are in [Cargo.lock](repo:Cargo.lock) and
+  this site, three.js. One file,
+  [unet_deepcache.rs](repo:crates/nexus-runtime/src/unet_deepcache.rs), repeats Candle's code of a picture model. Each package
+  keeps its own licence. The exact versions are in [Cargo.lock](repo:Cargo.lock) and
   [package-lock.json](repo:package-lock.json).
 - **[anydoc](https://github.com/firecrawl/anydoc) and [pdf-inspector](https://github.com/firecrawl/pdf-inspector)** by
   Firecrawl (MIT) turn office files, books and PDF files into text.
 - **[fast-anything](https://github.com/EL4CTEO/fast-anything)** by EL4CTEO (MIT or Apache-2.0) lies in
   [third_party/fast-anything](repo:third_party/fast-anything) as a copy with a fixed version.
+- **[models.dev](https://models.dev/)** (MIT) is the source of the names and addresses of online providers that the desktop app
+  offers.
 - **[agency-agents](https://github.com/msitarzewski/agency-agents)** by AgentLand Contributors (MIT) lies in
   [third_party/agency-agents](repo:third_party/agency-agents): descriptions of roles for agents, read as text.
 
@@ -85,6 +95,14 @@ NEXUS reads the files of, or talks to, [Ollama](https://github.com/ollama/ollama
 [ONNX](https://github.com/onnx/onnx), [Whisper](https://github.com/openai/whisper) and the
 [Model Context Protocol](https://modelcontextprotocol.io/). Ternary models follow
 [BitNet b1.58](https://arxiv.org/abs/2402.17764) from Microsoft Research.
+
+[ARTEX](https://github.com/jiwoochris/artex-global) (AGPL-3.0) by Autumn-27 and contributors is a separate program for security
+tests. The link leads to its Global Edition by jiwoochris. NEXUS contains no code of it. It only talks to a copy that you
+installed yourself, and only after you switch that on. The limits and approvals that NEXUS sets for its own agents follow an
+idea of ARTEX.
+
+**Data sets are not part of NEXUS.** The [list of open data sets](open-knowledge.html) holds names, addresses and licences. The data
+belongs to its makers.
 
 **Models are not part of NEXUS.** Whoever publishes a model decides its licence. Read it before you use the model for work;
 [licences and routing](licences-and-routing.html) explains how NEXUS shows it.

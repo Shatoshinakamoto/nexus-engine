@@ -1,0 +1,293 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cross-Project Agent Workflows, World Models, and Research Directions · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="Cross-Project Agent Workflows, World Models, and Research Directions">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.png" type="image/png">
+<link rel="icon" href="../../favicon.ico" sizes="any">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><img src="../../assets/logo.png" alt="" class="logo-mark" width="28" height="28"><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<nav class="eco" aria-label="NEXUS projects"><div class="eco-in"><span class="eco-h">NEXUS projects</span><a class="eco-link is-here" aria-current="true" href="../../index.html">Engine</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Database</a><a class="eco-link" rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">P2P Network</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">IDE</a></div></nav>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../reference/features/index.html">Features (232)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (25)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (141)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (50)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (10)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (82)</a>
+<details class="side-group" open><summary>Research <span class="count">55</span></summary><ul><li><a href="../../reference/research/index.html">Research: overview</a></li><li><a href="../../reference/research/dbrt-store-benchmark.html">.dbrt store benchmark</a></li><li><a href="../../reference/research/accuracy-retest-dropped-items.html">Accuracy retest of dropped, parked and unbuilt items (ACC rows)</a></li><li><a href="../../reference/research/arena-ideas-catalog.html">Arena ideas catalogue</a></li><li><a href="../../reference/research/arena-suggestions-audit.html">Arena research suggestions</a></li><li><a href="../../reference/research/benchmark-catalog-2026-12.html">Benchmark catalog and Hugging Face card survey</a></li><li><a href="../../reference/research/connectome-and-jepa-world-models.html">Connectome-Inspired Models and JEPA World Models in NEXUS</a></li><li><a href="../../reference/research/cross-project-agent-workflows-and-world-models.html" aria-current="page">Cross-Project Agent Workflows, World Models, and Research Direc…</a></li><li><a href="../../reference/research/dba12-server-runtime-study.html">DBA-12 Study</a></li><li><a href="../../reference/research/dba3-rust-hot-path-benchmark.html">DBA-3 Study</a></li><li><a href="../../reference/research/emb16-treesitter-study.html">EMB-16 study</a></li><li><a href="../../reference/research/emb17-vault-study.html">EMB-17 study: blind form filling from a fact vault</a></li><li><a href="../../reference/research/emb18b-file-journal-study.html">EMB-18b study</a></li><li><a href="../../reference/research/emb9-emb12-studies.html">EMB-9 (blackboard) and EMB-12 (cliché library) studies</a></li><li><a href="../../reference/research/emb-part2-studies.html">Embodied Intelligence DB Part 2 — Pre-Build Studies</a></li><li><a href="../../reference/research/runtime-methods-brainstorm.html">Faster, more parallel runtimes with no hardware or model changes</a></li><li><a href="../../reference/research/go-no-go-by-component-kind.html">Go or no-go, per component kind</a></li><li><a href="../../reference/research/latency-candidates.html">Latency candidates (round 2 list, LAT-16b)</a></li><li><a href="../../reference/research/tpu-big-model-lessons.html">Lessons for big models from the "321B on a free TPU" video (BML…</a></li><li><a href="../../reference/research/lrn-studies.html">LRN studies: fix ranking (LRN-5) and near-duplicate errors</a></li><li><a href="../../reference/research/mdc18-hardware-gaps.html">MDC-18: Test Hardware Gaps &amp; Short-Rental Decision Card</a></li><li><a href="../../reference/research/mirage-vision-techniques-study.html">Mirage vision model</a></li><li><a href="../../reference/research/n10-feasibility-notebook.html">N10 / M10 Living Feasibility Notebook</a></li><li><a href="../../reference/research/cross-project-workflow-runtime-audit-2026-12-23.html">NEXUS Cross-Project Workflow Runtime Audit — 2026-12-23</a></li><li><a href="../../reference/research/nt12-diloco.html">NT-12 research</a></li><li><a href="../../reference/research/nt12-secure-aggregation.html">NT-12 research</a></li><li><a href="../../reference/research/nt12-verifiable-training.html">NT-12 research</a></li><li><a href="../../reference/research/nt12-vision-audio-adapters.html">NT-12 research</a></li><li><a href="../../reference/research/nti24-post-quantum-inventory.html">NTI-24: post-quantum readiness inventory</a></li><li><a href="../../reference/research/nti25-media-candidates.html">NTI-25 and NTI-50</a></li><li><a href="../../reference/research/nti3-compression-study.html">NTI-3 study</a></li><li><a href="../../reference/research/nti47-ocr-study.html">NTI-47 study: OCR for scanned PDFs (CPU first)</a></li><li><a href="../../reference/research/nti53-explain-layer-study.html">NTI-53 study</a></li><li><a href="../../reference/research/nti6-codegraph-study.html">NTI-6 study: code-graph tools, tokens per solved task</a></li><li><a href="../../reference/research/nti60-front-matter-study.html">NTI-60 study</a></li><li><a href="../../reference/research/nti62-cli-workers.html">NTI-62: external coding CLIs as coordinator workers (design and…</a></li><li><a href="../../reference/research/nti65-notebook-study.html">NTI-65 study</a></li><li><a href="../../reference/research/nti67-screenshot-to-ui-study.html">NTI-67: screenshot-to-UI-code study on a native vision model</a></li><li><a href="../../reference/research/nti69-approval-surfaces.html">NTI-69: every approval surface, read against one rule</a></li><li><a href="../../reference/research/nti7-say-less-study.html">NTI-7 study</a></li><li><a href="../../reference/research/nti72-pdf-tables.html">NTI-72: PDF tables that swallow the next list</a></li><li><a href="../../reference/research/nti76-role-routing-study.html">NTI-76 study</a></li><li><a href="../../reference/research/nti80-review-panel-study.html">NTI-80 study</a></li><li><a href="../../reference/research/nti9-tool-pruning-study.html">NTI-9 study</a></li><li><a href="../../reference/research/nti93-noise-post-quantum.html">NTI-93: a post-quantum hybrid for NEXUS's Noise channels (study)</a></li><li><a href="../../reference/research/nxllm-n1-fidelity-report.html">NXLLM N1 fidelity report</a></li><li><a href="../../reference/research/nxllm-n5-structural-studies.html">NXLLM N5 report</a></li><li><a href="../../reference/research/selective-retrieval-plan.html">Research plan</a></li><li><a href="../../reference/research/mdc17-accelerators-and-cxl.html">Research: Data-Centre Accelerators and Very Large RAM</a></li><li><a href="../../reference/research/lowbit-ffn-tiling-study.html">Study: cell tiling and sliced execution on feed-forward blocks …</a></li><li><a href="../../reference/research/lowbit-outside-engine-comparison.html">Study: comparison with an outside low-bit engine on the same model</a></li><li><a href="../../reference/research/lowbit-asr-study.html">Study: low-bit quantisation of a speech recogniser</a></li><li><a href="../../reference/research/lowbit-dit-study.html">Study: low-bit quantisation of diffusion transformer blocks</a></li><li><a href="../../reference/research/qat-ternary-study.html">Study: quantisation-aware training and distillation into the Ne…</a></li><li><a href="../../reference/research/ggml-ternary-bridge-study.html">Study: the lossless bridge between the GGML ternary types and t…</a></li></ul></details>
+<details class="side-group" open><summary>Research / data <span class="count">1</span></summary><ul><li><a href="../../reference/research/data/nti53-outline-nti84.html">Explain outline</a></li></ul></details>
+<details class="side-group" open><summary>Research / nti items <span class="count">15</span></summary><ul><li><a href="../../reference/research/nti-items/00-inventory.html">Item 00: inventory of every ask, link and idea (second pass)</a></li><li><a href="../../reference/research/nti-items/02-fast-anything.html">Item 02: fast-anything</a></li><li><a href="../../reference/research/nti-items/03-math-results.html">Item 03: the 2026 math results, what is actually established, a…</a></li><li><a href="../../reference/research/nti-items/04-headline-tools.html">Item 04: the headline tools, second look, one at a time</a></li><li><a href="../../reference/research/nti-items/05-agency-agents.html">Item 05: agency-agents, everything it has and how NEXUS takes a…</a></li><li><a href="../../reference/research/nti-items/06-video-list.html">Item 06: the video's ~150 repositories, group by group (second …</a></li><li><a href="../../reference/research/nti-items/07-debate-and-angles.html">Item 07: lessons from the model debate, and the plan seen from …</a></li><li><a href="../../reference/research/nti-items/09-orchestration-comparison.html">Item 09: orchestration and method kits compared with NEXUS</a></li><li><a href="../../reference/research/nti-items/11-router-feature-diff.html">Item 11: model routers and free-API tools vs nexus-router9</a></li><li><a href="../../reference/research/nti-items/12-client-matrix.html">Item 12: coding-agent clients and apps against NEXUS</a></li><li><a href="../../reference/research/nti-items/01-lmstudio-and-bionic.html">NTI item 01</a></li><li><a href="../../reference/research/nti-items/08-lmstudio-sdk-protocol.html">NTI item 08: the LM Studio SDK protocol</a></li><li><a href="../../reference/research/nti-items/10-bionic-parity-map.html">NTI item 10: Bionic feature parity map</a></li><li><a href="../../reference/research/nti-items/13-model-sources.html">NTI item 13</a></li><li><a href="../../reference/research/nti-items/readme.html">NTI item reviews, one tool at a time</a></li></ul></details>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (17)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (4)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/research/index.html">Research</a><span class="sep">/</span><span>Cross-Project Agent Workflows, World Models, and Research Directions</span></p>
+<article class="content prose">
+<h1 id="cross-project-agent-workflows-world-models-and-research-directions">Cross-Project Agent Workflows, World Models, and Research Directions</h1>
+<p><strong>Status:</strong> architecture proposal and implementation backlog, not a claim that all proposed subsystems exist.<br>
+<strong>Owner:</strong> NEXUS Engine architecture.<br>
+<strong>Scope:</strong> Nexus Engine, P2P Network, TandemForge, 9router adapters, ARTEX boundaries, and optional research modules. Kairos-IDE is explicitly excluded from direct changes; Nexus Engine may publish stable interfaces for future consumption.</p>
+<h2 id="1-executive-direction">1. Executive direction</h2>
+<p>NEXUS should become the shared, secure orchestration and compute substrate for agentic applications. Applications should not independently invent incompatible task graphs, worker lifecycles, model routing, policy enforcement, and evidence models.</p>
+<p>The common workflow contract should provide deterministic orchestration, dependency DAGs, untrusted agent workers, provider-neutral model selection, authenticated P2P execution, policy outside prompts, durable events/artifacts/checkpoints, cancellation, resource accounting, and independent verification before completion.</p>
+<p>Existing middleware/workflow functionality is not evidence that the complete multi-agent scheduler described here is implemented. Every capability must be checked against code and tests before being marked shipped.</p>
+<h2 id="2-research-inputs">2. Research inputs</h2>
+<h3 id="21-rscode-and-native-editor-performance">2.1 RSCode and native editor performance</h3>
+<p>References: <a href="https://github.com/rokartur/rscode" rel="noopener noreferrer" class="ext">RSCode</a>, <a href="https://youtu.be/6qOvjcLRq38" rel="noopener noreferrer" class="ext">video</a>.</p>
+<p>The lesson is performance measurement across realistic workspaces, not a blanket recommendation to replace our editor architecture. A native shell can still lose if file watching, indexing, or extension initialization blocks the first usable editor.</p>
+<p>Adopt this benchmark methodology in editor-facing projects:</p>
+<ol>
+<li>Record process start, first usable editor, workspace discovery, watcher readiness, extension readiness, and idle CPU/memory separately.</li>
+<li>Benchmark fresh clones and large dirty workspaces with nested repositories, symlinks, generated output, dependency trees, and ignored folders.</li>
+<li>Respect ignore rules before registering watchers; use lazy traversal, bounded concurrency, cancellation, and backpressure.</li>
+<li>Report p50/p95 and peak resource use across repeated cold and warm runs.</li>
+<li>Preserve existing VS Code extension compatibility unless measured evidence supports a deliberate migration.</li>
+</ol>
+<p>This is a performance research track only. No editor replacement or IDE repository migration is authorized.</p>
+<h3 id="22-dynamic-multi-agent-workflows">2.2 Dynamic multi-agent workflows</h3>
+<p>Reference: <a href="https://claude.com/resources/articles/introducing-dynamic-workflows-in-claude-code" rel="noopener noreferrer" class="ext">Claude Code dynamic workflows</a>.</p>
+<p>Adopt dynamic decomposition, bounded fan-out, independent review, and deterministic synthesis. Do not assume parallel agents automatically improve quality. The orchestrator must be conventional, auditable code. Models may propose plans and work products; trusted code controls scheduling, permissions, retries, budgets, cancellation, and acceptance.</p>
+<h3 id="23-connectome-inspired-research">2.3 Connectome-inspired research</h3>
+<p>References: <a href="https://male-cns.janelia.org/" rel="noopener noreferrer" class="ext">Male CNS connectome</a>, <a href="https://research.google/blog/a-connectomics-milestone-mapping-the-complete-male-fruit-fly-brain/" rel="noopener noreferrer" class="ext">Google Research overview</a>, <a href="https://youtu.be/KOwsVDogscY" rel="noopener noreferrer" class="ext">video</a>.</p>
+<p>A connectome is a structural connectivity dataset, not a ready-to-run biological brain. Simulation requires explicit assumptions for neuron dynamics, synaptic weights, time steps, sensory input, and action decoding.</p>
+<p>Keep this as a separate optional Nexus Connectome Lab. Initial scope: dataset provenance/licensing review, graph import, circuit queries, visualization, and small-circuit simulation. Do not make it a Nexus Engine dependency or claim biological fidelity without validation.</p>
+<p>Potential applications include sparse graph benchmarks, experimental recurrent agent architectures, controlled game/simulation environments, and reproducible comparisons against conventional policies.</p>
+<h3 id="24-jepa-and-world-models">2.4 JEPA and world models</h3>
+<p>References: <a href="https://arxiv.org/abs/2506.09985" rel="noopener noreferrer" class="ext">V-JEPA 2 paper</a>, <a href="https://ai.meta.com/blog/v-jepa-2-world-model-benchmarks/" rel="noopener noreferrer" class="ext">Meta overview</a>, <a href="https://github.com/facebookresearch/vjepa2" rel="noopener noreferrer" class="ext">V-JEPA 2 / 2.1 official code</a>, <a href="https://github.com/facebookresearch/jepa" rel="noopener noreferrer" class="ext">original V-JEPA code</a>, <a href="https://youtu.be/Kk25mhGvTsU" rel="noopener noreferrer" class="ext">video</a>.</p>
+<p>JEPA predicts representations in latent space rather than reconstructing every input pixel. V-JEPA 2 extends this toward video understanding, future-state prediction, and action-conditioned planning; V-JEPA 2.1 further targets dense, temporally consistent visual features. Evaluate the current model family rather than assuming one checkpoint is the final target. Learned predictions are not deterministic truth or a substitute for safety controllers.</p>
+<p>NEXUS opportunities: optional video/image embedding and temporal retrieval, latent-state prediction for simulation/game agents, predictive monitoring, and multimodal context compression. Evaluate uncertainty and calibration.</p>
+<p>Never place a JEPA model in the trusted policy path. It must not authorize tool execution, infer consent, or directly control physical actuators. Any action loop needs a separate deterministic safety envelope, bounded action space, watchdog, emergency stop, and independent observation/verification.</p>
+<h2 id="3-shared-workflow-architecture">3. Shared workflow architecture</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Component</th>
+<th>Responsibility</th>
+<th>Trust</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Workflow API</td>
+<td>Typed task intake and job IDs</td>
+<td>Trusted boundary</td>
+</tr>
+<tr>
+<td>Policy engine</td>
+<td>Identity, scope, capabilities, budgets, approvals</td>
+<td>Trusted; fail closed</td>
+</tr>
+<tr>
+<td>Orchestrator</td>
+<td>DAG scheduling, leases, retries, checkpoints, cancellation</td>
+<td>Deterministic trusted code</td>
+</tr>
+<tr>
+<td>Model router</td>
+<td>Select model/provider</td>
+<td>Adapter trusted; output untrusted</td>
+</tr>
+<tr>
+<td>Worker runtime</td>
+<td>Execute scoped task locally or over P2P</td>
+<td>Least privilege</td>
+</tr>
+<tr>
+<td>Artifact store</td>
+<td>Inputs, outputs, diffs, evidence, provenance</td>
+<td>Tenant-isolated storage</td>
+</tr>
+<tr>
+<td>Verifier</td>
+<td>Deterministic checks and independent review</td>
+<td>Acceptance gate</td>
+</tr>
+<tr>
+<td>Event stream</td>
+<td>Ordered, replayable state transitions</td>
+<td>Audit record</td>
+</tr>
+<tr>
+<td>UI adapters</td>
+<td>Progress, diffs, approvals, results</td>
+<td>Presentation only</td>
+</tr>
+</tbody>
+</table></div>
+<p>Workflow lifecycle: QUEUED → VALIDATING → PLANNING → READY → RUNNING → VERIFYING → SUCCEEDED. Other terminal states: REJECTED, FAILED, CANCELLED, EXPIRED. Protected side effects may enter WAITING_FOR_APPROVAL. Retries create attempt records and never erase prior failures.</p>
+<p>Required invariants:</p>
+<ul>
+<li>Immutable owner/tenant, scope, policy snapshot, and correlation ID per job.</li>
+<li>Stable task IDs, typed inputs/outputs, capabilities, deadlines, and resource budgets.</li>
+<li>Server-validated state transitions; clients cannot set terminal states.</li>
+<li>Bounded worker leases and expiry.</li>
+<li>Idempotency keys and authorization for side effects.</li>
+<li>Cancellation prevents new work but cannot promise rollback of completed external effects.</li>
+<li>Integrity-checked artifacts with provenance.</li>
+<li>Verifier distinguishes passed, failed, skipped, and not-run.</li>
+</ul>
+<p>Versioned event envelope: event ID, schema version, job/task/attempt IDs, tenant/actor/worker IDs, event type, timestamp, monotonic per-job sequence, correlation/causation IDs, typed payload, provenance, and artifact references. Never put credentials or unbounded tool output in events.</p>
+<h2 id="4-security-architecture">4. Security architecture</h2>
+<ol>
+<li>Authenticate gateway/worker traffic with the existing mTLS or equivalent signed identity design; use short-lived scoped credentials and revocation.</li>
+<li>Enforce authorization server-side, bound to tenant, project, job, task, path, operation, and expiry. Model output is never authorization.</li>
+<li>Use explicit tool registries and allowlists; no arbitrary shell or model-controlled executable paths by default.</li>
+<li>Canonicalize paths, reject traversal/unsafe symlinks, enforce workspace roots after resolution, use atomic writes, and defend TOCTOU.</li>
+<li>Deny network egress by default; validate DNS/IP destinations and block metadata/private ranges unless explicitly permitted.</li>
+<li>Inject secrets only into the adapter that needs them; redact logs and never expose provider credentials to models.</li>
+<li>Treat files, web pages, tool output, agent reports, and multimodal input as untrusted data and prompt-injection sources.</li>
+<li>Isolate workers with separate processes/containers and OS identities; enforce resource quotas.</li>
+<li>Keep append-only audit events with integrity protection; record policy decisions and artifact hashes, not secret contents.</li>
+<li>Pin dependencies, verify artifacts, scan lockfiles/images, and record model/data licenses.</li>
+<li>Bind approvals to exact operation, arguments, target, diff, and expiry; material changes invalidate approval.</li>
+<li>Missing policy, identity, budget, schema, verifier, or audit persistence must reject or pause the operation.</li>
+</ol>
+<h2 id="5-performance-and-cost">5. Performance and cost</h2>
+<p>Use bounded queues and per-tenant fairness. Schedule by model availability, VRAM/RAM, CPU, queue depth, throughput, latency, network cost, and privacy constraints. Prefer eligible local workers; never silently fall back to cloud. Stream coarse progress but batch high-frequency telemetry. Store large outputs as artifacts. Cache only deterministic read-only results with tenant-scoped keys and TTL. Never blindly retry non-idempotent operations. Meter tokens, compute, storage, and network; enforce budgets before dispatch. Benchmark p50/p95 latency, queue delay, throughput, memory, GPU utilization, and cost per verified task.</p>
+<h2 id="6-jepa-adapter-boundary">6. JEPA adapter boundary</h2>
+<p>An optional WorldModelProvider may expose encode_observation, predict_latent, and score_candidate after model-specific evaluation. Candidate loop: capture consented observation; encode; generate bounded candidate actions; predict outcomes; rank against explicit goal and uncertainty threshold; pass through deterministic safety controller; obtain required approval; execute through authorized environment adapter; observe actual outcome and compare prediction to reality.</p>
+<p>Reject unsafe or out-of-distribution actions. Record model version, preprocessing, observation hash, confidence/calibration, selected action, policy decision, and observed result. Do not interpret latent similarity as calibrated probability without validation.</p>
+<h2 id="7-connectome-lab-boundaries">7. Connectome Lab boundaries</h2>
+<p>Keep ingestion and simulation in an optional research package. Preserve source, version, license, attribution, and transformation history. Begin with graph analytics and selected circuits. Separate biological observations from simulator assumptions. Compare against simple baselines and publish reproducible configs/seeds. Production agents must not depend on this module until it demonstrates measurable benefit and passes review.</p>
+<h2 id="8-repository-ownership">8. Repository ownership</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Repository</th>
+<th>Ownership and first adoption</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>nexus-engine</td>
+<td>Shared contracts, policy, orchestration, events, artifacts, verifier, model interfaces; audit existing workflow code before duplication</td>
+</tr>
+<tr>
+<td>nexus-p2p-network</td>
+<td>Authenticated worker execution, telemetry, leases, dispatch, cancellation; map existing Go APIs to shared contract</td>
+</tr>
+<tr>
+<td>nexus-database</td>
+<td>Optional durable storage/retrieval adapter; do not make mandatory before transactional parity tests</td>
+</tr>
+<tr>
+<td>TandemForge</td>
+<td>Developer workflow UI, project isolation, patch review, verification UX; retain local approvals</td>
+</tr>
+<tr>
+<td>claude-9router</td>
+<td>Model/provider delegation and bounded fan-out; add capability and budget metadata</td>
+</tr>
+<tr>
+<td>ARTEX</td>
+<td>Security-testing workflow/evidence adapter; ARTEX target scope and egress policy remain authoritative</td>
+</tr>
+<tr>
+<td>nexus-p2p-ide</td>
+<td>Existing P2P client may consume stable Nexus contracts; no additional authority in the IDE</td>
+</tr>
+<tr>
+<td>Kairos-IDE</td>
+<td>Explicitly excluded from direct changes; Nexus Engine may expose stable APIs for future use</td>
+</tr>
+</tbody>
+</table></div>
+<p>Hermes LanceDB is optional retrieval-pattern context, not a Nexus dependency. Hermes Ollama PM Autopilot is an optional design reference for planning/automation, not a runtime dependency. <a href="https://github.com/Shatoshinakamoto/9router-nexus" rel="noopener noreferrer" class="ext">9router-nexus</a> is a separate fork/reference; do not silently alter upstream-compatible behavior.</p>
+<h2 id="9-staged-backlog">9. Staged backlog</h2>
+<h3 id="stage-a--contracts-and-evidence">Stage A — contracts and evidence</h3>
+<ul>
+<li>[~] Audit existing NEXUS task graph, workflow routes, proxy, and local job registry against this document. The current source-level findings and remaining boundaries are recorded in <a href="cross-project-workflow-runtime-audit-2026-12-23.html">the 2026-12-23 runtime audit</a>; a full route/policy inventory remains open.</li>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span>Define the initial versioned schemas for job, task, worker lease, event, artifact, approval, and verification result in <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/registry/schemas/workflow-v1.schema.json" rel="noopener noreferrer" class="src-link">workflow-v1.schema.json</a>.</li>
+<li>[~] Add compatibility fixtures and negative/adversarial schema tests. The read-only fixture and Ajv 2020 test suite are committed; the latest CI run is pending, so test execution is not yet verified.</li>
+<li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span>Label routes production, experimental, mock-only, or planned.</li>
+<li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span>Review threat model and resource budgets.</li>
+</ul>
+<h3 id="stage-b--deterministic-execution">Stage B — deterministic execution</h3>
+<ul>
+<li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span>Durable job/event persistence and replay.</li>
+<li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span>Lease-based worker claims, heartbeat, expiry, duplicate-attempt handling.</li>
+<li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span>Cancellation/deadline propagation.</li>
+<li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span>Per-tenant quotas and fair scheduling.</li>
+<li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span>Artifact integrity/provenance and retention.</li>
+<li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span>Verification gates with skipped/not-run semantics.</li>
+</ul>
+<h3 id="stage-c--integrations">Stage C — integrations</h3>
+<ul>
+<li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span>P2P Go gateway/node adapter.</li>
+<li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span>9router provider adapter with capability and cost metadata.</li>
+<li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span>TandemForge UI adapter with diff-bound approval.</li>
+<li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span>ARTEX evidence adapter with strict target-scope boundaries.</li>
+<li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span>Optional Nexus Database adapter after contract tests.</li>
+</ul>
+<h3 id="stage-d--research">Stage D — research</h3>
+<ul>
+<li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span>RSCode-inspired workspace watcher/indexer benchmarks.</li>
+<li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span>JEPA feasibility benchmark on available hardware.</li>
+<li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span>Connectome Lab graph import and selected-circuit prototype.</li>
+<li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span>Publish negative results and resource requirements.</li>
+</ul>
+<h2 id="10-acceptance-gates">10. Acceptance gates</h2>
+<p>A feature is complete only when implementation, automated tests, and recorded run evidence exist. Mock providers, schema fixtures, estimates, and design docs are not live integrations. Require tenant-isolation tests, prompt-injection tests, no secret leakage, idempotent side effects, cancellation/lease expiry tests, enforced budgets, event replay, artifact integrity, measured p50/p95, and contract tests against actual external adapters.</p>
+<h2 id="11-primary-references">11. Primary references</h2>
+<ul>
+<li><a href="https://github.com/rokartur/rscode" rel="noopener noreferrer" class="ext">RSCode</a> and <a href="https://youtu.be/6qOvjcLRq38" rel="noopener noreferrer" class="ext">video</a></li>
+<li><a href="https://claude.com/resources/articles/introducing-dynamic-workflows-in-claude-code" rel="noopener noreferrer" class="ext">Claude Code dynamic workflows</a></li>
+<li><a href="https://male-cns.janelia.org/" rel="noopener noreferrer" class="ext">Male CNS connectome</a> and <a href="https://research.google/blog/a-connectomics-milestone-mapping-the-complete-male-fruit-fly-brain/" rel="noopener noreferrer" class="ext">Google Research</a></li>
+<li><a href="https://arxiv.org/abs/2301.08243" rel="noopener noreferrer" class="ext">I-JEPA paper</a></li>
+<li><a href="https://arxiv.org/abs/2506.09985" rel="noopener noreferrer" class="ext">V-JEPA 2 paper</a>, <a href="https://arxiv.org/abs/2603.14482" rel="noopener noreferrer" class="ext">V-JEPA 2.1 paper</a>, <a href="https://github.com/facebookresearch/vjepa2" rel="noopener noreferrer" class="ext">V-JEPA 2 / 2.1 code</a>, and <a href="https://github.com/facebookresearch/jepa" rel="noopener noreferrer" class="ext">original V-JEPA code</a></li>
+</ul>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/research/cross-project-agent-workflows-and-world-models.md"><code>docs/research/cross-project-agent-workflows-and-world-models.md</code></a> in the public repository.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/research/connectome-and-jepa-world-models.html"><span>Previous</span>Connectome-Inspired Models and JEPA World Models in NEXUS</a><a class="pager-next" href="../../reference/research/dba12-server-runtime-study.html"><span>Next</span>DBA-12 Study</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#1-executive-direction">1. Executive direction</a></li><li class="toc-l2"><a href="#2-research-inputs">2. Research inputs</a></li><li class="toc-l3"><a href="#21-rscode-and-native-editor-performance">2.1 RSCode and native editor performance</a></li><li class="toc-l3"><a href="#22-dynamic-multi-agent-workflows">2.2 Dynamic multi-agent workflows</a></li><li class="toc-l3"><a href="#23-connectome-inspired-research">2.3 Connectome-inspired research</a></li><li class="toc-l3"><a href="#24-jepa-and-world-models">2.4 JEPA and world models</a></li><li class="toc-l2"><a href="#3-shared-workflow-architecture">3. Shared workflow architecture</a></li><li class="toc-l2"><a href="#4-security-architecture">4. Security architecture</a></li><li class="toc-l2"><a href="#5-performance-and-cost">5. Performance and cost</a></li><li class="toc-l2"><a href="#6-jepa-adapter-boundary">6. JEPA adapter boundary</a></li><li class="toc-l2"><a href="#7-connectome-lab-boundaries">7. Connectome Lab boundaries</a></li><li class="toc-l2"><a href="#8-repository-ownership">8. Repository ownership</a></li><li class="toc-l2"><a href="#9-staged-backlog">9. Staged backlog</a></li><li class="toc-l3"><a href="#stage-a--contracts-and-evidence">Stage A — contracts and evidence</a></li><li class="toc-l3"><a href="#stage-b--deterministic-execution">Stage B — deterministic execution</a></li><li class="toc-l3"><a href="#stage-c--integrations">Stage C — integrations</a></li><li class="toc-l3"><a href="#stage-d--research">Stage D — research</a></li><li class="toc-l2"><a href="#10-acceptance-gates">10. Acceptance gates</a></li><li class="toc-l2"><a href="#11-primary-references">11. Primary references</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><img src="../../assets/logo.png" alt="" class="logo-mark" width="28" height="28"> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory archive</a><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../gallery/index.html">Screenshots</a><a href="../../learn/credits.html">Credits &amp; licences</a></div>
+    <div class="foot-col foot-col-eco"><p class="foot-h">NEXUS Ecosystem</p><p class="foot-eco"><b>NEXUS Database</b><a rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Docs</a><a rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/lab/">Visual lab</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-database">GitHub</a></p><p class="foot-eco"><b>NEXUS P2P Network</b><a rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">Docs</a><a rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/lab/">Visual lab</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-network">GitHub</a></p><p class="foot-eco"><b>NEXUS P2P IDE</b><a rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">Docs</a><a rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/visuals/">Visual lab</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-ide">GitHub</a></p></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

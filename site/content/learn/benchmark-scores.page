@@ -28,7 +28,7 @@ A benchmark is an exam for a model: a fixed list of questions with known answers
 | Part | State | How to switch it on |
 |---|---|---|
 | Signing, checking and scoring | Runs only when you call it | The command `nexus-bench`, built with cargo. It has no network access |
-| "Score on this computer" | Off until you set it up. Desktop card not tested on Windows | Set `NEXUS_BENCH_PICK_KEY` (your public key) and `NEXUS_BENCH_PICK_RESULTS` (the full path of your folder with signed results), then restart the runtime. The card is on the Swarm page |
+| "Score on this computer" | Off until you set it up. Desktop card not tested on Windows | Set `NEXUS_BENCH_PICK_KEY` (your public key) and `NEXUS_BENCH_PICK_RESULTS` (the full path of your folder with signed results) in a terminal and start the runtime there. A runtime that the desktop app starts does not get these variables. The card is on the Swarm & Graph page |
 | Sharing records with other computers | Off by default, experimental, not tested on Windows | Turn on the swarm (the link to other computers), then `share_community`, then `share_bench`. In the app: "Share benchmark results" |
 | Scores per kind of computer | Runs only when you call it | `nexus-bench host export`. The app does not show it |
 | Answer confidence | On, a measurement only | Nothing to do. It is in the `nexus_telemetry` part of answers that are sent whole, not streamed |
@@ -54,18 +54,25 @@ Speed, memory and token use are shown beside the score. They never change it. Th
 
 ## Scores per kind of computer
 
-You may want to know how a model did on a computer like yours. `nexus-bench host export` groups results by model and hardware class. It lists how many computers tested it and the worst, middle and best result. One key counts as one computer, and only its newest run counts, so a lucky old run cannot hide a bad new one. The hardware class is what the tester wrote down. NEXUS cannot prove it.
+`nexus-bench host export` groups results by model and hardware class. It lists how many computers tested it and the worst, middle and best result. One key counts as one computer, and only its newest run counts, so a lucky old run cannot hide a bad new one. The hardware class is what the tester wrote down. NEXUS cannot prove it.
 
 ## Picking the smallest model that is good enough
 
 You name a test and a minimum. NEXUS sorts your installed model files by size, smallest first, and takes the first one whose own signed result reaches the minimum. Only results signed with this computer's key count. By default they must cover at least 100 questions and be at most 30 days old. With "Sure to reach it" on, the lower end of the 95 % range must reach the minimum too. When no model passes, the answer is empty and gives a reason for each file. The first search can take a while, because NEXUS reads whole model files to be sure which model each one is.
 
+The command `nexus-runtime decide` answers questions with fixed choices. With `--escalate-below` it asks a second model once when unsure, for example the smallest larger one whose signed score is good enough.
+
+## The router comparison is an empty form
+
+A router decides which model answers. The desktop view "OmniRoute & Compare" (Experimental) has a table for three of them. Nothing was measured: its zeros, equal scores and "Pass" are fixed starting values. `nexus-bench router-compare` only prints the order of turns for such a test.
+
 ## What was measured
 
 Everything here ran in a Linux cloud container, without a graphics card.
 
-- [Qwen2.5-0.5B-Instruct in 4 bits](repo:HistoryTest/runs/2026-12-21_113259Z_bench_f6e33f8/RUN.md) got 51 of 100 GSM8K questions right, 17 of 60 in `MATH-500`, 29 of 135 in BBH, 22 of 60 in IFEval and 7 of 60 in MMLU-Pro. With so few questions the true GSM8K value lies between about 41 and 61 %. In 34 questions of three tests (`MATH-500`, BBH and MMLU-Pro) no answer could be read, and these count as wrong. The text score was 92 of 1000 and provisional, so there was no Universal Score.
+- [Qwen2.5-0.5B-Instruct in 4 bits](repo:HistoryTest/runs/2026-12-21_113259Z_bench_f6e33f8/RUN.md) got 51 of 100 GSM8K questions right, 17 of 60 in `MATH-500`, 29 of 135 in BBH, 22 of 60 in IFEval and 7 of 60 in MMLU-Pro. With so few questions the true GSM8K value lies between about 41 and 61 %. In 34 questions no answer could be read, and these count as wrong. The text score was 92 of 1000 and provisional, so there was no Universal Score.
 - [A real runtime picked that model](repo:HistoryTest/runs/2026-12-22_105147Z_bench_13c75d5/RUN.md) at its real 51 %, and refused it when the minimum was 52 %.
+- [Asking a second model when unsure](repo:HistoryTest/runs/2026-12-22_163135Z_bench_1a699c7/RUN.md), worked out from the answers of two models to 300 questions: the small one got 198 right, the larger one 250, both together 246. The larger one was asked 65 % of the time. Yes/no questions showed no provable gain.
 - [The app's own request code](repo:HistoryTest/runs/2026-12-22_114316Z_bench_0e140fd/RUN.md) got the same answer from a real runtime.
 - [The export per kind of computer](repo:HistoryTest/runs/2026-12-22_124503Z_bench_d1ccc43/RUN.md) matched values worked out by hand for nine made-up computers.
 - [Answer confidence](repo:HistoryTest/runs/2026-12-06_105334Z_runtime-confidence_788fb13/RUN.md) told right next words from wrong ones better than chance: 0.841 and 0.822 for two small models, where 0.5 is a coin toss and 1 is perfect.
@@ -84,13 +91,13 @@ With sharing on, your computer asks its peers once a minute which records they h
 :::
 
 :::honest What does not work yet
+- The pick, the record sharing and `--escalate-below` are newer than the public download v0.1.0-alpha.4.
 - A signature proves which key signed a result, not that the result is true. One person can own two keys, so "Verified (network)" is only as good as the keys behind it.
 - Shared records are public to your peers and cannot be called back.
 - The pick is not used inside a chat request, and does not compare with other computers yet.
-- Only single model files are found, not model folders.
+- Model files and [NXDB model folders](file-formats.html) are found. Other model folders are not.
 - Answer confidence looks at single next words. It does not say whether an answer is correct.
 - The five tests use NEXUS's own prompts and its own way to read the answer. The numbers can differ from published ones.
-- None of the older results collected in the benchmark archive measured energy use.
 :::
 
 ## Try it

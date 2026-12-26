@@ -1,46 +1,137 @@
 ---
-title: Network training
-description: Signed .nxu updates, how a node checks them, and how many updates are combined robustly so one bad peer cannot steer the model.
+title: Training together over the network
+description: How several computers can improve one model by sharing small signed updates and never their training files. What is built, what is off, what leaves your computer, and what is still a plan.
 group: The peer network
 order: 20
+status: partial
+status_note: Sharing, checking and combining updates ran with five programs on one Windows PC. Two separate computers have not been tested, and nothing tests the quality of a combined update.
+lab: network-training
+tutorial: peer-swarm-and-network-training
+ref: docs/features/network-training.md, docs/configuration/network-training.md, docs/commands/network-training.md, docs/features/nxu-updates.md, docs/commands/update.md, docs/features/passive-training.md, docs/configuration/passive-training.md, docs/features/robust-aggregation.md
 ---
-# Network training
+# Training together over the network
 
 :::plain In plain English
-Instead of sending whole models around, NEXUS nodes can share small signed "update" files (`.nxu`) that nudge a
-model. Before an update is used it is checked: right base model, valid signature, not too large a change. When many
-updates are combined, NEXUS uses methods that ignore outliers, so a few bad or malicious updates cannot pull the model
-off course. Training is off by default and only runs within limits you set.
+Think of a group that improves one recipe book. Everybody cooks at home and sends only a short note with corrections. NEXUS can do this with a language model: each computer trains on its own text and
+shares a small signed file with changes. Every receiver checks the files, joins several of them, and puts the result on
+the shelf until you say it may be used. All of this is off when you install NEXUS.
 :::
 
-See the arithmetic: [Visual Lab: network training](../lab/network-training.html).
+## What you can do with it
 
-## Checks on every update
+- Sign a small change file for a model, or check one from somebody else. The file type is **.nxu**. Its core is a
+  **LoRA adapter**, a small add-on to the model's numbers.
+- Let the runtime receive, check and combine such files from other NEXUS computers.
+- Let a small model train in the background while the runtime has nothing to answer (**passive training**).
 
-| Check | Refusal |
-|---|---|
-| Signature (Ed25519 over canonical JSON) | `bad_signature` |
-| Base model digest | `wrong_base` |
-| Size of the change $\lVert \Delta W\rVert_F = \lVert BA\rVert_F$, computed from Gram matrices without forming $BA$ | `norm_too_large` |
-| A newer update from the same peer replaces the older | `same_peer_newer_update` |
+## What is on and what is off
 
-:::math The norm bound without the full matrix
-For a LoRA update $\Delta W = BA$ with $B \in \mathbb R^{d\times r}$, $A \in \mathbb R^{r\times k}$ and small $r$,
-
-$$\lVert BA\rVert_F^2 = \operatorname{tr}\!\big((B^\top B)(AA^\top)\big),$$
-
-which needs two $r\times r$ Gram matrices instead of the $d\times k$ product.
-:::
-
-## Combining updates
-
-| Method | Idea | In the scene's example (angle off the true direction) |
+| Part | State | How to switch it on |
 |---|---|---|
-| plain average | mean of all updates | 14.1° |
-| trimmed mean | drop the largest and smallest per coordinate | 2.9° with a reference, 6.7° without |
-| coordinate median | median per coordinate | 8.8° / 1.2° |
-| Krum | pick the update closest to its neighbours | 4.6° |
+| Make and check `.nxu` files by hand | Ready to use, no network | `nexus-runtime update` with `sign`, `verify`, `inspect` or `aggregate` |
+| Receive and combine updates | Off | Three steps: turn on the [peer swarm](peer-swarm.html), turn on its switch **Share model updates (.nxu)**, and enable the model |
+| Send updates | Off | The **Share** switch per model, or `--publish`. It sends the add-on of your own that you have enabled for that model, and every combined result. An add-on you took from the [community hub](community-hub.html) is not sent |
+| Use a combined update | Off | You enable it by hand under **Model Workshop › Passive training** |
+| Passive training | Off, and only for small classifier models in `.safetensors` files | `nexus-runtime passive enable`. On Windows and macOS see below |
+| A public meeting point for groups | The program for it exists, but nobody runs a public one | Run your own, see [the peer swarm](peer-swarm.html) |
 
-The example numbers are computed by the scene from its 2-D vectors; they illustrate the methods, not a training run.
-Feature pages: [.nxu updates](../reference/features/nxu-updates.html), [robust aggregation](../reference/features/robust-aggregation.html),
-[passive training](../reference/features/passive-training.html).
+In the desktop app the card **Network training** is under **Swarm & Graph**.
+
+## What leaves your computer, and what never does
+
+| Leaves, once you switch sharing on | Never sent by this feature |
+|---|---|
+| The numbers of the small add-on | Your training text |
+| Which base model it is for: a fingerprint (SHA-256), the model family and its size | The names of your files or folders |
+| How many lines and steps you say you used, and the privacy value epsilon | Your questions and answers |
+| Your public signing key, and when the update was made and ends | Your private key |
+
+Other computers in the swarm also see your internet address. And the add-on itself can still say something about your
+text. So by default only updates made with [noise for privacy](model-production-growth-and-dp.html), with an epsilon of at
+most 8, are accepted and sent.
+
+:::warn Two switches next to it do more
+**Share model slices I have** is on as soon as the swarm is on. It offers the GGUF models in your models folder to
+other NEXUS computers. **Help peers train** is off. It lets others send training work to your computer, and whoever
+computes for somebody can see the data involved.
+:::
+
+## How it works, step by step
+
+1. **Subscribe.** While the runtime runs, it looks every 30 seconds. For each enabled model it listens for updates
+   to exactly that model file. Only `.nexus` models work here.
+2. **Check.** Each file goes through a strict check: size, form, signature, end date, right base model, allowed places,
+   shape, only normal numbers, and a change of at most 5 percent.
+3. **Wait.** Good files wait in an inbox, one per signer and 32 in all.
+4. **Combine.** With at least three files, and at most once an hour, the runtime joins them. The default is the
+   trimmed mean, which drops the highest and lowest values.
+5. **Store.** The result is signed by your computer and stored **switched off**. The model file is never changed.
+
+:::secure How it is kept safe
+- A sender whose file is forged, altered, for another model or changes too much gets a strike. After three strikes the
+  swarm refuses it until the runtime restarts. A file that is only out of date, or has no privacy value, is refused without a strike.
+- New signers share a few places, and they stay the minority once enough known signers take part. That makes it harder
+  to flood a group with made-up members.
+- Files that you make with the `nexus-runtime` commands carry two signatures: Ed25519, and ML-DSA-65, which is made to
+  withstand quantum computers. The setting `require_pq`, off by default, refuses files without the second one.
+- The kill switch of the swarm stops all sharing at once.
+:::
+
+## What was tested
+
+- **Five programs on one Windows PC.** Three sent updates with privacy noise, one without, one received. The
+  receiver [took all three and combined them once](repo:HistoryTest/runs/2026-12-05_204303Z_network-serve_94700b6/RUN.md).
+  The update without noise was not sent.
+- **Through a relay.** In a [cloud test](repo:HistoryTest/runs/2026-12-07_205931Z_nt08-nt10-relay-pow_d4791e0/RUN.md) two
+  nodes that could only meet through a relay exchanged one signed update.
+- **Bad updates.** In a [test with made-up numbers](repo:HistoryTest/runs/2026-12-06_201204Z_nt12-secure-agg_3146d2b/RUN.md),
+  three of ten senders flipped their update but kept its size normal. The error was 0.59 for a plain average, 0.43 for the
+  default trimmed mean, 0.28 for the median and 0.011 for Multi-Krum. So the default helps only a little against this
+  trick. You can choose another method in the settings file.
+
+:::honest What does not work yet
+- **Two separate computers have not been tested together.** All runs used one machine.
+- **Nothing measures if a combined update is better.**
+- **The privacy value is only the sender's word.** The file cannot prove it.
+- **A new group is easy to steer.** While fewer than three signers are known, whoever sends first shapes the result.
+  For a closed group, list the allowed keys in `trusted_signers`.
+- **Patient attackers can earn trust** with normal updates.
+- **Passive training does not train language models yet.** On Windows and macOS it does not start by itself with the
+  default settings, because the program cannot read the power state there. Set `require_ac_power` to `false` in
+  `passive-training.json`, or start one run with `nexus-runtime passive run-once`.
+- **On Windows the firewall may ask** when the swarm starts. If you close that window, Windows blocks calls from other
+  computers in public networks.
+:::
+
+## Try it
+
+These commands use no network:
+
+```bash
+nexus-runtime network-training status
+nexus-runtime update inspect update.nxu
+nexus-runtime update verify update.nxu --base model.nexus
+```
+
+A refused file ends with a short reason such as `bad_signature`, `wrong_base` or `norm_too_large`.
+
+To take part, first read what the swarm shows to others. The second line keeps your model files to yourself. Give the
+model name without its ending:
+
+```bash
+nexus-runtime swarm consent
+nexus-runtime swarm set seed off
+nexus-runtime swarm set share_nxu on
+nexus-runtime network-training enable my-model
+nexus-runtime swarm enable --accept
+nexus-runtime serve --models-dir /path/to/models
+```
+
+:::code Where it lives
+- File format and checker: [nxu.rs](repo:crates/nexus-runtime/src/nxu.rs)
+- Receive, wait, combine: [network_training.rs](repo:crates/nexus-runtime/src/network_training.rs)
+- Joining methods: [aggregate.rs](repo:crates/nexus-runtime/src/aggregate.rs)
+- Passive training: [passive_train.rs](repo:crates/nexus-runtime/src/passive_train.rs)
+:::
+
+The [lab](../lab/network-training.html) shows the arithmetic.

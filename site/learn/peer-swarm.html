@@ -4,18 +4,18 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>The peer swarm · NEXUS Engine</title>
-<meta name="description" content="How NEXUS nodes find each other after consent, share verified model slices rarest first, and refuse bad peers - and what stays off by default.">
+<meta name="description" content="How NEXUS computers find each other, share checked pieces of model files, and can split one model between them. What is off, how to switch it on, what others see, and where it was tried.">
 <meta name="color-scheme" content="dark light">
 <meta name="theme-color" content="#0b0f17">
 <meta property="og:title" content="The peer swarm">
-<meta property="og:description" content="How NEXUS nodes find each other after consent, share verified model slices rarest first, and refuse bad peers - and what stays off by default.">
+<meta property="og:description" content="How NEXUS computers find each other, share checked pieces of model files, and can split one model between them. What is off, how to switch it on, what others see, and where it was tried.">
 <meta property="og:type" content="website">
 <link rel="icon" href="../favicon.png" type="image/png">
 <link rel="icon" href="../favicon.ico" sizes="any">
 <link rel="stylesheet" href="../assets/site.css">
 <script src="../assets/theme.js"></script>
 </head>
-<body data-root="../" data-section="learn" data-notoc>
+<body data-root="../" data-section="learn">
 <a class="skip" href="#main">Skip to content</a>
 <header class="top">
   <div class="top-in">
@@ -32,29 +32,172 @@
 <nav class="eco" aria-label="NEXUS projects"><div class="eco-in"><span class="eco-h">NEXUS projects</span><a class="eco-link is-here" aria-current="true" href="../index.html">Engine</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Database</a><a class="eco-link" rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">P2P Network</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">IDE</a></div></nav>
 <div class="shell">
 <nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Learn <span class="count">1</span></summary><ul><li><a href="../learn/index.html">Overview</a></li></ul></details>
-<details class="side-group"><summary>Start here <span class="count">3</span></summary><ul><li><a href="../learn/full-stack-architecture.html">Full-stack architecture across all 11 Rust crates, TypeScript packages and NEXUS Desktop</a></li><li><a href="../learn/engine.html">How NEXUS fits together</a></li><li><a href="../learn/glossary.html">Glossary</a></li></ul></details>
-<details class="side-group"><summary>The model runtime <span class="count">2</span></summary><ul><li><a href="../learn/mathematical-foundations.html">Mathematical foundations of NEXUS Engine</a></li><li><a href="../learn/serving-engine-kv-batching-speculative.html">The serving engine — Paged KV, continuous batching, speculative decoding, and Gated DeltaNet</a></li></ul></details>
-<details class="side-group"><summary>Running big models <span class="count">2</span></summary><ul><li><a href="../learn/big-models.html">Running models bigger than your RAM</a></li><li><a href="../learn/low-bit-and-experts.html">Running big models with less memory</a></li></ul></details>
-<details class="side-group"><summary>New execution methods <span class="count">5</span></summary><ul><li><a href="../learn/rubiks-cube-runtime.html">The Rubik's Cube runtime</a></li><li><a href="../learn/mid-prompt-injection.html">Mid-prompt injection</a></li><li><a href="../learn/sweep-modes.html">Sweeps - reading documents longer than the model</a></li><li><a href="../learn/neuro-synaptic.html">The Neuro-Synaptic gate</a></li><li><a href="../learn/generative-cortex.html">The omnimodal generative cortex</a></li></ul></details>
-<details class="side-group"><summary>Model files and formats <span class="count">4</span></summary><ul><li><a href="../learn/file-formats.html">Model files and formats</a></li><li><a href="../learn/direct-loading.html">Running GGUF, safetensors, Ollama and LM Studio models directly</a></li><li><a href="../learn/native-backends-and-backports.html">Native backends, format backports and the unified format matrix</a></li><li><a href="../learn/model-detection-and-unx.html">Model detection, tagging, and the .nxm v2.1 composite container</a></li></ul></details>
-<details class="side-group"><summary>Making and changing models <span class="count">2</span></summary><ul><li><a href="../learn/model-production-growth-and-dp.html">Model production, growth, fusion, differential privacy, and Byzantine-robust aggregation</a></li><li><a href="../learn/distillation.html">Distillation, a stronger model teaches a weaker one</a></li></ul></details>
-<details class="side-group"><summary>Agents and tools <span class="count">7</span></summary><ul><li><a href="../learn/tool-calls.html">How models call tools</a></li><li><a href="../learn/terminal-agent.html">The nexus terminal agent</a></li><li><a href="../learn/develop-and-coordinator.html">The Develop tab and coordinator workflows</a></li><li><a href="../learn/browser-agent.html">The browser agent and remote hands</a></li><li><a href="../learn/documents-and-notebook.html">Reading documents and asking your own sources</a></li><li><a href="../learn/memory-and-learning.html">What NEXUS can remember and learn</a></li><li><a href="../learn/quality-and-docs-hub.html">The quality hub and the documenter</a></li></ul></details>
-<details class="side-group" open><summary>The peer network <span class="count">2</span></summary><ul><li><a href="../learn/peer-swarm.html" aria-current="page">The peer swarm</a></li><li><a href="../learn/network-training.html">Network training</a></li></ul></details>
-<details class="side-group"><summary>Scores, sharing and licences <span class="count">4</span></summary><ul><li><a href="../learn/benchmark-scores.html">Benchmark scores you can check</a></li><li><a href="../learn/community-hub.html">The community sharing hub</a></li><li><a href="../learn/licences-and-routing.html">Licences and routing with the 9router tab</a></li><li><a href="../learn/settings-share-codes.html">Export, import and share your settings</a></li></ul></details>
-<details class="side-group"><summary>Desktop, security and operations <span class="count">4</span></summary><ul><li><a href="../learn/sandbox-and-mcp-security.html">Sandbox isolation, MCP gateway security, safeguards and supply-chain verification</a></li><li><a href="../learn/configuration-master-guide.html">Configuration master guide: JSON policies, CLI flags and NEXUS_* environment variables</a></li><li><a href="../learn/desktop-cogentic-and-safeguards.html">NEXUS Desktop, token packing, failure memory, Cogentic proof search, quorums, safeguards, and media provenance</a></li><li><a href="../learn/credits.html">Credits and licences</a></li></ul></details></nav>
+<details class="side-group"><summary>Start here <span class="count">3</span></summary><ul><li><a href="../learn/full-stack-architecture.html">The map for engineers: crates, packages, processes and files</a></li><li><a href="../learn/engine.html">How NEXUS fits together</a></li><li><a href="../learn/glossary.html">Glossary</a></li></ul></details>
+<details class="side-group"><summary>The model runtime <span class="count">7</span></summary><ul><li><a href="../learn/mathematical-foundations.html">The formulas the runtime really computes</a></li><li><a href="../learn/serving-engine-kv-batching-speculative.html">Serving several people at once</a></li><li><a href="../learn/quick-decisions.html">Quick decisions: yes, no or a label</a></li><li><a href="../learn/connect-other-programs.html">Use NEXUS with programs made for other AI services</a></li><li><a href="../learn/search-by-meaning.html">Search by meaning</a></li><li><a href="../learn/seeing-and-hearing.html">Seeing and hearing</a></li><li><a href="../learn/better-answers.html">Trading time for better answers</a></li></ul></details>
+<details class="side-group"><summary>Running big models <span class="count">3</span></summary><ul><li><a href="../learn/big-models.html">Models bigger than your memory</a></li><li><a href="../learn/low-bit-and-experts.html">Running big models with less memory</a></li><li><a href="../learn/will-it-run.html">Will this model run on my computer, and how fast?</a></li></ul></details>
+<details class="side-group"><summary>New execution methods <span class="count">5</span></summary><ul><li><a href="../learn/rubiks-cube-runtime.html">The Rubik's Cube runtime: sharing one model between many chats</a></li><li><a href="../learn/mid-prompt-injection.html">Adding a message while the model answers</a></li><li><a href="../learn/sweep-modes.html">Reading documents longer than the model can hold</a></li><li><a href="../learn/neuro-synaptic.html">The Neuro-Synaptic gate</a></li><li><a href="../learn/generative-cortex.html">Making pictures, speech, music and short clips on your own computer</a></li></ul></details>
+<details class="side-group"><summary>Model files and formats <span class="count">4</span></summary><ul><li><a href="../learn/file-formats.html">Model files and formats</a></li><li><a href="../learn/direct-loading.html">Running the model files you already have</a></li><li><a href="../learn/native-backends-and-backports.html">What NEXUS calculates itself and what other programs do</a></li><li><a href="../learn/model-detection-and-unx.html">Finding out what a model file is before it is loaded</a></li></ul></details>
+<details class="side-group"><summary>Making and changing models <span class="count">2</span></summary><ul><li><a href="../learn/model-production-growth-and-dp.html">Making new models from existing ones</a></li><li><a href="../learn/distillation.html">Distillation, a stronger model teaches a weaker one</a></li></ul></details>
+<details class="side-group"><summary>Agents and tools <span class="count">11</span></summary><ul><li><a href="../learn/tool-calls.html">How models call tools</a></li><li><a href="../learn/workflows.html">Workflows and missions</a></li><li><a href="../learn/terminal-agent.html">The nexus terminal agent</a></li><li><a href="../learn/develop-and-coordinator.html">The Develop tab and coordinator workflows</a></li><li><a href="../learn/teams.html">The Teams view, one leading agent and its helpers</a></li><li><a href="../learn/browser-agent.html">The browser agent and remote hands</a></li><li><a href="../learn/documents-and-notebook.html">Reading documents and asking your own sources</a></li><li><a href="../learn/open-knowledge.html">Free knowledge sources and their licences</a></li><li><a href="../learn/memory-and-learning.html">What NEXUS can remember and learn</a></li><li><a href="../learn/quality-and-docs-hub.html">The quality hub and the documenter</a></li><li><a href="../learn/terminal-extras.html">More commands of the terminal program nexus</a></li></ul></details>
+<details class="side-group" open><summary>The peer network <span class="count">2</span></summary><ul><li><a href="../learn/peer-swarm.html" aria-current="page">The peer swarm</a></li><li><a href="../learn/network-training.html">Training together over the network</a></li></ul></details>
+<details class="side-group"><summary>Scores, sharing and licences <span class="count">5</span></summary><ul><li><a href="../learn/benchmark-scores.html">Benchmark scores you can check</a></li><li><a href="../learn/community-hub.html">The community sharing hub</a></li><li><a href="../learn/licences-and-routing.html">Licences and routing with the 9router tab</a></li><li><a href="../learn/settings-share-codes.html">Export, import and share your settings</a></li><li><a href="../learn/sheets.html">Plain text sheets for measured numbers</a></li></ul></details>
+<details class="side-group"><summary>Desktop, security and operations <span class="count">7</span></summary><ul><li><a href="../learn/model-library.html">Finding, downloading and keeping models</a></li><li><a href="../learn/when-something-goes-wrong.html">When something goes wrong</a></li><li><a href="../learn/sandbox-and-mcp-security.html">How NEXUS limits what tools and helper programs can do</a></li><li><a href="../learn/configuration-master-guide.html">Settings: where they come from and which one wins</a></li><li><a href="../learn/desktop-cogentic-and-safeguards.html">NEXUS Desktop: the app, its views and its safeguards</a></li><li><a href="../learn/connections-and-signatures.html">How NEXUS protects connections and files</a></li><li><a href="../learn/credits.html">Credits and licences</a></li></ul></details></nav>
 <main id="main" class="main">
 <button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
 <p class="crumbs"><a href="../learn/index.html">Learn</a><span class="sep">/</span><span>The peer network</span><span class="sep">/</span><span>The peer swarm</span></p>
 <article class="content prose">
 <h1 id="the-peer-swarm">The peer swarm</h1>
+<div class="page-meta"><p class="meta-status"><span class="status status-partial" title="Some of the done-when text is built; the rest is missing or blocked.">partial</span> <span class="meta-note">Finding peers and sharing pieces ran in tests on one computer at a time, on Linux and Windows. Splitting a model was tried on Linux only. There is no public meeting server yet, so by itself it works in your local network only.</span></p><p class="meta-links"><a class="pill pill-lab" href="../lab/peer-swarm.html">See it move: Fetching a model in checked slices</a><a class="pill" href="../reference/features/peer-swarm.html">Full reference: Automatic peering and model slice swarms</a><a class="pill" href="../reference/configuration/swarm-json.html">Full reference: swarm.json</a><a class="pill" href="../reference/commands/swarm.html">Full reference: nexus-runtime swarm</a><a class="pill" href="../reference/features/swarm-grants.html">Full reference: Swarm grants (P2P-AI ADR-038 E10 / E9d)</a><a class="pill" href="../reference/files/nexus-stun-servers.html">Full reference: NEXUS STUN server list</a><a class="pill" href="../reference/commands/nexus-stuns.html">Full reference: nexus-stuns</a><a class="pill" href="../tutorials/peer-swarm-and-network-training.html">Follow along: Look at the peer network on one computer</a></p></div>
+
 <aside class="callout plain"><p class="callout-title">In plain English</p><div class="callout-body">
-<p>If other people near you, or on the internet, already have the model you want, NEXUS can download pieces of it from
-several of them at once, like a torrent, and check every piece against a fingerprint. It is off until you switch it
-on and accept the consent text, and one kill switch stops it.</p>
+<p>Model files are huge. If a neighbour already has the one you want, your computer can fetch it from there, piece by
+piece, and from several neighbours at once. Every piece has a fingerprint, so a wrong or altered piece is noticed and
+thrown away. A group of computers that share the same model is called a <strong>swarm</strong>. All of this is off until you read a
+short consent text and say yes, and one switch stops everything.</p>
 </div></aside>
-<p>Animated, step by step: <a href="../lab/peer-swarm.html">Visual Lab: peer swarm</a>.</p>
-<h2 id="status-on-a-fresh-runtime">Status on a fresh runtime</h2>
-<div class="transcript"><p class="transcript-head"><span class="verb verb-get">GET</span> <code>/v1/nexus/swarm/status</code> <span class="chip chip-real">recorded from a real run</span></p><p class="live-meta">Response: HTTP 200 in 1 ms · recorded 2026-12-01T15:21:11Z at commit <code>0b7c3a04</code></p><pre><code class="hljs"><span class="hljs-punctuation">{</span>
+<h2 id="what-you-can-do-with-it">What you can do with it</h2>
+<ul>
+<li>Download a model from other NEXUS computers, and offer yours to them.</li>
+<li>Run one model split between computers: yours does the first layers, another one does the rest.</li>
+<li>Exchange <a href="network-training.html">training updates</a>.</li>
+</ul>
+<h2 id="what-is-on-and-what-is-off">What is on and what is off</h2>
+<p>On a new installation the swarm sends nothing and listens to nothing.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Part</th>
+<th>State</th>
+<th>How to switch it on</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>The swarm</td>
+<td>Off</td>
+<td>Desktop: <strong>Swarm &amp; Graph</strong>, card <strong>Peer swarm</strong>. By hand: <code>nexus-runtime swarm enable --accept</code></td>
+</tr>
+<tr>
+<td>Finding computers in your home network</td>
+<td>On as soon as the swarm is on</td>
+<td>Off with the switch <strong>Find computers on this network</strong>, or <code>nexus-runtime swarm set lan_listen off</code></td>
+</tr>
+<tr>
+<td>Offering your model files</td>
+<td>On as soon as the swarm is on</td>
+<td>Off with the switch <strong>Share model slices I have</strong>, or <code>nexus-runtime swarm set seed off</code></td>
+</tr>
+<tr>
+<td>Computing for others</td>
+<td>Off</td>
+<td><strong>Help peers answer prompts</strong>, or <code>nexus-runtime swarm set inference on</code>. At first only for peers on your trusted list</td>
+</tr>
+<tr>
+<td>Computing training work for others</td>
+<td>Off</td>
+<td><strong>Help peers train</strong>. No button or command starts such a split training yet, only tests do</td>
+</tr>
+<tr>
+<td>Meeting peers outside your home</td>
+<td>Off</td>
+<td>Enter the key and address of a meeting server in the file <code>swarm.json</code>, see below</td>
+</tr>
+<tr>
+<td>Sharing training updates, speed profiles or a public diagnostics summary</td>
+<td>Off</td>
+<td>One switch each on the same card</td>
+</tr>
+<tr>
+<td>Sharing community packages (also over public IPFS gateways) or benchmark results</td>
+<td>Off</td>
+<td>One switch each. Newer than the public download</td>
+</tr>
+<tr>
+<td>Signed permits from a P2P-AI gateway, a separate program that assigns split runs</td>
+<td>Off</td>
+<td><code>nexus-runtime swarm grants on</code>, then <code>swarm grants add</code> with the key of the gateway. Newer than the download: <code>swarm grants pq-on</code> refuses permits without a second signature that is meant to withstand quantum computers</td>
+</tr>
+</tbody>
+</table></div>
+<aside class="callout warn"><p class="callout-title">What others see after you say yes</p><div class="callout-body">
+<ul>
+<li>The address servers and every peer you connect to see your public internet address.</li>
+<li>By default the runtime offers <strong>every</strong> <code>.gguf</code> file that lies directly in your models folder. Others do not see the
+file names, but they can recognise a model they also have.</li>
+<li>If a model is split, the other computers get the numbers that run through its layers. Your text can be guessed from
+those numbers. The runtime takes any peer it knows that offers this model. Your list of trusted peers only limits who
+may use <strong>your</strong> computer. So split a model only in a network where you would show the text to everybody.</li>
+</ul>
+</div></aside>
+<h2 id="how-it-works-step-by-step">How it works, step by step</h2>
+<figure class="diagram"><a class="only-dark" href="../diagrams/80b5774792b9559e-dark.svg" title="Open the diagram at full size"><img src="../diagrams/80b5774792b9559e-dark.svg" alt="A computer finds peers in the local network or at a meeting server, asks for the list of pieces, fetches pieces from several peers, checks each one and then saves the file" loading="lazy"></a><a class="only-light" href="../diagrams/80b5774792b9559e-light.svg" title="Open the diagram at full size"><img src="../diagrams/80b5774792b9559e-light.svg" alt="A computer finds peers in the local network or at a meeting server, asks for the list of pieces, fetches pieces from several peers, checks each one and then saves the file" loading="lazy"></a></figure>
+<ol>
+<li><strong>Learn the own address.</strong> A home router hides your computer. So at the start the runtime asks a public address
+server (STUN) how it looks from outside. The list holds servers of Cloudflare and Google.</li>
+<li><strong>Find peers.</strong> In your home network the computers send a short signed note every 30 seconds. For peers elsewhere
+you enter a <strong>rendezvous</strong>, a meeting server that knows who is in which swarm.</li>
+<li><strong>Connect.</strong> Your computer calls the other one directly. A home router often blocks such a call. Then a <strong>relay</strong> can
+pass the data on. It sees who talks and how much, but only encrypted content.</li>
+<li><strong>Get the list.</strong> You type the <strong>swarm id</strong>, 64 characters that you got from the person who has the model. That
+person finds it on the card, under <strong>Swarms this computer is in</strong>. The list of pieces is accepted only if it matches
+the id.</li>
+<li><strong>Fetch.</strong> Pieces are up to 64 MiB. The rarest one goes first, so that it is saved before its last owner leaves. If a
+download stops, start the same one again and it goes on where it was.</li>
+<li><strong>Check and save.</strong> Every piece and then every whole file is compared with its SHA-256 fingerprint. An existing file
+is never overwritten.</li>
+</ol>
+<aside class="callout secure"><p class="callout-title">How it is kept safe</p><div class="callout-body">
+<ul>
+<li>Connections use TLS 1.3. Each computer has its own key, and both sides must prove theirs.</li>
+<li>A peer that sends a wrong piece is dropped from that download. After three such strikes it is refused until the swarm
+restarts.</li>
+<li>Uploads are limited to 20,000 kilobits per second, and downloads to 50 GiB until the swarm restarts. Both are settings.</li>
+<li>File names never come from the network. You type them.</li>
+<li>Trusted peers, server lists and limits cannot be changed over HTTP, only with the command or in the file.</li>
+<li><strong>Kill switch</strong> in the desktop, or <code>POST /v1/nexus/swarm/kill</code>, stops the running swarm at once.</li>
+</ul>
+</div></aside>
+<h2 id="what-was-tested">What was tested</h2>
+<ul>
+<li><strong>Three nodes in one test network.</strong> In the <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_090814Z_swarm_3a9fd15/RUN.md" rel="noopener noreferrer" class="src-link">cloud</a> the
+second node fetched from the first. After the first had left, the third fetched from the second.</li>
+<li><strong>A real model.</strong> A file of 639 million bytes was fetched directly in 264 seconds and through a relay in 279 seconds.
+Both copies were <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-05_143145Z_swarm_6d9c684/RUN.md" rel="noopener noreferrer" class="src-link">identical to the original</a>. The
+speed, about 2.3 MiB per second, is the upload limit of one sender.</li>
+<li><strong>Two routers on one Windows PC.</strong> A Windows program and a Linux container
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-07_032800Z_swarm_01aac3c/RUN.md" rel="noopener noreferrer" class="src-link">could not connect directly</a>. A relay
+delivered the whole file in 316 seconds.</li>
+<li><strong>A split model.</strong> Two runtimes on one cloud computer shared Qwen3 0.6B. The answers were
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-07_211038Z_swarm_d4791e0/RUN.md" rel="noopener noreferrer" class="src-link">the same as from one runtime</a> at temperature 0.</li>
+<li><strong>The desktop card.</strong> Consent, switching on and the kill switch
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-06_203325Z_swarm_71bf439/RUN.md" rel="noopener noreferrer" class="src-link">worked on Windows</a>, with no other peer around.</li>
+</ul>
+<aside class="callout honest"><p class="callout-title">What does not work yet</p><div class="callout-body">
+<ul>
+<li><strong>There is no public NEXUS meeting server or relay.</strong> Both lists are empty. Outside your local network somebody must
+run <code>nexus-stuns</code> on a computer with a public internet address. That program is not in the download. You build it from source.</li>
+<li><strong>Two separate computers have no archived test yet.</strong> Every test above used one machine.</li>
+<li><strong>Only GGUF files are shared.</strong> Code that lists the pieces of <code>.nxm</code> and <code>.safetensors</code> files exists, but no program
+uses it yet. You cannot search for models by name.</li>
+<li><strong>Splitting is slower than one computer</strong> when the model fits there, because each word needs a trip over the network.
+You and each helper must have the same model file and offer it (<strong>Share model slices I have</strong>). An answer has at most
+256 tokens (pieces of words), and tools do not work.</li>
+<li><strong>Nothing checks the results of a helper.</strong></li>
+<li><strong>With &quot;Every signed-in peer&quot; anyone who runs NEXUS and reaches you can use your computer</strong> for that work.</li>
+<li><strong>The card Launch sliced swarm</strong> on the same page only calculates a plan.</li>
+</ul>
+</div></aside>
+<h2 id="try-it">Try it</h2>
+<p>Read the consent text and look at the state. This sends nothing:</p>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">nexus-runtime swarm consent
+nexus-runtime swarm status</code></pre></div>
+<p>Switch it on for your home network, without offering your files, and start the runtime:</p>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">nexus-runtime swarm <span class="hljs-built_in">set</span> seed off
+nexus-runtime swarm <span class="hljs-built_in">enable</span> --accept
+nexus-runtime serve --models-dir /path/to/models</code></pre></div>
+<p><code>nexus-runtime swarm disable</code> turns the swarm off again. A runtime that is running follows within a minute. With <code>NEXUS_SWARM_NETWORK=0</code> it stays off, whatever the settings
+say. A fresh runtime answers like this:</p>
+<div class="transcript"><p class="transcript-head"><span class="verb verb-get">GET</span> <code>/v1/nexus/swarm/status</code> <span class="chip chip-real">recorded from a real run</span></p><p class="live-meta">Response: HTTP 200 in 1 ms · recorded 2026-12-26T16:19:46Z at commit <code>de49b758</code></p><pre><code class="hljs"><span class="hljs-punctuation">{</span>
   <span class="hljs-attr">&quot;error&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">null</span></span><span class="hljs-punctuation">,</span>
   <span class="hljs-attr">&quot;kill_engaged&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">false</span></span><span class="hljs-punctuation">,</span>
   <span class="hljs-attr">&quot;lan_listen&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">true</span></span><span class="hljs-punctuation">,</span>
@@ -67,63 +210,20 @@ on and accept the consent text, and one kill switch stops it.</p>
   <span class="hljs-attr">&quot;state&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;off&quot;</span><span class="hljs-punctuation">,</span>
   <span class="hljs-attr">&quot;swarms&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-punctuation">]</span>
 <span class="hljs-punctuation">}</span></code></pre></div>
-<p><code>state: &quot;off&quot;</code>, no node id, no peers: nothing is exposed until you opt in.</p>
-<h2 id="the-steps">The steps</h2>
-<div class="table-wrap"><table>
-<thead>
-<tr>
-<th>Step</th>
-<th>In short</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>Consent</td>
-<td>Every switch in <code>swarm.json</code> stays off until you accept the current consent text; a kill switch overrides all</td>
-</tr>
-<tr>
-<td>Public address</td>
-<td>Two NEXUS STUN servers tell the node its public address (RFC 8489), from the same UDP socket the swarm uses</td>
-</tr>
-<tr>
-<td>LAN discovery</td>
-<td>Ed25519-signed adverts on the local network, with an expiry and a sequence number against replay</td>
-</tr>
-<tr>
-<td>Rendezvous</td>
-<td>A rendezvous server whose key is pinned looks up peers for a swarm id; nodes register only themselves</td>
-</tr>
-<tr>
-<td>Sessions</td>
-<td>QUIC with TLS 1.3 and raw public keys (RFC 7250): the key from the signed advert is pinned, no certificate authority</td>
-</tr>
-<tr>
-<td>Manifest</td>
-<td>Byte ranges plus SHA-256 per slice; accepted only if it hashes to the swarm id you asked for</td>
-</tr>
-<tr>
-<td>Slices</td>
-<td>Rarest first, 1 MiB chunks; each slice is hashed before it is kept; 3 bad slices ban a peer</td>
-</tr>
-<tr>
-<td>Publish</td>
-<td>Whole-file SHA-256, then the file appears under its final name; nothing is overwritten</td>
-</tr>
-</tbody>
-</table></div>
-<p>The full table with every limit is on the <a href="../lab/peer-swarm.html#the-steps-and-what-protects-each-one">Visual Lab page</a>.</p>
-<aside class="callout formula"><p class="callout-title">Why rarest first</p><div class="callout-body">
-<p>If slice <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>j</mi></mrow><annotation encoding="application/x-tex">j</annotation></semantics></math></span> is held by <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>c</mi><mi>j</mi></msub></mrow><annotation encoding="application/x-tex">c_j</annotation></semantics></math></span> peers, fetching the slice with the smallest <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>c</mi><mi>j</mi></msub></mrow><annotation encoding="application/x-tex">c_j</annotation></semantics></math></span> first maximises how long every slice
-stays available if peers leave. With random order, the chance that some slice is lost when a peer leaves grows with
-the number of slices that only that peer has.</p>
+<aside class="callout source"><p class="callout-title">Where it lives</p><div class="callout-body">
+<ul>
+<li>Everything together: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-swarm/src/manager.rs" rel="noopener noreferrer" class="src-link">manager.rs</a>, started by <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-runtime/src/swarm_node.rs" rel="noopener noreferrer" class="src-link">swarm_node.rs</a></li>
+<li>Finding peers: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-swarm/src/discovery.rs" rel="noopener noreferrer" class="src-link">discovery.rs</a>, pieces: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-swarm/src/exchange.rs" rel="noopener noreferrer" class="src-link">exchange.rs</a>, relay: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-swarm/src/relay.rs" rel="noopener noreferrer" class="src-link">relay.rs</a></li>
+<li>Split models: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-runtime/src/swarm_stage.rs" rel="noopener noreferrer" class="src-link">swarm_stage.rs</a>, settings: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-swarm/src/settings.rs" rel="noopener noreferrer" class="src-link">settings.rs</a></li>
+</ul>
 </div></aside>
-<p>Configuration: <a href="../reference/configuration/swarm-json.html">swarm settings</a> · command: <a href="../reference/commands/swarm.html"><code>nexus-runtime swarm</code></a>.</p>
+<p>The <a href="../lab/peer-swarm.html">lab</a> shows each step. All settings: <a href="../reference/configuration/swarm-json.html">swarm.json</a>.</p>
 
 </article>
 
-<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../learn/quality-and-docs-hub.html"><span>Previous</span>The quality hub and the documenter</a><a class="pager-next" href="../learn/network-training.html"><span>Next</span>Network training</a></nav>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../learn/terminal-extras.html"><span>Previous</span>More commands of the terminal program nexus</a><a class="pager-next" href="../learn/network-training.html"><span>Next</span>Training together over the network</a></nav>
 </main>
-
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#what-you-can-do-with-it">What you can do with it</a></li><li class="toc-l2"><a href="#what-is-on-and-what-is-off">What is on and what is off</a></li><li class="toc-l2"><a href="#how-it-works-step-by-step">How it works, step by step</a></li><li class="toc-l2"><a href="#what-was-tested">What was tested</a></li><li class="toc-l2"><a href="#try-it">Try it</a></li></ul></nav>
 </div>
 <footer class="foot">
   <div class="foot-in">

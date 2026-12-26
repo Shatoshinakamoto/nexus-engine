@@ -103,7 +103,7 @@ mod platform {
     use gtk::{ButtonsType, DialogFlags, MessageDialog, MessageType, ResponseType, WindowPosition};
     use tauri::{AppHandle, Manager, Runtime};
 
-    use super::{texts, Level, Spec, CANCEL_LABEL};
+    use super::{texts, Level, Pick, Spec, CANCEL_LABEL};
     use crate::window::MAIN;
 
     thread_local! {
@@ -218,29 +218,31 @@ mod platform {
         rx.await.ok()
     }
 
-    /// The native GTK file chooser: several model files (`folder` false) or one folder (`folder` true).
+    /// The native GTK file chooser: several model files, one folder, or one program file.
     /// @returns the chosen paths, or None when the person cancelled or the dialog could not be shown.
-    /// Security: the OS dialog chooses the paths; crate model_intake validates them before use (CWE-22, CWE-59).
-    pub async fn pick<R: Runtime>(handle: &AppHandle<R>, folder: bool) -> Option<Vec<std::path::PathBuf>> {
+    /// Security: the OS dialog chooses the paths; the core's model_intake, ide_program or handoff validates them
+    /// before use (CWE-22, CWE-59).
+    pub async fn pick<R: Runtime>(handle: &AppHandle<R>, what: Pick) -> Option<Vec<std::path::PathBuf>> {
         use gtk::{FileChooserAction, FileChooserDialog, FileFilter};
         let (tx, rx) = tokio::sync::oneshot::channel::<Option<Vec<std::path::PathBuf>>>();
         let h = handle.clone();
+        // The model pickers add to a list; the others choose one thing.
+        let adds = matches!(what, Pick::Models | Pick::Folder);
         handle
             .run_on_main_thread(move || {
                 let parent = h.get_webview_window(MAIN).and_then(|w| w.gtk_window().ok());
-                let (title, action) = if folder {
-                    ("Choose a folder of models", FileChooserAction::SelectFolder)
-                } else {
-                    ("Choose model files", FileChooserAction::Open)
-                };
+                let action = if what.is_folder() { FileChooserAction::SelectFolder } else { FileChooserAction::Open };
                 let dialog = FileChooserDialog::with_buttons(
-                    Some(title),
+                    Some(super::plain_text(&what.title()).as_str()),
                     parent.as_ref(),
                     action,
-                    &[(CANCEL_LABEL, ResponseType::Cancel), ("Add", ResponseType::Accept)],
+                    &[
+                        (CANCEL_LABEL, ResponseType::Cancel),
+                        (if adds { "Add" } else { "Choose" }, ResponseType::Accept),
+                    ],
                 );
                 dialog.set_modal(true);
-                dialog.set_select_multiple(!folder);
+                dialog.set_select_multiple(what == Pick::Models);
                 // Links are shown as they are; model_intake refuses them with a reason.
                 dialog.set_local_only(true);
                 // Open in the home folder, not GTK's empty "Recent" view (found by the native click-through
@@ -248,7 +250,7 @@ mod platform {
                 if let Some(home) = std::env::var_os("HOME").filter(|h| !h.is_empty()) {
                     let _ = dialog.set_current_folder(std::path::Path::new(&home));
                 }
-                if !folder {
+                if what == Pick::Models {
                     let models = FileFilter::new();
                     models.set_name(Some("Model files"));
                     for pat in super::MODEL_PATTERNS {
@@ -335,7 +337,7 @@ mod platform {
     use rfd::{AsyncMessageDialog, MessageButtons, MessageDialogResult, MessageLevel};
     use tauri::{AppHandle, Manager, Runtime};
 
-    use super::{plain_text, texts, Level, Spec, CANCEL_LABEL};
+    use super::{plain_text, texts, Level, Pick, Spec, CANCEL_LABEL};
     use crate::window::MAIN;
 
     /// Closes this app's own TaskDialog with `title` when the question stops being asked (expiry or decline in
@@ -415,7 +417,7 @@ mod platform {
 
     /// The native file dialog (IFileOpenDialog on Windows, NSOpenPanel on macOS) through rfd.
     /// @returns the chosen paths, or None when the person cancelled or the dialog could not be shown.
-    pub async fn pick<R: Runtime>(handle: &AppHandle<R>, folder: bool) -> Option<Vec<std::path::PathBuf>> {
+    pub async fn pick<R: Runtime>(handle: &AppHandle<R>, what: Pick) -> Option<Vec<std::path::PathBuf>> {
         let (tx, rx) = tokio::sync::oneshot::channel();
         let h = handle.clone();
         handle
@@ -424,13 +426,19 @@ mod platform {
                 if let Some(window) = h.get_webview_window(MAIN) {
                     dialog = dialog.set_parent(&window);
                 }
-                let fut: std::pin::Pin<Box<dyn std::future::Future<Output = Option<Vec<std::path::PathBuf>>> + Send>> = if folder {
-                    let d = dialog.set_title("Choose a folder of models");
+                let fut: std::pin::Pin<Box<dyn std::future::Future<Output = Option<Vec<std::path::PathBuf>>> + Send>> = if what.is_folder() {
+                    let d = dialog.set_title(what.title());
                     Box::pin(async move { d.pick_folder().await.map(|f| vec![f.path().to_path_buf()]) })
+                } else if what == Pick::Program {
+                    let mut d = dialog.set_title(what.title());
+                    if cfg!(windows) {
+                        d = d.add_filter("Programs", &["exe"]);
+                    }
+                    Box::pin(async move { d.pick_file().await.map(|f| vec![f.path().to_path_buf()]) })
                 } else {
                     let exts: Vec<&str> = super::MODEL_PATTERNS.iter().filter_map(|p| p.strip_prefix("*.")).collect();
                     let d = dialog
-                        .set_title("Choose model files")
+                        .set_title(what.title())
                         .add_filter("Model files", &exts)
                         .add_filter("All files (Ollama blobs)", &["*"]);
                     Box::pin(async move {
@@ -469,6 +477,34 @@ mod platform {
             })
             .ok()?;
         rx.await.ok()?.await
+    }
+}
+
+/// What the native file dialog asks for.
+#[derive(Clone, PartialEq, Eq)]
+pub enum Pick {
+    /// Several model files.
+    Models,
+    /// One folder of models.
+    Folder,
+    /// The program file of our own IDE ("Choose your IDE", plan FQK-3).
+    Program,
+    /// One folder for the core, with the caption it gives (the hand-off folder, plan FQK-6).
+    FolderFor(String),
+}
+
+impl Pick {
+    fn title(&self) -> String {
+        match self {
+            Pick::Models => "Choose model files".into(),
+            Pick::Folder => "Choose a folder of models".into(),
+            Pick::Program => "Choose the program file of NEXUS P2P IDE".into(),
+            Pick::FolderFor(title) => title.clone(),
+        }
+    }
+
+    fn is_folder(&self) -> bool {
+        matches!(self, Pick::Folder | Pick::FolderFor(_))
     }
 }
 
@@ -518,7 +554,21 @@ impl<R: Runtime> DialogPort for NativeDialog<R> {
     /// Browse files / Browse folder for the Model Workshop (see claude_rust_core::model_intake).
     fn pick_paths(&self, folder: bool) -> BoxFuture<Option<Vec<std::path::PathBuf>>> {
         let handle = self.handle.clone();
-        Box::pin(async move { platform::pick(&handle, folder).await })
+        let what = if folder { Pick::Folder } else { Pick::Models };
+        Box::pin(async move { platform::pick(&handle, what).await })
+    }
+
+    /// The program file for "Choose your IDE" (see claude_rust_core::ide_program for the checks).
+    fn pick_program(&self) -> BoxFuture<Option<std::path::PathBuf>> {
+        let handle = self.handle.clone();
+        Box::pin(async move { platform::pick(&handle, Pick::Program).await?.pop() })
+    }
+
+    /// One folder, with a caption from the core (see claude_rust_core::handoff for the checks).
+    fn pick_folder(&self, title: &str) -> BoxFuture<Option<std::path::PathBuf>> {
+        let handle = self.handle.clone();
+        let what = Pick::FolderFor(title.to_string());
+        Box::pin(async move { platform::pick(&handle, what).await?.pop() })
     }
 
     /// "Save as" for the Develop pack (NTI-PC-7).

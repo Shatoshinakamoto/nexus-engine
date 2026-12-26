@@ -1,0 +1,11 @@
+---
+title: Reading a website slowly and with permission
+description: You can ask the program to read a website and keep its text on your computer. It first reads robots.txt, a file in which a site says what programs may read. It waits between pages, stops at a limit, and leaves the site alone for 30 days afterwards.
+group: Database architectures
+order: 25
+scene: site-learning
+---
+# Reading a website slowly and with permission
+
+```gen lab-spec site-learning
+```
