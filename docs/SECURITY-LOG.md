@@ -7,7 +7,7 @@
 - **Why it is secure now:** deny by default (NIST AC-3): a route is covered because it exists. A browser sets `Host` and `Origin` itself, so a page cannot choose them. Names are compared as a whole, and an unreadable setting opens nothing (CWE-942). Refusals are logged without text of the caller, at most one line a minute (CWE-117, CWE-779).
 - **Residual risk:** without a token every program of this computer may call, as before. A plain `GET` with a foreign `Origin` is still answered; the browser keeps the answer from the page. A name in `NEXUS_ALLOWED_HOSTS` is trusted like `localhost`. This entry describes controls and is no claim of compliance.
 - **Dependencies:** none added; `nexus-router9` now uses the workspace crate `nexus-p2p-profile`.
-- **Verification:** three tests call every route in the source of each program with a foreign `Host`, a foreign `Origin` and without the token. The proxy test failed before the change. RUNLINK
+- **Verification:** three tests call every route in the source of each program with a foreign `Host`, a foreign `Origin` and without the token. The proxy test failed before the change. [`2026-12-26_145558Z_runtime_d87a3c4`](../HistoryTest/runs/2026-12-26_145558Z_runtime_d87a3c4/RUN.md)
 
 ## 2026-12-22 — Container builds use the pinned Rust image by digest, a patched UBI image, and no name that a stranger could take
 - **Type:** CVE remediation (base image of `nexus-stuns`) and hardening (builder images, build commands, listen sockets)

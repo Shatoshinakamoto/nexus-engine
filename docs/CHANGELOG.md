@@ -23,7 +23,7 @@
 - [`nexus-router9`](commands/nexus-router9.md): the page said that `/api/providers` needs the token. It is the built-in
   provider list and is open.
 
-Run: RUNLINK
+Run: [`2026-12-26_145558Z_runtime_d87a3c4`](../HistoryTest/runs/2026-12-26_145558Z_runtime_d87a3c4/RUN.md)
 
 ## 2026-12-22 - Both container files build with the pinned Rust release, and the STUN server image can be built again
 
