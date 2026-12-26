@@ -31,6 +31,7 @@ pub mod preview;
 pub mod proof;
 pub mod publish;
 pub mod recruit;
+pub mod related;
 pub mod snapshot;
 pub mod tensors;
 pub mod unixfs;

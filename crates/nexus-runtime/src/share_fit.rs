@@ -22,6 +22,10 @@
 //! - `POST /v1/nexus/swarm/share/fit` `{"cid": "...", "model": "<file of a row>"}`: reads that one model file once to
 //!   learn its SHA-256 (needed to tell "Exact" from "Compatible variant"), remembers it and answers its grade.
 //!
+//! - `GET  /v1/nexus/swarm/share/related` (plan row CSH-49): with `cid`, the listed items that go with a listed model or
+//!   adapter (`nexus_share::related`); with `model`, the listed adapters graded for that one installed model; without
+//!   either, the installed models to choose from. `mature=true` includes adult listings. No network, no hashing.
+//!
 //! File: `<swarm folder>/share/model-hashes.json` (owner-only): file name, size, change time and SHA-256 of the
 //! models that were hashed, so a 40 GB model is read once and not after every restart.
 //! Optional file: `<swarm folder>/share/lineage.json`, the lineage graph `nexus-share fit --lineage` reads.
@@ -819,6 +823,148 @@ pub async fn handle_fit_post(
     }
 }
 
+/// Most listed adapters that are graded for one model.
+const MAX_CANDIDATES: u32 = 200;
+/// Most adapters in one answer.
+const MAX_FOUND: usize = 50;
+
+/// Query of `GET /v1/nexus/swarm/share/related`.
+#[derive(Debug, Default, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RelatedParams {
+    /// Manifest CID of a listed or installed item.
+    pub cid: Option<String>,
+    /// One installed model, by the `file` of a fit row.
+    pub model: Option<String>,
+    /// Also adult listings (18+).
+    pub mature: Option<bool>,
+}
+
+/// The local listing index, or `None` when nothing was listed yet.
+fn open_index(swarm_dir: &Path) -> Result<Option<nexus_share::index::Index>, String> {
+    let p = crate::share_routes::index_path(swarm_dir);
+    if !p.exists() {
+        return Ok(None);
+    }
+    nexus_share::index::Index::open(&p).map(Some)
+}
+
+/// The listed adapters that fit the installed model `m`, best grade first, and how many of its family have other layer
+/// sizes.
+///
+/// # Errors
+/// Index errors.
+///
+/// # Security
+/// Every manifest is verified again before its facts are used (CWE-345); one that fails is left out. The same rules as
+/// under a listing (`grade_one`): votes and publisher lineage prove nothing.
+pub fn adapters_for(
+    swarm_dir: &Path,
+    m: &Mine,
+    include_mature: bool,
+) -> Result<(Vec<Value>, usize), String> {
+    let one = std::slice::from_ref(m);
+    let (families, base_sha256) = my_filter(one);
+    let Some(ix) = open_index(swarm_dir)? else {
+        return Ok((Vec::new(), 0));
+    };
+    // SECURITY: an empty filter would mean "no filter" to the index (fail closed, CWE-636).
+    if families.is_empty() && base_sha256.is_empty() {
+        return Ok((Vec::new(), 0));
+    }
+    let listed = ix.search(&nexus_share::index::Query {
+        kind: Some(nexus_share::kinds::Kind::Lora),
+        families,
+        base_sha256,
+        include_mature,
+        latest_only: true,
+        limit: MAX_CANDIDATES,
+        ..Default::default()
+    })?;
+    let graph = lineage(&share_root(swarm_dir));
+    let (mut found, mut other_size) = (Vec::new(), 0);
+    for l in listed {
+        let Ok(adapter) = listed_adapter(swarm_dir, &l.cid) else {
+            continue;
+        };
+        let (f, _) = grade_one(&adapter, m, &graph, &ReportMap::new());
+        if f.grade == Grade::Incompatible {
+            other_size += 1;
+            continue;
+        }
+        let mut v = serde_json::to_value(&l).map_err(|_| "index_unavailable")?;
+        v["grade"] = json!(f.grade);
+        v["reason"] = json!(f.reason);
+        found.push((grade_rank(f.grade), v));
+    }
+    // Stable: the index gave the newest first.
+    found.sort_by_key(|x| x.0);
+    found.truncate(MAX_FOUND);
+    Ok((found.into_iter().map(|x| x.1).collect(), other_size))
+}
+
+/// The answer of `GET /v1/nexus/swarm/share/related`.
+///
+/// # Errors
+/// `bad_cid`, `not_listed`, `no_such_model`, index and signature errors.
+fn related_answer(swarm_dir: &Path, models_dir: &Path, p: &RelatedParams) -> Result<Value, String> {
+    let share = share_root(swarm_dir);
+    let mature = p.mature == Some(true);
+    if let Some(cid) = &p.cid {
+        let s = crate::share_installed::signed_manifest(swarm_dir, cid)?.ok_or("not_listed")?;
+        let list = match open_index(swarm_dir)? {
+            Some(ix) => nexus_share::related::related(&ix, &s.v, &lineage(&share), mature)?,
+            None => Vec::new(),
+        };
+        return Ok(json!({"ok": true, "cid": cid, "listings": list}));
+    }
+    let mine = my_models(models_dir, &share).0;
+    let whole = |m: &&Mine| m.profile.role == ModelRole::Whole;
+    let Some(id) = &p.model else {
+        let rows: Vec<Value> = mine
+            .iter()
+            .filter(whole)
+            .map(|m| json!({"file": m.file, "shown": m.shown}))
+            .collect();
+        return Ok(json!({"ok": true, "models": rows}));
+    };
+    let m = mine
+        .iter()
+        .filter(whole)
+        .find(|m| &m.file == id)
+        .ok_or("no_such_model")?;
+    let (listings, other_size) = adapters_for(swarm_dir, m, mature)?;
+    Ok(json!({"ok": true, "model": m.file, "listings": listings, "other_size": other_size}))
+}
+
+/// `GET /v1/nexus/swarm/share/related` (management token): what goes with an item or with an installed model.
+pub async fn handle_related(
+    State(state): State<Arc<RuntimeAppState>>,
+    Query(p): Query<RelatedParams>,
+) -> Response {
+    // SECURITY: length caps before anything is parsed (CWE-400); a model is matched against the runtime's own list
+    // (CWE-22), and one question at a time, so that no part of a request is silently ignored.
+    if p.cid.as_ref().is_some_and(|c| c.len() > 120) {
+        return err(StatusCode::UNPROCESSABLE_ENTITY, "bad_cid");
+    }
+    if p.model.as_ref().is_some_and(|m| !plain_file_name(m))
+        || (p.cid.is_some() && p.model.is_some())
+    {
+        return err(StatusCode::UNPROCESSABLE_ENTITY, "bad_model");
+    }
+    let Some(swarm_dir) = share_dir() else {
+        return err(StatusCode::CONFLICT, "no settings folder");
+    };
+    let models_dir = state.models_dir.clone();
+    match tokio::task::spawn_blocking(move || related_answer(&swarm_dir, &models_dir, &p))
+        .await
+        .unwrap_or_else(|_| Err("join_failed".into()))
+    {
+        Ok(v) => Json(v).into_response(),
+        Err(e) => err(code_of(&e), public(&e)),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -968,6 +1114,100 @@ mod tests {
             o.extend_from_slice(&0u64.to_le_bytes());
         }
         o
+    }
+
+    /// CSH-49: listed adapters are graded for one installed model; those of another size are only counted.
+    #[test]
+    fn listed_adapters_are_graded_for_one_model() {
+        use nexus_share::publish::{stage, PackOptions};
+        use ring::signature::Ed25519KeyPair;
+        let d = scratch("adapters");
+        let (models, share) = (d.join("models"), share_root(&d));
+        std::fs::create_dir_all(&share).unwrap();
+        let head = [("general.architecture", "qwen2")];
+        std::fs::write(
+            models.join("mine.gguf"),
+            gguf(&head, &[], &["blk.0.attn_q.weight"]),
+        )
+        .unwrap();
+        std::fs::write(
+            models.join("mmproj.gguf"),
+            gguf(&[("general.architecture", "clip")], &[], &["v.weight"]),
+        )
+        .unwrap();
+        std::fs::create_dir(d.join("src")).unwrap();
+        std::fs::write(d.join("src/README.md"), "# x\n").unwrap();
+        let o = PackOptions {
+            kind: nexus_share::kinds::Kind::Prompt,
+            name: "x".into(),
+            version: "1.0.0".into(),
+            title: "X".into(),
+            summary: "For a test.".into(),
+            licence: "MIT".into(),
+            categories: vec![],
+            tags: vec![],
+            readme: None,
+            publisher: None,
+            parent: None,
+            pointer_only: false,
+            source_urls: vec![],
+            mature: false,
+            apply_redaction: false,
+            created_at: String::new(),
+        };
+        let mut m = stage(&d.join("src"), &d.join("staged"), &o)
+            .unwrap()
+            .manifest;
+        let pk = Ed25519KeyPair::generate_pkcs8(&ring::rand::SystemRandom::new()).unwrap();
+        let key = Ed25519KeyPair::from_pkcs8(pk.as_ref()).unwrap();
+        let mut list = |name: &str, size: u64, family: &str, mature: bool| {
+            let mut a = adapter(None, family);
+            a.targets[0].input = size;
+            a.targets[0].output = size;
+            a.shape_fingerprint = shape_fingerprint(&a.targets);
+            m.kind = nexus_share::kinds::Kind::Lora;
+            m.name = name.into();
+            m.labels.mature = mature;
+            m.compat = serde_json::to_value(a).ok();
+            let b = m.sign(&key, None).unwrap();
+            crate::share_routes::index_add(&d, &b).unwrap()
+        };
+        list("fits", 64, "qwen2", false);
+        list("too-big", 128, "qwen2", false);
+        list("adult", 64, "qwen2", true);
+        list("other-family", 64, "llama", false);
+        let ask = |p: RelatedParams| related_answer(&d, &models, &p);
+        let of = |model: &str, mature: bool| {
+            ask(RelatedParams {
+                model: Some(model.into()),
+                mature: Some(mature),
+                ..Default::default()
+            })
+        };
+        let r = of("mine.gguf", false).unwrap();
+        assert_eq!(r["listings"].as_array().unwrap().len(), 1, "{r}");
+        assert_eq!(r["listings"][0]["name"], "fits");
+        assert_eq!(r["listings"][0]["grade"], "compatible_variant");
+        assert_eq!(r["other_size"], 1);
+        let r = of("mine.gguf", true).unwrap();
+        assert_eq!(r["listings"].as_array().unwrap().len(), 2, "{r}");
+        // SECURITY: only a model that the runtime lists itself, and no picture encoder.
+        for bad in ["mmproj.gguf", "nothing.gguf"] {
+            assert_eq!(of(bad, false).unwrap_err(), "no_such_model");
+        }
+        // The models to choose from.
+        let r = ask(RelatedParams::default()).unwrap();
+        let files: Vec<_> = r["models"].as_array().unwrap().iter().collect();
+        assert!(files.iter().any(|m| m["file"] == "mine.gguf"));
+        assert!(!files.iter().any(|m| m["file"] == "mmproj.gguf"));
+        // An item that is not listed here.
+        let cid = format!("bafkrei{}", "a".repeat(52));
+        let p = RelatedParams {
+            cid: Some(cid),
+            ..Default::default()
+        };
+        assert_eq!(ask(p).unwrap_err(), "not_listed");
+        let _ = std::fs::remove_dir_all(&d);
     }
 
     #[test]

@@ -3920,6 +3920,11 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
             "/v1/nexus/swarm/share/space",
             post(crate::share_keep::handle_space),
         )
+        // CSH-49: what goes with a listed item or with an installed model. Names installed models, so it needs the token.
+        .route(
+            "/v1/nexus/swarm/share/related",
+            get(crate::share_fit::handle_related),
+        )
         // CSH-55: a report about an item, to the authority of the person's hub.
         .route(
             "/v1/nexus/swarm/share/report",

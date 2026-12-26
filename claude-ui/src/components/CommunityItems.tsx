@@ -34,6 +34,7 @@ import { navigate, toast, useAsync } from "../lib/store";
 import type { CallResult } from "../bridge/types";
 import { ShareFit } from "./ShareFit";
 import { ShareKeep, ShareSpace } from "./ShareKeep";
+import { ShareRelated } from "./ShareRelated";
 import { ShareReport } from "./ShareReport";
 import { ShareProof } from "./ShareProof";
 import { ShareUpdate } from "./ShareUpdate";
@@ -241,6 +242,7 @@ export function CommunityItems({ installed, onGet }: { installed: string; onGet:
                 {/* CSH-50: read again after a use, because a vote is only taken for an item that was used here. */}
                 {i.withdrawn ? null : <ShareVotes key={i.uses.map((u) => u.target).join("\n")} cid={i.cid} title={called(i)} />}
                 {i.withdrawn ? null : <ShareKeep cid={i.cid} title={called(i)} />}
+                {!i.withdrawn && (i.kind === "lora" || i.kind === "model") ? <ShareRelated cid={i.cid} kind={i.kind} title={called(i)} mature={i.mature} onGet={onGet} /> : null}
                 {i.withdrawn ? null : <ShareReport cid={i.cid} title={called(i)} />}
                 {/* SECURITY: only models with a proven fit get a button in this list, and the runtime checks again. */}
                 {offer === "adapter" && choosing === i.cid ? <ShareFit cid={i.cid} onUse={(row) => void use(i, row)} useOff={locked} /> : null}

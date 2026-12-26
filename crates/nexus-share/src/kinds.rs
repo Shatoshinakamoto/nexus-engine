@@ -97,6 +97,8 @@ pub struct KindReport {
     pub contains_scripts: bool,
     /// The `compat` block derived from the content (LoRA, model), when the kind has one.
     pub compat: Option<Value>,
+    /// The search tag that says how the weights of a `model` are stored (CSH-34).
+    pub quant_tag: Option<String>,
     /// The signed proof records of the folder (CSH-28). Whether they are about this package is checked against the
     /// file list of the manifest (`proof::check_links`), which knows the content id of every file.
     pub proofs: Vec<crate::proof::Record>,
@@ -423,6 +425,7 @@ pub fn check_content_with(kind: Kind, dir: &Path, datasets: bool) -> Result<Kind
             }
             let p = crate::fit::profile_model(dir, false)?;
             rep.compat = Some(serde_json::to_value(p.to_compat()).map_err(|_| "encode_failed")?);
+            rep.quant_tag = p.quant.as_deref().map(crate::tensors::quant_tag);
         }
         Kind::EmbodiedPack | Kind::NxdbPack => {
             // CSH-24: exactly one signed pack file plus docs; checked by the existing verifier for the kind.

@@ -169,6 +169,31 @@ fn text_of(rel: &str, p: &Path) -> Result<Option<String>, String> {
     }
 }
 
+/// The tags of a package with the tag that says how a model's weights are stored (CSH-34), so that a search for
+/// `Q4_K_M` finds it before anything is downloaded.
+///
+/// # Errors
+/// `wrong_quant_tag` when a tag of the publisher states something else than the file. A package with the largest number
+/// of tags is left as it is.
+fn with_quant_tag(kind: Kind, tags: &[String], real: Option<&str>) -> Result<Vec<String>, String> {
+    let mut out = tags.to_vec();
+    if kind != Kind::Model {
+        return Ok(out);
+    }
+    if out
+        .iter()
+        .any(|t| crate::tensors::is_quant_tag(t) && Some(t.as_str()) != real)
+    {
+        return Err("wrong_quant_tag".into());
+    }
+    if let Some(r) = real {
+        if out.len() < 16 && !out.iter().any(|t| t == r) {
+            out.push(r.to_string());
+        }
+    }
+    Ok(out)
+}
+
 /// Refuses secrets and personal details in the text a listing shows: title, summary, tags.
 ///
 /// # Errors
@@ -282,6 +307,7 @@ fn stage_new(src: &Path, staging: &Path, o: &PackOptions) -> Result<Staged, Stri
         return Err(format!("secrets_found:{removed}:{}", names.join(",")));
     }
     let kr = check_content(o.kind, staging)?;
+    let tags = with_quant_tag(o.kind, &o.tags, kr.quant_tag.as_deref())?;
     if !o.pointer_only {
         // SECURITY / licence (CSH-22): full model copies only when the licence allows redistribution (fail closed).
         let rels: Vec<String> = list_files(staging)?.into_iter().map(|(r, _)| r).collect();
@@ -327,7 +353,7 @@ fn stage_new(src: &Path, staging: &Path, o: &PackOptions) -> Result<Staged, Stri
         summary: o.summary.clone(),
         readme,
         categories,
-        tags: o.tags.clone(),
+        tags,
         licence: o.licence.clone(),
         publisher: o.publisher.clone(),
         files: entries,
@@ -673,6 +699,9 @@ fn install_store(
     if signed != kr.compat {
         return Err("compat_mismatch".into());
     }
+    // SECURITY: a tag that states another way of storing the weights than the file has is a false label (CWE-345). A
+    // package from before CSH-34 has no such tag, which is fine.
+    with_quant_tag(m.kind, &m.tags, kr.quant_tag.as_deref())?;
     // SECURITY: the publisher's signature covers the folder, not the truth of it: every proof record has to be about a
     // file of this package (CWE-345).
     crate::proof::check_links(m.kind, &m.files, &kr.proofs)
@@ -751,6 +780,48 @@ mod tests {
             "licence_pointer_only:licence_no_host"
         );
         run(&mk("lic-e", true), "NOASSERTION", true).unwrap();
+    }
+
+    /// CSH-34: a model package gets the tag of its quant; a tag that says something else is refused when packing and
+    /// when installing.
+    #[test]
+    fn a_model_is_tagged_with_how_it_is_stored() {
+        let src = tmp("quant");
+        let gguf = crate::tensors::testgguf::gguf(
+            &[("general.architecture", "qwen2")],
+            &[],
+            &[("blk.0.attn_q.weight", vec![64, 64])],
+        );
+        std::fs::write(src.join("model.gguf"), &gguf).unwrap();
+        std::fs::write(src.join("LICENSE"), "MIT licence text").unwrap();
+        let work = tmp("quantw");
+        let pack = |n: &str, tags: &[&str]| {
+            let mut o = opts(Kind::Model);
+            o.tags = tags.iter().map(|t| t.to_string()).collect();
+            stage(&src, &work.join(n), &o)
+        };
+        let s = pack("a", &["demo", "quant-aware"]).unwrap();
+        assert_eq!(s.manifest.tags, ["demo", "quant-aware", "quant-f16"]);
+        let own = pack("b", &["quant-f16"]).unwrap();
+        assert_eq!(own.manifest.tags, ["quant-f16"]);
+        assert_eq!(pack("c", &["quant-q4-k-m"]).unwrap_err(), "wrong_quant_tag");
+        // Another kind keeps its tags: the words mean nothing there.
+        let t = ["quant-q4-k-m".to_string()];
+        assert_eq!(with_quant_tag(Kind::Prompt, &t, None).unwrap(), t);
+        // A signed false label does not install.
+        let car = work.join("a.car");
+        export_car(&work.join("a"), &s.root, &car).unwrap();
+        let mut m = s.manifest;
+        let mut install_as = |tag: &str, out: &str| {
+            m.tags = vec![tag.into()];
+            let b = m.sign(&crate::manifest::tests::key(), None).unwrap();
+            let f = std::fs::File::open(&car).unwrap();
+            let (p, l) = (Policy::from_env(), InstallLimits::default());
+            install(&b, f, &work.join(out), p, l).map(|_| ())
+        };
+        let bad = install_as("quant-q4-k-m", "x");
+        assert_eq!(bad, Err("wrong_quant_tag".into()));
+        assert_eq!(install_as("old-package", "y"), Ok(()));
     }
 
     #[test]

@@ -67,6 +67,17 @@ export interface Listing {
   proofs: number;
 }
 
+/**
+ * How the weights of a listed model are stored, for example `Q4_K_M`, from the tag that nexus-share gives a model
+ * package after reading its file (CSH-34); null for another kind or without the tag.
+ */
+export function quantOf(l: { kind: string; tags: string[] }): string | null {
+  // SECURITY: the names of nexus-share `tensors.rs` only, so a publisher's own word such as `quant-best` is no quant
+  // (CWE-345). Installing checks the tag against the file.
+  const tag = l.kind === "model" ? l.tags.find((t) => /^quant-(b?f16|f32|i?q[1-8]-(0|1|k|k-[sml]|xxs|xs|s|m|nl)|tq[12]-0)$/.test(t)) : undefined;
+  return tag ? tag.slice(6).toUpperCase().replaceAll("-", "_") : null;
+}
+
 /** Most signed test records one package can hold (crates/nexus-share/src/proof.rs `MAX_RECORDS`). */
 export const MAX_PROOFS = 32;
 

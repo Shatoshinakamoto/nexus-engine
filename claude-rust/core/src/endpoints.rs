@@ -810,6 +810,21 @@ fn runtime(action: &str, b: Option<&Value>) -> Result<EndpointCall, String> {
         "shareKeep" => EndpointCall::post("/v1/nexus/swarm/share/keep", Value::Object(pick_keys(&o, &["cid", "days", "announce"]))),
         "shareKeepStop" => EndpointCall::post("/v1/nexus/swarm/share/keep/stop", Value::Object(pick_keys(&o, &["cid"]))),
         "shareKeepers" => EndpointCall::post("/v1/nexus/swarm/share/keepers", Value::Object(pick_keys(&o, &["cid"]))),
+        // CSH-49: what goes with a listed item or an installed model. SECURITY: fixed keys, capped and encoded (CWE-74).
+        "shareRelated" => {
+            let mut pairs: Vec<(String, String)> = Vec::new();
+            for k in ["cid", "model"] {
+                if o.contains_key(k) {
+                    pairs.push((k.into(), units_lossy(&param(o.get(k), ""))));
+                }
+            }
+            if o.get("mature") == Some(&Value::Bool(true)) {
+                pairs.push(("mature".into(), "true".into()));
+            }
+            let refs: Vec<(&str, &str)> = pairs.iter().map(|(k, v)| (k.as_str(), v.as_str())).collect();
+            let q = url_search_params(&refs);
+            EndpointCall::get(format!("/v1/nexus/swarm/share/related{}{q}", if q.is_empty() { "" } else { "?" }))
+        }
         "shareReport" => EndpointCall::post("/v1/nexus/swarm/share/report", Value::Object(pick_keys(&o, &["cid", "reason", "note"]))),
         "shareSpace" => EndpointCall::post("/v1/nexus/swarm/share/space", Value::Object(pick_keys(&o, &["cap_gb"]))),
         "shareList" => EndpointCall::post("/v1/nexus/swarm/share/list", Value::Object(pick_keys(&o, &["manifest"]))),
@@ -1335,6 +1350,10 @@ mod tests {
         ] {
             assert_eq!(call(action, all.clone()), ("POST", share(path), Some(body)), "{action}");
         }
+        // CSH-49: three forms of one question; nothing else passes.
+        assert_eq!(call("shareRelated", json!({"x": 1})), ("GET", share("related"), None));
+        assert_eq!(call("shareRelated", json!({"cid": "../x#", "mature": "true"})).1, share("related?cid=..%2Fx%23"));
+        assert_eq!(call("shareRelated", json!({"model": "a b.gguf", "mature": true})).1, share("related?model=a+b.gguf&mature=true"));
         assert!(call("shareSearch", json!({"trusted": true})).1.ends_with("&trusted=true"));
         assert!(!call("shareSearch", json!({"trusted": "true"})).1.contains("trusted"));
     }

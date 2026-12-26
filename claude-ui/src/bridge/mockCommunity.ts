@@ -154,6 +154,15 @@ export const DEMO_LISTINGS = [
   },
 ];
 
+/** CSH-34/49: the made-up base model of the demo adapter. */
+const DEMO_MODEL = {
+  cid: "bafkreibm6jg3ux5qumhcn2b3flc3tyu6dmlb4xa7u5bf44yegnrjhc4yeq", publisher: "ef".repeat(32), pq: true, name: "demo-small", version: "1.0.0", kind: "model",
+  title: "Demo small 0.5B", summary: "The small model that the SQL adapter was made for.", licence: "Apache-2.0", bytes: 491400032,
+  family: "qwen2", mature: false, contains_scripts: false, pointer_only: false, created_at: "2026-12-22T07:00:00Z",
+  categories: ["models"], tags: ["quant-q4-k-m"],
+};
+const ALL_LISTINGS = [...DEMO_LISTINGS, DEMO_MODEL];
+
 /** Listed in the demo search but not installed. */
 const LISTED = { cid: DEMO_ATLAS_CID, kind: "embodied-pack", name: "invoice-app-atlas", version: "1.0.0", title: "Invoice app screen atlas", summary: "Recorded screens and steps for a demo invoice app.", publisher: "cd".repeat(32), licence: "MIT", bytes: 512000, contains_scripts: false, mature: false };
 
@@ -216,6 +225,7 @@ export interface CommunityDemo {
   keepers(cid: unknown): CallResult;
   space(capGb: unknown): CallResult;
   report(body: Record<string, unknown>): CallResult;
+  related(body: Record<string, unknown>): CallResult;
 }
 
 /**
@@ -291,7 +301,7 @@ export function createCommunityDemo(quorums: { id: string }[]): CommunityDemo {
 
   return {
     manifest(cid) {
-      const known = items.find((i) => i.cid === cid) ?? (cid === LISTED.cid ? LISTED : [...ITEMS, NEWER].find((i) => i.cid === cid));
+      const known = items.find((i) => i.cid === cid) ?? (cid === LISTED.cid ? LISTED : cid === DEMO_MODEL.cid ? DEMO_MODEL : [...ITEMS, NEWER].find((i) => i.cid === cid));
       return known ? manifestText(known) : "{}";
     },
     addresses: () => items.map((i) => i.cid),
@@ -479,6 +489,22 @@ export function createCommunityDemo(quorums: { id: string }[]): CommunityDemo {
       if (typeof cap !== "number" || !Number.isInteger(cap) || cap < 1 || cap > 2000) return refuse("bad_cap", 422);
       capGb = cap;
       return keepView();
+    },
+    related({ cid, model }) {
+      const models = [
+        { file: FITTING.file, shown: FITTING.file },
+        { file: "demo-mid-1.5b-q4.gguf", shown: "demo-mid-1.5b-q4.gguf" },
+      ];
+      if (cid !== undefined) {
+        if (!items.some((i) => i.cid === cid) && !ALL_LISTINGS.some((l) => l.cid === cid)) return refuse("not_listed", 404);
+        const listings = cid === DEMO_LORA_CID ? [{ relation: "exact_file", ...DEMO_MODEL }] : cid === DEMO_MODEL.cid ? [{ relation: "exact_file", ...DEMO_LISTINGS[2] }] : [];
+        return ok({ ok: true, cid, listings });
+      }
+      if (model === undefined) return ok({ ok: true, models });
+      if (!models.some((m) => m.file === model)) return refuse("no_such_model", 404);
+      const fits = model === FITTING.file;
+      const row = { grade: "compatible_variant", reason: "every changed layer exists with the same sizes; this may be a different fine-tune, so results can differ", ...DEMO_LISTINGS[2] };
+      return ok({ ok: true, model, listings: fits ? [row] : [], other_size: fits ? 0 : 1 });
     },
     report({ cid, reason, note = "" }) {
       if (typeof cid !== "string" || !/^bafkrei[a-z2-7]{52}$/.test(cid)) return refuse("bad_cid", 422);

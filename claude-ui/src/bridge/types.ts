@@ -293,6 +293,7 @@ export const RUNTIME_ACTIONS = [
   "shareKeepers",
   "shareSpace",
   "shareReport",
+  "shareRelated",
   "shareList",
   "benchPick",
   "openKnowledgeSources",

@@ -611,6 +611,17 @@ export const RUNTIME_ENDPOINTS: Record<RuntimeAction, Builder> = {
   shareKeepStop: (b) => ({ method: "POST", path: "/v1/nexus/swarm/share/keep/stop", body: pick(obj(b), ["cid"]) }),
   shareKeepers: (b) => ({ method: "POST", path: "/v1/nexus/swarm/share/keepers", body: pick(obj(b), ["cid"]) }),
   shareSpace: (b) => ({ method: "POST", path: "/v1/nexus/swarm/share/space", body: pick(obj(b), ["cap_gb"]) }),
+  // CSH-49: what goes with a listed item (cid) or with an installed model (model); without either, the installed models.
+  shareRelated: (b) => {
+    const o = obj(b);
+    const q = new URLSearchParams();
+    // SECURITY: only these keys, each length-capped and encoded (CWE-74); the runtime checks every value.
+    if (o.cid !== undefined) q.set("cid", param(o.cid, ""));
+    if (o.model !== undefined) q.set("model", param(o.model, ""));
+    if (o.mature === true) q.set("mature", "true");
+    const s = q.toString();
+    return { method: "GET", path: `/v1/nexus/swarm/share/related${s ? `?${s}` : ""}` };
+  },
   // CSH-55: a report about an item to the authority of the person's hub. SENSITIVE_RUNTIME_ACTION: it sends their words.
   shareReport: (b) => ({ method: "POST", path: "/v1/nexus/swarm/share/report", body: pick(obj(b), ["cid", "reason", "note"]) }),
   shareList: (b) => ({ method: "POST", path: "/v1/nexus/swarm/share/list", body: pick(obj(b), ["manifest"]) }),

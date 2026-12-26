@@ -103,6 +103,10 @@ CREATE TABLE IF NOT EXISTS item_single_file(cid TEXT PRIMARY KEY REFERENCES item
 CREATE INDEX IF NOT EXISTS item_single_file_cid ON item_single_file(file_cid);
 CREATE TABLE IF NOT EXISTS item_proofs(cid TEXT PRIMARY KEY REFERENCES items(cid) ON DELETE CASCADE,
   n INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS item_model(cid TEXT PRIMARY KEY REFERENCES items(cid) ON DELETE CASCADE,
+  sha256 TEXT, layers TEXT);
+CREATE INDEX IF NOT EXISTS item_model_sha ON item_model(sha256);
+CREATE INDEX IF NOT EXISTS item_model_layers ON item_model(layers);
 CREATE TABLE IF NOT EXISTS item_conflicts(publisher TEXT NOT NULL, name TEXT NOT NULL, version TEXT NOT NULL,
   cid TEXT NOT NULL, seen_at TEXT NOT NULL, PRIMARY KEY(publisher, name, version));
 CREATE INDEX IF NOT EXISTS items_publisher ON items(publisher, seen_at);
@@ -118,8 +122,9 @@ const SCORE_KEY: &str = "COALESCE((SELECT x.model FROM item_scores x WHERE x.mod
      items.root_cid)";
 
 /// Schema version kept in `PRAGMA user_version`; 1 = `item_single_file` filled for every one-file listing, 2 = also
-/// for a listing whose other files are only documents, 3 = or proof records, and `item_proofs` is filled (CSH-28).
-const SCHEMA_VERSION: i64 = 3;
+/// for a listing whose other files are only documents, 3 = or proof records, and `item_proofs` is filled (CSH-28), 4 =
+/// `item_model` is filled (CSH-49).
+const SCHEMA_VERSION: i64 = 4;
 
 /// The content id of the one file that a package is about: its only file, or its only file that is neither a document
 /// nor a proof record. A full copy of an Apache-2.0 or MIT model must carry its licence text (CSH-22), so a one-model
@@ -137,6 +142,33 @@ fn scored_file(m: &Manifest) -> Option<&str> {
         (Some(f), None) => Some(&f.cid),
         _ => None,
     }
+}
+
+/// What names the weights of a `model` listing: the SHA-256 of its weights when they are one file, and the fingerprint
+/// of its layer sizes when the publisher's program could read them (CSH-49). `None` for another kind.
+pub(crate) fn model_facts(m: &Manifest) -> Option<(Option<String>, Option<String>)> {
+    if m.kind != Kind::Model {
+        return None;
+    }
+    let weights = |p: &str| {
+        let p = p.to_ascii_lowercase();
+        [".gguf", ".safetensors", ".nxm", ".nexus", ".nxdbp"]
+            .iter()
+            .any(|e| p.ends_with(e))
+    };
+    let mut w = m.files.iter().filter(|f| weights(&f.path));
+    let sha = match (w.next(), w.next()) {
+        (Some(f), None) => Some(f.sha256.clone()),
+        _ => None,
+    };
+    // SECURITY: a model without readable layers has the fingerprint of an empty list; that is no likeness (CWE-345).
+    let layers = m
+        .compat
+        .as_ref()
+        .filter(|c| c["layer_count"].as_u64().is_some_and(|n| n > 0))
+        .and_then(|c| c["layer_fingerprint"].as_str())
+        .map(String::from);
+    Some((sha, layers))
 }
 
 /// Most models one scores file may carry (same cap as listings).
@@ -271,6 +303,10 @@ pub struct Query {
     /// "Fits my models": listings whose base family OR base digest is in these lists.
     pub families: Vec<String>,
     pub base_sha256: Vec<String>,
+    /// With the two lists above: `model` listings whose one weights file has one of these SHA-256 values, or whose layer
+    /// sizes have one of these fingerprints (CSH-49).
+    pub model_sha256: Vec<String>,
+    pub model_layers: Vec<String>,
     pub max_bytes: Option<u64>,
     /// Only these publisher keys (for example the ones the person trusts).
     pub publishers: Vec<String>,
@@ -465,6 +501,14 @@ fn add_derived(tx: &rusqlite::Transaction<'_>, cid: &str, m: &Manifest) -> Resul
         tx.execute(
             "INSERT OR REPLACE INTO item_single_file(cid,file_cid) VALUES(?1,?2)",
             params![cid, fc],
+        )
+        .map_err(sql_err)?;
+    }
+    if let Some((sha, layers)) = model_facts(m) {
+        // SECURITY: parameterized (CWE-89).
+        tx.execute(
+            "INSERT OR REPLACE INTO item_model(cid,sha256,layers) VALUES(?1,?2,?3)",
+            params![cid, sha, layers],
         )
         .map_err(sql_err)?;
     }
@@ -993,6 +1037,25 @@ impl Index {
         })
     }
 
+    /// The weights hash and the layer fingerprint of the listed models that match one of the two (CSH-49), at most 200.
+    ///
+    /// # Errors
+    /// `index_error`.
+    pub(crate) fn models_like(
+        &self,
+        sha256: Option<&str>,
+        layers: Option<&str>,
+    ) -> Result<Vec<(Option<String>, Option<String>)>, String> {
+        let mut st = self
+            .db
+            .prepare("SELECT DISTINCT sha256, layers FROM item_model WHERE sha256 = ?1 OR layers = ?2 LIMIT 200")
+            .map_err(sql_err)?;
+        let rows = st
+            .query_map(params![sha256, layers], |r| Ok((r.get(0)?, r.get(1)?)))
+            .map_err(sql_err)?;
+        rows.collect::<Result<_, _>>().map_err(sql_err)
+    }
+
     pub fn search(&self, q: &Query) -> Result<Vec<Listing>, String> {
         let (sql, args) = build(q, false)?;
         let mut st = self.db.prepare(&sql).map_err(sql_err)?;
@@ -1122,8 +1185,16 @@ fn build(q: &Query, manifests_only: bool) -> Result<(String, Vec<SqlValue>), Str
         sql.push_str(" AND items.licence = ?");
         args.push(SqlValue::Text(l.clone()));
     }
-    if !q.families.is_empty() || !q.base_sha256.is_empty() {
-        if q.families.len() > 64 || q.base_sha256.len() > 256 {
+    if !(q.families.is_empty()
+        && q.base_sha256.is_empty()
+        && q.model_sha256.is_empty()
+        && q.model_layers.is_empty())
+    {
+        if q.families.len() > 64
+            || q.base_sha256.len() > 256
+            || q.model_sha256.len() > 256
+            || q.model_layers.len() > 64
+        {
             return Err("too_many_models".into());
         }
         if q.families
@@ -1132,7 +1203,13 @@ fn build(q: &Query, manifests_only: bool) -> Result<(String, Vec<SqlValue>), Str
         {
             return Err("bad_family".into());
         }
-        if q.base_sha256.iter().any(|d| !hex64(d)) {
+        let fingerprint = |d: &String| d.strip_prefix("sha256:").is_some_and(hex64);
+        if q.base_sha256
+            .iter()
+            .chain(&q.model_sha256)
+            .any(|d| !hex64(d))
+            || !q.model_layers.iter().all(fingerprint)
+        {
             return Err("bad_digest".into());
         }
         sql.push_str(" AND (0");
@@ -1142,6 +1219,18 @@ fn build(q: &Query, manifests_only: bool) -> Result<(String, Vec<SqlValue>), Str
         }
         for d in &q.base_sha256 {
             sql.push_str(" OR items.base_sha256 = ?");
+            args.push(SqlValue::Text(d.clone()));
+        }
+        for d in &q.model_sha256 {
+            sql.push_str(
+                " OR EXISTS (SELECT 1 FROM item_model m WHERE m.cid = items.cid AND m.sha256 = ?)",
+            );
+            args.push(SqlValue::Text(d.clone()));
+        }
+        for d in &q.model_layers {
+            sql.push_str(
+                " OR EXISTS (SELECT 1 FROM item_model m WHERE m.cid = items.cid AND m.layers = ?)",
+            );
             args.push(SqlValue::Text(d.clone()));
         }
         sql.push(')');

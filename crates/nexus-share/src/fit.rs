@@ -34,7 +34,9 @@ use sha2::{Digest, Sha256};
 
 use crate::lineage::{Lineage, Source};
 use crate::lora::{family_of, LoraCompat};
-use crate::tensors::{base_layer_shapes, read_gguf, read_safetensors, Header};
+use crate::tensors::{
+    base_layer_shapes, count_types, quant_name, read_gguf, read_safetensors, Header,
+};
 
 /// What a weights file holds. Only a whole model can be judged by a layer it lacks (PC finding CSH-PC-3b,
 /// 2026-12-22: picture encoders and the second file of a split model were called models with "fewer layers").
@@ -75,6 +77,9 @@ pub struct ModelProfile {
     /// How many files were read together, when the model is split into several files.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub split_files: Option<u32>,
+    /// How most of its weights are stored: a GGUF name such as `Q4_K_M`, or `F16`, `BF16`, `F32` (CSH-34).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub quant: Option<String>,
 }
 
 /// The `compat` block of a `model` package.
@@ -269,6 +274,8 @@ struct GgufModel {
     layers: BTreeMap<String, (u64, u64)>,
     role: ModelRole,
     files: Vec<PathBuf>,
+    /// Number of weights per stored type.
+    types: BTreeMap<String, u64>,
 }
 
 /// Reads the headers of all files of the split model that `g` belongs to.
@@ -282,6 +289,7 @@ fn read_split_gguf(g: &Path, of: u32) -> Option<GgufModel> {
     let files = SplitName::parse(g).filter(|n| n.of == of)?.all_files()?;
     let mut head = None;
     let mut layers = BTreeMap::new();
+    let mut types = BTreeMap::new();
     for (i, f) in files.iter().enumerate() {
         let h = read_gguf(f).ok()?;
         if meta_u32(&h, "split.count") != Some(of)
@@ -295,10 +303,12 @@ fn read_split_gguf(g: &Path, of: u32) -> Option<GgufModel> {
         if layers.len() != expected {
             return None;
         }
+        count_types(&h, &mut types);
         head.get_or_insert(h);
     }
     let head = head?;
     Some(GgufModel {
+        types,
         role: gguf_role(&head),
         head,
         layers,
@@ -323,7 +333,10 @@ fn read_gguf_model(g: &Path) -> Result<GgufModel, String> {
         }
         _ => gguf_role(&head),
     };
+    let mut types = BTreeMap::new();
+    count_types(&head, &mut types);
     Ok(GgufModel {
+        types,
         layers: base_layer_shapes(&head),
         head,
         role,
@@ -435,6 +448,7 @@ pub fn profile_model(path: &Path, hash: bool) -> Result<ModelProfile, String> {
         p.name = m.head.meta.get("general.name").cloned();
         p.layers = m.layers;
         p.role = m.role;
+        p.quant = quant_name(&m.types, meta_u32(&m.head, "general.file_type"));
         p.split_files = (m.files.len() > 1).then_some(m.files.len() as u32);
         if hash {
             p.sha256 = Some(digest_of(&m.files)?);
@@ -476,9 +490,13 @@ pub fn profile_model(path: &Path, hash: bool) -> Result<ModelProfile, String> {
         }
         p.format = "safetensors".into();
         p.split_files = (sts.len() > 1).then_some(sts.len() as u32);
+        let mut types = BTreeMap::new();
         for s in &sts {
-            p.layers.extend(base_layer_shapes(&read_safetensors(s)?));
+            let h = read_safetensors(s)?;
+            p.layers.extend(base_layer_shapes(&h));
+            count_types(&h, &mut types);
         }
+        p.quant = quant_name(&types, None);
         if hash {
             p.sha256 = Some(digest_of(&sts)?);
         }

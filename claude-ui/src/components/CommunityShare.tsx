@@ -36,6 +36,7 @@ import { ShareFit } from "./ShareFit";
 import { SharePreview } from "./SharePreview";
 import { ShareProof } from "./ShareProof";
 import { SharePublisher, TrustedPublishers } from "./SharePublisher";
+import { AdaptersForModel, ShareRelated } from "./ShareRelated";
 import { ShareReport } from "./ShareReport";
 import { toast, useAsync } from "../lib/store";
 import { Badge, Button, Callout, Card, Field, Input, KeyValues, Select, Switch, TextArea } from "./ui";
@@ -104,7 +105,7 @@ export function CommunityShare() {
   /** The place of "Fetch a package", to lead a person there from a card further down the page. */
   const fetchField = useRef<HTMLDivElement>(null);
 
-  /** CSH-47: the same as "Get this", for a newer version of an installed item. */
+  /** The same as "Get this" for a row further down: a newer version (CSH-47), a related item (CSH-49). */
   const getNewer = async (cid: string) => {
     await pick(cid);
     // Focus moves with the view, so a keyboard or a screen reader goes on at the same place.
@@ -282,6 +283,7 @@ export function CommunityShare() {
               </span>
             </div>
           ) : null}
+          <AdaptersForModel onGet={(cid) => void getNewer(cid)} />
           {results && results.length === 0 ? (
             <p className="muted small">
               {filters.fitsMine ? "No listed adapter names a base that is among the models on this computer." : "Nothing listed matches."}
@@ -301,6 +303,8 @@ export function CommunityShare() {
               <SharePublisher publisher={l.publisher} title={l.title} onChange={() => setTrustChanges((n) => n + 1)} />
               {/* CSH-55: tell the hub's moderators about a harmful item. */}
               <ShareReport cid={l.cid} title={l.title} />
+              {/* CSH-49: listed models for an adapter; listed adapters and other files for a model. */}
+              {l.kind === "lora" || l.kind === "model" ? <ShareRelated cid={l.cid} kind={l.kind} title={l.title} mature={l.mature} onGet={(cid) => void getNewer(cid)} /> : null}
               <Button size="sm" onClick={() => void pick(l.cid)}>
                 Get this
               </Button>
