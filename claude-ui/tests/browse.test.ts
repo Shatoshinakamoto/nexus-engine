@@ -12,7 +12,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { answerCard, notHere, parseSites, requestStart, scoutNote, siteCovers, startRequest, stepRows, stopLabel, validSite, waitsFor, type BrowseForm } from "../src/lib/browse";
+import { answerCard, MAX_TASK_CHARS, notHere, parseSites, requestStart, scoutNote, siteCovers, startRequest, stepRows, stopLabel, validSite, waitsFor, type BrowseForm } from "../src/lib/browse";
 import { createMockBridge } from "../src/bridge/mock";
 import type { DesktopConfig } from "../src/bridge/types";
 import { configChanges } from "../src/shared/config-diff";
@@ -29,6 +29,17 @@ test("site names follow the core's rule", () => {
   assert.deepEqual(parseSites(" Example.com, docs.example.com\nexample.com "), ["example.com", "docs.example.com"]);
   assert.ok(siteCovers(["*.example.com"], "example.com") && siteCovers(["*.example.com"], "a.b.example.com"));
   assert.ok(!siteCovers(["*.example.com"], "badexample.com") && !siteCovers(["example.com"], "a.example.com"));
+});
+
+test("the panel, the shell, the program and the proxy's route take tasks of the same length", () => {
+  const limit = (file: string): number => {
+    const m = /const MAX_TASK_CHARS: usize = ([\d_]+);/.exec(readFileSync(new URL(`../../${file}`, import.meta.url), "utf8"));
+    return Number((m?.[1] ?? "").replaceAll("_", ""));
+  };
+  assert.equal(limit("claude-rust/core/src/browse_bridge.rs"), MAX_TASK_CHARS);
+  assert.equal(limit("crates/nexus-proxy/src/mcp_nx/browser_agent.rs"), MAX_TASK_CHARS);
+  assert.ok(startRequest({ ...base, task: "x".repeat(MAX_TASK_CHARS) }).ok);
+  assert.ok(!startRequest({ ...base, task: "x".repeat(MAX_TASK_CHARS + 1) }).ok);
 });
 
 test("on Windows the panel says that the agent does not run there, and Start is off", () => {

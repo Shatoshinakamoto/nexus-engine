@@ -266,9 +266,13 @@ flowchart LR
   derived tag or a "Verified" mark (`UNX-SR-09`).
 - **Offline Mode surfacing (`DR-28`)**: the shell topbar (next to the service pills) always shows an Offline pill
   whose state comes from `offlineGet`; Settings › Privacy gains the runtime Offline Mode switch (native-confirmed
-  `offlineSet` in a real shell); Help › About states the no-telemetry sentence. In the browser preview the mock
-  bridge enforces what the shells enforce: `models.pull`, `catalog.search` and `updates.check` refuse while Offline
-  Mode is on, each refusal is audited and counted in `blocked_outbound_attempts` (`claude-ui/src/bridge/mock.ts`).
+  `offlineSet` in a real shell); Help › About states the no-telemetry sentence. A real shell asks for a one-time
+  exception before a model download or a browser agent run on public sites and refuses outside agents (A2A) while
+  Offline Mode is on; catalog search and update checks follow their own switches. The browser preview is stricter: its
+  mock bridge refuses `models.pull`, `catalog.search` and `updates.check` while Offline Mode is on, and each refusal
+  is audited and counted in `blocked_outbound_attempts` (`claude-ui/src/bridge/mock.ts`). Strict Offline Mode under
+  Runtime › Safeguards keeps the switch on; see
+  [the safeguards page](../track2/fourth-mode-safeguards-architecture.md).
 - **Assisted generation (`AG-04`)**: when detection recognises a Medusa-style draft head (registry feature `draft-head`, structural rule on `medusa*` tensor names), the Models card shows a **Draft head** badge and explains how to pair it with its base model; every card also states that the runtime's model-free prompt-lookup drafter (`AG-01`, `POST /v1/nexus/speculative/preview`) needs no companion at all.
 - **Research view (`CG-01`)**: a Cogentic-style proof-discovery driver (Engine group) that creates bounded prove/verify sessions, plans rounds with briefings, records prover attempts and adversarial verdicts, and closes rounds so isolated-verified fragments are promoted into the receipted verified ledger; orchestration only, no model calls, offline-safe (see [`nexus-cogentic.md`](./nexus-cogentic.md)).
 - **String catalog (`P36`)**: user-visible text for these features lives in `claude-ui/src/strings/en.ts` and is
@@ -333,10 +337,11 @@ make the app certified against any of them; that needs a formal assessment.
 
 ## 4. How to use it
 
-Requirements: Node.js 22.5 or newer, npm, and the NEXUS services built from this repository
+Requirements: Node.js 22.13 or newer (23.4+ and 24+ also work), npm, and the NEXUS services built from this repository
 (`cargo build --release -p nexus-proxy -p nexus-runtime`). Linux needs a running keyring (GNOME Keyring or KWallet)
 for keys and the vault. The MCP gateway bundle needs `npm ci --ignore-scripts` once in the repository root (its
-packages, from the root `package-lock.json`); the Tauri shell runs the gateway with Node.js 22.13 or newer.
+packages, from the root `package-lock.json`). The Tauri shell refuses to start the gateway on an older Node.js; building
+the interface alone works from 22.5.
 
 ```bash
 # 1. Build the shared interface.
@@ -347,8 +352,9 @@ cd claude-ui && npm ci && npm run build
 On first start the setup wizard opens and nothing starts until it is finished or skipped. It offers NEXUS Studio's
 settings when `~/.nexus-studio/studio-settings.json` exists (and the settings of an earlier NEXUS Desktop preview),
 finds `nexus-proxy` and `nexus-runtime`, connects Ollama (or demo replies, `mockUpstream`), picks a default model and
-sets the privacy switches; Finish saves it all and starts the proxy. Skipping keeps the defaults: the proxy starts in
-mock-upstream mode (no model needed), the runtime and gateway are off, nothing is sent off the computer. "Run setup
+sets the privacy switches; Finish saves it all and starts the proxy. Skipping keeps the defaults: the proxy starts and
+sends chats to your Ollama (demo replies are off, so without Ollama or a model a chat ends with an error), the runtime
+and gateway do not start by themselves, nothing is sent off the computer. "Run setup
 again" on Home or in Settings › Advanced opens the wizard later. To use MCP tools, add a server and allow its tools in
 Tools › Toolkits, then turn the gateway on in Settings › Services › MCP Gateway.
 

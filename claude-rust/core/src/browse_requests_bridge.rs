@@ -36,7 +36,7 @@ const MAX_REQUESTS: usize = 16;
 /// Largest list answer read.
 const MAX_LIST_BYTES: usize = 128 * 1024;
 /// Longest task accepted, in characters (the proxy's own limit).
-const MAX_TASK_CHARS: usize = 2_000;
+const MAX_TASK_CHARS: usize = 4_000;
 /// Longest start address accepted, in characters.
 const MAX_URL_CHARS: usize = 2_048;
 /// The proxy's routes for the shell.
@@ -158,12 +158,20 @@ impl Bridge {
         if !svc.state.is_up() {
             return Err(unavailable("The NEXUS proxy is not running. Start it on Home first."));
         }
+        // SECURITY: any program may answer on the port of a service that the app did not start, so it never gets the
+        // approver token (CWE-522, CWE-346).
+        if !svc.state.is_own() {
+            return Err(unavailable(
+                "The proxy on this port was not started by NEXUS Desktop, so the app does not send it the secret for \
+                 agents' requests. Stop that program, then start the proxy on Home.",
+            ));
+        }
         let Some(token) = self.deps.services.proxy_approver_token() else {
             return Err(unavailable(
                 "This version of NEXUS Desktop cannot read the agents' requests.",
             ));
         };
-        let mut req = self.gateway_request(svc.port, method, path, body, &token);
+        let mut req = self.approvals_request(svc.port, method, path, body, Some(&token));
         req.max_bytes = MAX_LIST_BYTES;
         match self.deps.http.request(req).await {
             Ok(r) => Ok((r.status, r.text)),

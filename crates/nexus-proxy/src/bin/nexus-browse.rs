@@ -44,7 +44,7 @@ use nexus_proxy::mcp_nx::browser::{
 };
 use nexus_proxy::mcp_nx::browser_agent::{
     display_safe, run_task_with_memory, AgentConfig, ApprovalRequest, Approver, Budgets,
-    CardApprover, DenyAll, LoopbackPlanner, RiskKind,
+    CardApprover, DenyAll, LoopbackPlanner, RiskKind, MAX_TASK_CHARS,
 };
 use nexus_proxy::mcp_nx::browser_memory::RouteMemory;
 use nexus_proxy::mcp_nx::McpNxError;
@@ -110,7 +110,7 @@ struct Cli {
     /// Refuse every risky action without asking (for unattended runs).
     #[arg(long)]
     deny_all: bool,
-    /// Ask approvals over stdin/stdout instead of the terminal (NTI-78: NEXUS Desktop starts this program and
+    /// Ask approvals over stdin/stdout instead of the terminal (NEXUS Desktop starts this program and
     /// shows each question in a native dialog). Each question is one JSON line on stdout; the answer is one JSON
     /// line on stdin; the report is the last stdout line, as `{"type":"report","report":{...}}`.
     #[arg(long, conflicts_with = "deny_all")]
@@ -119,7 +119,7 @@ struct Cli {
     /// throw-away container, where Chromium will not start with its sandbox.
     #[arg(long)]
     insecure_no_sandbox: bool,
-    /// NTI-77 route memory folder (created 0700; must not be a link or open to other users). Pages and steps are
+    /// Route memory folder (created 0700; must not be a link or open to other users). Pages and steps are
     /// kept as hashes in a screen atlas; a task run before walks its known route without model calls, and the
     /// model answers on the page it answered on last time. Typed text, form submits and risky clicks are never
     /// replayed.
@@ -379,7 +379,7 @@ fn run(cli: Cli) -> Result<u8, (u8, String)> {
     if let Some(why) = platform_problem(cfg!(unix)) {
         return Err((EXIT_BACKEND, why.to_string()));
     }
-    if cli.task.trim().is_empty() || cli.task.chars().count() > 4_000 {
+    if cli.task.trim().is_empty() || cli.task.chars().count() > MAX_TASK_CHARS {
         return Err(usage("--task must be 1 to 4,000 characters"));
     }
     if !cli.chromium.is_absolute() {

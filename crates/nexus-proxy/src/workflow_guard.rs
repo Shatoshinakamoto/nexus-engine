@@ -1,8 +1,11 @@
 // =============================================================================
 // File: crates/nexus-proxy/src/workflow_guard.rs
-// Purpose: Tenant-isolated workflow artifact store (WFR-7), worker-local policy
-//          enforcement (WFR-8), and approval binding / independent verification
-//          outcomes (WFR-9).
+// Status: library with unit tests. No route or program uses it. The workflow-v1
+//         routes keep files, approvals and verdicts in the shared store and
+//         check them with the rules in `nexus_store::workflow`.
+// Purpose: In-memory workflow artifact store (WFR-7), a policy check for a
+//          worker (WFR-8), approval and verdict types (WFR-9), and a cost
+//          ledger with a model-tier choice per stage (U26).
 // Security references: NIST SP 800-53 AC-3 / AU-9 / SI-10, OWASP ASVS V4/V5,
 //                      CWE-20, CWE-22, CWE-78, CWE-284, CWE-345.
 // =============================================================================

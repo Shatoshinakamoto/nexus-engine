@@ -474,6 +474,7 @@ pub fn run_jailed(
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());
+    windows_minimum_env(&mut cmd, &cwd);
     let mut child = cmd.spawn()?;
 
     let out = child
@@ -1224,6 +1225,23 @@ pub fn make_temp_dir(label: &str) -> std::io::Result<PathBuf> {
     Ok(dir)
 }
 
+/// On Windows, gives a program with a cleared environment the three names it cannot work without: `SystemRoot` (the
+/// network and crypto libraries of Windows look there) and `TEMP` / `TMP` (without them the temporary folder is the
+/// Windows folder, where a normal user cannot write). On Linux and macOS nothing is needed and nothing is set.
+///
+/// * `private`: a folder of this call that the caller removes afterwards.
+///
+/// # Security
+/// CWE-526: no other variable is passed on. CWE-377: never the person's own temporary folder.
+fn windows_minimum_env(cmd: &mut Command, private: &Path) {
+    if cfg!(windows) {
+        if let Some(root) = std::env::var_os("SystemRoot") {
+            cmd.env("SystemRoot", root);
+        }
+        cmd.env("TEMP", private).env("TMP", private);
+    }
+}
+
 /// Clones a git repo into `dest` using system git with prompts disabled.
 ///
 /// Security (CWE-78/CWE-918): no shell; fixed argv; GIT_TERMINAL_PROMPT=0 and
@@ -1266,6 +1284,8 @@ pub fn clone_repo_https(url: &str, dest: &Path, timeout: Duration) -> Result<(),
         .stdin(Stdio::null())
         .stdout(Stdio::null())
         .stderr(Stdio::piped());
+    // The folder around `dest` is the private one that `clone_and_learn_https` made for this clone.
+    windows_minimum_env(&mut cmd, dest.parent().unwrap_or(dest));
     let mut child = cmd.spawn().map_err(|_| SiteLearnError("io"))?;
     let start = Instant::now();
     loop {
@@ -1582,6 +1602,28 @@ Version 3, 29 June 2007
         assert!(!safe_rel_path(Path::new("../x")));
         assert!(!safe_rel_path(Path::new("/abs")));
         assert!(safe_rel_path(Path::new("src/lib.rs")));
+    }
+
+    /// Nothing of this process's environment is passed on, except the three names Windows programs need.
+    #[test]
+    fn a_cleared_environment_gets_only_what_windows_needs() {
+        let private = std::env::temp_dir().join("a-folder-of-this-call");
+        let mut cmd = Command::new("git");
+        cmd.env_clear();
+        windows_minimum_env(&mut cmd, &private);
+        let set: Vec<(String, Option<&OsStr>)> = cmd
+            .get_envs()
+            .map(|(k, v)| (k.to_string_lossy().to_uppercase(), v))
+            .collect();
+        if cfg!(windows) {
+            assert_eq!(set.len(), 3, "{set:?}");
+            for name in ["TEMP", "TMP"] {
+                assert!(set.contains(&(name.to_string(), Some(private.as_os_str()))));
+            }
+            assert!(set.iter().any(|(k, v)| k == "SYSTEMROOT" && v.is_some()));
+        } else {
+            assert!(set.is_empty(), "{set:?}");
+        }
     }
 
     #[test]

@@ -2,7 +2,7 @@
 // File: crates/nexus-gpu-backends/src/lib.rs
 // Purpose: One selectable GPU backend layer for NEXUS (roadmap MDC-19 / MDC-4, owner request 2026-12-02: "keep and
 //          support rust WGPU just give capability to choose others [...] include support for the others so later on
-//          we don't have to implement them"). The existing wgpu 0.20 WGSL Q8_0 kernel stays the default backend;
+//          we don't have to implement them"). The existing wgpu WGSL Q8_0 kernel stays the default backend;
 //          CubeCL kernels add wgpu 30 (Vulkan / D3D12 / Metal), NVIDIA CUDA and AMD ROCm HIP, each an optional feature.
 // Inputs: a backend choice (`BackendKind`, from a CLI flag or `NEXUS_GPU_BACKEND`), a device index, a validated Q8_0
 //         matrix and f32 inputs. Outputs: f32 results computed on that GPU.
@@ -10,7 +10,7 @@
 //         every wait is bounded and the caller gets an error instead of a frozen thread.
 // Security controls (docs/security/gpu-safety-rules.md, GS-1..GS-9):
 //   - GS-1/AC-3: nothing here runs at start-up; a device is created only when a caller asks for a backend.
-//   - GS-2: wgpu devices come from `gpu_safety` (0.20) or `cubecl_setup` (30) with Vulkan|DX12|Metal only, never GL.
+//   - GS-2: wgpu devices come from `gpu_safety` or `cubecl_setup` with Vulkan|DX12|Metal only, never GL.
 //   - GS-3/CWE-400: every launch is at most `MAX_SUBMISSION_MACS` multiply-adds; bigger matrices are split by rows.
 //   - GS-4/CWE-835: every CubeCL submission is waited for with a deadline on a worker thread (`worker.rs`).
 //   - GS-5/CWE-662: `gpu_safety::lock()` is held for the whole life of a NEXUS GPU job (one job at a time).
@@ -64,7 +64,7 @@ pub const BACKEND_ENV: &str = "NEXUS_GPU_BACKEND";
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum BackendKind {
-    /// The existing wgpu 0.20 WGSL kernel in `nexus-ternary-kernels` (default, always compiled).
+    /// The existing wgpu WGSL kernel in `nexus-ternary-kernels` (default, always compiled).
     Wgpu,
     /// CubeCL kernels over wgpu 30 on Vulkan, Direct3D 12 or Metal.
     CubeclWgpu,
@@ -266,7 +266,7 @@ impl GpuQ8 {
                 let adapter = adapters.get(opts.device_index).ok_or_else(|| {
                     GpuError::NoDevice(format!("wgpu has no adapter {}", opts.device_index))
                 })?;
-                // SECURITY (GS-7, CWE-755): wgpu 0.20 panics on an uncaptured device error (seen 2026-12-02 on an
+                // SECURITY (GS-7, CWE-755): wgpu panics on an uncaptured device error (seen 2026-12-02 on an
                 // RX 580: "Parent device is lost" while creating the pipeline). Catch it and report the device as
                 // lost instead of crashing the caller.
                 let prepared = guarded(|| {
@@ -338,8 +338,8 @@ impl GpuQ8 {
     }
 }
 
-/// Run a WGSL-backend call, turning both its `Err(String)` and a panic inside wgpu 0.20 into `GpuError`.
-/// SECURITY (GS-7, CWE-755): wgpu 0.20's default uncaptured-error handler panics (for example on a lost device).
+/// Run a WGSL-backend call, turning both its `Err(String)` and a panic inside wgpu into `GpuError`.
+/// SECURITY (GS-7, CWE-755): wgpu's default uncaptured-error handler panics (for example on a lost device).
 fn guarded<T>(f: impl FnOnce() -> Result<T, String>) -> Result<T, GpuError> {
     match std::panic::catch_unwind(std::panic::AssertUnwindSafe(f)) {
         Ok(r) => r.map_err(GpuError::Backend),

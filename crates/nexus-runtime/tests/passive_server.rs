@@ -157,6 +157,12 @@ fn the_server_loop_trains_an_enabled_model_when_idle_and_routes_are_guarded() {
             !view.contains("base.safetensors") && !view.contains("data.jsonl"),
             "no paths in the view: {view}"
         );
+        // The view says why a model does not train now.
+        assert!(
+            view.contains("\"waiting_for\":\"not_idle\"")
+                && view.contains("\"waiting_for\":\"model_disabled\""),
+            "{view}"
+        );
         // POST needs the management token.
         let r = http(
             port,

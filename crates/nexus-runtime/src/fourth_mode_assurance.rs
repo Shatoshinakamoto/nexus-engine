@@ -12,10 +12,13 @@
 //            dependencies.
 //   CAP-383  zero-retention ephemeral mode: `NEXUS_EPHEMERAL_ZERO_RETENTION=1` (or
 //            `nexus-runtime serve --ephemeral-zero-retention`) makes the server refuse every
-//            route outside an inference allow-list (fail closed), and `EphemeralSession`
-//            holds prompt / output bytes in mlock'd buffers that are zeroed on close, verifies
-//            the model file was opened read-only and unchanged, and signs a receipt that the
-//            watched data directory did not change.
+//            route outside an inference allow-list (fail closed) and keeps every cache that would
+//            hold a prompt or answer off: the prompt cache in memory and on disk, hot sessions, the
+//            picture reuse caches and the local log. Buffers of a finished request are freed, not
+//            zeroed or locked in memory. `EphemeralSession` is a separate library type that the
+//            server does not use: it holds bytes in mlock'd buffers that are zeroed on close,
+//            checks that the model file did not change, and signs a receipt that the watched data
+//            directory did not change.
 //   CAP-388  `doc_sync_gate`: a code change cannot be marked complete unless docs/CHANGELOG.md
 //            and docs/SECURITY-LOG.md changed with it and every previously sealed entry of
 //            both logs is byte-identical (only new entries on top), per the hash-chain seal.
@@ -430,7 +433,12 @@ pub fn enable_ephemeral_mode() {
     EPHEMERAL_FLAG.store(true, std::sync::atomic::Ordering::SeqCst);
 }
 
-/// True after `enable_ephemeral_mode()` or when `NEXUS_EPHEMERAL_ZERO_RETENTION` is `1` / `true` / `on`.
+/// True after `enable_ephemeral_mode()` or when `NEXUS_EPHEMERAL_ZERO_RETENTION` is `1` / `true` / `on` / `yes`.
+///
+/// SECURITY: every place that could keep a prompt or answer after its request asks this function itself and then
+/// keeps nothing (CWE-524, NIST SC-4): the prompt cache (`engine`), its disk copy (`prefix_disk`), hot sessions
+/// (`linger`), the reuse caches (`reuse_cache`, `neuro_frame_reuse`, `neuro_token_reuse`) and the local log
+/// (`diagnostics_store`). A new cache of that kind must ask it too.
 pub fn ephemeral_mode_enabled() -> bool {
     EPHEMERAL_FLAG.load(std::sync::atomic::Ordering::SeqCst)
         || std::env::var("NEXUS_EPHEMERAL_ZERO_RETENTION")
@@ -580,6 +588,7 @@ pub struct EphemeralReceipt {
 
 /// One incognito pass: the model file is opened read-only and hashed, inputs and outputs live
 /// only in locked buffers, and closing zeroes them and checks nothing changed on disk.
+/// Library type for callers that hold their own bytes; the server's ephemeral mode does not use it.
 pub struct EphemeralSession {
     data_dir: PathBuf,
     model: PathBuf,

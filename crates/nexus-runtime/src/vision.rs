@@ -52,7 +52,7 @@ pub fn vision_tasks() -> &'static [VisionTask] {
         VisionTask {
             task: "image-feature-extraction",
             meaning: "an image becomes one embedding vector the index and the scorer consume",
-            when_it_passes: "conformance passes when the vision encoder backend is wired (UNX-D6); the vector gates and the scoring below are testable today",
+            when_it_passes: "conformance passes when the vision encoder backend is installed; the vector gates and the scoring below are testable today",
         },
         VisionTask {
             task: "zero-shot-image-classification",
@@ -222,7 +222,7 @@ pub fn contract_json() -> serde_json::Value {
             ],
             "meaning": "a model record grounds images exactly when its tasks carry one of these; otherwise the desktop indicator reads that the model cannot see images",
         },
-        "decode_status": "native CLIP backend (vision_clip.rs, UNX-RUN-16): POST /v1/nexus/vision/embed and zero-shot with a picture and text labels run in the runtime when a clip* folder is in the models directory; caller-supplied vectors still work (pure mode)",
+        "decode_status": "native CLIP backend (vision_clip.rs): POST /v1/nexus/vision/embed and zero-shot with a picture and text labels run in the runtime when a clip* folder is in the models directory; caller-supplied vectors still work (pure mode)",
         "caps": {
             "max_labels": MAX_ZERO_SHOT_LABELS,
             "max_vector_dims": MAX_VECTOR_DIMS,

@@ -232,16 +232,10 @@ fn cap376_citation_entailment_on_a_real_nli_model() {
         .map(|p| model.pair_ids(&p.source, &p.claim).unwrap())
         .collect();
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-    // SECURITY: the reference script must run under a real Python (the Windows Store `python3`
-    // stub exits 9009). Prefer NEXUS_PYTHON, else a known install, else "python3" so non-Windows
-    // and developer machines keep working. This is test-only; the production path does not run it.
-    let python = std::env::var("NEXUS_PYTHON").unwrap_or_else(|_| {
-        if cfg!(windows) {
-            "C:/Users/john1/AppData/Local/Programs/Python/Python314/python".to_string()
-        } else {
-            "python3".to_string()
-        }
-    });
+    // The reference script needs a real Python with numpy. On Windows `python3` can be the Microsoft Store stub, which
+    // only prints a hint and ends with 9009, so NEXUS_PYTHON names the program there. No path of one person's computer
+    // stands here (CWE-200, CWE-426). This is test code; the product does not run the script.
+    let python = std::env::var("NEXUS_PYTHON").unwrap_or_else(|_| "python3".to_string());
     let mut child = std::process::Command::new(&python)
         .arg("-I")
         .arg(root.join("scripts/real/nli_ref.py"))

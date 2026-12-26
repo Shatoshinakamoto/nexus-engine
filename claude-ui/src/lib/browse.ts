@@ -17,7 +17,8 @@
 
 import type { BrowseReport, BrowseRequestStart, BrowseStartRequest, BrowseState } from "../bridge/browse-types";
 
-export const MAX_TASK_CHARS = 2000;
+/** The same limit as in the shell, the `nexus-browse` program and the proxy's tool route. */
+export const MAX_TASK_CHARS = 4000;
 export const MAX_SITES = 8;
 export const MAX_PRIVATE = 4;
 
@@ -81,7 +82,7 @@ export interface BrowseForm {
 /** Builds the `browse.start` request, or says what to fix. */
 export function startRequest(f: BrowseForm): { ok: true; req: BrowseStartRequest } | { ok: false; error: string } {
   const task = f.task.trim();
-  if (!task || task.length > MAX_TASK_CHARS) return { ok: false, error: "Describe the task in 1 to 2,000 characters." };
+  if (!task || task.length > MAX_TASK_CHARS) return { ok: false, error: "Describe the task in 1 to 4,000 characters." };
   const hosts = parseSites(f.sites);
   if (hosts.length === 0 || hosts.length > MAX_SITES) return { ok: false, error: "List 1 to 8 sites the agent may visit." };
   const badSite = hosts.find((h) => !validSite(h));

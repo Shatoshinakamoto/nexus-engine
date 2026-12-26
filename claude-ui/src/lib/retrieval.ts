@@ -193,13 +193,26 @@ export function modelDefaultsBody(model: string, out: string, retrieval: Retriev
   return { model: src, out: name, retrieval };
 }
 
+/** Largest text of a sweep: the runtime takes 8 MiB of text, and the app sends at most about 8 MiB per request. */
+export const MAX_SWEEP_TEXT_BYTES = 8 * 1024 * 1024;
+/** Most slices one sweep takes (the runtime's `MAX_SLICES`). */
+export const MAX_SWEEP_SLICES = 4096;
+
+/**
+ * True when `text` is too long for one sweep. It is measured as the request writes it, in UTF-8 and with line breaks and
+ * quotes as two characters, because that is what the app and the runtime limit (CWE-400).
+ */
+export function sweepTextTooLong(text: string): boolean {
+  return text.length > MAX_SWEEP_TEXT_BYTES || new TextEncoder().encode(JSON.stringify(text)).length > MAX_SWEEP_TEXT_BYTES;
+}
+
 /** Body of `sweepRun` for pasted text (the runtime cuts it into slices). */
 export function sweepBody(model: string, question: string, text: string, sliceChars: number, options: RetrievalProfile, state?: unknown, extras?: SweepExtras): Record<string, unknown> | { error: string } {
   // Same rule as the runtime's validate_model_name: no separators, no "..", no ":" (CWE-22).
   if (!/^[A-Za-z0-9._-]{1,128}$/.test(model) || model.includes("..")) return { error: "Choose a runtime model." };
   if (!question.trim() || question.length > 4096) return { error: "Ask a question of up to 4,096 characters." };
   if (!text.trim()) return { error: "Paste the text to sweep." };
-  if (text.length > 8 * 1024 * 1024) return { error: "The text is larger than 8 MiB." };
+  if (sweepTextTooLong(text)) return { error: "The text is too large. At most 8 MiB fit, and line breaks and quotes count twice." };
   if (!Number.isInteger(sliceChars) || sliceChars < 200 || sliceChars > 16000) return { error: "Slice size must be 200 to 16,000 characters." };
   if (options.mode === "cycles" && options.cycles === undefined) return { error: "Say how many cycles to run." };
   const body: Record<string, unknown> = { model, question: question.trim(), text, slice_chars: sliceChars, options };
@@ -257,6 +270,8 @@ export interface SweepReport {
   slices_total: number;
   slices_visited: number;
   coverage: number;
+  /** Set when the sweep used up its cycles before it read every slice: the runtime's sentence with the counts. */
+  stopped_early?: string;
   prompt_tokens_total: number;
   generated_tokens_total: number;
   total_ms: number;

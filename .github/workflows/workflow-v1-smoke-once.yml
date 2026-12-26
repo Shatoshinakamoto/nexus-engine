@@ -1,9 +1,14 @@
+# Purpose: run the tests of the workflow-v1 crates alone (job ledger, proxy routes, pack CLI). ci.yml runs the same
+#          tests with the whole workspace on every push to main and every pull request.
+# Security: read-only token (NIST SP 800-53 AC-6); no secrets are used.
 name: Workflow-v1 focused validation
 
+# Started by hand, and once a day. It ran every five minutes before: each run was cancelled by the next one before it
+# could finish (cancel-in-progress below), so it only took runners away from other checks.
 on:
   workflow_dispatch:
   schedule:
-    - cron: "*/5 * * * *"
+    - cron: "23 3 * * *"
 
 permissions:
   contents: read
@@ -27,6 +32,8 @@ jobs:
       - name: Verify workspace lock and formatting
         run: |
           cargo metadata --locked --format-version 1 > /dev/null
-          cargo fmt --all -- --check
+          # Members of this workspace only. `--all` also checks path dependencies, here the neighbouring
+          # nexus-database checkout, which is not formatted, so this step failed every time.
+          cargo fmt -- --check
       - name: Test workflow ledger, API and pack CLI crates
         run: cargo test --locked -p nexus-store -p nexus-proxy -p nexus-embodb --no-fail-fast

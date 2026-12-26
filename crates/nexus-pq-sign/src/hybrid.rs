@@ -12,14 +12,17 @@
 // Inputs / trust boundaries: payload bytes and envelope fields read from files or peers (UNTRUSTED); the signer's
 //          own keys (trusted, loaded by the caller). Outputs: the fields to write, or the checked publisher key.
 // Security controls:
-//   - CWE-347 / NIST SI-7, SC-13: in v2 both signatures must verify; either one failing refuses the file. A
-//     quantum attacker who can forge Ed25519 still needs an ML-DSA-65 forgery, and a flaw in the new ML-DSA code
-//     still leaves the classical signature standing (hybrid: secure if either scheme is).
+//   - CWE-347 / NIST SI-7, SC-13: in v2 both signatures must verify; either one failing refuses the file. A flaw
+//     in the new ML-DSA code still leaves the classical signature standing.
+//   - SECURITY-WARNING (CWE-295): this module checks that both signatures are good, not whose ML-DSA key it is. The
+//     envelope brings that key. Someone who can forge Ed25519 can put a key of their own there, so the second
+//     signature stops them only where the caller also pins the ML-DSA key id (swarm grants do:
+//     `nexus_swarm::grant::verify_with_policy`). A caller that trusts only the Ed25519 key has no such protection.
 //   - Key binding (no key substitution): the message holds both public keys, so each signature vouches for the
-//     other key; an attacker cannot pair a victim's Ed25519 signature with the attacker's ML-DSA key.
+//     other key; an attacker cannot pair a victim's existing Ed25519 signature with the attacker's ML-DSA key.
 //   - Downgrade: stripping the pq fields from a v2 file does NOT give a valid v1 file, because the v2 Ed25519
 //     signature is over the prefixed message, not the bare payload. A fresh v1 file still needs a classical
-//     forgery; [`Policy::require_pq`] (env `NEXUS_REQUIRE_PQ`) refuses v1 for people who want to close that too.
+//     forgery; [`Policy::require_pq`] (env `NEXUS_REQUIRE_PQ`) refuses v1 files.
 //   - Cross-format replay: the `domain` (one fixed label per format) is inside the signed message (CWE-347).
 //   - CWE-20 / CWE-400: exact lengths and lowercase hex are checked before any decoding or library call; a
 //     half-present pq field set is malformed, never "v1".

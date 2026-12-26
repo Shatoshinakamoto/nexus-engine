@@ -1,0 +1,198 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "0695ae63892cf6bab2258bcc65c2072385a7e511037da35259201810412453a9",
+   "size": 5647
+  },
+  "command.txt": {
+   "sha256": "3bc510020a6cd43dc51f242cbba81d2e4e7f895ed43436ce402a59f577bab195",
+   "size": 502
+  },
+  "environment.md": {
+   "sha256": "4d34c345ece1f17bfa8ad78a8ec2149cb00e26087efd35f8d74c09ddbb62a49f",
+   "size": 125
+  },
+  "logs/logs/clippy-tail.log": {
+   "sha256": "709d7f909ce9ad382d63c91d00b13eab02545ac3096896d3899d21a974170012",
+   "size": 2208
+  },
+  "logs/logs/library-tests-final-code-summary.txt": {
+   "sha256": "2628140a6713562cc56798ad8e6927103b2cea21fbd17a9edae404483ddbd115",
+   "size": 20339
+  },
+  "logs/logs/library-tests-summary.txt": {
+   "sha256": "9b996267e89b5cc3f9ebc5e3730fa4d500d63a52ab0156f9b575bfcfaaf4421b",
+   "size": 41141
+  },
+  "logs/logs/proxy-tests-run-before.log": {
+   "sha256": "f360875e50d4656e0e5e3c6b6a7aef89053ad385f999c69a94aadc3473321607",
+   "size": 55
+  },
+  "logs/logs/proxy-tests-summary.txt": {
+   "sha256": "00b0f8f033b90edfda366649c8c972d53d846294006a0cebd83e90d5f0c67a7a",
+   "size": 4313
+  },
+  "logs/logs/real-model-tests.log": {
+   "sha256": "4f4d72ca7cdc61eb74cffec28ce7e1e0a3398329dddfa69b03f18b27a1662cb7",
+   "size": 3119
+  },
+  "logs/logs/release-build-tail.log": {
+   "sha256": "c0632ec729540ffd63051ef64c679c592d7ed014080aeb9ee0d2f170828ece8f",
+   "size": 1055
+  },
+  "logs/logs/repeat-of-failed-tests.log": {
+   "sha256": "167bc1a4f366130e886118a302bc22c01b28badee35ffbe64454b708ff11858b",
+   "size": 1414
+  },
+  "logs/logs/repository-checks/bridge.log": {
+   "sha256": "943d16bf1e07d659ac58a9fed30ff858edb5b3421301794ba6479c1b2bc694af",
+   "size": 1869
+  },
+  "logs/logs/repository-checks/build.log": {
+   "sha256": "844c26e3ab018e97d1ad66759c34b181fe105e362d0dfda0adf9c261d23671f9",
+   "size": 503
+  },
+  "logs/logs/repository-checks/coverage.log": {
+   "sha256": "cca4d69de96fff2bfdaf324d04459e5f4f4a19883dc6b1386de9ba132c492b2c",
+   "size": 80
+  },
+  "logs/logs/repository-checks/fmt.log": {
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "size": 0
+  },
+  "logs/logs/repository-checks/fourth.log": {
+   "sha256": "6ff19272c7486c84d001c2bd9916dca39f3e968055adbca39e9453fa0fa35c5d",
+   "size": 107
+  },
+  "logs/logs/repository-checks/js-baseline-runner.log": {
+   "sha256": "345e21d8b8044d727eada52f6163101009552628a222b3a9ef13a6cd45dfd9bb",
+   "size": 2034
+  },
+  "logs/logs/repository-checks/js-mcp-gateway.log": {
+   "sha256": "5c98ac767d3bdb51769af0682ce8318b500d0e23bf8e407c1fd97365b1451346",
+   "size": 30670
+  },
+  "logs/logs/repository-checks/js-nexus-cli.log": {
+   "sha256": "b7694663258849ebb09af0582b35827e8d5e5675faa7e3ee99e25ec193919d13",
+   "size": 7285
+  },
+  "logs/logs/repository-checks/js-nexus-desktop.log": {
+   "sha256": "eef938d21e8944de9f760040a44b4017a136703b67396d3bb45aa8e5c71373c8",
+   "size": 10637
+  },
+  "logs/logs/repository-checks/local-http.log": {
+   "sha256": "330b68bd7f67ef7973c09acff79314c78cde63fb7e8b073f670b562583061da5",
+   "size": 52
+  },
+  "logs/logs/repository-checks/markers.log": {
+   "sha256": "1dd5b2c4b554e6f25d488397e8af6fbe4f9727a8a6c085ee5cbf41d34d831fd8",
+   "size": 46
+  },
+  "logs/logs/repository-checks/py-unit.log": {
+   "sha256": "fad9fb9fe1d0d89bbdaedf485af6f41eb91e5d816487c57ad884171c05f0fecc",
+   "size": 926
+  },
+  "logs/logs/repository-checks/tier1.log": {
+   "sha256": "6eb6a99a16ee7e6d949211af3625ed7dede8ab7c4036a0d87c929975b9122745",
+   "size": 11808
+  },
+  "logs/logs/repository-checks/tier2.log": {
+   "sha256": "92be5e2b4b35e6e37ae3f78384e73c518fb90f20f468600ffd5719a7ef056df2",
+   "size": 11943
+  },
+  "logs/logs/repository-checks/validate.log": {
+   "sha256": "afe9432cebdcca486fc3e021b8cdadfa5c34f75c695ca25a4cad2c2ca0b938e6",
+   "size": 1989
+  },
+  "logs/logs/runtime-first-run-fourth_mode_ix_x_real-cc24a83b69579721.log": {
+   "sha256": "16afca472c5ab973be980999c035df5b0a503e22e386761a9f15ece7f75add6a",
+   "size": 2445
+  },
+  "logs/logs/runtime-first-run-nexus_runtime-3e3d7e9652e8dd0b.log": {
+   "sha256": "8872995df7bb079d6fd8ad17ad52a044353f3bf2419a26bf1ddd84c46e95a5f9",
+   "size": 139125
+  },
+  "logs/logs/runtime-tests-final-code-summary.txt": {
+   "sha256": "24b129c3f1e51badda2d95e3058f06810fb6adaaeb250d6c424fc08fb16deddb",
+   "size": 2106
+  },
+  "logs/logs/runtime-tests-summary.txt": {
+   "sha256": "2561d900861bfa5119434f4d1cf5863f5c96e483080bdfe976c6c8c4e2976dd6",
+   "size": 29800
+  },
+  "logs/logs/tier1.log": {
+   "sha256": "bdd68497202520f25e64364ab47762df36743286b41e195e24e6fae4292a22a2",
+   "size": 11756
+  },
+  "logs/logs/tier2.log": {
+   "sha256": "555509f79b8d91c9c0892a3993c2d3bf58d9343d474956c35e9a39b100ccd8a1",
+   "size": 11896
+  },
+  "logs/logs/tier3.log": {
+   "sha256": "e64283274cae94f9de433ab7c1818e6f7b2c168eb268e946ebf708009ef64ba9",
+   "size": 3113
+  },
+  "logs/logs/tier4.log": {
+   "sha256": "7dca6bca18a08f91c28373cc253e60ac7cfb4d1937f56348eba790fc31d29a5b",
+   "size": 1839
+  },
+  "results/results/tier1.json": {
+   "sha256": "7295fafc0a97ea8ed65e9653ec67d67404bd9e53a794405fb79165eb24c12a35",
+   "size": 29406
+  },
+  "results/results/tier2.json": {
+   "sha256": "63c52c4e2741169ac8fe72887e8e78207b85ff035dfc8376d76820c5978d12c4",
+   "size": 29549
+  },
+  "results/results/tier3.json": {
+   "sha256": "4f5c484ea91a4b2311eae83907cb7c5ae1ddacd8b41bc98c532b3299ad5314ba",
+   "size": 8261
+  },
+  "results/results/tier4.json": {
+   "sha256": "92fd3c78113639026f67fad565f3bf30b4f6831444fe6f269c621a2bbbe09456",
+   "size": 5503
+  },
+  "results/summary.txt": {
+   "sha256": "c1e858a7c62216089d35e38bfb81aad3b6d4cd5edfd6c105d318587101ed6b0b",
+   "size": 360
+  }
+ },
+ "previous": {
+  "manifest_sha256": "78c8e9326145e65d7cb8d7cb4e84da28a76cc89e00d20ae7f855921702db0d60",
+  "run_id": "2026-12-26_164041Z_site_1b4a4da"
+ },
+ "run": {
+  "area": "engine",
+  "branch_or_pr": "claude/safety-claims-2-179828845032059",
+  "collected_utc": "2026-12-26T17:00:49Z",
+  "commit": "1b55740f772af716b67136613d8125a07d9fcc9c",
+  "count_unit": "",
+  "date_utc": "2026-12-26T17:00:49Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-26_170049Z_engine_1b55740",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 6879,
+  "record": "imported",
+  "redactions": {
+   "logs/logs/runtime-first-run-nexus_runtime-3e3d7e9652e8dd0b.log": {
+    "secret": 54
+   }
+  },
+  "requested_by": "Fix false safety claims in NEXUS",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Engine, proxy and repository checks of the large safety-claims branch",
+  "verdict": "pass",
+  "verdict_reason": "Every test passed on the code it covers; each failure has a known cause outside the change or was corrected."
+ },
+ "schema": 1
+}

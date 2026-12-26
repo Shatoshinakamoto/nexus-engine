@@ -62,27 +62,27 @@ pub fn generation_tasks() -> &'static [GenerationTask] {
     static TASKS: &[GenerationTask] = &[
         GenerationTask {
             task: "text-to-video",
-            summary: "text to video: a text-encoder with its tokenizer, a video denoiser, a video vae and a scheduler (page-03 section 9.2)",
-            decider: "UNX-QA-03 suite text-to-video (declared; the schema support is pinned, not a live backend)",
-            when_it_passes: "a conformant video backend (the Diffusers text-to-video worker per UNX-D6) renders the suite prompts and the suites run against it",
+            summary: "text to video: a text-encoder with its tokenizer, a video denoiser, a video vae and a scheduler",
+            decider: "conformance suite text-to-video (declared; the schema support is pinned, not a live backend)",
+            when_it_passes: "a conformant video backend (the Diffusers text-to-video worker, installed by the user) renders the suite prompts and the suites run against it",
         },
         GenerationTask {
             task: "image-to-video",
-            summary: "an init image (and optionally text) to video: a video denoiser, a video vae with its encoder half, and a conditioning vision-encoder (Stable Video Diffusion has no text encoder) or a text-encoder with a vision-encoder (Wan 2.1 image-to-video) (page-03 section 9.2)",
-            decider: "UNX-QA-03 suite image-to-video (declared)",
-            when_it_passes: "a conformant backend (per UNX-D6) accepts the digest-keyed init image and the suite passes against it",
+            summary: "an init image (and optionally text) to video: a video denoiser, a video vae with its encoder half, and a conditioning vision-encoder (Stable Video Diffusion has no text encoder) or a text-encoder with a vision-encoder (Wan 2.1 image-to-video)",
+            decider: "conformance suite image-to-video (declared)",
+            when_it_passes: "a conformant backend, installed by the user, accepts the digest-keyed init image and the suite passes against it",
         },
         GenerationTask {
             task: "image-text-to-video",
-            summary: "image and text to video (page-03 section 4.1): the image-to-video kit with its text path bound",
-            decider: "UNX-QA-03 suite image-text-to-video (declared)",
-            when_it_passes: "a conformant backend (per UNX-D6) serves the bound kit and the suite passes against it",
+            summary: "image and text to video: the image-to-video kit with its text path bound",
+            decider: "conformance suite image-text-to-video (declared)",
+            when_it_passes: "a conformant backend, installed by the user, serves the bound kit and the suite passes against it",
         },
         GenerationTask {
             task: "text-to-audio",
-            summary: "text to music or sound: the MusicGen-family text-to-audio generation (page-03 section 4.1)",
-            decider: "UNX-QA-03 suite text-to-audio (declared)",
-            when_it_passes: "a conformant audio backend (the AudioCraft/MusicGen worker per UNX-D6) renders the suite prompts and the suites run against it",
+            summary: "text to music or sound: the MusicGen-family text-to-audio generation",
+            decider: "conformance suite text-to-audio (declared)",
+            when_it_passes: "a conformant audio backend (the AudioCraft/MusicGen worker, installed by the user) renders the suite prompts and the suites run against it",
         },
     ];
     TASKS
@@ -257,13 +257,13 @@ pub fn validate_generation_request(req: &GenerationRequest) -> Vec<String> {
         // text-to-video, and always a digest key (`UNX-API-14`).
         match &req.init_image_handle {
             Some(handle) if !is_digest_handle(handle) => {
-                refusals.push("init-handle-not-digest-keyed:the handle must be a 64-hex digest key (UNX-API-14)".to_string());
+                refusals.push("init-handle-not-digest-keyed:the handle must be the 64-hex digest key of an uploaded picture".to_string());
             }
             Some(_) if task == "text-to-video" => {
                 refusals.push("init-handle-not-allowed-for-text-to-video".to_string());
             }
             None if needs_init_image(task) => {
-                refusals.push("init-handle-required:image-to-video tasks need a digest-keyed init image (UNX-API-14)".to_string());
+                refusals.push("init-handle-required:image-to-video tasks need an uploaded start picture, named by its 64-hex digest key".to_string());
             }
             _ => {}
         }
@@ -314,17 +314,17 @@ pub fn validate_generation_request(req: &GenerationRequest) -> Vec<String> {
 /// serves it (`UNX-D6`); the contract, the validation and the limits
 /// stay real.
 pub fn render_refusal() -> &'static str {
-    "the video/audio generation render needs a loaded backend (UNX-D6); the contract, the validation and the limits are real"
+    "the video/audio generation render needs a loaded backend; no clip and no sound was made"
 }
 
 /// The worker dialect the video/audio backends serve (declared, never
 /// executed here; the pinned installs are `UNX-RUN-23`).
 pub fn worker_dialect() -> serde_json::Value {
     json!({
-        "video_worker": "the Diffusers text-to-video / image-to-video pipelines (Stable Video Diffusion: one image 1024x576, num_frames 14 or 25, num_inference_steps 25, fps 7, motion_bucket_id 127 (0..=255), noise_aug_strength 0.02, min_guidance_scale 1.0, max_guidance_scale 3.0; Wan 2.1 image-to-video adds the text path), digest-pinned at install (UNX-RUN-23)",
+        "video_worker": "the Diffusers text-to-video / image-to-video pipelines (Stable Video Diffusion: one image 1024x576, num_frames 14 or 25, num_inference_steps 25, fps 7, motion_bucket_id 127 (0..=255), noise_aug_strength 0.02, min_guidance_scale 1.0, max_guidance_scale 3.0; Wan 2.1 image-to-video adds the text path), digest-pinned at install",
         "audio_worker": "the AudioCraft/MusicGen worker (facebook/musicgen-*): set_generation_params(duration=..<=30, top_k=250, temperature=1.0, cfg_coef=3.0), output at 32000 Hz; melody-conditioned generation through the melody model",
         "comfyui_alternative": "the ComfyUI worker (pinned in the catalog) runs the video tasks as workflow graphs; the contract here is worker-agnostic - the task table, the validation and the limits are the same",
-        "answer": "the runtime stores the rendered bytes through the streamed media upload (UNX-API-14) and answers a digest-keyed file handle plus its generation record (UNX-SEC-08), never raw bytes",
+        "answer": "the runtime stores the rendered bytes through the streamed media upload and answers a digest-keyed file handle plus its generation record, never raw bytes",
     })
 }
 
@@ -378,18 +378,18 @@ pub fn contract_json(audio_only: bool) -> serde_json::Value {
             "noise_aug_strength": "optional (video), 0.0..=1.0",
             "steps": "optional, 1..=150",
             "cfg_scale": "optional, 1.0..=10.0",
-            "seed": "optional u64; fixed seed + fixed engine version = the UNX-QA-05 reproducibility contract",
+            "seed": "optional u64; fixed seed + fixed engine version = the reproducibility contract",
             "duration_secs": "audio only, 0.5..=30.0",
             "temperature": "audio only, 0.0..=2.0",
             "top_k": "audio only, 1..=500",
             "model": "optional, display-safe",
-            "init_image_handle": "required for image-to-video and image-text-to-video: a 64-hex digest key from the streamed upload (UNX-API-14)",
+            "init_image_handle": "required for image-to-video and image-text-to-video: a 64-hex digest key from the streamed upload",
         },
         "limits": limits_json(),
         "worker_dialect": worker_dialect(),
-        "job_integration": "generation rides the UNX-RUN-08 queue (the routes declare POST /v1/nexus/jobs/video and /v1/nexus/jobs/audio; UNX-API-09 wires the job records and the realtime channel)",
-        "adapters": "adapters and control parts ride the UNX-RUN-09 G4 planner - only parts that fit the chosen base are offered",
-        "done_when": "conformance passes (the UNX-QA-03 suites against a conformant backend) and the limits are documented here",
+        "job_integration": "generation rides the job queue (POST /v1/nexus/jobs/video and /v1/nexus/jobs/audio)",
+        "adapters": "adapters and control parts ride the image pipeline planner - only parts that fit the chosen base are offered",
+        "done_when": "conformance passes (the conformance suites against a conformant backend) and the limits are documented here",
     })
 }
 
@@ -510,7 +510,7 @@ mod tests {
         assert!(video["worker_dialect"]["answer"]
             .as_str()
             .unwrap()
-            .contains("UNX-SEC-08"));
+            .contains("generation record"));
         let audio = contract_json(true);
         let task_ids: Vec<&str> = audio["tasks"]
             .as_array()
@@ -535,8 +535,12 @@ mod tests {
             ]
         );
         for t in tasks {
-            assert!(t.decider.contains("UNX-QA-03"), "{}", t.task);
-            assert!(t.when_it_passes.contains("UNX-D6"), "{}", t.task);
+            assert!(t.decider.contains("conformance suite"), "{}", t.task);
+            assert!(
+                t.when_it_passes.contains("installed by the user"),
+                "{}",
+                t.task
+            );
         }
         assert!(is_declared_generation_task("text-to-audio"));
         assert!(!is_declared_generation_task("make-tea"));

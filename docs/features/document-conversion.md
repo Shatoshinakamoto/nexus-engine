@@ -67,8 +67,9 @@ Assets: the runtime process, the person's files and network, the document index.
 | The parser runs in a separate process, never in the runtime | `convert_isolated` | UNX-SR-07, NIST SC-39, CWE-250 |
 | Helper installs a seccomp allow-list after reading stdin and before parsing: only its memory, threads, clocks and open pipes keep working, every other system call is refused; aborts if it cannot | `run_helper_main` → `isolation::self_imprison`, [`syscall_policy.rs`](../files/helper-sandbox-calls.md) | NIST SC-7, SC-39, AC-6, CWE-250, CWE-184 |
 | Until then a second filter already refuses the network, io_uring, other processes and every file change | `isolation::pre_exec_plan` | NIST SC-39, CWE-693 |
+| On Windows, instead of the two filters: the helper starts in an AppContainer with no capabilities (no network, none of the person's folders) and a Job Object (one process, 512 MiB of memory, a processor time limit); outside an AppContainer it refuses to parse | `sandbox_windows::spawn_docconv`, `run_helper_main` | NIST SC-39, AC-6, CWE-250, CWE-636 |
 | Imprisonment is observed (a file open must fail) and an answer from a helper that could still open files is refused | `run_helper_main`, `parse_answer` | CWE-693 |
-| Parent applies no-new-privs, die-with-parent, 2 GiB address space, 600 s CPU, zero file-size, 64 handles; refuses to spawn where it cannot enforce them | `isolation::pre_exec_hardening`, `require_spawn_hardening` | CWE-400, CWE-636 |
+| Linux: the parent applies no-new-privs, die-with-parent, 2 GiB address space, 600 s CPU, zero file-size, 64 handles; refuses to spawn where it cannot enforce them | `isolation::pre_exec_hardening`, `require_spawn_hardening` | CWE-400, CWE-636 |
 | Input capped at 32 MiB on both sides, Markdown at 16 MiB (refused by name, never cut), answer read capped, wall-clock timeout with kill | `doc_convert.rs` | CWE-400 |
 | anydoc's own limits: 128 MiB per zip entry, 512 MiB total inflate, 100,000 entries, XML depth 256, 2 million nodes | anydoc `package::limits` | CWE-409, CWE-776 |
 | Fixed argv, allow-listed format label, empty environment, no shell | `convert_isolated` | CWE-78, CWE-88, CWE-214 |
@@ -131,10 +132,13 @@ none of them for its own security.
 
 ## 6. Limitations and known risks
 
-- **Linux x86_64 only for now.** The helper's seccomp filter exists only there; on Windows and macOS the parent
-  refuses (`docconv-unavailable:platform`) instead of running the parser unconfined. `NTI-70` adds the Windows
-  AppContainer + Job Object path (the S2 converter's `sandbox_windows.rs`) and ships the helper in the installers;
-  it needs a check on the owner's PC.
+- **Where the helper runs.** Linux x86_64 (seccomp) and, since 2026-12-25, Windows (AppContainer plus Job Object, the
+  S2 converter's `sandbox_windows.rs`). On macOS and other Linux processors the parent refuses
+  (`docconv-unavailable:platform`) instead of running the parser unconfined.
+- **The Windows path has no archived test run yet.** The plan notes one conversion by hand on a Windows PC
+  (2026-12-25); the PC check `NTI-PC-5` (all fixtures, and a file open that must fail) is still open.
+- **No installer contains the helper.** Build it yourself (section 4) and put it next to `nexus-runtime`; without it
+  office files, PDFs and e-books are refused (`docconv-unavailable`) on every system.
 - **PDF tables (fixed 2026-12-12, `NTI-72`).** pdf-inspector sometimes merged the list after a table into the
   table and added an empty column. NEXUS now repairs that inside the helper (`pdf_table_repair.rs`: a "ghost" column
   that only the spilled rows use is moved back out as a list or paragraph, no word lost); on 48 self-made PDFs the
@@ -155,7 +159,8 @@ none of them for its own security.
 | Message | Meaning | Fix |
 |---|---|---|
 | `helper-required:pdf:docconv-unavailable` | the runtime cannot find the helper | build it (section 4) and put it next to `nexus-runtime`, or set `NEXUS_DOCCONV_BIN` to its absolute path |
-| `docconv-unavailable:platform` | not Linux x86_64 | wait for `NTI-70`, or convert on Linux |
+| `docconv-unavailable:platform` | neither Linux x86_64 nor Windows: the helper cannot be confined here | convert on Linux x86_64 or Windows |
+| `docconv-unavailable:spawn` | the helper, or its sandbox, could not be started | check that the helper file is complete and can be started; on Windows AppContainer needs Windows 8 or later |
 | `docconv-needs-ocr:pages=...` | those PDF pages are pictures and OCR is off, not installed, or found no text | install Tesseract 5 (`apt install tesseract-ocr`), or send the pages as images (`image` field, `nx:ocr`); see section 10 |
 | `docconv-encrypted` | password-protected document | remove the password in the authoring app first |
 | `docconv-resource-limit:<name>` | a safety limit was hit (zip bomb, deep nesting) | the file is refused on purpose; check where it came from |
@@ -371,7 +376,8 @@ NEXUS_DOCCONV_OCR=off nexus-docconv scanned-letter.pdf    # old behaviour: refus
 
 ### 10.6 Limitations and known risks
 
-- Linux x86_64 only, like the helper (`NTI-70` brings Windows).
+- Linux x86_64 only. The helper itself also runs on Windows, but Tesseract has no sandbox there, so scanned pages are
+  not read (`ocr-unavailable:platform`).
 - Layout is plain text per page: tables in scans come out as lines of words (Tesseract has no table model; the worst
   page in the NTI-47 study was a table).
 - Pages built from many small images, or vector-drawn text with broken fonts, have no single page image; they are
@@ -505,9 +511,10 @@ Qwen2.5-7B-Instruct Q4_K_M (Apache-2.0, sha256 `65b8fcd9...1423`), weights not c
 - A date is dropped when it is written with an ordinal ("1° luglio 2025"), as day-month-year with hyphens
   ("31-10-2025"), and in one more document of set 7 (`NTI-153`).
 - **A harmless document can be refused.** The runtime's broad child-safety word screen, which can be switched off
-  (`docs/features/child-safety-broad-screen.md`), refused a Spanish festival notice that has "menores de 18 años" and
-  "Asociación Cultural Sexta Cuerda": "Sexta" (sixth) begins with "sex". The conversion then stops with
-  `front-matter-model-status:400`. Follow-up: plan row `NTI-154`.
+  (`docs/features/child-safety-broad-screen.md`), is a list of words and does not understand a text. A refused
+  document stops the conversion with `front-matter-model-status:400`. In set 7 it refused a Spanish festival notice
+  with "menores de 18 años" and "Asociación Cultural Sexta Cuerda", because "Sexta" (sixth) begins with "sex". That
+  pair passes since 2026-12-22 (`NTI-154`); other harmless texts can still be refused (section 6 of that page).
 - A title that is also a usual given name ("Bishop Carter Lane", "Earl Thomas Reed") stays in front of the name.
 - The model reads only the first 3,000 characters. The document rules also read the last 1,500 characters, so they can
   find a signer at the end; anything between those two parts is missed.

@@ -1,13 +1,16 @@
 //! File: claude-rust/core/src/win_sandbox.rs
 //!
-//! Purpose: Windows isolation for local connectors (plan DEV-36c), used by crate::mcp_stdio.
+//! Purpose: Windows isolation for local connectors (plan DEV-36c), used by crate::mcp_stdio, and the sandbox for
+//! code blocks, used by crate::code_runner.
 //! - `job`: the per-connector Job Object (kill on close, process and memory caps). Always used on Windows.
 //! - `spawn` (opt-in, `NEXUS_LOCAL_MCP_WIN_LOW_INTEGRITY=1`): starts the program with a restricted, LOW-integrity
 //!   token. Windows' mandatory integrity control then refuses every write to files and registry keys labelled
 //!   medium (all of the person's files by default); only the connector's own folder, which this module labels low,
 //!   stays writable. The process starts suspended and joins its Job Object before its first instruction runs.
-//! - `plan`: the platform-neutral parts (argument quoting, environment block, program lookup), compiled on every
-//!   platform so they are unit tested in the cloud.
+//! - `app_container`: the sandbox for one code block: an AppContainer profile that is made for the run and deleted
+//!   after it, plus a Job Object. Its controls are listed at the module.
+//! - `plan`: the platform-neutral parts (argument quoting, environment block, program lookup, profile names),
+//!   compiled on every platform so they are unit tested in the cloud.
 //!
 //! Inputs: an argv and environment the person approved (crate::mcp_stdio::spawn_argv/spawn_env), the connector's
 //! own folder. Outputs: a suspended-then-resumed child with three pipe handles.
@@ -197,6 +200,40 @@ pub mod plan {
             }
             _ => Err("Only .exe programs can be started with low-integrity isolation.".into()),
         }
+    }
+
+    /// Start of the name of every AppContainer profile that the code sandbox makes.
+    pub const PROFILE_PREFIX: &str = "nexus.code.";
+    /// Longest AppContainer name that CreateAppContainerProfile takes, in characters.
+    pub const MAX_PROFILE_NAME: usize = 64;
+    /// Random bytes in a profile name (written as twice as many hex digits).
+    pub const PROFILE_RANDOM_BYTES: usize = 16;
+
+    fn is_lower_hex(s: &str) -> bool {
+        s.bytes()
+            .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+    }
+
+    /// The profile name of one run: the prefix, the id of the app's process, a dash and the random part.
+    /// The process id lets a later start tell a leftover of a crash from the profile of a program that still runs.
+    /// @param random_hex lower-case hex of [`PROFILE_RANDOM_BYTES`] bytes from crate::rng.
+    /// @returns None when the random part has another form (the caller then does not start the program).
+    pub fn profile_name(pid: u32, random_hex: &str) -> Option<String> {
+        if random_hex.len() != PROFILE_RANDOM_BYTES * 2 || !is_lower_hex(random_hex) {
+            return None;
+        }
+        let name = format!("{PROFILE_PREFIX}{pid}-{random_hex}");
+        (name.len() <= MAX_PROFILE_NAME).then_some(name)
+    }
+
+    /// The process id in a name made by [`profile_name`]; None for every other name.
+    /// SECURITY: the whole form is checked, because a match means that a folder of this name may be deleted; a name
+    /// of another program, or one with a path separator, never matches (CWE-22, CWE-73).
+    pub fn profile_owner(name: &str) -> Option<u32> {
+        let (pid, random) = name.strip_prefix(PROFILE_PREFIX)?.split_once('-')?;
+        let pid: u32 = pid.parse().ok()?;
+        // Writing the name again refuses other spellings of the number, such as `+7` or `007`.
+        (profile_name(pid, random)? == name).then_some(pid)
     }
 
     /// `C:\…` or `\\server\…` (relative PATH entries are skipped, CWE-427).
@@ -711,6 +748,52 @@ mod tests {
                 && !is_absolute("C:x")
         );
     }
+
+    #[test]
+    fn profile_names_are_new_for_every_run_and_fit_the_windows_limit() {
+        let random = || crate::rng::random_hex(PROFILE_RANDOM_BYTES).unwrap();
+        let (a, b) = (random(), random());
+        let name = profile_name(u32::MAX, &a).unwrap();
+        assert!(name.len() <= MAX_PROFILE_NAME, "{name}");
+        assert!(name
+            .bytes()
+            .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || matches!(c, b'.' | b'-')));
+        assert_ne!(profile_name(7, &a), profile_name(7, &b));
+        assert_eq!(profile_owner(&name), Some(u32::MAX));
+        // A random part of another form gives no name, so nothing starts under a guessable or shared one.
+        for bad in [
+            "",
+            "abc",
+            "0123456789ABCDEF0123456789ABCDEF",
+            &"g".repeat(32),
+        ] {
+            assert_eq!(profile_name(7, bad), None, "{bad}");
+        }
+    }
+
+    /// Only names of the exact own form are ever taken for a leftover (their folder gets deleted).
+    #[test]
+    fn names_of_other_programs_are_never_taken_for_a_leftover() {
+        let hex = "0123456789abcdef0123456789abcdef";
+        assert_eq!(profile_owner(&format!("nexus.code.42-{hex}")), Some(42));
+        for other in [
+            "nexus.untrusted.code".to_string(),
+            "nexus.s2.converter".to_string(),
+            "Microsoft.WindowsStore_8wekyb3d8bbwe".to_string(),
+            "nexus.code.42".to_string(),
+            "nexus.code.42-".to_string(),
+            format!("nexus.code.+42-{hex}"),
+            format!("nexus.code.042-{hex}"),
+            format!("nexus.code.-{hex}"),
+            format!("nexus.code.4294967296-{hex}"),
+            format!("nexus.code.42-{hex}\\.."),
+            format!("nexus.code.42-..\\{}", &hex[3..]),
+            format!("Nexus.Code.42-{hex}"),
+            format!("nexus.code.42-{}", hex.to_uppercase()),
+        ] {
+            assert_eq!(profile_owner(&other), None, "{other}");
+        }
+    }
 }
 
 /// NTI-109: Real Windows AppContainer + Job Object isolation for untrusted code (`code_runner`).
@@ -718,9 +801,13 @@ mod tests {
 /// Security controls:
 /// - Network: zero capabilities when `allow_net == false` (Windows kernel refuses all outbound, LAN and loopback
 ///   sockets). When `allow_net == true`, only `WinCapabilityInternetClientSid` (`S-1-15-3-1`) is granted.
-/// - Filesystem: the AppContainer SID receives `GENERIC_ALL` only on the per-run scratch folder, and read+execute
-///   only on NEXUS-owned staged interpreter directories (`sandbox-bin\node`, `sandbox-bin\py-<dll>`); the user's
-///   installed Python/Node folders and profile ACLs are never modified.
+/// - One profile per run: the name is random (OS CSPRNG), so the SID and the profile's own folder are new for every
+///   run, and `DeleteAppContainerProfile` removes both after it. Nothing that one block writes is there for the next
+///   one (CWE-377, CWE-226, NIST SC-4). Profiles that a crash left behind are removed at the next start.
+/// - Filesystem: the run's AppContainer SID receives `GENERIC_ALL` only on the per-run scratch folder. The staged
+///   interpreter folders of NEXUS (`sandbox-bin\node`, `sandbox-bin\py-<dll>`) are read+execute for ALL APPLICATION
+///   PACKAGES (S-1-15-2-1): they hold only public program files, and the SID of a run is not known in advance. The
+///   user's installed Python/Node folders and profile ACLs are never modified.
 /// - Python stdlib isolation: staged without `site-packages`, `test`, `idlelib`, `tkinter`, or `__pycache__`, with a
 ///   `pythonXY._pth` file pointing strictly to `.`, `DLLs`, `Lib` (registry and user site-packages ignored).
 /// - Handles: `PROC_THREAD_ATTRIBUTE_HANDLE_LIST` passes only stdin (closed pipe), stdout pipe and stderr pipe.
@@ -728,6 +815,8 @@ mod tests {
 /// - Resources: 1 GiB process memory cap, `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE`, UI restrictions, wall-clock timeout
 ///   killing the entire job; bounded reader threads prevent pipe deadlocks and unbounded output allocation (CWE-400).
 /// - Environment: fixed allow-list pointing `TEMP`/`TMP`/`USERPROFILE`/`LOCALAPPDATA`/`APPDATA` at the scratch folder.
+///   Windows may point `TEMP`, `TMP` and `LOCALAPPDATA` at the profile's folder instead; that one is new for each run
+///   too, and is deleted with the profile.
 #[cfg(windows)]
 pub mod app_container {
     use std::ffi::c_void;
@@ -737,12 +826,14 @@ pub mod app_container {
     use std::os::windows::io::{AsRawHandle, FromRawHandle, OwnedHandle};
     use std::path::{Path, PathBuf};
     use std::ptr::{null, null_mut};
-    use std::sync::Mutex;
+    use std::sync::{Mutex, Once};
     use std::time::{Duration, Instant, SystemTime};
 
+    use super::plan;
+
     use windows_sys::Win32::Foundation::{
-        CloseHandle, GetLastError, LocalFree, SetHandleInformation, ERROR_ALREADY_EXISTS,
-        ERROR_INSUFFICIENT_BUFFER, ERROR_SUCCESS, GENERIC_ALL, HANDLE, HANDLE_FLAG_INHERIT,
+        CloseHandle, GetLastError, LocalFree, SetHandleInformation, ERROR_INSUFFICIENT_BUFFER,
+        ERROR_INVALID_PARAMETER, ERROR_SUCCESS, GENERIC_ALL, HANDLE, HANDLE_FLAG_INHERIT,
         WAIT_OBJECT_0, WAIT_TIMEOUT,
     };
     use windows_sys::Win32::Security::Authorization::{
@@ -751,10 +842,10 @@ pub mod app_container {
         TRUSTEE_W,
     };
     use windows_sys::Win32::Security::Isolation::{
-        CreateAppContainerProfile, DeriveAppContainerSidFromAppContainerName,
+        CreateAppContainerProfile, DeleteAppContainerProfile,
     };
     use windows_sys::Win32::Security::{
-        CreateWellKnownSid, FreeSid, WinCapabilityInternetClientSid, ACL,
+        CreateWellKnownSid, FreeSid, WinBuiltinAnyPackageSid, WinCapabilityInternetClientSid, ACL,
         DACL_SECURITY_INFORMATION, PSECURITY_DESCRIPTOR, PSID, SECURITY_CAPABILITIES,
         SID_AND_ATTRIBUTES, SUB_CONTAINERS_AND_OBJECTS_INHERIT,
     };
@@ -772,17 +863,20 @@ pub mod app_container {
     use windows_sys::Win32::System::SystemServices::SE_GROUP_ENABLED;
     use windows_sys::Win32::System::Threading::{
         CreateProcessW, DeleteProcThreadAttributeList, GetExitCodeProcess,
-        InitializeProcThreadAttributeList, ResumeThread, TerminateProcess,
+        InitializeProcThreadAttributeList, OpenProcess, ResumeThread, TerminateProcess,
         UpdateProcThreadAttribute, WaitForSingleObject, CREATE_SUSPENDED,
         CREATE_UNICODE_ENVIRONMENT, DETACHED_PROCESS, EXTENDED_STARTUPINFO_PRESENT,
-        LPPROC_THREAD_ATTRIBUTE_LIST,
-        PROCESS_INFORMATION, PROC_THREAD_ATTRIBUTE_CHILD_PROCESS_POLICY,
-        PROC_THREAD_ATTRIBUTE_HANDLE_LIST, PROC_THREAD_ATTRIBUTE_SECURITY_CAPABILITIES,
-        STARTF_USESTDHANDLES, STARTUPINFOEXW,
+        LPPROC_THREAD_ATTRIBUTE_LIST, PROCESS_INFORMATION, PROCESS_QUERY_LIMITED_INFORMATION,
+        PROC_THREAD_ATTRIBUTE_CHILD_PROCESS_POLICY, PROC_THREAD_ATTRIBUTE_HANDLE_LIST,
+        PROC_THREAD_ATTRIBUTE_SECURITY_CAPABILITIES, STARTF_USESTDHANDLES, STARTUPINFOEXW,
     };
 
-    /// Dedicated AppContainer profile for untrusted chat code blocks (separate from converter/docconv profiles).
-    pub const APP_CONTAINER_NAME: &str = "nexus.untrusted.code";
+    /// The one profile that earlier versions used for every code block and never deleted. It is only removed here;
+    /// no program is started in it any more.
+    const OLD_SHARED_PROFILE: &str = "nexus.untrusted.code";
+    /// First line of a `.ready` stamp. A cache with another first line was made readable for the old shared profile
+    /// only, so it is staged again.
+    const STAGE_FORMAT: &str = "2 all-packages";
     /// `FILE_GENERIC_READ | FILE_GENERIC_EXECUTE` (winnt.h).
     const FILE_GENERIC_RX: u32 = 0x0012_00A9;
     /// `PROCESS_CREATION_CHILD_PROCESS_RESTRICTED` (winbase.h).
@@ -794,7 +888,14 @@ pub mod app_container {
     /// Hard cap on bytes kept from each stream before taking the tail (CWE-400).
     const STREAM_CAP_BYTES: usize = 4 << 20;
 
+    /// HRESULT E_UNEXPECTED (winerror.h).
+    const E_UNEXPECTED: i32 = 0x8000_FFFF_u32 as i32;
+    /// Wait before each try to make a profile, in milliseconds.
+    const PROFILE_WAITS_MS: [u64; 4] = [0, 50, 200, 500];
+
     static STAGE_LOCK: Mutex<()> = Mutex::new(());
+    /// Held while Windows makes a profile, see [`Profile::create`].
+    static PROFILE_LOCK: Mutex<()> = Mutex::new(());
 
     fn wide(s: &std::ffi::OsStr) -> Vec<u16> {
         s.encode_wide().chain(std::iter::once(0)).collect()
@@ -804,54 +905,199 @@ pub mod app_container {
     impl Drop for Sid {
         fn drop(&mut self) {
             if !self.0.is_null() {
-                // SAFETY: SID came from Create/DeriveAppContainer... and is freed once.
+                // SAFETY: the SID came from CreateAppContainerProfile and is freed once.
                 unsafe { FreeSid(self.0) };
             }
         }
     }
 
-    fn profile_sid() -> Result<Sid, String> {
-        let name = wide(std::ffi::OsStr::new(APP_CONTAINER_NAME));
-        let display = wide(std::ffi::OsStr::new("NEXUS untrusted code sandbox"));
-        let mut sid: PSID = null_mut();
-        // SAFETY: valid NUL-terminated UTF-16 strings and out pointer.
-        let hr = unsafe {
-            CreateAppContainerProfile(
-                name.as_ptr(),
-                display.as_ptr(),
-                display.as_ptr(),
-                null(),
-                0,
-                &mut sid,
+    /// The folder Windows keeps for the profile `name`: `%LOCALAPPDATA%\Packages\<name>`.
+    /// @param name a name of [`plan::profile_name`]'s form, or [`OLD_SHARED_PROFILE`]; never text from outside.
+    fn profile_folder(name: &str) -> Option<PathBuf> {
+        std::env::var_os("LOCALAPPDATA").map(|l| PathBuf::from(l).join("Packages").join(name))
+    }
+
+    /// Deletes the profile `name` (its registration and its folder). A program that was just ended may hold a file
+    /// for a moment, so this tries again for up to 1.5 seconds.
+    /// @returns true when Windows reports the profile deleted and its folder is gone.
+    fn remove_profile(name: &str) -> bool {
+        let name_w = wide(std::ffi::OsStr::new(name));
+        for wait_ms in [0, 50, 100, 200, 400, 800] {
+            std::thread::sleep(Duration::from_millis(wait_ms));
+            // SAFETY: a valid NUL-terminated UTF-16 string that lives across the call.
+            let hr = unsafe { DeleteAppContainerProfile(name_w.as_ptr()) };
+            // Windows deletes the folder with the profile; this takes what it left behind. `remove_dir_all` does not
+            // follow links, so a link that a block planted there is removed and not its target (CWE-59).
+            let gone = profile_folder(name)
+                .is_none_or(|dir| !dir.exists() || fs::remove_dir_all(&dir).is_ok());
+            if hr >= 0 && gone {
+                return true;
+            }
+        }
+        false
+    }
+
+    /// An AppContainer profile that belongs to one run. Dropping it deletes it, on every path out of the run.
+    struct Profile {
+        name: String,
+        sid: Sid,
+    }
+
+    impl Profile {
+        /// Makes a new profile without capabilities.
+        /// SECURITY: a name that exists already is an error and is never opened, so a run cannot start in a profile
+        /// that something else prepared or used before (CWE-377, NIST SC-4). No random bytes means no profile, and
+        /// the caller does not start the program (fail closed, CWE-636).
+        ///
+        /// Windows answered E_UNEXPECTED once on a real PC while many tests ran at the same time, and never when the
+        /// same call ran alone (2026-12-26). So the calls of this program go one after the other, and that one answer
+        /// is tried again a few times. Each try takes a new random name and first removes what the failed one may have
+        /// left. Every other answer is an error at once.
+        fn create() -> Result<Profile, String> {
+            // A panic of another thread leaves nothing half done behind this lock, so a poisoned lock is still good.
+            let _one_at_a_time = PROFILE_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+            let mut last = E_UNEXPECTED;
+            for wait_ms in PROFILE_WAITS_MS {
+                std::thread::sleep(Duration::from_millis(wait_ms));
+                match Self::create_once()? {
+                    Ok(profile) => return Ok(profile),
+                    Err(E_UNEXPECTED) => last = E_UNEXPECTED,
+                    Err(other) => {
+                        last = other;
+                        break;
+                    }
+                }
+            }
+            Err(format!(
+                "AppContainer profile creation failed (0x{:08x})",
+                last as u32
+            ))
+        }
+
+        /// One try of [`Profile::create`] with a fresh random name.
+        /// @returns the profile, or the HRESULT that Windows gave; the outer error is a missing name or random source.
+        fn create_once() -> Result<Result<Profile, i32>, String> {
+            let random =
+                crate::rng::random_hex(plan::PROFILE_RANDOM_BYTES).map_err(str::to_string)?;
+            let name = plan::profile_name(std::process::id(), &random)
+                .ok_or("the sandbox profile name could not be made")?;
+            let name_w = wide(std::ffi::OsStr::new(&name));
+            let display = wide(std::ffi::OsStr::new("NEXUS untrusted code sandbox"));
+            let mut sid: PSID = null_mut();
+            // SAFETY: valid NUL-terminated UTF-16 strings and out pointer; no capabilities, so the count is 0.
+            let hr = unsafe {
+                CreateAppContainerProfile(
+                    name_w.as_ptr(),
+                    display.as_ptr(),
+                    display.as_ptr(),
+                    null(),
+                    0,
+                    &mut sid,
+                )
+            };
+            if hr < 0 {
+                if hr == E_UNEXPECTED {
+                    // Best effort: the name is random and only ours, so nothing of anybody else can be deleted.
+                    // SAFETY: a valid NUL-terminated UTF-16 string that lives across the call.
+                    let _ = unsafe { DeleteAppContainerProfile(name_w.as_ptr()) };
+                }
+                return Ok(Err(hr));
+            }
+            Ok(Ok(Profile {
+                name,
+                sid: Sid(sid),
+            }))
+        }
+    }
+
+    impl Drop for Profile {
+        fn drop(&mut self) {
+            // A profile that Windows does not delete now is found by remove_leftovers at the next start; its name is
+            // never used again, so no later run can see it.
+            let _ = remove_profile(&self.name);
+        }
+    }
+
+    /// True only when Windows says that there is no process `pid`. Every other answer (it runs, it belongs to
+    /// somebody else, the question failed) counts as "still there".
+    fn process_is_gone(pid: u32) -> bool {
+        // SAFETY: plain calls; a handle that Windows gives is closed at once and used for nothing.
+        unsafe {
+            let h = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, 0, pid);
+            if h.is_null() {
+                return GetLastError() == ERROR_INVALID_PARAMETER;
+            }
+            CloseHandle(h);
+        }
+        false
+    }
+
+    /// Removes, once per start of the app, the profiles that a crashed or killed NEXUS left behind, and the shared
+    /// profile of earlier versions. Best effort: a leftover is not a danger for the next run, only old files.
+    /// SECURITY: only names of our exact form whose NEXUS process is gone are deleted, never the profile of a run
+    /// that is still going and never a folder of another program (CWE-73).
+    fn remove_leftovers() {
+        static ONCE: Once = Once::new();
+        ONCE.call_once(|| {
+            if profile_folder(OLD_SHARED_PROFILE).is_some_and(|d| d.exists()) {
+                let _ = remove_profile(OLD_SHARED_PROFILE);
+            }
+            let Some(local) = std::env::var_os("LOCALAPPDATA") else {
+                return;
+            };
+            let Ok(list) = fs::read_dir(PathBuf::from(local).join("Packages")) else {
+                return;
+            };
+            for entry in list.flatten() {
+                let name = entry.file_name();
+                let Some(name) = name.to_str() else { continue };
+                let Some(pid) = plan::profile_owner(name) else {
+                    continue;
+                };
+                if pid != std::process::id() && process_is_gone(pid) {
+                    let _ = remove_profile(name);
+                }
+            }
+        });
+    }
+
+    /// Probes whether this Windows session can make an AppContainer profile (one is made and deleted again).
+    pub fn available() -> Result<(), String> {
+        Profile::create().map(|_| ())
+    }
+
+    /// The SID of ALL APPLICATION PACKAGES (S-1-15-2-1), the group every AppContainer program belongs to.
+    fn all_packages_sid() -> Result<[u8; MAX_SID], String> {
+        let mut sid = [0u8; MAX_SID];
+        let mut size = MAX_SID as u32;
+        // SAFETY: the buffer is SECURITY_MAX_SID_SIZE bytes and its size is passed.
+        let ok = unsafe {
+            CreateWellKnownSid(
+                WinBuiltinAnyPackageSid,
+                null_mut(),
+                sid.as_mut_ptr().cast(),
+                &mut size,
             )
         };
-        if hr >= 0 {
-            return Ok(Sid(sid));
+        if ok == 0 {
+            return Err("could not construct the all-packages SID".into());
         }
-        let exists = (0x8007_0000u32 | ERROR_ALREADY_EXISTS) as i32;
-        if hr != exists {
-            return Err(format!(
-                "AppContainer profile creation failed (0x{:08x})",
-                hr as u32
-            ));
-        }
-        // SAFETY: same profile name, valid out pointer.
-        let hr = unsafe { DeriveAppContainerSidFromAppContainerName(name.as_ptr(), &mut sid) };
-        if hr < 0 {
-            return Err(format!(
-                "AppContainer SID derivation failed (0x{:08x})",
-                hr as u32
-            ));
-        }
-        Ok(Sid(sid))
+        Ok(sid)
     }
 
-    /// Probes whether this Windows session can create/derive the AppContainer profile.
-    pub fn available() -> Result<(), String> {
-        profile_sid().map(|_| ())
+    /// Makes `dir` and lets AppContainer programs read and start the files that are put into it.
+    /// SECURITY: only for the staged interpreter folders, which hold public program files and nothing of the person;
+    /// the grant has no write right, so a block cannot change the interpreter of the next block (CWE-732, NIST AC-6).
+    fn make_stage_dir(dir: &Path) -> Result<(), String> {
+        fs::create_dir_all(dir)
+            .map_err(|_| "could not create the sandbox interpreter folder".to_string())?;
+        let mut sid = all_packages_sid()?;
+        grant_folder_mask(dir, sid.as_mut_ptr().cast(), FILE_GENERIC_RX)
     }
 
-    fn grant_folder_mask(dir: &Path, sid: &Sid, mask: u32) -> Result<(), String> {
+    /// Adds an inheritable allow entry for `sid` to the access list of `dir`.
+    /// @param sid a valid SID that lives across the call.
+    fn grant_folder_mask(dir: &Path, sid: PSID, mask: u32) -> Result<(), String> {
         let path = wide(dir.as_os_str());
         let mut old: *mut ACL = null_mut();
         let mut sd: PSECURITY_DESCRIPTOR = null_mut();
@@ -880,7 +1126,7 @@ pub mod app_container {
                 MultipleTrusteeOperation: NO_MULTIPLE_TRUSTEE,
                 TrusteeForm: TRUSTEE_IS_SID,
                 TrusteeType: TRUSTEE_IS_UNKNOWN,
-                ptstrName: sid.0 as *mut u16,
+                ptstrName: sid as *mut u16,
             },
         };
         let mut new: *mut ACL = null_mut();
@@ -935,15 +1181,19 @@ pub mod app_container {
             .and_then(|t| t.duration_since(SystemTime::UNIX_EPOCH).ok())
             .map(|d| d.as_secs())
             .unwrap_or(0);
-        Ok(format!("{}\n{}\n{}", p.display(), meta.len(), secs))
+        Ok(format!(
+            "{STAGE_FORMAT}\n{}\n{}\n{}",
+            p.display(),
+            meta.len(),
+            secs
+        ))
     }
 
-    /// Stages `node.exe` once into a NEXUS-owned directory and grants the AppContainer RX on that directory only.
+    /// Stages `node.exe` once into a NEXUS-owned directory that AppContainer programs may read.
     pub fn stage_node(src_exe: &Path) -> Result<PathBuf, String> {
         let _guard = STAGE_LOCK
             .lock()
             .map_err(|_| "staging lock poisoned".to_string())?;
-        let sid = profile_sid()?;
         let dir = cache_root().join("node");
         let dest = dir.join("node.exe");
         let ready = dir.join(".ready");
@@ -951,9 +1201,9 @@ pub mod app_container {
         if dest.is_file() && fs::read_to_string(&ready).ok().as_deref() == Some(stamp.as_str()) {
             return Ok(dest);
         }
-        fs::create_dir_all(&dir)
-            .map_err(|_| "could not create sandbox node cache directory".to_string())?;
-        grant_folder_mask(&dir, &sid, FILE_GENERIC_RX)?;
+        // A new folder, so no entry of an older access list and no file of an older copy stays in it.
+        let _ = fs::remove_dir_all(&dir);
+        make_stage_dir(&dir)?;
         fs::copy(src_exe, &dest)
             .map_err(|_| "could not copy node.exe into sandbox cache".to_string())?;
         fs::write(&ready, stamp)
@@ -994,12 +1244,11 @@ pub mod app_container {
     }
 
     /// Stages a stdlib-only copy of Python (no `site-packages`, isolated via `pythonXY._pth`) into a NEXUS-owned
-    /// directory and grants the AppContainer RX there. Never modifies ACLs on the user's Python installation.
+    /// directory that AppContainer programs may read. Never modifies ACLs on the user's Python installation.
     pub fn stage_python(src_exe: &Path) -> Result<PathBuf, String> {
         let _guard = STAGE_LOCK
             .lock()
             .map_err(|_| "staging lock poisoned".to_string())?;
-        let sid = profile_sid()?;
         let src_dir = src_exe
             .parent()
             .ok_or("python executable has no parent directory")?;
@@ -1026,9 +1275,7 @@ pub mod app_container {
             return Ok(dest);
         }
         let _ = fs::remove_dir_all(&dir);
-        fs::create_dir_all(&dir)
-            .map_err(|_| "could not create sandbox python cache directory".to_string())?;
-        grant_folder_mask(&dir, &sid, FILE_GENERIC_RX)?;
+        make_stage_dir(&dir)?;
         // Copy root executable and runtime DLLs only.
         for entry in
             fs::read_dir(src_dir).map_err(|_| "python directory could not be read".to_string())?
@@ -1166,7 +1413,8 @@ pub mod app_container {
         buf
     }
 
-    /// Runs `exe` with `args` inside the `nexus.untrusted.code` AppContainer and a capped Job Object.
+    /// Runs `exe` with `args` inside an AppContainer of its own and a capped Job Object. The AppContainer profile is
+    /// made for this run and deleted before this returns, on every path.
     /// Returns `(passed, exit_code, combined_sanitized_output)`.
     pub fn run_confined(
         exe: &Path,
@@ -1176,8 +1424,11 @@ pub mod app_container {
         timeout_secs: u64,
         tail_cap: usize,
     ) -> Result<(bool, Option<i32>, String), String> {
-        let sid = profile_sid()?;
-        grant_folder_mask(run_dir, &sid, GENERIC_ALL)?;
+        remove_leftovers();
+        // Declared first, so it is dropped last: after the process handle, the pipes and the job, which ends whatever
+        // still runs in the profile.
+        let profile = Profile::create()?;
+        grant_folder_mask(run_dir, profile.sid.0, GENERIC_ALL)?;
         let sys_root = std::env::var("SystemRoot").unwrap_or_else(|_| "C:\\Windows".into());
         let scratch = run_dir.to_string_lossy().into_owned();
         let env = vec![
@@ -1193,11 +1444,11 @@ pub mod app_container {
             ("LANG".into(), "C".into()),
             ("PYTHONDONTWRITEBYTECODE".into(), "1".into()),
         ];
-        let block = super::plan::env_block(&env)?;
+        let block = plan::env_block(&env)?;
         let mut argv = Vec::with_capacity(args.len() + 1);
         argv.push(exe.to_string_lossy().into_owned());
         argv.extend(args.iter().cloned());
-        let line = super::plan::command_line(&argv)?;
+        let line = plan::command_line(&argv)?;
 
         let job = make_job()?;
         let (stdin_p, child_in) = pipe(true)?;
@@ -1232,7 +1483,7 @@ pub mod app_container {
             });
         }
         let mut caps = SECURITY_CAPABILITIES {
-            AppContainerSid: sid.0,
+            AppContainerSid: profile.sid.0,
             Capabilities: cap_attr
                 .as_mut()
                 .map_or(null_mut(), |c| c as *mut SID_AND_ATTRIBUTES),
@@ -1320,6 +1571,8 @@ pub mod app_container {
             let proc_handle = OwnedHandle::from_raw_handle(pi.hProcess);
             if !unsafe_assign_job(job.as_raw_handle() as HANDLE, pi.hProcess) {
                 TerminateProcess(pi.hProcess, 1);
+                // Ending a process takes a moment; its profile can only be deleted after that.
+                WaitForSingleObject(pi.hProcess, 5_000);
                 CloseHandle(pi.hThread);
                 return Err("could not assign AppContainer child to Job Object".into());
             }
@@ -1380,5 +1633,42 @@ pub mod app_container {
     unsafe fn unsafe_assign_job(job: HANDLE, process: HANDLE) -> bool {
         // SAFETY: caller holds valid job and suspended process handles.
         unsafe { AssignProcessToJobObject(job, process) != 0 }
+    }
+
+    /// The checks of a whole run (files, network, other programs, carry-over) are in crate::code_runner.
+    #[cfg(test)]
+    mod tests {
+        use super::*;
+
+        #[test]
+        fn a_profile_and_its_folder_are_gone_after_the_run_and_others_stay() {
+            let made = |p: Result<Profile, String>| {
+                p.unwrap_or_else(|e| panic!("Windows made no sandbox profile: {e}"))
+            };
+            let (first, second) = (made(Profile::create()), made(Profile::create()));
+            assert_ne!(first.name, second.name);
+            let folder = |p: &Profile| profile_folder(&p.name).expect("LOCALAPPDATA is set");
+            let (old, other) = (folder(&first), folder(&second));
+            // A file that a block could have written there.
+            for dir in [&old, &other] {
+                fs::create_dir_all(dir.join("AC")).unwrap();
+                fs::write(dir.join("AC").join("left.txt"), "x").unwrap();
+            }
+            drop(first);
+            assert!(!old.exists(), "the folder of the ended run is still there");
+            assert!(
+                other.join("AC").join("left.txt").is_file(),
+                "the profile of another run was touched"
+            );
+            drop(second);
+            assert!(!other.exists());
+        }
+
+        #[test]
+        fn only_a_process_that_windows_does_not_know_counts_as_gone() {
+            assert!(!process_is_gone(std::process::id()));
+            // No process gets this id: the highest multiple of four below 2^32.
+            assert!(process_is_gone(0xFFFF_FFFC));
+        }
     }
 }

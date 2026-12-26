@@ -45,7 +45,7 @@ pub const RUN_TOOL: &str = "browser_agent:run";
 /// Tool that waits for a run's answer.
 pub const RESULT_TOOL: &str = "browser_agent:result";
 /// Longest task, in characters (the desktop's own limit).
-pub const MAX_TASK_CHARS: usize = 2_000;
+pub const MAX_TASK_CHARS: usize = crate::mcp_nx::browser_agent::MAX_TASK_CHARS;
 /// Longest start address, in characters.
 pub const MAX_URL_CHARS: usize = 2_048;
 /// Longest time one call may wait for an answer; agents close a connection after about 120 s.
@@ -221,7 +221,7 @@ pub(crate) fn check_ask(body: &Value) -> Result<(String, String), Refusal> {
                     .chars()
                     .any(|c| c.is_control() && !matches!(c, '\n' | '\t'))
         })
-        .ok_or(bad("task must be plain text of 1 to 2,000 characters"))?;
+        .ok_or(bad("task must be plain text of 1 to 4,000 characters"))?;
     let start_url = text("start_url")
         .filter(|u| u.chars().count() <= MAX_URL_CHARS)
         .and_then(|u| reqwest::Url::parse(u).ok())

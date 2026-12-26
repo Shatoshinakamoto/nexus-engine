@@ -241,6 +241,9 @@ fn universal_container_refuses_unsafe_unknown_and_tampered_inputs() {
     assert!(pickle_err.to_string().contains("ZIP/pickle"));
     let zip_err = sniff_universal_container_magic(b"PK\x03\x04\x14\x00\x00\x00").unwrap_err();
     assert!(zip_err.to_string().contains("ZIP/pickle"));
+    // The refusal is read by people: it holds the reason and the way out, and no plan number.
+    assert!(zip_err.to_string().contains("convert it to safetensors"));
+    assert!(!zip_err.to_string().contains("UNX-"));
     let gguf_err = sniff_universal_container_magic(b"GGUF\x03\x00\x00\x00").unwrap_err();
     assert!(gguf_err.to_string().contains("GGUF"));
     assert!(sniff_universal_container_magic(b"UNKNOWN!").is_err());
@@ -357,6 +360,8 @@ fn cli_help_compile_and_inspect_nxm_v2() {
     );
     let compiled_json: serde_json::Value = serde_json::from_slice(&compile_out.stdout).unwrap();
     assert_eq!(compiled_json["container_format"], "nxm-v2");
+    // No `--policy` was given: the default keeps an ordinary model usable.
+    assert_eq!(compiled_json["conversion_report"]["policy"], "q8_0");
 
     let inspect_out = Command::new(bin)
         .args(["inspect", &out_nxm.to_string_lossy()])

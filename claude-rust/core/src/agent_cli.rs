@@ -395,16 +395,18 @@ impl Sandbox {
     }
 }
 
-/// Refusal text when the only "sandbox" is a Windows Job Object (NTI-PC-64, 2026-12-13).
+/// Refusal text when the only "sandbox" for a program is a Windows Job Object (NTI-PC-64, 2026-12-13). Python and
+/// JavaScript code blocks do not come here on Windows: `code_runner` runs them in an AppContainer
+/// (`win_sandbox::app_container`). What is left is a Lean solution (`lean_check`), whose compiler has no AppContainer.
 /// PC check 2026-12-13: the text no longer suggests turning the sandbox off (a refusal must not steer people to the
 /// unsafe path); the CLI's own docs still describe `--sandbox off` for code a person wrote themselves.
-pub const NO_UNTRUSTED_ISOLATION: &str = "this computer has no sandbox that keeps untrusted code away from your files and the network (on Windows NEXUS only has a Job Object, which limits processes, not files or network), so NEXUS does not run code from a model or a chat here. Real Windows isolation is planned (row NTI-109)";
+pub const NO_UNTRUSTED_ISOLATION: &str = "NEXUS has no sandbox for this program on Windows that keeps untrusted code away from your files and the network: it only has a Job Object here, which limits processes, not files or network. So it does not run. Python and JavaScript code blocks have a sandbox of their own on Windows; other programs, such as the Lean compiler, do not";
 
 /// NTI-64 fix (PC check NTI-PC-64 failed on Windows at a9935428f): decides whether a `jail` result may run
 /// UNTRUSTED code (a chat code block, a Lean solution). `win_job` is the second value `jail` returns.
 /// With `Sandbox::On` a Windows Job is refused: it neither confines file access nor blocks the network, so running
 /// model-written code under it while saying "sandbox" and "network off" would be false (CWE-693, NIST SC-39, SC-7).
-/// Fail closed until real isolation (AppContainer or a restricted token plus a firewall rule) exists.
+/// Fail closed: a caller with real isolation on Windows (the AppContainer of `code_runner`) does not ask this rule.
 pub fn untrusted_isolation_ok(sandbox: Sandbox, win_job: bool) -> Result<(), String> {
     if sandbox == Sandbox::On && win_job {
         return Err(NO_UNTRUSTED_ISOLATION.into());
@@ -1932,6 +1934,7 @@ impl SessionStore {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::fsutil::test_os;
 
     struct Script(Vec<String>, Vec<String>);
     impl Model for Script {
@@ -2020,14 +2023,15 @@ mod tests {
         // argument runs the CHECK's own argv; anything else is not run, and the model is not told "the person said
         // no" (nobody was asked).
         let r = tmp();
+        let check = test_os::passing();
         let sp = AgentSpec {
             max_steps: 6,
             sandbox: Sandbox::Off,
-            check: vec!["true".into(), "ok".into()],
+            check: check.clone(),
             ..spec(&r, Mode::AutoEdit)
         };
         let script = vec![
-            "RUN: [\"true\", \"ok\", \"--extra-flag-from-the-model\"]".to_string(),
+            format!("RUN: {}", json!([check[0], check[1], "--extra-flag-from-the-model"])),
             "RUN: [\"ls\"]".to_string(),
             "DONE: done".to_string(),
         ];
@@ -2039,7 +2043,7 @@ mod tests {
         assert_eq!(rep.checks_run, 2, "the check ran on the RUN request and again on DONE");
         let after_run = &m.1[1];
         assert!(
-            after_run.contains("pre-approved check [\"true\",\"ok\"] ran instead (passed)"),
+            after_run.contains(&format!("pre-approved check {} ran instead (passed)", json!(check))),
             "{after_run}"
         );
         let after_ls = &m.1[2];
@@ -2056,11 +2060,18 @@ mod tests {
     fn an_offline_check_without_crates_is_named_in_the_log() {
         // NTI-PC-8: a first-time user's cache lacks the port's crates; cargo --offline fails before compiling.
         let r = tmp();
-        let msg = "error: failed to download pyo3\nCaused by: attempting to make an HTTP request, but --offline was specified";
+        let (first, second) = (
+            "error: failed to download pyo3",
+            "Caused by: attempting to make an HTTP request, but --offline was specified",
+        );
         let sp = AgentSpec {
             max_steps: 2,
             sandbox: Sandbox::Off,
-            check: vec!["sh".into(), "-c".into(), format!("echo '{msg}' >&2; exit 101")],
+            // `cmd` gets the redirection first: in `echo pyo3>&2` it would read the 3 as the number of a stream.
+            check: test_os::shell(
+                &format!("echo '{first}\n{second}' >&2; exit 101"),
+                &format!(">&2 echo {first}& >&2 echo {second}& exit 101"),
+            ),
             ..spec(&r, Mode::AutoEdit)
         };
         let mut m = Script(vec!["DONE: done".to_string(), "DONE: done".to_string()], vec![]);
@@ -2088,7 +2099,7 @@ mod tests {
         let sp = AgentSpec {
             max_steps: 30,
             sandbox: Sandbox::Off,
-            check: vec!["false".into(), "x".into()],
+            check: test_os::failing(),
             ..spec(&r, Mode::AutoEdit)
         };
         let mut m = Script(vec!["DONE: ported".to_string(); 26], vec![]);
@@ -2185,6 +2196,7 @@ mod tests {
         let _ = std::fs::remove_dir_all(&r);
     }
 
+    /// Unix only: Windows files have no mode bits, so there is nothing to test there.
     #[cfg(unix)]
     #[test]
     fn agent_writes_keep_the_file_mode() {
@@ -2221,10 +2233,13 @@ mod tests {
         let r = tmp();
         std::fs::write(r.join("calc.py"), "def add(a, b):\n    return a - b\n").unwrap();
         std::fs::write(r.join("t.py"), "from calc import add\nassert add(2, 3) == 5\nprint('ok')\n").unwrap();
+        // The full path of a working Python: on Windows `python3` is often missing or only opens the Microsoft Store.
+        let python = crate::code_runner::test_python().unwrap_or_else(|| "python3".to_string());
+        let test = json!([python, "t.py"]);
         let script = vec![
             "READ: calc.py".to_string(),
-            "EDIT: calc.py\n```\n<<<<<<< SEARCH\n    return a - b\n=======\n    return a + b\n>>>>>>> REPLACE\n```\nRUN: [\"python3\", \"t.py\"]".to_string(),
-            "RUN: [\"python3\", \"t.py\"]".to_string(),
+            format!("EDIT: calc.py\n```\n<<<<<<< SEARCH\n    return a - b\n=======\n    return a + b\n>>>>>>> REPLACE\n```\nRUN: {test}"),
+            format!("RUN: {test}"),
             "DONE: add fixed, test passes".to_string(),
         ];
         let mut m = Script(script, vec![]);
@@ -2234,7 +2249,7 @@ mod tests {
         assert_eq!(rep.edits_applied, 1);
         assert_eq!(std::fs::read_to_string(r.join("calc.py")).unwrap(), "def add(a, b):\n    return a + b\n");
         if rep.commands_run > 0 {
-            // python3 present: the same command was asked about once, then remembered.
+            // Python is there: the same command was asked about once, then remembered.
             assert_eq!(rep.commands_passed, 2);
             assert_eq!(a.0, 1);
         }
@@ -2427,6 +2442,8 @@ mod tests {
         }
     }
 
+    /// Unix only: on Windows no folder is ever called clean, so the WARNING is already in the first question (test
+    /// `without_unix_stat_fields_no_folder_is_called_clean` in git_index.rs).
     #[test]
     #[cfg(unix)]
     fn a_clean_tree_verdict_is_judged_again_before_the_command_starts() {
@@ -2491,19 +2508,28 @@ mod tests {
     fn destructive_commands_ask_every_time_and_catastrophic_ones_never_run() {
         // NTI-81: a destructive command is asked with its family and a WARNING every time (the yes is not
         // remembered); a normal command's yes is remembered; a catastrophic command never reaches the person.
-        // The commands are harmless here: `truncate` on a scratch file, and a force-push in a folder with no git.
+        // The commands are harmless here: `truncate` or `git clean` on a scratch file, a force-push without a remote.
         let r = tmp();
         std::fs::write(r.join("log.txt"), "old").unwrap();
+        // Windows has no `truncate`. `git clean` is asked every time as well, and git is there where a checkout is.
+        let (wipe, family) = if cfg!(windows) {
+            let mut init = std::process::Command::new("git");
+            assert!(init.args(["init", "-q"]).current_dir(&r).status().unwrap().success());
+            (json!(["git", "clean", "-f", "log.txt"]), "deletes untracked files")
+        } else {
+            (json!(["truncate", "-s", "0", "log.txt"]), "empties or cuts files")
+        };
+        let plain = json!(test_os::passing());
         let sp = AgentSpec {
             max_steps: 8,
             sandbox: Sandbox::Off,
             ..spec(&r, Mode::AutoEdit)
         };
         let script = vec![
-            "RUN: [\"truncate\", \"-s\", \"0\", \"log.txt\"]".to_string(),
-            "RUN: [\"truncate\", \"-s\", \"0\", \"log.txt\"]".to_string(),
-            "RUN: [\"ls\"]".to_string(),
-            "RUN: [\"ls\"]".to_string(),
+            format!("RUN: {wipe}"),
+            format!("RUN: {wipe}"),
+            format!("RUN: {plain}"),
+            format!("RUN: {plain}"),
             "RUN: [\"git\", \"push\", \"--force\", \"origin\", \"main\"]".to_string(),
             "DONE: stopped".to_string(),
         ];
@@ -2511,13 +2537,10 @@ mod tests {
         let mut a = Rec(vec![], true);
         let rep = run(&sp, &mut m, &mut a, None, &mut std::io::sink()).unwrap();
         let qs: Vec<&str> = a.0.iter().map(|(q, _)| q.as_str()).collect();
-        assert_eq!(qs.len(), 3, "truncate twice, ls once, force-push never: {qs:?}");
-        assert!(qs[0].contains("empties or cuts files") && qs[1] == qs[0], "{qs:?}");
+        assert_eq!(qs.len(), 3, "destructive twice, normal once, force-push never: {qs:?}");
+        assert!(qs[0].contains(family) && qs[1] == qs[0], "{qs:?}");
         let warned = &a.0[0].1;
-        assert!(
-            warned.starts_with("WARNING: this command empties or cuts files"),
-            "{warned}"
-        );
+        assert!(warned.starts_with(&format!("WARNING: this command {family}")), "{warned}");
         assert_eq!(qs[2], "Run this command?");
         assert!(!a.0[2].1.contains("WARNING"));
         let mut said = rep.refused.iter().chain(m.1.iter());
@@ -2526,8 +2549,10 @@ mod tests {
             "{:?}",
             m.1.last()
         );
-        let left = std::fs::read(r.join("log.txt")).unwrap();
-        assert!(left.is_empty(), "the approved truncate ran");
+        // `truncate` empties the file, `git clean` deletes it.
+        let left = std::fs::read(r.join("log.txt")).ok();
+        let expected: Option<Vec<u8>> = if cfg!(windows) { None } else { Some(vec![]) };
+        assert_eq!(left, expected, "the approved command ran");
         let _ = std::fs::remove_dir_all(&r);
     }
 
@@ -2617,14 +2642,19 @@ mod tests {
         let _ = std::fs::remove_dir_all(&r);
     }
 
-    fn challenge_folder(checker_b: &str) -> (PathBuf, AgentSpec) {
+    /// A folder with a challenge of two checkers: `ok.txt` holds "yes", and `checker_b` (its whole argv).
+    fn challenge_folder(checker_b: &[String]) -> (PathBuf, AgentSpec) {
         let r = tmp().canonicalize().unwrap();
         std::fs::write(r.join("spec.md"), "the spec").unwrap();
         std::fs::write(r.join("ok.txt"), "no").unwrap();
-        let ch = format!(
-            r#"{{"version":1,"frozen":["spec.md"],"checkers":[{{"name":"has-ok","argv":["grep","-q","yes","ok.txt"]}},{{"name":"second","argv":{checker_b}}}]}}"#
-        );
-        std::fs::write(r.join("challenge.json"), ch).unwrap();
+        let search = if cfg!(windows) {
+            json!(["findstr", "yes", "ok.txt"])
+        } else {
+            json!(["grep", "-q", "yes", "ok.txt"])
+        };
+        let checkers = json!([{"name": "has-ok", "argv": search}, {"name": "second", "argv": checker_b}]);
+        let ch = json!({"version": 1, "frozen": ["spec.md"], "checkers": checkers});
+        std::fs::write(r.join("challenge.json"), ch.to_string()).unwrap();
         let c = crate::challenge::Challenge::load(&r.join("challenge.json"), &r, None, "test-model").unwrap();
         let sp = AgentSpec { max_steps: 6, sandbox: Sandbox::Off, challenge: Some(c), ..spec(&r, Mode::AutoEdit) };
         (r, sp)
@@ -2632,7 +2662,7 @@ mod tests {
 
     #[test]
     fn nti52_every_checker_must_pass_and_each_verdict_is_recorded() {
-        let (r, sp) = challenge_folder(r#"["sh","-c","exit 4"]"#);
+        let (r, sp) = challenge_folder(&test_os::shell("exit 4", "exit 4"));
         let script = vec!["FILE: ok.txt\n```\nyes\n```\nDONE: fixed".to_string(), "DONE: really".to_string()];
         let mut m = Script(script, vec![]);
         let rep = run(&sp, &mut m, &mut Yes(0, true), None, &mut std::io::sink()).unwrap();
@@ -2644,7 +2674,7 @@ mod tests {
         assert_eq!(c["lastVerdicts"][1]["exit"], json!(4));
         assert!(m.1.iter().any(|u| u.contains("challenge checker second failed")));
         // The same run with a passing second checker finishes, and the report keeps the verdicts.
-        let (r2, sp2) = challenge_folder(r#"["true"]"#);
+        let (r2, sp2) = challenge_folder(&test_os::passing());
         let mut m2 = Script(vec!["FILE: ok.txt\n```\nyes\n```\nDONE: fixed".to_string()], vec![]);
         let rep2 = run(&sp2, &mut m2, &mut Yes(0, true), None, &mut std::io::sink()).unwrap();
         assert!(rep2.finished);
@@ -2655,7 +2685,7 @@ mod tests {
 
     #[test]
     fn nti52_frozen_files_cannot_be_edited_and_tampering_refuses_the_run() {
-        let (r, sp) = challenge_folder(r#"["true"]"#);
+        let (r, sp) = challenge_folder(&test_os::passing());
         // An EDIT of a frozen file is refused.
         let mut m = Script(vec!["FILE: spec.md\n```\neasier spec\n```\nLIST: .".to_string(), "FILE: challenge.json\n```\n{}\n```\nLIST: .".to_string()], vec![]);
         let sp_short = AgentSpec { max_steps: 2, ..sp.clone() };
@@ -2663,9 +2693,17 @@ mod tests {
         assert_eq!(std::fs::read_to_string(r.join("spec.md")).unwrap(), "the spec");
         assert!(rep.refused.iter().filter(|x| x.contains("frozen by the person's challenge")).count() >= 1, "{:?}", rep.refused);
         assert!(std::fs::read_to_string(r.join("challenge.json")).unwrap().contains("checkers"));
-        // Changing a frozen file with a command, then DONE: the whole run is refused.
+        // Changing a frozen file with a command, then DONE: the whole run is refused. Windows has no `cp` program; its
+        // `sort` writes the one-line file to another name. The full path is used, because Git's Unix tools have their
+        // own `sort`.
+        let copy = if cfg!(windows) {
+            let sort = format!("{}\\System32\\sort.exe", std::env::var("SystemRoot").unwrap());
+            json!([sort, "ok.txt", "/O", "spec.md"])
+        } else {
+            json!(["cp", "ok.txt", "spec.md"])
+        };
         let script = vec![
-            "RUN: [\"cp\", \"ok.txt\", \"spec.md\"]".to_string(),
+            format!("RUN: {copy}"),
             "FILE: ok.txt\n```\nyes\n```\nDONE: fixed".to_string(),
         ];
         let e = run(&sp, &mut Script(script, vec![]), &mut Yes(0, true), None, &mut std::io::sink()).unwrap_err();

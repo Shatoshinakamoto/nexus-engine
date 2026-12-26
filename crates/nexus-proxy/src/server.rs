@@ -10,6 +10,7 @@
 // =============================================================================
 
 use std::collections::{HashMap, HashSet, VecDeque};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 
 use futures_util::StreamExt;
@@ -725,8 +726,9 @@ pub fn build_router(state: AppState) -> Router {
         .merge(xiv_api_shape_routes(Arc::clone(&api_shape)))
         .fallback(not_found_handler)
         .with_state(state)
-        // Opt-in 9router port (crates/nexus-router9) under /r9, only when NEXUS_ROUTER9=1 (owner rule: unstable code
-        // stays opt-in). It keeps its own state and config file; the gates and CORS layers below apply to it too.
+        // Opt-in 9router port (crates/nexus-router9) under /r9, only with --router9 or NEXUS_ROUTER9=1 (owner rule:
+        // unstable code stays opt-in). It keeps its own state and config file; the gates and CORS layers below apply
+        // to it too.
         .nest_service("/r9", router9_service())
         // Opt-in SQLite-NX fourth-mode database (Domain VII, CAP-539/540) under /v1/nexus/db, only when
         // NEXUS_SQLITE_NX=1; it has its own management gate (Origin + token) and body cap.
@@ -886,7 +888,17 @@ fn xiv_api_shape_routes(shape: Arc<crate::xiv_api_shape::ApiShapeState>) -> Rout
         .with_state(shape)
 }
 
-/// The nested 9router service: the real router when `NEXUS_ROUTER9=1`, else a 404 explaining how to turn it on.
+/// `--router9` was given at the start.
+static ROUTER9_FLAG: AtomicBool = AtomicBool::new(false);
+
+/// Turns the 9router endpoint on for this process, as `NEXUS_ROUTER9=1` does. Call it before [`build_router`].
+/// NEXUS Desktop starts the proxy without any `NEXUS_` variable of its own environment, so it uses the option.
+pub fn turn_on_router9() {
+    ROUTER9_FLAG.store(true, Ordering::Relaxed);
+}
+
+/// The nested 9router service: the real router with `--router9` or `NEXUS_ROUTER9=1`, else a 404 that says how to turn
+/// it on.
 /// SECURITY: off by default (deny by default, NIST CM-7 least functionality); a bad config file keeps it off
 /// with the reason in the 404 body instead of starting with half a config (fail closed).
 fn router9_service() -> Router {
@@ -901,9 +913,8 @@ fn router9_service() -> Router {
             }
         })
     };
-    if std::env::var("NEXUS_ROUTER9")
-        .map(|v| v == "1")
-        .unwrap_or(false)
+    if ROUTER9_FLAG.load(Ordering::Relaxed)
+        || std::env::var("NEXUS_ROUTER9").is_ok_and(|v| v == "1")
     {
         let path = nexus_router9::default_config_path();
         match nexus_router9::load_config(&path) {
@@ -911,7 +922,7 @@ fn router9_service() -> Router {
             Err(e) => off(format!("9router config not loaded: {e}")),
         }
     } else {
-        off("9router endpoint is off; start the proxy with NEXUS_ROUTER9=1".into())
+        off("9router endpoint is off; start the proxy with --router9 or NEXUS_ROUTER9=1".into())
     }
 }
 

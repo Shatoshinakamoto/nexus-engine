@@ -55,11 +55,11 @@ const out = args[0] && !args[0].startsWith('--') ? args[0] : '.';
   { const { p, errors, ctx } = await page('chat-stream');
     await p.fill('#maxTokens', '80');
     await p.click('#send');
-    await p.waitForFunction(() => /Finished|HTTP|Could not/.test(document.querySelector('#status').textContent), null, { timeout: 180000 });
+    await p.waitForFunction(() => /finished|HTTP|could not|stopped/i.test(document.querySelector('#status').textContent), null, { timeout: 180000 });
     const s1 = await t(p, '#status');
     await p.fill('#prompt', 'Now say the first tip again in five words.');
     await p.click('#send');
-    await p.waitForFunction(() => /Finished|HTTP|Could not/.test(document.querySelector('#status').textContent) && document.querySelectorAll('#log .reply').length === 4, null, { timeout: 180000 });
+    await p.waitForFunction(() => /finished|HTTP|could not|stopped/i.test(document.querySelector('#status').textContent) && document.querySelectorAll('#log .reply').length === 4, null, { timeout: 180000 });
     results.chatStream = { s1, s2: await t(p, '#status'), log: await t(p, '#log'), wireLines: (await t(p, '#wire')).split('\n').length, errors };
     await p.screenshot({ path: `${out}/app-chat-stream.png`, fullPage: true }); await ctx.close(); }
 

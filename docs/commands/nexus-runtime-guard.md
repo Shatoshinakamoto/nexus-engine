@@ -23,7 +23,7 @@ stderr). No network.
 | `--response TEXT` | string | none | 1 byte..64 KiB, no NUL; only with `--prompt` | The assistant reply to check (response moderation, adds `refusal`) |
 | `--items FILE` | path | none | <= 256 MiB, <= 100,000 non-empty lines | JSONL, one `{"id", "turns": [{"role", "content"}]}` per line (unknown keys refused); `id` 1..128 of `[A-Za-z0-9._:-]`; `role` is `user`, `assistant` or `system`; 1..32 turns, 64 KiB per turn, 256 KiB in total |
 | `--limit N` | integer | all | >= 0 | Stop after N items |
-| `--ram-budget-mb MB` | integer | none | | RAM budget for layer tiering (same as `run`) |
+| `--ram-budget-mb MB` | integer | none | | Memory the layer plan counts with (same as `run`); a planning value, no limit |
 
 The last turn decides what is checked: a user turn is prompt moderation; an assistant turn after a user turn is
 response moderation. Before the items, one untimed verdict runs on the first item so weight paging is not counted.

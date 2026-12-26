@@ -1,0 +1,2163 @@
+
+> nexus-engine@0.1.0 build
+> npm run build --workspaces --if-present
+
+
+> @nexus-engine/mcp-gateway@0.1.0 build
+> tsc -p tsconfig.json
+
+
+> @nexus-engine/nexus-cli@0.1.0 build
+> tsc -p tsconfig.json && node ../../scripts/make-executable.cjs dist/index.js
+
+
+> @nexus-engine/baseline-runner@0.1.0 build
+> tsc -p tsconfig.json && node ../../scripts/make-executable.cjs dist/index.js
+
+
+> @nexus-engine/nexus-desktop@0.1.0 build
+> tsc -p tsconfig.json && node ../../scripts/make-executable.cjs dist/index.js
+
+
+> nexus-engine@0.1.0 test
+> npm run test --workspaces --if-present
+
+
+> @nexus-engine/mcp-gateway@0.1.0 test
+> npx tsx --test tests/*.test.ts
+
+TAP version 13
+# Subtest: approval configuration
+    # Subtest: is off by default, needs a separate approver token and lists allowed tools of any risk level
+    ok 1 - is off by default, needs a separate approver token and lists allowed tools of any risk level
+      ---
+      duration_ms: 2.363835
+      type: 'test'
+      ...
+    1..1
+ok 1 - approval configuration
+  ---
+  duration_ms: 3.108987
+  type: 'suite'
+  ...
+# Subtest: approval queue
+    # Subtest: binds to the exact arguments, is used once and expires
+    ok 1 - binds to the exact arguments, is used once and expires
+      ---
+      duration_ms: 0.894945
+      type: 'test'
+      ...
+    # Subtest: caps pending approvals
+    ok 2 - caps pending approvals
+      ---
+      duration_ms: 0.587309
+      type: 'test'
+      ...
+    # Subtest: digests canonical JSON
+    ok 3 - digests canonical JSON
+      ---
+      duration_ms: 0.226795
+      type: 'test'
+      ...
+    1..3
+ok 2 - approval queue
+  ---
+  duration_ms: 1.915205
+  type: 'suite'
+  ...
+# Subtest: approval HTTP flow
+    # Subtest: holds the call, lets only the approver decide, then runs it once
+    ok 1 - holds the call, lets only the approver decide, then runs it once
+      ---
+      duration_ms: 70.642998
+      type: 'test'
+      ...
+    # Subtest: holds a read-only tool too: nothing is read before the owner says yes, and a no stays a no
+    ok 2 - holds a read-only tool too: nothing is read before the owner says yes, and a no stays a no
+      ---
+      duration_ms: 14.765241
+      type: 'test'
+      ...
+    # Subtest: answers 404 for the approval routes when the hook is off
+    ok 3 - answers 404 for the approval routes when the hook is off
+      ---
+      duration_ms: 6.335349
+      type: 'test'
+      ...
+    1..3
+ok 3 - approval HTTP flow
+  ---
+  duration_ms: 92.203087
+  type: 'suite'
+  ...
+# Subtest: MCP Gateway HTTP service security boundaries
+    # Subtest: requires static server, tool allow-list, explicit risk policy, and loopback binding
+    ok 1 - requires static server, tool allow-list, explicit risk policy, and loopback binding
+      ---
+      duration_ms: 1.769184
+      type: 'test'
+      ...
+    # Subtest: rejects unauthenticated calls and forwards only authenticated registered call fields
+    ok 2 - rejects unauthenticated calls and forwards only authenticated registered call fields
+      ---
+      duration_ms: 41.315964
+      type: 'test'
+      ...
+    # Subtest: bounds request bodies before invoking an MCP server
+    ok 3 - bounds request bodies before invoking an MCP server
+      ---
+      duration_ms: 6.679199
+      type: 'test'
+      ...
+    # Subtest: sanitizes upstream failures and releases the in-flight slot for retries
+    ok 4 - sanitizes upstream failures and releases the in-flight slot for retries
+      ---
+      duration_ms: 6.518249
+      type: 'test'
+      ...
+    # Subtest: propagates HTTP disconnects as cancellation to the MCP call
+    ok 5 - propagates HTTP disconnects as cancellation to the MCP call
+      ---
+      duration_ms: 4006.242227
+      type: 'test'
+      ...
+    # Subtest: discovers and executes a real local stdio MCP server through the HTTP bridge
+    ok 6 - discovers and executes a real local stdio MCP server through the HTTP bridge
+      ---
+      duration_ms: 305.711102
+      type: 'test'
+      ...
+    # Subtest: executes the counting large-output stdio fixture used by proxy archival tests
+    ok 7 - executes the counting large-output stdio fixture used by proxy archival tests
+      ---
+      duration_ms: 231.806
+      type: 'test'
+      ...
+    # Subtest: fails discovery and publishes no tools for an unsupported MCP input schema
+    ok 8 - fails discovery and publishes no tools for an unsupported MCP input schema
+      ---
+      duration_ms: 156.681265
+      type: 'test'
+      ...
+    # Subtest: discovers and executes a real local SSE MCP server through the HTTP bridge
+    ok 9 - discovers and executes a real local SSE MCP server through the HTTP bridge
+      ---
+      duration_ms: 185.179672
+      type: 'test'
+      ...
+    1..9
+ok 4 - MCP Gateway HTTP service security boundaries
+  ---
+  duration_ms: 4943.454508
+  type: 'suite'
+  ...
+# Subtest: only this computer is local
+ok 5 - only this computer is local
+  ---
+  duration_ms: 1.592064
+  type: 'test'
+  ...
+# Subtest: a proxy setting never receives the text (Node's own fetch does send it)
+ok 6 - a proxy setting never receives the text (Node's own fetch does send it)
+  ---
+  duration_ms: 301.565427
+  type: 'test'
+  ...
+# Subtest: a redirect is never followed
+ok 7 - a redirect is never followed
+  ---
+  duration_ms: 14.62023
+  type: 'test'
+  ...
+# Subtest: a streamed answer arrives in parts and stops on abort
+ok 8 - a streamed answer arrives in parts and stops on abort
+  ---
+  duration_ms: 5.350101
+  type: 'test'
+  ...
+# (node:20662) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: SecretRedactor (CWE-532, OWASP ASVS V8.3)
+    # Subtest: should redact sk- API keys and bearer tokens
+    ok 1 - should redact sk- API keys and bearer tokens
+      ---
+      duration_ms: 1.617882
+      type: 'test'
+      ...
+    # Subtest: should redact AWS access keys and password fields
+    ok 2 - should redact AWS access keys and password fields
+      ---
+      duration_ms: 0.455389
+      type: 'test'
+      ...
+    # Subtest: should recursively redact objects and arrays
+    ok 3 - should recursively redact objects and arrays
+      ---
+      duration_ms: 0.464686
+      type: 'test'
+      ...
+    1..3
+ok 9 - SecretRedactor (CWE-532, OWASP ASVS V8.3)
+  ---
+  duration_ms: 3.510371
+  type: 'suite'
+  ...
+# Subtest: RateLimiter (CWE-400)
+    # Subtest: should enforce request limits within sliding window
+    ok 1 - should enforce request limits within sliding window
+      ---
+      duration_ms: 0.314566
+      type: 'test'
+      ...
+    1..1
+ok 10 - RateLimiter (CWE-400)
+  ---
+  duration_ms: 0.431983
+  type: 'suite'
+  ...
+# Subtest: Stdio MCP environment isolation (CWE-200)
+    # Subtest: should not inherit parent credentials or runtime injection variables
+    ok 1 - should not inherit parent credentials or runtime injection variables
+      ---
+      duration_ms: 0.310686
+      type: 'test'
+      ...
+    # Subtest: should reject malformed environment override names
+    ok 2 - should reject malformed environment override names
+      ---
+      duration_ms: 0.44926
+      type: 'test'
+      ...
+    1..2
+ok 11 - Stdio MCP environment isolation (CWE-200)
+  ---
+  duration_ms: 1.019755
+  type: 'suite'
+  ...
+# Subtest: AllowListEnforcer (CWE-284, CWE-863)
+    # Subtest: should deny every server when no server allow-list is configured
+    ok 1 - should deny every server when no server allow-list is configured
+      ---
+      duration_ms: 0.371117
+      type: 'test'
+      ...
+    # Subtest: should keep the MCP host pool closed until a server is explicitly approved
+    ok 2 - should keep the MCP host pool closed until a server is explicitly approved
+      ---
+      duration_ms: 0.236126
+      type: 'test'
+      ...
+    # Subtest: should allow tools only inside explicitly approved servers
+    ok 3 - should allow tools only inside explicitly approved servers
+      ---
+      duration_ms: 0.164348
+      type: 'test'
+      ...
+    # Subtest: should deny unlisted servers and tools
+    ok 4 - should deny unlisted servers and tools
+      ---
+      duration_ms: 0.285827
+      type: 'test'
+      ...
+    1..4
+ok 12 - AllowListEnforcer (CWE-284, CWE-863)
+  ---
+  duration_ms: 1.23675
+  type: 'suite'
+  ...
+# Subtest: ToolCard Compiler (F-11, CWE-20)
+    # Subtest: should compile an MCP tool definition into a valid ToolCard
+    ok 1 - should compile an MCP tool definition into a valid ToolCard
+      ---
+      duration_ms: 4.365559
+      type: 'test'
+      ...
+    # Subtest: should infer destructive side-effect level accurately
+    ok 2 - should infer destructive side-effect level accurately
+      ---
+      duration_ms: 0.312685
+      type: 'test'
+      ...
+    # Subtest: should compute deterministic normalized L2 embeddings
+    ok 3 - should compute deterministic normalized L2 embeddings
+      ---
+      duration_ms: 0.887213
+      type: 'test'
+      ...
+    1..3
+ok 13 - ToolCard Compiler (F-11, CWE-20)
+  ---
+  duration_ms: 5.690739
+  type: 'suite'
+  ...
+# Subtest: SqliteStore & Hybrid Router (F-03, F-12, CWE-89)
+    # Subtest: scopes graph edges as well as nodes, including legacy cross-session edges
+    ok 1 - scopes graph edges as well as nodes, including legacy cross-session edges
+      ---
+      duration_ms: 17.027967
+      type: 'test'
+      ...
+    # Subtest: should store and retrieve ToolCards and compute state summary
+    ok 2 - should store and retrieve ToolCards and compute state summary
+      ---
+      duration_ms: 3.542354
+      type: 'test'
+      ...
+    # Subtest: preserves foreign keys when updating existing artifacts and matches Rust underscore tokenization
+    ok 3 - preserves foreign keys when updating existing artifacts and matches Rust underscore tokenization
+      ---
+      duration_ms: 16.590355
+      type: 'test'
+      ...
+    1..3
+ok 14 - SqliteStore & Hybrid Router (F-03, F-12, CWE-89)
+  ---
+  duration_ms: 37.378015
+  type: 'suite'
+  ...
+# Subtest: Security Hardening Regressions (CWE-400, CWE-532, CWE-918)
+    # Subtest: redacts GitHub PATs, Slack tokens, URL credentials, and query params without clobbering query delimiters
+    ok 1 - redacts GitHub PATs, Slack tokens, URL credentials, and query params without clobbering query delimiters
+      ---
+      duration_ms: 0.232415
+      type: 'test'
+      ...
+    # Subtest: bounds RateLimiter key buckets and enforces SSE loopback SSRF checks
+    ok 2 - bounds RateLimiter key buckets and enforces SSE loopback SSRF checks
+      ---
+      duration_ms: 0.656802
+      type: 'test'
+      ...
+    1..2
+ok 15 - Security Hardening Regressions (CWE-400, CWE-532, CWE-918)
+  ---
+  duration_ms: 0.973506
+  type: 'suite'
+  ...
+# Subtest: bounded paginated MCP discovery
+    # Subtest: publishes all pages only after discovery, validates arguments and dispatches both tools
+    ok 1 - publishes all pages only after discovery, validates arguments and dispatches both tools
+      ---
+      duration_ms: 337.111829
+      type: 'test'
+      ...
+    # Subtest: limits the actual child environment despite the SDK default inheritance
+    ok 2 - limits the actual child environment despite the SDK default inheritance
+      ---
+      duration_ms: 384.076034
+      type: 'test'
+      ...
+    # Subtest: does not forward child stderr to Gateway logs
+    ok 3 - does not forward child stderr to Gateway logs
+      ---
+      duration_ms: 362.008413
+      type: 'test'
+      ...
+    # Subtest: closes the stdio connection when a tool emits an oversized response
+    ok 4 - closes the stdio connection when a tool emits an oversized response
+      ---
+      duration_ms: 201.244884
+      type: 'test'
+      ...
+    # Subtest: retains SDK output-schema checks for a single-page registry
+    ok 5 - retains SDK output-schema checks for a single-page registry
+      ---
+      duration_ms: 183.803807
+      type: 'test'
+      ...
+    # Subtest: fails closed for loop without publishing or dispatching
+    ok 6 - fails closed for loop without publishing or dispatching
+      ---
+      duration_ms: 201.357468
+      type: 'test'
+      ...
+    # Subtest: fails closed for duplicate without publishing or dispatching
+    ok 7 - fails closed for duplicate without publishing or dispatching
+      ---
+      duration_ms: 185.159349
+      type: 'test'
+      ...
+    # Subtest: fails closed for large-cursor without publishing or dispatching
+    ok 8 - fails closed for large-cursor without publishing or dispatching
+      ---
+      duration_ms: 177.482668
+      type: 'test'
+      ...
+    # Subtest: fails closed for limit without publishing or dispatching
+    ok 9 - fails closed for limit without publishing or dispatching
+      ---
+      duration_ms: 154.445579
+      type: 'test'
+      ...
+    # Subtest: fails closed for too-many without publishing or dispatching
+    ok 10 - fails closed for too-many without publishing or dispatching
+      ---
+      duration_ms: 161.692567
+      type: 'test'
+      ...
+    # Subtest: fails closed for too-large without publishing or dispatching
+    ok 11 - fails closed for too-large without publishing or dispatching
+      ---
+      duration_ms: 191.836052
+      type: 'test'
+      ...
+    # Subtest: fails closed for drift without publishing or dispatching
+    ok 12 - fails closed for drift without publishing or dispatching
+      ---
+      duration_ms: 200.983839
+      type: 'test'
+      ...
+    # Subtest: fails closed for output-first without publishing or dispatching
+    ok 13 - fails closed for output-first without publishing or dispatching
+      ---
+      duration_ms: 186.983221
+      type: 'test'
+      ...
+    # Subtest: fails closed for output-last without publishing or dispatching
+    ok 14 - fails closed for output-last without publishing or dispatching
+      ---
+      duration_ms: 186.782542
+      type: 'test'
+      ...
+    # Subtest: fails closed for task-first without publishing or dispatching
+    ok 15 - fails closed for task-first without publishing or dispatching
+      ---
+      duration_ms: 168.093421
+      type: 'test'
+      ...
+    # Subtest: fails closed for task-last without publishing or dispatching
+    ok 16 - fails closed for task-last without publishing or dispatching
+      ---
+      duration_ms: 194.459958
+      type: 'test'
+      ...
+    # Subtest: production service refuses an incomplete configured allow-list before listening
+    ok 17 - production service refuses an incomplete configured allow-list before listening
+      ---
+      duration_ms: 544.954637
+      type: 'test'
+      ...
+    1..17
+ok 16 - bounded paginated MCP discovery
+  ---
+  duration_ms: 4024.839514
+  type: 'suite'
+  ...
+# Subtest: bounds partial uploads before dispatch, expires trickles, and recovers for a real MCP call
+ok 17 - bounds partial uploads before dispatch, expires trickles, and recovers for a real MCP call
+  ---
+  duration_ms: 878.911584
+  type: 'test'
+  ...
+# Subtest: releases upload capacity after disconnect and rejects invalid limit overrides
+ok 18 - releases upload capacity after disconnect and rejects invalid limit overrides
+  ---
+  duration_ms: 6.515884
+  type: 'test'
+  ...
+# Subtest: retains admission through execution and releases it after errors and oversized bodies
+ok 19 - retains admission through execution and releases it after errors and oversized bodies
+  ---
+  duration_ms: 15.967056
+  type: 'test'
+  ...
+# Subtest: crc32 is the IEEE check value (same as the Rust side)
+ok 20 - crc32 is the IEEE check value (same as the Rust side)
+  ---
+  duration_ms: 0.79372
+  type: 'test'
+  ...
+# Subtest: ordered delivery across wraparound, full ring refuses instead of overwriting
+ok 21 - ordered delivery across wraparound, full ring refuses instead of overwriting
+  ---
+  duration_ms: 4.925242
+  type: 'test'
+  ...
+# Subtest: a torn slot is dropped, never returned
+ok 22 - a torn slot is dropped, never returned
+  ---
+  duration_ms: 0.580593
+  type: 'test'
+  ...
+# Subtest: hostile directories, ids and files are refused
+ok 23 - hostile directories, ids and files are refused
+  ---
+  duration_ms: 1.114064
+  type: 'test'
+  ...
+# Subtest: operator input-schema pins
+    # Subtest: uses stable sorted-object JSON while preserving arrays and meaningful changes
+    ok 1 - uses stable sorted-object JSON while preserving arrays and meaningful changes
+      ---
+      duration_ms: 3.261936
+      type: 'test'
+      ...
+    # Subtest: requires a complete, exact, lowercase SHA-256 pin map if enabled
+    ok 2 - requires a complete, exact, lowercase SHA-256 pin map if enabled
+      ---
+      duration_ms: 1.798031
+      type: 'test'
+      ...
+    # Subtest: generates candidates without executing tools and blocks a changed valid schema until reapproved
+    ok 3 - generates candidates without executing tools and blocks a changed valid schema until reapproved
+      ---
+      duration_ms: 472.203088
+      type: 'test'
+      ...
+    # Subtest: enforces pins in the actual service before accepting requests
+    ok 4 - enforces pins in the actual service before accepting requests
+      ---
+      duration_ms: 1030.689594
+      type: 'test'
+      ...
+    1..4
+ok 24 - operator input-schema pins
+  ---
+  duration_ms: 1508.976489
+  type: 'suite'
+  ...
+# Subtest: pre-dispatch live registry checks
+    # Subtest: withdraws registry before dispatch on input schema
+    ok 1 - withdraws registry before dispatch on input schema
+      ---
+      duration_ms: 371.71811
+      type: 'test'
+      ...
+    # Subtest: withdraws registry before dispatch on output schema
+    ok 2 - withdraws registry before dispatch on output schema
+      ---
+      duration_ms: 276.288989
+      type: 'test'
+      ...
+    # Subtest: withdraws registry before dispatch on task support
+    ok 3 - withdraws registry before dispatch on task support
+      ---
+      duration_ms: 214.927958
+      type: 'test'
+      ...
+    # Subtest: withdraws registry before dispatch on removed tool
+    ok 4 - withdraws registry before dispatch on removed tool
+      ---
+      duration_ms: 307.884073
+      type: 'test'
+      ...
+    # Subtest: withdraws registry before dispatch on case-changed tool
+    ok 5 - withdraws registry before dispatch on case-changed tool
+      ---
+      duration_ms: 240.806248
+      type: 'test'
+      ...
+    # Subtest: withdraws registry before dispatch on duplicate tool
+    ok 6 - withdraws registry before dispatch on duplicate tool
+      ---
+      duration_ms: 188.393296
+      type: 'test'
+      ...
+    # Subtest: withdraws registry before dispatch on list failure
+    ok 7 - withdraws registry before dispatch on list failure
+      ---
+      duration_ms: 208.832252
+      type: 'test'
+      ...
+    # Subtest: withdraws registry before dispatch on list notification
+    ok 8 - withdraws registry before dispatch on list notification
+      ---
+      duration_ms: 196.695893
+      type: 'test'
+      ...
+    # Subtest: does not replace the SDK output validator during preflight
+    ok 9 - does not replace the SDK output validator during preflight
+      ---
+      duration_ms: 216.498511
+      type: 'test'
+      ...
+    # Subtest: checks every page without mutating the SDK metadata cache
+    ok 10 - checks every page without mutating the SDK metadata cache
+      ---
+      duration_ms: 210.433082
+      type: 'test'
+      ...
+    # Subtest: fails closed on a repeated pagination cursor during a runtime check
+    ok 11 - fails closed on a repeated pagination cursor during a runtime check
+      ---
+      duration_ms: 190.827615
+      type: 'test'
+      ...
+    # Subtest: shares an overlapping preflight and still validates and executes each accepted call
+    ok 12 - shares an overlapping preflight and still validates and executes each accepted call
+      ---
+      duration_ms: 373.807396
+      type: 'test'
+      ...
+    # Subtest: honors a caller timeout during a shared check without cancelling other callers
+    ok 13 - honors a caller timeout during a shared check without cancelling other callers
+      ---
+      duration_ms: 462.179176
+      type: 'test'
+      ...
+    # Subtest: does not dispatch a cancelled caller while a shared check is in flight
+    ok 14 - does not dispatch a cancelled caller while a shared check is in flight
+      ---
+      duration_ms: 438.569202
+      type: 'test'
+      ...
+    1..14
+ok 25 - pre-dispatch live registry checks
+  ---
+  duration_ms: 3900.147392
+  type: 'suite'
+  ...
+# Subtest: SSE event byte limit
+    # Subtest: bounds opening time and recognizes transport closure during opening
+    ok 1 - bounds opening time and recognizes transport closure during opening
+      ---
+      duration_ms: 21.821221
+      type: 'test'
+      ...
+    # Subtest: counts per event across fragmented LF, CRLF, CR and multi-byte payloads
+    ok 2 - counts per event across fragmented LF, CRLF, CR and multi-byte payloads
+      ---
+      duration_ms: 0.874379
+      type: 'test'
+      ...
+    # Subtest: preserves response metadata and passes multiple events through
+    ok 3 - preserves response metadata and passes multiple events through
+      ---
+      duration_ms: 7.25213
+      type: 'test'
+      ...
+    # Subtest: signals read errors but not intentional consumer cancellation
+    ok 4 - signals read errors but not intentional consumer cancellation
+      ---
+      duration_ms: 3.785331
+      type: 'test'
+      ...
+    # Subtest: allows many small events, then closes and invalidates after an oversized tool result
+    ok 5 - allows many small events, then closes and invalidates after an oversized tool result
+      ---
+      duration_ms: 277.386524
+      type: 'test'
+      ...
+    # Subtest: blocks an SSE tool when its schema changes silently before dispatch
+    ok 6 - blocks an SSE tool when its schema changes silently before dispatch
+      ---
+      duration_ms: 69.413502
+      type: 'test'
+      ...
+    # Subtest: cancels non-2xx POST error bodies without copying them
+    ok 7 - cancels non-2xx POST error bodies without copying them
+      ---
+      duration_ms: 49.030468
+      type: 'test'
+      ...
+    # Subtest: withdraws the registry on unexpected SSE EOF rather than reconnecting silently
+    ok 8 - withdraws the registry on unexpected SSE EOF rather than reconnecting silently
+      ---
+      duration_ms: 39.498538
+      type: 'test'
+      ...
+    # Subtest: fails discovery on an oversized tool-list event before publishing
+    ok 9 - fails discovery on an oversized tool-list event before publishing
+      ---
+      duration_ms: 29.532268
+      type: 'test'
+      ...
+    # Subtest: fails the opening handshake when a stream overflows before the endpoint event
+    ok 10 - fails the opening handshake when a stream overflows before the endpoint event
+      ---
+      duration_ms: 24.020196
+      type: 'test'
+      ...
+    1..10
+ok 26 - SSE event byte limit
+  ---
+  duration_ms: 524.401048
+  type: 'suite'
+  ...
+# Subtest: bounds real MCP SSE POSTs that outlive JSON-RPC timeouts and recovers after header deadlines
+ok 27 - bounds real MCP SSE POSTs that outlive JSON-RPC timeouts and recovers after header deadlines
+  ---
+  duration_ms: 1666.205965
+  type: 'test'
+  ...
+# Subtest: bounds header wait, propagates abort, isolates transports, and rejects relaxed limits
+ok 28 - bounds header wait, propagates abort, isolates transports, and rejects relaxed limits
+  ---
+  duration_ms: 93.786605
+  type: 'test'
+  ...
+# Subtest: retains SDK same-origin redirects while rejecting cross-origin POST redirects
+ok 29 - retains SDK same-origin redirects while rejecting cross-origin POST redirects
+  ---
+  duration_ms: 58.849091
+  type: 'test'
+  ...
+# Subtest: bounded MCP argument schema validation
+    # Subtest: enforces nested object constraints, enum, numeric bounds, patterns, local refs, and composition
+    ok 1 - enforces nested object constraints, enum, numeric bounds, patterns, local refs, and composition
+      ---
+      duration_ms: 54.978736
+      type: 'test'
+      ...
+    # Subtest: rejects invalid, unknown, external, recursive, or unsupported schema features at discovery
+    ok 2 - rejects invalid, unknown, external, recursive, or unsupported schema features at discovery
+      ---
+      duration_ms: 27.030781
+      type: 'test'
+      ...
+    # Subtest: accepts draft-07 when declared and fails safely on excessive or non-JSON arguments
+    ok 3 - accepts draft-07 when declared and fails safely on excessive or non-JSON arguments
+      ---
+      duration_ms: 13.873621
+      type: 'test'
+      ...
+    # Subtest: does not satisfy required properties via the object prototype
+    ok 4 - does not satisfy required properties via the object prototype
+      ---
+      duration_ms: 23.90505
+      type: 'test'
+      ...
+    # Subtest: uses bounded-time RE2 for nested-quantifier patterns rather than Node backtracking
+    ok 5 - uses bounded-time RE2 for nested-quantifier patterns rather than Node backtracking
+      ---
+      duration_ms: 38.412299
+      type: 'test'
+      ...
+    1..5
+ok 30 - bounded MCP argument schema validation
+  ---
+  duration_ms: 159.205261
+  type: 'suite'
+  ...
+# Subtest: MCP tool registry drift
+    # Subtest: invalidates live schema and stops later writes until a fresh operator restart
+    ok 1 - invalidates live schema and stops later writes until a fresh operator restart
+      ---
+      duration_ms: 545.23647
+      type: 'test'
+      ...
+    # Subtest: binds discovered tool identity to its connection and returns defensive registry copies
+    ok 2 - binds discovered tool identity to its connection and returns defensive registry copies
+      ---
+      duration_ms: 222.816544
+      type: 'test'
+      ...
+    # Subtest: does not publish a tool list that changed during initial discovery
+    ok 3 - does not publish a tool list that changed during initial discovery
+      ---
+      duration_ms: 157.597834
+      type: 'test'
+      ...
+    # Subtest: keeps an unaffected server callable while global readiness and discovery are degraded
+    ok 4 - keeps an unaffected server callable while global readiness and discovery are degraded
+      ---
+      duration_ms: 431.110015
+      type: 'test'
+      ...
+    # Subtest: withdraws tools and readiness if the stdio transport closes
+    ok 5 - withdraws tools and readiness if the stdio transport closes
+      ---
+      duration_ms: 180.181417
+      type: 'test'
+      ...
+    1..5
+ok 31 - MCP tool registry drift
+  ---
+  duration_ms: 1538.105191
+  type: 'suite'
+  ...
+# (node:21129) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: atomic tool card persistence
+    # Subtest: keeps one consistent FTS row on insert and update without Rust-style triggers
+    ok 1 - keeps one consistent FTS row on insert and update without Rust-style triggers
+      ---
+      duration_ms: 27.748148
+      type: 'test'
+      ...
+    # Subtest: keeps one consistent FTS row on insert and update with Rust-style triggers
+    ok 2 - keeps one consistent FTS row on insert and update with Rust-style triggers
+      ---
+      duration_ms: 12.449067
+      type: 'test'
+      ...
+    # Subtest: opens an existing Rust-triggered DB idempotently without duplicate trigger errors
+    ok 3 - opens an existing Rust-triggered DB idempotently without duplicate trigger errors
+      ---
+      duration_ms: 19.782114
+      type: 'test'
+      ...
+    # Subtest: rolls back the table and FTS deletion when a later FTS insertion fails
+    ok 4 - rolls back the table and FTS deletion when a later FTS insertion fails
+      ---
+      duration_ms: 18.586998
+      type: 'test'
+      ...
+    # Subtest: preserves the original error and remains usable after an automatic SQLite rollback
+    ok 5 - preserves the original error and remains usable after an automatic SQLite rollback
+      ---
+      duration_ms: 16.161531
+      type: 'test'
+      ...
+    # Subtest: does not publish a new direct server if its first batch fails validation
+    ok 6 - does not publish a new direct server if its first batch fails validation
+      ---
+      duration_ms: 96.973611
+      type: 'test'
+      ...
+    # Subtest: does not mutate direct registries if validation or persistence fails mid-batch
+    ok 7 - does not mutate direct registries if validation or persistence fails mid-batch
+      ---
+      duration_ms: 120.944168
+      type: 'test'
+      ...
+    # Subtest: rolls back a paginated live discovery when persistence fails, and permits an explicit retry
+    ok 8 - rolls back a paginated live discovery when persistence fails, and permits an explicit retry
+      ---
+      duration_ms: 513.319862
+      type: 'test'
+      ...
+    1..8
+ok 32 - atomic tool card persistence
+  ---
+  duration_ms: 828.149115
+  type: 'suite'
+  ...
+# Subtest: gateway version and default port
+    # Subtest: keeps the version constant equal to package.json
+    ok 1 - keeps the version constant equal to package.json
+      ---
+      duration_ms: 0.774377
+      type: 'test'
+      ...
+    # Subtest: defaults to port 11437, not the runtime port 11436
+    ok 2 - defaults to port 11437, not the runtime port 11436
+      ---
+      duration_ms: 1.28597
+      type: 'test'
+      ...
+    # Subtest: answers --version with one line, without a token or any MCP server
+    ok 3 - answers --version with one line, without a token or any MCP server
+      ---
+      duration_ms: 439.253279
+      type: 'test'
+      ...
+    # Subtest: reports version and API level on /health and nothing about the setup
+    ok 4 - reports version and API level on /health and nothing about the setup
+      ---
+      duration_ms: 29.051162
+      type: 'test'
+      ...
+    1..4
+ok 33 - gateway version and default port
+  ---
+  duration_ms: 471.696575
+  type: 'suite'
+  ...
+# Subtest: NEXUS workflow-v1 contract
+not ok 34 - NEXUS workflow-v1 contract
+  ---
+  duration_ms: 0.523098
+  type: 'suite'
+  location: '/home/user/nexus-engine/packages/mcp-gateway/tests/workflow-contract.test.ts:36:1'
+  failureType: 'testCodeFailure'
+  error: 'strict mode: use allowUnionTypes to allow union type keyword at "https://nexus-engine.dev/schemas/workflow/v1/workflow.schema.json#/properties/metadata/additionalProperties" (strictTypes)'
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    checkStrictMode (/home/user/nexus-engine/node_modules/ajv/lib/compile/util.ts:211:28)
+    strictTypesError (/home/user/nexus-engine/node_modules/ajv/lib/compile/validate/index.ts:331:18)
+    checkMultipleTypes (/home/user/nexus-engine/node_modules/ajv/lib/compile/validate/index.ts:294:5)
+    checkStrictTypes (/home/user/nexus-engine/node_modules/ajv/lib/compile/validate/index.ts:274:33)
+    schemaKeywords (/home/user/nexus-engine/node_modules/ajv/lib/compile/validate/index.ts:231:18)
+    typeAndKeywords (/home/user/nexus-engine/node_modules/ajv/lib/compile/validate/index.ts:161:3)
+    subSchemaObjCode (/home/user/nexus-engine/node_modules/ajv/lib/compile/validate/index.ts:147:3)
+    subschemaCode (/home/user/nexus-engine/node_modules/ajv/lib/compile/validate/index.ts:124:7)
+    KeywordCxt.subschema (/home/user/nexus-engine/node_modules/ajv/lib/compile/validate/index.ts:500:5)
+    applyAdditionalSchema (/home/user/nexus-engine/node_modules/ajv/lib/vocabularies/applicator/additionalProperties.ts:113:11)
+  ...
+1..34
+# tests 115
+# suites 20
+# pass 115
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 9313.684253
+
+> @nexus-engine/nexus-cli@0.1.0 test
+> npx tsx --test tests/nexus-cli.test.ts
+
+TAP version 13
+# === NEXUS Engine Runtime Status ===
+# Database Path: /home/user/nexus-engine/packages/nexus-cli/test_cli_state.db
+# --- Persistent Store Summary (SQLite) ---
+# Database file does not exist yet (not created by read-only status check).
+# --- Proxy Health Check ---
+# Connecting to: http://127.0.0.1:11435/health
+# (node:21239) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: Airlock Structural Extraction (F-08, F-16)
+    # Subtest: should extract line slices 1-indexed inclusive
+    ok 1 - should extract line slices 1-indexed inclusive
+      ---
+      duration_ms: 0.558867
+      type: 'test'
+      ...
+    # Subtest: should extract JSONPath fields
+    ok 2 - should extract JSONPath fields
+      ---
+      duration_ms: 0.282973
+      type: 'test'
+      ...
+    # Subtest: should extract markdown sections
+    ok 3 - should extract markdown sections
+      ---
+      duration_ms: 0.28369
+      type: 'test'
+      ...
+    1..3
+ok 1 - Airlock Structural Extraction (F-08, F-16)
+  ---
+  duration_ms: 1.787646
+  type: 'suite'
+  ...
+# Status: OFFLINE (Proxy not running on http://127.0.0.1:11435)
+# Successfully registered 1 tool(s) under server 'fs-server':
+# ┌─────────┬─────────────────────┬───────────┬───────────────────────────────────┬────────────┬────────────────────────┐
+# │ (index) │ ID                  │ Name      │ Signature                         │ Level      │ Purpose                │
+# ├─────────┼─────────────────────┼───────────┼───────────────────────────────────┼────────────┼────────────────────────┤
+# │ 0       │ 'fs-server:fs_read' │ 'fs_read' │ 'fs_read([path]: string): object' │ 'readonly' │ 'Reads file from disk' │
+# └─────────┴─────────────────────┴───────────┴───────────────────────────────────┴────────────┴────────────────────────┘
+# === Hybrid Tool Routing Results for query: "read file" ===
+# Top 1 tool(s) selected:
+# ┌─────────┬──────┬─────────────────────┬──────────┬──────────┬──────────┬───────────────────────────────────┬────────────┬────────────────────────┐
+# │ (index) │ Rank │ ID                  │ Score    │ BM25     │ Vector   │ Signature                         │ Level      │ Purpose                │
+# ├─────────┼──────┼─────────────────────┼──────────┼──────────┼──────────┼───────────────────────────────────┼────────────┼────────────────────────┤
+# │ 0       │ 1    │ 'fs-server:fs_read' │ '0.8655' │ '1.0000' │ '0.6158' │ 'fs_read([path]: string): object' │ 'readonly' │ 'Reads file from disk' │
+# └─────────┴──────┴─────────────────────┴──────────┴──────────┴──────────┴───────────────────────────────────┴────────────┴────────────────────────┘
+# === Task State Graph (Session: ALL) ===
+# Nodes Count: 0 | Edges Count: 0
+# No task nodes found.
+# === Data Airlock Artifact Query ===
+# Artifact ID: art-12345
+# Tool Name:   test_tool
+# Byte Size:   26 bytes
+# Structure:   {"kind":"json"}
+# Query:       $.message
+# --- Matched Slice ---
+# hello airlock
+# Provenance: artifact://art-12345 (tool: test_tool)
+# === NEXUS Engine Runtime Status ===
+# Database Path: /home/user/nexus-engine/packages/nexus-cli/does_not_exist_cli_test.db
+# --- Persistent Store Summary (SQLite) ---
+# Database file does not exist yet (not created by read-only status check).
+# --- Proxy Health Check ---
+# Connecting to: http://127.0.0.1:11435/health
+# Subtest: CLI Commands Integration (F-16)
+    # Subtest: should execute status command against test DB
+    ok 1 - should execute status command against test DB
+      ---
+      duration_ms: 7.763212
+      type: 'test'
+      ...
+    # Subtest: should register tools and route tools via CLI functions
+    ok 2 - should register tools and route tools via CLI functions
+      ---
+      duration_ms: 16.574198
+      type: 'test'
+      ...
+    # Subtest: should inspect task graph and query airlock via CLI functions
+    ok 3 - should inspect task graph and query airlock via CLI functions
+      ---
+      duration_ms: 3.596864
+      type: 'test'
+      ...
+# Status: OFFLINE (Proxy not running on http://127.0.0.1:11435)
+# === Data Airlock Artifact Query ===
+# Artifact ID: art-12345
+# Tool Name:   test_tool
+# Byte Size:   26 bytes
+# Structure:   {"kind":"json"}
+# Query:       regex:(a+)+
+    # Subtest: supports === Header === sections, avoids creating DBs on read-only calls, and enforces ms/0 TTLs + ReDoS guards
+    ok 4 - supports === Header === sections, avoids creating DBs on read-only calls, and enforces ms/0 TTLs + ReDoS guards
+      ---
+      duration_ms: 7.817139
+      type: 'test'
+      ...
+    1..4
+ok 2 - CLI Commands Integration (F-16)
+  ---
+  duration_ms: 37.129668
+  type: 'suite'
+  ...
+# Subtest: CLI HTTP benchmark integration
+    # Subtest: measures local streaming requests, preserves reports, and fails honestly
+    ok 1 - measures local streaming requests, preserves reports, and fails honestly
+      ---
+      duration_ms: 5042.558658
+      type: 'test'
+      ...
+    # Subtest: tools catalog, multi-runtime tools add (npx/uvx/binary), SQLite registration, and registry generate --check work safely
+    ok 2 - tools catalog, multi-runtime tools add (npx/uvx/binary), SQLite registration, and registry generate --check work safely
+      ---
+      duration_ms: 1059.020715
+      type: 'test'
+      ...
+    1..2
+ok 3 - CLI HTTP benchmark integration
+  ---
+  duration_ms: 6101.921145
+  type: 'suite'
+  ...
+1..3
+# tests 9
+# suites 3
+# pass 9
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 6468.861817
+
+> @nexus-engine/baseline-runner@0.1.0 test
+> npx tsx --test tests/baseline-runner.test.ts
+
+TAP version 13
+# (node:21894) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: Benchmark MCP Tool Catalogue (F-02)
+    # Subtest: should define exactly 20 realistic MCP tools with complete schemas
+    ok 1 - should define exactly 20 realistic MCP tools with complete schemas
+      ---
+      duration_ms: 0.473767
+      type: 'test'
+      ...
+    # Subtest: should calculate realistic token estimates
+    ok 2 - should calculate realistic token estimates
+      ---
+      duration_ms: 0.086922
+      type: 'test'
+      ...
+    1..2
+ok 1 - Benchmark MCP Tool Catalogue (F-02)
+  ---
+  duration_ms: 1.134252
+  type: 'suite'
+  ...
+# Subtest: Comparative Baseline Verification (F-02)
+    # Subtest: rejects live mode instead of returning synthetic performance
+    ok 1 - rejects live mode instead of returning synthetic performance
+      ---
+      duration_ms: 0.830032
+      type: 'test'
+      ...
+    # Subtest: CLI live mode exits nonzero and preserves an existing output file
+    ok 2 - CLI live mode exits nonzero and preserves an existing output file
+      ---
+      duration_ms: 700.133215
+      type: 'test'
+      ...
+    # Subtest: should run multi-step benchmark and pass all verification constraints
+    ok 3 - should run multi-step benchmark and pass all verification constraints
+      ---
+      duration_ms: 21.378212
+      type: 'test'
+      ...
+    # Subtest: CLI mock mode creates nested parent directories and writes output atomically
+    ok 4 - CLI mock mode creates nested parent directories and writes output atomically
+      ---
+      duration_ms: 327.723145
+      type: 'test'
+      ...
+    1..4
+ok 2 - Comparative Baseline Verification (F-02)
+  ---
+  duration_ms: 1050.49717
+  type: 'suite'
+  ...
+1..2
+# tests 6
+# suites 2
+# pass 6
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1378.7252
+
+> @nexus-engine/nexus-desktop@0.1.0 test
+> npx tsx --test tests/*.test.ts
+
+TAP version 13
+# Subtest: Studio benchmark controls
+    # Subtest: sends the opt-in settings and renders reported catalog status as text
+    ok 1 - sends the opt-in settings and renders reported catalog status as text
+      ---
+      duration_ms: 5.828395
+      type: 'test'
+      ...
+    # Subtest: labels a changed catalog and retained metrics as incomplete
+    ok 2 - labels a changed catalog and retained metrics as incomplete
+      ---
+      duration_ms: 1.722281
+      type: 'test'
+      ...
+    # Subtest: renders failed catalog checks and skipped trials without a success claim
+    ok 3 - renders failed catalog checks and skipped trials without a success claim
+      ---
+      duration_ms: 1.64392
+      type: 'test'
+      ...
+    # Subtest: labels a failed response-model check as incomplete
+    ok 4 - labels a failed response-model check as incomplete
+      ---
+      duration_ms: 2.672334
+      type: 'test'
+      ...
+    # Subtest: rejects invalid deadlines before fetching and leaves optional settings out of mock mode
+    ok 5 - rejects invalid deadlines before fetching and leaves optional settings out of mock mode
+      ---
+      duration_ms: 1.901224
+      type: 'test'
+      ...
+    1..5
+ok 1 - Studio benchmark controls
+  ---
+  duration_ms: 14.565862
+  type: 'suite'
+  ...
+# Subtest: Security Validators & CLI Parsing (NIST SC-7, CWE-918, CWE-22, CWE-20)
+    # Subtest: accepts strictly loopback hosts and rejects wildcard or external hosts
+    ok 1 - accepts strictly loopback hosts and rejects wildcard or external hosts
+      ---
+      duration_ms: 1.400781
+      type: 'test'
+      ...
+    # Subtest: rejects non-loopback upstream URLs, bad schemes, and embedded credentials (CWE-918)
+    ok 2 - rejects non-loopback upstream URLs, bad schemes, and embedded credentials (CWE-918)
+      ---
+      duration_ms: 2.737622
+      type: 'test'
+      ...
+    # Subtest: rejects symlink escapes out of static public directory (CWE-22, CWE-59)
+    ok 3 - rejects symlink escapes out of static public directory (CWE-22, CWE-59)
+      ---
+      duration_ms: 3.802458
+      type: 'test'
+      ...
+    # Subtest: parses CLI flags and env vars strictly while rejecting unknown arguments
+    ok 4 - parses CLI flags and env vars strictly while rejecting unknown arguments
+      ---
+      duration_ms: 0.533246
+      type: 'test'
+      ...
+    1..4
+ok 2 - Security Validators & CLI Parsing (NIST SC-7, CWE-918, CWE-22, CWE-20)
+  ---
+  duration_ms: 9.586584
+  type: 'suite'
+  ...
+# Subtest: Hardware Profiler & Tier Recommendation
+    # Subtest: detects real host CPU and RAM telemetry
+    ok 1 - detects real host CPU and RAM telemetry
+      ---
+      duration_ms: 9.843465
+      type: 'test'
+      ...
+    # Subtest: selects accurate NEXUS tier profiles across memory classes
+    ok 2 - selects accurate NEXUS tier profiles across memory classes
+      ---
+      duration_ms: 0.199162
+      type: 'test'
+      ...
+    1..2
+ok 3 - Hardware Profiler & Tier Recommendation
+  ---
+  duration_ms: 10.213426
+  type: 'suite'
+  ...
+# Subtest: Desktop Studio Server HTTP & SSE Integration (F-27)
+    # Subtest: serves Studio UI static assets with strict CSP & OWASP security headers
+    ok 1 - serves Studio UI static assets with strict CSP & OWASP security headers
+      ---
+      duration_ms: 53.005079
+      type: 'test'
+      ...
+    # Subtest: blocks raw and percent-encoded path traversal requests (CWE-22)
+    ok 2 - blocks raw and percent-encoded path traversal requests (CWE-22)
+      ---
+      duration_ms: 9.203019
+      type: 'test'
+      ...
+    # Subtest: reports live backend connectivity on GET /api/desktop/health
+    ok 3 - reports live backend connectivity on GET /api/desktop/health
+      ---
+      duration_ms: 7.052048
+      type: 'test'
+      ...
+    # Subtest: returns real host hardware profile on GET /api/desktop/hardware
+    ok 4 - returns real host hardware profile on GET /api/desktop/hardware
+      ---
+      duration_ms: 8.814378
+      type: 'test'
+      ...
+    # Subtest: aggregates Ollama, nexus-runtime, and local .nexus files on GET /api/desktop/models
+    ok 5 - aggregates Ollama, nexus-runtime, and local .nexus files on GET /api/desktop/models
+      ---
+      duration_ms: 4.265409
+      type: 'test'
+      ...
+    # Subtest: forwards /api/proxy/* JSON and SSE streaming responses with NEXUS telemetry headers
+    ok 6 - forwards /api/proxy/* JSON and SSE streaming responses with NEXUS telemetry headers
+      ---
+      duration_ms: 8.923817
+      type: 'test'
+      ...
+    # Subtest: enforces allow-list validation on POST /api/desktop/convert (CWE-78, CWE-22)
+    ok 7 - enforces allow-list validation on POST /api/desktop/convert (CWE-78, CWE-22)
+      ---
+      duration_ms: 7.499136
+      type: 'test'
+      ...
+    # Subtest: validates mode and executes mock benchmark on POST /api/desktop/benchmark
+    ok 8 - validates mode and executes mock benchmark on POST /api/desktop/benchmark
+      ---
+      duration_ms: 213.037281
+      type: 'test'
+      ...
+    # Subtest: measures live HTTP requests through a fixture and exposes honest failures
+    ok 9 - measures live HTTP requests through a fixture and exposes honest failures
+      ---
+      duration_ms: 697.067595
+      type: 'test'
+      ...
+    # Subtest: passes opt-in catalog and deadline settings through Studio and exposes drift
+    ok 10 - passes opt-in catalog and deadline settings through Studio and exposes drift
+      ---
+      duration_ms: 1720.042528
+      type: 'test'
+      ...
+    # Subtest: surfaces request deadline failures without claiming upstream inference stopped
+    ok 11 - surfaces request deadline failures without claiming upstream inference stopped
+      ---
+      duration_ms: 1228.253426
+      type: 'test'
+      ...
+    # Subtest: limits concurrent live benchmarks and releases the slot after completion
+    ok 12 - limits concurrent live benchmarks and releases the slot after completion
+      ---
+      duration_ms: 418.024539
+      type: 'test'
+      ...
+    # Subtest: terminates the benchmark subprocess on client cancellation and releases its slot
+    ok 13 - terminates the benchmark subprocess on client cancellation and releases its slot
+      ---
+      duration_ms: 579.221236
+      type: 'test'
+      ...
+    # Subtest: forwards /api/runtime/* and /api/ollama/* routes and returns 502 when a local backend is offline
+    ok 14 - forwards /api/runtime/* and /api/ollama/* routes and returns 502 when a local backend is offline
+      ---
+      duration_ms: 9.270492
+      type: 'test'
+      ...
+    # Subtest: serves Dual-Mode Wiki, Interactive Tutorials, Developer API Catalog, and next-gen UI tabs
+    ok 15 - serves Dual-Mode Wiki, Interactive Tutorials, Developer API Catalog, and next-gen UI tabs
+      ---
+      duration_ms: 7.521031
+      type: 'test'
+      ...
+    # Subtest: discovers .nxm v2 models alongside .nexus files and scrubs secrets reliably
+    ok 16 - discovers .nxm v2 models alongside .nexus files and scrubs secrets reliably
+      ---
+      duration_ms: 0.203661
+      type: 'test'
+      ...
+    # Subtest: persists loopback settings, rejects non-loopback SSRF, exposes .nxm models, controls services fail-closed, and exports diagnostics
+    ok 17 - persists loopback settings, rejects non-loopback SSRF, exposes .nxm models, controls services fail-closed, and exports diagnostics
+      ---
+      duration_ms: 21.966169
+      type: 'test'
+      ...
+    # Subtest: builds valid nexus-ollama compile args with ternary-all & verifyDigest, reports externalOnline/restartRequired, and exposes v2.3.0 API catalog + Studio DOM controls
+    ok 18 - builds valid nexus-ollama compile args with ternary-all & verifyDigest, reports externalOnline/restartRequired, and exposes v2.3.0 API catalog + Studio DOM controls
+      ---
+      duration_ms: 13.647203
+      type: 'test'
+      ...
+    # Subtest: enforces CSRF same-origin guards, collapses // SSRF proxy pivots, resets modelsDir cleanly, persists sandbox flags, and clears daemon logs
+    ok 19 - enforces CSRF same-origin guards, collapses // SSRF proxy pivots, resets modelsDir cleanly, persists sandbox flags, and clears daemon logs
+      ---
+      duration_ms: 14.312123
+      type: 'test'
+      ...
+    1..19
+ok 4 - Desktop Studio Server HTTP & SSE Integration (F-27)
+  ---
+  duration_ms: 5039.631459
+  type: 'suite'
+  ...
+# Subtest: NexusDesktop v2.4 Universal Auto-Configurator, Storage/GPU Telemetry, Themes & Dev Control Plane
+    # Subtest: detects storage/CPU/GPU capabilities and computes deterministic 4-mode x Low-Ultra profiles
+    ok 1 - detects storage/CPU/GPU capabilities and computes deterministic 4-mode x Low-Ultra profiles
+      ---
+      duration_ms: 8.514402
+      type: 'test'
+      ...
+    # Subtest: serves /api/desktop/auto-configure, /api/desktop/backend-config, 6 themes, 5 accents, and pushes live to proxy & runtime
+    ok 2 - serves /api/desktop/auto-configure, /api/desktop/backend-config, 6 themes, 5 accents, and pushes live to proxy & runtime
+      ---
+      duration_ms: 163.734741
+      type: 'test'
+      ...
+    1..2
+ok 5 - NexusDesktop v2.4 Universal Auto-Configurator, Storage/GPU Telemetry, Themes & Dev Control Plane
+  ---
+  duration_ms: 172.492532
+  type: 'suite'
+  ...
+# Subtest: Multi-Runtime MCP Toolkits, Public Registry & Custom Quorums
+    # Subtest: supports public registry browsing, secret-scrubbed generation, shell-injection blocking, stdio JSON-RPC probing, SSRF guard, and custom quorum deliberation
+    ok 1 - supports public registry browsing, secret-scrubbed generation, shell-injection blocking, stdio JSON-RPC probing, SSRF guard, and custom quorum deliberation
+      ---
+      duration_ms: 958.724817
+      type: 'test'
+      ...
+    1..1
+ok 6 - Multi-Runtime MCP Toolkits, Public Registry & Custom Quorums
+  ---
+  duration_ms: 958.898052
+  type: 'suite'
+  ...
+# Subtest: Autonomous 1B-Token Governor, P2P Audit Sweep & Unified Model UI
+    # Subtest: supports target CPU/GPU/RAM governor, 1B-token Mamba spatial partitioning, policy pool randomization, P2P SSRF validation, and updated UI DOM
+    ok 1 - supports target CPU/GPU/RAM governor, 1B-token Mamba spatial partitioning, policy pool randomization, P2P SSRF validation, and updated UI DOM
+      ---
+      duration_ms: 34.651757
+      type: 'test'
+      ...
+    1..1
+ok 7 - Autonomous 1B-Token Governor, P2P Audit Sweep & Unified Model UI
+  ---
+  duration_ms: 34.781789
+  type: 'suite'
+  ...
+1..7
+# tests 34
+# suites 7
+# pass 34
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 6372.062852
+TAP version 13
+# Subtest: CLI build scripts preserve compiler failure and use the portable executable helper
+ok 1 - CLI build scripts preserve compiler failure and use the portable executable helper
+  ---
+  duration_ms: 1.202601
+  type: 'test'
+  ...
+# Subtest: a failed TypeScript compile stops the build before the executable helper
+ok 2 - a failed TypeScript compile stops the build before the executable helper
+  ---
+  duration_ms: 8.542617
+  type: 'test'
+  ...
+# Subtest: executable helper handles compiled files and rejects missing ones
+ok 3 - executable helper handles compiled files and rejects missing ones
+  ---
+  duration_ms: 48.332335
+  type: 'test'
+  ...
+# Subtest: every advertised source carries an honest status
+ok 4 - every advertised source carries an honest status
+  ---
+  duration_ms: 1.461406
+  type: 'test'
+  ...
+# Subtest: hugging face search builds an encoded API request
+ok 5 - hugging face search builds an encoded API request
+  ---
+  duration_ms: 0.398585
+  type: 'test'
+  ...
+# Subtest: mamba search reuses hugging face with a filter
+ok 6 - mamba search reuses hugging face with a filter
+  ---
+  duration_ms: 0.191418
+  type: 'test'
+  ...
+# Subtest: ollama and the ternary registry do not pretend to have a JSON API
+ok 7 - ollama and the ternary registry do not pretend to have a JSON API
+  ---
+  duration_ms: 0.228845
+  type: 'test'
+  ...
+# Subtest: egress is restricted to allow-listed hosts
+ok 8 - egress is restricted to allow-listed hosts
+  ---
+  duration_ms: 0.496028
+  type: 'test'
+  ...
+# Subtest: hugging face results normalise into catalogue rows
+ok 9 - hugging face results normalise into catalogue rows
+  ---
+  duration_ms: 0.334607
+  type: 'test'
+  ...
+# Subtest: ollama tags normalise with tag, family and size
+ok 10 - ollama tags normalise with tag, family and size
+  ---
+  duration_ms: 0.287217
+  type: 'test'
+  ...
+# Subtest: pull plans describe pull → inspect → convert → register → serve
+ok 11 - pull plans describe pull → inspect → convert → register → serve
+  ---
+  duration_ms: 0.394915
+  type: 'test'
+  ...
+# Subtest: an empty session exposes the node catalogue and validation
+ok 12 - an empty session exposes the node catalogue and validation
+  ---
+  duration_ms: 1.369665
+  type: 'test'
+  ...
+# Subtest: apply() dispatches every supported operation
+ok 13 - apply() dispatches every supported operation
+  ---
+  duration_ms: 2.335034
+  type: 'test'
+  ...
+# Subtest: errors are reported without losing the current graph
+ok 14 - errors are reported without losing the current graph
+  ---
+  duration_ms: 0.448786
+  type: 'test'
+  ...
+# Subtest: graph JSON persists and reloads from disk
+ok 15 - graph JSON persists and reloads from disk
+  ---
+  duration_ms: 1.72959
+  type: 'test'
+  ...
+# Subtest: a corrupt or missing file falls back to the in-memory graph
+ok 16 - a corrupt or missing file falls back to the in-memory graph
+  ---
+  duration_ms: 0.622531
+  type: 'test'
+  ...
+# Subtest: node catalogue drives defaults for every field type
+ok 17 - node catalogue drives defaults for every field type
+  ---
+  duration_ms: 1.049334
+  type: 'test'
+  ...
+# Subtest: params are clamped, coerced and stripped of unknown keys
+ok 18 - params are clamped, coerced and stripped of unknown keys
+  ---
+  duration_ms: 0.268995
+  type: 'test'
+  ...
+# Subtest: updateNode patches params and rejects unknown nodes
+ok 19 - updateNode patches params and rejects unknown nodes
+  ---
+  duration_ms: 1.871988
+  type: 'test'
+  ...
+# Subtest: graphs are immutable: operations return copies
+ok 20 - graphs are immutable: operations return copies
+  ---
+  duration_ms: 0.301821
+  type: 'test'
+  ...
+# Subtest: edge rules: no self links, no duplicates, no cycles, ports must exist
+ok 21 - edge rules: no self links, no duplicates, no cycles, ports must exist
+  ---
+  duration_ms: 0.345588
+  type: 'test'
+  ...
+# Subtest: removing a node removes its edges
+ok 22 - removing a node removes its edges
+  ---
+  duration_ms: 0.794384
+  type: 'test'
+  ...
+# Subtest: topological order follows the pipeline
+ok 23 - topological order follows the pipeline
+  ---
+  duration_ms: 0.225336
+  type: 'test'
+  ...
+# Subtest: validation flags missing pieces and returns warnings separately
+ok 24 - validation flags missing pieces and returns warnings separately
+  ---
+  duration_ms: 0.436254
+  type: 'test'
+  ...
+# Subtest: a privileged port and duplicate ports are detected
+ok 25 - a privileged port and duplicate ports are detected
+  ---
+  duration_ms: 0.331198
+  type: 'test'
+  ...
+# Subtest: serialise/deserialise round-trips and rebuilds ids
+ok 26 - serialise/deserialise round-trips and rebuilds ids
+  ---
+  duration_ms: 1.360117
+  type: 'test'
+  ...
+# Subtest: deserialize rejects junk and repairs partial input
+ok 27 - deserialize rejects junk and repairs partial input
+  ---
+  duration_ms: 0.257683
+  type: 'test'
+  ...
+# Subtest: disconnect removes exactly one edge
+ok 28 - disconnect removes exactly one edge
+  ---
+  duration_ms: 0.149612
+  type: 'test'
+  ...
+# Subtest: unlinkNode removes all edges incident to a node, nextEdgeId stays monotonic, ports round to integers, and nxm-v2/raw source formats work
+ok 29 - unlinkNode removes all edges incident to a node, nextEdgeId stays monotonic, ports round to integers, and nxm-v2/raw source formats work
+  ---
+  duration_ms: 0.189185
+  type: 'test'
+  ...
+# Subtest: allow-listed channels pass and unknown ones are blocked
+ok 30 - allow-listed channels pass and unknown ones are blocked
+  ---
+  duration_ms: 1.091908
+  type: 'test'
+  ...
+# Subtest: proxy actions map to client methods and nothing else
+ok 31 - proxy actions map to client methods and nothing else
+  ---
+  duration_ms: 0.19398
+  type: 'test'
+  ...
+# Subtest: payloads must be plain objects
+ok 32 - payloads must be plain objects
+  ---
+  duration_ms: 0.765685
+  type: 'test'
+  ...
+# Subtest: payloads above the byte ceiling are rejected
+ok 33 - payloads above the byte ceiling are rejected
+  ---
+  duration_ms: 0.186389
+  type: 'test'
+  ...
+# Subtest: main process wires a locked-down window, tray, menu and IPC handlers
+ok 34 - main process wires a locked-down window, tray, menu and IPC handlers
+  ---
+  duration_ms: 22.494654
+  type: 'test'
+  ...
+# Subtest: preload exposes only the allow-listed bridge and filters events
+ok 35 - preload exposes only the allow-listed bridge and filters events
+  ---
+  duration_ms: 0.727499
+  type: 'test'
+  ...
+# Subtest: classifies known containers and ignores everything else
+ok 36 - classifies known containers and ignores everything else
+  ---
+  duration_ms: 0.869273
+  type: 'test'
+  ...
+# Subtest: reports which formats the converter can consume
+ok 37 - reports which formats the converter can consume
+  ---
+  duration_ms: 0.783557
+  type: 'test'
+  ...
+# Subtest: architecture hints stay advisory
+ok 38 - architecture hints stay advisory
+  ---
+  duration_ms: 0.240205
+  type: 'test'
+  ...
+# Subtest: scans a tree, skips symlinks, and records sizes
+ok 39 - scans a tree, skips symlinks, and records sizes
+  ---
+  duration_ms: 0.860647
+  type: 'test'
+  ...
+# Subtest: missing roots are reported, not thrown
+ok 40 - missing roots are reported, not thrown
+  ---
+  duration_ms: 1.064789
+  type: 'test'
+  ...
+# Subtest: summary totals bytes and per-format counts
+ok 41 - summary totals bytes and per-format counts
+  ---
+  duration_ms: 0.372559
+  type: 'test'
+  ...
+# Subtest: formatBytes is human readable
+ok 42 - formatBytes is human readable
+  ---
+  duration_ms: 0.184042
+  type: 'test'
+  ...
+# Subtest: archHint avoids -awq and -alpha false positives while matching -a3b, -a2.7b, and mixtral MoE tags
+ok 43 - archHint avoids -awq and -alpha false positives while matching -a3b, -a2.7b, and mixtral MoE tags
+  ---
+  duration_ms: 0.153586
+  type: 'test'
+  ...
+# Subtest: defaults to the loopback proxy and normalises the base URL
+ok 44 - defaults to the loopback proxy and normalises the base URL
+  ---
+  duration_ms: 1.314572
+  type: 'test'
+  ...
+# Subtest: refuses a non-loopback host unless explicitly allowed
+ok 45 - refuses a non-loopback host unless explicitly allowed
+  ---
+  duration_ms: 0.540894
+  type: 'test'
+  ...
+# Subtest: health() hits GET /health and returns the parsed body
+ok 46 - health() hits GET /health and returns the parsed body
+  ---
+  duration_ms: 2.0397
+  type: 'test'
+  ...
+# Subtest: POST helpers send JSON bodies with the right paths
+ok 47 - POST helpers send JSON bodies with the right paths
+  ---
+  duration_ms: 0.55852
+  type: 'test'
+  ...
+# Subtest: non-2xx responses become ProxyError with status and message
+ok 48 - non-2xx responses become ProxyError with status and message
+  ---
+  duration_ms: 0.454266
+  type: 'test'
+  ...
+# Subtest: non-JSON bodies are preserved instead of throwing
+ok 49 - non-JSON bodies are preserved instead of throwing
+  ---
+  duration_ms: 0.237613
+  type: 'test'
+  ...
+# Subtest: a hung upstream aborts at the configured timeout
+ok 50 - a hung upstream aborts at the configured timeout
+  ---
+  duration_ms: 21.601016
+  type: 'test'
+  ...
+# Subtest: connection failures are reported with the base URL
+ok 51 - connection failures are reported with the base URL
+  ---
+  duration_ms: 2.077375
+  type: 'test'
+  ...
+# Subtest: preserves x-nexus-* headers and supports inspect/route/prune actions
+ok 52 - preserves x-nexus-* headers and supports inspect/route/prune actions
+  ---
+  duration_ms: 0.867259
+  type: 'test'
+  ...
+# Subtest: invokeWithHeaders isolates per-request x-nexus-* headers across concurrent calls and hits new proxy endpoints
+ok 53 - invokeWithHeaders isolates per-request x-nexus-* headers across concurrent calls and hits new proxy endpoints
+  ---
+  duration_ms: 0.698006
+  type: 'test'
+  ...
+# Subtest: every element the controller looks up exists in index.html
+ok 54 - every element the controller looks up exists in index.html
+  ---
+  duration_ms: 1.517922
+  type: 'test'
+  ...
+# Subtest: index.html ships a strict CSP and no inline script
+ok 55 - index.html ships a strict CSP and no inline script
+  ---
+  duration_ms: 0.333628
+  type: 'test'
+  ...
+# Subtest: preview.html stays a faithful copy of index.html
+ok 56 - preview.html stays a faithful copy of index.html
+  ---
+  duration_ms: 1.539989
+  type: 'test'
+  ...
+# Subtest: preview comparison handles Windows line endings without hiding markup drift
+ok 57 - preview comparison handles Windows line endings without hiding markup drift
+  ---
+  duration_ms: 7.301463
+  type: 'test'
+  ...
+# Subtest: boot settles on Overview and loads sources plus the graph
+ok 58 - boot settles on Overview and loads sources plus the graph
+  ---
+  duration_ms: 15.221283
+  type: 'test'
+  ...
+# Subtest: tabs switch visibility without touching the supervisor
+ok 59 - tabs switch visibility without touching the supervisor
+  ---
+  duration_ms: 2.709562
+  type: 'test'
+  ...
+# Subtest: scanning renders the inventory with size and format badges
+ok 60 - scanning renders the inventory with size and format badges
+  ---
+  duration_ms: 4.052337
+  type: 'test'
+  ...
+# Subtest: the model filter narrows the list
+ok 61 - the model filter narrows the list
+  ---
+  duration_ms: 1.954476
+  type: 'test'
+  ...
+# Subtest: search results can be promoted into the pull reference
+ok 62 - search results can be promoted into the pull reference
+  ---
+  duration_ms: 13.559151
+  type: 'test'
+  ...
+# Subtest: pull planning renders the ordered steps
+ok 63 - pull planning renders the ordered steps
+  ---
+  duration_ms: 1.811505
+  type: 'test'
+  ...
+# Subtest: graph resume renders node cards, edges and the inspector
+ok 64 - graph resume renders node cards, edges and the inspector
+  ---
+  duration_ms: 2.268771
+  type: 'test'
+  ...
+# Subtest: graph edits are sent as operations, never as raw mutation
+ok 65 - graph edits are sent as operations, never as raw mutation
+  ---
+  duration_ms: 3.837319
+  type: 'test'
+  ...
+# Subtest: chat, tool and airlock payloads keep the proxy contract
+ok 66 - chat, tool and airlock payloads keep the proxy contract
+  ---
+  duration_ms: 2.215571
+  type: 'test'
+  ...
+# Subtest: invalid tool JSON never reaches the proxy
+ok 67 - invalid tool JSON never reaches the proxy
+  ---
+  duration_ms: 1.655752
+  type: 'test'
+  ...
+# Subtest: supervisor events drive the status pill and the log pane
+ok 68 - supervisor events drive the status pill and the log pane
+  ---
+  duration_ms: 3.910421
+  type: 'test'
+  ...
+# Subtest: settings persist to storage and reset cleanly
+ok 69 - settings persist to storage and reset cleanly
+  ---
+  duration_ms: 2.98949
+  type: 'test'
+  ...
+# Subtest: offline Wiki & API Docs tab toggles dual modes, tutorials, and API catalog with zero calls
+ok 70 - offline Wiki & API Docs tab toggles dual modes, tutorials, and API catalog with zero calls
+  ---
+  duration_ms: 5.877012
+  type: 'test'
+  ...
+# Subtest: Settings tab Fourth Mode M x \#B Fit Calculator and Safe Diagnostic Summary work offline cleanly
+ok 71 - Settings tab Fourth Mode M x \#B Fit Calculator and Safe Diagnostic Summary work offline cleanly
+  ---
+  duration_ms: 2.214708
+  type: 'test'
+  ...
+# Subtest: Overview inspect/prune buttons and Graph disconnect/reset actions wire through bridge cleanly
+ok 72 - Overview inspect/prune buttons and Graph disconnect/reset actions wire through bridge cleanly
+  ---
+  duration_ms: 2.180693
+  type: 'test'
+  ...
+# Subtest: Universal 4-mode Low-Ultra Auto-Configurator, themes, and live /nexus/config tuning work end-to-end
+ok 73 - Universal 4-mode Low-Ultra Auto-Configurator, themes, and live /nexus/config tuning work end-to-end
+  ---
+  duration_ms: 2.879347
+  type: 'test'
+  ...
+# Subtest: supports Simple/Advanced display mode switching and customizable layout persistence
+ok 74 - supports Simple/Advanced display mode switching and customizable layout persistence
+  ---
+  duration_ms: 1.754021
+  type: 'test'
+  ...
+# Subtest: backoffDelay grows exponentially and is capped
+ok 75 - backoffDelay grows exponentially and is capped
+  ---
+  duration_ms: 0.619115
+  type: 'test'
+  ...
+# Subtest: start() spawns the binary without a shell and waits for health
+ok 76 - start() spawns the binary without a shell and waits for health
+  ---
+  duration_ms: 7.149785
+  type: 'test'
+  ...
+# Subtest: stdout/stderr are captured in the log ring buffer
+ok 77 - stdout/stderr are captured in the log ring buffer
+  ---
+  duration_ms: 1.176868
+  type: 'test'
+  ...
+# Subtest: stop() terminates the child and reports the stopped state
+ok 78 - stop() terminates the child and reports the stopped state
+  ---
+  duration_ms: 0.837852
+  type: 'test'
+  ...
+# Subtest: unexpected exits restart with backoff until maxRestarts, then fail
+ok 79 - unexpected exits restart with backoff until maxRestarts, then fail
+  ---
+  duration_ms: 1520.243909
+  type: 'test'
+  ...
+# Subtest: start() rejects when health never becomes ready
+ok 80 - start() rejects when health never becomes ready
+  ---
+  duration_ms: 61.945335
+  type: 'test'
+  ...
+# Subtest: a spawn error rejects start() and leaves the supervisor stopped
+ok 81 - a spawn error rejects start() and leaves the supervisor stopped
+  ---
+  duration_ms: 1.209532
+  type: 'test'
+  ...
+# Subtest: refuses non-loopback healthUrl, kills child on readiness timeout, buffers split chunks, and scrubs PEM/userinfo credentials
+ok 82 - refuses non-loopback healthUrl, kills child on readiness timeout, buffers split chunks, and scrubs PEM/userinfo credentials
+  ---
+  duration_ms: 29.725275
+  type: 'test'
+  ...
+# Subtest: validates multi-runtime MCP toolkits, scrubs secrets, and blocks SSRF/shell injection
+ok 83 - validates multi-runtime MCP toolkits, scrubs secrets, and blocks SSRF/shell injection
+  ---
+  duration_ms: 5.236427
+  type: 'test'
+  ...
+# Subtest: custom & community quorum CRUD, deterministic evaluation, and built-in protection work
+ok 84 - custom & community quorum CRUD, deterministic evaluation, and built-in protection work
+  ---
+  duration_ms: 5.151012
+  type: 'test'
+  ...
+1..84
+# tests 84
+# suites 0
+# pass 84
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1837.465418
+OK   38 features, 586 routes (86 proxy + 500 runtime), 13 CLI commands covered.
+PASS: 16860 capabilities listed in .md and .txt; 16577 ticked, each backed by an archived HistoryTest run.
+local HTTP check: 30 uses in 15 files, all reviewed
+.....
+----------------------------------------------------------------------
+Ran 5 tests in 2.524s
+
+OK
+PASS: master-roadmap-check: 772/772 non-HistoryTest Markdown files linked, no broken links, no HistoryTest links, no unregistered F-ids
+mend: 0 tracked file(s) with conflict markers
+==============================================================================
+NEXUS ENGINE — OPAQUE-BOX E2E SUITE VALIDATION SUMMARY
+==============================================================================
+  Tier 1 (Feature Coverage)           : 100 tests (min >= 100)
+  Tier 2 (Boundary, Corner & Security): 100 tests (min >= 100)
+  Tier 3 (Cross-Feature Combinations) :  22 tests (min >=  20)
+  Tier 4 (Real-World Scenarios)       :  12 tests (min >=  10)
+------------------------------------------------------------------------------
+  TOTAL REGISTERED E2E TESTS          : 234 tests (min >= 230)
+==============================================================================
+Feature  | Tier 1 | Tier 2 | Tier 3 | Tier 4 | Total
+-------------------------------------------------------
+  F-01   |    5   |    5   |    2   |    2   |   14
+  F-02   |    5   |    5   |    1   |    2   |   13
+  F-03   |    5   |    5   |   14   |   11   |   35
+  F-04   |    5   |    5   |   12   |   10   |   32
+  F-05   |    5   |    5   |    8   |   10   |   28
+  F-06   |    5   |    5   |    5   |    7   |   22
+  F-07   |    5   |    5   |    1   |    1   |   12
+  F-08   |    5   |    5   |    3   |    5   |   18
+  F-09   |    5   |    5   |    2   |    2   |   14
+  F-10   |    5   |    5   |    4   |    3   |   17
+  F-11   |    5   |    5   |    4   |    4   |   18
+  F-12   |    5   |    5   |    5   |    6   |   21
+  F-13   |    5   |    5   |    5   |    6   |   21
+  F-14   |    5   |    5   |    6   |    8   |   24
+  F-15   |    5   |    5   |    1   |    1   |   12
+  F-16   |    5   |    5   |    6   |    5   |   21
+  F-17   |    5   |    5   |    2   |    4   |   16
+  F-18   |    5   |    5   |    2   |    2   |   14
+  F-19   |    5   |    5   |    2   |    3   |   15
+  F-20   |    5   |    5   |    3   |    2   |   15
+==============================================================================
+[VALIDATION PASSED] All 234 E2E tests and F-01..F-20 contracts verified.
+Starting NEXUS Engine E2E Test Run (12 test(s), run_id=run_1798303206887_23138)...
+[PASS] T4-01 (683.1ms) - Multi-turn Software Engineering agent session with 20 MCP tools, Airlock slicing, and subgoal scrubbing
+[PASS] T4-02 (71.1ms) - Production incident log investigation: 3,000-token log Airlock -> regex & section slicing -> episodic recall
+[PASS] T4-03 (323.1ms) - Agent loop recovery & contradiction resolution: Failure Memory blocks retry -> fallback tool -> supersedes edge
+[PASS] T4-04 (86.4ms) - Declarative multi-step data pipeline with Airlock intermediate step and destructive gate pause
+[PASS] T4-05 (395.7ms) - Streaming OpenAI (/v1/chat/completions SSE) and Ollama (/api/chat NDJSON) client session with secret redaction (F-24)
+[PASS] T4-06 (456.7ms) - Full Track 2 model compilation and ternary runtime pipeline (.safetensors & .gguf -> compile_weights.py -> nexus-ir -> nexus-ternary)
+[PASS] T4-07 (446.9ms) - Track 1 + Track 2 unified helper workflow: ternary helper inference powering tool routing and Airlock
+[PASS] T4-08 (1805.0ms) - DevOps operator full lifecycle via nexus-cli (status -> tools register -> tools route -> airlock query -> graph inspect -> benchmark)
+[PASS] T4-09 (230.2ms) - Full comparative benchmark evaluation (benchmarks/baseline-runner): Vanilla Ollama vs NEXUS-CT vs Track 2 Ternary
+[PASS] T4-10 (166.2ms) - End-to-end security, compliance, and audit scenario (CLAUDE.md NIST/STIG/OWASP/CWE verification)
+[PASS] T4-11 (618.2ms) - Session-scoped episodic recall and artifact TTL lifecycle across two sequential sessions
+[PASS] T4-12 (405.1ms) - High-concurrency multi-agent proxy stress and transactional SQLite WAL integrity scenario (8 workers)
+------------------------------------------------------------------------------
+E2E Run Complete: total=12, passed=12, failed=0, duration=5925.0ms
+tier 4 exit 0
+Starting NEXUS Engine E2E Test Run (22 test(s), run_id=run_1798303206906_23136)...
+[PASS] T3-01 (532.5ms) - mcp-gateway tool compilation -> nexus-store (tool_cards + tool_cards_fts) -> nexus-cli tools route ranking
+[PASS] T3-02 (343.4ms) - nexus-cli tools register -> nexus-proxy /api/chat top-k engram injection -> capability.find lazy expansion
+[PASS] T3-03 (121.6ms) - nexus-proxy /nexus/tools/execute (>250 tokens) -> Airlock -> artifacts table -> artifact.query jsonpath & lines
+[PASS] T3-04 (672.3ms) - nexus-proxy /nexus/airlock/ingest (<=250 vs >250 tokens) -> nexus-cli airlock query (section: & regex:)
+[PASS] T3-05 (76.1ms) - Airlock artifact creation -> task.update(status='completed') -> Scrubber -> Fact node & derived_from edge
+[PASS] T3-06 (110.0ms) - Multi-turn /api/chat -> task.update Working Memory scrubbing -> KV-cache prefix_hash stability
+[PASS] T3-07 (99.3ms) - Airlock artifact -> episodic_memories (source_artifact_id) -> memory.recall hybrid rank fusion within budget_tokens
+[PASS] T3-08 (78.0ms) - nexus-proxy /api/embed deterministic vector generation -> nexus-store tool_cards & episodic_memories retrieval
+[PASS] T3-09 (687.5ms) - nexus-proxy /nexus/tools/execute on readonly tool -> normalized args_hash cache hit -> TTL expiry miss
+[PASS] T3-10 (288.0ms) - nexus-proxy write cache bypass, unsupported idempotency rejection, and permission gate
+[PASS] T3-11 (88.8ms) - Repeated broken tool call on /nexus/tools/execute -> Failure Memory loop prevention + Error node in task_nodes
+[PASS] T3-12 (67.5ms) - Verifier schema validation + provenance enforcement + contradicts/supersedes edges in task_edges
+[PASS] T3-13 (76.3ms) - Declarative workflow (/nexus/workflows/execute) -> chained readonly + Airlock -> pause on write/destructive
+[PASS] T3-14 (72.8ms) - nexus-proxy OpenAI /v1/chat/completions (stream: false & true SSE) + Context Packer + Hybrid Tool Router
+[PASS] T3-15 (658.4ms) - Full state lifecycle across all 5 tables -> GET /nexus/state/summary <-> nexus-cli status & graph inspect parity
+[PASS] T3-16 (181.3ms) - mcp-gateway secret redaction (API_KEY, TOKEN, PASSWORD, SECRET, Bearer) -> nexus-proxy Airlock & SQLite audit
+[PASS] T3-17 (254.8ms) - Synthetic .safetensors -> compile_weights.py (--calibrate --profile-sparsity) -> nexus-ir inspect & route (2%-15%)
+[PASS] T3-18 (14.1ms) - Synthetic .gguf (v3) -> nexus-ir inspect manifest -> nexus-ternary quantize & matmul (cpu, simd, wgpu equivalence)
+[PASS] T3-19 (357.7ms) - compile_weights.py Absmean 1.58-bit ternary quantization -> nexus-ternary matmul numerical verification
+[PASS] T3-20 (357.8ms) - nexus-cli benchmark --mode mock <-> benchmarks/baseline-runner -> Track 1 & Track 2 metrics verification
+[PASS] T3-21 (59.7ms) - Monorepo workspace build & cross-track decoupling + CLAUDE.md security headers & docs/ cross-check
+[PASS] T3-22 (538.5ms) - Cross-component SQL injection & ReDoS resilience across mcp-gateway -> nexus-store -> nexus-airlock -> nexus-cli
+------------------------------------------------------------------------------
+E2E Run Complete: total=22, passed=22, failed=0, duration=6780.4ms
+tier 3 exit 0
+Starting NEXUS Engine E2E Test Run (100 test(s), run_id=run_1798303206896_23137)...
+[PASS] T1-F01-01 (987.0ms) - Verify .gitignore exists and excludes .agents/, target/, node_modules/, .venv/, *.db*, and .env*
+[PASS] T1-F01-02 (61.4ms) - Verify Cargo workspace manifest and all 6 member crates via cargo metadata
+[PASS] T1-F01-03 (0.2ms) - Verify Node/TypeScript workspace manifest, tsconfig.json, and compiled dist entrypoints
+[PASS] T1-F01-04 (58.6ms) - Verify Dual-Track architectural decoupling between Track 1 middleware and Track 2 runtime crates
+[PASS] T1-F01-05 (0.2ms) - Verify compiled Rust binaries (nexus-proxy, nexus-ir, nexus-ternary) and docs/ directory structure
+[PASS] T1-F02-01 (235.4ms) - Verify baseline-runner --mode mock executes end-to-end and writes valid JSON report
+[PASS] T1-F02-02 (281.5ms) - Verify 20 MCP tool schemas evaluated and >= 90% tool schema token reduction in benchmark report
+[PASS] T1-F02-03 (401.8ms) - Verify Data Airlock large tool output token reduction (>= 85%) in comparative benchmark
+[PASS] T1-F02-04 (299.2ms) - Verify TTFT, tokens/sec, RAM footprint, and readonly cache hit rate metrics in benchmark report
+[PASS] T1-F02-05 (287.9ms) - Verify redundant tool calls and failure loop prevention in comparative benchmark
+[PASS] T1-F03-01 (59.4ms) - Verify SQLite WAL mode, 5 core tables, and 2 FTS5 virtual tables on nexus-proxy startup
+[PASS] T1-F03-02 (61.5ms) - Verify artifacts table lossless BLOB persistence, byte_size, SHA-256 args_hash, and structure_map
+[PASS] T1-F03-03 (64.2ms) - Verify episodic_memories and episodic_memories_fts persistence across all 5 entry_type values
+[PASS] T1-F03-04 (291.9ms) - Verify task_nodes and task_edges transactional persistence and graph inspection
+[PASS] T1-F03-05 (473.6ms) - Verify tool_cards and tool_cards_fts persistence and hybrid routing via nexus-cli
+[PASS] T1-F04-01 (55.9ms) - Verify GET /health and GET /nexus/state/summary HTTP endpoints on nexus-proxy
+[PASS] T1-F04-02 (54.5ms) - Verify POST /api/chat non-streaming (stream: false) returns valid Ollama chat completion
+[PASS] T1-F04-03 (54.3ms) - Verify POST /api/chat streaming (stream: true) delivers multi-chunk NDJSON/SSE stream
+[PASS] T1-F04-04 (71.0ms) - Verify POST /v1/chat/completions OpenAI JSON (stream: false) and SSE (stream: true)
+[PASS] T1-F04-05 (54.4ms) - Verify POST /api/embed returns L2-normalized float32 embeddings and GET /api/tags lists models
+[PASS] T1-F05-01 (54.9ms) - Verify small tool output (<= 250 tokens) passes through Airlock without creating an artifact
+[PASS] T1-F05-02 (59.2ms) - Verify large JSON payload (> 250 tokens) is intercepted, archived losslessly, and mapped
+[PASS] T1-F05-03 (61.2ms) - Verify large Markdown payload (> 250 tokens) interception extracts line count and section headers
+[PASS] T1-F05-04 (63.9ms) - Verify deterministic 64-hex SHA-256 args_hash and artifact_id generation in Airlock
+[PASS] T1-F05-05 (68.8ms) - Verify automatic Airlock interception during POST /nexus/tools/execute on bulky tool output
+[PASS] T1-F06-01 (95.0ms) - Verify ordered context sections and role-preserving upstream forwarding
+[PASS] T1-F06-02 (69.1ms) - Verify KV-cache prefix_hash stability across multi-turn conversations when Task Graph is unchanged
+[PASS] T1-F06-03 (71.2ms) - Verify active Working Memory token/word budget enforcement on multi-turn history
+[PASS] T1-F06-04 (56.1ms) - Verify Context Packer preserves exact file paths, numbers, identifiers, and latest errors
+[PASS] T1-F06-05 (74.8ms) - Verify AVAILABLE_TOOL_ENGRAMS mounts 4 virtual tools + top-k summaries and 0 raw MCP schemas
+[PASS] T1-F07-01 (79.3ms) - Verify capability.find discovers matching tool by natural language and mounts full_schema_json
+[PASS] T1-F07-02 (67.9ms) - Verify capability.find lookup by exact capability_tags mounts target tool schema
+[PASS] T1-F07-03 (61.7ms) - Verify automatic lazy schema expansion when NEED_CAPABILITY: <tag> is emitted
+[PASS] T1-F07-04 (66.1ms) - Verify capability.find ranks filesystem:read_file #1 for reading text file from disk
+[PASS] T1-F07-05 (69.1ms) - Verify capability.find includes side_effect_level, compact_signature, and full_schema_json
+[PASS] T1-F08-01 (62.6ms) - Verify 1-indexed inclusive line range extraction (lines:15-25) via artifact.query
+[PASS] T1-F08-02 (62.0ms) - Verify JSONPath extraction ($.clusters[1].endpoint and jsonpath:$.meta.version) via artifact.query
+[PASS] T1-F08-03 (63.2ms) - Verify Markdown section header extraction (section:Security Controls) via artifact.query
+[PASS] T1-F08-04 (61.6ms) - Verify bounded regex extraction (regex:CRITICAL_ERR_[0-9]{3}) via artifact.query
+[PASS] T1-F08-05 (225.1ms) - Verify nexus-cli airlock query extracts artifact slices with provenance citation
+[PASS] T1-F09-01 (62.8ms) - Verify FTS5 BM25 keyword recall accuracy via memory.recall
+[PASS] T1-F09-02 (60.3ms) - Verify hybrid FTS5 BM25 + float32 cosine similarity rank fusion in memory.recall
+[PASS] T1-F09-03 (80.2ms) - Verify strict budget_tokens truncation in memory.recall
+[PASS] T1-F09-04 (61.8ms) - Verify memory.recall preserves source_artifact_id provenance and confidence score
+[PASS] T1-F09-05 (63.9ms) - Verify memory.recall retrieves across all 5 entry_type categories
+[PASS] T1-F10-01 (61.5ms) - Verify task.update(status='completed') marks subgoal completed and creates verified Fact node
+[PASS] T1-F10-02 (77.8ms) - Verify derived_from edge is linked in task_edges between verified Fact and completed Subgoal
+[PASS] T1-F10-03 (68.3ms) - Verify Working Memory Scrubber prunes intermediate ToolCall/Observation nodes on subgoal completion
+[PASS] T1-F10-04 (65.2ms) - Verify task.update non-completion status transitions (active, pruned, failed)
+[PASS] T1-F10-05 (62.2ms) - Verify sequential multi-subgoal scrubbing accumulates verified Facts in Task Graph
+[PASS] T1-F11-01 (197.7ms) - Verify compilation of a single readonly MCP tool into ToolCard with L2-normalized float32 embedding
+[PASS] T1-F11-02 (172.3ms) - Verify batch compilation of 6 MCP tools across 3 servers and all 3 side_effect_level values with FTS5 sync
+[PASS] T1-F11-03 (204.4ms) - Verify verbose 120-word description compression to <= 15 words and signature minification
+[PASS] T1-F11-04 (193.9ms) - Verify secret redaction (API_KEY, TOKEN, PASSWORD, SECRET, Bearer) during tool registration
+[PASS] T1-F11-05 (414.3ms) - Verify idempotent ToolCard upsert and FTS5 refresh on re-registration
+[PASS] T1-F12-01 (375.8ms) - Verify top-k hybrid routing over 20 registered MCP tools via nexus-cli tools route
+[PASS] T1-F12-02 (781.9ms) - Verify multi-domain hybrid tool routing accuracy across sql, git, web, and slack queries
+[PASS] T1-F12-03 (69.0ms) - Verify >= 90% tool schema token reduction in nexus-proxy POST /api/chat with 20 tools registered
+[PASS] T1-F12-04 (69.5ms) - Verify lazy full_schema_json expansion via capability.find on routed tool
+[PASS] T1-F12-05 (437.3ms) - Verify deterministic offline embedding fallback reproducibility across /api/embed and tools route
+[PASS] T1-F13-01 (66.0ms) - Verify exact cache miss (cache_hit: false) followed by cache hit (cache_hit: true) on readonly tool
+[PASS] T1-F13-02 (69.4ms) - Verify canonical JSON argument key normalization produces cache_hit: true on reordered keys
+[PASS] T1-F13-03 (69.2ms) - Verify server_version / ETag change invalidates readonly tool cache entry
+[PASS] T1-F13-04 (70.4ms) - Verify write calls bypass cache and unsupported idempotency keys fail closed
+[PASS] T1-F13-05 (79.0ms) - Verify Failure Memory blocks repeated broken tool calls and records an Error node in task_nodes
+[PASS] T1-F14-01 (66.5ms) - Verify Verifier JSON Schema validation passes on valid tool call arguments
+[PASS] T1-F14-02 (64.1ms) - Verify Verifier provenance check and Scrubber on task.update(status='completed') with valid artifact_id
+[PASS] T1-F14-03 (186.7ms) - Verify persistence and CLI inspection of all 9 TaskNode types and all 6 TaskEdge relations
+[PASS] T1-F14-04 (7.2ms) - Verify Fact supersession and contradiction edge linking preserves audit history
+[PASS] T1-F14-05 (72.5ms) - Verify Verifier tracks produced_by provenance chains across airlocked tool execution
+[PASS] T1-F15-01 (66.0ms) - Verify 3-step readonly declarative workflow executes in a single turn via POST /nexus/workflows/execute
+[PASS] T1-F15-02 (83.8ms) - Verify workflow Airlock integration when an intermediate step produces > 250 tokens
+[PASS] T1-F15-03 (69.0ms) - Verify declarative workflow records step execution nodes in task_nodes
+[PASS] T1-F15-04 (128.0ms) - Verify workflow writes require an operator grant and then execute to completion
+[PASS] T1-F15-05 (68.7ms) - Verify declarative workflow step reuses readonly tool cache (cache_hit: true)
+[PASS] T1-F16-01 (210.7ms) - Verify nexus-cli status --db reports exact row counts across all 5 core tables
+[PASS] T1-F16-02 (397.8ms) - Verify nexus-cli tools register and nexus-cli tools route end-to-end workflow
+[PASS] T1-F16-03 (219.2ms) - Verify nexus-cli graph inspect --session outputs session nodes and edges
+[PASS] T1-F16-04 (211.8ms) - Verify nexus-cli airlock query --artifact-id --query extracts lines with provenance
+[PASS] T1-F16-05 (401.3ms) - Verify nexus-cli benchmark --mode mock --output generates comparative JSON report
+[PASS] T1-F17-01 (4.6ms) - Verify nexus-ir inspect on valid .safetensors fixture produces complete .nexus-ir manifest
+[PASS] T1-F17-02 (3.2ms) - Verify nexus-ir inspect on valid GGUF v3 model fixture extracts topology and tensor offsets
+[PASS] T1-F17-03 (3.5ms) - Verify nexus-ir inspect on valid GGUF v2 model fixture with F16 and F32 tensors
+[PASS] T1-F17-04 (6.6ms) - Verify nexus-ir route CPU Lookahead Router (L0-L3) maintains 2%-15% active parameter ratio
+[PASS] T1-F17-05 (15.2ms) - Verify domain-specific paged block selection across coding, math, tool_routing, and summarization
+[PASS] T1-F18-01 (368.9ms) - Verify compile_weights.py quantizes .safetensors checkpoint to 1.58-bit ternary weights
+[PASS] T1-F18-02 (349.4ms) - Verify analytical Absmean alpha = 0.775 and ternary rounding on known 2x4 matrix
+[PASS] T1-F18-03 (381.5ms) - Verify --calibrate mode performs SVD low-rank analysis and reports per-layer cosine similarity
+[PASS] T1-F18-04 (323.6ms) - Verify --profile-sparsity mode generates 3D Concept Graph domain clusters across 4 domains
+[PASS] T1-F18-05 (327.1ms) - Verify combined --calibrate --profile-sparsity end-to-end export on 4-layer fixture
+[PASS] T1-F19-01 (8.3ms) - Verify nexus-ternary quantize computes Absmean alpha and 2-bit physical packing (4 weights/byte)
+[PASS] T1-F19-02 (7.7ms) - Verify nexus-ternary matmul --backend cpu performs exact zero-skipping addition/subtraction
+[PASS] T1-F19-03 (14.0ms) - Verify nexus-ternary matmul --backend simd matches scalar --backend cpu on 64x128 matrix
+[PASS] T1-F19-04 (22.4ms) - Verify nexus-ternary matmul --backend wgpu and --backend auto portable execution / CPU fallback
+[PASS] T1-F19-05 (17.5ms) - Verify high-sparsity (90% zeros) quantized weight execution via nexus-ternary matmul
+[PASS] T1-F20-01 (9.8ms) - Verify docs/README.md, docs/CHANGELOG.md, docs/SECURITY-LOG.md, and docs/specs/ mirror
+[PASS] T1-F20-02 (103.9ms) - Verify docs/features/*.md 7-section completeness and NIST/OWASP/STIG/CWE citations
+[PASS] T1-F20-03 (1.0ms) - Verify docs/commands/*.md, docs/configuration/*.md, and docs/files/*.md completeness
+[PASS] T1-F20-04 (82.1ms) - Verify source file security headers, docstrings, and inline SECURITY: annotations across tracks
+[PASS] T1-F20-05 (74.3ms) - Verify supply-chain lockfiles (Cargo.lock, package-lock.json) and FIPS 140-3 SHA-256 hashing
+------------------------------------------------------------------------------
+E2E Run Complete: total=100, passed=100, failed=0, duration=17337.0ms
+tier 1 exit 0
+Starting NEXUS Engine E2E Test Run (100 test(s), run_id=run_1798303206906_23135)...
+[PASS] T2-F01-01 (143.1ms) - Verify zero .agents/, target/, node_modules/, .venv/, or .db/.env files are tracked in git ls-files
+[PASS] T2-F01-02 (74.9ms) - Verify acyclic dependency graph (DAG) and valid Rust edition across all workspace crates
+[PASS] T2-F01-03 (96.2ms) - Verify cross-OS path portability with zero hardcoded D:\NexusEngine or C:\Users\ paths in source
+[PASS] T2-F01-04 (0.6ms) - Verify Cargo.lock and package-lock.json structure and lockfileVersion >= 2
+[PASS] T2-F01-05 (10.5ms) - Verify unknown CLI flag rejection across nexus-proxy, nexus-ir, and nexus-ternary without panic
+[PASS] T2-F02-01 (275.5ms) - Verify baseline-runner rejects invalid --mode flag with non-zero exit code
+[PASS] T2-F02-02 (221.7ms) - Verify baseline-runner --mode live handles unreachable Ollama server gracefully without hang
+[PASS] T2-F02-03 (228.1ms) - Verify baseline-runner rejects a directory path passed to --output
+[PASS] T2-F02-04 (560.9ms) - Verify deterministic token and reduction metrics across repeated mock benchmark runs
+[PASS] T2-F02-05 (285.6ms) - Verify baseline-runner rejects unknown CLI flag or zero task count boundary
+[PASS] T2-F03-01 (922.6ms) - Verify SQL injection immunity across memory.recall, capability.find, task.update, and tools route (CWE-89)
+[PASS] T2-F03-02 (58.9ms) - Verify episodic_memories CHECK constraints on entry_type and confidence [0.0, 1.0] boundaries
+[PASS] T2-F03-03 (61.1ms) - Verify task_nodes, task_edges, and tool_cards SQLite CHECK constraints reject invalid enums
+[PASS] T2-F03-04 (60.8ms) - Verify SQLite PRAGMA foreign_keys = ON rejects dangling references in task_edges and episodic_memories
+[PASS] T2-F03-05 (64.6ms) - Verify artifact TTL expiration boundary (expired vs valid future TTL vs NULL persistent)
+[PASS] T2-F04-01 (59.6ms) - Verify malformed JSON request bodies fail closed with HTTP 400/422 and zero stack traces
+[PASS] T2-F04-02 (61.1ms) - Verify unreachable upstream Ollama returns HTTP 502/503 fail-closed while proxy remains healthy
+[PASS] T2-F04-03 (57.6ms) - Verify empty messages array or missing required fields returns HTTP 400/422
+[PASS] T2-F04-04 (54.9ms) - Verify unknown route returns HTTP 404 and unsupported HTTP method returns 405
+[PASS] T2-F04-05 (341.1ms) - Verify custom localhost upstream forwarding (--ollama-url) receives packed prompt sections
+[PASS] T2-F05-01 (99.4ms) - Verify exact token threshold boundary (<= threshold pass-through vs > threshold intercepted)
+[PASS] T2-F05-02 (55.2ms) - Verify 0-byte empty string tool output passes through with 0 artifacts created
+[PASS] T2-F05-03 (60.9ms) - Verify > 250-token truncated/malformed JSON payload is archived losslessly with text outline fallback
+[PASS] T2-F05-04 (63.9ms) - Verify > 250-token payload with control characters and replacement sequences archives safely
+[PASS] T2-F05-05 (74.3ms) - Verify massive 5,000-line log payload achieves > 98% token reduction and records line_count = 5000
+[PASS] T2-F06-01 (57.2ms) - Verify ultra-tight token budget (--token-budget 128) truncates working memory safely without panic
+[PASS] T2-F06-02 (72.6ms) - Verify prefix_hash updates deterministically when Stable Task Graph Slice changes and then stabilizes
+[PASS] T2-F06-03 (59.8ms) - Verify single unbroken 10,000-character token string is truncated safely without budget overflow
+[PASS] T2-F06-04 (60.2ms) - Verify multibyte UTF-8 and emoji codepoint boundary safety during Context Packer slicing
+[PASS] T2-F06-05 (67.4ms) - Verify strict session isolation of [STABLE_TASK_GRAPH_SLICE] across concurrent sessions
+[PASS] T2-F07-01 (91.1ms) - Verify zero-overlap query in capability.find does not dump all 20 full JSON schemas
+[PASS] T2-F07-02 (54.9ms) - Verify capability.find rejects empty or whitespace-only description argument
+[PASS] T2-F07-03 (53.8ms) - Verify capability.find handles empty tool_cards table (0 tools registered) cleanly
+[PASS] T2-F07-04 (66.9ms) - Verify capability.find sanitizes FTS5 syntax metacharacters without SQLite error
+[PASS] T2-F07-05 (180.4ms) - Verify capability.find over 100 registered tools completes in < 500ms and bounds top-k
+[PASS] T2-F08-01 (55.4ms) - Verify artifact.query returns NotFound error on non-existent artifact_id
+[PASS] T2-F08-02 (1763.9ms) - Verify artifact.query rejects expired artifact (ttl < now_ms) with Expired error
+[PASS] T2-F08-03 (63.2ms) - Verify artifact.query rejects invalid regex syntax and resists ReDoS on (a+)+b
+[PASS] T2-F08-04 (72.8ms) - Verify artifact.query rejects inverted (lines:20-5), zero (lines:0-5), and non-numeric line ranges
+[PASS] T2-F08-05 (59.9ms) - Verify JSONPath query against a plain-text (non-JSON) artifact fails gracefully without crash
+[PASS] T2-F09-01 (66.0ms) - Verify memory.recall returns empty result cleanly when no memories match query
+[PASS] T2-F09-02 (61.8ms) - Verify memory.recall with budget_tokens: 0 returns 0 memories without leaking content
+[PASS] T2-F09-03 (59.8ms) - Verify memory.recall sanitizes FTS5 injection and malformed boolean operators
+[PASS] T2-F09-04 (58.1ms) - Verify memory.recall handles episodic_memories row with embedding = NULL via BM25 fallback
+[PASS] T2-F09-05 (56.0ms) - Verify memory.recall rejects missing query field or negative budget_tokens
+[PASS] T2-F10-01 (62.1ms) - Verify task.update(status='completed') rejects missing or empty provenance_id
+[PASS] T2-F10-02 (59.1ms) - Verify Verifier rejects forged/non-existent provenance_id on task.update completion
+[PASS] T2-F10-03 (58.9ms) - Verify task.update rejects invalid status enum value ('cancelled_invalid')
+[PASS] T2-F10-04 (60.6ms) - Verify task.update rejects empty subgoal_id or whitespace-only distilled_summary
+[PASS] T2-F10-05 (75.3ms) - Verify idempotent re-completion of an already completed subgoal succeeds without SQLite PK error
+[PASS] T2-F11-01 (199.1ms) - Verify one_line_purpose exact word-count boundary (15 words preserved vs 16 words truncated to <= 15)
+[PASS] T2-F11-02 (187.3ms) - Verify invalid side_effect_level enum ('root_admin') or missing tool_name is rejected
+[PASS] T2-F11-03 (194.5ms) - Verify unauthorized MCP server is blocked when server allow-list is enforced
+[PASS] T2-F11-04 (181.1ms) - Verify MCP Gateway rate-limit boundary enforcement when max_requests is exceeded
+[PASS] T2-F11-05 (179.7ms) - Verify SQL injection in MCP tool name, capability_tags, and description is safely parameterized (CWE-89)
+[PASS] T2-F12-01 (411.2ms) - Verify top_k boundary values (top_k = 1 and top_k = 10 > total_tools = 3)
+[PASS] T2-F12-02 (245.8ms) - Verify routing against empty tool_cards table (0 registered tools) succeeds cleanly
+[PASS] T2-F12-03 (226.2ms) - Verify zero-keyword-overlap query ('zxqv plugh klaatu barada') does not dump all 20 schemas
+[PASS] T2-F12-04 (258.0ms) - Verify FTS5 match syntax injection and unbalanced quotes are sanitized in tools route and /api/chat
+[PASS] T2-F12-05 (444.9ms) - Verify high-cardinality tool registry (200 tools) routes top-5 cleanly within latency bounds
+[PASS] T2-F13-01 (619.6ms) - Verify readonly tool cache TTL expiration boundary (hit before TTL, miss after TTL)
+[PASS] T2-F13-02 (70.1ms) - Verify destructive tool is never served from readonly cache (cache_hit: false on repeated calls)
+[PASS] T2-F13-03 (69.6ms) - Verify Failure Memory recovery when arguments change (distinct args_hash bypasses block)
+[PASS] T2-F13-04 (92.4ms) - Verify exact readonly caching within an active subgoal respects session, args and TTL
+[PASS] T2-F13-05 (54.7ms) - Verify malformed or empty JSON body to POST /nexus/tools/execute fails closed
+[PASS] T2-F14-01 (67.0ms) - Verify Verifier rejects tool calls missing required arguments or violating JSON Schema types
+[PASS] T2-F14-02 (59.1ms) - Verify Verifier rejects summarized Fact lacking valid provenance_id (EC-05)
+[PASS] T2-F14-03 (65.0ms) - Verify Verifier blocks unapproved destructive tool execution
+[PASS] T2-F14-04 (55.6ms) - Verify SQLite Foreign Key and CHECK constraints on task_edges and task_nodes
+[PASS] T2-F14-05 (8.8ms) - Verify contradictory Fact node links via contradicts edge without deleting prior Fact (EC-05)
+[PASS] T2-F15-01 (69.6ms) - Verify declarative workflow pauses immediately at unapproved destructive/write step boundary
+[PASS] T2-F15-02 (70.4ms) - Verify workflow halts immediately when mid-workflow step fails JSON Schema validation
+[PASS] T2-F15-03 (80.4ms) - Verify workflow pauses immediately when a step is marked ambiguous or contains <AMBIGUOUS>
+[PASS] T2-F15-04 (76.9ms) - Verify empty workflow (steps: []) and oversized 100-step workflow boundary handling
+[PASS] T2-F15-05 (68.3ms) - Verify workflow halts immediately when a step hits Failure Memory
+[PASS] T2-F16-01 (185.3ms) - Verify nexus-cli rejects unknown subcommand and invalid flag with non-zero exit code
+[PASS] T2-F16-02 (407.6ms) - Verify nexus-cli tools register rejects missing input file and path traversal attempts
+[PASS] T2-F16-03 (393.0ms) - Verify nexus-cli airlock query rejects non-existent artifact_id and inverted line range
+[PASS] T2-F16-04 (551.6ms) - Verify nexus-cli tools route rejects invalid --top-k values (0, -3, 'abc')
+[PASS] T2-F16-05 (225.3ms) - Verify nexus-cli redacts embedded secrets in terminal output
+[PASS] T2-F17-01 (5.0ms) - Verify nexus-ir inspect rejects 0-byte empty and 4-byte truncated files without panicking (EC-09)
+[PASS] T2-F17-02 (4.8ms) - Verify nexus-ir inspect rejects invalid GGUF magic bytes and unsupported GGUF version 99
+[PASS] T2-F17-03 (4.2ms) - Verify nexus-ir inspect rejects .safetensors with out-of-bounds header length (N > file_size)
+[PASS] T2-F17-04 (10.4ms) - Verify nexus-ir inspect rejects .safetensors with out-of-bounds or inverted tensor data_offsets
+[PASS] T2-F17-05 (17.4ms) - Verify nexus-ir route rejects invalid --domain enum ('astrophysics') and corrupt manifest JSON
+[PASS] T2-F18-01 (334.0ms) - Verify all-zero weight matrix boundary (W_ij = 0 -> alpha = 0) succeeds without ZeroDivisionError or NaN
+[PASS] T2-F18-02 (346.6ms) - Verify extreme outlier weight matrix clips ternary values to [-1, +1] and flags low cosine similarity
+[PASS] T2-F18-03 (342.4ms) - Verify non-multiple-of-4 element count ([3, 3] = 9 elements) packs into ceil(9/4) = 3 bytes
+[PASS] T2-F18-04 (369.0ms) - Verify NaN or Inf weight values in .safetensors are rejected cleanly with non-zero exit code
+[PASS] T2-F18-05 (584.1ms) - Verify compile_weights.py rejects non-existent --input file and corrupt binary input cleanly
+[PASS] T2-F19-01 (6.2ms) - Verify all-zero matrix boundary (alpha = 0) in nexus-ternary quantize and matmul produces 0.0 without NaN
+[PASS] T2-F19-02 (4.7ms) - Verify nexus-ternary matmul rejects dimension mismatch between --rows/--cols, weights, and input vector
+[PASS] T2-F19-03 (9.3ms) - Verify non-SIMD-aligned prime dimensions (rows=7, cols=13) match across cpu, simd, and wgpu
+[PASS] T2-F19-04 (2.8ms) - Verify reserved 2-bit code 0b11 (byte 0xFF) in packed weight input is handled safely without crash
+[PASS] T2-F19-05 (4.8ms) - Verify nexus-ternary rejects zero dimensions (--rows 0) and unknown --backend flag
+[PASS] T2-F20-01 (2050.7ms) - Verify static source scan finds 0 instances of string-interpolated dynamic SQL queries (CWE-89)
+[PASS] T2-F20-02 (11503.9ms) - Verify static scan finds 0 instances of weak crypto (MD5, SHA-1) or unsafe eval/pickle.loads
+[PASS] T2-F20-03 (2648.8ms) - Verify static scan finds 0 hardcoded private keys or live API tokens across repository (CWE-798)
+[PASS] T2-F20-04 (379.0ms) - Verify zero broken relative markdown links and zero unindexed orphan pages in docs/ (F-20, F-28)
+[PASS] T2-F20-05 (214.4ms) - Verify fail-closed error responses across HTTP and CLI never leak internal stack traces
+------------------------------------------------------------------------------
+E2E Run Complete: total=100, passed=100, failed=0, duration=34220.0ms
+tier 2 exit 0

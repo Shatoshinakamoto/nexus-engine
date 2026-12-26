@@ -3,6 +3,11 @@
 Added 2026-12-08. Opt-in: needs `--enable-p2p-control`, the local MCP gateway (`NEXUS_MCP_GATEWAY_URL` +
 `NEXUS_MCP_GATEWAY_TOKEN`) and a P2P-AI gateway running with `GATEWAY_TOOL_SHARES=on`.
 
+**It does not work with the services that NEXUS Desktop starts.** The runtime that the desktop starts never gets the
+address and the token of the MCP gateway, on purpose: its control routes ask for no token, so every program on this
+computer could then call your MCP tools through it (CWE-441). Start the MCP gateway and the runtime yourself, as in
+section 4. **Tools › Share** then talks to that runtime.
+
 ## 1. Overview
 
 NEXUS Desktop can lend some of this computer's own MCP tools to agent runs in a P2P-AI project. A teammate's agent
@@ -72,10 +77,12 @@ profile, like the other P2P control routes.
 
 ## 4. How to use it
 
-1. Start the local MCP gateway (`packages/mcp-gateway`) and give the runtime `NEXUS_MCP_GATEWAY_URL` (loopback) and
-   `NEXUS_MCP_GATEWAY_TOKEN` (32+ bytes).
-2. Start the runtime with `--enable-p2p-control`. NEXUS Desktop does not pass this option for you; it tells you to start
-   the runtime with it.
+1. Start the local MCP gateway (`packages/mcp-gateway`) by hand with a token of your own (`NEXUS_MCP_GATEWAY_TOKEN`, 32+
+   bytes). The gateway that NEXUS Desktop starts gets a new random token at every start, which nobody sees.
+2. Stop the runtime of NEXUS Desktop. Start `nexus-runtime serve --enable-p2p-control` by hand on the same port, with
+   `NEXUS_MCP_GATEWAY_URL` (the address of that gateway on this computer) and the same `NEXUS_MCP_GATEWAY_TOKEN`. Every
+   program on this computer can use the control routes then, because the desktop cannot send a management token to the
+   runtime. Do not do this on a computer that you share with others.
 3. In NEXUS Desktop open **Tools › Share**. Enter the gateway URL, your P2P-AI API key (editor in the project), the
    gateway's CA certificate if it uses its own CA, the project id and a short share name.
 4. Tick the tools to share (readonly tools are pre-ticked) and press **Start sharing**.
@@ -97,7 +104,7 @@ No new dependency: `reqwest`, `tokio`, `axum`, `serde_json` already in the runti
 
 | Message | Fix |
 |---|---|
-| `mcp_not_configured` | Set `NEXUS_MCP_GATEWAY_URL` and `NEXUS_MCP_GATEWAY_TOKEN` for the runtime |
+| `mcp_not_configured` | The runtime was started without `NEXUS_MCP_GATEWAY_URL` and `NEXUS_MCP_GATEWAY_TOKEN`. A runtime that NEXUS Desktop starts never has them; start it by hand (section 4) |
 | `bad_name` | Share name must be `a-z0-9_` (starts with a letter, up to 16); project id is the gateway's id (P2P-AI uses 32 hex) |
 | Gateway 403 | Your key is a viewer in the project; editors and owners can share |
 | Gateway 409 / 429 | A share with that name exists / the key already has 2 shares |

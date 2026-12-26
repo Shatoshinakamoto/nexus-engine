@@ -4,13 +4,14 @@
 //   POST /v1/nexus/mcp/tools/route       rank the tool catalogue for a task description
 //   POST /v1/nexus/mcp/tools/pin         pin / re-pin / unpin a tool's schema fingerprint (rug-pull drift check)
 //   POST /v1/nexus/mcp/tools/pipe        stage an untrusted tool output as a handle and resolve a reference into it
-//   POST /v1/nexus/mcp/wasi/synthesize   compile and fixture-test a proposed WebAssembly micro-tool, return an approval card
+//   POST /v1/nexus/mcp/wasi/synthesize   compile and fixture-test a proposed WebAssembly micro-tool, return an approval id
 // Inputs:  small JSON bodies (<= 1 MiB via the default body limit); tool ids and names are allow-listed.
 // Outputs: JSON; tool entries never carry embeddings, tags or signatures (CWE-200).
 // Trust boundary: management gate (Origin + token, same as the listing route). Tool outputs and WASM sources are untrusted.
 // Security controls: CWE-306 management gate; CWE-345 / NIST SI-7 SHA-256 schema pinning with drift refusal;
 //   CWE-400 bounded query, k, output size, fixtures, pin count and fuel-limited sandbox; OWASP LLM01 staged outputs are
-//   marked untrusted and wrapped in a quarantine span; synthesized tools are never mounted here (approval card only).
+//   marked untrusted and wrapped in a quarantine span; synthesized tools are never mounted here, and the caller gets the
+//   id of the approval card and never the signed card (NIST AC-5, CWE-862).
 // Dependencies: axum, serde_json, crate::mcp_nx (pinning, pipe, wasi_tool, approval), getrandom.
 // =============================================================================
 
@@ -368,8 +369,13 @@ pub struct SynthBody {
 }
 
 /// `POST /v1/nexus/mcp/wasi/synthesize`: compiles a proposed micro-tool and runs every fixture in the sandbox (no clock,
-/// random or file grants). On success returns the fixture results, the code digest and a signed approval card; the
-/// tool is NOT mounted (a person approves the card first). Failing fixtures answer 400 with the indices.
+/// random or file grants). On success returns the fixture results, the code digest, and the id and a short summary of
+/// the approval that mounting would need. The tool is NOT mounted, and no route of this proxy mounts it. Failing
+/// fixtures answer 400 with the indices.
+///
+/// # Security
+/// The signed card is what a mount accepts as the person's yes. It stays in the proxy, as in `mcp_nx::exec_gate`, so
+/// the caller (often a model) cannot approve its own tool with it (NIST AC-5, CWE-862).
 pub async fn synthesize_handler(headers: HeaderMap, Json(b): Json<SynthBody>) -> Response {
     if let Some(r) = gate(&headers) {
         return r;
@@ -419,7 +425,9 @@ pub async fn synthesize_handler(headers: HeaderMap, Json(b): Json<SynthBody>) ->
             "name": b.name,
             "code_sha256": v.tool.code_sha256,
             "fixtures": v.results.iter().map(|r| json!({"index": r.index, "passed": r.passed, "fuel_used": r.fuel_used})).collect::<Vec<_>>(),
-            "approval_card": v.card.to_json(),
+            // SECURITY: the id approves nothing, so the caller may have it; the signature is left out (NIST AC-5).
+            "approval_id": v.card.id,
+            "summary": format!("The micro-tool {} passed its tests and is not mounted; a person has to approve it first (approval {}). This proxy has no route that mounts it.", b.name, v.card.id),
             "mounted": false,
         }))
         .into_response(),

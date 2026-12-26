@@ -15,6 +15,7 @@
  *  - NTI-86 held tool calls: the MCP gateway's calls for "Ask me first" tools are listed with their whole arguments
  *    (React text, CWE-79). The window can decline one; "Review and run" only opens the native dialog, which shows the
  *    gateway's own record of the call, so a page or a model reply cannot approve anything (CWE-862, CWE-451).
+ *    When only a part of the calls could be read, the card shows that part and says what is missing.
  * Dependencies: React, the shared component kit, shared/redact.
  */
 
@@ -129,8 +130,20 @@ function ApprovalsInbox() {
 const HELD_REFRESH_MS = 3_000;
 
 /**
- * NTI-86: MCP gateway calls held for "Ask me first" tools. The arguments are shown whole; "Review and run" opens the
- * native dialog (the only place a call can be approved), "Decline" tells the gateway no at once.
+ * The line under the title of "Held tool calls".
+ * @param count how many held calls are listed.
+ * @param error why the list, or a part of it, could not be read; null when everything was read.
+ * Security: a list with a part missing never reads as "Nothing is waiting" (CWE-451).
+ */
+export function heldSubtitle(count: number, error: string | null): string {
+  if (count === 0) return error ? "Could not read all held calls" : "Nothing is waiting";
+  return `${count} waiting, oldest first${error ? "; not every held call could be read" : ""}`;
+}
+
+/**
+ * NTI-86: MCP gateway calls held for "Ask me first" tools, and NTI-103: calls held by the proxy's own approval gate.
+ * The arguments are shown whole; "Review and run" opens the native dialog (the only place a call can be approved),
+ * "Decline" tells the holder no at once.
  */
 function HeldToolCalls() {
   const bridge = useBridge();
@@ -144,7 +157,7 @@ function HeldToolCalls() {
       try {
         const r = await bridge.gatewayApprovals.list();
         if (!alive) return;
-        setState(r.ok ? { enabled: r.enabled, calls: r.calls, error: null } : { enabled: true, calls: [], error: r.error });
+        setState(r.ok ? { enabled: r.enabled, calls: r.calls, error: r.problem ?? null } : { enabled: true, calls: [], error: r.error });
       } catch (e) {
         if (alive) setState({ enabled: true, calls: [], error: e instanceof Error ? e.message : String(e) });
       }
@@ -176,13 +189,15 @@ function HeldToolCalls() {
     }
   };
 
-  // Nothing to show until a tool is set to "Ask me first" (Tools › Gateway).
+  // Nothing to show until a tool is set to "Ask me first" (Tools › Gateway) or a list cannot be read.
   if (!state.enabled && state.calls.length === 0) return null;
   return (
-    <Card title="Held tool calls" subtitle={state.calls.length === 0 ? "Nothing is waiting" : `${state.calls.length} waiting, oldest first`}>
+    <Card title="Held tool calls" subtitle={heldSubtitle(state.calls.length, state.error)}>
       {state.error ? <Callout tone="warn">{state.error}</Callout> : null}
       {state.calls.length === 0 ? (
-        <p className="small muted">Tools set to "Ask me first" in Tools › Gateway wait here before every call. Read the arguments, then approve the call in the system dialog or decline it.</p>
+        <p className="small muted">
+          Tools set to "Ask me first" in Tools › Gateway wait here before every call. Read the arguments, then approve the call in the system dialog or decline it. The proxy also has an approval gate of its own (NEXUS_MCP_NX_EXEC=1). It is off in a proxy that NEXUS Desktop starts, so calls held by that gate do not appear here today.
+        </p>
       ) : (
         <ul className="inbox" aria-live="polite">
           {state.calls.map((c) => (

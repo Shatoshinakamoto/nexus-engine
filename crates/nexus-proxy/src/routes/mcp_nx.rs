@@ -49,8 +49,8 @@ fn now_ms() -> u64 {
 }
 
 /// Shell-only gate for `/v1/nexus/mcp/approvals*` (NTI-103, NIST AC-5).
-/// Fails closed (403) when `NEXUS_MCP_NX_APPROVER_TOKEN` is unset, so the window or an unconfigured
-/// server can never list or release signed approval cards.
+/// Fails closed (403) when `NEXUS_MCP_NX_APPROVER_TOKEN` is unset or the same as the management token, so the
+/// window, a caller or an unconfigured server can never list or release held calls.
 pub(crate) fn approver_guard(headers: &HeaderMap) -> Option<Response> {
     if let Some(origin) = headers.get(header::ORIGIN).and_then(|v| v.to_str().ok()) {
         if !crate::server::is_allowed_localhost_origin(origin) {
@@ -63,11 +63,7 @@ pub(crate) fn approver_guard(headers: &HeaderMap) -> Option<Response> {
             );
         }
     }
-    let Some(expected) = std::env::var(crate::mcp_nx::exec_gate::APPROVER_TOKEN_ENV)
-        .ok()
-        .map(|t| t.trim().to_string())
-        .filter(|t| !t.is_empty())
-    else {
+    let Some(expected) = crate::mcp_nx::exec_gate::approver_token() else {
         return Some(
             (
                 StatusCode::FORBIDDEN,
@@ -228,7 +224,7 @@ pub async fn tools_handler(
     }
 }
 
-/// `GET /v1/nexus/mcp/approvals` (NTI-103): lists pending MCP-NX confirmation cards to the shell only.
+/// `GET /v1/nexus/mcp/approvals` (NTI-103): lists the held calls to the holder of the approver token only.
 pub async fn approvals_list_handler(headers: HeaderMap) -> Response {
     if !crate::mcp_nx::exec_gate::enabled() {
         return (
@@ -244,7 +240,7 @@ pub async fn approvals_list_handler(headers: HeaderMap) -> Response {
     Json(json!({"count": approvals.len(), "approvals": approvals})).into_response()
 }
 
-/// `POST /v1/nexus/mcp/approvals/decide` (NTI-103): declines or releases one signed MCP-NX card to the shell.
+/// `POST /v1/nexus/mcp/approvals/decide` (NTI-103): declines a held call, or releases it to run once.
 pub async fn approvals_decide_handler(headers: HeaderMap, Json(body): Json<Value>) -> Response {
     if !crate::mcp_nx::exec_gate::enabled() {
         return (
@@ -280,8 +276,8 @@ pub async fn approvals_decide_handler(headers: HeaderMap, Json(body): Json<Value
             }
         }
         Some("approve") => match crate::mcp_nx::exec_gate::release_pending(id, now_ms()) {
-            Some(card) => Json(json!({"ok": true, "id": id, "decision": "approved", "card": card}))
-                .into_response(),
+            // SECURITY: the signed card stays in this process; the caller's next try with the id is enough.
+            Some(_) => Json(json!({"ok": true, "id": id, "decision": "approved"})).into_response(),
             None => (
                 StatusCode::NOT_FOUND,
                 Json(

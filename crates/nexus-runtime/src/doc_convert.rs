@@ -468,8 +468,9 @@ pub fn convert_in_process_opts(
 /// Entry point of the helper process (`nexus-docconv --docconv-helper-v1 LABEL`). Returns the exit code.
 ///
 /// Order matters: stdin is read (capped) BEFORE the seccomp filter goes on, then the filter is installed
-/// (Linux x86_64; other builds abort, and the parent never spawns there), then a file open is tried to observe
-/// the imprisonment, and only then are the untrusted bytes parsed.
+/// (Linux x86_64; on Windows the process must already run in an AppContainer instead; other builds abort, and the
+/// parent never spawns there), then a file open is tried to observe the imprisonment, and only then are the untrusted
+/// bytes parsed.
 #[cfg(feature = "docconv")]
 pub fn run_helper_main(label: &str) -> i32 {
     run_helper_main_opts(label, false)
