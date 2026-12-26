@@ -35,6 +35,7 @@ import { previewText } from "../../lib/mention";
 import { useBridge } from "../../lib/bridge-context";
 import { toast, useApp } from "../../lib/store";
 import { Badge, Button, Card, Input } from "../ui";
+import { ModelPicker, useLocalModelSpecs } from "../ModelPicker";
 import { WorkspacePicker } from "./DevelopChecks";
 import type { DevPanelProps } from "../../views/Develop";
 
@@ -428,6 +429,7 @@ export function SummaryBlock({ summary }: { summary: ExplainSummary }) {
  */
 function SummarizeForm({ wsId, projectId, range, onDone }: { wsId: string; projectId: string; range: string; onDone: (s: ExplainSummary) => void }) {
   const bridge = useBridge();
+  const { specs: modelSpecs } = useLocalModelSpecs();
   const defaultModel = useApp((st) => st.config?.chat.defaultModel) ?? "";
   const [model, setModel] = useState("");
   const [busy, setBusy] = useState(false);
@@ -447,7 +449,15 @@ function SummarizeForm({ wsId, projectId, range, onDone }: { wsId: string; proje
     <div className="row small">
       <label className="row">
         Model
-        <Input aria-label="Model for the summaries" placeholder={defaultModel || "a model name"} value={model} maxLength={256} onChange={(e) => setModel(e.target.value)} />
+        <ModelPicker
+          ariaLabel="Model for the summaries"
+          value={model}
+          onChange={(v) => setModel(v.slice(0, 256))}
+          specs={modelSpecs}
+          allowEmpty
+          emptyLabel={defaultModel ? `Default (${defaultModel})` : "Default model"}
+          placeholder={defaultModel || "a model name"}
+        />
       </label>
       <Button size="sm" icon="sparkles" busy={busy} disabled={!wsId || !pick} onClick={() => void go()}>
         Summarize in plain English

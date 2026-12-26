@@ -5175,6 +5175,7 @@ name = "nexus-bench"
 version = "0.1.0"
 dependencies = [
  "hex",
+ "nexus-nxdb",
  "nexus-pq-sign",
  "nexus-share",
  "ring",

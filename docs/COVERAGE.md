@@ -11,7 +11,7 @@ explicitly PLANNED scopes need docs and are labeled as not yet tested.
 |---|---|---|---|---|---|
 | F-01 | Cross-Platform Monorepo Layout (`nexus-engine`) & `.gitignore` | M1 | `docs/features/public-website.md` | `tests/e2e/run_e2e.py` | 18 |
 | F-02 | Comparative Baseline & NEXUS Benchmark Runner (`benchmarks/baseline-runner`) | M4 / M9 (DONE — Preflight & Multi-Host Real Benchmarks Archived; Ongoing GPU Calibration Under RCR/NNS/NRT) | `docs/features/baseline-runner.md` | `tests/e2e/tier1_f01_f10.py` | 19 |
-| F-03 | Unified Transactional SQLite State DB (`crates/nexus-store`) | M1 | `docs/features/nexus-store.md` | `tests/e2e/tier1_f01_f10.py` | 23 |
+| F-03 | Unified Transactional SQLite State DB (`crates/nexus-store`) | M1 | `docs/features/nexus-store.md` | `tests/e2e/tier1_f01_f10.py` | 24 |
 | F-04 | Ollama HTTP & SSE Reverse Proxy (`crates/nexus-proxy`) | M2 | `docs/features/nexus-proxy.md` | `tests/e2e/tier1_f01_f10.py` | 21 |
 | F-05 | Data Airlock Tool Output Interceptor (`crates/nexus-airlock`) | M1 | `docs/features/nexus-airlock.md` | `tests/e2e/run_e2e.py` | 24 |
 | F-06 | Token-Budgeted Context Packer & KV-Prefix Stabilizer (`crates/nexus-packer`) | M1 | `docs/features/nexus-packer.md` | `tests/e2e/tier1_f01_f10.py` | 19 |
@@ -48,7 +48,7 @@ explicitly PLANNED scopes need docs and are labeled as not yet tested.
 | F-37 | Merge, Fuse & Quantize Conversion Tooling (`crates/nexus-runtime`, `research/`) | UNX-P0..P9 (code merged; real-run verification PLANNED) | `docs/qa/real-run/README.md` | `planned; no test yet` | 5 |
 | F-38 | UNX Desktop Hand-over Surfaces (`claude-ui`, `claude-rust`) | UNX-P0..P9 (code merged; real-run verification PLANNED) | `docs/project-memory/memory/w8-roadmap-verification.md` | `planned; no test yet` | 12 |
 
-**Features tracked:** 38 · **HTTP routes:** 566 (`68` proxy + `498` runtime) · **CLI commands:** 13
+**Features tracked:** 38 · **HTTP routes:** 588 (`86` proxy + `502` runtime) · **CLI commands:** 13
 
 ## HTTP surface (`crates/nexus-proxy/src/server.rs`)
 
@@ -84,10 +84,28 @@ explicitly PLANNED scopes need docs and are labeled as not yet tested.
 | `POST /v1/nexus/mcp/tools/pin` | yes | yes |
 | `POST /v1/nexus/mcp/tools/pipe` | yes | yes |
 | `POST /v1/nexus/mcp/wasi/synthesize` | yes | yes |
+| `GET /v1/nexus/mcp/approvals` | yes | yes |
+| `POST /v1/nexus/mcp/approvals/decide` | yes | yes |
+| `POST /v1/nexus/browser-agent/run` | yes | yes |
 | `GET /nexus/tools` | yes | yes |
 | `GET /nexus/tools/route` | yes | yes |
 | `POST /nexus/tools/execute` | yes | yes |
 | `POST /nexus/workflows/execute` | yes | yes |
+| `GET /v1/nexus/engines` | yes | yes |
+| `POST /v1/nexus/workflows` | yes | yes |
+| `GET /v1/nexus/workflows/:job_id` | yes | yes |
+| `GET /v1/nexus/workflows/:job_id/events` | yes | yes |
+| `POST /v1/nexus/workflows/:job_id/tasks/:task_id/claim` | yes | yes |
+| `POST /v1/nexus/workflows/:job_id/tasks/:task_id/renew` | yes | yes |
+| `POST /v1/nexus/workflows/:job_id/tasks/:task_id/complete` | yes | yes |
+| `POST /v1/nexus/workflows/leases/expire` | yes | yes |
+| `POST /v1/nexus/workflows/:job_id/cancel` | yes | yes |
+| `POST /v1/nexus/workflows/:job_id/tasks/:task_id/revoke` | yes | yes |
+| `POST /v1/nexus/workflows/:job_id/artifacts` | yes | yes |
+| `GET /v1/nexus/workflows/:job_id/artifacts/:artifact_id` | yes | yes |
+| `POST /v1/nexus/workflows/artifacts/purge` | yes | yes |
+| `POST /v1/nexus/workflows/:job_id/approvals` | yes | yes |
+| `POST /v1/nexus/workflows/:job_id/verify` | yes | yes |
 | `POST /api/chat` | yes | yes |
 | `POST /api/nexus/sessions/:id/inject` | yes | yes |
 | `POST /v1/nexus/sessions/:id/inject` | yes | yes |
@@ -325,6 +343,9 @@ explicitly PLANNED scopes need docs and are labeled as not yet tested.
 | `POST /v1/nexus/updates/inspect` | yes |
 | `POST /v1/nexus/grow/scan` | yes |
 | `POST /v1/nexus/jobs/grow` | yes |
+| `GET /v1/nexus/open-knowledge/sources` | yes |
+| `POST /v1/nexus/open-knowledge/search` | yes |
+| `POST /v1/nexus/open-knowledge/sql-check` | yes |
 | `POST /v1/nexus/slices/plan` | yes |
 | `POST /v1/nexus/gpu/tensors` | yes |
 | `POST /v1/nexus/updates/pack` | yes |
@@ -555,6 +576,7 @@ explicitly PLANNED scopes need docs and are labeled as not yet tested.
 | `GET /v1/nexus/swarm/share/manifest` | yes |
 | `GET /v1/nexus/swarm/share/fit` | yes |
 | `GET /v1/nexus/swarm/share/proof` | yes |
+| `GET /v1/nexus/swarm/share/changes` | NO |
 | `GET /v1/nexus/swarm/share/installed` | yes |
 | `POST /v1/nexus/swarm/share/use` | yes |
 | `POST /v1/nexus/swarm/share/stop` | yes |
@@ -646,4 +668,5 @@ explicitly PLANNED scopes need docs and are labeled as not yet tested.
 
 ## Result
 
-**Every scope documented** — 38 features; implemented scopes have test references, planned scopes are labeled, 566 routes and 13 CLI commands documented.
+**1 gap(s) found:**
+- GET /v1/nexus/swarm/share/changes: missing from docs/features/nexus-runtime.md

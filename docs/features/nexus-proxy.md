@@ -50,6 +50,10 @@ It serves as the active execution gateway for Track 1, embedding:
 | `/nexus/tools/route` | `GET` | Runs hybrid BM25 + semantic `ToolCard` routing (`?q=...&top_k=...`) |
 | `/nexus/tools/execute` | `POST` | Verifier-gated tool execution pipeline; local archival failures return `success: false`, Gateway archival failures return HTTP 500 |
 | `/nexus/workflows/execute`| `POST` | Declarative multi-step workflow execution |
+| `/v1/nexus/engines` | `GET` | Redacted summary of operator-registered external engines (`ALR-2`: label, URL, models, `has_token`; tokens never returned) |
+| `/v1/nexus/mcp/approvals` | `GET` | Shell-only list of pending MCP-NX confirmation cards (`NTI-103`, gated by `NEXUS_MCP_NX_EXEC=1` and separate `NEXUS_MCP_NX_APPROVER_TOKEN`, fail closed) |
+| `/v1/nexus/mcp/approvals/decide` | `POST` | Shell-only decline or release of one pending MCP-NX card (`NTI-103`, gated by `NEXUS_MCP_NX_EXEC=1` and `NEXUS_MCP_NX_APPROVER_TOKEN`, single-use) |
+| `/v1/nexus/browser-agent/run` | `POST` | Opt-in browser-agent request route (`NTI-110`, gated by `NEXUS_BROWSER_AGENT=1`); rejects caller-supplied approval arguments and returns `202 approval_required` for the `NTI-78` approval pipe |
 | `/nexus/memories` | `GET` / `POST` | Lists session/global episodic memories (`GET`) or inserts/updates an episodic memory record (`POST`) |
 | `/nexus/memories/delete` | `POST` | Deletes an episodic memory record by `id` (and optional `session_id` scope) |
 | `/nexus/failures` | `GET` | Lists active Failure Memory loop blocks (optionally filtered by `session_id`) |
@@ -189,3 +193,31 @@ nexus-proxy --host 127.0.0.1 --port 11435 --ollama-url http://127.0.0.1:11434 --
 | `GET` | `/v1/nexus/layer/openapi.json` | Mounted in `crates/nexus-proxy/src/server.rs` |
 | `GET` | `/v1/nexus/layer/ws` | Mounted in `crates/nexus-proxy/src/server.rs` |
 | `GET` | `/v1/nexus/layer/api-shape/stats` | Mounted in `crates/nexus-proxy/src/server.rs` |
+
+
+### Workflow-v1 control-plane endpoints
+
+The workflow-v1 contract API is separate from the legacy in-process `/nexus/workflows/execute` pipeline.
+
+| Endpoint | Method | Purpose | Access control |
+|---|---|---|---|
+| `/v1/nexus/workflows` | `POST` | Validate a strict workflow-v1 job contract, then atomically persist the immutable job, task DAG, and initial `job.queued` event. | Operator-only; requires the server-side `NEXUS_MANAGEMENT_TOKEN`. Caller-supplied tenant/owner fields are not authentication. |
+| `/v1/nexus/workflows/:job_id` | `GET` | Read the persisted workflow status and contract summary for a job. | Requires operator authorization and an explicit tenant scope. |
+| `/v1/nexus/workflows/:job_id/events` | `GET` | Read durable, sequence-ordered workflow events after an optional cursor. | Requires operator authorization and an explicit tenant scope. |
+| `/v1/nexus/workflows/:job_id/tasks/:task_id/claim` | `POST` | Claim a queued workflow task with a worker lease and durable attempt record. | Operator-only; requires `NEXUS_MANAGEMENT_TOKEN` and explicit tenant scope. |
+| `/v1/nexus/workflows/:job_id/tasks/:task_id/renew` | `POST` | Renew an active worker lease for a claimed workflow task attempt. | Operator-only; requires `NEXUS_MANAGEMENT_TOKEN` and matching lease token. |
+| `/v1/nexus/workflows/:job_id/tasks/:task_id/complete` | `POST` | Complete a claimed workflow task attempt with status, result, or error. | Operator token or authorized tenant principal (`NEXUS_WORKFLOW_PRINCIPALS`) matching `tenant_id` and lease token. |
+| `/v1/nexus/workflows/leases/expire` | `POST` | Sweep and expire stale workflow task leases so timed-out tasks can be reclaimed. | Operator-only; requires `NEXUS_MANAGEMENT_TOKEN`. |
+| `/v1/nexus/workflows/:job_id/cancel` | `POST` | Cancel a non-terminal workflow run and its pending/active tasks and attempts atomically. | Operator token or authorized tenant principal (`NEXUS_WORKFLOW_PRINCIPALS`). |
+| `/v1/nexus/workflows/:job_id/tasks/:task_id/revoke` | `POST` | Explicitly revoke an active worker lease and return its task to `ready`. | Operator token or authorized tenant principal (`NEXUS_WORKFLOW_PRINCIPALS`). |
+| `/v1/nexus/workflows/:job_id/artifacts` | `POST` | Upload a tenant-isolated workflow artifact with filename safety, SHA-256 verification, TTL, and tenant quota. | Operator token or authorized tenant principal (`NEXUS_WORKFLOW_PRINCIPALS`). |
+| `/v1/nexus/workflows/:job_id/artifacts/:artifact_id` | `GET` | Read an unexpired tenant-owned workflow artifact with cross-tenant isolation. | Operator token or authorized tenant principal (`NEXUS_WORKFLOW_PRINCIPALS`). |
+| `/v1/nexus/workflows/artifacts/purge` | `POST` | Sweep and delete expired workflow artifacts across tenants. | Operator-only; requires `NEXUS_MANAGEMENT_TOKEN`. |
+| `/v1/nexus/workflows/:job_id/approvals` | `POST` | Record a single-use approval bound to operation, args SHA-256 digest, target, actor, and expiry. | Operator token or authorized tenant principal (`NEXUS_WORKFLOW_PRINCIPALS`). |
+| `/v1/nexus/workflows/:job_id/verify` | `POST` | Record an independent verification verdict (`passed`, `failed`, `skipped`, `not_run`) with evidence digest. | Operator token or authorized tenant principal (`NEXUS_WORKFLOW_PRINCIPALS`). |
+
+The management token is a cluster-wide operator credential, not a tenant credential. Do not expose it to browsers, workers, models, or tool outputs. A production multi-tenant deployment should configure `NEXUS_WORKFLOW_PRINCIPALS` (`token_sha256`, expiry, revocation, tenant/owner/project/policy bindings) instead of sharing the cluster operator token. Events are read from the durable ledger; clients should persist their last sequence and resume with `after_sequence` rather than polling full job state.
+
+### Registered multi-engine upstreams (`ALR-2`)
+
+Operators can configure `NEXUS_REGISTERED_ENGINES` as a JSON array of `{ "label", "url", "token"?, "models" }` entries (`crates/nexus-proxy/src/engine_registry.rs`, `upstream.rs`). URLs default to loopback-only (unless `NEXUS_ALLOW_REMOTE_OLLAMA=1`), bearer tokens are redacted from debug output and attached on upstream calls, declared models merge into `/api/tags`, and routing preserves native runtime and Ollama precedence.

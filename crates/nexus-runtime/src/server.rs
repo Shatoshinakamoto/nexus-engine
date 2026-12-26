@@ -1586,6 +1586,8 @@ const MANAGEMENT_READ_EXACT: &[&str] = &[
     "/v1/nexus/swarm/bench/record",
     // SECURITY: NBS-47 the pick shows which models are installed and what they scored here (CWE-200).
     "/v1/nexus/bench/pick",
+    // KNOW-04 (Section A-8): read-only bundled open-knowledge catalog metadata.
+    "/v1/nexus/open-knowledge/sources",
 ];
 
 /// The POST management route families (`UNX-API-06`).
@@ -1711,6 +1713,8 @@ const MANAGEMENT_PREFIXES: &[&str] = &[
     "/v1/nexus/safeguards/",
     // SECURITY: exporting or deleting the local diagnostics log (DIAG-4, CWE-306).
     "/v1/nexus/diagnostics/",
+    // KNOW-04 (Section A-8): management-gated open-knowledge search/plan preview and read-only SQL check.
+    "/v1/nexus/open-knowledge/",
     "/v1/nexus/speculative/preview",
     "/v1/nexus/state/",
     // SECURITY: state-patch streams write a SQLite store, the debugger pauses/edits generations and the tuner
@@ -2902,6 +2906,19 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         .route(
             "/v1/nexus/jobs/grow",
             post(desktop_routes::handle_jobs_grow_post),
+        )
+        // KNOW-04 (Section A-8): bundled 35-source OpenKnowledge catalog, licence-gated search, and SQL check.
+        .route(
+            "/v1/nexus/open-knowledge/sources",
+            get(crate::open_knowledge_routes::handle_sources),
+        )
+        .route(
+            "/v1/nexus/open-knowledge/search",
+            post(crate::open_knowledge_routes::handle_search),
+        )
+        .route(
+            "/v1/nexus/open-knowledge/sql-check",
+            post(crate::open_knowledge_routes::handle_sql_check),
         )
         // Desktop parity part 2 (2026-12-01, desktop_task_routes.rs): command-line-only tools as polled tasks.
         .route(
@@ -5126,7 +5143,7 @@ pub(crate) async fn handle_v1_chat_completions(
     let (mut messages, vision, data_urls, audio_parts, video_parts) =
         crate::embed_rerank::flatten_chat_messages_with_media(req.messages)?;
     let mut vision_json = vision.response_json();
-    let clean_model = validate_model_name(&req.model)?;
+    let clean_model = crate::direct_load::resolve_model_request(&state.models_dir, &req.model)?;
     // W5-F6: the prompt passes the content gate before an engine is loaded.
     for m in &messages {
         gate_chat_text(&state, &m.content, crate::media_content_gate::Stage::Prompt).await?;
@@ -5800,7 +5817,7 @@ async fn handle_v1_embeddings(
             ))))
         }
     };
-    let clean_model = validate_model_name(&req.model)?;
+    let clean_model = crate::direct_load::resolve_model_request(&state.models_dir, &req.model)?;
     let engine = state.get_or_load_engine(&clean_model).await?;
     let space = crate::embed_rerank::embedding_space(&engine, variant);
     let owned: Vec<String> = texts;
@@ -5857,7 +5874,7 @@ async fn handle_api_embed(
             "input must not be empty".into(),
         )));
     }
-    let clean_model = validate_model_name(&req.model)?;
+    let clean_model = crate::direct_load::resolve_model_request(&state.models_dir, &req.model)?;
     let load_started = std::time::Instant::now();
     let engine = state.get_or_load_engine(&clean_model).await?;
     let load_ns = load_started.elapsed().as_nanos() as u64;
@@ -5946,7 +5963,7 @@ async fn handle_v1_rerank(
             crate::embed_rerank::MAX_BATCH_TEXTS - 1
         ))));
     }
-    let clean_model = validate_model_name(&req.model)?;
+    let clean_model = crate::direct_load::resolve_model_request(&state.models_dir, &req.model)?;
     let engine = state.get_or_load_engine(&clean_model).await?;
     // PRC-14 (2026-12-12): a cross-encoder reranker scores each query/document pair natively; every other
     // embedding model keeps the bi-encoder cosine path below.
@@ -6076,7 +6093,7 @@ async fn handle_v1_completions(
     crate::generation_schema::validate_openai_extras(&req.extras)
         .map_err(RuntimeError::InvalidInput)
         .map_err(ApiError)?;
-    let clean_model = validate_model_name(&req.model)?;
+    let clean_model = crate::direct_load::resolve_model_request(&state.models_dir, &req.model)?;
     // W5-F6: the prompt passes the content gate before an engine is loaded.
     gate_chat_text(
         &state,
@@ -6909,7 +6926,7 @@ async fn handle_api_chat(
     }
     // BML-11: a gateway's thinking budget; SECURITY: checked before the request does any work (CWE-20).
     let think_budget = think_budget_header(&headers)?;
-    let clean_model = validate_model_name(&req.model)?;
+    let clean_model = crate::direct_load::resolve_model_request(&state.models_dir, &req.model)?;
     // W5-F6: the prompt passes the content gate before an engine is loaded.
     for m in &req.messages {
         gate_chat_text(&state, &m.content, crate::media_content_gate::Stage::Prompt).await?;
@@ -7418,7 +7435,7 @@ async fn handle_api_generate(
     State(state): State<Arc<RuntimeAppState>>,
     Json(req): Json<OllamaGenerateRequest>,
 ) -> std::result::Result<Response, ApiError> {
-    let clean_model = validate_model_name(&req.model)?;
+    let clean_model = crate::direct_load::resolve_model_request(&state.models_dir, &req.model)?;
     // Ollama load / unload requests: no prompt (or an empty one) means "load the model" and, with `keep_alive: 0`,
     // "unload it". Nothing is generated, matching Ollama, so clients that pre-load models do not start a generation.
     if req.prompt.is_empty() {
@@ -21372,7 +21389,7 @@ async fn prepare_sweep(
     state: &RuntimeAppState,
     req: SweepRunRequest,
 ) -> std::result::Result<PreparedSweep, ApiError> {
-    let clean_model = validate_model_name(&req.model)?;
+    let clean_model = crate::direct_load::resolve_model_request(&state.models_dir, &req.model)?;
     req.extras.validate()?;
     let mut folder_report = None;
     let slices = match (req.slices, req.text, req.source) {

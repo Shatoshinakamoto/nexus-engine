@@ -766,9 +766,31 @@ pub fn trimmed_to(original: &str, proposed: &str) -> Option<String> {
     is_personal_name(&name).then_some(name)
 }
 
-/// Header labels that introduce the people a document is addressed to.
+/// Header labels that introduce the people a document is addressed or billed to (NTI-153).
 const ADDRESSED: &[&str] = &[
-    "to", "cc", "bcc", "an", "kopie", "à", "copie", "para", "a", "aan", "per",
+    "to",
+    "cc",
+    "bcc",
+    "an",
+    "kopie",
+    "à",
+    "copie",
+    "para",
+    "a",
+    "aan",
+    "per",
+    "customer",
+    "client",
+    "buyer",
+    "bill",
+    "billed",
+    "recipient",
+    "kunde",
+    "cliente",
+    "clienta",
+    "empfänger",
+    "destinatario",
+    "klant",
 ];
 
 /// Drops people who are named only after a "To:" or "Cc:" label, while another name remains.

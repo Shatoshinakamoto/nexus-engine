@@ -38,6 +38,7 @@ import {
 } from "../lib/desktopTasks";
 import { toast, useAsync } from "../lib/store";
 import { Badge, Button, Callout, Card, Field, Input, KeyValues, Select, Skeleton, Switch, TextArea, fmtBytes } from "./ui";
+import { ModelPicker, useLocalModelSpecs } from "./ModelPicker";
 
 interface SwarmStatus {
   state: "on" | "off" | "killed";
@@ -88,6 +89,9 @@ const SWITCHES: { key: SwarmSwitch; label: string; hint: string }[] = [
   },
   { key: "inference_enabled", label: "Help peers answer prompts", hint: "Peers may run parts of a model on this computer." },
   { key: "training_enabled", label: "Help peers train", hint: "Peers may send training work to this computer." },
+  { key: "grants_accept", label: "Accept signed swarm grants", hint: "Let pinned gateway issuers authorize staged runs (off by default)." },
+  { key: "grants_own_peering", label: "Allow own-peering head-only runs", hint: "Counts only while swarm grants are accepted and at least one issuer is pinned." },
+  { key: "grants_require_pq", label: "Require post-quantum (ML-DSA-65) grant signatures", hint: "Refuse Ed25519-only v1 grants; require hybrid Ed25519 + ML-DSA-65 v2 envelopes." },
 ];
 
 /** The Peer swarm card on the Swarm page. */
@@ -96,6 +100,7 @@ export function PeerSwarm() {
   const status = useAsync(() => asLoad(bridge.runtime.call<SwarmStatus>("swarmStatus")), []);
   const settings = useAsync(() => asLoad(bridge.runtime.call<SettingsAnswer>("swarmSettingsGet")), []);
   const peers = useAsync(() => asLoad(bridge.runtime.call<unknown>("swarmPeers")), []);
+  const { specs: modelSpecs } = useLocalModelSpecs();
   const [busy, setBusy] = useState<string | null>(null);
   const [swarmId, setSwarmId] = useState("");
   const [names, setNames] = useState("");
@@ -265,7 +270,18 @@ export function PeerSwarm() {
             </div>
             <div className="stack" style={{ gap: 8 }} aria-label="Swarm switches">
               {SWITCHES.map((sw) => {
-                const value = sw.key === "inference_enabled" ? s.inference.enabled : sw.key === "training_enabled" ? s.training.enabled : s[sw.key] === true;
+                const value =
+                  sw.key === "inference_enabled"
+                    ? s.inference.enabled
+                    : sw.key === "training_enabled"
+                      ? s.training.enabled
+                      : sw.key === "grants_accept"
+                        ? s.grants?.accept === true
+                        : sw.key === "grants_own_peering"
+                          ? s.grants?.own_peering === true
+                          : sw.key === "grants_require_pq"
+                            ? s.grants?.require_pq === true
+                            : s[sw.key] === true;
                 return (
                   <div key={sw.key} className="row" style={{ gap: 8, justifyContent: "space-between" }}>
                     <span className="small">
@@ -307,7 +323,7 @@ export function PeerSwarm() {
               {s.inference.peers === "all" || s.training.peers === "all" ? (
                 <Callout tone="warn">Every authenticated peer can now use this computer for that work. Choose “Only trusted peers” to narrow it.</Callout>
               ) : null}
-              <span className="small muted">{`Trusted peers: ${s.trusted_peers_count}. STUN servers, rendezvous points and trusted peers are changed with the command line (nexus-runtime swarm), on purpose.`}</span>
+              <span className="small muted">{`Trusted peers: ${s.trusted_peers_count}. Pinned grant issuers: ${s.grants?.issuers_count ?? 0} (ML-DSA-65 PQ: ${s.grants?.pq_issuers_count ?? 0}). STUN servers, rendezvous points, trusted peers and grant issuer keys are pinned with the command line (nexus-runtime swarm), on purpose.`}</span>
             </div>
             <div className="stack" style={{ gap: 6 }} aria-label="Download a model from peers">
               <strong className="small">Download a model from peers</strong>
@@ -331,8 +347,17 @@ export function PeerSwarm() {
                 does inside the model, so only use it with peers you would show the message to.
               </span>
               <div className="grid cols-2">
-                <Field label="Shared model file" hint="A .gguf in your models folder that this computer seeds">
-                  <Input aria-label="Split model file" placeholder="model.gguf" value={gen.model} onChange={(e) => setGen({ ...gen, model: e.target.value })} />
+                <Field label="Shared model file" hint="A .gguf in your models folder that this computer seeds" htmlFor="swarm-gen-model">
+                  <ModelPicker
+                    id="swarm-gen-model"
+                    ariaLabel="Split model file"
+                    value={gen.model}
+                    onChange={(model) => setGen({ ...gen, model })}
+                    specs={modelSpecs}
+                    allowEmpty
+                    emptyLabel="Choose a shared model…"
+                    placeholder="model.gguf"
+                  />
                 </Field>
                 <Field label="Peer stages" htmlFor="swarm-gen-stages">
                   <Select

@@ -13,6 +13,7 @@
  */
 
 import { AddFromLink } from "./AddFromLink";
+import { PathPicker } from "./PathPicker";
 import { useEffect, useMemo, useState } from "react";
 import { Badge, Button, Callout, Card, Field, Input, Select, Switch } from "./ui";
 import { useBridge } from "../lib/bridge-context";
@@ -234,7 +235,13 @@ export function LocalConnectors({ enabled, keys }: { enabled: boolean; keys: Sec
               </div>
             ) : null}
             <Field label="Shared folder" htmlFor="local-folder" hint="Optional. A full path the program may read and change; {folder} in the command line is replaced by it.">
-              <Input id="local-folder" value={form.folder} spellCheck={false} maxLength={512} onChange={(e) => setForm({ ...form, folder: e.target.value })} />
+              <PathPicker
+                id="local-folder"
+                value={form.folder}
+                suggestions={items.flatMap((c) => c.folders.map((f) => ({ value: f, label: `${c.name} — ${f}` })))}
+                suggestionsLabel="Known shared folder"
+                onChange={(v) => setForm({ ...form, folder: v.slice(0, 512) })}
+              />
             </Field>
             {form.env.map((e, i) => (
               <div className="grid cols-2" key={i}>

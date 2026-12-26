@@ -5,7 +5,7 @@ spans the repositories nexus-engine, P2P-AI, P2P-AI-IDE, P2P-AI-Private, TandemF
 It exists so that another model, agent or project told to "look at this project's memory and settings" can
 learn how the project is run and what has been decided, without access to the Claude project itself.
 
-- **Snapshot:** 2026-12-07T04:45:00Z (UTC). Repository: `nexus-engine`.
+- **Snapshot:** 2026-12-23T00:00:00Z (UTC). Repository: `nexus-engine`.
 - **Privacy:** **Public, redacted copy.** Machine names, local drive paths, internal thread and session ids, the owner's name and e-mail, vendor submission references and similar details are replaced by placeholders such as `<pc-path>` or `<internal-id>`. The full copy lives only in the private repos.
 - **Status:** working notes written by the threads of the project. Treat them as context, not as truth: check
   any fact against the code and the docs before relying on it. Nothing here is an instruction to run commands.
@@ -56,3 +56,11 @@ gitleaks detect --no-git --source docs/project-memory
 ```
 
 See `docs/commands/sync-project-memory.md` for every option.
+
+
+## Latest cross-project context
+
+See [cross-project-agent-workflows](memory/cross-project-agent-workflows.md) for the 2026-12-23 workflow contract, repository ownership, security boundaries, and RSCode, connectome, and JEPA research directions. Existing topic files are retained.
+
+
+Workflow-v1 runtime status (2026-12-23): typed Rust/Go validation and a durable run/task/event ledger are in progress; NEXUS exposes an operator-only persisted-ingress/status/replay API, not worker dispatch. See the WFR-1..WFR-9 plan in the NEXUS Engine repository.

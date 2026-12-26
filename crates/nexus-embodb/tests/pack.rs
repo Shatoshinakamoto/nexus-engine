@@ -274,10 +274,20 @@ fn signed_with(seg: &str, apps: &[&str], k: &Ed25519KeyPair) -> Pack {
     let digest = nexus_embodb::store::sha256_hex(seg.as_bytes());
     let mut d = [0u8; 32];
     d.copy_from_slice(&hex::decode(&digest).unwrap());
-    let head = serde_json::json!({"format": pack::FORMAT, "created_at": 1, "apps": apps,
-        "segments": [{"name": "atlas", "bytes": seg.len(), "sha256": digest}], "merkle_scheme": pack::MERKLE_SCHEME,
-        "merkle_root": hex::encode(pack::merkle_root(&[("atlas".into(), d)]))})
-    .to_string();
+    let head = pack::Head {
+        format: pack::FORMAT.to_string(),
+        created_at: 1,
+        apps: apps.iter().map(|app| (*app).to_string()).collect(),
+        segments: vec![pack::SegmentRef {
+            name: "atlas".to_string(),
+            bytes: seg.len() as u64,
+            sha256: digest,
+        }],
+        merkle_scheme: pack::MERKLE_SCHEME.to_string(),
+        merkle_root: hex::encode(pack::merkle_root(&[("atlas".into(), d)])),
+        app_fps: Vec::new(),
+    };
+    let head = serde_json::to_string(&head).unwrap();
     Pack {
         signature: hex::encode(k.sign(head.as_bytes()).as_ref()),
         public_key: pack::public_key_hex(k),
@@ -652,4 +662,121 @@ fn enw29_intent_tagged_pack_from_nxdb() {
     assert_eq!(k.intent.as_deref(), Some("navigate"));
     lib.forget("y").unwrap();
     assert!(lib.get("y").unwrap().is_none());
+}
+
+/// NXDB-101 regression: pack headers refuse free-text or oversized app IDs (in both export and verify_head),
+/// and peer-imported edges (tracked in `peer_edges`) never count as local proof for SkillLibrary or Competence.
+#[test]
+fn nxdb101_bad_app_id_rejected_and_peer_edges_not_local_proof() {
+    use nexus_embodb::competence::Competence;
+    use nexus_embodb::pack_v2;
+
+    let (a, lib, ids) = machine_a(5);
+    let k = key();
+
+    // 1. Both pack v1 and v2 export refuse invalid or oversized app IDs even without atlas export.
+    for bad_app in [
+        "bad app!",
+        "app/slash",
+        &"a".repeat(65),
+        &"z".repeat(70_000),
+    ] {
+        assert_eq!(
+            pack::export(None, Some(&lib), &[bad_app.to_string()], false, &k, None)
+                .unwrap_err()
+                .0,
+            "bad_app"
+        );
+        assert_eq!(
+            pack_v2::export(
+                &[bad_app.to_string()],
+                std::collections::BTreeMap::new(),
+                &pack_v2::V2Content::default(),
+                &k,
+                None,
+                1_796_000_000_000,
+            )
+            .unwrap_err()
+            .0,
+            "bad_app"
+        );
+    }
+
+    // 2. Signed canonical v1 head carrying an invalid app ID passes signature verification and is refused by check_app.
+    let valid = pack::export(Some(&a), Some(&lib), &apps(), false, &k, None).unwrap();
+    let mut head: pack::Head = serde_json::from_str(&valid.head).unwrap();
+    head.apps = vec!["bad app!".into()];
+    let bad_head = serde_json::to_string(&head).unwrap();
+    let sig = nexus_pq_sign::hybrid::sign(pack::SIG_DOMAIN, &k, None, bad_head.as_bytes()).unwrap();
+    let forged = Pack {
+        head: bad_head,
+        public_key: sig.public_key,
+        signature: sig.signature,
+        segments: valid.segments.clone(),
+        pq_alg: None,
+        pq_public_key: None,
+        pq_signature: None,
+    };
+    let trusted = [pack::public_key_hex(&k)];
+    assert_eq!(
+        pack::verify_head(&forged, &trusted, None).unwrap_err().0,
+        "bad_pack"
+    );
+
+    // 3. Peer-only imported edges never count as local proof in compile, suggest, or competence seeding.
+    let b = Atlas::memory().unwrap();
+    let bl = SkillLibrary::memory().unwrap();
+    pack::import(
+        &valid,
+        &trusted,
+        None,
+        Some(&b),
+        None,
+        Some(&["atlas".to_string()]),
+    )
+    .unwrap();
+    let acts_v = acts();
+    // Peer counts exist (capped at PEER_COUNT_CAP = 3), while local_edge_counts stay (0, 0).
+    assert_eq!(
+        b.edge_counts(&ids[0], &acts_v[0], &ids[1]).unwrap(),
+        (PEER_COUNT_CAP, 0)
+    );
+    assert_eq!(
+        b.local_edge_counts(&ids[0], &acts_v[0], &ids[1]).unwrap(),
+        (0, 0)
+    );
+    assert_eq!(
+        bl.compile(&b, "from-peer", &ids[0], &ids[3], 1)
+            .unwrap_err()
+            .0,
+        "not_proven"
+    );
+    assert!(bl.suggest(&b, "ed", 1).unwrap().is_empty());
+
+    let comp = Competence::memory().unwrap();
+    assert_eq!(comp.seed_from_atlas(&b, "ed", &ids).unwrap(), 3);
+    let peer_only = comp.assess("app:ed").unwrap();
+    assert_eq!(
+        (peer_only.successes, peer_only.total, peer_only.advice),
+        (0.0, 0.0, "ask_person"),
+        "peer edges must not seed local app competence"
+    );
+
+    // Once B locally observes every step twice, local_edge_counts reflect it and compile/competence succeed.
+    for _ in 0..2 {
+        for (idx, ac) in acts_v.iter().enumerate() {
+            b.record(&ids[idx], ac, &ids[idx + 1], true).unwrap();
+        }
+    }
+    assert_eq!(
+        b.local_edge_counts(&ids[0], &acts_v[0], &ids[1]).unwrap(),
+        (2, 0)
+    );
+    assert!(bl.compile(&b, "local-now", &ids[0], &ids[3], 2).is_ok());
+    comp.seed_from_atlas(&b, "ed", &ids).unwrap();
+    let app_ass = comp.assess("app:ed").unwrap();
+    assert!(
+        app_ass.total > 5.99 && (app_ass.successes - app_ass.total).abs() < 1e-9,
+        "unexpected local competence: {app_ass:?}"
+    );
 }

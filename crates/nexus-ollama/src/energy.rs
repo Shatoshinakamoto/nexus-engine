@@ -235,6 +235,7 @@ pub fn joules_per_token(r: &EnergyReport, tokens: u64) -> Option<f64> {
 mod tests {
     use super::*;
 
+    #[cfg(target_os = "linux")]
     fn zone(root: &Path, n: &str, name: &str, uj: u64, max: u64) {
         // SECURITY: Convert sysfs-style paths with colons to valid Windows paths (CWE-73).
         // Linux uses colons in device names (e.g., intel-rapl:0), which are invalid on Windows.
@@ -259,6 +260,7 @@ mod tests {
         });
     }
 
+    #[cfg(target_os = "linux")]
     fn tmp(tag: &str) -> PathBuf {
         // SECURITY: Use secure temp directory handling (CWE-377) with fallback for invalid paths
         let base_temp = std::env::temp_dir();

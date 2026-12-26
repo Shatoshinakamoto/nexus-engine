@@ -24,8 +24,26 @@
 import { useMemo, useRef, useState, type ReactNode } from "react";
 import type { DesktopConfig, ProxyTuning, SecretMeta, ServiceId, UpdateCheck as UpdateCheckResult } from "../bridge/types";
 import { Badge, Button, Callout, Card, CodeBlock, Dialog, EmptyState, Field, Input, KeyValues, Page, Segmented, Select, SettingRow, Skeleton, Switch, TextArea, fmtRelative, ScrollArea, TableWrap } from "../components/ui";
+import { ModelPicker, formatModelOptionLabel, useLocalModelSpecs } from "../components/ModelPicker";
 import { act, asLoad, useBridge } from "../lib/bridge-context";
-import { setAppearanceExtras, useAppearanceExtras, type AccentId, type UiScale } from "../lib/layoutPrefs";
+import {
+  dynamicPeerScalingEnabled,
+  dynamicPeerTier,
+  keepWarmEnabled,
+  mcpContainmentBackend,
+  mcpRouteMode,
+  setAppearanceExtras,
+  setDynamicPeerScalingEnabled,
+  setDynamicPeerTier,
+  setKeepWarmEnabled,
+  setMcpContainmentBackend,
+  setMcpRouteMode,
+  showsAdvanced,
+  useAppearanceExtras,
+  useLayoutPrefs,
+  type AccentId,
+  type UiScale,
+} from "../lib/layoutPrefs";
 import { getState, offlineChanged, openSetup, setState, toast, useApp, useAsync } from "../lib/store";
 import { SERVICE_NAME, servicesToRestart } from "./Setup";
 import { SettingsShare } from "../components/SettingsShare";
@@ -33,7 +51,29 @@ import { MAX_CONFIG_BYTES, SECRET_REF, TUNING_FIELDS, checkEngineStatePath, chec
 import { configChanges } from "../shared/config-diff";
 import { t } from "../strings/en";
 import { launchPreview, reservedFlagIn } from "../shared/launch";
-import { maxSessionsFromArgs, parseMaxSessions, parseRamBudget, ramBudgetFromArgs, withMaxSessions, withRamBudget } from "../lib/runtimeLoad";
+import {
+  EPHEMERAL_FLAG,
+  P2P_CONTROL_FLAG,
+  computeResourceMeter,
+  cpuThreadsFromArgs,
+  gpuShareFromArgs,
+  hasRuntimeFlag,
+  maxConcurrentModelsFromArgs,
+  maxSessionsFromArgs,
+  parseCpuThreads,
+  parseGpuShare,
+  parseMaxConcurrentModels,
+  parseMaxSessions,
+  parseRamBudget,
+  ramBudgetFromArgs,
+  withCpuThreads,
+  withGpuShare,
+  withMaxConcurrentModels,
+  withMaxSessions,
+  withRamBudget,
+  withRuntimeFlag,
+} from "../lib/runtimeLoad";
+import { registeredEnginesFromArgs, withRegisteredEngines } from "../lib/proxyEngines";
 
 type SectionId = "services" | "models" | "chat" | "tuning" | "privacy" | "keys" | "appearance" | "backup" | "advanced";
 
@@ -161,6 +201,182 @@ function RuntimeSessionsCap({ args, onChange }: { args: string[]; onChange: (nex
   );
 }
 
+function RuntimeResourceCapsAndMeter({ args, onChange }: { args: string[]; onChange: (next: string[]) => void }) {
+  const [threadsText, setThreadsText] = useState(() => {
+    const v = cpuThreadsFromArgs(args);
+    return v === null ? "" : String(v);
+  });
+  const [gpuText, setGpuText] = useState(() => {
+    const v = gpuShareFromArgs(args);
+    return v === null ? "" : String(v);
+  });
+  const [modelsText, setModelsText] = useState(() => {
+    const v = maxConcurrentModelsFromArgs(args);
+    return v === null ? "" : String(v);
+  });
+  const parsedThreads = parseCpuThreads(threadsText);
+  const parsedGpu = parseGpuShare(gpuText);
+  const parsedModels = parseMaxConcurrentModels(modelsText);
+  const meter = computeResourceMeter({
+    ramUsedMb: 0,
+    ramBudgetMb: ramBudgetFromArgs(args),
+    ramTotalMb: 32768,
+    vramUsedMb: 0,
+    vramTotalMb: 12288,
+    gpuSharePct: gpuShareFromArgs(args),
+    cpuThreadsCap: cpuThreadsFromArgs(args),
+    loadedModels: 0,
+    maxConcurrentModels: maxConcurrentModelsFromArgs(args),
+  });
+  return (
+    <div className="stack">
+      <div className="grid cols-3">
+        <Field label="CPU threads cap" htmlFor="runtime-cpu-threads" hint="1 to 256 threads. Empty: auto.">
+          <Input
+            id="runtime-cpu-threads"
+            inputMode="numeric"
+            placeholder="auto"
+            value={threadsText}
+            onChange={(e) => {
+              setThreadsText(e.target.value);
+              const p = parseCpuThreads(e.target.value);
+              if (p.ok) onChange(withCpuThreads(args, p.value));
+            }}
+          />
+          {!parsedThreads.ok ? <span className="small" style={{ color: "var(--danger)" }}>{parsedThreads.error}</span> : null}
+        </Field>
+        <Field label="GPU share (%)" htmlFor="runtime-gpu-share" hint="0 to 100%. Empty: full available VRAM.">
+          <Input
+            id="runtime-gpu-share"
+            inputMode="numeric"
+            placeholder="100"
+            value={gpuText}
+            onChange={(e) => {
+              setGpuText(e.target.value);
+              const p = parseGpuShare(e.target.value);
+              if (p.ok) onChange(withGpuShare(args, p.value));
+            }}
+          />
+          {!parsedGpu.ok ? <span className="small" style={{ color: "var(--danger)" }}>{parsedGpu.error}</span> : null}
+        </Field>
+        <Field label="Concurrent models cap" htmlFor="runtime-concurrent-models" hint="1 to 16 models resident. Empty: 1.">
+          <Input
+            id="runtime-concurrent-models"
+            inputMode="numeric"
+            placeholder="1"
+            value={modelsText}
+            onChange={(e) => {
+              setModelsText(e.target.value);
+              const p = parseMaxConcurrentModels(e.target.value);
+              if (p.ok) onChange(withMaxConcurrentModels(args, p.value));
+            }}
+          />
+          {!parsedModels.ok ? <span className="small" style={{ color: "var(--danger)" }}>{parsedModels.error}</span> : null}
+        </Field>
+      </div>
+      <div className="panel" data-testid="runtime-resource-meter">
+        <div className="row" style={{ justifyContent: "space-between", alignItems: "center" }}>
+          <strong className="small">Resource meter (NED-10)</strong>
+          <Badge tone={meter.status === "over_cap" ? "danger" : meter.status === "near_cap" ? "warn" : "ok"}>{meter.status}</Badge>
+        </div>
+        <div className="small muted" style={{ marginTop: 4 }}>
+          RAM: {meter.ramPercent}% of cap · GPU: {meter.gpuPercent}% of share · {meter.modelsRatioLabel} · {meter.threadsLabel}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function ProxyRegisteredEngines({ args, onChange }: { args: string[]; onChange: (next: string[]) => void }) {
+  const bridge = useBridge();
+  const proxyUp = useApp((s) => s.services.some((x) => x.id === "proxy" && (x.state === "running" || x.state === "external")));
+  const live = useAsync(() => asLoad(bridge.proxy.call<{ engines: { label: string; url: string; models: string[]; has_token: boolean }[] }>("registeredEnginesList")), [proxyUp]);
+  const parsed = registeredEnginesFromArgs(args);
+  const [label, setLabel] = useState("");
+  const [url, setUrl] = useState("http://127.0.0.1:8080");
+  const [modelsText, setModelsText] = useState("");
+  const [err, setErr] = useState("");
+  const { specs: localModels } = useLocalModelSpecs([proxyUp]);
+
+  const addEngine = () => {
+    const models = modelsText.split(",").map((s) => s.trim()).filter(Boolean);
+    const nextRes = withRegisteredEngines(args, [...parsed.entries, { label, url, models }]);
+    if (!nextRes.ok) {
+      setErr(nextRes.error);
+      return;
+    }
+    setErr("");
+    setLabel("");
+    setModelsText("");
+    onChange(nextRes.args);
+  };
+
+  const removeEngine = (targetLabel: string) => {
+    const nextRes = withRegisteredEngines(args, parsed.entries.filter((e) => e.label !== targetLabel));
+    if (!nextRes.ok) {
+      setErr(nextRes.error);
+      return;
+    }
+    setErr("");
+    onChange(nextRes.args);
+  };
+
+  return (
+    <div className="panel stack" data-testid="proxy-registered-engines">
+      <div className="row" style={{ justifyContent: "space-between", alignItems: "center" }}>
+        <strong className="small">External engines (--registered-engines, ALR-2)</strong>
+        <Badge tone={parsed.entries.length > 0 ? "info" : "neutral"}>{parsed.entries.length} configured</Badge>
+      </div>
+      <div className="small muted">Loopback HTTP(S) only (`127.0.0.1`, `localhost`, `[::1]`). Precedence: CLI flag &gt; `NEXUS_REGISTERED_ENGINES` &gt; none. Applies at next proxy start.</div>
+      {parsed.error ? <Callout tone="warn">{parsed.error}</Callout> : null}
+      {err ? <Callout tone="danger">{err}</Callout> : null}
+      {parsed.entries.length > 0 ? (
+        <ul className="checklist">
+          {parsed.entries.map((e) => (
+            <li key={e.label} className="row" style={{ justifyContent: "space-between", alignItems: "center", gap: 8 }}>
+              <span className="small mono">{e.label} → {e.url} ({e.models.length ? e.models.join(", ") : "no models"})</span>
+              <Button size="sm" variant="ghost" onClick={() => removeEngine(e.label)}>Remove</Button>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      <div className="grid cols-3">
+        <Field label="Engine label" htmlFor="alr2-label">
+          <Input id="alr2-label" placeholder="llama-cpp" value={label} maxLength={64} onChange={(e) => setLabel(e.target.value)} />
+        </Field>
+        <Field label="Loopback URL" htmlFor="alr2-url">
+          <Input id="alr2-url" placeholder="http://127.0.0.1:8080" value={url} maxLength={256} onChange={(e) => setUrl(e.target.value)} />
+        </Field>
+        <Field label="Models (comma-separated)" htmlFor="alr2-models">
+          <div className="stack" style={{ gap: 4 }}>
+            {localModels.length ? (
+              <Select
+                aria-label="Add discovered local model to engine"
+                value=""
+                onChange={(e) => {
+                  const picked = e.target.value.trim();
+                  if (!picked) return;
+                  const cur = modelsText.split(",").map((s) => s.trim()).filter(Boolean);
+                  if (!cur.includes(picked)) setModelsText(cur.length ? `${cur.join(", ")}, ${picked}` : picked);
+                }}
+                options={[
+                  { value: "", label: "Add a discovered local model…" },
+                  ...localModels.map((m) => ({ value: m.id, label: formatModelOptionLabel(m) })),
+                ]}
+              />
+            ) : null}
+            <Input id="alr2-models" placeholder="qwen2.5:7b, llama3.2:3b" value={modelsText} maxLength={256} onChange={(e) => setModelsText(e.target.value)} />
+          </div>
+        </Field>
+      </div>
+      <div className="row" style={{ gap: 8, alignItems: "center" }}>
+        <Button size="sm" icon="plus" onClick={addEngine}>Add engine</Button>
+        {live.data?.engines.length ? <Badge tone="ok">{live.data.engines.length} live on running proxy</Badge> : null}
+      </div>
+    </div>
+  );
+}
+
 function ServiceSettings({ id, config, update }: SectionProps & { id: Exclude<ServiceId, "ollama"> }) {
   const svc = config.services[id];
   const [argsText, setArgsText] = useState(svc.args.join("\n"));
@@ -186,6 +402,40 @@ function ServiceSettings({ id, config, update }: SectionProps & { id: Exclude<Se
         </div>
         {id === "runtime" ? <RuntimeMemoryBudget args={linesToArgs(argsText)} onChange={(next) => { setArgsText(next.join("\n")); set({ args: next }); }} /> : null}
         {id === "runtime" ? <RuntimeSessionsCap args={linesToArgs(argsText)} onChange={(next) => { setArgsText(next.join("\n")); set({ args: next }); }} /> : null}
+        {id === "runtime" ? <RuntimeResourceCapsAndMeter args={linesToArgs(argsText)} onChange={(next) => { setArgsText(next.join("\n")); set({ args: next }); }} /> : null}
+        {id === "runtime" ? (
+          <>
+            <SettingRow
+              title="P2P-AI control routes (--enable-p2p-control)"
+              description="Off by default. Exposes owner-local /v1/nexus/p2p/control/* routes on loopback (never combined with --profile p2p-ai). Precedence: CLI flag > Settings > Default. Applies at the next start."
+            >
+              <Switch
+                label="P2P-AI control routes"
+                checked={hasRuntimeFlag(linesToArgs(argsText), P2P_CONTROL_FLAG)}
+                onChange={(v) => {
+                  const next = withRuntimeFlag(linesToArgs(argsText), P2P_CONTROL_FLAG, v);
+                  setArgsText(next.join("\n"));
+                  set({ args: next });
+                }}
+              />
+            </SettingRow>
+            <SettingRow
+              title="Zero-retention ephemeral mode (--ephemeral-zero-retention)"
+              description="Off by default. Restricts the runtime to inference and status routes (all others return 403) and marks responses X-Nexus-Ephemeral: zero-retention. Applies at the next start."
+            >
+              <Switch
+                label="Zero-retention ephemeral mode"
+                checked={hasRuntimeFlag(linesToArgs(argsText), EPHEMERAL_FLAG)}
+                onChange={(v) => {
+                  const next = withRuntimeFlag(linesToArgs(argsText), EPHEMERAL_FLAG, v);
+                  setArgsText(next.join("\n"));
+                  set({ args: next });
+                }}
+              />
+            </SettingRow>
+          </>
+        ) : null}
+        {id === "proxy" ? <ProxyRegisteredEngines args={linesToArgs(argsText)} onChange={(next) => { setArgsText(next.join("\n")); set({ args: next }); }} /> : null}
         <Field label="Extra arguments" htmlFor={`${id}-args`} hint="One per line, passed exactly as written (no shell). Changing them asks you to confirm.">
           <TextArea
             id={`${id}-args`}
@@ -389,19 +639,37 @@ function Chat({ config, update }: SectionProps) {
   const proxyUp = useApp((s) => s.services.some((x) => x.id === "proxy" && (x.state === "running" || x.state === "external")));
   const tags = useAsync(() => asLoad(bridge.proxy.call<{ models: { name: string }[] }>("tags")), [proxyUp]);
   const names = tags.data?.models.map((m) => m.name) ?? [];
+  const { specs: localModels } = useLocalModelSpecs([proxyUp]);
+  const chatSpecs = useMemo(() => {
+    const byId = new Map(localModels.map((s) => [s.id, s]));
+    for (const n of names) {
+      if (!byId.has(n)) byId.set(n, { id: n, label: n, source: "ollama", sizeBytes: 0, isDirect: false });
+    }
+    return [...byId.values()];
+  }, [localModels, names]);
   const chat = config.chat;
   const set = (patch: Partial<typeof chat>) => update((c) => ({ ...c, chat: { ...c.chat, ...patch } }));
   const [clearing, setClearing] = useState(false);
+  const [keepWarm, setKeepWarm] = useState(() => keepWarmEnabled());
+  const [peerScale, setPeerScale] = useState(() => dynamicPeerScalingEnabled());
+  const [peerTier, setPeerTier] = useState(() => dynamicPeerTier());
+  const [mcpRoute, setMcpRoute] = useState(() => mcpRouteMode());
+  const [mcpContainment, setMcpContainment] = useState(() => mcpContainmentBackend());
   return (
     <div className="stack">
       <Card title="Chat">
         <div className="stack">
-          <Field label="Default model" htmlFor="chat-model" hint={names.length ? "From the models Ollama has installed." : "Type a model name, for example llama3.2. Start the proxy to pick from installed models."}>
-            {names.length ? (
-              <Select id="chat-model" value={chat.defaultModel} onChange={(e) => set({ defaultModel: e.target.value })} options={[{ value: "", label: "Ask each time" }, ...names.map((n) => ({ value: n, label: n })), ...(chat.defaultModel && !names.includes(chat.defaultModel) ? [{ value: chat.defaultModel, label: `${chat.defaultModel} (not installed)` }] : [])]} />
-            ) : (
-              <Input id="chat-model" value={chat.defaultModel} maxLength={256} spellCheck={false} onChange={(e) => set({ defaultModel: e.target.value.trim() })} />
-            )}
+          <Field label="Default model" htmlFor="chat-model" hint={chatSpecs.length ? "Pick a discovered local model or switch to manual entry." : "Pick a model once discovered or enter a model name manually."}>
+            <ModelPicker
+              id="chat-model"
+              ariaLabel="Default chat model"
+              value={chat.defaultModel}
+              onChange={(v) => set({ defaultModel: v.trim().slice(0, 256) })}
+              specs={chatSpecs}
+              allowEmpty
+              emptyLabel="Ask each time"
+              placeholder="llama3.2"
+            />
           </Field>
           <Field label={`Temperature: ${chat.temperature.toFixed(2)}`} htmlFor="chat-temp" hint="Lower is more predictable, higher is more varied. 0 to 2.">
             <input id="chat-temp" className="range" type="range" min={0} max={2} step={0.05} value={chat.temperature} onChange={(e) => set({ temperature: Number(e.target.value) })} />
@@ -412,6 +680,78 @@ function Chat({ config, update }: SectionProps) {
           <SettingRow title="Keep chat history" description="Saved encrypted on this computer. When off, chats are forgotten when you close the app.">
             <Switch label="Keep chat history" checked={chat.keepHistory} onChange={(v) => set({ keepHistory: v })} />
           </SettingRow>
+          <SettingRow title="Keep selected model warm in memory (NED-09)" description="Off by default. When on, opening Chat preloads the selected model into RAM while you type; when off, models load only when you send a message.">
+            <Switch
+              label="Keep selected model warm in memory"
+              checked={keepWarm}
+              onChange={(v) => {
+                setKeepWarm(v);
+                setKeepWarmEnabled(v);
+              }}
+            />
+          </SettingRow>
+          <SettingRow title="Dynamic P2P subthread peer scaling (DEV-ORCH-04)" description="Off by default. Allows Develop Teams orchestrators to request additional free or budget-capped paid peers from nexus-p2p-network.">
+            <Switch
+              label="Dynamic P2P subthread peer scaling"
+              checked={peerScale}
+              onChange={(v) => {
+                setPeerScale(v);
+                setDynamicPeerScalingEnabled(v);
+              }}
+            />
+          </SettingRow>
+          {peerScale ? (
+            <Field label="Default P2P peer tier" htmlFor="develop-peer-tier" hint="Choose whether extra subthreads prefer free volunteer peers, paid peers, or auto.">
+              <Select
+                id="develop-peer-tier"
+                value={peerTier}
+                onChange={(e) => {
+                  const next = e.target.value as "free" | "paid" | "auto";
+                  setPeerTier(next);
+                  setDynamicPeerTier(next);
+                }}
+                options={[
+                  { value: "free", label: "Free volunteer peers" },
+                  { value: "paid", label: "Paid peers (budget-capped)" },
+                  { value: "auto", label: "Auto (free first, paid within cap)" },
+                ]}
+              />
+            </Field>
+          ) : null}
+          <Field label="Default MCP tool routing (MCP-ROUTE-01)" htmlFor="mcp-route-mode" hint="Choose whether models use Peer Sandbox Only, Local Host MCP Only, or Hybrid.">
+            <Select
+              id="mcp-route-mode"
+              value={mcpRoute}
+              onChange={(e) => {
+                const next = e.target.value as "peer-sandbox" | "local-host" | "hybrid";
+                setMcpRoute(next);
+                setMcpRouteMode(next);
+              }}
+              options={[
+                { value: "peer-sandbox", label: "Peer Sandbox Only (remote, zero local access)" },
+                { value: "local-host", label: "Local Host MCP Only (your installed tools)" },
+                { value: "hybrid", label: "Hybrid (Peer Sandbox + Approved Local MCP)" },
+              ]}
+            />
+          </Field>
+          <Field label="Local MCP containment backend (MCP-ROUTE-02)" htmlFor="mcp-containment" hint="Containment boundary used when a peer or model invokes local MCP tools.">
+            <Select
+              id="mcp-containment"
+              value={mcpContainment}
+              onChange={(e) => {
+                const next = e.target.value as "bubblewrap" | "podman" | "docker" | "vm" | "direct";
+                setMcpContainment(next);
+                setMcpContainmentBackend(next);
+              }}
+              options={[
+                { value: "bubblewrap", label: "Bubblewrap (bwrap namespace)" },
+                { value: "podman", label: "Podman (rootless container)" },
+                { value: "docker", label: "Docker (isolated container)" },
+                { value: "vm", label: "VM / microVM (kernel & OS audit lab)" },
+                { value: "direct", label: "Direct host (uncontained, opt-in only)" },
+              ]}
+            />
+          </Field>
           <div>
             <Button
               size="sm"
@@ -1103,8 +1443,12 @@ function SaveBar({ saved, draft, onDiscard, onSaved }: { saved: DesktopConfig; d
   );
 }
 
+const SIMPLE_SECTIONS: ReadonlySet<SectionId> = new Set(["services", "models", "chat", "privacy", "appearance", "backup"]);
+
 export function SettingsView() {
   const saved = useApp((s) => s.config);
+  const layout = useLayoutPrefs();
+  const [showAll, setShowAll] = useState(() => showsAdvanced(layout.displayMode));
   const [draft, setDraft] = useState<DesktopConfig | null>(null);
   const [section, setSection] = useState<SectionId>("services");
   // Bumped on Save and Discard so sections with local text state (arguments, folders) start fresh.
@@ -1135,14 +1479,26 @@ export function SettingsView() {
       />
     ),
   };
+  const visibleSections = showAll ? SECTIONS : SECTIONS.filter((s) => SIMPLE_SECTIONS.has(s.id) || s.id === section);
   const current = SECTIONS.find((s) => s.id === section) ?? SECTIONS[0];
 
   return (
     <Page title="Settings" description="Changes stay a draft until you save them.">
       <div className="side-layout">
         <nav className="side-nav" aria-label="Settings sections">
+          <div style={{ marginBottom: 8 }}>
+            <Segmented<"simple" | "all">
+              label="Settings detail level"
+              value={showAll ? "all" : "simple"}
+              onChange={(v) => setShowAll(v === "all")}
+              options={[
+                { value: "simple", label: "Simple" },
+                { value: "all", label: "All" },
+              ]}
+            />
+          </div>
           <ul className="unstyled stack" style={{ gap: 2 }}>
-            {SECTIONS.map((s) => (
+            {visibleSections.map((s) => (
               <li key={s.id}>
                 <button type="button" className="side-link" aria-current={s.id === section ? "page" : undefined} onClick={() => setSection(s.id)}>
                   {s.label}

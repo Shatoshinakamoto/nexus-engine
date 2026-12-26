@@ -31,6 +31,8 @@ export interface DirectLoadSettings {
   verify_ollama_digest: boolean;
   /** NFL-6: identity of GGUF / safetensors models (off, cached sha256, or verify against `<file>.sha256`). */
   identity: "off" | "digest" | "verify";
+  /** NED-03: user-configured allow-listed model directories (at most 8, absolute without `..`). */
+  extra_dirs?: string[];
 }
 
 /** One model the runtime can load directly. */
@@ -49,6 +51,7 @@ export const DIRECT_DEFAULTS: DirectLoadSettings = {
   lmstudio: true,
   verify_ollama_digest: false,
   identity: "off",
+  extra_dirs: [],
 };
 
 const TRANSCODE = [
@@ -91,6 +94,13 @@ export function directLoadBody(s: Omit<DirectLoadSettings, "max_transcoded_mb">,
     cap = Number(t);
     if (cap < 1 || cap > MAX_CAP_MB) return { error: `The memory limit must be between 1 and ${MAX_CAP_MB} MiB.` };
   }
+  const extraDirs = (s.extra_dirs ?? []).map((d) => d.trim()).filter(Boolean);
+  if (extraDirs.length > 8) return { error: "At most 8 allow-listed model folders are allowed." };
+  for (const d of extraDirs) {
+    if (d.includes("..") || !(d.startsWith("/") || /^[A-Za-z]:[\\/]/.test(d))) {
+      return { error: `Allow-listed folder '${d}' must be an absolute path without '..'.` };
+    }
+  }
   return {
     body: {
       enabled: Boolean(s.enabled),
@@ -100,6 +110,7 @@ export function directLoadBody(s: Omit<DirectLoadSettings, "max_transcoded_mb">,
       lmstudio: Boolean(s.lmstudio),
       verify_ollama_digest: Boolean(s.verify_ollama_digest),
       identity,
+      extra_dirs: extraDirs,
     },
   };
 }
@@ -158,6 +169,7 @@ export function DirectLoadPanel() {
   const models = useAsync(() => asLoad(bridge.runtime.call<{ ok: boolean; enabled: boolean; models: DirectModel[] }>("directLoadModels")), []);
   const [form, setForm] = useState<DirectLoadSettings>(DIRECT_DEFAULTS);
   const [cap, setCap] = useState("");
+  const [newDir, setNewDir] = useState("");
   const [problem, setProblem] = useState<string | null>(null);
   useEffect(() => {
     const s = got.data?.settings;
@@ -211,6 +223,45 @@ export function DirectLoadPanel() {
         </SettingRow>
         <Field label="Model fingerprint (GGUF and safetensors)" htmlFor="direct-identity" hint="Gives each model a stable sha256 id for adapters and records. Verify refuses a model whose file does not match its .sha256 file.">
           <Select id="direct-identity" value={form.identity ?? "off"} onChange={(e) => setForm({ ...form, identity: e.target.value as DirectLoadSettings["identity"] })} options={IDENTITY.map((t) => ({ value: t.value, label: t.label }))} />
+        </Field>
+        <Field label="Allow-listed model folders (NED-03)" htmlFor="direct-extra-dir" hint="Additional absolute folders scanned for GGUF and safetensors models (up to 8).">
+          <div className="stack" style={{ gap: 6 }}>
+            <div className="row" style={{ gap: 6 }}>
+              <Input
+                id="direct-extra-dir"
+                placeholder="e.g. D:\Models"
+                value={newDir}
+                onChange={(e) => setNewDir(e.target.value)}
+              />
+              <Button
+                size="sm"
+                onClick={() => {
+                  const trimmed = newDir.trim();
+                  if (!trimmed) return;
+                  const next = [...(form.extra_dirs ?? [])];
+                  if (!next.includes(trimmed) && next.length < 8) {
+                    next.push(trimmed);
+                    setForm({ ...form, extra_dirs: next });
+                    setNewDir("");
+                  }
+                }}
+              >
+                Add folder
+              </Button>
+            </div>
+            {(form.extra_dirs ?? []).map((dir) => (
+              <div key={dir} className="row" style={{ gap: 6, alignItems: "center" }}>
+                <Badge>{dir}</Badge>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => setForm({ ...form, extra_dirs: (form.extra_dirs ?? []).filter((d) => d !== dir) })}
+                >
+                  Remove
+                </Button>
+              </div>
+            ))}
+          </div>
         </Field>
         {problem ? <Badge tone="danger">{problem}</Badge> : null}
         <div className="row">

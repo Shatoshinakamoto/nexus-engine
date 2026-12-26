@@ -239,3 +239,8 @@ The default desktop app is NEXUS Desktop: the React interface in `claude-ui/` an
 └── tests/
     └── e2e/                          # [E2E Track] Opaque-box E2E test runner and Tier 1–4 test suites (234 tests)
 ```
+
+
+## Cross-project workflow contract
+
+The shared architecture and staged implementation plan for multi-agent workflows, authenticated P2P execution, model routing, verification, RSCode-inspired performance research, connectome experiments, and JEPA adapters is maintained in [Cross-Project Agent Workflows, World Models, and Research Directions](docs/research/cross-project-agent-workflows-and-world-models.md). The initial machine-readable contract is [workflow-v1.schema.json](registry/schemas/workflow-v1.schema.json). This proposal does not imply that all consumers or runtime paths are integrated; see the universal roadmap and cross-project index for ownership and acceptance gates.

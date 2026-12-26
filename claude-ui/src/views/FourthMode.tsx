@@ -7,6 +7,7 @@
 import { useEffect, useState } from "react";
 import { useBridge } from "../lib/bridge-context";
 import { Badge, Button, Callout, Card, Field, Input, Page, Select, Skeleton, Stat, Switch, fmtNumber } from "../components/ui";
+import { ModelPicker, useLocalModelSpecs } from "../components/ModelPicker";
 import type { GovernorConfig } from "./Runtime";
 
 interface GovResp {
@@ -54,7 +55,7 @@ export function FourthModeView() {
   const bridge = useBridge();
   const [cfg, setCfg] = useState<GovernorConfig | null>(null);
   const [policies, setPolicies] = useState<{ id: string; label: string }[]>([]);
-  const [models, setModels] = useState<string[]>([]);
+  const { specs } = useLocalModelSpecs();
   const [error, setError] = useState("");
   const [msg, setMsg] = useState("");
   const [decision, setDecision] = useState<Decision | null>(null);
@@ -68,12 +69,6 @@ export function FourthModeView() {
         setCfg(r.data.governor_config);
         setPolicies(r.data.available_policies ?? []);
       } else setError("Could not load the governor – is the runtime running?");
-    });
-    void bridge.runtime.call<unknown>("models").then((r) => {
-      if (!r.ok) return;
-      const d = r.data as { models?: { name?: string; id?: string }[] } | { name?: string; id?: string }[];
-      const list = Array.isArray(d) ? d : (d?.models ?? []);
-      setModels(list.map((m) => m.name ?? m.id ?? "").filter(Boolean));
     });
   }, [bridge]);
 
@@ -128,10 +123,7 @@ export function FourthModeView() {
     <Page title="Fourth mode" description="Spawn a model with specific slicing parameters and decide whether it may re-slice itself dynamically.">
       <Card title="Model & slicing" actions={cfg.enabled ? <Badge tone="ok">Governor on</Badge> : <Badge>Governor off</Badge>}>
         <Field label="Model" htmlFor="fm-model">
-          <Input id="fm-model" list="fm-models" value={cfg.model_id} onChange={(e) => patch({ model_id: e.target.value })} />
-          <datalist id="fm-models">
-            {models.map((m) => <option key={m} value={m} />)}
-          </datalist>
+          <ModelPicker id="fm-model" value={cfg.model_id} onChange={(m) => patch({ model_id: m })} specs={specs} allowManual />
         </Field>
         <div className="grid cols-3">
           <Field label="Total model size (B)" htmlFor="fm-total">

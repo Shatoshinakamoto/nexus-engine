@@ -27,9 +27,9 @@ use nexus_proxy::mcp_nx::catalog::{
 use nexus_proxy::mcp_nx::elicit::{decide, Candidate, Dispatch};
 use nexus_proxy::mcp_nx::frame::{self, FrameKind};
 use nexus_proxy::mcp_nx::gate::{self, GateCtx, ToolCall};
-use nexus_proxy::mcp_nx::governor::{
-    BreakerState, BucketCfg, CircuitBreaker, RateGovernor, StdioSupervisor, SuperviseOutcome,
-};
+use nexus_proxy::mcp_nx::governor::{BreakerState, BucketCfg, CircuitBreaker, RateGovernor};
+#[cfg(unix)]
+use nexus_proxy::mcp_nx::governor::{StdioSupervisor, SuperviseOutcome};
 use nexus_proxy::mcp_nx::pinning::{fingerprint, PinStore};
 use nexus_proxy::mcp_nx::pipe::{PipeBroker, Privilege, TaintGuard, QUARANTINE_CLOSE};
 use nexus_proxy::mcp_nx::saga::{confine, run_batch, BatchTool, Overlay, RollbackSpec, Saga};

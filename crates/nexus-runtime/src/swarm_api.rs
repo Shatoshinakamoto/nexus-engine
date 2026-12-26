@@ -145,6 +145,14 @@ pub fn settings_view(s: &SwarmSettings) -> Value {
         "port": s.port,
         "max_disk_mb": s.max_disk_mb,
         "max_upload_kbps": s.max_upload_kbps,
+        // NTI-106 / CCR-2: grant switches and pinned issuer counts only (never issuer keys, CWE-200).
+        "grants": {
+            "accept": s.grants.accept,
+            "own_peering": s.grants.own_peering,
+            "require_pq": s.grants.require_pq,
+            "issuers_count": s.grants.issuers.len(),
+            "pq_issuers_count": s.grants.pq_issuers.len(),
+        },
     })
 }
 
@@ -226,6 +234,10 @@ pub struct SettingsChange {
     pub inference_peers: Option<Scope>,
     pub training_enabled: Option<bool>,
     pub training_peers: Option<Scope>,
+    /// NTI-106 / CCR-2: swarm grant switches exposed in Desktop settings (issuer keys stay CLI-pinned).
+    pub grants_accept: Option<bool>,
+    pub grants_own_peering: Option<bool>,
+    pub grants_require_pq: Option<bool>,
 }
 
 /// Apply a change to settings; returns the security-event causes it implies.
@@ -323,6 +335,24 @@ pub fn apply_change(
         c.training_enabled,
         "training-on",
         "training-off",
+    );
+    set(
+        &mut s.grants.accept,
+        c.grants_accept,
+        "grants-accept-on",
+        "grants-accept-off",
+    );
+    set(
+        &mut s.grants.own_peering,
+        c.grants_own_peering,
+        "grants-own-peering-on",
+        "grants-own-peering-off",
+    );
+    set(
+        &mut s.grants.require_pq,
+        c.grants_require_pq,
+        "grants-require-pq-on",
+        "grants-require-pq-off",
     );
     if let Some(p) = c.inference_peers {
         if p != s.inference.peers {
@@ -481,6 +511,33 @@ mod tests {
         assert!(
             serde_json::from_str::<SettingsChange>(r#"{"inference_peers":"everyone"}"#).is_err()
         );
+        // NTI-106 / CCR-2: grant switches apply and record audit events; issuer keys stay hidden.
+        let gev = apply_change(
+            &mut s,
+            &SettingsChange {
+                grants_accept: Some(true),
+                grants_own_peering: Some(true),
+                grants_require_pq: Some(true),
+                ..Default::default()
+            },
+        )
+        .unwrap();
+        assert!(s.grants.accept && s.grants.own_peering && s.grants.require_pq);
+        assert_eq!(
+            gev,
+            vec![
+                "grants-accept-on",
+                "grants-own-peering-on",
+                "grants-require-pq-on"
+            ]
+        );
+        let view = settings_view(&s);
+        assert_eq!(view["grants"]["require_pq"], true);
+        assert_eq!(view["grants"]["issuers_count"], 0);
+        assert_eq!(view["grants"]["pq_issuers_count"], 0);
+        assert!(view["grants"].get("issuers").is_none());
+        assert!(view["grants"].get("pq_issuers").is_none());
+        assert!(serde_json::from_str::<SettingsChange>(r#"{"grants_pq_issuers":["aa"]}"#).is_err());
     }
 
     /// SWM-20: a settings folder that does not exist yet is made for its owner only, and the swarm there starts like

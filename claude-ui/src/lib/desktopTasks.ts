@@ -71,10 +71,31 @@ export interface SwarmSettings {
   port: number;
   max_disk_mb: number;
   max_upload_kbps: number;
+  /** NTI-106 / CCR-2: swarm grant switches and pinned issuer counts (keys stay CLI-pinned). */
+  grants?: {
+    accept: boolean;
+    own_peering: boolean;
+    require_pq: boolean;
+    issuers_count: number;
+    pq_issuers_count: number;
+  };
 }
 
 /** The switches the desktop may change (the runtime refuses any other key). */
-export type SwarmSwitch = "lan_listen" | "seed" | "share_nxn" | "share_nxu" | "share_diag" | "share_community" | "share_ipfs" | "share_bench" | "inference_enabled" | "training_enabled";
+export type SwarmSwitch =
+  | "lan_listen"
+  | "seed"
+  | "share_nxn"
+  | "share_nxu"
+  | "share_diag"
+  | "share_community"
+  | "share_ipfs"
+  | "share_bench"
+  | "inference_enabled"
+  | "training_enabled"
+  | "grants_accept"
+  | "grants_own_peering"
+  | "grants_require_pq";
 export type SwarmScope = "inference_peers" | "training_peers";
 
 /**

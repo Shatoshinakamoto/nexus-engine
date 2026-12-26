@@ -34,15 +34,16 @@
 use std::collections::{HashMap, HashSet};
 use std::sync::Mutex;
 
-use ring::signature::{UnparsedPublicKey, ED25519};
 use serde::Deserialize;
 
 /// Signature domain for grants (followed by the grant bytes).
 pub const GRANT_DOMAIN: &[u8] = b"P2P-AI-NEXUS-GRANT-V1\n";
 /// Largest grant text.
 pub const MAX_GRANT_BYTES: usize = 8 * 1024;
-/// Largest envelope (grant text escaped inside JSON plus the signature).
-pub const MAX_ENVELOPE_BYTES: usize = 16 * 1024;
+/// Largest envelope (grant text escaped inside JSON plus Ed25519 + optional ML-DSA-65 hybrid signature).
+pub const MAX_ENVELOPE_BYTES: usize = 24 * 1024;
+/// Hybrid signature domain label for v2 grants (`NTI-106` part 2, `nexus_pq_sign::hybrid`).
+pub const GRANT_HYBRID_DOMAIN: &str = "p2p-ai-nexus-grant";
 /// Most members in a grant.
 pub const MAX_MEMBERS: usize = 16;
 /// Fewest members in a grant.
@@ -89,6 +90,10 @@ pub enum GrantError {
     NotAccepted,
     #[error("grant-model-not-here")]
     ModelNotHere,
+    #[error("grant-pq-required")]
+    PqRequired,
+    #[error("grant-pq-issuer-not-pinned")]
+    PqIssuerNotPinned,
 }
 
 /// Inference swarm or training topic.
@@ -187,6 +192,12 @@ impl Grant {
 struct EnvelopeJson {
     grant: String,
     sig: String,
+    #[serde(default)]
+    pq_alg: Option<String>,
+    #[serde(default)]
+    pq_issuer_key: Option<String>,
+    #[serde(default)]
+    pq_sig: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -392,8 +403,7 @@ fn check_members(kind: GrantKind, members: &[Member]) -> Result<(), GrantError> 
     Ok(())
 }
 
-/// Verify an envelope: size, shape, pinned issuer, signature, canonical form, membership of `own_key` and the time
-/// window at `now`.
+/// Verify an envelope using `Policy::from_env()` (`NEXUS_REQUIRE_PQ`) and no extra ML-DSA pin list.
 ///
 /// # Errors
 /// A fixed [`GrantError`].
@@ -407,6 +417,32 @@ pub fn verify(
     own_key: &[u8; 32],
     now: i64,
 ) -> Result<Grant, GrantError> {
+    verify_with_policy(
+        envelope,
+        issuers,
+        &[],
+        own_key,
+        now,
+        nexus_pq_sign::Policy::from_env(),
+    )
+}
+
+/// Verify a v1 (Ed25519) or v2 (hybrid Ed25519 + ML-DSA-65, `NTI-106` part 2) grant envelope with explicit
+/// post-quantum policy and optional pinned ML-DSA-65 issuer key ids (16 lowercase hex chars).
+///
+/// # Security
+/// - Pinning any entry in `pq_issuers` implies `require_pq = true` so a classical v1 envelope cannot bypass the pin
+///   (CWE-636).
+/// - In v2, both Ed25519 and ML-DSA-65 verify over the same domain-separated message binding both public keys
+///   (`nexus_pq_sign::hybrid::verify`, CWE-347); stripping pq fields breaks the v2 Ed25519 signature.
+pub fn verify_with_policy(
+    envelope: &[u8],
+    issuers: &[[u8; 32]],
+    pq_issuers: &[String],
+    own_key: &[u8; 32],
+    now: i64,
+    policy: nexus_pq_sign::Policy,
+) -> Result<Grant, GrantError> {
     // SECURITY: size caps before parsing (CWE-400).
     if envelope.len() > MAX_ENVELOPE_BYTES {
         return Err(GrantError::TooLarge);
@@ -415,17 +451,49 @@ pub fn verify(
     if env.grant.len() > MAX_GRANT_BYTES {
         return Err(GrantError::TooLarge);
     }
-    let sig = hex_n::<64>(&env.sig).ok_or(GrantError::Malformed)?;
+    // Preserve exact canonical lowercase hex check for Ed25519 signatures (CWE-20).
+    let _ = hex_n::<64>(&env.sig).ok_or(GrantError::Malformed)?;
     let g = parse_grant(&env.grant)?;
     if !issuers.contains(&g.issuer) {
         return Err(GrantError::IssuerNotPinned);
     }
+    let effective_policy = nexus_pq_sign::Policy {
+        require_pq: policy.require_pq || !pq_issuers.is_empty(),
+    };
+    let ed_pk_hex = hex::encode(g.issuer);
+    // Reject partial PQ fields as Malformed and enforce pinned ML-DSA-65 key ids before expensive crypto.
+    match (&env.pq_alg, &env.pq_issuer_key, &env.pq_sig) {
+        (None, None, None) => {}
+        (Some(_), Some(pq_pk), Some(_)) => {
+            if !nexus_pq_sign::mldsa::is_public_key_hex(pq_pk) {
+                return Err(GrantError::Malformed);
+            }
+            if !pq_issuers.is_empty() {
+                let kid = nexus_pq_sign::mldsa::key_id_hex(pq_pk);
+                if !pq_issuers.contains(&kid) {
+                    return Err(GrantError::PqIssuerNotPinned);
+                }
+            }
+        }
+        _ => return Err(GrantError::Malformed),
+    }
     let mut msg = Vec::with_capacity(GRANT_DOMAIN.len() + env.grant.len());
     msg.extend_from_slice(GRANT_DOMAIN);
     msg.extend_from_slice(env.grant.as_bytes());
-    UnparsedPublicKey::new(&ED25519, &g.issuer)
-        .verify(&msg, &sig)
-        .map_err(|_| GrantError::BadSignature)?;
+    let presented = nexus_pq_sign::Presented {
+        public_key: &ed_pk_hex,
+        signature: &env.sig,
+        pq_alg: env.pq_alg.as_deref(),
+        pq_public_key: env.pq_issuer_key.as_deref(),
+        pq_signature: env.pq_sig.as_deref(),
+    };
+    nexus_pq_sign::hybrid::verify(GRANT_HYBRID_DOMAIN, presented, &msg, effective_policy).map_err(
+        |r| match r {
+            nexus_pq_sign::Refusal::Malformed => GrantError::Malformed,
+            nexus_pq_sign::Refusal::BadSignature => GrantError::BadSignature,
+            nexus_pq_sign::Refusal::PqRequired => GrantError::PqRequired,
+        },
+    )?;
     // SECURITY: one byte form only, so the issuer's and our reading of the grant cannot differ (CWE-347).
     if canonical(&g) != env.grant {
         return Err(GrantError::NotCanonical);
@@ -437,6 +505,34 @@ pub fn verify(
         return Err(GrantError::NotValidNow);
     }
     Ok(g)
+}
+
+/// Sign a canonical grant string as a v2 hybrid envelope (Ed25519 + ML-DSA-65, `NTI-106` part 2).
+pub fn sign_envelope_v2(
+    ed: &ring::signature::Ed25519KeyPair,
+    pq: &nexus_pq_sign::PqSigningKey,
+    text: &str,
+) -> Result<Vec<u8>, GrantError> {
+    if text.len() > MAX_GRANT_BYTES {
+        return Err(GrantError::TooLarge);
+    }
+    let mut msg = Vec::with_capacity(GRANT_DOMAIN.len() + text.len());
+    msg.extend_from_slice(GRANT_DOMAIN);
+    msg.extend_from_slice(text.as_bytes());
+    let s = nexus_pq_sign::hybrid::sign(GRANT_HYBRID_DOMAIN, ed, Some(pq), &msg)
+        .map_err(|_| GrantError::BadSignature)?;
+    let out = serde_json::to_vec(&serde_json::json!({
+        "grant": text,
+        "sig": s.signature,
+        "pq_alg": s.pq_alg,
+        "pq_issuer_key": s.pq_public_key,
+        "pq_sig": s.pq_signature,
+    }))
+    .map_err(|_| GrantError::Malformed)?;
+    if out.len() > MAX_ENVELOPE_BYTES {
+        return Err(GrantError::TooLarge);
+    }
+    Ok(out)
 }
 
 /// What a grant says about one peer for one swarm or topic.
@@ -914,5 +1010,92 @@ mod tests {
         ] {
             assert!(verify(bad, &[pk(&iss)], &[0; 32], 0).is_err());
         }
+    }
+
+    #[test]
+    fn hybrid_v2_grant_verifies_and_blocks_downgrade_and_unpinned_pq() {
+        let (iss, head, stage) = (key(1), key(2), key(3));
+        let pq_iss = nexus_pq_sign::PqSigningKey::generate().unwrap();
+        let pq_other = nexus_pq_sign::PqSigningKey::generate().unwrap();
+        let g = inference(pk(&iss), pk(&head), pk(&stage));
+        let text = canonical(&g);
+        let env_v2 = sign_envelope_v2(&iss, &pq_iss, &text).unwrap();
+        assert!(env_v2.len() <= MAX_ENVELOPE_BYTES);
+
+        let require_pq = nexus_pq_sign::Policy { require_pq: true };
+        let pinned_pq = vec![pq_iss.key_id()];
+        assert_eq!(
+            verify_with_policy(
+                &env_v2,
+                &[pk(&iss)],
+                &pinned_pq,
+                &pk(&stage),
+                1_500,
+                require_pq,
+            )
+            .unwrap(),
+            g
+        );
+        // Unpinned ML-DSA-65 issuer key id refused even when Ed25519 issuer matches.
+        assert_eq!(
+            verify_with_policy(
+                &env_v2,
+                &[pk(&iss)],
+                &[pq_other.key_id()],
+                &pk(&stage),
+                1_500,
+                nexus_pq_sign::Policy::default(),
+            ),
+            Err(GrantError::PqIssuerNotPinned)
+        );
+        // v1 envelope refused when require_pq is set or pq_issuers is non-empty.
+        let env_v1 = envelope(&iss, &text);
+        assert_eq!(
+            verify_with_policy(&env_v1, &[pk(&iss)], &[], &pk(&stage), 1_500, require_pq,),
+            Err(GrantError::PqRequired)
+        );
+        assert_eq!(
+            verify_with_policy(
+                &env_v1,
+                &[pk(&iss)],
+                &pinned_pq,
+                &pk(&stage),
+                1_500,
+                nexus_pq_sign::Policy::default(),
+            ),
+            Err(GrantError::PqRequired)
+        );
+        // Stripping PQ fields from a v2 envelope fails signature verification (no silent downgrade).
+        let mut v: serde_json::Value = serde_json::from_slice(&env_v2).unwrap();
+        let obj = v.as_object_mut().unwrap();
+        obj.remove("pq_alg");
+        obj.remove("pq_issuer_key");
+        obj.remove("pq_sig");
+        let stripped = serde_json::to_vec(&v).unwrap();
+        assert_eq!(
+            verify_with_policy(
+                &stripped,
+                &[pk(&iss)],
+                &[],
+                &pk(&stage),
+                1_500,
+                nexus_pq_sign::Policy::default(),
+            ),
+            Err(GrantError::BadSignature)
+        );
+        // Partial PQ fields are Malformed.
+        let mut partial: serde_json::Value = serde_json::from_slice(&env_v2).unwrap();
+        partial.as_object_mut().unwrap().remove("pq_sig");
+        assert_eq!(
+            verify_with_policy(
+                &serde_json::to_vec(&partial).unwrap(),
+                &[pk(&iss)],
+                &[],
+                &pk(&stage),
+                1_500,
+                nexus_pq_sign::Policy::default(),
+            ),
+            Err(GrantError::Malformed)
+        );
     }
 }

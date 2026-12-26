@@ -13,23 +13,41 @@ use serde_json::{json, Value};
 use crate::error::ProxyError;
 use crate::server::AppState;
 
+/// `GET /v1/nexus/engines`: redacted summary of operator-registered ALR-2 engines (`token` never serialized).
+pub async fn registered_engines_handler() -> Result<impl IntoResponse, ProxyError> {
+    let engines = match crate::engine_registry::EngineRegistry::from_env() {
+        Ok(Some(reg)) => reg.summaries(),
+        Ok(None) => Vec::new(),
+        Err(e) => return Err(ProxyError::BadRequest(e)),
+    };
+    Ok(Json(json!({ "engines": engines })))
+}
+
 /// `GET /api/tags` handler.
 pub async fn tags_handler(State(state): State<AppState>) -> Result<impl IntoResponse, ProxyError> {
     if !state.config.mock_ollama {
-        if state.config.runtime_url.is_none() {
+        let registered = crate::upstream::registered_models()?;
+        if state.config.runtime_url.is_none() && registered.is_empty() {
             // Single upstream: Ollama's answer is passed through unchanged, exactly as before.
             return fetch_ollama_tags(&state).await.map(Json);
         }
         let ollama = fetch_ollama_tags(&state).await;
-        // Two upstreams (owner request 2026-11-30): the native runtime's models are listed too, marked
-        // `nexus_upstream: "runtime"`, so the desktop chat can pick them. Without a runtime this is a no-op.
+        // Multi-upstream catalog: native runtime + operator-registered ALR-2 engines + Ollama.
         let runtime = crate::upstream::runtime_models(&state).await;
         return match ollama {
-            Ok(val) => Ok(Json(crate::upstream::merge_catalog(Some(val), &runtime))),
-            // SECURITY: fail closed as before when neither upstream has a catalog; when only Ollama is down the
-            // runtime's models are still offered (availability, NIST SC-5) without exposing the Ollama error.
-            Err(e) if runtime.is_empty() => Err(e),
-            Err(_) => Ok(Json(crate::upstream::merge_catalog(None, &runtime))),
+            Ok(val) => Ok(Json(crate::upstream::merge_catalog_with_registered(
+                Some(val),
+                &runtime,
+                &registered,
+            ))),
+            // SECURITY: fail closed when no upstream has a catalog; when only Ollama is down other
+            // upstreams' models are still offered (availability, NIST SC-5) without exposing the Ollama error.
+            Err(e) if runtime.is_empty() && registered.is_empty() => Err(e),
+            Err(_) => Ok(Json(crate::upstream::merge_catalog_with_registered(
+                None,
+                &runtime,
+                &registered,
+            ))),
         };
     }
 
@@ -265,13 +283,11 @@ pub async fn api_show_handler(
         })));
     }
 
-    // SECURITY: per-model choice between the two validated upstreams only (CWE-918); see crate::upstream.
-    let upstream = crate::upstream::for_model(&state, &model).await;
+    // SECURITY: per-model choice between operator-validated upstreams only (CWE-918); see crate::upstream.
+    let upstream = crate::upstream::for_model_checked(&state, &model).await?;
     let upstream_url = format!("{}/api/show", upstream.base());
     state.gate_upstream(&upstream_url).await?;
-    let resp = state
-        .http_client
-        .post(&upstream_url)
+    let resp = crate::upstream::apply_auth(state.http_client.post(&upstream_url), &upstream)
         .json(&raw_body)
         .send()
         .await

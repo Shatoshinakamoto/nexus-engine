@@ -255,22 +255,19 @@ async fn commit_vision_airlock(
 async fn send_upstream(
     state: &AppState,
     url: &str,
+    upstream: &crate::upstream::Upstream,
     body: &serde_json::Map<String, Value>,
     streaming: bool,
 ) -> Result<reqwest::Response, String> {
     if !streaming {
-        return state
-            .http_client
-            .post(url)
+        return crate::upstream::apply_auth(state.http_client.post(url), upstream)
             .json(body)
             .send()
             .await
             .map_err(|e| e.to_string());
     }
     use crate::routes::inject::{STREAM_IDLE, STREAM_MAX};
-    let req = state
-        .http_client
-        .post(url)
+    let req = crate::upstream::apply_auth(state.http_client.post(url), upstream)
         .timeout(STREAM_MAX)
         .json(body)
         .send();
@@ -413,7 +410,7 @@ fn think_field(
             "{name} must be a whole number 0..={MAX_MIN_THINK_TOKENS}"
         ))
     })?;
-    if n > 0 && matches!(upstream, crate::upstream::Upstream::Ollama(_)) {
+    if n > 0 && !matches!(upstream, crate::upstream::Upstream::Runtime(_)) {
         return Err(ProxyError::BadRequest(format!(
             "{name} needs a model the NEXUS runtime serves"
         )));
@@ -431,7 +428,7 @@ fn check_confidence(
 ) -> Result<(), ProxyError> {
     match obj.get("nexus_confidence") {
         None | Some(Value::Null) | Some(Value::Bool(false)) => Ok(()),
-        Some(Value::Bool(true)) if matches!(upstream, crate::upstream::Upstream::Ollama(_)) => {
+        Some(Value::Bool(true)) if !matches!(upstream, crate::upstream::Upstream::Runtime(_)) => {
             Err(ProxyError::BadRequest(
                 "nexus_confidence needs a model the NEXUS runtime serves".to_string(),
             ))
@@ -507,7 +504,7 @@ fn check_context_store(
                     b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_' || b == b'-'
                 }) =>
         {
-            if matches!(upstream, crate::upstream::Upstream::Ollama(_)) {
+            if !matches!(upstream, crate::upstream::Upstream::Runtime(_)) {
                 Err(ProxyError::BadRequest(format!(
                     "{field} needs a model the NEXUS runtime serves"
                 )))
@@ -565,7 +562,7 @@ fn check_linger(
             ))
         }
     };
-    if (secs > 0 || resume) && matches!(upstream, crate::upstream::Upstream::Ollama(_)) {
+    if (secs > 0 || resume) && !matches!(upstream, crate::upstream::Upstream::Runtime(_)) {
         return Err(ProxyError::BadRequest(
             "nexus_linger_secs / nexus_resume need a model the NEXUS runtime serves".to_string(),
         ));
@@ -591,7 +588,7 @@ fn check_linger(
             ))
         }
     };
-    if compact && matches!(upstream, crate::upstream::Upstream::Ollama(_)) {
+    if compact && !matches!(upstream, crate::upstream::Upstream::Runtime(_)) {
         return Err(ProxyError::BadRequest(
             "nexus_compact needs a model the NEXUS runtime serves".to_string(),
         ));
@@ -615,7 +612,7 @@ fn check_licence_pool(
     };
     // SECURITY: a present field must be well formed; `null` is not a way to opt out silently.
     nexus_p2p_profile::parse_licence_pool(v).map_err(|e| ProxyError::BadRequest(e.to_string()))?;
-    if matches!(upstream, crate::upstream::Upstream::Ollama(_)) {
+    if !matches!(upstream, crate::upstream::Upstream::Runtime(_)) {
         return Err(ProxyError::BadRequest(
             "nexus_licence_pool needs a model the NEXUS runtime serves".to_string(),
         ));
@@ -1217,9 +1214,9 @@ pub async fn api_chat_handler(
 
     // Live upstream forwarding (fail-closed HTTP 502 on error; defer Vision Airlock commit until upstream succeeds)
     if !state.config.mock_ollama {
-        // Two-upstream routing (owner request 2026-11-30): models the native runtime lists go to the runtime.
-        // SECURITY: only the two startup-validated upstreams can be chosen (CWE-918); see crate::upstream.
-        let upstream = crate::upstream::for_model(&state, model).await;
+        // Multi-upstream routing (owner request 2026-11-30 + ALR-2): runtime catalog, registered engines, else Ollama.
+        // SECURITY: only operator/startup-validated upstreams can be chosen (CWE-918); see crate::upstream.
+        let upstream = crate::upstream::for_model_checked(&state, model).await?;
         telemetry.upstream = upstream.label();
         let upstream_url = format!("{}/api/chat", upstream.base());
         check_think_budget(obj, &upstream)?;
@@ -1238,9 +1235,10 @@ pub async fn api_chat_handler(
             return Ok(response);
         }
 
-        let client_resp = send_upstream(&state, &upstream_url, &forward_obj, is_streaming)
-            .await
-            .map_err(|e| ProxyError::Upstream(format!("Upstream Ollama unreachable: {e}")))?;
+        let client_resp =
+            send_upstream(&state, &upstream_url, &upstream, &forward_obj, is_streaming)
+                .await
+                .map_err(|e| ProxyError::Upstream(format!("Upstream Ollama unreachable: {e}")))?;
 
         if !client_resp.status().is_success() {
             let code = client_resp.status().as_u16();
@@ -1480,8 +1478,8 @@ pub async fn openai_chat_completions_handler(
 
     // Live OpenAI-compatible forwarding (`{ollama_url}/v1/chat/completions`), fail-closed HTTP 502 on upstream failure.
     if !state.config.mock_ollama {
-        // SECURITY: per-model choice between the two validated upstreams only (CWE-918); see crate::upstream.
-        let upstream = crate::upstream::for_model(&state, model).await;
+        // SECURITY: per-model choice between operator-validated upstreams only (CWE-918); see crate::upstream.
+        let upstream = crate::upstream::for_model_checked(&state, model).await?;
         telemetry.upstream = upstream.label();
         let upstream_url = format!("{}/v1/chat/completions", upstream.base());
         check_think_budget(obj, &upstream)?;
@@ -1493,11 +1491,12 @@ pub async fn openai_chat_completions_handler(
             forward_obj.insert("tools".to_string(), Value::Array(filtered.clone()));
         }
 
-        let client_resp = send_upstream(&state, &upstream_url, &forward_obj, is_streaming)
-            .await
-            .map_err(|_| {
-                ProxyError::Upstream("Upstream OpenAI chat endpoint unreachable".to_string())
-            })?;
+        let client_resp =
+            send_upstream(&state, &upstream_url, &upstream, &forward_obj, is_streaming)
+                .await
+                .map_err(|_| {
+                    ProxyError::Upstream("Upstream OpenAI chat endpoint unreachable".to_string())
+                })?;
 
         if !client_resp.status().is_success() {
             return Err(ProxyError::Upstream(format!(
@@ -1684,13 +1683,11 @@ async fn load_model_only(state: &AppState, model: &str) -> Result<Response, Prox
         )
         .into_response());
     }
-    let upstream = crate::upstream::for_model(state, model).await;
+    let upstream = crate::upstream::for_model_checked(state, model).await?;
     let url = format!("{}/api/generate", upstream.base());
     state.gate_upstream(&url).await?;
     let started = std::time::Instant::now();
-    let resp = state
-        .http_client
-        .post(&url)
+    let resp = crate::upstream::apply_auth(state.http_client.post(&url), &upstream)
         .timeout(LOAD_ONLY_TIMEOUT)
         .json(&json!({"model": model}))
         .send()
@@ -1781,8 +1778,8 @@ pub async fn api_generate_handler(
     );
 
     if !state.config.mock_ollama {
-        // SECURITY: per-model choice between the two validated upstreams only (CWE-918); see crate::upstream.
-        let upstream = crate::upstream::for_model(&state, model).await;
+        // SECURITY: per-model choice between operator-validated upstreams only (CWE-918); see crate::upstream.
+        let upstream = crate::upstream::for_model_checked(&state, model).await?;
         telemetry.upstream = upstream.label();
         let upstream_url = format!("{}/api/generate", upstream.base());
         check_think_budget(obj, &upstream)?;
@@ -1804,15 +1801,14 @@ pub async fn api_generate_handler(
             )),
         );
         state.gate_upstream(&upstream_url).await?;
-        let client_resp = state
-            .http_client
-            .post(&upstream_url)
-            .json(&forward_obj)
-            .send()
-            .await
-            .map_err(|_| {
-                ProxyError::Upstream("Upstream Ollama /api/generate unreachable".to_string())
-            })?;
+        let client_resp =
+            crate::upstream::apply_auth(state.http_client.post(&upstream_url), &upstream)
+                .json(&forward_obj)
+                .send()
+                .await
+                .map_err(|_| {
+                    ProxyError::Upstream("Upstream Ollama /api/generate unreachable".to_string())
+                })?;
 
         if !client_resp.status().is_success() {
             return Err(ProxyError::Upstream(format!(

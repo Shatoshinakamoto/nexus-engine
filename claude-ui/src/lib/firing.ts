@@ -153,18 +153,45 @@ export interface Projected {
   depth: number;
 }
 
+/** Projection geometry for the 3D firing canvas (MATH-3D-02). */
+export type ProjectionMode = "ring" | "riemann" | "poincare";
+
 /**
- * Places a point in 3D and projects it to a `w` × `h` canvas. Layers run along the depth axis (first layer at the
- * back), a layer's cells sit on a ring, the whole model turns around the vertical axis by `angle` radians.
+ * Places a point in 3D and projects it to a `w` × `h` canvas.
+ * - `ring` (default): layers along depth, cells on a ring.
+ * - `riemann`: inverse stereographic projection onto the unit Riemann sphere S^2.
+ * - `poincare`: hyperbolic Poincare-ball radial hierarchy (depth maps toward the boundary).
  */
-export function project(p: ScenePoint, s: Scene, angle: number, now: number, w: number, h: number): Projected {
+export function project(p: ScenePoint, s: Scene, angle: number, now: number, w: number, h: number, mode: ProjectionMode = "ring"): Projected {
   const layers = s.maxLayer + 1;
   const cells = s.maxCell + 1;
-  const z0 = layers > 1 ? (p.layer / (layers - 1)) * 2 - 1 : 0; // -1..1 along the model depth
+  const layerT = layers > 1 ? p.layer / (layers - 1) : 0.5;
   const theta = (p.cell / cells) * Math.PI * 2;
-  const ring = 0.55;
-  const x0 = Math.cos(theta) * ring;
-  const y0 = Math.sin(theta) * ring;
+  const strength = Math.max(0, Math.min(1, p.norm / s.maxNorm));
+  let x0: number;
+  let y0: number;
+  let z0: number;
+  if (mode === "riemann") {
+    // Map (layer, cell) onto complex plane z = u + i*v, then stereographically onto S^2.
+    const rad = 0.35 + layerT * 1.9 + strength * 0.25;
+    const u = Math.cos(theta) * rad;
+    const v = Math.sin(theta) * rad;
+    const denom = 1 + u * u + v * v;
+    x0 = ((2 * u) / denom) * 0.85;
+    y0 = ((2 * v) / denom) * 0.85;
+    z0 = ((u * u + v * v - 1) / denom) * 0.85;
+  } else if (mode === "poincare") {
+    // Conformal Poincare-disk hierarchy lifted slightly along Y by strength (clamped inside unit ball).
+    const r = Math.min(0.92, Math.tanh(0.35 + layerT * 1.25));
+    x0 = Math.cos(theta) * r * 0.9;
+    z0 = Math.sin(theta) * r * 0.9;
+    y0 = (strength - 0.5) * 0.55;
+  } else {
+    z0 = layers > 1 ? layerT * 2 - 1 : 0; // -1..1 along the model depth
+    const ring = 0.55;
+    x0 = Math.cos(theta) * ring;
+    y0 = Math.sin(theta) * ring;
+  }
   // Turn around the vertical (y) axis.
   const x = x0 * Math.cos(angle) + z0 * Math.sin(angle);
   const z = -x0 * Math.sin(angle) + z0 * Math.cos(angle);
@@ -172,7 +199,6 @@ export function project(p: ScenePoint, s: Scene, angle: number, now: number, w: 
   const f = Math.min(w, h) * 0.9;
   const persp = f / (cam - z);
   const age = Math.max(0, Math.min(1, (now - p.born) / POINT_LIFE_MS));
-  const strength = Math.max(0, Math.min(1, p.norm / s.maxNorm));
   const hue = 210 - Math.max(0, Math.min(1, p.surprise)) * 190;
   return { x: w / 2 + x * persp, y: h / 2 - y0 * persp, r: Math.max(1, (1.5 + strength * 5) * (persp / f) * 3), alpha: (1 - age) * (0.25 + 0.75 * strength), hue, depth: z };
 }

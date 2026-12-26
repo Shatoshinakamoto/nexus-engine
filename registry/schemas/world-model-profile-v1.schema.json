@@ -1,0 +1,504 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://nexus-engine.dev/schemas/world-model-profile-v1.schema.json",
+  "title": "NEXUS World Model Profile v1",
+  "description": "Declarative, non-executable profile for connectome-inspired, JEPA and other predictive specialist models. Predictions are untrusted data and never grant execution authority.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "model",
+    "modality",
+    "components",
+    "input_contract",
+    "output_contract",
+    "inference",
+    "provenance",
+    "safety"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "world-model-profile-v1"
+    },
+    "model": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "family",
+        "architecture",
+        "parameter_count",
+        "base_model_sha256"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9][a-zA-Z0-9._:/+-]*$"
+        },
+        "family": {
+          "enum": [
+            "connectome_language_model",
+            "connectome_graph_encoder",
+            "brain_graph_foundation_model",
+            "ijepa_encoder",
+            "vjepa_encoder",
+            "jepa_world_model",
+            "action_conditioned_world_model",
+            "hybrid_predictive_model"
+          ]
+        },
+        "architecture": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "parameter_count": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "base_model_sha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "parent_model_sha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "training_stage": {
+          "enum": [
+            "pretrained",
+            "frozen",
+            "adapter_finetuned",
+            "full_finetuned",
+            "research_prototype"
+          ]
+        }
+      }
+    },
+    "modality": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "enum": [
+          "text",
+          "image",
+          "video",
+          "audio",
+          "sensor",
+          "robot_trajectory",
+          "brain_graph",
+          "connectome_graph",
+          "multimodal"
+        ]
+      }
+    },
+    "components": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 32,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "role",
+          "format",
+          "sha256",
+          "byte_length"
+        ],
+        "properties": {
+          "role": {
+            "enum": [
+              "encoder",
+              "context_encoder",
+              "target_encoder",
+              "predictor",
+              "action_conditioner",
+              "language_head",
+              "graph_prior",
+              "tokenizer",
+              "preprocessor",
+              "decoder",
+              "adapter",
+              "calibration",
+              "evaluation"
+            ]
+          },
+          "format": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "sha256": {
+            "$ref": "#/$defs/sha256"
+          },
+          "byte_length": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1099511627776
+          },
+          "nxm_component_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          }
+        }
+      }
+    },
+    "input_contract": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "tensor_specs",
+        "max_items",
+        "max_decoded_bytes"
+      ],
+      "properties": {
+        "tensor_specs": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 64,
+          "items": {
+            "$ref": "#/$defs/tensorSpec"
+          }
+        },
+        "max_items": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4096
+        },
+        "max_decoded_bytes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1073741824
+        },
+        "max_video_frames": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4096
+        },
+        "max_width": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 16384
+        },
+        "max_height": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 16384
+        },
+        "sampling_hz": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 100000
+        }
+      }
+    },
+    "output_contract": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "tensor_specs",
+        "max_output_bytes"
+      ],
+      "properties": {
+        "kind": {
+          "enum": [
+            "embedding",
+            "latent_prediction",
+            "action_candidates",
+            "graph_embedding",
+            "text_logits",
+            "classification",
+            "structured_state"
+          ]
+        },
+        "tensor_specs": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 64,
+          "items": {
+            "$ref": "#/$defs/tensorSpec"
+          }
+        },
+        "max_output_bytes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1073741824
+        },
+        "latent_space_id": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "prediction_horizon": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100000
+        }
+      }
+    },
+    "action_space": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "action_schema_id",
+        "advisory_only"
+      ],
+      "properties": {
+        "action_schema_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "advisory_only": {
+          "const": true
+        },
+        "bounded_fields": {
+          "type": "array",
+          "maxItems": 64,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          }
+        },
+        "requires_external_controller": {
+          "const": true
+        }
+      }
+    },
+    "inference": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "backend",
+        "offline_capable",
+        "max_batch_size",
+        "max_runtime_ms",
+        "network_required"
+      ],
+      "properties": {
+        "backend": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "cpu",
+              "cuda",
+              "rocm",
+              "metal",
+              "vulkan",
+              "webgpu",
+              "npu",
+              "custom"
+            ]
+          }
+        },
+        "offline_capable": {
+          "type": "boolean"
+        },
+        "max_batch_size": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4096
+        },
+        "max_runtime_ms": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 86400000
+        },
+        "network_required": {
+          "const": false
+        },
+        "minimum_ram_bytes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "minimum_vram_bytes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "precision": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "fp32",
+              "fp16",
+              "bf16",
+              "fp8",
+              "int8",
+              "int4",
+              "q8_0",
+              "q4_0",
+              "ternary"
+            ]
+          }
+        }
+      }
+    },
+    "provenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "source_repository",
+        "source_revision",
+        "license_expression",
+        "dataset_manifest_sha256",
+        "created_utc"
+      ],
+      "properties": {
+        "source_repository": {
+          "type": "string",
+          "format": "uri",
+          "maxLength": 2048
+        },
+        "source_revision": {
+          "type": "string",
+          "minLength": 7,
+          "maxLength": 64
+        },
+        "license_expression": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "dataset_manifest_sha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "created_utc": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "model_card_uri": {
+          "type": "string",
+          "format": "uri",
+          "maxLength": 2048
+        },
+        "training_code_sha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "signer_key_id": {
+          "type": "string",
+          "maxLength": 128
+        }
+      }
+    },
+    "safety": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "prediction_trust",
+        "may_execute_actions",
+        "remote_code",
+        "requires_policy_controller"
+      ],
+      "properties": {
+        "prediction_trust": {
+          "const": "untrusted"
+        },
+        "may_execute_actions": {
+          "const": false
+        },
+        "remote_code": {
+          "const": false
+        },
+        "requires_policy_controller": {
+          "const": true
+        },
+        "ood_behavior": {
+          "enum": [
+            "reject",
+            "abstain",
+            "advisory_only"
+          ]
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 4096
+        }
+      }
+    },
+    "training": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "mode": {
+          "enum": [
+            "local_only",
+            "federated_adapter",
+            "federated_full",
+            "centralized_research"
+          ]
+        },
+        "raw_data_leaves_node": {
+          "type": "boolean"
+        },
+        "update_artifact_sha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "aggregation_policy_id": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "requires_heldout_evaluation": {
+          "const": true
+        }
+      }
+    }
+  },
+  "$defs": {
+    "sha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "tensorSpec": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "dtype",
+        "shape"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "dtype": {
+          "enum": [
+            "u8",
+            "i8",
+            "u16",
+            "i16",
+            "u32",
+            "i32",
+            "u64",
+            "i64",
+            "fp16",
+            "bf16",
+            "fp32",
+            "fp64"
+          ]
+        },
+        "shape": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 16,
+          "items": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2147483647
+          }
+        },
+        "layout": {
+          "type": "string",
+          "maxLength": 64
+        }
+      }
+    }
+  }
+}

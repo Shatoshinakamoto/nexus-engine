@@ -875,6 +875,25 @@ pub fn display_safe_reason(msg: &str, cap: usize) -> String {
     s
 }
 
+/// Installs target-side child hardening (`UNX-SEC-03`) inside the converter process
+/// (`--sandboxed-converter-v1`) immediately before untrusted checkpoint bytes are parsed.
+///
+/// On Linux x86_64 this installs a post-exec seccomp-BPF allow-list (`syscall_policy.rs`,
+/// [`crate::syscall_policy::Sandbox::ConverterChild`]): the converter keeps its memory, clocks
+/// and open descriptors and may open files for reading; `execve`, new processes and threads,
+/// networking, io_uring, file changes and signals to other processes are refused. On Windows
+/// the parent enforces AppContainer + Job Object confinement (`sandbox_windows.rs`).
+pub fn apply_child_hardening() -> std::io::Result<()> {
+    #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
+    {
+        linux::apply_child_hardening_linux()
+    }
+    #[cfg(not(all(target_os = "linux", target_arch = "x86_64")))]
+    {
+        Ok(())
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1391,24 +1410,5 @@ def sc(n,*a):\n r=libc.syscall(n,*[ctypes.c_long(x) for x in a])\n return -ctype
             "child hardening check failed with wait status {status} (exit {})",
             (status >> 8) & 0xff
         );
-    }
-}
-
-/// Installs target-side child hardening (`UNX-SEC-03`) inside the converter process
-/// (`--sandboxed-converter-v1`) immediately before untrusted checkpoint bytes are parsed.
-///
-/// On Linux x86_64 this installs a post-exec seccomp-BPF allow-list (`syscall_policy.rs`,
-/// [`crate::syscall_policy::Sandbox::ConverterChild`]): the converter keeps its memory, clocks
-/// and open descriptors and may open files for reading; `execve`, new processes and threads,
-/// networking, io_uring, file changes and signals to other processes are refused. On Windows
-/// the parent enforces AppContainer + Job Object confinement (`sandbox_windows.rs`).
-pub fn apply_child_hardening() -> std::io::Result<()> {
-    #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
-    {
-        linux::apply_child_hardening_linux()
-    }
-    #[cfg(not(all(target_os = "linux", target_arch = "x86_64")))]
-    {
-        Ok(())
     }
 }

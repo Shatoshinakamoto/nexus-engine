@@ -75,8 +75,9 @@ use windows_sys::Win32::Security::Isolation::{
     CreateAppContainerProfile, DeriveAppContainerSidFromAppContainerName,
 };
 use windows_sys::Win32::Security::{
-    FreeSid, ACL, DACL_SECURITY_INFORMATION, PSECURITY_DESCRIPTOR, PSID, SECURITY_ATTRIBUTES,
-    SECURITY_CAPABILITIES, SUB_CONTAINERS_AND_OBJECTS_INHERIT,
+    FreeSid, GetTokenInformation, TokenIsAppContainer, ACL, DACL_SECURITY_INFORMATION,
+    PSECURITY_DESCRIPTOR, PSID, SECURITY_ATTRIBUTES, SECURITY_CAPABILITIES,
+    SUB_CONTAINERS_AND_OBJECTS_INHERIT, TOKEN_QUERY,
 };
 use windows_sys::Win32::System::JobObjects::{
     AssignProcessToJobObject, CreateJobObjectW, JobObjectBasicUIRestrictions,
@@ -91,8 +92,8 @@ use windows_sys::Win32::System::JobObjects::{
 };
 use windows_sys::Win32::System::Pipes::CreatePipe;
 use windows_sys::Win32::System::Threading::{
-    CreateProcessW, DeleteProcThreadAttributeList, GetExitCodeProcess,
-    InitializeProcThreadAttributeList, ResumeThread, UpdateProcThreadAttribute,
+    CreateProcessW, DeleteProcThreadAttributeList, GetCurrentProcess, GetExitCodeProcess,
+    InitializeProcThreadAttributeList, OpenProcessToken, ResumeThread, UpdateProcThreadAttribute,
     WaitForSingleObject, CREATE_SUSPENDED, CREATE_UNICODE_ENVIRONMENT, DETACHED_PROCESS,
     EXTENDED_STARTUPINFO_PRESENT, LPPROC_THREAD_ATTRIBUTE_LIST, PROCESS_INFORMATION,
     PROC_THREAD_ATTRIBUTE_CHILD_PROCESS_POLICY, PROC_THREAD_ATTRIBUTE_HANDLE_LIST,
@@ -772,6 +773,36 @@ fn run_store_writer_inner(
 /// NXDB-58.13 (Windows): the AppContainer profile of the embodied-memory body writer (its own profile, so a body
 /// granted to it stays closed to the store writer and the converter, and the other way round).
 pub const BODY_WRITER_CONTAINER: &str = "nexus.nxdb.body-writer";
+/// NTI-70 (Windows): the AppContainer profile of the isolated `nexus-docconv` parser helper.
+/// Separate from the converter and body-writer profiles so it gets zero access to user folders.
+pub const DOCCONV_CONTAINER: &str = "nexus.docconv.parser";
+
+/// Returns `true` only when the current process runs inside a Windows AppContainer token (NTI-70).
+/// Any Win32 query error returns `false` (fail closed, CWE-636).
+pub fn is_in_app_container() -> bool {
+    let mut token: HANDLE = null_mut();
+    // SAFETY: GetCurrentProcess returns a pseudo-handle; `token` is valid for the call and closed below.
+    if unsafe { OpenProcessToken(GetCurrentProcess(), TOKEN_QUERY, &mut token) } == 0 {
+        return false;
+    }
+    let mut is_ac: u32 = 0;
+    let mut ret_len: u32 = 0;
+    // SAFETY: output buffer matches `size_of::<u32>()` required by `TokenIsAppContainer`.
+    let ok = unsafe {
+        GetTokenInformation(
+            token,
+            TokenIsAppContainer,
+            (&mut is_ac as *mut u32).cast::<c_void>(),
+            std::mem::size_of::<u32>() as u32,
+            &mut ret_len,
+        )
+    };
+    // SAFETY: `token` was successfully opened above and is closed once.
+    unsafe {
+        CloseHandle(token);
+    }
+    ok != 0 && ret_len == std::mem::size_of::<u32>() as u32 && is_ac != 0
+}
 
 /// A program running in the body-writer jail with piped stdin / stdout (the long-lived `nxdb mcp --body` helper of
 /// `embodb_nxdb.rs`, or a one-shot `nxdb body init`). Dropping it kills the job and removes its per-run folder.
@@ -821,20 +852,20 @@ pub fn grant_body_writer_read(dir: &Path) -> io::Result<()> {
     grant_folder_mask(dir, &sid, FILE_GENERIC_READ | FILE_GENERIC_EXECUTE)
 }
 
-/// NXDB-58.13 (Windows): starts `helper args...` in the body-writer jail with stdin / stdout as anonymous pipes.
+/// Shared AppContainer + Job Object + anonymous stdio pipe launcher used by both `spawn_body_writer`
+/// (NXDB-58.13) and `spawn_docconv` (NTI-70).
 ///
-/// The jail mirrors the Linux store-writer jail used for the body (Landlock + seccomp): an AppContainer with no
-/// capabilities (no network, NIST SC-7) that may open only what is granted to it: `body` (full access, inherited by
-/// every file in it), each of `read_dirs` (read only) and a fresh per-run folder holding the staged helper copy.
-/// The job allows one process, caps memory at `memory_bytes`, caps CPU time at `cpu_seconds` (0: none, the caller
-/// times out and kills each call) and kills the child when the value is dropped (NIST AC-6, SC-39, CWE-400).
-/// stderr is drained and discarded (CWE-209: helper messages are never relayed; a full pipe would stall the child).
-///
-/// # Errors
-/// Any API failure or an argument that cannot be quoted; no child runs unconfined (fail closed, CWE-636).
-pub fn spawn_body_writer(
+/// # Security
+/// Creates a fresh per-run folder with `create_dir` (refusing an existing path or symlink, CWE-59/CWE-377),
+/// grants the AppContainer access only to `run_dir`, `rw_dirs` (full) and `read_dirs` (read+execute), attaches
+/// a zero-capability AppContainer SID (no network, NIST SC-7) and a Job Object with active-process, memory, CPU
+/// and kill-on-close limits (NIST AC-6, SC-39, CWE-400), and discards stderr (CWE-209).
+fn spawn_jailed_stdio(
+    container: &str,
+    display_name: &str,
+    temp_prefix: &str,
     helper: &Path,
-    body: &Path,
+    rw_dirs: &[&Path],
     read_dirs: &[&Path],
     args: &[&std::ffi::OsStr],
     memory_bytes: u64,
@@ -843,11 +874,9 @@ pub fn spawn_body_writer(
     use std::sync::atomic::{AtomicU64, Ordering};
     static RUN: AtomicU64 = AtomicU64::new(0);
     use windows_sys::Win32::Storage::FileSystem::{FILE_GENERIC_EXECUTE, FILE_GENERIC_READ};
-    let sid = app_container_sid_for(BODY_WRITER_CONTAINER, "NEXUS NXDB body writer")?;
-    // SECURITY: a fresh per-run folder; create_dir refuses an existing one, so a planted folder or link is never
-    // reused (CWE-59, CWE-377).
+    let sid = app_container_sid_for(container, display_name)?;
     let run_dir = std::env::temp_dir().join(format!(
-        "nexus-nxdb-body-{}-{}",
+        "{temp_prefix}-{}-{}",
         std::process::id(),
         RUN.fetch_add(1, Ordering::Relaxed)
     ));
@@ -860,8 +889,9 @@ pub fn spawn_body_writer(
         run_dir: run_dir.clone(),
     };
     grant_folder(&run_dir, &sid)?;
-    // SECURITY: the body is the only user folder the writer may change (NIST AC-6).
-    grant_folder(body, &sid)?;
+    for d in rw_dirs {
+        grant_folder(d, &sid)?;
+    }
     for d in read_dirs {
         grant_folder_mask(d, &sid, FILE_GENERIC_READ | FILE_GENERIC_EXECUTE)?;
     }
@@ -897,6 +927,59 @@ pub fn spawn_body_writer(
     out.stdin = Some(in_write);
     out.stdout = Some(out_read);
     Ok(out)
+}
+
+/// NTI-70 (Windows): starts `nexus-docconv args...` in the dedicated zero-capability AppContainer with stdin and
+/// stdout pipes only and no access to any user folder.
+pub fn spawn_docconv(
+    helper: &Path,
+    args: &[&std::ffi::OsStr],
+    memory_bytes: u64,
+    cpu_seconds: u64,
+) -> io::Result<JailedPipeChild> {
+    spawn_jailed_stdio(
+        DOCCONV_CONTAINER,
+        "NEXUS document converter",
+        "nexus-docconv",
+        helper,
+        &[],
+        &[],
+        args,
+        memory_bytes,
+        cpu_seconds,
+    )
+}
+
+/// NXDB-58.13 (Windows): starts `helper args...` in the body-writer jail with stdin / stdout as anonymous pipes.
+///
+/// The jail mirrors the Linux store-writer jail used for the body (Landlock + seccomp): an AppContainer with no
+/// capabilities (no network, NIST SC-7) that may open only what is granted to it: `body` (full access, inherited by
+/// every file in it), each of `read_dirs` (read only) and a fresh per-run folder holding the staged helper copy.
+/// The job allows one process, caps memory at `memory_bytes`, caps CPU time at `cpu_seconds` (0: none, the caller
+/// times out and kills each call) and kills the child when the value is dropped (NIST AC-6, SC-39, CWE-400).
+/// stderr is drained and discarded (CWE-209: helper messages are never relayed; a full pipe would stall the child).
+///
+/// # Errors
+/// Any API failure or an argument that cannot be quoted; no child runs unconfined (fail closed, CWE-636).
+pub fn spawn_body_writer(
+    helper: &Path,
+    body: &Path,
+    read_dirs: &[&Path],
+    args: &[&std::ffi::OsStr],
+    memory_bytes: u64,
+    cpu_seconds: u64,
+) -> io::Result<JailedPipeChild> {
+    spawn_jailed_stdio(
+        BODY_WRITER_CONTAINER,
+        "NEXUS NXDB body writer",
+        "nexus-nxdb-body",
+        helper,
+        &[body],
+        read_dirs,
+        args,
+        memory_bytes,
+        cpu_seconds,
+    )
 }
 
 #[cfg(test)]

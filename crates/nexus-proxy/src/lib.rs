@@ -26,6 +26,7 @@
 pub mod artex;
 pub mod cache;
 pub mod decepticon;
+pub mod engine_registry;
 pub mod error;
 pub mod events;
 pub mod executor;
@@ -41,6 +42,9 @@ pub mod session_roots;
 pub mod stagnation;
 pub mod upstream;
 pub mod verifier;
+/// Shared workflow-v1 job/task contract validation; validation only, no dispatch authority.
+pub mod workflow_contract;
+pub mod workflow_guard;
 pub mod workflows;
 
 pub use cache::{

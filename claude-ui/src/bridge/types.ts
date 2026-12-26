@@ -139,6 +139,14 @@ export const PROXY_ACTIONS = [
   "artexHealth",
   "artexCreateEngagement",
   "artexFindings",
+  // ALR-2 external engine registry & WFR-4..9 workflow-v1 control plane.
+  "registeredEnginesList",
+  "workflowV1Submit",
+  "workflowV1Status",
+  "workflowV1Events",
+  "workflowV1Cancel",
+  "workflowV1Approve",
+  "workflowV1Verify",
 ] as const;
 export type ProxyAction = (typeof PROXY_ACTIONS)[number];
 
@@ -272,6 +280,9 @@ export const RUNTIME_ACTIONS = [
   "shareRemove",
   "shareList",
   "benchPick",
+  "openKnowledgeSources",
+  "openKnowledgeSearch",
+  "openKnowledgeSqlCheck",
   "sharePack",
   "shareIpfsStatus",
   "shareIpfsFetch",
@@ -317,6 +328,8 @@ export const RUNTIME_ACTIONS = [
   "sliceFuseStart",
   "gpuCheckStart",
   "gpuAdapters",
+  "gpuInventory",
+  "gpuPlacement",
   "gpuTensors",
   "gpuBenchStart",
   "nxuSignStart",
@@ -396,6 +409,10 @@ export const SENSITIVE_PROXY_ACTIONS: readonly ProxyAction[] = [
   "r9PoolApply",
   "r9PoolRelease",
   "r9BenchStart",
+  "workflowV1Submit",
+  "workflowV1Cancel",
+  "workflowV1Approve",
+  "workflowV1Verify",
 ];
 export const SENSITIVE_RUNTIME_ACTIONS: readonly RuntimeAction[] = [
   "safeguardsToggle",
@@ -1016,6 +1033,11 @@ export interface Bridge extends HubBridgeParts {
     pull(model: string): Promise<{ ok: true; pullId: string } | { ok: false; error: string; declined?: boolean }>;
     /** Opens the native "Browse files" (several model files) or "Browse folder" (recursive) dialog. */
     pick(mode: "files" | "folder"): Promise<IntakeResult>;
+  };
+  /** UIX-03 (CCR-3): generic OS file/folder pickers returning non-symlink local paths. */
+  dialog: {
+    pickFile(): Promise<{ ok: true; cancelled: boolean; paths: string[] }>;
+    pickFolder(): Promise<{ ok: true; cancelled: boolean; paths: string[] }>;
   };
   catalog: {
     search(source: CatalogSource, query: string): Promise<{ ok: boolean; items: CatalogItem[]; error?: string }>;

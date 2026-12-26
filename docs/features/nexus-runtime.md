@@ -753,6 +753,9 @@ coverage audit (`scripts/coverage-audit.py`) checks every row against the source
 | `GET` | `/v1/nexus/physics/bandwidth-fit` | Mounted in `crates/nexus-runtime/src/server.rs` |
 | `POST` | `/v1/nexus/privacy/broker-draft` | Mounted in `crates/nexus-runtime/src/server.rs` |
 | `GET` | `/v1/nexus/staff/bots` | Mounted in `crates/nexus-runtime/src/server.rs` |
+| `GET` | `/v1/nexus/open-knowledge/sources` | Mounted in `crates/nexus-runtime/src/server.rs` |
+| `POST` | `/v1/nexus/open-knowledge/search` | Mounted in `crates/nexus-runtime/src/server.rs` |
+| `POST` | `/v1/nexus/open-knowledge/sql-check` | Mounted in `crates/nexus-runtime/src/server.rs` |
 
 ## Troubleshooting
 

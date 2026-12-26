@@ -186,7 +186,7 @@ pub fn open_stream(
 ) -> Response {
     let mode = match upstream {
         Upstream::Runtime(_) => InjectMode::Native,
-        Upstream::Ollama(_) => InjectMode::Restart,
+        Upstream::Ollama(_) | Upstream::Registered { .. } => InjectMode::Restart,
     };
     let Some(id) = new_id() else {
         return refuse(
