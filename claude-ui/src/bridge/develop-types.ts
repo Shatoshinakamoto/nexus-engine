@@ -229,7 +229,13 @@ export type DevelopAction =
   | "turnsHeld"
   | "turnsDrop"
   | "turnsResend"
-  // SHP-13: wait until a Develop store changes;
+  // SHP-13: wait until a Develop store changes; SHP-24: the local merge queue (claude-rust core/src/queue_bridge.rs).
+  // All for the person only.
+  | "eventsWait"
+  | "mergeQueueList"
+  | "mergeQueueRun"
+  | "mergeQueueLand"
+  | "mergeQueueWithdraw";
 
 /** SHP-11: one turn that was on its way when its program died (turnsHeld). */
 export interface HeldTurn {
@@ -277,13 +283,6 @@ export interface RailView {
   runs: RailRun[];
   run: (RailRun & { tests: RailTest[]; tail: string }) | null;
 }
- SHP-24: the local merge queue (claude-rust core/src/queue_bridge.rs).
-  // All for the person only.
-  | "eventsWait"
-  | "mergeQueueList"
-  | "mergeQueueRun"
-  | "mergeQueueLand"
-  | "mergeQueueWithdraw";
 
 /** One change in a Develop store (claude-rust core/src/event_log.rs). */
 export interface DevEvent {
