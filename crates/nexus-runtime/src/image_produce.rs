@@ -820,20 +820,32 @@ async fn run(
                     if slot.as_ref().is_some_and(|p| p.dir != dir) {
                         *slot = None;
                     }
+                    let sreq = sana::SanaRequest {
+                        prompt: &prompt,
+                        width: w,
+                        height: h,
+                        steps: req_steps.unwrap_or(sana::DEFAULT_STEPS),
+                        guidance,
+                        seed,
+                    };
+                    // LTX-E33 (opt-in, the same switch as for SD-Turbo): price the job first and refuse one that
+                    // does not fit BEFORE about 6 GiB are loaded.
+                    // SECURITY: CWE-400 - the refusal costs no memory.
+                    if let Some(sw) = crate::media_plan_hook::switch() {
+                        let out = crate::media_plan_hook::run_sana(
+                            sw,
+                            &crate::media_plan_route::state_path(&st.models_dir),
+                            &mut slot,
+                            &dir,
+                            &sreq,
+                            crate::media_plan_route::available_now(),
+                        )?;
+                        return Ok((out.pixels, out.model_sha256, Vec::new()));
+                    }
                     if slot.is_none() {
                         *slot = Some(sana::SanaPipeline::load(&dir)?);
                     }
-                    let out =
-                        slot.as_ref()
-                            .ok_or("engine-missing")?
-                            .generate(&sana::SanaRequest {
-                                prompt: &prompt,
-                                width: w,
-                                height: h,
-                                steps: req_steps.unwrap_or(sana::DEFAULT_STEPS),
-                                guidance,
-                                seed,
-                            })?;
+                    let out = slot.as_ref().ok_or("engine-missing")?.generate(&sreq)?;
                     Ok((out.pixels, out.model_sha256, Vec::new()))
                 }
             }

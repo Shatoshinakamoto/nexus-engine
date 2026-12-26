@@ -124,3 +124,51 @@ impl Weights {
         Ok(())
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use candle_core::{DType, Device};
+
+    /// A file with the given tensors, all zeros.
+    fn file(tensors: &[(&str, &[usize])]) -> Weights {
+        Weights::new(
+            tensors
+                .iter()
+                .map(|(name, shape)| {
+                    let zeros = Tensor::zeros(*shape, DType::F32, &Device::Cpu).unwrap();
+                    ((*name).to_owned(), zeros)
+                })
+                .collect(),
+        )
+    }
+
+    #[test]
+    fn a_file_must_hold_exactly_the_tensors_of_the_model() {
+        // SECURITY: a file of another model is refused, whatever way it differs (CWE-20, CWE-754).
+        let right: &[(&str, &[usize])] = &[("a.weight", &[4, 2]), ("a.bias", &[4])];
+        let mut weights = file(right);
+        weights.linear("a", (2, 4), true).unwrap();
+        weights.finish().unwrap();
+
+        let why = |tensors: &[(&str, &[usize])]| {
+            let mut weights = file(tensors);
+            match weights.linear("a", (2, 4), true) {
+                Ok(_) => weights.finish().unwrap_err().to_string(),
+                Err(e) => e.to_string(),
+            }
+        };
+        assert!(why(&right[..1]).contains("a.bias is missing"));
+        assert!(why(&right[1..]).contains("a.weight is missing"));
+        // The same number of values in another shape is another tensor.
+        assert!(why(&[("a.weight", &[2, 4]), ("a.bias", &[4])]).contains("has shape"));
+        assert!(why(&[right[0], right[1], ("b.weight", &[1])]).contains("belong to no layer"));
+    }
+
+    #[test]
+    fn a_tensor_can_be_taken_only_once() {
+        let mut weights = file(&[("scale", &[3])]);
+        assert_eq!(weights.values("scale", &[3]).unwrap(), [0.0; 3]);
+        assert!(weights.values("scale", &[3]).is_err());
+    }
+}

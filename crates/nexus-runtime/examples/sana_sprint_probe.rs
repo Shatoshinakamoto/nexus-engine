@@ -68,6 +68,13 @@ fn memory_gib() -> (f64, f64) {
 /// Highest private memory seen, in bytes.
 static PEAK: AtomicU64 = AtomicU64::new(0);
 
+/// The highest private memory since the last call, in GiB. Starts a new count, so every part gets its own number.
+fn part_peak_gib() -> f64 {
+    let (now, peak) = memory_gib();
+    PEAK.store((now * f64::from(1u32 << 30)) as u64, Ordering::Relaxed);
+    peak
+}
+
 /// Looks at the memory 50 times a second until the process ends (a small cost that every timing here includes).
 fn watch_memory() {
     std::thread::spawn(|| loop {
@@ -112,16 +119,21 @@ fn paint(args: &[String]) -> Result<(), String> {
     let (text, text_load) = timed(|| SanaText::load(dir, TEXT_WIDTH))?;
     let (denoiser, denoiser_load) = timed(|| SanaDenoiser::load(dir))?;
     let (decoder, decoder_load) = timed(|| SanaDecoder::load(dir))?;
-    let (_, peak_load) = memory_gib();
+    let peak_load = part_peak_gib();
+    let (loaded, _) = memory_gib();
+    let [mut peak_text, mut peak_denoise, mut peak_decode] = [0f64; 3];
     let (mut tokens, mut pixels) = (0, Vec::new());
     let [mut text_s, mut denoise_s, mut decode_s, mut total_s] = [const { Vec::new() }; 4];
     for _ in 0..rounds {
         let (states, a) = timed(|| text.encode(request.prompt))?;
+        peak_text = peak_text.max(part_peak_gib());
         // The same seed every round, so every round paints the same picture.
         let mut noise = Noise::new(request.seed, request.width, request.height);
         let (latents, b) =
             timed(|| denoiser.run(&states, request.steps, request.guidance, || noise.take()))?;
+        peak_denoise = peak_denoise.max(part_peak_gib());
         let (painted, c) = timed(|| decoder.run(&latents))?;
+        peak_decode = peak_decode.max(part_peak_gib());
         if !pixels.is_empty() && pixels != painted {
             return Err("two rounds painted different pictures".into());
         }
@@ -131,7 +143,7 @@ fn paint(args: &[String]) -> Result<(), String> {
         decode_s.push(c);
         total_s.push(a + b + c);
     }
-    let (resident, peak) = memory_gib();
+    let (resident, _) = memory_gib();
     if let Some(file) = file.first() {
         let png = encode_png_rgb(&pixels, request.width, request.height)?;
         // SECURITY: a new file only (CWE-59).
@@ -147,7 +159,10 @@ fn paint(args: &[String]) -> Result<(), String> {
             "load_s": {"text": text_load, "transformer": denoiser_load, "decoder": decoder_load},
             "text_s": text_s, "denoise_s": denoise_s, "decode_s": decode_s,
             "total_s": total_s,
-            "private_gib": {"peak_while_loading": peak_load, "after_painting": resident, "peak": peak},
+            "private_gib": {
+                "peak_while_loading": peak_load, "loaded": loaded, "peak_text": peak_text,
+                "peak_denoise": peak_denoise, "peak_decode": peak_decode, "after_painting": resident,
+            },
             "px_sha256": hex::encode(Sha256::digest(&pixels)),
         })
     );

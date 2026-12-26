@@ -2,7 +2,8 @@
 // File: crates/nexus-runtime/src/media_plan_hook.rs
 // @security NIST SP 800-53 SC-5 / SC-6 / SI-10, CWE-20 / CWE-209 / CWE-400 / CWE-770 (detail below)
 // Purpose: LTX-E30 (docs/roadmap/LTX-CONCEPTS-PLAN.md): the OPT-IN hook that puts the media job planner
-//          (`media_plan.rs`) around a real SD-Turbo text-to-image job. Before the job it asks the planner
+//          (`media_plan.rs`) around a real SD-Turbo text-to-image job, and since LTX-E33 around a Sana-Sprint
+//          one (which has one decoder and one attention kernel, so it only fits or does not). Before the job it asks the planner
 //          whether the job fits in the memory that is free right now and lets it pick the decoder (full when
 //          it fits, because it decodes faster; banded otherwise; both give the same pixels) and, when allowed,
 //          the attention kernel (sliced when the whole kernel would not fit). A job that does not fit is refused
@@ -12,7 +13,7 @@
 //          (Brave mode with the operator's standing yes). `NEXUS_MEDIA_PLAN_ALLOW_SLICED=1` also lets the
 //          planner switch a job to sliced attention. With the hook off this file is never reached and the
 //          picture path is byte for byte what it was.
-// Scope:   SD-Turbo text-to-image and previews. Image-to-image jobs are not planned (their start-picture
+// Scope:   SD-Turbo text-to-image and previews, Sana-Sprint pictures. Image-to-image jobs are not planned (their start-picture
 //          encode was not measured) and run as before.
 // Inputs:  width, height, steps and the preview flag of a request that already passed the route's own limits
 //          (still UNTRUSTED here and checked again by `media_plan::validate`); the free memory reported by the
@@ -34,8 +35,8 @@
 //     the free memory cannot be read the small fallback of `ram_ceiling` is used; a job whose process dies
 //     stays an open attempt and becomes a recorded failure after its deadline.
 //   - CPU only: no GPU is touched (owner GPU rule 2026-12-01).
-// Dependencies: the crate's own planner and SD-Turbo engine; std. No new dependency.
-// Removal: delete this file, its `pub mod` line and the one branch in `image_produce.rs`.
+// Dependencies: the crate's own planner, SD-Turbo and Sana engines; std. No new dependency.
+// Removal: delete this file, its `pub mod` line and the two branches in `image_produce.rs`.
 // =============================================================================
 
 use std::path::{Path, PathBuf};
@@ -45,7 +46,13 @@ use std::time::Instant;
 use crate::image_diffusion_candle::{
     Attention as EngineAttention, JobChoice, SdTurbo, UnetLoad, VaeDecode,
 };
+use crate::image_diffusion_sana::{SanaOutput, SanaPipeline, SanaRequest};
 use crate::media_plan::{self, Attention, Decode, MediaJob, Mode, Options, Outcome, StageTimes};
+
+/// The planner's id of SD-Turbo.
+pub const TURBO: &str = "sd-turbo";
+/// The planner's id of Sana-Sprint (LTX-E33).
+pub const SANA: &str = "sana-sprint";
 
 /// Prefix of every refusal this hook returns; `image_produce.rs` maps it to "try again later" (503).
 pub const REFUSED: &str = "media-plan-refused:";
@@ -143,6 +150,8 @@ pub struct EngineView {
 /// The picture that was asked for, as far as the planner needs to know it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Ask {
+    /// The planner's engine id: [`TURBO`] or [`SANA`].
+    pub engine: &'static str,
     pub width: u32,
     pub height: u32,
     pub steps: u32,
@@ -161,7 +170,7 @@ pub struct Ticket {
     id: u64,
     state_path: PathBuf,
     job: MediaJob,
-    /// The decoder the job runs with.
+    /// The decoder the job runs with. Means nothing for an engine with one decoder.
     pub decode: Decode,
     /// True when the job runs with sliced attention.
     pub sliced: bool,
@@ -208,18 +217,20 @@ pub fn begin(
 ) -> Result<Ticket, String> {
     // The decoder asked for: the preview's tiny one, the operator's named one, else the full one. The planner
     // moves from full to banded by itself (the same pixels, less memory); it never moves to the tiny one here.
+    // An engine with one decoder has nothing to choose.
+    let choice = media_plan::engine(ask.engine).is_some_and(|e| !e.decodes.is_empty());
     let decode = if ask.preview {
-        Decode::Tiny
+        Some(Decode::Tiny)
     } else {
-        ask.decode_named.unwrap_or(Decode::Full)
+        choice.then(|| ask.decode_named.unwrap_or(Decode::Full))
     };
     let job = MediaJob {
-        engine: "sd-turbo".into(),
+        engine: ask.engine.into(),
         width: ask.width,
         height: ask.height,
         frames: 1,
         steps: ask.steps,
-        decode: Some(decode),
+        decode,
         attention: ask.sliced_default.then_some(Attention::Sliced),
     };
     let opts = Options {
@@ -371,6 +382,7 @@ pub fn run_turbo(
         },
     };
     let ask = Ask {
+        engine: TURBO,
         width,
         height,
         steps,
@@ -416,16 +428,7 @@ pub fn run_turbo(
             choice,
             &mut |_| marks.push(Instant::now()),
         )?;
-        let end = Instant::now();
-        if let (Some(first), Some(last)) = (marks.first(), marks.last()) {
-            times = Some(StageTimes {
-                load_s,
-                first_s: first.duration_since(t1).as_secs_f64(),
-                step_s: (marks.len() > 1)
-                    .then(|| last.duration_since(*first).as_secs_f64() / (marks.len() - 1) as f64),
-                decode_s: end.duration_since(*last).as_secs_f64(),
-            });
-        }
+        times = stage_times(load_s, t1, &marks, Instant::now());
         Ok(pixels)
     };
     let result = work();
@@ -438,10 +441,87 @@ pub fn run_turbo(
     result
 }
 
+/// One planned Sana-Sprint job (LTX-E33): plan, load the engine if it is missing, paint, report back.
+///
+/// Parameters: `sw`, `state_path` and `slot` as for [`run_turbo`]; `dir` the Sana folder; `req` the picture;
+/// `available` the memory that is free now, in bytes ([`crate::media_plan_route::available_now`]).
+///
+/// # Errors
+/// The request's own refusal first, then `media-plan-refused:...` (nothing was loaded), `media-plan-invalid`, or the
+/// engine's error codes.
+///
+/// Security: CWE-400 - about 6 GiB are loaded only after the plan has admitted the job. An engine error closes the
+/// attempt as withdrawn, as in [`run_turbo`].
+pub fn run_sana(
+    sw: Switch,
+    state_path: &Path,
+    slot: &mut Option<SanaPipeline>,
+    dir: &Path,
+    req: &SanaRequest<'_>,
+    available: u64,
+) -> Result<SanaOutput, String> {
+    req.check()?;
+    let view = EngineView {
+        // Its one decoder is loaded with the rest.
+        decoders_loaded: slot.is_some().then_some([true; 3]),
+        sliced_available: false,
+    };
+    let ask = Ask {
+        engine: SANA,
+        width: req.width,
+        height: req.height,
+        steps: req.steps,
+        preview: false,
+        decode_named: None,
+        sliced_default: false,
+    };
+    let ticket = begin(sw, state_path, view, ask, available, unix_now())?;
+    let mut times = None;
+    let mut work = || -> Result<SanaOutput, String> {
+        let start = Instant::now();
+        let cold = slot.is_none();
+        if cold {
+            *slot = Some(SanaPipeline::load(dir)?);
+        }
+        let engine = slot.as_ref().ok_or("engine-missing")?;
+        let load_s = cold.then(|| start.elapsed().as_secs_f64());
+        let mut marks: Vec<Instant> = Vec::with_capacity(req.steps as usize);
+        let begun = Instant::now();
+        let out = engine.generate_watched(req, &mut || marks.push(Instant::now()))?;
+        times = stage_times(load_s, begun, &marks, Instant::now());
+        Ok(out)
+    };
+    let result = work();
+    let outcome = if result.is_ok() {
+        Outcome::Finished { peak: None }
+    } else {
+        Outcome::Withdrawn
+    };
+    finish(ticket, outcome, times);
+    result
+}
+
+/// The stage times of a finished job: `marks` holds the end of every step. `None` without a step.
+fn stage_times(
+    load_s: Option<f64>,
+    begun: Instant,
+    marks: &[Instant],
+    end: Instant,
+) -> Option<StageTimes> {
+    let (first, last) = (marks.first()?, marks.last()?);
+    Some(StageTimes {
+        load_s,
+        first_s: first.duration_since(begun).as_secs_f64(),
+        step_s: (marks.len() > 1)
+            .then(|| last.duration_since(*first).as_secs_f64() / (marks.len() - 1) as f64),
+        decode_s: end.duration_since(*last).as_secs_f64(),
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::media_plan::{State, CAUTIOUS_FRACTION, SD_TURBO_LAW};
+    use crate::media_plan::{State, CAUTIOUS_FRACTION, SANA_SPRINT_LAW, SD_TURBO_LAW};
 
     const GIB: u64 = 1 << 30;
     const NOW: u64 = 1_800_000_000;
@@ -466,6 +546,7 @@ mod tests {
 
     fn ask(side: u32) -> Ask {
         Ask {
+            engine: TURBO,
             width: side,
             height: side,
             steps: 1,
@@ -728,6 +809,73 @@ mod tests {
         assert_eq!(s.buckets["sd-turbo/banded"].failed.len(), 1);
         // Brave never passes the hard wall.
         assert!(begin(brave, &path, COLD, named, need, NOW).is_err());
+        cleanup(&path);
+    }
+
+    #[test]
+    fn a_sana_job_without_room_is_refused_before_its_folder_is_opened() {
+        let path = scratch("sana");
+        let mut slot = None;
+        let nowhere = Path::new("/nonexistent/sana");
+        let mut req = SanaRequest {
+            prompt: "a red boat",
+            width: 1024,
+            height: 1024,
+            steps: 2,
+            guidance: 4.5,
+            seed: 7,
+        };
+        let mut run = |req: &SanaRequest<'_>, room| {
+            run_sana(CAUTIOUS, &path, &mut slot, nowhere, req, room).unwrap_err()
+        };
+        let sana = |side: u32| MediaJob {
+            engine: SANA.into(),
+            decode: None,
+            ..job(side, Decode::Full, false)
+        };
+        // Far too little memory, then room for a smaller picture: the refusal names a side that fits.
+        assert_eq!(run(&req, 4 * GIB), format!("{REFUSED}wont_fit"));
+        let need = SANA_SPRINT_LAW.need_bytes(&sana(512), false);
+        let e = run(&req, (need as f64 / CAUTIOUS_FRACTION) as u64 + GIB / 64);
+        let side: u32 = e.rsplit("fits-").next().unwrap().parse().unwrap();
+        assert!(e.starts_with(REFUSED) && (512..1024).contains(&side), "{e}");
+        assert!(!path.exists(), "a refusal writes no state");
+        // With room the engine is asked for. Its error reaches the caller and teaches the planner nothing.
+        let e = run(&req, 64 * GIB);
+        assert!(!e.starts_with(REFUSED) && !e.contains("nonexistent"), "{e}");
+        let after = State::load(&path);
+        assert!(after.pending.is_empty() && after.buckets.is_empty());
+        // The engine's own limits come first, with their own words.
+        req.steps = 5;
+        assert_eq!(run(&req, 64 * GIB), "steps-out-of-range:1..=4");
+        cleanup(&path);
+    }
+
+    #[test]
+    fn a_finished_sana_job_corrects_the_time_estimate() {
+        let path = scratch("sana-times");
+        let ask = Ask {
+            engine: SANA,
+            steps: 2,
+            ..ask(1024)
+        };
+        let t = begin(CAUTIOUS, &path, COLD, ask, 64 * GIB, NOW).unwrap();
+        assert!(!t.sliced && t.change.is_none());
+        let begun = Instant::now();
+        let at = |s| begun + std::time::Duration::from_secs(s);
+        let times = stage_times(Some(56.0), begun, &[at(5), at(9)], at(24)).unwrap();
+        let want = StageTimes {
+            load_s: Some(56.0),
+            first_s: 5.0,
+            step_s: Some(4.0),
+            decode_s: 15.0,
+        };
+        assert_eq!(times, want);
+        assert!(stage_times(None, begun, &[], at(1)).is_none());
+        finish(t, Outcome::Finished { peak: None }, Some(times));
+        let done = State::load(&path);
+        assert_eq!(done.buckets["sana-sprint/default"].proven.len(), 1);
+        assert_eq!(done.calibration[SANA].load.samples, 1);
         cleanup(&path);
     }
 }

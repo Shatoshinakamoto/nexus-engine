@@ -206,14 +206,30 @@ impl SanaDenoiser {
         states: &[f32],
         steps: u32,
         guidance: f64,
+        noise: impl FnMut() -> candle_core::Result<Tensor>,
+    ) -> Result<Tensor, String> {
+        self.run_watched(states, steps, guidance, noise, &mut || {})
+    }
+
+    /// [`Self::run`] that calls `step_done` after every step, for the time estimates of the media job planner (LTX-E33).
+    fn run_watched(
+        &self,
+        states: &[f32],
+        steps: u32,
+        guidance: f64,
         mut noise: impl FnMut() -> candle_core::Result<Tensor>,
+        step_done: &mut dyn FnMut(),
     ) -> Result<Tensor, String> {
         let prompt = self.model.prompt(states).map_err(e2s)?;
         let guidance = guidance * GUIDANCE_SCALE;
         sampler::sample(
             steps,
             |_| noise(),
-            |x, t| self.model.forward(x, &prompt, t, guidance),
+            |x, t| {
+                let out = self.model.forward(x, &prompt, t, guidance);
+                step_done();
+                out
+            },
         )
         .map_err(e2s)
     }
@@ -343,12 +359,28 @@ impl SanaPipeline {
     /// # Errors
     /// A refused request first ([`SanaRequest::check`]), then fixed codes of the parts.
     pub fn generate(&self, req: &SanaRequest<'_>) -> Result<SanaOutput, String> {
+        self.generate_watched(req, &mut || {})
+    }
+
+    /// [`Self::generate`] that calls `step_done` after every denoising step.
+    ///
+    /// # Errors
+    /// As [`Self::generate`].
+    pub fn generate_watched(
+        &self,
+        req: &SanaRequest<'_>,
+        step_done: &mut dyn FnMut(),
+    ) -> Result<SanaOutput, String> {
         req.check()?;
         let states = self.text.encode(req.prompt)?;
         let mut noise = Noise::new(req.seed, req.width, req.height);
-        let latents = self
-            .denoiser
-            .run(&states, req.steps, req.guidance, || noise.take())?;
+        let latents = self.denoiser.run_watched(
+            &states,
+            req.steps,
+            req.guidance,
+            || noise.take(),
+            step_done,
+        )?;
         Ok(SanaOutput {
             pixels: self.decoder.run(&latents)?,
             model_sha256: self.denoiser.sha256.clone(),

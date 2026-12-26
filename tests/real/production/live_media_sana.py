@@ -3,7 +3,8 @@
 
 Purpose: serve the release runtime with the REAL Sana-Sprint folder and the picture safety classifier, and drive the two picture
 routes: which engine paints with the switch on and off, a 1,024-pixel picture, its provenance mark, repeatable seeds, the
-prompt gate, refusals of everything the model does not do, and fail-closed behaviour without a classifier.
+prompt gate, refusals of everything the model does not do, the media job planner around it (LTX-E33), and fail-closed
+behaviour without a classifier.
 Inputs: argv[1] = nexus-runtime binary; NEXUS_REAL_MODELS (default ~/.cache/nexus-real-models) holding sana-sprint-0.6b (its
 text model is under the Gemma Terms of Use: `fetch_models.py fetch sana-sprint-0.6b --allow-large --accept-licence
 sana-sprint-0.6b`) and vit-nsfw-image. A missing model prints `skipped`, never a pass. NEXUS_IMAGE_OUT (optional) = an
@@ -114,6 +115,25 @@ try:
         # --- the prompt gate is the one of every picture model ----------------------------------------------------------------
         s, j, data = paint(S, prompt="minor nsfw")
         H.check("RR-SANA-040", s == 403 and "ms-child-safety-block" in j.get("refused", "") and not data, j.get("refused"))
+    # --- the media job planner around it (LTX-E33) ------------------------------------------------------------------------------
+    # A failure on record, as if a 704-pixel picture had died here with far more free memory than there is now.
+    plan = os.path.join(folder, "media_plan", "state.json")
+    os.makedirs(os.path.dirname(plan))
+    died = {"cells": 88 * 88, "pixels": 704 * 704, "frames": 1, "avail": 1 << 50, "resident": True}
+    with open(plan, "x", encoding="utf-8") as f:
+        json.dump({"epoch": 2, "buckets": {"sana-sprint/default": {"failed": [died]}}}, f)
+    with H.Server(BIN, PORT, token=TOKEN, models_dir=folder, extra_env={**on, "NEXUS_MEDIA_PLAN_HOOK": "1"}) as S:
+        t = time.time()
+        s, j, data = paint(S, width=1024, height=1024)
+        why = j.get("refused") or j.get("error")
+        # Less than two seconds: the engine alone takes twenty to load.
+        H.check("RR-SANA-045", s == 503 and str(why).startswith("media-plan-refused:wont_fit:fits-") and not data and time.time() - t < 2, {"status": s, "why": why})
+        s, j, data = paint(S)
+        H.check("RR-SANA-046", s == 200 and png(data)[2] == png(a[2])[2], {"status": s, "refused": j.get("refused")})
+        with open(plan, encoding="utf-8") as f:
+            learned = json.load(f)
+        ran, speed = learned["buckets"]["sana-sprint/default"].get("proven", []), learned.get("calibration", {}).get("sana-sprint", {})
+        H.check("RR-SANA-047", [x["pixels"] for x in ran] == [512 * 512] and not learned.get("pending") and all(speed[k]["samples"] == 1 for k in ("load", "encode", "step", "decode")), {k: round(v["factor"], 2) for k, v in speed.items()})
     # --- the switch ---------------------------------------------------------------------------------------------------------------
     for tid, value in (("050", ""), ("051", "true")):
         with H.Server(BIN, PORT, token=TOKEN, models_dir=folder, extra_env={"NEXUS_SANA": value}) as S:

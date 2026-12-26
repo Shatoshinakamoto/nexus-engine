@@ -12,7 +12,30 @@ closely, because it reads it with a language model (Gemma 2 2B).
 It is the runtime's first **diffusion transformer**: a transformer over the picture's pixels in place of a U-Net. No
 Python and no other program is needed, and there is no new dependency.
 
-@@RESULT@@
+**Measured** on 4 processor cores (Xeon, 2.1 GHz, AVX-512 and AMX), 15 GiB, no graphics card, 2026-12-26, medians of three rounds after
+loading. "Reference" is the authors' model in Hugging Face diffusers on PyTorch, on the same machine in the same hour:
+
+| Part, seconds | Reference, 1,024 px | NEXUS, 1,024 px | Reference, 512 px | NEXUS, 512 px |
+|---|---|---|---|---|
+| Read the prompt | 3.2 | 0.9 | 1.6 | 0.8 |
+| Two denoising steps | 8.7 | 9.4 | 2.9 | 2.9 |
+| Decode | 28.5 | 15.9 | 8.1 | 4.4 |
+| **Whole picture** | **40.4** | **26.2** | **12.6** | **8.1** |
+
+The same machine was a third slower that day than on 22 December (the reference needed 27.6 s then), so the ratio is what
+counts: a picture takes about two thirds of the reference's time. All of that is won in the decoder (1.7 to 1.8 times as
+fast) and in reading the prompt. The denoising steps are as fast as PyTorch's at 512 pixels and take 10 to 30 % longer at
+1,024.
+
+| Memory of its own, 1,024 px | GiB |
+|---|---|
+| Loaded and ready, after a picture | 5.9 |
+| Highest while painting | 7.4 (6.3 at 512 px) |
+
+**Same picture as the reference?** Fed with the same text states and the same noise, 290 of 3,145,728 colour values differ, by
+1 of 255 (512 px: 556 of 786,432, by 1). The text model is the exception. NEXUS runs it in 8 bits (2.6 GiB instead of
+4.9 in `bf16` or 9.7 exact), and that moves the details of a picture (32 dB apart at 1,024 px, 36 dB at 512 px), while subject
+and composition stay. The authors' own setting, `bf16`, moves the picture of the exact model as well, a little less: 37 dB.
 
 ## 2. How it works
 
@@ -53,7 +76,7 @@ request is refused with a reason.
 | Hostile weight files | The bounds-checked safetensors reader of the SDXL engine: allowed number formats, exact tiling, size caps, links refused, no pickle, no `unsafe`. Every tensor is asked for by name and exact shape, and a tensor that is left over refuses the model | CWE-502, CWE-119, CWE-190, CWE-59, CWE-754 |
 | Another model than the code implements | Every config value that shapes the model is an allowed constant or range-checked. The text model must be Gemma 2 with the width the transformer reads | CWE-20, CWE-754 |
 | Oversized requests | Sides up to 1,024, 1 to 4 steps, guidance 1 to 20 (not-a-number is refused), 2,000 characters, 300 tokens. Checked before any model work | CWE-400 |
-| Surprise memory use | Off unless `NEXUS_SANA` is exactly `1`; one picture at a time; an unused engine is released after the idle time (`NEXUS_GEN_IDLE_SECS`) | CWE-400 |
+| Surprise memory use | Off unless `NEXUS_SANA` is exactly `1`; the opt-in planner hook refuses a job that would not fit before loading (LTX-E33); one picture at a time; an unused engine is released after the idle time (`NEXUS_GEN_IDLE_SECS`) | CWE-400 |
 | Harmful pictures | The same order as for every picture model: prompt check, refusal without an installed picture classifier, check of the finished pixels, provenance mark | NIST SC-24 |
 | Data leaks | Prompts are never logged; errors are fixed codes without paths | CWE-532, CWE-209 |
 | Model supply chain | Pinned by revision and SHA-256 per file in `scripts/real/models.lock.json` | CWE-494, NIST SI-7 |
@@ -105,7 +128,7 @@ leave with code 2 and a reason when something is refused.
 | `--rounds` | 1 to 9 | 1 | how often every part runs, so that a slow first call does not count as its time |
 
 The engine through the real server: `NEXUS_REAL_MODELS=<models> python3 -I tests/real/production/live_media_sana.py
-target/release/nexus-runtime` (22 checks; needs `sana-sprint-0.6b` and `vit-nsfw-image`).
+target/release/nexus-runtime` (25 checks; needs `sana-sprint-0.6b` and `vit-nsfw-image`).
 
 ## 5. Dependencies
 
@@ -118,7 +141,15 @@ arXiv:2503.09641); the text model is under the Gemma Terms of Use. NEXUS ships n
 
 ## 6. Limitations and known risks
 
-@@LIMITS@@
+* **Loading takes 20 to 30 seconds** when the files are in the disk cache, and over a minute when they are not (7.7 GB are read). The
+  first picture waits for it. `NEXUS_GEN_IDLE_SECS` sets how long an unused engine stays loaded.
+* **About 8 GiB of free memory** are needed at 1,024 pixels. Nothing checks that by default. With `NEXUS_MEDIA_PLAN_HOOK=1` the
+  [media job planner](media-job-planner.md) refuses a picture that would not fit before the model is loaded; it wants 11.2 GiB
+  free for a first picture of 1,024 pixels, because it never plans with more than 70 % of the free memory.
+* **No negative prompt, no picture-to-picture, no adapters, no preview decoder.** Such requests go to the other models.
+* **Only the 0.6B model.** The 1.6B model and Sana with 20 steps have other sizes or another sampler and are refused.
+* **The model was trained for 1,024 pixels.** Smaller sizes work; their quality was only looked at from 512 pixels up.
+* **Not checked yet:** Windows, and processors without AVX-512 (`LTX-PC-5` in the plan).
 
 ## 7. Troubleshooting
 
@@ -132,4 +163,10 @@ arXiv:2503.09641); the text model is under the Gemma Terms of Use. NEXUS ships n
 
 ## 8. Test evidence
 
-@@EVIDENCE@@
+@@RUN@@: times and memory of both programs in turn, the comparison part by part, the server test (22 of 22), conversion before
+and after, one chat before and after the word-list fix, and the two pictures.
+
+Tests that run with every `cargo test`: `image_diffusion_sana` (limits of every request field, configs of other models, files
+with a missing, extra or wrongly shaped tensor, sampler, seeds), `sd_blocks` (every kernel against the tensor library or its
+formula), `par_encode` (same bytes as one core), `gemma2_safetensors` (folder form equal to the GGUF form) and
+`hf_sentencepiece_tokenizer` (word lists against Hugging Face's library).

@@ -318,7 +318,49 @@ pub const SD_TURBO_LAW: Law = Law {
     source: "measured 2026-12-22, cloud container (4 cores, 15 GiB), 25 real SD-Turbo pictures after LTX-E28..E30",
 };
 
-/// The engines the planner knows. Limits mirror `image_diffusion_candle.rs` and `video_zero.rs`.
+/// Bytes above the loaded engine at the peak of Sana-Sprint's decoder, by pixels.
+const SANA_DECODE_EXTRA: Poly2 = Poly2 {
+    c0: 55793082.64911316,
+    c1: 1590.0944290982263,
+    c2: 3.871164689709565e-05,
+};
+/// Seconds of Sana-Sprint's decoder, by pixels.
+const SANA_DECODE_S: Poly2 = Poly2 {
+    c0: 0.2870035477791035,
+    c1: 1.4641967907784313e-05,
+    c2: 0.0,
+};
+
+/// Sana-Sprint 0.6B on the CPU (LTX-E33), fitted on 2026-12-26 in the cloud container (4 cores, 15 GiB) to the measured
+/// pictures in the HistoryTest run named in docs/features/media-job-planner.md. It has one decoder, loaded with the rest, so the numbers of the three
+/// decoders are the same and a decoder never has to be loaded alone.
+pub const SANA_SPRINT_LAW: Law = Law {
+    resident_bytes: [6221312000; 3],
+    // Its parts are read tensor by tensor, so loading never holds more than the loaded engine.
+    load_peak_bytes: 6221312000,
+    denoise_extra: Poly2 {
+        c0: 37644032.15549738,
+        c1: 7882.81289196505,
+        c2: 0.0,
+    },
+    decode_extra: [SANA_DECODE_EXTRA; 3],
+    decoder_bytes: [0; 3],
+    decoder_load_bytes: [0; 3],
+    sliced: None,
+    margin: 0.05,
+    load_s: 30.526,
+    encode_s: 0.7,
+    step_s: Poly2 {
+        c0: 0.2358301505837087,
+        c1: 0.00027670913113098577,
+        c2: 0.0,
+    },
+    decode_s: [SANA_DECODE_S; 3],
+    source: "measured 2026-12-26, cloud container (4 cores, 15 GiB), 10 real Sana-Sprint pictures",
+};
+
+/// The engines the planner knows. Limits mirror `image_diffusion_candle.rs`, `image_diffusion_sana.rs` and
+/// `video_zero.rs`.
 pub const ENGINES: &[EngineSpec] = &[
     EngineSpec {
         id: "sd-turbo",
@@ -332,6 +374,19 @@ pub const ENGINES: &[EngineSpec] = &[
         decodes: &[Decode::Banded, Decode::Full, Decode::Tiny],
         sliced: true,
         law: Some(SD_TURBO_LAW),
+    },
+    EngineSpec {
+        id: "sana-sprint",
+        min_side: 256,
+        max_side: 1024,
+        side_step: 64,
+        min_frames: 1,
+        max_frames: 1,
+        max_steps: 4,
+        max_cells: 128 * 128,
+        decodes: &[],
+        sliced: false,
+        law: Some(SANA_SPRINT_LAW),
     },
     // Text2Video-Zero on SD 2.1: limits known, no measured cells yet, so every answer is "unmeasured".
     EngineSpec {
@@ -1327,6 +1382,35 @@ mod tests {
         assert!(
             big(Decode::Tiny) <= big(Decode::Banded) && big(Decode::Banded) <= big(Decode::Full)
         );
+    }
+
+    #[test]
+    fn sana_sprint_is_planned_up_to_its_own_limits() {
+        let sana = |side, steps, decode| MediaJob {
+            engine: "sana-sprint".into(),
+            ..job(side, side, steps, decode)
+        };
+        let l = SANA_SPRINT_LAW;
+        assert_ne!(l.source, "UNFITTED");
+        let needs: Vec<u64> = [256, 512, 768, 1024]
+            .map(|s| l.need_bytes(&validate(&sana(s, 2, None)).unwrap().1, false))
+            .to_vec();
+        assert!(needs.windows(2).all(|w| w[0] <= w[1]), "{needs:?}");
+        // The whole engine at 1,024 pixels was measured at 7.4 GiB; a warm engine needs only the working memory.
+        assert!((7 * GIB..9 * GIB).contains(&needs[3]), "{needs:?}");
+        assert!(l.need_bytes(&sana(1024, 2, None), true) < 2 * GIB);
+        for (side, steps, decode) in [
+            (192, 2, None),
+            (1088, 2, None),
+            (1000, 2, None),
+            (512, 5, None),
+            (512, 2, Some(Decode::Full)),
+        ] {
+            assert!(
+                validate(&sana(side, steps, decode)).is_err(),
+                "{side} {steps}"
+            );
+        }
     }
 
     #[test]
