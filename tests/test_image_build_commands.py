@@ -20,8 +20,8 @@ ROOT = Path(__file__).resolve().parent.parent
 OPTION = '--build-context nexus-database=../nexus-database'
 
 # Every tracked file with a build command for one of our images. A new file with such a command belongs in this list.
+# The CI workflow is not here: its image job builds through Compose since 2026-12-26 and has its own test below.
 PLACES = (
-    '.github/workflows/ci.yml',
     'Makefile',
     'RELEASE_CHECKLIST.md',
     'deploy/nexus-stuns/Containerfile',
@@ -61,6 +61,18 @@ class ImageBuildCommands(unittest.TestCase):
         # Compose has its own key for it, so the option text is not there.
         text = (ROOT / 'docker-compose.yml').read_text(encoding='utf-8')
         self.assertRegex(text, r'(?m)^ +additional_contexts:\n +nexus-database: \.\./nexus-database$')
+
+    def test_ci_builds_the_image_through_compose(self):
+        # Compose takes the folder from docker-compose.yml (test above). The job first compares what Compose worked out
+        # with the folder it has just cloned, so a missing entry stops the job before anything is built.
+        text = (ROOT / '.github/workflows/ci.yml').read_text(encoding='utf-8')
+        check = text.find('build.additional_contexts["nexus-database"]')
+        build = text.find('docker compose build --pull nexus-proxy')
+        self.assertGreater(check, 0, 'the check of the build folder is missing')
+        self.assertGreater(build, check, 'the image must be built after the check of the build folder')
+        # SECURITY: a plain build command that comes back to this file must pass the folder too (CWE-427).
+        for command in build_commands(text):
+            self.assertIn(OPTION, command)
 
     def test_both_container_files_really_need_it(self):
         # If they stop copying from that folder, the option and this whole test can go.
