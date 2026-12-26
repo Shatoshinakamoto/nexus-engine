@@ -7,7 +7,7 @@
 
 ### Changed
 - **`check_answers` is 100 by default, it was 0.** Every lesson, also one that starts by itself, now asks the student 100 held-out questions before and after, and is dropped when it lost clearly more answers than it gained. The questions are asked in blocks and the check ends as soon as harm is clear. A lesson takes longer for it; `0` brings the old behaviour back. Reason: a lesson that was kept by its loss alone had made maths answers worse ([numbers](features/autonomous-distillation.md#measured)).
-
+- The held-out loss of a lesson with the teacher's or the student's text is measured on text of the same kind, not on the rows' own short answers. Such a lesson could be dropped for teaching longer answers.
 
 ## 2026-12-26 - Lessons between models inside the server, LoRA jobs for other machines from the desktop, a second machine checks a job, benchmarks before and after, sharing an adapter (DST-7, DST-8, LTS-5, LTS-7, LTS-8)
 

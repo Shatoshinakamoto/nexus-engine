@@ -53,7 +53,9 @@ nexus-runtime distil --student FILE --teacher FILE --train ROWS.jsonl --heldout 
 1. Limits, files and links are checked. Rows that repeat a benchmark item or a held-out prompt are removed.
 2. The teacher prepares one lesson per step in file order, then its memory is freed.
 3. The held-out loss is measured, the student trains, and it is measured again. A loss that did not fall by at least
-   1 % ends the lesson (`loss_gain_too_small`).
+   1 % ends the lesson (`loss_gain_too_small`). With `--text reference` it is the loss on the rows' own answers. With the
+   other two it is measured like the lessons: the teacher (or the student) writes the text for the first 50 held-out rows,
+   and in `logits` mode the loss is the distance to the teacher's word probabilities.
 4. The adapter is signed and checked by this node's own verifier. One that changes a weight matrix by more than 5 % ends
    the lesson (`norm_too_large`); `largest_change` says by how much.
 5. The student answers the same held-out rows without and with the adapter (`--check-answers`). Only answers that
@@ -71,7 +73,7 @@ result is the same, bit for bit, as from a run without a stop on the same machin
 
 | Kept in the folder | When | Lost by a cut |
 |---|---|---|
-| Lessons, held-out losses, the student's answers | after each one | the one in progress |
+| Lessons, text for held-out rows, held-out losses, the student's answers | after each one | the one in progress |
 | Weights, both optimiser averages, the step | every 25 steps, in two files in turn | at most 25 steps |
 
 The data order is fixed by the step, and training uses no other random numbers after the start, so both need no file.

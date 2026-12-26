@@ -55,6 +55,8 @@ const ANSWER_LOOKS: usize = 5;
 /// Largest saved lesson: its text, and probabilities for the longest one at the largest `top_k`.
 const MAX_LESSON_BYTES: usize = 64 * MAX_FIELD_BYTES + MAX_TRAIN_SEQ * 1024 * 8;
 const BAD_PART: &str = "a part in the checkpoint folder does not fit this job";
+/// Held-out rows whose loss is measured when a model writes the text; writing takes seconds per row.
+const LOSS_ROWS: usize = 50;
 /// Steps between two saves of the training state.
 const SAVE_EVERY: usize = 25;
 /// Largest benchmark item file for the overlap check.
@@ -344,6 +346,11 @@ impl Lesson {
         out.extend(self.rows.iter().cloned());
         out.resize(self.ex.ids.len(), (vec![0; k], vec![0.0; k]));
         out
+    }
+
+    /// The trainer averages a loss over all positions; this is the mean over the taught ones.
+    fn per_word(&self, loss: f64) -> f64 {
+        loss * self.ex.ids.len() as f64 / self.rows.len() as f64
     }
 }
 
@@ -802,9 +809,29 @@ pub fn distil_job(
         progress,
     )?;
     let mut earlier_ms = kept.earlier_ms;
+    // The loss has to ask what the lesson teaches: a student that learns to write a model's long answers can get further
+    // away from the short ones in the rows (DST-16). So unseen rows get the same kind of text as the lessons.
+    let unseen = if s.text == Text::Reference {
+        None
+    } else {
+        let mut kept = saved.log("unseen.log")?;
+        let made = prepare(
+            &teacher,
+            &student,
+            &held,
+            LOSS_ROWS.min(held.len()),
+            mode,
+            s,
+            stop,
+            &mut kept,
+            progress,
+        )?;
+        earlier_ms += kept.earlier_ms;
+        Some(made.list)
+    };
     // The teacher's memory is needed for training.
     drop(teacher);
-    let teacher_seconds = t0.elapsed().as_secs_f64() + kept.earlier_ms as f64 / 1e3;
+    let teacher_seconds = t0.elapsed().as_secs_f64() + earlier_ms as f64 / 1e3;
 
     let checked = s.check_answers.min(held.len());
     let cfg = LoraConfig {
@@ -831,18 +858,25 @@ pub fn distil_job(
         return Err("too many held-out rows are longer than the trainer allows".into());
     }
     let loss = |tr: &LoraTrainer<'_>, kept: &mut Replay| -> Result<i64, String> {
+        let n = unseen.as_ref().map_or(held_ex.len(), Vec::len);
         let mut sum = 0.0;
-        for ex in &held_ex {
+        for i in 0..n {
             if let Some(why) = stop() {
                 return Err(why.into());
             }
             let one = kept.next(8, || {
-                let l = tr.eval_loss(ex).map_err(|e| e.to_string())?;
-                Ok(l.to_le_bytes().to_vec())
+                let l = match &unseen {
+                    None => tr.eval_loss(&held_ex[i]),
+                    Some(u) if mode == Mode::Answers => tr.eval_loss(&u[i].ex),
+                    Some(u) => tr
+                        .eval_distill(&u[i].ex.ids, &u[i].teacher(s.top_k))
+                        .map(|l| u[i].per_word(l)),
+                };
+                Ok(l.map_err(|e| e.to_string())?.to_le_bytes().to_vec())
             })?;
             sum += f64::from_le_bytes(one.try_into().map_err(|_| BAD_PART)?);
         }
-        let mean = sum / held_ex.len() as f64;
+        let mean = sum / n as f64;
         mean.is_finite()
             .then(|| micro(mean))
             .ok_or_else(|| "the held-out loss is not a finite number".into())
@@ -872,10 +906,8 @@ pub fn distil_job(
         let at = |i: usize| &lessons.list[(step * batch + i) % lessons.list.len()];
         let l = if mode == Mode::Logits {
             let lesson = at(0);
-            let len = lesson.ex.ids.len() as f64;
-            // The trainer averages over all positions; report the mean over the taught ones.
             tr.step_distill(&lesson.ex.ids, &lesson.teacher(s.top_k))
-                .map(|l| l * len / lesson.rows.len() as f64)
+                .map(|l| lesson.per_word(l))
         } else {
             tr.step(&(0..batch).map(|i| at(i).ex.clone()).collect::<Vec<_>>())
         }

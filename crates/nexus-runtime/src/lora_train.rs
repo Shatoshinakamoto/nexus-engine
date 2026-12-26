@@ -3574,13 +3574,34 @@ impl<'e> LoraTrainer<'e> {
                 "distillation needs the resident trainer".into(),
             ));
         }
+        if self.steps as usize >= MAX_TRAIN_STEPS {
+            return Err(RuntimeError::Security("training step limit reached".into()));
+        }
+        let loss = self.distill_loss(ids, teacher)?;
+        let value = scalar(&loss)?;
+        // SECURITY: a non-finite loss would write NaN into every adapter weight (CWE-754).
+        if !value.is_finite() {
+            return Err(RuntimeError::Format(
+                "training loss is not finite; step refused".into(),
+            ));
+        }
+        self.opt.backward_step(&loss).map_err(ce)?;
+        self.steps += 1;
+        self.rows += 1;
+        Ok(value)
+    }
+
+    /// The loss [`Self::step_distill`] would train on, without a step: how far this model is from the teacher's
+    /// next-token probabilities. Same arguments, checks and errors.
+    pub fn eval_distill(&self, ids: &[u32], teacher: &[(Vec<u32>, Vec<f32>)]) -> Result<f64> {
+        scalar(&self.distill_loss(ids, teacher)?)
+    }
+
+    fn distill_loss(&self, ids: &[u32], teacher: &[(Vec<u32>, Vec<f32>)]) -> Result<Tensor> {
         if ids.is_empty() || teacher.len() != ids.len() {
             return Err(RuntimeError::InvalidInput(
                 "teacher rows must match the sequence".into(),
             ));
-        }
-        if self.steps as usize >= MAX_TRAIN_STEPS {
-            return Err(RuntimeError::Security("training step limit reached".into()));
         }
         let k = teacher[0].0.len();
         let vocab = self.engine.manifest().architecture.vocab_size;
@@ -3621,22 +3642,11 @@ impl<'e> LoraTrainer<'e> {
             .contiguous()
             .and_then(|l| l.gather(&idx, 1))
             .map_err(ce)?;
-        let loss = (picked * prob)
+        (picked * prob)
             .and_then(|x| x.sum_all())
             .and_then(|x| x.neg())
             .and_then(|x| x / t as f64)
-            .map_err(ce)?;
-        let value = scalar(&loss)?;
-        // SECURITY: a non-finite loss would write NaN into every adapter weight (CWE-754).
-        if !value.is_finite() {
-            return Err(RuntimeError::Format(
-                "training loss is not finite; step refused".into(),
-            ));
-        }
-        self.opt.backward_step(&loss).map_err(ce)?;
-        self.steps += 1;
-        self.rows += 1;
-        Ok(value)
+            .map_err(ce)
     }
 
     /// Gradient of the loss of `ex` with respect to one adapter matrix (`b == true` for B), as f64 values, computed

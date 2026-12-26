@@ -58,7 +58,7 @@ well.
 bigger ones.
 
 **Keep or drop.** An adapter is kept when three checks hold, the cheap ones first. The student's loss on rows it never saw
-falls by at least 1 %. The adapter passes this node's own verifier, which allows no weight matrix to change by more than
+falls by at least 1 %, measured on the kind of text the lesson teaches. The adapter passes this node's own verifier, which allows no weight matrix to change by more than
 5 %. And the student's own answers are not clearly worse: the same held-out questions (100 unless you change it) are asked
 without and with the adapter, only answers that changed count, and the lesson is dropped when the lost answers are clearly
 more than the gained ones (the Wilson 95 % bound of the proof above, in whole numbers). One answer more or less never
@@ -225,8 +225,9 @@ No new third-party package. `ring` 0.17 (signatures), `sha2`, `serde`, `serde_js
 - An adapter for a model that is loaded straight from a GGUF file works with `run --adapter`, inside `distil` and, since
   2026-12-22 (CSH-60), with the adapter library of `serve` and with `generations`. `update verify` still reads only a
   `.nexus` model or a single `.safetensors` file as the base.
-- The held-out loss is measured against the rows' own answers. In `answers` mode a student can become more accurate in the
-  teacher's style and still be dropped; `--check-answers` shows it but does not override the loss rule.
+- Losses are only comparable between lessons with the same `text`: with `reference` the held-out loss is measured against the
+  rows' own answers, otherwise against text of the same kind as the lesson (since 2026-12-26; before, a student that learned
+  the teacher's longer answers could be dropped for moving away from the rows' short ones).
 - A result names the SHA-256 of the model files, the plan their content ids. `distil-auto` checks both; a report handed in
   by hand is only as honest as its signer until somebody checks it.
 - Reworded copies of benchmark questions are not found, only copies.

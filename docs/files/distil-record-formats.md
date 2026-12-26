@@ -45,7 +45,7 @@ benchmark records.
 | `mode`, `settings` | Every setting that changes the result, including `text` (`teacher`, `reference` or `student`; programs before 2026-12-26 refuse a record with `student`) |
 | `teacher_base`, `student_base` | SHA-256 of the model files |
 | `train_sha256`, `heldout_sha256`, `train_rows`, `heldout_rows` | Digests of both row files and the rows used |
-| `loss_before_micro`, `loss_after_micro` | Mean held-out loss of the student |
+| `loss_before_micro`, `loss_after_micro` | Mean held-out loss of the student: on the rows' own answers with `text: reference`, else on text of the kind the lesson taught |
 | `answers` | `n`, `before`, `after`: checked answers, when measured. Optional `wins` and `losses`, both or neither: the same rows compared one by one ([below](#answers-row-by-row)) |
 | `kept`, `reason`, `adapter_cid` | The decision. `kept` with numbers that fail the gate is refused |
 | `overlap_checked`, `rows_removed` | Whether benchmark items were compared, and the rows left out |

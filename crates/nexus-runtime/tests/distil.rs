@@ -20,7 +20,7 @@ use nexus_runtime::distil_job::{distil_job, DistilJob, DistilReport, DistilSetti
 use nexus_runtime::growth_limits::GrowthLimits;
 use nexus_runtime::lora_overlay::{file_sha256, LoraOverlay, NexusBase};
 use nexus_runtime::lora_train::chat_example;
-use nexus_runtime::{nxu, BatchToken, NexusEngine};
+use nexus_runtime::{nxu, BatchToken, ChatMessageInput, GenParams, NexusEngine};
 use nexus_share::unixfs::{add_file, NullSink};
 use serde_json::json;
 
@@ -147,6 +147,41 @@ fn teacher_knows(d: &Dir, file: &str) {
     std::fs::write(d.at(file), rows).unwrap();
 }
 
+/// Makes the teacher finish its own answers: the letter `k`, which its random weights like, becomes the end of a text in
+/// both models. Then the rows get what it writes as the right answer, or none when it does not finish.
+fn teacher_writes(d: &Dir) {
+    let key = b"tokenizer.ggml.eos_token_id";
+    for f in ["student.gguf", "teacher.gguf"] {
+        let mut b = std::fs::read(d.at(f)).unwrap();
+        let at = b.windows(key.len()).position(|w| w == key).unwrap() + key.len() + 4;
+        assert_eq!(b[at..at + 4], 2u32.to_le_bytes());
+        b[at..at + 4].copy_from_slice(&u32::from(b'k').to_le_bytes());
+        std::fs::write(d.at(f), b).unwrap();
+    }
+    let teacher = NexusEngine::load(d.at("teacher.gguf"), None).unwrap();
+    let params = GenParams {
+        max_tokens: 40,
+        temperature: 0.0,
+        ..GenParams::default()
+    };
+    for f in ["train.jsonl", "heldout.jsonl"] {
+        let rows = std::fs::read_to_string(d.at(f)).unwrap();
+        let rows = rows.lines().map(|l| {
+            let mut v: serde_json::Value = serde_json::from_str(l).unwrap();
+            let ask = [ChatMessageInput {
+                role: "user".into(),
+                content: v["prompt"].as_str().unwrap().into(),
+            }];
+            let r = teacher.generate_chat(&ask, &params, |_, _| true).unwrap();
+            if r.finish_reason != "length" {
+                v["answer"] = r.text.into();
+            }
+            v.to_string() + "\n"
+        });
+        std::fs::write(d.at(f), rows.collect::<String>()).unwrap();
+    }
+}
+
 #[test]
 fn a_teacher_improves_a_student_and_the_adapter_verifies() {
     let d = Dir::new("job");
@@ -196,10 +231,22 @@ fn a_teacher_improves_a_student_and_the_adapter_verifies() {
 /// DST-17: a run that is cut off again and again ends with the same adapter, bit for bit, and the same numbers.
 #[test]
 fn a_run_that_was_cut_off_ends_like_one_in_one_piece() {
-    use std::cell::Cell;
     let d = Dir::new("resume");
     teacher_knows(&d, "train.jsonl");
     teacher_knows(&d, "heldout.jsonl");
+    cut_off(&d, Text::Reference);
+}
+
+/// The same when the teacher writes the lessons, and also the text for the held-out loss (DST-16).
+#[test]
+fn a_run_with_the_teachers_text_that_was_cut_off_ends_alike() {
+    let d = Dir::new("resume-text");
+    teacher_writes(&d);
+    cut_off(&d, Text::Teacher);
+}
+
+fn cut_off(d: &Dir, text: Text) {
+    use std::cell::Cell;
     let weights = |f: &Path| {
         let student = NexusEngine::load(d.at("student.gguf"), None).unwrap();
         let base = NexusBase::new(student.file(), file_sha256(&d.at("student.gguf")).unwrap());
@@ -221,8 +268,10 @@ fn a_run_that_was_cut_off_ends_like_one_in_one_piece() {
         (format!("{run:?}"), bits, parts)
     };
     let s = DistilSettings {
+        text,
+        max_new: 40,
         steps: 60,
-        lr: 2e-4,
+        lr: 1e-4,
         ..settings()
     };
     let polls = Cell::new(0);
@@ -231,7 +280,7 @@ fn a_run_that_was_cut_off_ends_like_one_in_one_piece() {
         None
     };
     let whole = d.at("whole.nxu");
-    let one = run(&d, &whole, &s, &count).unwrap();
+    let one = run(d, &whole, &s, &count).unwrap();
     assert_eq!(one.earlier_seconds, 0.0);
     let all = polls.get();
 
@@ -246,7 +295,7 @@ fn a_run_that_was_cut_off_ends_like_one_in_one_piece() {
             left.set(left.get() - 1);
             (left.get() < 0).then_some("cut")
         };
-        match run_in(&d, &out, &s, &cut, Some(&dir)) {
+        match run_in(d, &out, &s, &cut, Some(&dir)) {
             Ok(r) => last = Some(r),
             Err(e) => assert_eq!(e, "cut"),
         }
@@ -266,7 +315,7 @@ fn a_run_that_was_cut_off_ends_like_one_in_one_piece() {
         seed: s.seed + 1,
         ..s.clone()
     };
-    let e = run_in(&d, &d.at("x.nxu"), &other, &|| None, Some(&dir)).unwrap_err();
+    let e = run_in(d, &d.at("x.nxu"), &other, &|| None, Some(&dir)).unwrap_err();
     assert!(e.contains("another job"), "{e}");
 }
 

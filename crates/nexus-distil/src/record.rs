@@ -251,7 +251,8 @@ pub struct Run {
     pub train_rows: u64,
     pub heldout_rows: u64,
     pub settings: Settings,
-    /// Mean held-out loss of the student, millionths of a nat, against the rows' own answers.
+    /// Mean held-out loss of the student, millionths of a nat: against the rows' own answers with `reference` text, else
+    /// against text of the same kind as the lessons.
     pub loss_before_micro: i64,
     pub loss_after_micro: i64,
     #[serde(default, skip_serializing_if = "Option::is_none")]
