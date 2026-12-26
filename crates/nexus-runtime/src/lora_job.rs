@@ -25,13 +25,16 @@ use std::path::Path;
 
 use serde::Serialize;
 
-use crate::lora_train::LoraConfig;
+use crate::lora_train::{resident_bytes_estimate, swept_bytes_estimate, LoraConfig, TrainMode};
 
 /// Part of the error text of a job whose adapter changes the model by more than the verifier allows. The provider mode
 /// (`lora_provider`) turns it into the reason of its signed result.
 pub const NORM_TOO_LARGE: &str = "norm_too_large";
 /// Largest `steps` a job may ask for.
 pub const MAX_JOB_STEPS: usize = crate::lora_train::MAX_TRAIN_STEPS;
+
+/// Held-out rows measured between two looks at the stop hook.
+const EVAL_PART: usize = 32;
 
 /// The settings of one LoRA training job.
 #[derive(Debug, Clone, PartialEq)]
@@ -201,6 +204,34 @@ pub struct LoraJobReport {
     pub dp_max_epsilon: Option<f64>,
 }
 
+/// Chooses how the base is held in memory: whole, or one layer at a time when `sweep` asks for it or the whole does not
+/// fit in `max_resident_mb` (without a budget: in three quarters of the memory that is free now).
+///
+/// # Errors
+/// Even one layer does not fit in the budget.
+pub(crate) fn pick_mode(
+    engine: &crate::NexusEngine,
+    sweep: bool,
+    max_resident_mb: Option<u64>,
+) -> Result<TrainMode, String> {
+    let resident = resident_bytes_estimate(engine);
+    let swept = swept_bytes_estimate(engine);
+    let budget = max_resident_mb.map(|mb| mb.saturating_mul(1024 * 1024));
+    let fits = budget
+        .or_else(crate::lora_train::auto_resident_budget_bytes)
+        .is_none_or(|b| resident <= b);
+    if !sweep && fits {
+        return Ok(TrainMode::Resident);
+    }
+    if budget.is_some_and(|b| swept > b) {
+        return Err(format!(
+            "one layer plus the LM head needs about {} MiB, above the memory budget",
+            swept / (1024 * 1024)
+        ));
+    }
+    Ok(TrainMode::Swept)
+}
+
 /// Trains a LoRA adapter on `model` and writes the signed `.nxu` update to `out`.
 ///
 /// * `model` - a `.nexus` file the caller validated (absolute, no link, digest checked).
@@ -223,9 +254,7 @@ pub fn train_lora_job(
     progress: &dyn Fn(usize, usize, f64),
 ) -> Result<LoraJobReport, String> {
     use crate::lora_overlay::{file_sha256, NexusBase};
-    use crate::lora_train::{
-        load_jsonl_examples, resident_bytes_estimate, swept_bytes_estimate, LoraTrainer, TrainMode,
-    };
+    use crate::lora_train::{load_jsonl_examples, LoraTrainer};
     use crate::nxu;
 
     // SECURITY: all ranges first (CWE-20, CWE-400).
@@ -258,25 +287,7 @@ pub fn train_lora_job(
         .map_err(|_| "the signing key could not be loaded or created".to_string())?;
 
     // SECURITY: the budget check happens before any weight is dequantised (CWE-400, CWE-770).
-    let resident = resident_bytes_estimate(&engine);
-    let swept = swept_bytes_estimate(&engine);
-    let budget = settings
-        .max_resident_mb
-        .map(|mb| mb.saturating_mul(1024 * 1024));
-    // Without a budget, pick slice-swept mode when the resident estimate exceeds 3/4 of the memory available now.
-    let auto_swept = budget.is_none()
-        && crate::lora_train::auto_resident_budget_bytes().is_some_and(|b| resident > b);
-    let mode = if settings.sweep || auto_swept || budget.is_some_and(|b| resident > b) {
-        TrainMode::Swept
-    } else {
-        TrainMode::Resident
-    };
-    if mode == TrainMode::Swept && budget.is_some_and(|b| swept > b) {
-        return Err(format!(
-            "one layer plus the LM head needs about {} MiB, above the memory budget",
-            swept / (1024 * 1024)
-        ));
-    }
+    let mode = pick_mode(&engine, settings.sweep, settings.max_resident_mb)?;
     if let Some(r) = stop() {
         return Err(r.into());
     }
@@ -286,8 +297,16 @@ pub fn train_lora_job(
         if held.is_empty() {
             return Ok(None);
         }
-        let losses = tr.eval_losses(&held).map_err(|e| e.to_string())?;
-        Ok(Some(losses.iter().sum::<f64>() / held.len() as f64))
+        let mut sum = 0.0;
+        // In parts, so a job with many held-out rows can also be stopped here (NIST SC-5).
+        for part in held.chunks(EVAL_PART) {
+            if let Some(why) = stop() {
+                return Err(why.into());
+            }
+            let losses = tr.eval_losses(part).map_err(|e| e.to_string())?;
+            sum += losses.iter().sum::<f64>();
+        }
+        Ok(Some(sum / held.len() as f64))
     };
     let eval_before = mean_eval(&tr)?;
     // SECURITY: with DP each step's batch is Poisson-sampled from the OS CSPRNG and every example is clipped before
@@ -455,8 +474,8 @@ pub fn train_lora_job(
         seconds: t0.elapsed().as_secs_f64(),
         mode: format!("{mode:?}").to_lowercase(),
         export_dtype: settings.export_dtype.clone(),
-        resident_estimate_mb: resident / (1024 * 1024),
-        swept_estimate_mb: swept / (1024 * 1024),
+        resident_estimate_mb: resident_bytes_estimate(&engine) / (1024 * 1024),
+        swept_estimate_mb: swept_bytes_estimate(&engine) / (1024 * 1024),
         dp_epsilon,
         dp_delta: dp.as_ref().map(|d| d.params.delta),
         dp_sample_rate: dp.as_ref().map(|d| d.q),

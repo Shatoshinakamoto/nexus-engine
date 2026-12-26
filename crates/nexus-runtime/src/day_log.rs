@@ -10,7 +10,7 @@
 //!  - CWE-636: a damaged file uses up the day it is found on; a write that fails tells the work to stop.
 //!  - CWE-59: links are neither followed nor replaced. CWE-362: the caller holds the ledger lock for the whole step.
 //!
-//! Dependencies: std, serde.
+//! Dependencies: std, serde, `nexus-distil` (the signed records).
 
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -19,6 +19,9 @@ use std::sync::{Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
 
 use serde::{Deserialize, Serialize};
+
+use nexus_distil::ledger::Store;
+use nexus_distil::record::Body;
 
 /// File in the ledger folder with the minutes of the last days. It is not a record, so its name does not end in `.json`.
 const MINUTES_FILE: &str = ".minutes";
@@ -95,7 +98,7 @@ impl<'a> DayLog<'a> {
     }
 
     /// Minutes on the day of `now`, rounded up.
-    pub(crate) fn minutes(&self, now: &str) -> u64 {
+    fn minutes(&self, now: &str) -> u64 {
         let today = self.spent.iter().find(|s| s.day == day(now));
         today.map_or(0, |s| s.ms.div_ceil(60_000))
     }
@@ -188,8 +191,27 @@ pub(crate) fn counting<T>(
     }))
 }
 
+/// Minutes spent on the day of `now`: the larger of the file's count and the count from the own signed results.
+///
+/// # Security
+/// Neither a deleted file nor an unfinished lesson gives minutes back (CWE-400). The file covers finished lessons too;
+/// the ledger also covers those from before the file existed.
+pub(crate) fn minutes_spent(log: &DayLog, store: &Store, own: &str, now: &str) -> u64 {
+    let signed: u64 = store
+        .ledger
+        .counted()
+        .filter(|e| e.key == own && e.chain.created_at.starts_with(day(now)))
+        .map(|e| match &e.body {
+            Body::Result(r) => r.run.wall_ms,
+            Body::Trained(r) => r.wall_ms,
+            _ => 0,
+        })
+        .sum();
+    log.minutes(now).max(signed.div_ceil(60_000))
+}
+
 /// The day of a record time (`YYYY-MM-DD`).
-pub(crate) fn day(now: &str) -> &str {
+fn day(now: &str) -> &str {
     now.get(..10).unwrap_or(now)
 }
 

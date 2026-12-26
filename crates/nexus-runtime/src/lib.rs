@@ -341,6 +341,8 @@ pub mod isolation;
 pub mod jobs;
 pub mod json_constraint;
 pub mod lora_job;
+pub mod lora_provider;
+pub mod lora_requester;
 pub mod lora_native;
 pub mod lora_overlay;
 pub mod lora_train;

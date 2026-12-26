@@ -37,7 +37,7 @@ use nexus_distil::select::{findings, load_results, Missing};
 use nexus_pq_sign::hybrid::Policy;
 use nexus_share::unixfs::{add_file, NullSink};
 
-use crate::day_log::{counting, day, DayLog, NOTE_EVERY};
+use crate::day_log::{counting, minutes_spent, DayLog, NOTE_EVERY};
 use crate::distil_job::{distil_job, DistilJob, DistilSettings};
 use crate::growth_limits::{free_disk_bytes, GrowthLimits};
 
@@ -133,22 +133,30 @@ pub struct AutoConfig {
 /// # Errors
 /// A fixed text; the parser's message is not repeated because it can quote the file (CWE-209).
 pub fn load_config(path: &Path) -> Result<AutoConfig, String> {
-    let m = std::fs::symlink_metadata(path).map_err(|_| "the configuration cannot be read")?;
-    if !m.is_file() || m.len() > MAX_CONFIG {
-        return Err("the configuration is a link, not a file, or too large".into());
-    }
-    let text = std::fs::read_to_string(path).map_err(|_| "the configuration cannot be read")?;
-    let c: AutoConfig = serde_json::from_str(&text).map_err(|e| {
-        format!(
-            "the configuration has an unknown or wrong field near line {}",
-            e.line()
-        )
-    })?;
+    let c: AutoConfig = read_config(path)?;
     c.settings.validate()?;
     if !(1..=1440).contains(&c.max_minutes_per_day) || c.pilot_steps == 0 {
         return Err("max_minutes_per_day must be 1..=1440 and pilot_steps above 0".into());
     }
     Ok(c)
+}
+
+/// Reads a configuration file of any shape; the caller checks the values.
+///
+/// # Errors
+/// A fixed text; the parser's message is not repeated because it can quote the file (CWE-209).
+pub(crate) fn read_config<T: serde::de::DeserializeOwned>(path: &Path) -> Result<T, String> {
+    let m = std::fs::symlink_metadata(path).map_err(|_| "the configuration cannot be read")?;
+    if !m.is_file() || m.len() > MAX_CONFIG {
+        return Err("the configuration is a link, not a file, or too large".into());
+    }
+    let text = std::fs::read_to_string(path).map_err(|_| "the configuration cannot be read")?;
+    serde_json::from_str(&text).map_err(|e| {
+        format!(
+            "the configuration has an unknown or wrong field near line {}",
+            e.line()
+        )
+    })
 }
 
 /// What one step did.
@@ -171,21 +179,6 @@ pub struct Tick {
     /// Benchmark runs that would let more pairs be judged.
     pub missing: Vec<Missing>,
     pub refused_records: usize,
-}
-
-/// Minutes this key's finished lessons took on the day of `now`, from its own signed records.
-fn minutes_today(store: &Store, key: &str, now: &str) -> u64 {
-    let day = day(now);
-    let ms: u64 = store
-        .ledger
-        .counted()
-        .filter(|e| e.key == key && e.chain.created_at.starts_with(day))
-        .filter_map(|e| match &e.body {
-            Body::Result(r) => Some(r.run.wall_ms),
-            _ => None,
-        })
-        .sum();
-    ms.div_ceil(60_000)
 }
 
 /// Checks that the file at `path` has the content id `cid` (the file that was benchmarked, or that a job names), and
@@ -309,11 +302,8 @@ pub fn tick(
             "on_battery"
         });
     }
-    // SECURITY: the larger of both counts, so neither a deleted file nor an unfinished lesson gives minutes back
-    // (CWE-400). The file covers finished lessons too; the ledger also covers those from before the file existed.
     let log = DayLog::open(&c.ledger, now)?;
-    let today = now();
-    let spent = log.minutes(&today).max(minutes_today(&store, &own, &today));
+    let spent = minutes_spent(&log, &store, &own, &now());
     let left = u64::from(c.max_minutes_per_day).saturating_sub(spent);
     if left == 0 {
         return state("daily_budget_spent");
