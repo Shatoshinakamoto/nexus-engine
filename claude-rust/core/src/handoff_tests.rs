@@ -826,6 +826,29 @@ fn handoff_links_refused() {
     assert_eq!(try_folder(&inside).unwrap_err(), LINK);
 }
 
+/// The same on Windows with junctions, which need no extra rights there (CWE-59).
+#[cfg(windows)]
+#[test]
+fn handoff_junctions_refused_on_windows() {
+    let junction = |link: &Path, to: &Path| {
+        let done = std::process::Command::new("cmd").args(["/C", "mklink", "/J"]).arg(link).arg(to).output().unwrap();
+        assert!(done.status.success(), "mklink /J");
+    };
+    let mut f = Folder::new();
+    f.files.push(("memory/x.md".into(), b"x".to_vec()));
+    f.write(&f.manifest());
+    try_folder(&f.path()).unwrap();
+    let (outside, inside) = (f.dir.0.join("outside"), f.path());
+    junction(&outside, &inside);
+    assert!(try_folder(&outside).unwrap_err().contains("not a link"));
+    fs::remove_dir(&outside).unwrap();
+    fs::rename(inside.join("memory"), &outside).unwrap();
+    junction(&inside.join("memory"), &outside);
+    assert_eq!(try_folder(&inside).unwrap_err(), LINK);
+    // Removes the junction only, so that the clean-up does not follow it.
+    fs::remove_dir(inside.join("memory")).unwrap();
+}
+
 /// Whatever a file claims, nothing in it counts as the person's own, as approved or as passed.
 #[test]
 fn handoff_import_never_person_origin() {
@@ -1246,7 +1269,15 @@ fn write_is_all_or_nothing_and_never_replaces() {
         assert!(private);
         assert_eq!((mode(dir.0.join(&name)), mode(dir.0.join(&name).join(BOARD))), (0o700, 0o600));
     }
-    let _ = private;
+    #[cfg(windows)]
+    {
+        assert!(private);
+        let list = std::process::Command::new("icacls").arg(dir.0.join(&name)).output().unwrap();
+        let list = String::from_utf8_lossy(&list.stdout).into_owned();
+        for group in ["Everyone", "Authenticated Users", "BUILTIN\\Users"] {
+            assert!(!list.contains(group), "{list}");
+        }
+    }
     assert_eq!(dir.names(), std::slice::from_ref(&name), "no temporary folder is left");
     // Taken names count up; writing to a taken one is refused, also when it is an empty folder.
     assert_eq!(free_folder_name(&dir.0, "plan-b"), "plan-b-2.nexus-handoff");

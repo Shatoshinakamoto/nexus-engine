@@ -209,7 +209,8 @@ async function run(theme) {
   await page.getByRole("button", { name: "Save mission" }).click();
   await page.getByRole("button", { name: "Run and check" }).first().click();
   check(`[${theme}] mission run shows a verdict`, await page.getByText(/^(Passed|Not passed) /).first().waitFor({ timeout: 6000 }).then(() => true, () => false));
-  check(`[${theme}] sandboxed runs are shown off`, await page.getByRole("switch", { name: "Run missions in a sandbox" }).isDisabled());
+  // The person can switch it on since #573; it must be off until they do.
+  check(`[${theme}] sandboxed runs are off by default`, !(await page.getByRole("switch", { name: "Run missions in a sandbox" }).isChecked()));
   await axe(page, `[${theme}] Workflows › Missions`);
 
   // Connections: add a P2P-AI gateway, switch Connections on, test it; the node helper checks the proxy.
@@ -608,7 +609,7 @@ async function developPalette(browser, theme) {
   check(`[${theme}] deleting the open chat shows the empty state`, await shows(page.getByText("Open or start a chat")));
   // NTI-108: the board's "Explain the changes" card: an option-like range is refused, a range gives the outline
   // (the preview's fixed example), and "Code" shows the symbol's lines read from the attached folder.
-  await page.getByRole("tab", { name: /^Work · Plan · Ideas/ }).click();
+  await page.getByRole("tab", { name: /^Work · Teams · Plan · Ideas/ }).click();
   await page.getByRole("tab", { name: /Plan · Todos · Goals · Roadmap/ }).click();
   const range = page.getByLabel("Commit range");
   await range.waitFor({ timeout: 5000 });
