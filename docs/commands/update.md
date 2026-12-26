@@ -4,7 +4,7 @@ Feature page: [`features/nxu-updates.md`](../features/nxu-updates.md). Format: [
 
 ```text
 nexus-runtime update sign    --adapter A.safetensors --base B.safetensors --out X.nxu --arch FAMILY --alpha N [options]
-nexus-runtime update verify  X.nxu --base B.safetensors|B.nexus [--arch FAMILY] [--max-rel-norm R] [--max-mib N] [--require-pq]
+nexus-runtime update verify  X.nxu --base B.safetensors|B.nexus [--arch FAMILY] [--max-rel-norm R] [--max-mib N] [--require-pq] [--trusted-pq-key SHA256]...
 nexus-runtime update inspect X.nxu [--max-mib N]
 nexus-runtime update replay  X.nxu --model M --data D.jsonl [--lr R] [--batch N] [--seed N] [--role ROLE]... [--sweep] [--max-resident-mb MB] [--max-mib N] [--receipt X.nxr]
 nexus-runtime update aggregate --inbox DIR --base B.safetensors|B.nexus --arch FAMILY --out Y.nxu [options]
@@ -61,9 +61,11 @@ Runs every verifier check. Use this before using an update from anyone.
 | `--arch` | string | none | family id | Also require this family. With a `.nexus` base it must equal the family the file records, or the update is refused `wrong_base`. |
 | `--max-rel-norm` | number | 0.05 | above 0, at most 1 | Cap of the relative change per target. Raising it weakens the poisoning bound. |
 | `--max-mib` | integer | 256 | 1 to 4096 | Largest file read (checked before reading). |
-| `--require-pq` | flag | off | | Refuse files without an ML-DSA-65 signature (format v1) with `pq_required` (NTI-91). Turn on once every signer you accept writes v2. |
+| `--require-pq` | flag | off | | Refuse files without an ML-DSA-65 signature (format v1) with `pq_required` (NTI-91). Turn on once every signer you accept writes v2. The key of that signature may be any key; name the ones you accept with `--trusted-pq-key`. |
+| `--trusted-pq-key` | SHA-256, repeatable | none | 64 lowercase hex characters | Accept only files signed with one of these ML-DSA-65 keys, otherwise `peer_not_trusted`; a v1 file is refused with `pq_required`. `update inspect` and `update verify` print the value as `pq_key_sha256`. Get it from the signer over a channel you trust, not from the file you want to check (CWE-347, NIST IA-3). |
 
-The output names the ML-DSA-65 key as `pq_key_id` for v2 files (also in `update inspect`).
+The output names the ML-DSA-65 key as `pq_key_id` (short) and `pq_key_sha256` (the value to pin) for v2 files (also in
+`update inspect`).
 
 ## `update replay`
 

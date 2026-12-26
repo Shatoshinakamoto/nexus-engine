@@ -2240,8 +2240,13 @@ enum UpdateAction {
         #[arg(long)]
         max_mib: Option<u64>,
         /// Refuse files without a post-quantum (ML-DSA-65) signature, i.e. format v1 (`pq_required`).
+        /// The key may be any; name the accepted ones with `--trusted-pq-key`.
         #[arg(long)]
         require_pq: bool,
+        /// Accept only files signed with this ML-DSA-65 key: its SHA-256, 64 lowercase hex characters, printed as
+        /// `pq_key_sha256` by `update inspect`. Can be given more than once; implies `--require-pq`.
+        #[arg(long = "trusted-pq-key", value_name = "SHA256")]
+        trusted_pq_keys: Vec<String>,
     },
     /// Robustly combine the verified `.nxu` updates in a folder into one new
     /// signed `.nxu` for the same base. Files that fail the
@@ -2470,9 +2475,23 @@ fn run_update(action: UpdateAction) -> Result<(), String> {
             max_rel_norm,
             max_mib,
             require_pq,
+            trusted_pq_keys,
         } => {
             let mut policy = nxu::VerifyPolicy::at(nxu::unix_now());
             policy.require_pq = require_pq;
+            if !trusted_pq_keys.is_empty() {
+                // SECURITY: a mistyped digest is named as such; compared as it is, it would only look like a file
+                // from a stranger (CWE-20).
+                let hex64 = |k: &String| {
+                    k.len() == 64
+                        && k.bytes()
+                            .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+                };
+                if !trusted_pq_keys.iter().all(hex64) {
+                    return Err("--trusted-pq-key needs the SHA-256 of an ML-DSA-65 public key: 64 lowercase hex characters, printed as pq_key_sha256 by `update inspect`".into());
+                }
+                policy.trusted_pq_keys = Some(trusted_pq_keys.into_iter().collect());
+            }
             policy.max_update_bytes = cap(max_mib)?;
             if let Some(r) = max_rel_norm {
                 if !(r.is_finite() && r > 0.0 && r <= 1.0) {
@@ -2756,6 +2775,8 @@ fn run_update(action: UpdateAction) -> Result<(), String> {
                             "key_id": p.key_id,
                             // NTI-91: ML-DSA-65 key id for v2 (hybrid) files, null for v1.
                             "pq_key_id": p.pq_key_id,
+                            // The full digest of that key: what `--trusted-pq-key` and `trusted_pq_keys` compare.
+                            "pq_key_sha256": p.pq_key_sha256(),
                             "manifest": p.manifest,
                             "tensors": tensors,
                         }))

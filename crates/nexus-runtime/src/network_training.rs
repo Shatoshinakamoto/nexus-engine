@@ -185,6 +185,12 @@ pub struct NetworkPolicy {
     /// have not upgraded still take part; turn on once every peer signs hybrid.
     #[serde(default)]
     pub require_pq: bool,
+    /// When set, only updates whose ML-DSA-65 key has one of these SHA-256 digests (64 lowercase hex, printed as
+    /// `pq_key_sha256` by `update verify`) are accepted; implies `require_pq`, and an empty list accepts nobody.
+    /// SECURITY: `require_pq` alone asks for a second signature, from any key; the pin says whose it must be
+    /// (CWE-347, NIST IA-3). Left out of the saved file when unset, so older versions still read that file.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub trusted_pq_keys: Option<Vec<String>>,
 }
 
 impl Default for NetworkPolicy {
@@ -207,6 +213,7 @@ impl Default for NetworkPolicy {
             max_new_signers: d_new(),
             established_hours: d_hours(),
             require_pq: false,
+            trusted_pq_keys: None,
         }
     }
 }
@@ -262,6 +269,14 @@ impl NetworkPolicy {
                 );
             }
         }
+        // SECURITY: a mistyped pin is an error and not a silent "trust nobody" or "trust anybody" (CWE-20).
+        if let Some(pins) = &self.trusted_pq_keys {
+            if pins.len() > 1024 || pins.iter().any(|k| !is_hex(k, 64)) {
+                return Err(
+                    "trusted_pq_keys must be at most 1024 lowercase 64-hex SHA-256 digests".into(),
+                );
+            }
+        }
         self.aggregate_settings().validate()?;
         Ok(())
     }
@@ -292,6 +307,10 @@ impl NetworkPolicy {
             .as_ref()
             .map(|v| v.iter().cloned().collect());
         p.require_pq = self.require_pq;
+        p.trusted_pq_keys = self
+            .trusted_pq_keys
+            .as_ref()
+            .map(|v| v.iter().cloned().collect());
         p
     }
 
@@ -1535,6 +1554,30 @@ mod tests {
         let mut bad = p.clone();
         bad.trusted_signers = Some(vec!["zz".into()]);
         assert!(bad.validate().is_err());
+        // A pin for the ML-DSA-65 key is checked, saved and handed to the verifier; without one the key stays out
+        // of the file, because older versions refuse unknown keys.
+        let mut bad = p.clone();
+        bad.trusted_pq_keys = Some(vec!["AB".repeat(32)]);
+        assert!(
+            bad.validate().is_err(),
+            "upper case is not the printed form"
+        );
+        let mut pinned = p.clone();
+        pinned.trusted_pq_keys = Some(vec!["ab".repeat(32)]);
+        pinned.validate().unwrap();
+        let text = serde_json::to_string(&pinned).unwrap();
+        assert_eq!(
+            serde_json::from_str::<NetworkPolicy>(&text).unwrap(),
+            pinned
+        );
+        assert_eq!(
+            pinned.verify_policy(0).trusted_pq_keys,
+            Some(std::collections::BTreeSet::from(["ab".repeat(32)]))
+        );
+        assert!(p.verify_policy(0).trusted_pq_keys.is_none());
+        assert!(!serde_json::to_string(&p)
+            .unwrap()
+            .contains("trusted_pq_keys"));
         assert!(
             serde_json::from_str::<NetworkPolicy>(r#"{"evil":1}"#).is_err(),
             "unknown keys refused"

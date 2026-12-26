@@ -31,6 +31,9 @@ an effect was compared with the code. Either the code now does it, or the text n
 - `nexus-runtime update aggregate` accepts a `.nexus` base model and refuses it when `--arch` names another family.
 - Board changes in Plan mode and connector calls of an answer that ended while its chat was closed wait in that chat.
   The chat has an exclamation mark in the rail, and you are asked when you open it.
+- `trusted_pq_keys` in `network-training.json` and `nexus-runtime update verify --trusted-pq-key`: accept only update
+  files signed with an ML-DSA-65 key that you named. `update inspect` and `update verify` print the value to use as
+  `pq_key_sha256`.
 - Documentation page for Develop › Teams.
 - `nexus-proxy` `--router9` turns on the 9router endpoint under /r9; Settings › Services › NEXUS Proxy has a switch
   for it, off by default.
