@@ -17,6 +17,28 @@
 
 Run: [`2026-12-26_153514Z_uncensor_58dd145`](../HistoryTest/runs/2026-12-26_153514Z_uncensor_58dd145/RUN.md) (pass).
 
+## 2026-12-26 - Lessons between models inside the server, LoRA jobs for other machines from the desktop, a second machine checks a job, benchmarks before and after, sharing an adapter (DST-7, DST-8, LTS-5, LTS-7, LTS-8)
+
+### Added
+- `nexus-runtime serve` lets the better model of a computer teach the weaker one by itself while nobody uses it (off until you set it up). A lesson waits while the server answers requests. New configuration key `idle_minutes` and route `/v1/nexus/training/lessons` ([how to](commands/distil-auto.md#inside-the-server)).
+- NEXUS Desktop: card **Lessons between your models** in Model Workshop › Passive training. It shows the running lesson, the last results and the benchmarks that are missing, and changes the level after a system dialog.
+- NEXUS Desktop: **Where to train** in Model Workshop › Train LoRA: this computer, machines I trust, or the network, with a table of who can read the training data. A job is signed, shows its offers, sends the encrypted data only after a second yes, and checks the returned adapter on rows that never left ([how it works](features/lora-training-service.md#from-nexus-desktop)). New route `/v1/nexus/training/orders` and variable `NEXUS_LORA_ORDERS`. `p2pai train carry` in nexus-p2p-network moves the files over a gateway.
+- `nexus-distil repeat` draws whether an accepted LoRA job is trained again by another machine, and signs that second job. The first job of a provider is always repeated, later ones less often, never under 1 in 20. A provider cannot foresee the draw ([how it works](features/lora-training-service.md#repeating-a-job)).
+- [`nexus-runtime lora-compare`](commands/lora-compare.md) measures how far the two adapters are apart and signs whether they agree. A job whose machines disagree counts for neither of them.
+- `nexus-distil effect` compares benchmark runs of a model without and with an adapter, question by question, on the taught skill and at least one other, and signs `better`, `worse` or `no_clear_difference`. `audit --effect` recomputes it ([how to](commands/nexus-distil.md#before-and-after)).
+- `nexus-distil share` prepares an accepted adapter for the community hub: README with the signed numbers, licence text and records. It warns that training text can be read back out of an adapter and asks for a second yes unless the data was public.
+- Gate [`dst_effect_real.sh`](commands/dst-effect-real.md). Its first full run found that the kept pilot lesson of 2026-12-22 made
+  the student worse: GSM8K 51 of 100 right before, 38 after, although the loss had fallen by 14 %
+  ([numbers](features/autonomous-distillation.md#measured)). Plan row DST-16 (open): lessons that make answers better.
+- `distil-auto` and the lessons in the server can take the skill first that a gateway is asked for most: `demand_file` names what `p2pai train demand` wrote ([how to](commands/distil-auto.md#what-a-gateway-is-asked-for-most)).
+
+### Changed
+- `nexus-distil claims` and `release` no longer give a job to a machine that already delivered an adapter for the same training (`trained_it_before`); `--again` allows it.
+- `standing` has a third count, `disputed`. Ledgers with the new records `nexus-lora-replay-v1` and `nexus-distil-effect-v1` need this version on every machine that shares them.
+
+### Fixed
+- On Windows a virus scanner or another reader could make replacing a ledger or outbox file fail for a moment ("the outbox cannot be written"). The replacement is now tried again for about half a second.
+
 ## 2026-12-26 - Texts, switches and pages say what the code does
 
 Second pass over the changes of 23 to 26 December: every sentence that promises a protection, a limit, a measurement or

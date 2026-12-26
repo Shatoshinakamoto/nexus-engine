@@ -411,6 +411,10 @@ pub struct RuntimeAppState {
     /// Passive training (roadmap NT-03b): request activity for the idle gate,
     /// the background loop's latch and its recent outcomes.
     pub passive: Arc<crate::passive_scheduler::PassiveRuntime>,
+    /// Autonomous lessons between the person's models (DST-7): one step at a time, only while the server is idle.
+    pub lessons: Arc<crate::lessons::Lessons>,
+    /// LoRA jobs for other machines (LTS-8): signed here, carried by the person or `p2pai`, checked here.
+    pub lora_orders: Arc<crate::lora_orders::Orders>,
     /// Domain XIV cross-cutting API qualities (idempotency, dry run, receipts, budgets, traces); opt-in per request.
     pub xiv_layer: Arc<crate::xiv_layer::LayerState>,
     /// Domain XIV API-shape columns 1 (schema validation), 13 (SSE / WebSocket progress), 23 (SDK compatibility).
@@ -675,6 +679,17 @@ impl RuntimeAppState {
                 crate::passive_scheduler::PassiveRuntime::disabled()
             } else {
                 crate::passive_scheduler::PassiveRuntime::from_env()
+            }),
+            // Unit tests never read the developer's configuration.
+            lessons: Arc::new(if cfg!(test) {
+                crate::lessons::Lessons::new(None)
+            } else {
+                crate::lessons::Lessons::from_env()
+            }),
+            lora_orders: Arc::new(if cfg!(test) {
+                crate::lora_orders::Orders::new(None)
+            } else {
+                crate::lora_orders::Orders::from_env()
             }),
             retrieval_settings: RwLock::new(initial_retrieval.0),
             retrieval_settings_path: RwLock::new(initial_retrieval.1),
@@ -1670,6 +1685,8 @@ const MANAGEMENT_READ_EXACT: &[&str] = &[
     "/v1/nexus/adapters/draft",
     // NT-08: network training status shows subscriptions, inbox counters and published update ids.
     "/v1/nexus/network/training",
+    // SECURITY: LTS-8 the orders name the person's models, the machines they trust and one folder (CWE-200).
+    "/v1/nexus/training/orders",
     // NT-05: the generations listing shows which updates each model keeps and which one is enabled.
     "/v1/nexus/adapters/generations",
     // SECURITY: the listing scans the Ollama and LM Studio folders of this machine (CWE-200).
@@ -1796,6 +1813,10 @@ const MANAGEMENT_PREFIXES: &[&str] = &[
     "/v1/nexus/self-train/",
     // SECURITY: turning passive training on or off for a model is a policy change (CWE-306).
     "/v1/nexus/training/passive",
+    // SECURITY: autonomous lessons train and sign with the person's key, so switching them on needs the token (CWE-306).
+    "/v1/nexus/training/lessons",
+    // SECURITY: an order signs with the person's key and a release sends their data to another machine (CWE-306, AC-4).
+    "/v1/nexus/training/orders",
     // SECURITY: joining a model to network training changes what this machine receives and shares (CWE-306, NT-08).
     "/v1/nexus/network/",
     // SECURITY: swarm settings and the kill switch change what this machine exposes to the internet (CWE-306,
@@ -3851,6 +3872,14 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
             get(handle_v1_nexus_training_passive_get).post(handle_v1_nexus_training_passive_post),
         )
         .route(
+            "/v1/nexus/training/lessons",
+            get(crate::lessons::handle_get).post(crate::lessons::handle_post),
+        )
+        .route(
+            "/v1/nexus/training/orders",
+            get(crate::lora_orders::handle_get).post(crate::lora_orders::handle_post),
+        )
+        .route(
             "/v1/nexus/training/runs",
             get(handle_v1_nexus_training_runs),
         )
@@ -4314,6 +4343,8 @@ pub async fn serve_runtime(config: ServerConfig) -> Result<()> {
     // NT-03b: the passive training loop (does nothing until a model is enabled
     // in passive-training.json; NEXUS_PASSIVE_SCHEDULER=0 turns it off).
     tokio::spawn(crate::passive_scheduler::run_loop(Arc::clone(&state)));
+    // DST-7: autonomous lessons (nothing happens without distil-auto.json, or while its level is "off").
+    tokio::spawn(crate::lessons::run_loop(Arc::clone(&state)));
     // OGEC-7: releases idle generator engines (NEXUS_GEN_IDLE_SECS, NEXUS_GEN_FREE_FLOOR_MB; 0 turns a rule off).
     tokio::spawn(crate::ogec_lazy::run_loop(Arc::clone(&state)));
     // SWM-20: a swarm folder outside the usual place (a NEXUS Desktop copy with its own data folder) is made private
