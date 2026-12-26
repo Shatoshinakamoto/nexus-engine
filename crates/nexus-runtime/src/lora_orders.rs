@@ -291,7 +291,10 @@ impl Orders {
         let rows = parse_rows(&text, MAX_DATA_ROWS, true)?.len() as u64;
         need(rows >= 2, "too_few_rows")?;
         // Found out now, not after days of waiting: rows for the check at home that the provider would have seen.
-        need(unseen(&text, &heldout)?.len() <= MAX_HELDOUT, "too_many_heldout_rows")?;
+        need(
+            unseen(&text, &heldout)?.len() <= MAX_HELDOUT,
+            "too_many_heldout_rows",
+        )?;
 
         let d = LoraJobSettings::default();
         let settings = Settings {
@@ -316,11 +319,17 @@ impl Orders {
             max_seq: Some(settings.max_seq as usize),
             ..d
         };
-        need(settings.ok(None) && trainer.validate().is_ok(), "bad_settings")?;
+        need(
+            settings.ok(None) && trainer.validate().is_ok(),
+            "bad_settings",
+        )?;
 
         let model = ServedModel::find(models_dir, n.model.trim()).map_err(|_| "no_such_model")?;
         let file = std::fs::File::open(model.path()).map_err(|_| "model_unreadable")?;
-        need(file.metadata().is_ok_and(|m| m.is_file()), "model_is_not_one_file")?;
+        need(
+            file.metadata().is_ok_and(|m| m.is_file()),
+            "model_is_not_one_file",
+        )?;
         let base = add_file(file, &mut NullSink).map_err(|_| "model_unreadable")?;
 
         let now = now_utc();
@@ -389,7 +398,10 @@ impl Orders {
         };
         // SECURITY: real folders only, so a planted link cannot point the reader elsewhere (CWE-59).
         let real = |p: &PathBuf| std::fs::symlink_metadata(p).is_ok_and(|m| m.is_dir());
-        let mut all: Vec<PathBuf> = list.filter_map(|e| Some(e.ok()?.path())).filter(real).collect();
+        let mut all: Vec<PathBuf> = list
+            .filter_map(|e| Some(e.ok()?.path()))
+            .filter(real)
+            .collect();
         need(all.len() < MAX_FOLDERS, "too_many_claims")?;
         all.push(top);
         all.sort();
@@ -679,7 +691,9 @@ pub enum Change {
         answers: Option<usize>,
         max_resident_mb: Option<u64>,
     },
-    Forget { job_cid: String },
+    Forget {
+        job_cid: String,
+    },
 }
 
 /// `POST /v1/nexus/training/orders` (management token): one change to the orders.
@@ -700,21 +714,21 @@ pub async fn handle_post(
         (code, Json(json!({"ok": false, "error": e}))).into_response()
     };
     let started = |r: Result<String, String>| match r {
-        Ok(id) => (
-            StatusCode::ACCEPTED,
-            Json(json!({"ok": true, "task": id})),
-        )
-            .into_response(),
+        Ok(id) => (StatusCode::ACCEPTED, Json(json!({"ok": true, "task": id}))).into_response(),
         Err(e) => refuse(&e),
     };
     let orders = Arc::clone(&state.lora_orders);
     let dir = state.models_dir.clone();
     let work: Box<dyn FnOnce() -> Result<Value, String> + Send> = match req {
         Change::Order(n) => {
-            return started(crate::desktop_tasks::start_blocking("lora-order", move |_| {
-                let done = orders.order(&n, &dir);
-                done.map(|cid| json!({"job_cid": cid})).map_err(|e| crate::lessons::public(&e))
-            }));
+            return started(crate::desktop_tasks::start_blocking(
+                "lora-order",
+                move |_| {
+                    let done = orders.order(&n, &dir);
+                    done.map(|cid| json!({"job_cid": cid}))
+                        .map_err(|e| crate::lessons::public(&e))
+                },
+            ));
         }
         Change::Check {
             job_cid,
@@ -732,17 +746,20 @@ pub async fn handle_post(
                 max_resident_mb,
                 pq: false,
             };
-            return started(crate::desktop_tasks::start_blocking("lora-check", move |ctx| {
-                // SECURITY: one training or check at a time in the whole server (CWE-400).
-                let _turn = state.passive.begin().ok_or("training_already_running")?;
-                let guard = nexus_ollama::write_guard::WriteGuard::new(writes)
-                    .map_err(|_| "safeguards_invalid")?;
-                let _scope = nexus_ollama::write_guard::enter_scope(Arc::new(guard));
-                let stop = || ctx.cancelled().then_some("cancelled");
-                orders
-                    .check(&job_cid, &s, &state.models_dir, &limits, &stop)
-                    .map_err(|e| crate::lessons::public(&e))
-            }));
+            return started(crate::desktop_tasks::start_blocking(
+                "lora-check",
+                move |ctx| {
+                    // SECURITY: one training or check at a time in the whole server (CWE-400).
+                    let _turn = state.passive.begin().ok_or("training_already_running")?;
+                    let guard = nexus_ollama::write_guard::WriteGuard::new(writes)
+                        .map_err(|_| "safeguards_invalid")?;
+                    let _scope = nexus_ollama::write_guard::enter_scope(Arc::new(guard));
+                    let stop = || ctx.cancelled().then_some("cancelled");
+                    orders
+                        .check(&job_cid, &s, &state.models_dir, &limits, &stop)
+                        .map_err(|e| crate::lessons::public(&e))
+                },
+            ));
         }
         Change::Key {} => Box::new(move || Ok(json!({"own_key": orders.key(true)?}))),
         Change::Release {
