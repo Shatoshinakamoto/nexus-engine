@@ -1,0 +1,1 @@
+node claude-rust/scripts/package.mjs --out <runner temp>/out-tauri --bundles deb,rpm --services target/release; installed-app smoke test; python3 scripts/check_glibc.py --max 2.39 <installed programs>
