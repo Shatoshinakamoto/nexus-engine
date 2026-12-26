@@ -277,6 +277,49 @@ pub(crate) fn read_checked(dir: &Path, f: &FileEntry) -> Result<Vec<u8>, String>
     Ok(out)
 }
 
+/// Where the files of an item can be read on this computer.
+pub(crate) enum ItemFiles {
+    /// The installed copy.
+    Installed(PathBuf),
+    /// The blocks that this computer passes on to others.
+    Blocks(std::sync::Arc<nexus_share::blocks::DiskBlocks>),
+    Nowhere,
+}
+
+impl ItemFiles {
+    /// Looks for the item `cid` (a checked CID).
+    ///
+    /// The block store is opened only when its folder exists: looking at a listing never creates it.
+    pub(crate) fn of(swarm_dir: &Path, cid: &str) -> Self {
+        let dir = installed_dir(&share_root(swarm_dir), cid);
+        if real_dir(&dir) {
+            return Self::Installed(dir);
+        }
+        if !crate::share_node::store_dir(swarm_dir).is_dir() {
+            return Self::Nowhere;
+        }
+        crate::share_node::open_store(swarm_dir, crate::share_node::DEFAULT_STORE_BYTES)
+            .map_or(Self::Nowhere, Self::Blocks)
+    }
+
+    /// The bytes of the signed file `f`, checked; `None` when they are not on this computer or are more than `max`.
+    ///
+    /// # Errors
+    /// `files_changed`: the installed copy is not the signed file any more.
+    ///
+    /// # Security
+    /// Size and hash are the signed ones, whichever place the bytes come from (CWE-345), and nothing larger than `max`
+    /// is read (CWE-400).
+    pub(crate) fn read(&self, f: &FileEntry, max: u64) -> Result<Option<Vec<u8>>, String> {
+        match self {
+            _ if f.bytes > max => Ok(None),
+            Self::Installed(dir) => read_checked(dir, f).map(Some),
+            Self::Blocks(s) => Ok(nexus_share::blocks::read_listed(s.as_ref(), f, max)),
+            Self::Nowhere => Ok(None),
+        }
+    }
+}
+
 /// Checks the signed file `f` without keeping it.
 ///
 /// # Errors

@@ -565,6 +565,8 @@ pub mod share_node;
 pub mod share_proof;
 /// HTTP routes for community package seeding and fetching (community sharing hub, CSH-11).
 pub mod share_routes;
+/// Newer versions of installed community items, and what they change (CSH-47).
+pub mod share_update;
 /// Uses, stops and removes installed community items: adapters, quorums, skills and models (CSH-46, CSH-48).
 pub mod share_use;
 /// Opt-in site learning routes (`/v1/nexus/catdb/sites*`) and background updater (crate nexus-sitelearn).

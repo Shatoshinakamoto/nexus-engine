@@ -22,7 +22,7 @@
  * Dependencies: React, the shared component kit, lib/communityShare.ts, lib/sharePreview.ts (formatBytes).
  */
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useBridge, asLoad } from "../lib/bridge-context";
 import { manifestSummary, parseDetail, parseSearch, parseShareStatus, seedProblem, MAX_MANIFEST_CHARS } from "../lib/communityShare";
 import { hubReady, hubRefusal, parseHubStatus } from "../lib/communityHub";
@@ -49,6 +49,12 @@ export function CommunityShare() {
   // CSH-10 / CSH-18: the hub this computer reads, if any; polled faster while a hub request runs.
   const hubLoad = useAsync(() => asLoad(bridge.runtime.call<unknown>("shareHubStatus")), [], 5000);
   const hub = useMemo(() => parseHubStatus(hubLoad.data), [hubLoad.data]);
+  // What a hub download has just installed shows on this page at once, not with the next read of the status.
+  const downloaded = hub !== null && !hub.busy && hub.last?.job === "fetch" && hub.last.state === "done";
+  const { refresh: readStatus } = status;
+  useEffect(() => {
+    if (downloaded) readStatus();
+  }, [downloaded, readStatus]);
   const [hubFiles, setHubFiles] = useState(false);
   const [pkg, setPkg] = useState("");
   const [manifest, setManifest] = useState("");
@@ -89,6 +95,17 @@ export function CommunityShare() {
   const pick = async (cid: string) => {
     const d = await detail(cid);
     if (d) setManifest(d.manifest);
+  };
+
+  /** The place of "Fetch a package", to lead a person there from a card further down the page. */
+  const fetchField = useRef<HTMLDivElement>(null);
+
+  /** CSH-47: the same as "Get this", for a newer version of an installed item. */
+  const getNewer = async (cid: string) => {
+    await pick(cid);
+    // Focus moves with the view, so a keyboard or a screen reader goes on at the same place.
+    fetchField.current?.querySelector("textarea")?.focus();
+    fetchField.current?.scrollIntoView?.({ block: "center" });
   };
 
   const addListing = async () => {
@@ -305,15 +322,17 @@ export function CommunityShare() {
               Publish on IPFS
             </Button>
           ) : null}
-          <Field label="Fetch a package" hint="Paste the signed manifest.json exactly as published.">
-            <TextArea
-              aria-label="Signed manifest"
-              rows={5}
-              maxLength={MAX_MANIFEST_CHARS}
-              value={manifest}
-              onChange={(e) => setManifest(e.target.value)}
-            />
-          </Field>
+          <div ref={fetchField}>
+            <Field label="Fetch a package" hint="Paste the signed manifest.json exactly as published.">
+              <TextArea
+                aria-label="Signed manifest"
+                rows={5}
+                maxLength={MAX_MANIFEST_CHARS}
+                value={manifest}
+                onChange={(e) => setManifest(e.target.value)}
+              />
+            </Field>
+          </div>
           {summary && !summary.ok ? <Callout tone="warn">{summary.error}</Callout> : null}
           {summary && summary.ok ? (
             <>
@@ -359,7 +378,7 @@ export function CommunityShare() {
       {status.error && !s ? <Callout tone="danger">{status.error}</Callout> : null}
     </Card>
     {/* CSH-46/48: read again as soon as the status above shows another installed package. */}
-    <CommunityItems installed={s?.installed.join(" ") ?? ""} />
+    <CommunityItems installed={s?.installed.join(" ") ?? ""} onGet={(cid) => void getNewer(cid)} />
     <CommunityHub status={hub} refresh={hubLoad.refresh} />
     <CommunityPublish seedReady={s?.running === true} onDone={status.refresh} />
     </>

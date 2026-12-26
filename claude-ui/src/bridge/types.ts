@@ -263,6 +263,8 @@ export const RUNTIME_ACTIONS = [
   "shareFitHash",
   // CSH-28: read the signed test records of an item (read only).
   "shareProof",
+  // CSH-47: what a newer version of an installed item changes (read only).
+  "shareChanges",
   // CSH-46/48: installed community items: list them, use one, stop using it, remove it.
   "shareInstalled",
   "shareUse",

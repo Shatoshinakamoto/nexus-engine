@@ -2,8 +2,9 @@
  * File: claude-ui/src/bridge/mockCommunity.ts
  * Purpose: Demo stand-in for the runtime's installed community items (community sharing hub plan rows CSH-46 and
  *          CSH-48: `GET /v1/nexus/swarm/share/installed`, `POST .../share/use`, `.../share/stop`, `.../share/remove`)
- *          and for the signed test records of the demo adapter (CSH-28: `GET .../share/proof`), for the browser preview
- *          and the UI tests. Every item, publisher, folder, key and number here is made up.
+ *          and for the signed test records of the demo adapter (CSH-28: `GET .../share/proof`), and the newer version of
+ *          the demo quorum (CSH-47: `GET .../share/changes`, and its download from the demo hub), for the browser
+ *          preview and the UI tests. Every item, publisher, folder, key and number here is made up.
  * Security: no network, no storage, nothing leaves the page. The demo refuses what the runtime refuses (a withdrawn
  *          item, a model without a proven fit, an adapter without a model, a second request while one runs), with the
  *          same codes, so the UI is tested against refusals too (NIST SP 800-53 AC-3, SI-10; CWE-20).
@@ -23,6 +24,7 @@ export const DEMO_ATLAS_CID = "bafkreihdwdcefgh4dqkjv67uzcmw7ojee6xedzdetojuzjev
 const DEMO_QUORUM_CID = "bafkreiaya54vyvocu4f6fmz75vtimubcpvoqeuyhxx2cbpo7gqzdyrmdoa";
 const DEMO_WITHDRAWN_CID = "bafkreigtmcl4gxd3zpdh52y4cf7hpd7yv5ks2jn4r23okhehqjxycuin2m";
 const DEMO_PROMPT_CID = "bafkreid33kot3otcgmj2sgqmy6ncjtrw4gj2sl5wtmxzam5jwrwjvvhhzq";
+const DEMO_NEWER_CID = "bafkreiep4m5nib5unoks3ccazkjaib2dy47uz4xlquaijc7iudszm52vsq";
 
 /** The one demo model the demo adapter fits: its file id and the name it is served under (see `shareFit` in mock.ts). */
 const FITTING = { file: "demo-small-0.5b-q4.gguf", served: "demo-small-0.5b-q4" };
@@ -104,6 +106,28 @@ const ITEMS: DemoItem[] = [
   { cid: DEMO_WITHDRAWN_CID, kind: "skill", name: "page-scraper", version: "0.9.1", title: "Page scraper", summary: "Reads pages with a script.", publisher: "cd".repeat(32), licence: "MIT", bytes: 51200, installed_at: 1797667200, withdrawn: true, contains_scripts: true, mature: false, use: "skill", uses: [ready(`${SKILLS}/page-scraper`, "page-scraper")] },
   { cid: DEMO_PROMPT_CID, kind: "prompt", name: "careful-reviewer", version: "1.0.0", title: "Careful reviewer", summary: "A persona that reviews text line by line.", publisher: "ab".repeat(32), licence: "CC-BY-4.0", bytes: 1204, installed_at: 1797580800, withdrawn: false, contains_scripts: false, mature: false, use: "none", uses: [] },
 ];
+/** CSH-47: the newer version of the demo quorum. It is listed from the start and can be downloaded from the demo hub. */
+const NEWER: DemoItem = {
+  ...ITEMS[1], cid: DEMO_NEWER_CID, version: "2.1.0", summary: "Three reviewers and a judge vote on a release. A security fix needs all three.", bytes: 3911, installed_at: 1798012800, uses: [],
+};
+/** What {@link NEWER} changes, with the lines that can be compared once it is on this computer. */
+const CHANGED_FILES = [
+  {
+    path: "README.md", state: "changed", bytes_before: 1204, bytes_after: 1291, script: false,
+    text: {
+      added: 1, removed: 0, left_out: 0, unseen: true,
+      hunks: [{ old_line: 11, new_line: 11, lines: [{ op: " ", text: "The judge reads all three answers before the vote is counted." }, { op: " ", text: "" }, { op: "+", text: "A release with a security fix needs all three reviewers.[U+200B]" }] }],
+    },
+  },
+  {
+    path: "quorum.json", state: "changed", bytes_before: 2278, bytes_after: 2620, script: false,
+    text: {
+      added: 2, removed: 1, left_out: 0, unseen: false,
+      hunks: [{ old_line: 9, new_line: 9, lines: [{ op: " ", text: '  "seats": 3,' }, { op: "-", text: '  "votes_needed": 2' }, { op: "+", text: '  "votes_needed": 2,' }, { op: "+", text: '  "votes_needed_for_security": 3' }, { op: " ", text: "}" }] }],
+    },
+  },
+];
+
 /** Listed in the demo search but not installed. */
 const LISTED = { cid: DEMO_ATLAS_CID, kind: "embodied-pack", name: "invoice-app-atlas", version: "1.0.0", title: "Invoice app screen atlas", summary: "Recorded screens and steps for a demo invoice app.", publisher: "cd".repeat(32), licence: "MIT", bytes: 512000, contains_scripts: false, mature: false };
 
@@ -118,9 +142,14 @@ function manifestText(i: Omit<DemoItem, "kind" | "installed_at" | "withdrawn" | 
 
 type Last = { state: "running" | "done" | "failed"; cid: string; kind: string; model: string | null; error: string | null; result: unknown };
 
-/** The answers of the five routes, and the listing text that `shareManifest` gives. */
+/** The answers of the six routes, the listing text that `shareManifest` gives, and what a download brings. */
 export interface CommunityDemo {
   manifest(cid: unknown): string;
+  /** The addresses of the installed items, for the status of the Community card. */
+  addresses(): string[];
+  changes(body: Record<string, unknown>): CallResult;
+  /** Installs the one item that the demo hub offers. False for every other listing. */
+  download(body: Record<string, unknown>): boolean;
   proof(cid: unknown): CallResult;
   installed(): CallResult;
   use(body: Record<string, unknown>): CallResult;
@@ -159,8 +188,28 @@ export function createCommunityDemo(quorums: { id: string }[]): CommunityDemo {
 
   return {
     manifest(cid) {
-      const known = items.find((i) => i.cid === cid) ?? (cid === LISTED.cid ? LISTED : ITEMS.find((i) => i.cid === cid));
+      const known = items.find((i) => i.cid === cid) ?? (cid === LISTED.cid ? LISTED : [...ITEMS, NEWER].find((i) => i.cid === cid));
       return known ? manifestText(known) : "{}";
+    },
+    addresses: () => items.map((i) => i.cid),
+    changes(body) {
+      const from = items.find((i) => i.cid === body.from);
+      if (!from) return refuse("not_listed", 404);
+      if (from.cid !== DEMO_QUORUM_CID || body.to !== NEWER.cid) return refuse("not_an_update", 422);
+      const here = items.some((i) => i.cid === NEWER.cid);
+      const version = (i: DemoItem, installed: boolean) => ({ cid: i.cid, version: i.version, created_at: "2026-12-22T08:00:00Z", bytes: i.bytes, installed });
+      return ok(structuredClone({
+        ok: true, kind: from.kind, name: from.name, from: version(from, true), to: version(NEWER, here), follows: true, pointer_only: false,
+        notes: [{ code: "summary", from: from.summary, to: NEWER.summary }],
+        // Lines can only be compared when both versions are on this computer.
+        files: here ? CHANGED_FILES : CHANGED_FILES.map(({ text: _text, ...f }) => ({ ...f, why: "not_here" })),
+        same: 1, read: here,
+      }));
+    },
+    download(body) {
+      if (body.manifest !== manifestText(NEWER)) return false;
+      if (!items.some((i) => i.cid === NEWER.cid)) items = [structuredClone(NEWER), ...items];
+      return true;
     },
     proof(cid) {
       const here = items.some((i) => i.cid === cid);
@@ -173,7 +222,8 @@ export function createCommunityDemo(quorums: { id: string }[]): CommunityDemo {
     installed() {
       settle();
       // Copies, so that a view never holds the demo's own state.
-      return ok(structuredClone({ ok: true, items: items.map(({ summary: _summary, ...i }) => ({ ...i, folder: `${INSTALLED}/${i.cid}` })), more: false, last }));
+      const update = (i: DemoItem) => (i.cid === DEMO_QUORUM_CID ? { cid: NEWER.cid, version: NEWER.version, created_at: "2026-12-22T08:00:00Z", installed: items.some((o) => o.cid === NEWER.cid) } : null);
+      return ok(structuredClone({ ok: true, items: items.map(({ summary: _summary, ...i }) => ({ ...i, update: update(i as DemoItem), folder: `${INSTALLED}/${i.cid}` })), more: false, last }));
     },
     use(body) {
       settle();
@@ -201,6 +251,8 @@ export function createCommunityDemo(quorums: { id: string }[]): CommunityDemo {
       } else if (item.use === "quorum") {
         finish = () => {
           const id = quorumId(item);
+          // Another version of the same quorum by the same key takes the place of the one in use.
+          for (const o of items) if (o.use === "quorum" && quorumId(o) === id) o.uses = [];
           item.uses = [ready(id, item.title)];
           dropQuorum(id);
           // The seats of the first demo quorum stand in for the package's own.

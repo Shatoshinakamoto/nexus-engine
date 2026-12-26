@@ -729,6 +729,55 @@ async fn a_quorum_is_saved_in_the_list_and_a_skill_in_its_folder() {
     );
     assert_eq!(me.row(&q1).await["uses"], json!([]));
 
+    // The person changes it, then uses the next version: it takes the place of the older one, and what the person had
+    // written moves to a place of its own. The answer names that place, also after a restart.
+    let mut mine = q.clone();
+    mine["description"] = "Words of my own.".into();
+    assert!(me.post("/v1/nexus/quorums", mine).await.0 < 300);
+    me.start().await;
+    let q3 = me.install(
+        "key-a",
+        Kind::Quorum,
+        "council",
+        "1.2.0",
+        &me.folder("q3", &[("council.nxquorum.json", &quorum("Best council"))]),
+    );
+    let r = me.used(&q3, None).await;
+    assert_eq!(
+        (&r["quorum"], &r["kept"]),
+        (&json!(id), &json!(["mine-council-1"])),
+        "{r}"
+    );
+    me.start().await;
+    let list = me.get("/v1/nexus/quorums").await.1;
+    let (new, own) = (
+        saved(&list, &id).unwrap(),
+        saved(&list, "mine-council-1").expect("the person's own version"),
+    );
+    assert_eq!(
+        (&new["name"], &new["version"], &new["description"]),
+        (
+            &json!("Best council"),
+            &json!("1.2.0"),
+            &json!("Two seats look at a release.")
+        )
+    );
+    assert_eq!(
+        (&own["name"], &own["version"], &own["description"]),
+        (
+            &json!("Better council (your changes)"),
+            &json!("1.1.0"),
+            &json!("Words of my own.")
+        )
+    );
+    // Back to the version before. Nothing was changed since, so nothing is kept a second time.
+    let r = me.used(&q2, None).await;
+    assert!(r.get("kept").is_none(), "{r}");
+    let list = me.get("/v1/nexus/quorums").await.1;
+    assert_eq!(saved(&list, &id).unwrap()["name"], "Better council");
+    assert!(saved(&list, "mine-council-1").is_some());
+    assert!(saved(&list, "mine-council-2").is_none());
+
     // Stopped after a restart: the saved quorum is recognised as the one that was put there, and goes.
     me.start().await;
     let (st, v) = me.stop(&q2, None).await;

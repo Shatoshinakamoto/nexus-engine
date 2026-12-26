@@ -205,6 +205,9 @@ export function demoLineDiff(oldText: string, newText: string): { added: number;
 /** Whether the first demo model was "hashed" for the demo adapter in this session (CSH-44). */
 let demoFitHashed = false;
 
+/** What the browser preview says for work that only a real runtime can do. */
+const ONLY_IN_THE_RUNTIME = "This runs in the NEXUS runtime on your computer; start the desktop app with the runtime to use it.";
+
 export function createMockBridge(): Bridge {
   let tuningState: Record<string, unknown> = { ...TUNING_DEFAULTS };
   const listeners = new Set<(e: BridgeEvent) => void>();
@@ -977,7 +980,7 @@ export function createMockBridge(): Bridge {
         });
       }
       case "shareStatus":
-        return ok({ ok: true, running: false, last: null });
+        return ok({ ok: true, running: false, last: null, installed: community.addresses() });
       case "sharePack": {
         // Demo answers for the publish wizard: made-up findings, nothing is read or written.
         const p = (body ?? {}) as { name?: string; version?: string; dry_run?: boolean; apply_redaction?: boolean };
@@ -1012,6 +1015,12 @@ export function createMockBridge(): Bridge {
       case "shareHubSync":
         if (!demoHub) return { ok: false, error: "no hub is set", status: 409, code: "E_UPSTREAM" };
         demoHub.last = { job: "sync", state: "done", result: { added: 2, known: 0, refused: 0, revoked: 0, more: false } };
+        return ok({ ok: true, started: true });
+      // CSH-47 demo: the demo hub has the files of one item, the newer version of the demo quorum.
+      case "shareHubFetch":
+        if (!demoHub) return { ok: false, error: "no hub is set", status: 409, code: "E_UPSTREAM" };
+        if (!community.download(b)) return { ok: false, error: ONLY_IN_THE_RUNTIME, status: 503, code: "E_UPSTREAM" };
+        demoHub.last = { job: "fetch", state: "done", result: {} };
         return ok({ ok: true, started: true });
       // Demo listing (made up), so the preview card and its buttons can be looked at without a runtime.
       case "shareSearch": {
@@ -1065,6 +1074,8 @@ export function createMockBridge(): Bridge {
       // CSH-28 demo: made-up records of the demo adapter; they can be read while the adapter is installed.
       case "shareProof":
         return community.proof(b.cid);
+      case "shareChanges":
+        return community.changes(b);
       // CSH-46/48 demo: made-up installed items; use, stop and remove really change what the next answer shows.
       case "shareInstalled":
         return community.installed();
@@ -1114,7 +1125,6 @@ export function createMockBridge(): Bridge {
       case "shareIpfsStatus":
       case "shareIpfsFetch":
       case "shareIpfsPin":
-      case "shareHubFetch":
       case "shareHubPublish":
       case "slicesPlan":
       case "sliceRunStart":
@@ -1131,7 +1141,7 @@ export function createMockBridge(): Bridge {
       case "imageStart":
       case "taskGet":
       case "taskCancel":
-        return { ok: false, error: "This runs in the NEXUS runtime on your computer; start the desktop app with the runtime to use it.", status: 503, code: "E_UPSTREAM" };
+        return { ok: false, error: ONLY_IN_THE_RUNTIME, status: 503, code: "E_UPSTREAM" };
       case "retrievalResolve":
       case "retrievalModelDefaultsSet":
       case "sweepRun":

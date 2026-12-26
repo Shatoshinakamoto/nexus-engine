@@ -540,6 +540,8 @@ export const RUNTIME_ENDPOINTS: Record<RuntimeAction, Builder> = {
   shareFitHash: (b) => ({ method: "POST", path: "/v1/nexus/swarm/share/fit", body: pick(obj(b), ["cid", "model"]) }),
   // CSH-28: what the signed test records of a listed or installed item say (read-only).
   shareProof: (b) => ({ method: "GET", path: `/v1/nexus/swarm/share/proof?cid=${enc(param(obj(b).cid, ""))}` }),
+  // CSH-47: what a newer version of an installed item changes (read-only).
+  shareChanges: (b) => ({ method: "GET", path: `/v1/nexus/swarm/share/changes?from=${enc(param(obj(b).from, ""))}&to=${enc(param(obj(b).to, ""))}` }),
   // CSH-46/48: what is installed from the community and what uses it; use an item, stop using it, remove its copy.
   // SECURITY: only the listed keys pass (CWE-915); the runtime checks every value again. shareUse and shareRemove are
   // SENSITIVE_RUNTIME_ACTIONS. `model` is the file id of a fit row in shareUse, a served model name in shareStopUse.

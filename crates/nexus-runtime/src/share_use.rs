@@ -20,7 +20,8 @@
 //!
 //! Routes (management token; the POSTs refuse cross-origin calls). All work on the share folder of this computer, so
 //! they work with community sharing and the swarm switched off:
-//! - `GET  /v1/nexus/swarm/share/installed`: the installed items, what uses each, and the running or last job.
+//! - `GET  /v1/nexus/swarm/share/installed`: the installed items, what uses each, whether a newer version is listed
+//!   (`share_update`, CSH-47), and the running or last job.
 //! - `POST /v1/nexus/swarm/share/use` `{"manifest": "<signed manifest text>", "model": "<file of a fit row>"}`:
 //!   answers 202; the job shows as `last` in the list. `model` only for adapters.
 //! - `POST /v1/nexus/swarm/share/stop` `{"cid": "...", "model": "<served name>"}`: stops one use of an adapter, or
@@ -40,8 +41,8 @@
 //!   withdrawn.
 //! - Names (CWE-22): a quorum id, skill folder or model name is built from checked words. An item never takes the
 //!   place of something it did not make: only another version of the same package by the same key can (`name_taken`).
-//! - The person's work is not lost: a skill copy or a quorum that was changed since is kept when it is stopped, and the
-//!   answer says so.
+//! - The person's work is not lost: a skill copy or a quorum that was changed since is kept when it is stopped and when
+//!   the next version takes its place, and the answer names it.
 //! - One job at a time (CWE-362, CWE-400); stop and remove take the same turn, and a client that hangs up does not
 //!   leave a job half done.
 //! - Answers carry fixed codes and plain names, no file text and no system messages (CWE-209). The folder paths in the
@@ -70,7 +71,7 @@ use crate::adapter_bind::{Adapter, Limits};
 use crate::adapter_generations::{Generation, Store, MAX_HUB_RANK, MAX_HUB_UPDATE_BYTES};
 use crate::direct_load::{list_direct_models, DirectModel};
 use crate::engine::NexusEngine;
-use crate::fourth_mode::CustomQuorumDefinition;
+use crate::fourth_mode::{CustomQuorumDefinition, QuorumRegistry};
 use crate::growth_limits::{free_disk_bytes, GrowthLimits};
 use crate::served_model::ServedModel;
 use crate::server::{validate_model_name, RuntimeAppState};
@@ -85,6 +86,10 @@ use crate::share_routes::{share_dir, share_root};
 const MAX_ADAPTER_FILE: u64 = 1 << 30;
 /// Largest quorum file (the limit of the package check).
 const MAX_QUORUM_FILE: u64 = 256 * 1024;
+/// Longest name of a quorum in bytes (the rule of `fourth_mode::validate_custom_quorum`).
+const MAX_QUORUM_NAME: usize = 140;
+/// What the name of a person's own version of a community quorum ends with.
+const OWN_NAME: &str = " (your changes)";
 /// How long a stop or a removal waits for a file that is still being read (Windows keeps such a file).
 const FILE_WAIT: Duration = Duration::from_secs(5);
 /// Working folders of a run that was killed are deleted when they are older than this.
@@ -441,6 +446,7 @@ fn list(swarm_dir: &Path, models_dir: &Path, live: &Live) -> Value {
     let share = share_root(swarm_dir);
     let (items, more) = installed_items(swarm_dir);
     let withdrawn = crate::share_hub::held_list(swarm_dir).ok().flatten();
+    let listed = crate::share_update::open_list(swarm_dir);
     // An unreadable record shows nothing as used; using and stopping then refuse with `used_unreadable`.
     let made = Uses::load(&share).unwrap_or_default();
     let direct = list_direct_models(models_dir);
@@ -487,6 +493,8 @@ fn list(swarm_dir: &Path, models_dir: &Path, live: &Live) -> Value {
                 "mature": m.labels.mature,
                 // Signed proof records in the package (CSH-28); `share/proof` says what they say.
                 "proofs": nexus_share::proof::count(m.kind, &m.files),
+                // A higher version by the same key that is listed here (CSH-47). Nothing is done about it by itself.
+                "update": crate::share_update::notice(listed.as_ref(), withdrawn.as_ref(), &share, &signed.v),
                 "use": way(m.kind),
                 "uses": uses,
                 "folder": dir.to_string_lossy(),
@@ -1019,6 +1027,42 @@ fn new_record(v: &Verified, name: String) -> UseRecord {
     }
 }
 
+/// The person's own version of a saved quorum, under a free id and with a name that says what it is. The next version of
+/// the package takes the place it had.
+///
+/// * `q` - the quorum as the person changed it.
+/// * `package` - the name of the package it came from.
+///
+/// # Errors
+/// `no_room` when every number is taken.
+fn own_copy(
+    reg: &QuorumRegistry,
+    q: &CustomQuorumDefinition,
+    package: &str,
+) -> Result<CustomQuorumDefinition, String> {
+    let part: String = package.chars().take(48).collect();
+    let mut own = q.clone();
+    // The list holds at most 128 quorums, so one of these is free unless it is full.
+    own.id = (1..=128)
+        .map(|n| format!("mine-{}-{n}", part.trim_end_matches('-')))
+        .find(|id| reg.get(id).is_none())
+        .ok_or("no_room")?;
+    if !own.name.ends_with(OWN_NAME) {
+        // The limit for a name counts bytes, and a character is never cut in two.
+        let mut end = own.name.len().min(MAX_QUORUM_NAME - OWN_NAME.len());
+        while !own.name.is_char_boundary(end) {
+            end -= 1;
+        }
+        own.name.truncate(end);
+        own.name.push_str(OWN_NAME);
+    }
+    Ok(own)
+}
+
+/// Puts the quorum of a package into the list.
+///
+/// When the person has changed the version that is in use, their copy moves to a place of its own first and the answer
+/// names it (`kept`), so an update never costs them their work (NIST CP-9).
 async fn use_quorum(
     state: &Arc<RuntimeAppState>,
     swarm_dir: &Path,
@@ -1029,33 +1073,41 @@ async fn use_quorum(
         let (share, v) = (share.clone(), v.clone());
         off_thread(move || Ok((quorum_of(&share, &v)?, Uses::load(&share)?))).await?
     };
-    let before = state.quorum_registry.read().await.get(&q.id).cloned();
-    // SECURITY: only another version of the same package by the same key may take the place of a saved quorum.
     let ours = uses
         .holder(Kind::Quorum, &q.id)
-        .is_some_and(|r| r.same_package(&v));
-    if before.is_some() && !ours {
-        return Err("name_taken".into());
-    }
+        .filter(|r| r.same_package(&v))
+        .cloned();
+    // The list stays locked until the new one is in it, so a change that the person saves right now is either kept or
+    // comes after it (CWE-362).
+    let mut reg = state.quorum_registry.write().await;
+    let before = reg.get(&q.id).cloned();
+    let own = match (&before, &ours) {
+        // SECURITY: only another version of the same package by the same key may take the place of a saved quorum.
+        (Some(_), None) => return Err("name_taken".into()),
+        (Some(b), Some(r)) if quorum_sha(b) != r.sha256 => {
+            Some(own_copy(&reg, b, &v.manifest.name)?)
+        }
+        _ => None,
+    };
     let mut rec = new_record(&v, q.id.clone());
     rec.sha256 = quorum_sha(&q);
     let undo = uses.clone();
     uses.put(rec);
     save_uses(&share, uses).await?;
-    let saved = async {
-        // `quorum_of` has checked the rules, so what is left is a full list.
-        state
-            .quorum_registry
-            .write()
-            .await
-            .upsert_custom(q.clone())
-            .map_err(|_| "no_room".to_string())?;
-        state
+    let put = own
+        .iter()
+        .chain([&q])
+        .try_for_each(|d| reg.upsert_custom(d.clone()).map(drop));
+    drop(reg);
+    let saved = match put {
+        Ok(()) => state
             .persist_fourth_mode_state()
             .await
-            .map_err(|_| "the quorum list could not be saved".to_string())
-    }
-    .await;
+            .map(drop)
+            .map_err(|_| "the quorum list could not be saved".to_string()),
+        // `quorum_of` has checked the rules, so what is left is a full list.
+        Err(_) => Err("no_room".to_string()),
+    };
     if let Err(e) = saved {
         // Back to what was there: the list in memory, then the record.
         let mut reg = state.quorum_registry.write().await;
@@ -1067,11 +1119,18 @@ async fn use_quorum(
                 let _ = reg.delete_custom(&q.id);
             }
         }
+        if let Some(o) = &own {
+            let _ = reg.delete_custom(&o.id);
+        }
         drop(reg);
         save_uses(&share, undo).await?;
         return Err(e);
     }
-    Ok(json!({"kind": "quorum", "quorum": q.id, "name": q.name}))
+    let mut r = json!({"kind": "quorum", "quorum": q.id, "name": q.name});
+    if let Some(o) = own {
+        r["kept"] = json!([o.id]);
+    }
+    Ok(r)
 }
 
 async fn save_uses(share: &Path, uses: Uses) -> Result<(), String> {
