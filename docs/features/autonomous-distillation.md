@@ -1,7 +1,7 @@
 # Autonomous distillation and LoRA jobs
 
 > Plan: [AUTONOMOUS-DISTILLATION-AND-LORA-SERVICE-PLAN](../roadmap/AUTONOMOUS-DISTILLATION-AND-LORA-SERVICE-PLAN.md)
-> (rows DST-1..7, LTS-1). Commands: [nexus-distil](../commands/nexus-distil.md), [distil](../commands/distil.md),
+> (rows DST-1..8, LTS-1). Commands: [nexus-distil](../commands/nexus-distil.md), [distil](../commands/distil.md),
 > [distil-auto](../commands/distil-auto.md). Training for others:
 > [lora-training-service](lora-training-service.md). Records: [distil-record-formats](../files/distil-record-formats.md).
 
@@ -29,6 +29,7 @@ flowchart LR
   K --> R[Signed result]
   X --> R
   R --> C[Checked again by other machines]
+  R --> E[Public benchmarks without<br/>and with the adapter]
 ```
 
 | Part | Code |
@@ -39,6 +40,7 @@ flowchart LR
 | Records, chains, forks, confirmation, lineage | `record.rs`, `ledger.rs` |
 | Training text that repeats a benchmark | `overlap.rs` |
 | Answers compared row by row; how many rows a gain needs | `answers.rs` |
+| Benchmark scores without and with the adapter | `effect.rs` |
 | LoRA job record and data rule | `service.rs` |
 | Training and the keep-or-drop gate | `crates/nexus-runtime/src/distil_job.rs` |
 | One autonomous step | `crates/nexus-runtime/src/distil_auto.rs` |
@@ -59,6 +61,11 @@ more than the gained ones (the Wilson 95 % bound of the proof above, in whole nu
 decides. The report also says whether the answers are proven `better`, by the rule that chooses a teacher. **Kept is not
 proven better:** with few questions most lessons end as `no_clear_difference`.
 
+**Before and after.** A lower loss on unseen rows is not yet a better model. `nexus-distil effect` compares public
+benchmarks, the same questions without and with the adapter, on the taught skill and on at least one other, and signs
+`better`, `worse` or `no_clear_difference` for each. The runs with the adapter carry the adapter's own content id as their
+model, so a lesson can never raise the score of the plain model, and the choice of teachers keeps comparing plain models.
+
 **Ledger.** Every signer keeps one chain of records. Machines exchange records in any order and end with the same state.
 Two records at the same place in a chain prove that a signer rewrote history; that signer stops counting.
 
@@ -69,6 +76,7 @@ Two records at the same place in a chain prove that a signer rewrote history; th
 | Forged or changed scores and records | Ed25519, optional ML-DSA-65; canonical bytes only | CWE-347, NIST SI-7 |
 | Rewritten history | Chain per signer, fork proof, content ids | CWE-345, NIST AU-10 |
 | Claiming a gain that was not measured | A `kept` result whose numbers fail the gate is not a valid record; the answer counts must add up and are judged in whole numbers, alike in Rust and Go; others can measure again | CWE-345, CWE-190 |
+| A score with an adapter that passes for the plain model's | Runs with an adapter name the adapter as their model; `effect` refuses other runs, and `audit --effect` recomputes every count | CWE-345 |
 | Choosing the number of checked answers after the result | `dst_long_lesson.py` takes the number and the pass rule before training; `nexus-distil answer-rows` names the number | CWE-345 |
 | Learning the test | Rows that repeat benchmark items or held-out prompts are removed; `distil-auto` cannot run without this check | CWE-345 |
 | A swapped model file | `distil-auto` compares the content id with the benchmarked one | CWE-345 |
@@ -90,6 +98,8 @@ Formal compliance with a named standard needs an assessment.
 6. Ask whether a lesson really helps: `nexus-distil answer-rows --gain-percent 5` names the number of held-out questions,
    [`dst_rows_gsm8k.py`](../commands/dst-rows-gsm8k.md) writes the rows, and
    [`dst_long_lesson.py`](../commands/dst-long-lesson.md) runs the lesson and judges it by a rule fixed beforehand.
+
+7. See what public benchmarks say: [`nexus-distil effect`](../commands/nexus-distil.md#before-and-after).
 
 ## Measured
 
@@ -177,6 +187,7 @@ No new third-party package. `ring` 0.17 (signatures), `sha2`, `serde`, `serde_js
 - A lesson may change no weight matrix by more than 5 %. How much a student can learn under that cap is not measured yet.
   Lessons do not build on each other either: each starts from the plain student, and a kept adapter stays switched off
   (plan row DST-15).
+- `effect` is run by hand after a lesson; `distil-auto` does not start benchmarks by itself.
 - Records without `wins` and `losses` are judged by the older strict rule, a lower total fails.
 - A 0.5B student with a 1.5B teacher needs 9 to 13 GB of memory from the start of the training on (peak 12.1 GiB in the
   300-step run).

@@ -1,8 +1,9 @@
-# LoRA training on another machine (LTS-3, LTS-4, LTS-6)
+# LoRA training on another machine (LTS-3..LTS-7)
 
 > Plan: [AUTONOMOUS-DISTILLATION-AND-LORA-SERVICE-PLAN](../roadmap/AUTONOMOUS-DISTILLATION-AND-LORA-SERVICE-PLAN.md), section 6,
-> rows LTS-3, LTS-4 and the engine side of LTS-6. Commands: [`nexus-runtime lora-provider`](../commands/lora-provider.md),
-> [`nexus-runtime lora-accept`](../commands/lora-accept.md), [`nexus-distil`](../commands/nexus-distil.md).
+> rows LTS-3, LTS-4, LTS-5, LTS-7 and the engine side of LTS-6. Commands:
+> [`nexus-runtime lora-provider`](../commands/lora-provider.md), [`nexus-runtime lora-accept`](../commands/lora-accept.md),
+> [`nexus-runtime lora-compare`](../commands/lora-compare.md), [`nexus-distil`](../commands/nexus-distil.md).
 > Configuration: [lora-provider file](../configuration/lora-provider-json.md). Records:
 > [distil-record-formats](../files/distil-record-formats.md). Built on the [data hand-over](lora-data-handover.md) and
 > [autonomous distillation](autonomous-distillation.md). Security: CWE-862, CWE-345, CWE-400, CWE-459, NIST AC-3, AU-10.
@@ -48,6 +49,9 @@ sequenceDiagram
 | One provider step | `crates/nexus-runtime/src/lora_provider.rs` |
 | The signed offer for a training board | `crates/nexus-distil/src/advert.rs` |
 | The requester's check | `crates/nexus-runtime/src/lora_requester.rs` |
+| Which results a second machine repeats; what a disagreement does | `crates/nexus-distil/src/replay.rs` |
+| Distance between two adapters | `crates/nexus-runtime/src/lora_compare.rs` |
+| Folder for the community hub | `crates/nexus-distil/src/publish.rs` |
 | Minutes used per day, shared with `distil-auto` | `crates/nexus-runtime/src/day_log.rs` |
 
 **Files, not network.** The two programs read and write folders and never open a connection. Move the files as you like (a
@@ -68,13 +72,49 @@ the hours are over the caps, or the machine cannot show the benchmark score the 
 
 **Which provider a requester gets.** Not by chance and not by who answers first. `nexus-distil claims` orders the claims
 that hold by (1) the share of the provider's earlier jobs that you, or requesters you believe, accepted (Wilson 95 % lower
-bound), (2) fewer rejections, (3) a rank that follows from the job and the key, so that every reader gets the same answer.
+bound), (2) fewer rejected and disputed jobs, (3) a rank that follows from the job and the key, so that every reader gets the same answer.
 When the job asks for a benchmark score, a claim counts only with signed proof measured on that provider's own hardware.
 
 **The two checks.** The provider measures the loss on the last `heldout_rows` rows of the data and keeps the adapter when
 it falls by at least 1 %. The requester does not use that number. It measures again on its own rows, which must not appear in
 the data it sent, and can also let the model answer them without and with the adapter (`--check-answers`). The rule is the
 one of an own lesson ([keep or drop](autonomous-distillation.md#how-it-works)).
+
+### Repeating a job
+
+The two checks above show that an adapter helps on your rows. They do not show that it was trained on **your data only**: a
+provider could change a few rows, sign a receipt that says otherwise, and still lower the loss. Doing the same training
+again on another machine shows it.
+
+1. `nexus-distil repeat RESULT` draws whether an accepted result is repeated. A provider's first job always is. After that
+   the share falls with every accepted job, to 1 in 20 at the least. The draw is your signature over the result's content id,
+   so the provider cannot know beforehand, and drawing again gives the same answer. The second job looks like any other job.
+2. The usual steps follow: claims, release, `lora-accept`. A machine that already delivered this adapter does not get the
+   second job.
+3. `nexus-runtime lora-compare` measures how far the two weight changes are apart, matrix by matrix, and signs the answer.
+
+**Agrees** means at most 2 % apart in the matrix where they differ most. **Disagrees** cannot say which machine did something
+else, so the job then counts for neither of them and the adapter cannot be shared, until a third machine agrees with one.
+
+Why 2 %. The same training gives the same bytes only on the same kind of processor; others round a little differently in every
+step. Measured with Qwen2.5-0.5B-Instruct (Q4_K_M), 40 rows, 40 steps, one row per step, on a cloud machine:
+
+@@TABLE@@
+
+What this check cannot do:
+
+- It costs a second training. It is a sample, not a proof for every job.
+- Two machines of one person can agree on the same wrong adapter. Name providers you know with `--providers`.
+- The kinds of processor above are emulated on one machine. A comparison between really different machines is still to be
+  done on the owner's Windows PC.
+- Very long trainings were not measured. If honest machines disagree there, the job is only disputed, nobody is blamed.
+
+### Sharing an accepted adapter
+
+`nexus-distil share` turns an accepted adapter into a folder for `nexus-share pack --kind lora`: the adapter, a README made
+from the signed numbers, the licence text and the signed records. Sharing is a second yes: **text that an adapter was trained
+on can sometimes be read back out of it**, so without a signed `public` mark on the data the command prints that sentence and
+stops until you add `--leak-yes`. Nothing is sent by this step. [Options](../commands/nexus-distil.md#sharing-an-adapter).
 
 ## 3. How it is secure
 
@@ -91,12 +131,15 @@ one of an own lesson ([keep or drop](autonomous-distillation.md#how-it-works)).
 | A crafted adapter file | The runtime's update verifier: size, shapes, finite values, largest change 5 %, base model by SHA-256 | CWE-20, CWE-400 |
 | A provider trains on the test | Held-out rows that were in the sent data are refused (`heldout_was_sent`) | CWE-345 |
 | A provider makes keys to look good | Only verdicts of requesters you believe count, a provider's own never; proven providers go before new keys; `--providers` limits the choice | CWE-345 |
+| A provider trains on changed rows and signs a false receipt | A drawn share of results is trained again by another machine and compared; the provider cannot foresee the draw; a disputed result counts for nobody and cannot be shared | NIST SI-7; CWE-345, CWE-330 |
+| A provider sends its old adapter as the "second" one | A machine that already trained the same job is refused (`trained_it_before`) | CWE-345 |
+| Private text leaves inside a shared adapter | Second yes with a plain warning; only the one who ordered the job can prepare it; the job record with the hash of the data stays at home | NIST AC-4; CWE-200, CWE-862 |
 | Somebody denies or edits history | Signed chains; two histories of one key are proof against it, and that key stops counting on both sides | NIST AU-10 |
 | Errors tell strangers about the machine | Signed reasons are fixed codes; refusals are shown to the provider's owner only | CWE-209 |
 
-Not solved, by design or yet: the provider can read and keep the data; a hidden trigger in the adapter; a provider that
-trains with the right settings on other rows than the receipt says (replay by a second machine is row LTS-7). Following
-these controls is not a certification.
+Not solved, by design or yet: the provider can read and keep the data; a hidden trigger in the adapter, when it came with
+your own data or when the job was not drawn for a repeat; two providers of one person. Following these controls is not a
+certification.
 
 ## 4. How to use it
 
@@ -119,6 +162,17 @@ nexus-distil release ledger/<job_cid>.json from-provider-a from-provider-b --dat
 #   send <job_cid>.nxl to the inbox of the provider named in "pick"; collect its outbox folder again
 nexus-runtime lora-accept --job ledger/<job_cid>.json --from from-provider-a --model base.gguf \
   --data train.jsonl --heldout my-own-rows.jsonl --ledger ledger --key-dir keys --out accepted.nxu --check-answers 100
+```
+
+**A second opinion, and sharing.**
+
+```bash
+nexus-distil repeat <result_cid> --ledger ledger --key-dir keys        # signs a second job when the draw says so
+#   claims, release and lora-accept again for that job, then
+nexus-runtime lora-compare --first <result_cid> --first-adapter accepted.nxu --second <second_cid> \
+  --second-adapter second.nxu --ledger ledger --key-dir keys
+nexus-distil share <result_cid> --adapter accepted.nxu --title "Unit conversions" --base-name Qwen/Qwen2.5-0.5B-Instruct \
+  --base-licence apache-2.0 --licence-file LICENSE --out to-share --ledger ledger --key-dir keys --leak-yes
 ```
 
 An accepted adapter is a file. Nothing switches it on; `nexus-runtime run base.gguf --adapter accepted.nxu --chat --prompt "..."` uses it.
@@ -147,8 +201,8 @@ No new package. The provider and the requester use the workspace's own crates an
 
 The provider's step prints `state` and, for every file it left alone, a `reason`:
 [list with fixes](../commands/lora-provider.md#reasons). The requester's codes are on the page of
-[`lora-accept`](../commands/lora-accept.md#codes), those of the choice on the page of
-[`nexus-distil`](../commands/nexus-distil.md#output-and-exit-codes).
+[`lora-accept`](../commands/lora-accept.md#codes) and [`lora-compare`](../commands/lora-compare.md#codes), those of the choice,
+of `repeat` and of `share` on the page of [`nexus-distil`](../commands/nexus-distil.md#output-and-exit-codes).
 
 ## 8. Measured
 

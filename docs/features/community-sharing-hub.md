@@ -193,6 +193,10 @@ target/debug/nexus-share verify ./pkg --require-pq
 target/debug/nexus-share install ./pkg --to ./installed-adapter
 ```
 
+An adapter from your own lesson or from a [LoRA job](lora-training-service.md#sharing-an-accepted-adapter): let
+`nexus-distil share` write the folder first. It adds the README with the signed numbers, the licence text and the records,
+and asks again when the training data was not public.
+
 `./pkg` then holds `manifest.json` (signed), `content.car` (what providers serve) and `redaction-report.json`.
 The staged `content/` copy is removed after packing unless `--keep-staged` is given (it is unsigned and never
 read by `verify` or `install`).

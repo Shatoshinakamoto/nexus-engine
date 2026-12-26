@@ -1,3 +1,19 @@
+## 2026-12-26 - A second machine can check a LoRA job, benchmarks before and after a lesson, and sharing an adapter (LTS-5, LTS-7, DST-8)
+
+### Added
+- `nexus-distil repeat` draws whether an accepted LoRA job is trained again by another machine, and signs that second job. The first job of a provider is always repeated, later ones less often, never under 1 in 20. A provider cannot foresee the draw ([how it works](features/lora-training-service.md#repeating-a-job)).
+- [`nexus-runtime lora-compare`](commands/lora-compare.md) measures how far the two adapters are apart and signs whether they agree. A job whose machines disagree counts for neither of them.
+- `nexus-distil effect` compares benchmark runs of a model without and with an adapter, question by question, on the taught skill and at least one other, and signs `better`, `worse` or `no_clear_difference`. `audit --effect` recomputes it ([how to](commands/nexus-distil.md#before-and-after)).
+- `nexus-distil share` prepares an accepted adapter for the community hub: README with the signed numbers, licence text and records. It warns that training text can be read back out of an adapter and asks for a second yes unless the data was public.
+- Gate [`dst_effect_real.sh`](commands/dst-effect-real.md).
+
+### Changed
+- `nexus-distil claims` and `release` no longer give a job to a machine that already delivered an adapter for the same training (`trained_it_before`); `--again` allows it.
+- `standing` has a third count, `disputed`. Ledgers with the new records `nexus-lora-replay-v1` and `nexus-distil-effect-v1` need this version on every machine that shares them.
+
+### Fixed
+- On Windows a virus scanner or another reader could make replacing a ledger or outbox file fail for a moment ("the outbox cannot be written"). The replacement is now tried again for about half a second.
+
 ## 2026-12-26 - A Develop project can be written as a hand-off folder and read back (FQK-6, FQK-42)
 
 ### Added
