@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>"Sweep a long document" · NEXUS Engine</title>
-<meta name="description" content="&quot;Calls /v1/nexus/sweep/run to answer a question over a document in slices, with grounded answers, incremental mode and a per-cycle report.&quot;">
+<title>Sweep a long document · NEXUS Engine</title>
+<meta name="description" content="Calls /v1/nexus/sweep/run to answer a question over a document in slices, with grounded answers, incremental mode and a per-cycle report.">
 <meta name="color-scheme" content="dark light">
 <meta name="theme-color" content="#0b0f17">
-<meta property="og:title" content="&quot;Sweep a long document&quot;">
-<meta property="og:description" content="&quot;Calls /v1/nexus/sweep/run to answer a question over a document in slices, with grounded answers, incremental mode and a per-cycle report.&quot;">
+<meta property="og:title" content="Sweep a long document">
+<meta property="og:description" content="Calls /v1/nexus/sweep/run to answer a question over a document in slices, with grounded answers, incremental mode and a per-cycle report.">
 <meta property="og:type" content="website">
 <link rel="icon" href="../favicon.png" type="image/png">
 <link rel="icon" href="../favicon.ico" sizes="any">
@@ -32,11 +32,11 @@
 <nav class="eco" aria-label="NEXUS projects"><div class="eco-in"><span class="eco-h">NEXUS projects</span><a class="eco-link is-here" aria-current="true" href="../index.html">Engine</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Database</a><a class="eco-link" rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">P2P Network</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">IDE</a></div></nav>
 <div class="shell">
 <nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Examples <span class="count">1</span></summary><ul><li><a href="../examples/index.html">Overview</a></li></ul></details>
-<details class="side-group" open><summary>Web pages that call the engine <span class="count">8</span></summary><ul><li><a href="../examples/hello.html">"Hello: list models and ask one question"</a></li><li><a href="../examples/chat-stream.html">"Streaming chat window"</a></li><li><a href="../examples/fullstack-console.html">"Full-stack runtime + proxy developer console"</a></li><li><a href="../examples/runtime-inspector.html">"Native runtime, direct-load, retrieval &amp; swarm inspector"</a></li><li><a href="../examples/router-and-tuner.html">"MCP tool router, speculative preview, and roofline tuner"</a></li><li><a href="../examples/mid-prompt-inject.html">"Change the question mid-answer"</a></li><li><a href="../examples/semantic-search.html">"Search notes by meaning"</a></li><li><a href="../examples/sweep.html" aria-current="page">"Sweep a long document"</a></li></ul></details>
-<details class="side-group" open><summary>Scripts <span class="count">4</span></summary><ul><li><a href="../examples/stream-chat-python.html">"Python: stream a chat answer"</a></li><li><a href="../examples/inject-shell.html">"Shell: inject into a running answer with curl"</a></li><li><a href="../examples/capture-tool.html">"Node: record real transcripts (capture.mjs)"</a></li><li><a href="../examples/dbrt-and-composite-inspector.html">.dbrt &amp; Composite Model Inspector Script</a></li></ul></details></nav>
+<details class="side-group" open><summary>Web pages that call the engine <span class="count">8</span></summary><ul><li><a href="../examples/hello.html">Hello: list models and ask one question</a></li><li><a href="../examples/chat-stream.html">Streaming chat window</a></li><li><a href="../examples/fullstack-console.html">Console for runtime and proxy</a></li><li><a href="../examples/runtime-inspector.html">Native runtime, direct-load, retrieval &amp; swarm inspector</a></li><li><a href="../examples/router-and-tuner.html">MCP tool router, speculative preview, and roofline tuner</a></li><li><a href="../examples/mid-prompt-inject.html">Change the question while the answer is being written (web page)</a></li><li><a href="../examples/semantic-search.html">Search notes by meaning</a></li><li><a href="../examples/sweep.html" aria-current="page">Sweep a long document</a></li></ul></details>
+<details class="side-group" open><summary>Scripts <span class="count">4</span></summary><ul><li><a href="../examples/stream-chat-python.html">Stream a chat answer from Python</a></li><li><a href="../examples/inject-shell.html">Change a running answer from a shell script</a></li><li><a href="../examples/capture-tool.html">Record real answers for this site</a></li><li><a href="../examples/dbrt-and-composite-inspector.html">Show what is inside your model files</a></li></ul></details></nav>
 <main id="main" class="main">
 <button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
-<p class="crumbs"><a href="../examples/index.html">Examples</a><span class="sep">/</span><span>Web pages that call the engine</span><span class="sep">/</span><span>"Sweep a long document"</span></p>
+<p class="crumbs"><a href="../examples/index.html">Examples</a><span class="sep">/</span><span>Web pages that call the engine</span><span class="sep">/</span><span>Sweep a long document</span></p>
 <article class="content prose">
 <h1 id="sweep-a-long-document">Sweep a long document</h1>
 <p>Small models read only a little at a time. A sweep cuts the document into slices, shows the model a few slices per
@@ -253,7 +253,7 @@ questions correctly in the first cycle, with no wrong stops (run
     <span class="hljs-tag">&lt;<span class="hljs-name">div</span> <span class="hljs-attr">class</span>=<span class="hljs-string">&quot;row&quot;</span>&gt;</span>
       <span class="hljs-tag">&lt;<span class="hljs-name">div</span>&gt;</span><span class="hljs-tag">&lt;<span class="hljs-name">label</span> <span class="hljs-attr">for</span>=<span class="hljs-string">&quot;sliceChars&quot;</span>&gt;</span>Slice size (characters, 200–16000)<span class="hljs-tag">&lt;/<span class="hljs-name">label</span>&gt;</span><span class="hljs-tag">&lt;<span class="hljs-name">input</span> <span class="hljs-attr">id</span>=<span class="hljs-string">&quot;sliceChars&quot;</span> <span class="hljs-attr">type</span>=<span class="hljs-string">&quot;number&quot;</span> <span class="hljs-attr">min</span>=<span class="hljs-string">&quot;200&quot;</span> <span class="hljs-attr">max</span>=<span class="hljs-string">&quot;16000&quot;</span> <span class="hljs-attr">value</span>=<span class="hljs-string">&quot;400&quot;</span>&gt;</span><span class="hljs-tag">&lt;/<span class="hljs-name">div</span>&gt;</span>
       <span class="hljs-tag">&lt;<span class="hljs-name">div</span>&gt;</span><span class="hljs-tag">&lt;<span class="hljs-name">label</span> <span class="hljs-attr">for</span>=<span class="hljs-string">&quot;perCycle&quot;</span>&gt;</span>Slices per cycle (1–64)<span class="hljs-tag">&lt;/<span class="hljs-name">label</span>&gt;</span><span class="hljs-tag">&lt;<span class="hljs-name">input</span> <span class="hljs-attr">id</span>=<span class="hljs-string">&quot;perCycle&quot;</span> <span class="hljs-attr">type</span>=<span class="hljs-string">&quot;number&quot;</span> <span class="hljs-attr">min</span>=<span class="hljs-string">&quot;1&quot;</span> <span class="hljs-attr">max</span>=<span class="hljs-string">&quot;64&quot;</span> <span class="hljs-attr">value</span>=<span class="hljs-string">&quot;2&quot;</span>&gt;</span><span class="hljs-tag">&lt;/<span class="hljs-name">div</span>&gt;</span>
-      <span class="hljs-tag">&lt;<span class="hljs-name">div</span>&gt;</span><span class="hljs-tag">&lt;<span class="hljs-name">label</span> <span class="hljs-attr">for</span>=<span class="hljs-string">&quot;maxCycles&quot;</span>&gt;</span>Max cycles<span class="hljs-tag">&lt;/<span class="hljs-name">label</span>&gt;</span><span class="hljs-tag">&lt;<span class="hljs-name">input</span> <span class="hljs-attr">id</span>=<span class="hljs-string">&quot;maxCycles&quot;</span> <span class="hljs-attr">type</span>=<span class="hljs-string">&quot;number&quot;</span> <span class="hljs-attr">min</span>=<span class="hljs-string">&quot;1&quot;</span> <span class="hljs-attr">max</span>=<span class="hljs-string">&quot;64&quot;</span> <span class="hljs-attr">value</span>=<span class="hljs-string">&quot;6&quot;</span>&gt;</span><span class="hljs-tag">&lt;/<span class="hljs-name">div</span>&gt;</span>
+      <span class="hljs-tag">&lt;<span class="hljs-name">div</span>&gt;</span><span class="hljs-tag">&lt;<span class="hljs-name">label</span> <span class="hljs-attr">for</span>=<span class="hljs-string">&quot;maxCycles&quot;</span>&gt;</span>Max cycles (mode &quot;cycles&quot;: this many)<span class="hljs-tag">&lt;/<span class="hljs-name">label</span>&gt;</span><span class="hljs-tag">&lt;<span class="hljs-name">input</span> <span class="hljs-attr">id</span>=<span class="hljs-string">&quot;maxCycles&quot;</span> <span class="hljs-attr">type</span>=<span class="hljs-string">&quot;number&quot;</span> <span class="hljs-attr">min</span>=<span class="hljs-string">&quot;1&quot;</span> <span class="hljs-attr">max</span>=<span class="hljs-string">&quot;64&quot;</span> <span class="hljs-attr">value</span>=<span class="hljs-string">&quot;6&quot;</span>&gt;</span><span class="hljs-tag">&lt;/<span class="hljs-name">div</span>&gt;</span>
     <span class="hljs-tag">&lt;/<span class="hljs-name">div</span>&gt;</span>
     <span class="hljs-tag">&lt;<span class="hljs-name">div</span> <span class="hljs-attr">class</span>=<span class="hljs-string">&quot;row&quot;</span>&gt;</span>
       <span class="hljs-tag">&lt;<span class="hljs-name">button</span> <span class="hljs-attr">id</span>=<span class="hljs-string">&quot;run&quot;</span> <span class="hljs-attr">type</span>=<span class="hljs-string">&quot;button&quot;</span>&gt;</span>Run sweep<span class="hljs-tag">&lt;/<span class="hljs-name">button</span>&gt;</span>
@@ -282,7 +282,8 @@ questions correctly in the first cycle, with no wrong stops (run
  *
  * Protocol
  *   POST /v1/nexus/sweep/run
- *     {&quot;model&quot;,&quot;question&quot;,&quot;text&quot;,&quot;slice_chars&quot;, &quot;options&quot;:{mode, order, slices_per_cycle, max_cycles}, &quot;state&quot;?}
+ *     {&quot;model&quot;,&quot;question&quot;,&quot;text&quot;,&quot;slice_chars&quot;, &quot;options&quot;:{mode, order, slices_per_cycle, max_cycles, cycles?}, &quot;state&quot;?}
+ *     (`cycles` is the fixed number of cycles; the runtime wants it for the mode `cycles` only)
  *   -&gt; {&quot;model&quot;, &quot;report&quot;:{status, answer:{text,evidence,slice_id,cycle,confirmed,votes}|null,
  *        unverified_candidate, cycles:[{cycle,slice_ids,outcome,answer,prompt_tokens,generated_tokens,ms}],
  *        slices_total, slices_visited, coverage, prompt_tokens_total, generated_tokens_total, total_ms, state},
@@ -383,6 +384,9 @@ $(<span class="hljs-string">&#x27;doc&#x27;</span>).<span class="hljs-property">
       <span class="hljs-attr">max_cycles</span>: <span class="hljs-title function_">int</span>(<span class="hljs-string">&#x27;maxCycles&#x27;</span>, <span class="hljs-number">1</span>, <span class="hljs-number">64</span>, <span class="hljs-number">6</span>),
     },
   };
+  <span class="hljs-comment">// The mode `cycles` runs a fixed number of cycles and the runtime refuses it without that number (HTTP 400). The</span>
+  <span class="hljs-comment">// field &quot;Max cycles&quot; gives it, already clamped above (CWE-20).</span>
+  <span class="hljs-keyword">if</span> (body.<span class="hljs-property">options</span>.<span class="hljs-property">mode</span> === <span class="hljs-string">&#x27;cycles&#x27;</span>) body.<span class="hljs-property">options</span>.<span class="hljs-property">cycles</span> = body.<span class="hljs-property">options</span>.<span class="hljs-property">max_cycles</span>;
   <span class="hljs-keyword">if</span> (state) body.<span class="hljs-property">state</span> = state;
   <span class="hljs-keyword">else</span> cycleRows = [];
   $(<span class="hljs-string">&#x27;run&#x27;</span>).<span class="hljs-property">disabled</span> = <span class="hljs-literal">true</span>;
@@ -438,7 +442,7 @@ $(<span class="hljs-string">&#x27;connect&#x27;</span>).<span class="hljs-title 
 
 </article>
 
-<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../examples/semantic-search.html"><span>Previous</span>"Search notes by meaning"</a><a class="pager-next" href="../examples/stream-chat-python.html"><span>Next</span>"Python: stream a chat answer"</a></nav>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../examples/semantic-search.html"><span>Previous</span>Search notes by meaning</a><a class="pager-next" href="../examples/stream-chat-python.html"><span>Next</span>Stream a chat answer from Python</a></nav>
 </main>
 <nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#what-happened-when-we-ran-it">What happened when we ran it</a></li><li class="toc-l2"><a href="#the-page">The page</a></li><li class="toc-l2"><a href="#the-javascript">The JavaScript</a></li><li class="toc-l2"><a href="#how-a-sweep-decides">How a sweep decides</a></li></ul></nav>
 </div>

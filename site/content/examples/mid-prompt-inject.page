@@ -36,11 +36,11 @@ python3 -m http.server 8080 --bind 127.0.0.1
 
 With the model Qwen2.5 0.5B on Linux, we pressed **Inject** a moment after **Start**:
 
-> 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 1DONE
+> 1 2 3 4 5 DONE
 >
-> Finished (stop). Injections applied at token positions: 37.
+> Finished (stop). Injections applied at token positions: 10.
 
-A **token** is a word or a piece of a word. The model had written 37 of them. It had just begun with "16" when it read the
+A **token** is a word or a piece of a word. The model had written 10 of them, up to the number 5, when it read the
 message. Below **Inject** the page said "Queued. It enters at the next token boundary." An
 [archived run](repo:HistoryTest/runs/2026-12-01_154742Z_site_4dd58e5/RUN.md) of 1 December shows the same with 19 tokens.
 
@@ -48,8 +48,8 @@ We tried more:
 
 | What we did | What happened |
 |---|---|
-| Asked about a sailing ship and sent "I meant a steam ship ..." | The model turned to the steam ship, at token 134 |
-| Chose "raw text appended to the reply" and sent " In short: " | It entered at token 51. The model went on writing as before |
+| Asked about a sailing ship and sent "I meant a steam ship ..." | The model turned to the steam ship, at token 34 |
+| Chose "raw text appended to the reply" and sent " In short: " | It entered at token 18. The model went on writing about the ship |
 | Pressed **Stop** | "Stopped." |
 | Waited until the answer was finished | **Inject** is grey. There is no running answer to add to |
 

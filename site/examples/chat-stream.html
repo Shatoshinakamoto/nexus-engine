@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>"Streaming chat window" · NEXUS Engine</title>
-<meta name="description" content="&quot;A chat page that reads Server-Sent Events from /v1/chat/completions with fetch() and a ReadableStream, keeps the conversation, and can stop mid-answer.&quot;">
+<title>Streaming chat window · NEXUS Engine</title>
+<meta name="description" content="A finished chat page with its whole source. It shows the answer while the model writes, keeps the conversation, and can stop in the middle.">
 <meta name="color-scheme" content="dark light">
 <meta name="theme-color" content="#0b0f17">
-<meta property="og:title" content="&quot;Streaming chat window&quot;">
-<meta property="og:description" content="&quot;A chat page that reads Server-Sent Events from /v1/chat/completions with fetch() and a ReadableStream, keeps the conversation, and can stop mid-answer.&quot;">
+<meta property="og:title" content="Streaming chat window">
+<meta property="og:description" content="A finished chat page with its whole source. It shows the answer while the model writes, keeps the conversation, and can stop in the middle.">
 <meta property="og:type" content="website">
 <link rel="icon" href="../favicon.png" type="image/png">
 <link rel="icon" href="../favicon.ico" sizes="any">
@@ -32,66 +32,74 @@
 <nav class="eco" aria-label="NEXUS projects"><div class="eco-in"><span class="eco-h">NEXUS projects</span><a class="eco-link is-here" aria-current="true" href="../index.html">Engine</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Database</a><a class="eco-link" rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">P2P Network</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">IDE</a></div></nav>
 <div class="shell">
 <nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Examples <span class="count">1</span></summary><ul><li><a href="../examples/index.html">Overview</a></li></ul></details>
-<details class="side-group" open><summary>Web pages that call the engine <span class="count">8</span></summary><ul><li><a href="../examples/hello.html">"Hello: list models and ask one question"</a></li><li><a href="../examples/chat-stream.html" aria-current="page">"Streaming chat window"</a></li><li><a href="../examples/fullstack-console.html">"Full-stack runtime + proxy developer console"</a></li><li><a href="../examples/runtime-inspector.html">"Native runtime, direct-load, retrieval &amp; swarm inspector"</a></li><li><a href="../examples/router-and-tuner.html">"MCP tool router, speculative preview, and roofline tuner"</a></li><li><a href="../examples/mid-prompt-inject.html">"Change the question mid-answer"</a></li><li><a href="../examples/semantic-search.html">"Search notes by meaning"</a></li><li><a href="../examples/sweep.html">"Sweep a long document"</a></li></ul></details>
-<details class="side-group" open><summary>Scripts <span class="count">4</span></summary><ul><li><a href="../examples/stream-chat-python.html">"Python: stream a chat answer"</a></li><li><a href="../examples/inject-shell.html">"Shell: inject into a running answer with curl"</a></li><li><a href="../examples/capture-tool.html">"Node: record real transcripts (capture.mjs)"</a></li><li><a href="../examples/dbrt-and-composite-inspector.html">.dbrt &amp; Composite Model Inspector Script</a></li></ul></details></nav>
+<details class="side-group" open><summary>Web pages that call the engine <span class="count">8</span></summary><ul><li><a href="../examples/hello.html">Hello: list models and ask one question</a></li><li><a href="../examples/chat-stream.html" aria-current="page">Streaming chat window</a></li><li><a href="../examples/fullstack-console.html">Console for runtime and proxy</a></li><li><a href="../examples/runtime-inspector.html">Native runtime, direct-load, retrieval &amp; swarm inspector</a></li><li><a href="../examples/router-and-tuner.html">MCP tool router, speculative preview, and roofline tuner</a></li><li><a href="../examples/mid-prompt-inject.html">Change the question while the answer is being written (web page)</a></li><li><a href="../examples/semantic-search.html">Search notes by meaning</a></li><li><a href="../examples/sweep.html">Sweep a long document</a></li></ul></details>
+<details class="side-group" open><summary>Scripts <span class="count">4</span></summary><ul><li><a href="../examples/stream-chat-python.html">Stream a chat answer from Python</a></li><li><a href="../examples/inject-shell.html">Change a running answer from a shell script</a></li><li><a href="../examples/capture-tool.html">Record real answers for this site</a></li><li><a href="../examples/dbrt-and-composite-inspector.html">Show what is inside your model files</a></li></ul></details></nav>
 <main id="main" class="main">
 <button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
-<p class="crumbs"><a href="../examples/index.html">Examples</a><span class="sep">/</span><span>Web pages that call the engine</span><span class="sep">/</span><span>"Streaming chat window"</span></p>
+<p class="crumbs"><a href="../examples/index.html">Examples</a><span class="sep">/</span><span>Web pages that call the engine</span><span class="sep">/</span><span>Streaming chat window</span></p>
 <article class="content prose">
 <h1 id="streaming-chat-window">Streaming chat window</h1>
-<p>A complete chat window: words are shown as the runtime releases them, the conversation is kept and resent each turn
-(the OpenAI chat format), and <strong>Stop</strong> aborts the request, which also stops generation on the server.</p>
-<p><a href="../examples/apps/chat-stream/">Open the page</a> · tutorial: <a href="../tutorials/streaming-chat.html">Stream answers into a web page</a></p>
+<div class="page-meta"><p class="meta-status"><span class="status status-partial" title="Some of the done-when text is built; the rest is missing or blocked.">partial</span> <span class="meta-note">Tested in Chromium on Linux against the runtime with a small model (archived run) and again, with stops and errors, on a fresh build. Windows, Mac and other browsers were not tried.</span></p><p class="meta-links"><a class="pill" href="../reference/features/nexus-runtime.html">Full reference: Native .nexus Inference Runtime</a><a class="pill" href="../reference/features/real-media-production.html">Full reference: Real media production, content gate, provenance mark and output…</a></p></div>
+
+<aside class="callout plain"><p class="callout-title">In plain English</p><div class="callout-body">
+<p>A small chat window for your own computer. The answer grows while the model still writes, as if you watched somebody
+type. You can ask a second question that refers to the first, and stop an answer that goes the wrong way. It is one HTML
+file, one JavaScript file and one style file, without any library.</p>
+</div></aside>
+<p><a href="../examples/apps/chat-stream/">The page</a> opens here too, but it gets no answers on a public website. Start it from your own
+computer. The tutorial <a href="../tutorials/streaming-chat.html">Stream answers into a web page</a> explains the parts one by one.</p>
+<h2 id="how-to-start-it">How to start it</h2>
+<ol>
+<li>Start the runtime with a model: <a href="../tutorials/run-the-runtime.html">Start the NEXUS runtime</a>.</li>
+<li>With the source code, go to the folder of the page. Without it, copy the source below into <code>index.html</code> and <code>app.js</code>
+in an empty folder, and save <a href="../examples/apps/chat-stream/style.css">style.css</a> beside them.</li>
+<li>Start a small web server there (on Windows, <code>py</code> in place of <code>python3</code>):</li>
+</ol>
+<div class="code" data-lang="sh" data-title="sh"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-built_in">cd</span> site/examples/apps/chat-stream
+python3 -m http.server 8080 --<span class="hljs-built_in">bind</span> 127.0.0.1</code></pre></div>
+<ol start="4">
+<li>Open <code>http://127.0.0.1:8080/</code>, choose a chat model in the list <strong>Model</strong> and press <strong>Send</strong>.</li>
+</ol>
 <h2 id="what-happened-when-we-ran-it">What happened when we ran it</h2>
-<p>Two turns against <code>qwen2.5-0.5b-instruct-q4_k_m</code>, driven in Chromium:</p>
+<p>A test script held a conversation of two questions in Chromium with the model Qwen2.5 0.5B, on a cloud computer with four
+processor cores (<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_154742Z_site_4dd58e5/RUN.md" rel="noopener noreferrer" class="src-link">the run</a>):</p>
 <div class="table-wrap"><table>
 <thead>
 <tr>
-<th>Turn</th>
-<th>Status line the page showed</th>
+<th>Question</th>
+<th>What the line below the chat said</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td>&quot;Give me three tips for writing clear error messages.&quot;</td>
-<td>Finished (stop) · first words after 4431 ms · 4 events in 7.8 s</td>
+<td>Finished (stop) · first words after 3656 ms · 4 events in 6.9 s.</td>
 </tr>
 <tr>
 <td>&quot;Now say the first tip again in five words.&quot;</td>
-<td>Finished (stop) · first words after 4301 ms · 2 events in 4.3 s</td>
+<td>Finished (stop) · first words after 3652 ms · 2 events in 3.7 s.</td>
 </tr>
 </tbody>
 </table></div>
-<p>The model's second answer was <code>&quot;Use clear, concise, error messages.&quot;</code>, which shows the page really resent the
-conversation: the model could only know &quot;the first tip&quot; from the earlier turns.</p>
-<aside class="callout note"><p class="callout-title">Why only 2 to 4 events?</p><div class="callout-body">
-<p>The runtime does not send every token the moment it is made. Streamed text first passes its content gate
-(<code>crates/nexus-runtime/src/media_stream_gate.rs</code>): every 160 bytes of new text the most recent 4000 characters are
-checked, and only text more than 96 bytes behind the checked point is released. The rest is checked again and
-released at the end. So a short answer often arrives as one or two events, and a long answer arrives in pieces of
-about 160 bytes. This is a security choice (W5-F6: a stream cannot be used to get around the output check), not a
-bug in the page.</p>
-</div></aside>
-<p>Recorded from the runtime (one SSE event per <code>data:</code> line):</p>
-<div class="transcript"><p class="transcript-head"><span class="verb verb-post">POST</span> <code>/v1/chat/completions</code> <span class="chip chip-real">recorded from a real run</span></p><p class="live-meta">Request body</p><pre><code class="hljs"><span class="hljs-punctuation">{</span>
-  <span class="hljs-attr">&quot;model&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;qwen2.5-0.5b-instruct-q4_k_m&quot;</span><span class="hljs-punctuation">,</span>
-  <span class="hljs-attr">&quot;stream&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">true</span></span><span class="hljs-punctuation">,</span>
-  <span class="hljs-attr">&quot;messages&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span>
-    <span class="hljs-punctuation">{</span>
-      <span class="hljs-attr">&quot;role&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;user&quot;</span><span class="hljs-punctuation">,</span>
-      <span class="hljs-attr">&quot;content&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;Name three primary colours, comma separated.&quot;</span>
-    <span class="hljs-punctuation">}</span>
-  <span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span>
-  <span class="hljs-attr">&quot;max_tokens&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">24</span><span class="hljs-punctuation">,</span>
-  <span class="hljs-attr">&quot;temperature&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">0</span>
-<span class="hljs-punctuation">}</span></code></pre><p class="live-meta">Response: HTTP 200 in 1330 ms · model <code>qwen2.5-0.5b-instruct-q4_k_m</code> · recorded 2026-12-01T15:20:33Z at commit <code>0b7c3a04</code></p><pre><code class="hljs">data: {"choices":[{"delta":{"content":"Red, Yellow, Blue","role":"assistant"},"finish_reason":null,"index":0}],"created":1796138433,"id":"chatcmpl-nexus-1796138433","model":"qwen2.5-0.5b-instruct-q4_k_m","object":"chat.completion.chunk"}
-
-data: {"choices":[{"delta":{},"finish_reason":"stop","index":0}],"created":1796138433,"id":"chatcmpl-nexus-1796138433","model":"qwen2.5-0.5b-instruct-q4_k_m","object":"chat.completion.chunk"}
-
-data: [DONE]
-
-</code></pre></div>
-<h2 id="the-page">The page</h2>
+<p>The second answer was &quot;Use clear, concise, error messages.&quot; The page had sent the first question and answer along, so the
+model knew which tip was meant.</p>
+<p>Later we also tried this in Chromium on Linux:</p>
+<ul>
+<li><strong>Stop</strong> in the middle of a long story: the text so far stayed, and the runtime stopped writing too.</li>
+<li>A runtime that was switched off in the middle of an answer: &quot;Could not reach the runtime. ...&quot;</li>
+<li>A conversation too long for the model: &quot;The runtime could not finish this answer. ...&quot;</li>
+</ul>
+<h2 id="how-it-works">How it works</h2>
+<figure class="diagram"><a class="only-dark" href="../diagrams/dd3cf031e7ed4051-dark.svg" title="Open the diagram at full size"><img src="../diagrams/dd3cf031e7ed4051-dark.svg" alt="The page sends the conversation, cuts the arriving bytes into events, shows each piece and keeps the answer for the next question" loading="lazy"></a><a class="only-light" href="../diagrams/dd3cf031e7ed4051-light.svg" title="Open the diagram at full size"><img src="../diagrams/dd3cf031e7ed4051-light.svg" alt="The page sends the conversation, cuts the arriving bytes into events, shows each piece and keeps the answer for the next question" loading="lazy"></a></figure>
+<ul>
+<li><strong>Pieces, not single words.</strong> The runtime checks about 160 letters at a time before it sends them, so a short answer
+comes in one piece. <a href="../tutorials/streaming-chat.html">Why</a>.</li>
+<li><strong>Why not <code>EventSource</code>?</strong> That is the browser's ready-made reader for such streams, but it cannot send a question
+along. So the page reads the stream itself.</li>
+<li><strong>Stop</strong> closes the connection. The runtime notices that and stops writing.</li>
+<li><strong>Safety.</strong> The page talks only to your own computer (CWE-918), shows answers as plain text (CWE-79) and stores nothing.</li>
+</ul>
+<h2 id="the-source">The source</h2>
 <div class="code code-file" data-lang="html" data-title="examples/apps/chat-stream/index.html"><div class="code-title">examples/apps/chat-stream/index.html</div><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-meta">&lt;!doctype <span class="hljs-keyword">html</span>&gt;</span>
 <span class="hljs-comment">&lt;!--
   NEXUS example app 2: &quot;chat-stream&quot; (a streaming chat window).
@@ -150,7 +158,6 @@ data: [DONE]
 <span class="hljs-tag">&lt;<span class="hljs-name">script</span> <span class="hljs-attr">src</span>=<span class="hljs-string">&quot;app.js&quot;</span>&gt;</span><span class="hljs-tag">&lt;/<span class="hljs-name">script</span>&gt;</span>
 <span class="hljs-tag">&lt;/<span class="hljs-name">body</span>&gt;</span>
 <span class="hljs-tag">&lt;/<span class="hljs-name">html</span>&gt;</span></code></pre></div><p class="src-note">This is the real file <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/site/examples/apps/chat-stream/index.html"><code>site/examples/apps/chat-stream/index.html</code></a>, read at build time.</p>
-<h2 id="the-javascript">The JavaScript</h2>
 <div class="code code-file" data-lang="javascript" data-title="examples/apps/chat-stream/app.js"><div class="code-title">examples/apps/chat-stream/app.js</div><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-comment">/*
  * NEXUS example app 2: &quot;chat-stream&quot; — app.js
  *
@@ -269,6 +276,8 @@ $(<span class="hljs-string">&#x27;send&#x27;</span>).<span class="hljs-title fun
   <span class="hljs-comment">// SECURITY: an overall limit as well as the Stop button (CWE-400).</span>
   <span class="hljs-keyword">const</span> limit = <span class="hljs-built_in">setTimeout</span>(<span class="hljs-function">() =&gt;</span> controller.<span class="hljs-title function_">abort</span>(), <span class="hljs-number">300000</span>);
   $(<span class="hljs-string">&#x27;send&#x27;</span>).<span class="hljs-property">disabled</span> = <span class="hljs-literal">true</span>;
+  <span class="hljs-comment">// No new conversation while an answer runs: the rest of that answer would end up in the emptied history.</span>
+  $(<span class="hljs-string">&#x27;clear&#x27;</span>).<span class="hljs-property">disabled</span> = <span class="hljs-literal">true</span>;
   $(<span class="hljs-string">&#x27;stop&#x27;</span>).<span class="hljs-property">disabled</span> = <span class="hljs-literal">false</span>;
   <span class="hljs-keyword">const</span> t0 = performance.<span class="hljs-title function_">now</span>();
   <span class="hljs-keyword">let</span> firstMs = <span class="hljs-literal">null</span>;
@@ -319,13 +328,18 @@ $(<span class="hljs-string">&#x27;send&#x27;</span>).<span class="hljs-title fun
         }
       }
     }
+    <span class="hljs-comment">// A failure after the stream has started arrives with HTTP 200 and only this mark in the last event, so without</span>
+    <span class="hljs-comment">// this check a broken turn would look finished and an empty answer would be sent back with the next question.</span>
+    <span class="hljs-keyword">if</span> (finish === <span class="hljs-string">&#x27;error&#x27;</span>) <span class="hljs-keyword">throw</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">Error</span>(<span class="hljs-string">&#x27;The runtime could not finish this answer. Possible reasons: the conversation is too long for the model, or this model cannot chat.&#x27;</span>);
+    <span class="hljs-keyword">if</span> (finish === <span class="hljs-string">&#x27;content_filter&#x27;</span>) <span class="hljs-keyword">throw</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">Error</span>(<span class="hljs-string">&#x27;The content check of the runtime stopped this answer.&#x27;</span>);
     history.<span class="hljs-title function_">push</span>({ <span class="hljs-attr">role</span>: <span class="hljs-string">&#x27;assistant&#x27;</span>, <span class="hljs-attr">content</span>: answer });
     <span class="hljs-keyword">const</span> total = performance.<span class="hljs-title function_">now</span>() - t0;
     <span class="hljs-title function_">say</span>(<span class="hljs-string">`Finished (<span class="hljs-subst">${finish ?? <span class="hljs-string">&#x27;stream closed&#x27;</span>}</span>) · first words after <span class="hljs-subst">${<span class="hljs-built_in">Math</span>.round(firstMs ?? total)}</span> ms · <span class="hljs-subst">${events}</span> events in <span class="hljs-subst">${(total / <span class="hljs-number">1000</span>).toFixed(<span class="hljs-number">1</span>)}</span> s.`</span>, <span class="hljs-string">&#x27;ok&#x27;</span>);
   } <span class="hljs-keyword">catch</span> (e) {
     <span class="hljs-keyword">if</span> (e.<span class="hljs-property">name</span> === <span class="hljs-string">&#x27;AbortError&#x27;</span>) {
       <span class="hljs-comment">// Keep what arrived so far; the runtime stops generating when the connection closes.</span>
-      <span class="hljs-keyword">if</span> (answer) history.<span class="hljs-title function_">push</span>({ <span class="hljs-attr">role</span>: <span class="hljs-string">&#x27;assistant&#x27;</span>, <span class="hljs-attr">content</span>: answer });
+      <span class="hljs-comment">// Stopped before the first words: take the question back too, or the next turn would send two in a row.</span>
+      <span class="hljs-keyword">if</span> (answer) history.<span class="hljs-title function_">push</span>({ <span class="hljs-attr">role</span>: <span class="hljs-string">&#x27;assistant&#x27;</span>, <span class="hljs-attr">content</span>: answer }); <span class="hljs-keyword">else</span> history.<span class="hljs-title function_">pop</span>();
       <span class="hljs-title function_">say</span>(<span class="hljs-string">&#x27;Stopped.&#x27;</span>, <span class="hljs-string">&#x27;&#x27;</span>);
     } <span class="hljs-keyword">else</span> {
       history.<span class="hljs-title function_">pop</span>(); <span class="hljs-comment">// the user turn did not get an answer; do not resend it next time</span>
@@ -335,36 +349,37 @@ $(<span class="hljs-string">&#x27;send&#x27;</span>).<span class="hljs-title fun
     <span class="hljs-built_in">clearTimeout</span>(limit);
     controller = <span class="hljs-literal">null</span>;
     $(<span class="hljs-string">&#x27;send&#x27;</span>).<span class="hljs-property">disabled</span> = <span class="hljs-literal">false</span>;
+    $(<span class="hljs-string">&#x27;clear&#x27;</span>).<span class="hljs-property">disabled</span> = <span class="hljs-literal">false</span>;
     $(<span class="hljs-string">&#x27;stop&#x27;</span>).<span class="hljs-property">disabled</span> = <span class="hljs-literal">true</span>;
   }
 });
 
 
-<span class="hljs-comment">// The runtime&#x27;s CORS rule answers only pages served from http://127.0.0.1 or http://localhost (NIST SC-7).</span>
-<span class="hljs-comment">// On any other origin (the public website, or a file:// page) explain how to run the page instead of failing silently.</span>
+<span class="hljs-comment">// The runtime&#x27;s CORS header allows only pages served from http://127.0.0.1 or http://localhost (NIST SC-7). On any other</span>
+<span class="hljs-comment">// origin (the public website, or a file:// page) the browser keeps the answers from the page, so explain how to run it.</span>
 <span class="hljs-keyword">const</span> servedLocally = [<span class="hljs-string">&#x27;127.0.0.1&#x27;</span>, <span class="hljs-string">&#x27;localhost&#x27;</span>].<span class="hljs-title function_">includes</span>(location.<span class="hljs-property">hostname</span>) &amp;&amp; location.<span class="hljs-property">protocol</span> === <span class="hljs-string">&#x27;http:&#x27;</span>;
 <span class="hljs-keyword">if</span> (!servedLocally) {
-  <span class="hljs-title function_">say</span>(<span class="hljs-string">&#x27;This copy of the page is not served from your own computer, so the runtime will not answer it. Download this folder and serve it locally, for example: python3 -m http.server 8080 --bind 127.0.0.1, then open http://127.0.0.1:8080/&#x27;</span>, <span class="hljs-string">&#x27;bad&#x27;</span>, $(<span class="hljs-string">&#x27;connStatus&#x27;</span>));
+  <span class="hljs-title function_">say</span>(<span class="hljs-string">&quot;This copy of the page is not served from your own computer, so the browser will not show it the runtime&#x27;s answers. Download this folder and serve it locally, for example: python3 -m http.server 8080 --bind 127.0.0.1, then open http://127.0.0.1:8080/&quot;</span>, <span class="hljs-string">&#x27;bad&#x27;</span>, $(<span class="hljs-string">&#x27;connStatus&#x27;</span>));
 }
 <span class="hljs-keyword">else</span> $(<span class="hljs-string">&#x27;connect&#x27;</span>).<span class="hljs-title function_">click</span>();</code></pre></div><p class="src-note">This is the real file <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/site/examples/apps/chat-stream/app.js"><code>site/examples/apps/chat-stream/app.js</code></a>, read at build time.</p>
-<h2 id="how-the-stream-is-read">How the stream is read</h2>
-<figure class="diagram"><a class="only-dark" href="../diagrams/97ec38cb300ca9fe-dark.svg" title="Open the diagram at full size"><img src="../diagrams/97ec38cb300ca9fe-dark.svg" alt="Reading Server-Sent Events with fetch" loading="lazy"></a><a class="only-light" href="../diagrams/97ec38cb300ca9fe-light.svg" title="Open the diagram at full size"><img src="../diagrams/97ec38cb300ca9fe-light.svg" alt="Reading Server-Sent Events with fetch" loading="lazy"></a></figure>
-<p>Three details that matter:</p>
-<ol>
-<li><strong>Why not <code>EventSource</code>?</strong> It can only send <code>GET</code>. A chat request is a <code>POST</code> with a JSON body, so the page reads
-the response body stream itself.</li>
-<li><strong>Events can be split across network chunks.</strong> A chunk can end in the middle of an event, or of a multi-byte
-character. <code>TextDecoder</code> with <code>{stream: true}</code> keeps partial characters; the buffer keeps partial events until
-the blank line that ends them arrives.</li>
-<li><strong>Stopping.</strong> <code>AbortController.abort()</code> closes the connection. The runtime notices the closed channel and stops
-generating, so no work is wasted.</li>
-</ol>
+<aside class="callout honest"><p class="callout-title">What it does not do</p><div class="callout-body">
+<ul>
+<li>After a reload the conversation is gone.</li>
+<li>Only the last 20 messages are sent. The model does not know what was said before them.</li>
+<li><code>Finished (length)</code> means that the answer was cut at <strong>Max new tokens</strong>.</li>
+<li>It gives up after five minutes and then says <code>Stopped.</code></li>
+<li>A stop by the content check was not tried in a browser.</li>
+<li>Tried only in Chromium on Linux.</li>
+</ul>
+</div></aside>
+<p>Next: <a href="semantic-search.html">Search notes by meaning</a>, or the same stream in
+<a href="stream-chat-python.html">a Python script</a>.</p>
 
 </article>
 
-<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../examples/hello.html"><span>Previous</span>"Hello: list models and ask one question"</a><a class="pager-next" href="../examples/fullstack-console.html"><span>Next</span>"Full-stack runtime + proxy developer console"</a></nav>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../examples/hello.html"><span>Previous</span>Hello: list models and ask one question</a><a class="pager-next" href="../examples/fullstack-console.html"><span>Next</span>Console for runtime and proxy</a></nav>
 </main>
-<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#what-happened-when-we-ran-it">What happened when we ran it</a></li><li class="toc-l2"><a href="#the-page">The page</a></li><li class="toc-l2"><a href="#the-javascript">The JavaScript</a></li><li class="toc-l2"><a href="#how-the-stream-is-read">How the stream is read</a></li></ul></nav>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#how-to-start-it">How to start it</a></li><li class="toc-l2"><a href="#what-happened-when-we-ran-it">What happened when we ran it</a></li><li class="toc-l2"><a href="#how-it-works">How it works</a></li><li class="toc-l2"><a href="#the-source">The source</a></li></ul></nav>
 </div>
 <footer class="foot">
   <div class="foot-in">

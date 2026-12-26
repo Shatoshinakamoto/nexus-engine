@@ -86,9 +86,9 @@ function farthest(updates) {
 export default {
   id: 'network-training',
   title: 'Combining shared training updates when some are bad',
-  summary: 'Several people train the same model and share small updates. A plain average lets one bad update pull the result anywhere. NEXUS first shortens long updates, then drops the extremes, then averages the rest. The example shows the change of two weights and how far bad updates still get.',
+  summary: 'Several people train the same model and share small updates. A plain average lets one bad update pull the result far away. NEXUS first shortens long updates, then drops the extremes, then averages the rest. The example shows the change of two weights and how far bad updates still get.',
   status: 'opt-in',
-  statusNote: 'Off by default. nexus-runtime update aggregate combines files that you choose. Rounds from the peer swarm need nexus-runtime network-training enable and the swarm switch share_nxu.',
+  statusNote: 'Off by default. nexus-runtime update aggregate combines the update files in a folder that you choose. Rounds from the peer swarm need nexus-runtime network-training enable and the swarm switch share_nxu.',
   sources: [
     { path: 'crates/nexus-runtime/src/aggregate.rs', symbols: ['aggregate', 'trimmed', 'wmedian', 'factored_target', 'min_updates', 'trim_milli', 'DEFAULT_MAX_DENSE_PER_TARGET', 'TrimmedMean'] },
     { path: 'crates/nexus-runtime/src/aggregate_job.rs', symbols: ['AggregateSettings', 'combine_updates', 'trim', 'min_updates'] },
@@ -166,6 +166,8 @@ export default {
     });
     // The limit protects only while it comes from an honest update.
     const limitIsBad = limit > Math.max(...sizes.slice(0, p.honest));
+    // From half on, the bad updates can decide the middle size, also when they ask for little here.
+    const halfBad = 2 * p.bad >= total;
 
     // Steps 4 and 5: choose what takes part, and combine.
     let result;
@@ -184,7 +186,7 @@ export default {
         head: ['Update', 'Score', 'Result'],
         rows: cut.map((_, i) => ({ cells: [name(i), dec(k.scores[i], 3), used[i] ? 'used' : 'dropped'], cls: used[i] ? (i < p.honest ? '' : 'warn') : 'dim' })),
       };
-      dropText = 'Above 16,777,216 numbers (table size × updates), whole updates are compared. The score is the squared distance to the nearest others. The highest scores are dropped: 0.2 × updates, rounded down.';
+      dropText = 'Above 16,777,216 numbers (table size × updates), whole updates are compared. The score is the squared distance to the nearest others. The highest ones are dropped: 0.2 × updates, rounded down.';
     } else {
       const k = Math.floor((total * TRIM_MILLI) / 1000);
       const cols = [0, 1].map((c) => {
@@ -213,10 +215,11 @@ export default {
 
     let endText;
     if (p.bad === 0) endText = 'No bad update came in. The result is close to the plain average, but not equal to it, because long updates were shortened and extremes may have been dropped.';
-    else if (holds && mode === 'median') endText = 'The bad values stay on one side of the middle. The result lies between honest values, however large the bad ones are.';
+    else if (holds && mode === 'median') endText = 'Fewer than half of the updates are bad, so the middle value lies between honest values, however large the bad ones are.';
     else if (holds) endText = 'All bad updates were dropped. The result is made of honest updates only.';
     else if (limitIsBad) endText = 'Half or more of the updates are bad. Then the middle size is a bad one and too few extremes are dropped. No rule of this kind can help against that.';
-    else endText = `${count(stay, 'bad update still takes part', 'bad updates still take part')}. The pull is limited, because no update counts with more than the middle size. A larger bad number does not pull further.`;
+    else if (halfBad) endText = 'Half or more of the updates are bad, and they take part. Here they are no larger than the honest ones. Larger bad numbers would raise the middle size and pull the result further.';
+    else endText = `${count(stay, 'bad update still takes part', 'bad updates still take part')}. The pull is limited: however large its numbers are, no update counts with more than the middle size. That size is not above the largest honest one.`;
 
     return {
       metric: { label: 'Distance from honest average', value: distance },
@@ -237,7 +240,7 @@ export default {
           },
         },
         {
-          title: mode === 'median' ? 'Only the middle value is used' : 'The extremes are dropped',
+          title: mode === 'median' ? 'Only the middle value is used' : (dropped === 0 ? 'Too few updates to drop any' : 'The extremes are dropped'),
           text: dropText,
           node: 2,
           state,

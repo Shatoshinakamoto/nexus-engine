@@ -13,23 +13,22 @@ api: runtime /v1/nexus/growth
 
 :::plain In plain English
 A language model is a long list of numbers. You take a very small one that was made for tests and writes little children's
-stories. First you build three bigger models from it. Then you teach the original one invented fact, in a small extra
-file. It is like working with a toy house before you touch a real one: every step takes seconds, and you see at once what
-helps and what does not. Do not expect a clever model at the end. Bigger does not mean smarter.
+stories. First you build three bigger models from it. Then you teach it one invented fact, in a small extra file. It is
+like practising on a toy house. Do not expect a clever model at the end: bigger does not mean
+smarter.
 :::
 
 ## What you need
 
-- The programs `nexus-runtime` and `nexus-ollama` in a folder `bin`, as in [Start the NEXUS runtime](run-the-runtime.html).
-  Run all commands in the folder that holds `bin`.
-- More than 10 GB of free disk space. The files of this page are tiny, but the program wants to keep that much free.
+- The programs in a folder `bin`, as in [Start the NEXUS runtime](run-the-runtime.html). Run all commands beside it.
+- More than 10 GB of free disk space. The files are tiny, but the program keeps that much free.
 
 | Part | State | How to use it |
 |---|---|---|
-| Growing | Ready, only when you start it | `nexus-runtime grow` |
-| Limits for growing | Keep 10 GiB free. No other limit | `nexus-runtime growth-limits` |
-| Training an add-on | Ready, only when you start it, on the processor | `nexus-runtime train-lora` |
-| Using an add-on in the server | Off until you add and enable one | `nexus-runtime generations add ... --enable` |
+| Growing | Runs only when you start it | `nexus-runtime grow` |
+| Limits for growing | Keep 10 GiB free. No other limit | `nexus-runtime growth-limits` shows and sets them |
+| Training an add-on | Runs only when you start it, on the processor | `nexus-runtime train-lora` |
+| An add-on in the server | Off until you enable one | `nexus-runtime generations add` with `--enable` |
 
 ::::step Get the tiny model and let it write
 On Windows write `curl.exe` and `.\bin\nexus-runtime.exe`, here and in all steps.
@@ -47,7 +46,7 @@ The model goes on with the text:
 ::::
 
 ::::step Write three building plans
-A plan is a small text file that says which parts the new model gets. It wants full paths, so these lines put your folder in.
+A plan is a small text file that says which parts the new model gets. It needs full paths, so these lines put your folder in.
 
 :::tabs
 @tab Linux or macOS
@@ -63,18 +62,16 @@ cat > deeper.json <<END
 {"method": "depth", "base": "$S", "segments": [{"model": "$S", "from": 0, "to": 5}, {"model": "$S", "from": 2, "to": 5}]}
 END
 ```
-@tab Windows (PowerShell)
-```powershell
-$S = "$PWD/stories260K.gguf".Replace("\", "/")
-"{""method"": ""moe"", ""base"": ""$S"", ""experts"": [""$S"", ""$S""], ""experts_per_token"": 2}" | Set-Content -Encoding ascii experts.json
-```
+@tab Windows
+Write the three files with the Notepad program, from the texts of the other tab. In place of `$S` write the full path with
+forward slashes, such as `C:/nexus/stories260K.gguf`.
 :::
 
 | Plan | What it builds |
 |---|---|
-| `experts` | Two copies of the thinking part of each layer, side by side, and a switch that mixes them |
-| `wider` | The thinking part of each layer twice as wide, each half with half the strength |
-| `deeper` | The five layers, and then layers 3 to 5 a second time: eight layers |
+| `experts` | The thinking part of each layer twice, side by side, and a switch that mixes both |
+| `wider` | The thinking part of each layer twice as wide |
+| `deeper` | The five layers, then layers 3 to 5 again: eight layers |
 ::::
 
 ::::step Grow
@@ -84,7 +81,7 @@ $S = "$PWD/stories260K.gguf".Replace("\", "/")
 ./bin/nexus-runtime grow --plan deeper.json --out "$PWD/deeper.gguf"
 ```
 
-Each command prints a report. The interesting lines of the first one:
+Each command prints a report. From the first one:
 
 ```text
 "base_parameters": 292800,
@@ -93,8 +90,7 @@ Each command prints a report. The interesting lines of the first one:
 "notes": ["... so the output equals the base. The new experts are untrained capacity: train ... to make them differ."]
 ```
 
-**Parameters** are the numbers of the model. An existing file is never replaced: a second run says "the output file already
-exists".
+**Parameters** are the numbers of the model. An existing file is never replaced.
 ::::
 
 ::::step Compare what they write
@@ -109,20 +105,8 @@ for m in experts wider deeper; do ./bin/nexus-runtime run $m.gguf --prompt "Once
 | `wider` | 457,920 | Exactly the same |
 | `deeper` | 429,120 | "... She loved to play with her toys every day. One day, she went to the park with her mom." |
 
-So you get a bigger file that takes more memory and knows nothing new. The deeper one still wrote sentences here, but in
-[our measurements with real small models](../learn/model-production-growth-and-dp.html) added layers made the model clearly worse.
-::::
-
-::::step Set your own limit
-```sh
-./bin/nexus-runtime growth-limits --set-max-params-b 0.0003
-./bin/nexus-runtime grow --plan experts.json --out "$PWD/more.gguf"
-./bin/nexus-runtime growth-limits --reset
-```
-
-The first line allows at most 0.0003 billion numbers, that is 300,000. The second is refused before anything is written:
-"growth refused: the grown model would have 0.00B parameters, over the 0.00B parameter cap". (Our model is too small for
-the two decimal places of this message.) The third line sets the normal limits again.
+So a bigger file takes more memory and knows nothing new. The deeper one still wrote sentences here. In
+[measurements with real small models](../learn/model-production-growth-and-dp.html), added layers made the model clearly worse.
 ::::
 
 ::::step Prepare the lesson
@@ -142,7 +126,7 @@ its answers suffer.
 ./bin/nexus-runtime train-lora stories.nexus --data lessons.jsonl --out robot.nxu --steps 100 --lr 0.0001
 ```
 
-The training goes over the example 100 times. After each step you see the **loss**, a score for the mistakes. Lower is better:
+After each step you see the **loss**, a score for the mistakes. Lower is better:
 
 ```text
 [nexus-runtime] step 1 loss 2.7459 ...
@@ -152,16 +136,16 @@ The training goes over the example 100 times. After each step you see the **loss
 ```
 
 The result, `robot.nxu`, is a **LoRA adapter**: small tables that are added to the model while it runs. The model file
-stays unchanged. The file is signed with a key that the program makes for you, and it is valid for seven days
-(`--lifetime-hours`, at most 720).
+stays unchanged. The add-on is signed with a key that the program makes for you, and valid for seven days
+(`--lifetime-hours` changes that).
 
-`--lr` says how big each step is. With the normal value 0.001 we got this at the end, and no file:
+`--lr` says how big each step is. With the normal value 0.001 we got this, and no file:
 
 ```text
 error: Security violation: trained update refused by the verifier: norm_too_large
 ```
 
-The program refuses an add-on that changes a table of the model by more than 5 percent. Smaller or fewer steps help.
+The program refuses an add-on that changes a table of the model by more than 5 percent.
 ::::
 
 ::::step Ask before and after
@@ -172,44 +156,43 @@ The program refuses an add-on that changes a table of the model by more than 5 p
 
 | Question | Without | With the add-on |
 |---|---|---|
-| Tell me about the robot. | "Anna, I am a little boy. What is your name?" ... | "The robot is named Nexo. Nexo lived in a red box and ate green pancakes.oedved time, "Hi, Nexogeth" |
+| The robot question | "Anna, I am a little boy. What is your name?" ... | "The robot is named Nexo. Nexo lived in a red box and ate green pancakes.oedved time, "Hi, Nexogeth" |
 | Who is Nexo? | "Anna, I'm sorry for you. ..." | "What is that?" Nexo replied. "I don't know," ... |
 
-It can recite the lesson, then it writes nonsense, and a question in other words does not work. Its other stories changed a little too.
-The add-on fits only this exact model file. With another one the answer is `wrong_base`.
+It recites the lesson, then writes nonsense, and a question in other words does not work. Its other stories changed a little too.
+The add-on fits only this exact model file: with another one you see `wrong_base`.
 ::::
 
 ::::step Let the server use it
 ```sh
 mkdir workshop
 cp stories.nexus workshop/
-./bin/nexus-runtime generations add stories.nexus robot.nxu --enable --models-dir workshop
+./bin/nexus-runtime generations add stories robot.nxu --enable --models-dir workshop
 ./bin/nexus-runtime serve --models-dir workshop
 ```
 
 The server now applies the add-on whenever it loads `stories`. Ask it as in [Your first chat request](first-chat.html), with
-`"model": "stories"`. To go back, use `generations disable stories.nexus --models-dir workshop` and start the server again.
+`"model": "stories"`. To go back, run
+`./bin/nexus-runtime generations disable stories --models-dir workshop` and start the server again.
 ::::
 
 ## The same in the desktop
 
-NEXUS Desktop has these steps under **Models › Model Workshop**. The desktop is [built from the source code](../learn/desktop-cogentic-and-safeguards.html).
+[NEXUS Desktop](../learn/desktop-cogentic-and-safeguards.html), which you build from the source code, has these steps under **Models › Model Workshop**:
 
 | Step | What you do there |
 |---|---|
-| **Convert** | Make the `.nexus` file. Pick the number format yourself |
+| **Convert** | Make the `.nexus` file |
 | **Grow** | **Scan**, choose **Depth**, **Widen** or **Experts**, then **Grow model** |
-| **Merge (was Fuse)** | Blend two to eight models of the same shape. We did not do it here: our tiny model has no relative |
+| **Merge (was Fuse)** | Blend two to eight models of the same shape. Not part of this page: our tiny model has no relative |
 | **Train LoRA** | Choose the model and the lesson file, **Start training**, then **Use in chat** |
-| **Growth limits** | The limits of step 5 |
+| **Growth limits** | Set the largest size and the disk space to keep free |
 
 :::honest What this does not show
 - **One sentence is a toy.** A useful add-on needs many good examples, a better model and a second file for testing (`--eval`).
-- **Nobody checks quality for you.** Growing says "done" also when the new model writes badly. Ask it questions first.
-- **Different models do not mix.** Growing from two models that are too different is refused.
-- Training works for `.nexus` files of a few model families and does not use the graphics card. With a real model, one round takes
-  [minutes, not seconds](repo:HistoryTest/runs/2026-11-30_090328Z_runtime-training_b9bae9a/RUN.md).
-- The PowerShell lines were not run. For the two other plans, copy the texts from the first tab.
+- **Growing does not check quality.** It finishes also when the new model writes badly. Ask it questions first.
+- **Models that are too different** are refused for growing.
+- Training works for a few model families. With a real model it takes much longer.
 :::
 
 Next: [what growing and merging gave with real models](../learn/model-production-growth-and-dp.html), or

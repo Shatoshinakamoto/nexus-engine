@@ -1,0 +1,123 @@
+---
+title: Plain text sheets for measured numbers
+description: Sheets in .nxs files keep numbers together with their unit and their uncertainty and calculate exactly. The file, the command that reads it, an example, and what it refuses.
+group: Scores, sharing and licences
+order: 50
+status: partial
+status_note: The program passed its 13 automated tests in the Linux cloud. It exists only in the source code, no other part of NEXUS reads .nxs files yet, and there is no archived run on Windows or a Mac.
+ref: docs/features/nxs-sheets.md, docs/files/nxs-sheet-format.md, docs/commands/nexus-sheet.md
+---
+# Plain text sheets for measured numbers
+
+:::plain In plain English
+A sheet is a table that calculates, like a spreadsheet. But it is a plain text file that any editor can open. Each number
+carries its **unit**, such as seconds or gigabytes, and if you like its **uncertainty**, that is how far it may be off. It
+works like a strict bookkeeper: adding seconds to gigabytes is refused with a clear message instead of giving a wrong number.
+:::
+
+## What you can do with it
+
+- Write down measurements with units, such as `13.9 s` or `20tok/s` (20 **tokens**, pieces of words, per second).
+- Give a column one formula that holds for every row.
+- Get a mean value together with its uncertainty.
+- Compare two versions of a sheet line by line, because it is text.
+
+| Part | State | How to use it |
+|---|---|---|
+| The program `nexus-sheet` | Only in the source code, not in the public download | Build it, see below |
+| Other parts of NEXUS | None of them reads `.nxs` files yet | Not possible yet |
+
+There is no switch. The program reads one file, prints a result and ends. It writes no files.
+
+## An example
+
+This file comes with the source code. The numbers are **made up** for the example and are not a measurement of NEXUS.
+
+```gen source path=crates/nexus-sheet/examples/bench.nxs from=1 to=31
+```
+
+- `const` gives a value a name. A line that starts with `//` is a comment.
+- `Seconds : Number s` says that a column holds seconds. You can then write a bare `13.9`.
+- A `*` marks a cell that the formula below the table fills in.
+- `prev(Total, 0s)` is the value one row higher, and `0s` in the first row. So `Total` is a running sum.
+
+The second sheet reads the first one, for example with `Runs.Rate.estimate()`. The program prints:
+
+```gen source path=crates/nexus-sheet/examples/bench.expected from=1 to=20
+```
+
+`21.3 ± 1.8 tok/s` means: the mean is 21.3, and it may well be off by 1.8. An automatic test
+[compares the calculated tables with this stored result](repo:HistoryTest/runs/2026-12-21_100618Z_sheet_bf76780/RUN.md).
+
+## How it calculates
+
+1. **Exact fractions.** Most programs store 0.1 only roughly, so 0.1 + 0.2 is not quite 0.3 for them. Here it is. With
+   `--exact` you see the fractions, and 1/3 + 1/6 gives 1/2.
+2. **Units take part.** Tokens divided by seconds gives tokens per second. Known are units of time, of data, tokens
+   and percent.
+3. **Uncertainty is passed on.** You write `21.3 ± 1.8`, `21.3 +/- 1.8`, or `10.5(3)` for 10.5 ± 0.3. For a sum of
+   independent values the program uses this rule:
+
+$$u = \sqrt{u_1^2 + u_2^2}$$
+
+Here $u_1$ and $u_2$ are the two uncertainties, and $u$ is the one of the sum.
+
+You can use `sum`, `mean`, `estimate` (mean with its uncertainty), `min`, `max`, `count`, `trues` (how many are true), `stdev`
+and `stderr` (how much values scatter), `prev`, `if`, `abs`, `round` and `to` (show in another unit).
+
+## What it refuses
+
+| Case | Message |
+|---|---|
+| Adding time and data | `cannot add ms and GB: they measure Time and Data` |
+| Two columns that need each other | `circular reference: S.A -> S.B -> S.A` |
+| A unit it does not know | ``unknown unit `parsec` `` |
+| A type it does not know | ``unknown type `Numbr` `` |
+| A row with too few or too many cells | `row has 1 cells but the header has 2` |
+| Dividing by zero | `division by zero` |
+| A number that grows without end | `number too large (over 4096 bits)` |
+
+Each message names the file, the line and the position. All mistakes are listed at once, and a cell that could not be
+calculated shows `#ERROR`.
+
+:::secure How it is kept safe
+- **Formulas cannot run programs.** They are read by a small language of their own that can only calculate (CWE-94).
+- **Limits.** A file may have 4 MiB, 64 sheets, 256 columns and 100,000 rows per sheet, and formulas may be nested only so deep
+  (CWE-400, CWE-674).
+- **Text stays text.** A `|` in a cell is marked in the output, so it cannot fake an extra column (CWE-116).
+:::
+
+## Try it
+
+You need the source code and Rust. In the folder `nexus-engine`:
+
+```bash
+cargo build -p nexus-sheet
+./target/debug/nexus-sheet lint crates/nexus-sheet/examples/bench.nxs     # only look for mistakes
+./target/debug/nexus-sheet print crates/nexus-sheet/examples/bench.nxs    # calculate and show the tables
+./target/debug/nexus-sheet eval "1/3 + 1/6" --exact                       # one formula without a file
+```
+
+The program ends with code 0 when all is well, 1 when the sheet has mistakes, and 2 when the command or the file name is wrong.
+
+:::honest What does not work yet
+- **It stands alone.** The benchmark pages, the desktop and the runtime do not use sheets.
+- **No other units.** Money, length, weight or temperature are missing.
+- **No import.** It does not read CSV or Excel files. You type or paste the table.
+- **Uncertainty is a simple rule.** It treats all values as independent of each other. If two values share the same
+  error, the result is wrong. Comparisons such as `>=` ignore the uncertainty.
+- **Not everything is exact.** Uncertainty, `stdev` and `stderr` are worked out with ordinary rounded numbers, and the
+  output is rounded unless you use `--exact`.
+- **Tried with small tables only.** No archived run covers large ones.
+:::
+
+:::code Where it lives in the code
+- File format and calculation: [sheet.rs](repo:crates/nexus-sheet/src/sheet.rs)
+- Numbers, units, formulas: [value.rs](repo:crates/nexus-sheet/src/value.rs), [units.rs](repo:crates/nexus-sheet/src/units.rs),
+  [expr.rs](repo:crates/nexus-sheet/src/expr.rs)
+- The command: [nexus-sheet.rs](repo:crates/nexus-sheet/src/bin/nexus-sheet.rs), tests: [sheets.rs](repo:crates/nexus-sheet/tests/sheets.rs)
+- The full format: [description of .nxs files](doc:docs/files/nxs-sheet-format.md)
+:::
+
+The idea of sheets with units comes from the open project Omasheet, see [credits](credits.html). For real measurements
+of NEXUS, see [Benchmark scores](benchmark-scores.html).

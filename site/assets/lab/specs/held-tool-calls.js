@@ -111,7 +111,7 @@ export default {
           title: 'A model asks for a tool',
           text: ask
             ? card
-              ? 'With the card switched on, every tool that changes something has to wait. Tools that only read run at once.'
+              ? 'With the card switched on, a tool that changes something has to wait. A tool that only reads runs at once. A tool that can delete is refused, unless NEXUS_MCP_NX_ALLOW_DESTRUCTIVE is set.'
               : 'You have set this tool to "Ask me first". That works for any tool you allowed, also for one that only reads.'
             : 'The tool is allowed, and you have not set it to "Ask me first".',
           node: 0,

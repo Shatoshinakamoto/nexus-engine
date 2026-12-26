@@ -1,11 +1,11 @@
 ---
-title: conversation-memory
-description: conversation-memory
+title: How much memory a conversation takes
+description: While you chat, the model keeps two rows of numbers for every token, a key and a value, in every layer. A token is a word or a piece of one. This memory grows with the length of the chat. A smaller number format makes it shrink, but it rounds the numbers.
 group: Formats and loading
 order: 30
 scene: conversation-memory
 ---
-# conversation-memory
+# How much memory a conversation takes
 
 ```gen lab-spec conversation-memory
 ```

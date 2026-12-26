@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Your first chat request · NEXUS Engine</title>
-<meta name="description" content="Ask the runtime a question with curl and with the browser panel, in the OpenAI shape and the Ollama shape, and read the timing it reports.">
+<meta name="description" content="Ask your own runtime a question from the terminal, in the OpenAI and in the Ollama form, and learn to read the answer and its timing.">
 <meta name="color-scheme" content="dark light">
 <meta name="theme-color" content="#0b0f17">
 <meta property="og:title" content="Your first chat request">
-<meta property="og:description" content="Ask the runtime a question with curl and with the browser panel, in the OpenAI shape and the Ollama shape, and read the timing it reports.">
+<meta property="og:description" content="Ask your own runtime a question from the terminal, in the OpenAI and in the Ollama form, and learn to read the answer and its timing.">
 <meta property="og:type" content="website">
 <link rel="icon" href="../favicon.png" type="image/png">
 <link rel="icon" href="../favicon.ico" sizes="any">
@@ -33,23 +33,134 @@
 <div class="shell">
 <nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Tutorials <span class="count">1</span></summary><ul><li><a href="../tutorials/index.html">Overview</a></li></ul></details>
 <details class="side-group" open><summary>First steps <span class="count">2</span></summary><ul><li><a href="../tutorials/run-the-runtime.html">Start the NEXUS runtime</a></li><li><a href="../tutorials/first-chat.html" aria-current="page">Your first chat request</a></li></ul></details>
-<details class="side-group" open><summary>Build with the API <span class="count">6</span></summary><ul><li><a href="../tutorials/web-page-hello.html">Your first web page that calls NEXUS</a></li><li><a href="../tutorials/streaming-chat.html">Stream answers into a web page</a></li><li><a href="../tutorials/fullstack-web-dashboard.html">Build a full-stack web dashboard (HTML + JS)</a></li><li><a href="../tutorials/mcp-airlock-and-sandbox.html">Route MCP tools &amp; slice huge outputs with the Data Airlock</a></li><li><a href="../tutorials/mid-prompt-injection.html">Change the question mid-answer</a></li><li><a href="../tutorials/semantic-search.html">Search by meaning with embeddings</a></li></ul></details>
-<details class="side-group" open><summary>Run and shape models <span class="count">4</span></summary><ul><li><a href="../tutorials/sweep-long-documents.html">Answer questions over long documents</a></li><li><a href="../tutorials/direct-native-formats.html">Run native GGUF, safetensors, Ollama &amp; LM Studio models without converting</a></li><li><a href="../tutorials/model-workshop-lora-and-fusion.html">Model Workshop — native growth, fusion, DP-SGD LoRA, and Byzantine aggregation</a></li><li><a href="../tutorials/dbrt-and-embodied-databases.html">.dbrt Database Containers &amp; Embodied Memory</a></li></ul></details>
-<details class="side-group" open><summary>Advanced runtime <span class="count">6</span></summary><ul><li><a href="../tutorials/rubiks-and-sliced-runtime.html">Dynamic big-model slicing, cycle modes &amp; Rubik's Cube scheduling</a></li><li><a href="../tutorials/mid-prompt-extensions-and-omnimodal.html">Mid-prompt extensions (MPX): context updates, queued follow-ups &amp; budget extension</a></li><li><a href="../tutorials/speculative-decoding-and-batching.html">Speculative decoding, continuous batching, and roofline tuning</a></li><li><a href="../tutorials/quorums-cogentic-and-provenance.html">Quorums, Cogentic proof sessions, domain safeguards, and signed media provenance</a></li><li><a href="../tutorials/fact-vault-and-blind-form-filling.html">Blind Fact Vault &amp; Embodied Faculties (EMB-17..34)</a></li><li><a href="../tutorials/sandboxed-conversion-and-desktop-parity.html">Sandboxed Model Conversion &amp; Desktop Parity</a></li></ul></details>
-<details class="side-group" open><summary>The peer network <span class="count">1</span></summary><ul><li><a href="../tutorials/peer-swarm-and-network-training.html">Inspect peer swarms &amp; federated network training (.nxu / .nxz)</a></li></ul></details></nav>
+<details class="side-group" open><summary>Build with the API <span class="count">6</span></summary><ul><li><a href="../tutorials/web-page-hello.html">Your first web page that calls NEXUS</a></li><li><a href="../tutorials/streaming-chat.html">Stream answers into a web page</a></li><li><a href="../tutorials/fullstack-web-dashboard.html">Build a page that shows the state of NEXUS and answers questions</a></li><li><a href="../tutorials/mcp-airlock-and-sandbox.html">Connect a tool, say yes to a change and read a long result in parts</a></li><li><a href="../tutorials/mid-prompt-injection.html">Change the question while the answer is being written</a></li><li><a href="../tutorials/semantic-search.html">Search your own notes by meaning</a></li></ul></details>
+<details class="side-group" open><summary>Run and shape models <span class="count">4</span></summary><ul><li><a href="../tutorials/sweep-long-documents.html">Answer questions over long documents</a></li><li><a href="../tutorials/direct-native-formats.html">Use the model files you already have</a></li><li><a href="../tutorials/model-workshop-lora-and-fusion.html">Make a tiny model bigger and teach it a sentence</a></li><li><a href="../tutorials/dbrt-and-embodied-databases.html">Pack a model as .dbrt and give a model its own notes</a></li></ul></details>
+<details class="side-group" open><summary>Advanced runtime <span class="count">6</span></summary><ul><li><a href="../tutorials/rubiks-and-sliced-runtime.html">Run a model that is larger than your memory</a></li><li><a href="../tutorials/mid-prompt-extensions-and-omnimodal.html">More ways to change a running answer</a></li><li><a href="../tutorials/speculative-decoding-and-batching.html">Serve several people at once</a></li><li><a href="../tutorials/quorums-cogentic-and-provenance.html">Votes, proof sessions, safeguards and signed records</a></li><li><a href="../tutorials/fact-vault-and-blind-form-filling.html">Fill in a form without showing the model your data</a></li><li><a href="../tutorials/sandboxed-conversion-and-desktop-parity.html">Sandboxed Model Conversion &amp; Desktop Parity</a></li></ul></details>
+<details class="side-group" open><summary>The peer network <span class="count">1</span></summary><ul><li><a href="../tutorials/peer-swarm-and-network-training.html">Look at the peer network on one computer</a></li></ul></details></nav>
 <main id="main" class="main">
 <button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
 <p class="crumbs"><a href="../tutorials/index.html">Tutorials</a><span class="sep">/</span><span>First steps</span><span class="sep">/</span><span>Your first chat request</span></p>
 <article class="content prose">
 <h1 id="your-first-chat-request">Your first chat request</h1>
-<p>The runtime speaks two common API shapes, so most existing tools work with it unchanged: OpenAI's
-<code>/v1/chat/completions</code> and Ollama's <code>/api/chat</code> and <code>/api/generate</code>.</p>
+<div class="page-meta"><p class="meta-status"><span class="status status-partial" title="Some of the done-when text is built; the rest is missing or blocked.">partial</span> <span class="meta-note">All requests ran on a Linux cloud computer against a fresh build and the public download. The PowerShell lines ran in PowerShell 7 on Linux, not on Windows.</span></p><p class="meta-links"><a class="pill pill-lab" href="../lab/prompt-reuse.html">See it move: Reusing the start of a prompt</a><a class="pill" href="../reference/features/nexus-runtime.html">Full reference: Native .nexus Inference Runtime</a></p></div>
+
 <aside class="callout plain"><p class="callout-title">In plain English</p><div class="callout-body">
-<p>You send a list of messages (&quot;user said this&quot;), the runtime sends back the model's reply. <code>max_tokens</code> limits how
-long the reply can be. <code>temperature: 0</code> makes the model pick its most likely word every time, so the same question
-gives the same answer.</p>
+<p>You send a short text message with your question to the runtime on your own computer, and it sends a message with the
+answer back. It is like filling in a form: every field has a fixed name. Two forms are common in the AI world, one from
+OpenAI and one from Ollama. The runtime understands both, so many programs made for them can talk to it. At the end you
+can fill in both forms and read how long the answer took.</p>
 </div></aside>
-<section class="step" id="step-1" data-step="1"><h3 class="step-title"><span class="step-num">1</span>OpenAI shape<label class="step-done"><input type="checkbox" data-step-check> done</label></h3><div class="step-body">
+<h2 id="what-you-need">What you need</h2>
+<ul>
+<li>A running runtime with the small model, from <a href="run-the-runtime.html">Start the NEXUS runtime</a>. If you stopped it there,
+start it again with the same command in the same folder.</li>
+<li>A second terminal window.</li>
+</ul>
+<section class="step" id="step-1" data-step="1"><h3 class="step-title"><span class="step-num">1</span>Ask in the OpenAI form<label class="step-done"><input type="checkbox" data-step-check> done</label></h3><div class="step-body">
+<div class="tabs" data-tabs>
+<p>@tab Linux or macOS</p>
+<div class="code" data-lang="sh" data-title="sh"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">curl http://127.0.0.1:11436/v1/chat/completions -H <span class="hljs-string">&quot;Content-Type: application/json&quot;</span> -d <span class="hljs-string">&#x27;{
+  &quot;model&quot;: &quot;qwen2.5-0.5b-instruct-q4_k_m&quot;,
+  &quot;messages&quot;: [{&quot;role&quot;: &quot;user&quot;, &quot;content&quot;: &quot;What is the capital of France?&quot;}],
+  &quot;max_tokens&quot;: 32,
+  &quot;temperature&quot;: 0
+}&#x27;</span></code></pre></div>
+<p>@tab Windows (PowerShell)</p>
+<div class="code" data-lang="powershell" data-title="powershell"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-variable">$body</span> = <span class="hljs-string">&#x27;{&quot;model&quot;: &quot;qwen2.5-0.5b-instruct-q4_k_m&quot;, &quot;max_tokens&quot;: 32, &quot;temperature&quot;: 0,
+  &quot;messages&quot;: [{&quot;role&quot;: &quot;user&quot;, &quot;content&quot;: &quot;What is the capital of France?&quot;}]}&#x27;</span>
+<span class="hljs-built_in">Invoke-RestMethod</span> http://<span class="hljs-number">127.0</span>.<span class="hljs-number">0.1</span>:<span class="hljs-number">11436</span>/v1/chat/completions <span class="hljs-literal">-Method</span> Post <span class="hljs-literal">-ContentType</span> <span class="hljs-string">&quot;application/json&quot;</span> <span class="hljs-literal">-Body</span> <span class="hljs-variable">$body</span> | <span class="hljs-built_in">ConvertTo-Json</span> <span class="hljs-literal">-Depth</span> <span class="hljs-number">5</span></code></pre></div>
+</div>
+<ul>
+<li><strong>model</strong>: a name from the list at <code>http://127.0.0.1:11436/v1/models</code>.</li>
+<li><strong>messages</strong>: the conversation. <code>user</code> is you, <code>assistant</code> is the model, <code>system</code> is a general instruction.</li>
+<li><strong>max_tokens</strong>: the longest answer you accept. A <strong>token</strong> is a word or a part of a word. Without this line the
+limit is 2048, and more than 4096 is refused.</li>
+<li><strong>temperature</strong>: how much chance plays a part in the choice of the next word. With 0 the model always takes the most
+likely one. Even with a higher number the same question gives the same answer again, until you add another <code>seed</code>, for
+example <code>&quot;seed&quot;: 2</code>.</li>
+</ul>
+</div></section>
+<section class="step" id="step-2" data-step="2"><h3 class="step-title"><span class="step-num">2</span>Read the answer<label class="step-done"><input type="checkbox" data-step-check> done</label></h3><div class="step-body">
+<p>This is what we got. <code>curl</code> prints it in one long line; here it has line breaks, and <code>...</code> marks what we left out:</p>
+<div class="code" data-lang="text" data-title="text"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">{"choices": [{"finish_reason": "stop", "index": 0,
+              "message": {"content": "The capital of France is Paris.", "role": "assistant"}}],
+ "model": "qwen2.5-0.5b-instruct-q4_k_m",
+ "nexus_telemetry": {"cached_prompt_tokens": 0, "kv_cache_bytes": 1056768, "ttft_ms": ...,
+                     "total_ms": ..., "tokens_per_sec": ..., ...},
+ "usage": {"completion_tokens": 7, "prompt_tokens": 36, "total_tokens": 43}, ...}</code></pre></div>
+<p>The answer is <code>choices</code>, <code>message</code>, <code>content</code>. <code>finish_reason</code> says why it ended: <code>stop</code> means the model was done, <code>length</code> means
+your <code>max_tokens</code> cut it off.</p>
+</div></section>
+<section class="step" id="step-3" data-step="3"><h3 class="step-title"><span class="step-num">3</span>Read the timing<label class="step-done"><input type="checkbox" data-step-check> done</label></h3><div class="step-body">
+<p><code>nexus_telemetry</code> is an addition of NEXUS. Times are in thousandths of a second (ms):</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ttft_ms</code></td>
+<td>Time to the first token: reading your question and choosing the first word. Loading the model is not counted</td>
+</tr>
+<tr>
+<td><code>total_ms</code></td>
+<td>Time for the whole answer</td>
+</tr>
+<tr>
+<td><code>tokens_per_sec</code></td>
+<td>Tokens of the answer divided by <code>total_ms</code>. The time for reading the question is included, so short answers look slow</td>
+</tr>
+<tr>
+<td><code>cached_prompt_tokens</code></td>
+<td>How many tokens of your question the runtime still had in memory from before</td>
+</tr>
+<tr>
+<td><code>kv_cache_bytes</code></td>
+<td>Memory for its notes about this conversation</td>
+</tr>
+</tbody>
+</table></div>
+<p>Send the same question again. <code>cached_prompt_tokens</code> was now 32 of 36 for us, and <code>ttft_ms</code> was smaller. The runtime
+<a href="../lab/prompt-reuse.html">remembers the beginning of earlier questions</a>. The public download
+does this too, but does not show this field.</p>
+<p>We left the times out above, because they differ on every computer. The recorded answer at the end of this page shows
+real ones.</p>
+</div></section>
+<section class="step" id="step-4" data-step="4"><h3 class="step-title"><span class="step-num">4</span>Ask in the Ollama form<label class="step-done"><input type="checkbox" data-step-check> done</label></h3><div class="step-body">
+<p>On Windows, use the lines of step 1: put the text between the quotes into <code>$body</code> and change the address.</p>
+<div class="code" data-lang="sh" data-title="sh"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">curl http://127.0.0.1:11436/api/chat -H <span class="hljs-string">&quot;Content-Type: application/json&quot;</span> -d <span class="hljs-string">&#x27;{
+  &quot;model&quot;: &quot;qwen2.5-0.5b-instruct-q4_k_m&quot;,
+  &quot;messages&quot;: [{&quot;role&quot;: &quot;user&quot;, &quot;content&quot;: &quot;What is the capital of France?&quot;}],
+  &quot;options&quot;: {&quot;num_predict&quot;: 32, &quot;temperature&quot;: 0}
+}&#x27;</span></code></pre></div>
+<div class="code" data-lang="text" data-title="text"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">{"done": true, "done_reason": "stop", "message": {"content": "The capital of France is Paris.", "role": "assistant"},
+ "prompt_eval_count": 36, "prompt_eval_duration": ...,
+ "eval_count": 7, "eval_duration": ..., "total_duration": ..., ...}</code></pre></div>
+<p>Here <code>num_predict</code> is the longest answer. Durations are in billionths of a second, as in Ollama, so 500000000 is half a second. <code>prompt_eval</code> is
+the question, <code>eval</code> the answer. The public
+download gives only <code>total_duration</code> of these times.</p>
+<p>The address <code>/api/generate</code> works in the same way. It takes one text in <code>prompt</code> in place of <code>messages</code>, and the answer
+stands in <code>response</code>.</p>
+</div></section>
+<section class="step" id="step-5" data-step="5"><h3 class="step-title"><span class="step-num">5</span>Ask a follow-up question<label class="step-done"><input type="checkbox" data-step-check> done</label></h3><div class="step-body">
+<p>The runtime does not remember your conversation. You send the earlier messages along each time:</p>
+<div class="code" data-lang="sh" data-title="sh"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">curl http://127.0.0.1:11436/v1/chat/completions -H <span class="hljs-string">&quot;Content-Type: application/json&quot;</span> -d <span class="hljs-string">&#x27;{
+  &quot;model&quot;: &quot;qwen2.5-0.5b-instruct-q4_k_m&quot;,
+  &quot;messages&quot;: [
+    {&quot;role&quot;: &quot;user&quot;, &quot;content&quot;: &quot;What is the capital of France?&quot;},
+    {&quot;role&quot;: &quot;assistant&quot;, &quot;content&quot;: &quot;The capital of France is Paris.&quot;},
+    {&quot;role&quot;: &quot;user&quot;, &quot;content&quot;: &quot;How many people live there?&quot;}
+  ],
+  &quot;temperature&quot;: 0
+}&#x27;</span></code></pre></div>
+<p>The model answered: &quot;As of 2023, the population of Paris is approximately 2.2 million people.&quot; It could know what
+&quot;there&quot; means only from the earlier messages.</p>
+</div></section>
+<h2 id="without-a-terminal">Without a terminal</h2>
+<p>If you opened this site <a href="index.html">from your own computer</a>, this panel sends a question to your runtime:</p>
 <div class="live" data-live="{&quot;method&quot;:&quot;POST&quot;,&quot;target&quot;:&quot;runtime&quot;,&quot;path&quot;:&quot;/v1/chat/completions&quot;,&quot;id&quot;:&quot;chat-basic&quot;,&quot;stream&quot;:false,&quot;token&quot;:false,&quot;body&quot;:&quot;{\n  \&quot;model\&quot;: \&quot;qwen2.5-0.5b-instruct-q4_k_m\&quot;,\n  \&quot;messages\&quot;: [{ \&quot;role\&quot;: \&quot;user\&quot;, \&quot;content\&quot;: \&quot;In one sentence, what is a context window?\&quot; }],\n  \&quot;max_tokens\&quot;: 64,\n  \&quot;temperature\&quot;: 0\n}&quot;}"><div class="live-head"><span class="verb verb-post">POST</span><span class="live-url"><code class="live-base" data-live-base="runtime">http://127.0.0.1:11436</code><input class="live-path" type="text" value="/v1/chat/completions" spellcheck="false" autocomplete="off" aria-label="Request path"></span><span class="live-tags"></span></div><label class="live-label">Request body (edit it, then run)</label><textarea class="live-body" spellcheck="false" rows="7">{
   "model": "qwen2.5-0.5b-instruct-q4_k_m",
   "messages": [{ "role": "user", "content": "In one sentence, what is a context window?" }],
@@ -86,104 +197,25 @@ gives the same answer.</p>
     <span class="hljs-attr">&quot;total_tokens&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">61</span>
   <span class="hljs-punctuation">}</span>
 <span class="hljs-punctuation">}</span></code></pre></div><div class="live-pane" data-live-pane="yours" hidden><p class="live-meta">Your engine answered:</p><pre><code class="hljs"></code></pre></div></div></div>
-<p>Read the answer at <code>choices[0].message.content</code>. NEXUS adds <code>nexus_telemetry</code>:</p>
-<div class="table-wrap"><table>
-<thead>
-<tr>
-<th>Field</th>
-<th>Meaning</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><code>ttft_ms</code></td>
-<td>Time to first token: loading the prompt (prefill) plus the first step</td>
-</tr>
-<tr>
-<td><code>tokens_per_sec</code></td>
-<td>Generated tokens per second after the first</td>
-</tr>
-<tr>
-<td><code>kv_cache_bytes</code></td>
-<td>Memory the attention cache used for this request</td>
-</tr>
-<tr>
-<td><code>active_param_ratio</code></td>
-<td>Share of the weights used per token (below 1.0 for mixture-of-experts or gated runs)</td>
-</tr>
-</tbody>
-</table></div>
-<p>The 0.5B model's answer is wrong (it describes a screen window). We kept it: it is what the model said.</p>
-</div></section>
-<section class="step" id="step-2" data-step="2"><h3 class="step-title"><span class="step-num">2</span>Ollama shape<label class="step-done"><input type="checkbox" data-step-check> done</label></h3><div class="step-body">
-<div class="live" data-live="{&quot;method&quot;:&quot;POST&quot;,&quot;target&quot;:&quot;runtime&quot;,&quot;path&quot;:&quot;/api/chat&quot;,&quot;id&quot;:&quot;ollama-chat&quot;,&quot;stream&quot;:false,&quot;token&quot;:false,&quot;body&quot;:&quot;{\n  \&quot;model\&quot;: \&quot;qwen2.5-0.5b-instruct-q4_k_m\&quot;,\n  \&quot;stream\&quot;: false,\n  \&quot;messages\&quot;: [{ \&quot;role\&quot;: \&quot;user\&quot;, \&quot;content\&quot;: \&quot;Reply with one word: what colour is the sky on a clear day?\&quot; }],\n  \&quot;options\&quot;: { \&quot;num_predict\&quot;: 8, \&quot;temperature\&quot;: 0 }\n}&quot;}"><div class="live-head"><span class="verb verb-post">POST</span><span class="live-url"><code class="live-base" data-live-base="runtime">http://127.0.0.1:11436</code><input class="live-path" type="text" value="/api/chat" spellcheck="false" autocomplete="off" aria-label="Request path"></span><span class="live-tags"></span></div><label class="live-label">Request body (edit it, then run)</label><textarea class="live-body" spellcheck="false" rows="7">{
-  "model": "qwen2.5-0.5b-instruct-q4_k_m",
-  "stream": false,
-  "messages": [{ "role": "user", "content": "Reply with one word: what colour is the sky on a clear day?" }],
-  "options": { "num_predict": 8, "temperature": 0 }
-}</textarea><div class="live-actions"><button type="button" class="btn btn-primary" data-live-run>Run against my engine</button><button type="button" class="btn" data-live-curl>Copy as curl</button><span class="live-status" role="status" aria-live="polite"></span></div><div class="live-out"><div class="live-pane" data-live-pane="recorded"><p class="live-meta">Recorded 2026-12-01T15:20:34Z · engine commit 0b7c3a04 · model qwen2.5-0.5b-instruct-q4_k_m · HTTP 200 in 1388 ms</p><pre><code class="hljs"><span class="hljs-punctuation">{</span>
-  <span class="hljs-attr">&quot;done&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">true</span></span><span class="hljs-punctuation">,</span>
-  <span class="hljs-attr">&quot;done_reason&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;stop&quot;</span><span class="hljs-punctuation">,</span>
-  <span class="hljs-attr">&quot;eval_count&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">2</span><span class="hljs-punctuation">,</span>
-  <span class="hljs-attr">&quot;message&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span>
-    <span class="hljs-attr">&quot;content&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;Blue.&quot;</span><span class="hljs-punctuation">,</span>
-    <span class="hljs-attr">&quot;role&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;assistant&quot;</span>
-  <span class="hljs-punctuation">}</span><span class="hljs-punctuation">,</span>
-  <span class="hljs-attr">&quot;model&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;qwen2.5-0.5b-instruct-q4_k_m&quot;</span><span class="hljs-punctuation">,</span>
-  <span class="hljs-attr">&quot;nexus_telemetry&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span>
-    <span class="hljs-attr">&quot;active_param_ratio&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">1</span><span class="hljs-punctuation">,</span>
-    <span class="hljs-attr">&quot;experts_evaluated&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">0</span><span class="hljs-punctuation">,</span>
-    <span class="hljs-attr">&quot;experts_skipped&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">0</span><span class="hljs-punctuation">,</span>
-    <span class="hljs-attr">&quot;kv_cache_bytes&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">1130496</span><span class="hljs-punctuation">,</span>
-    <span class="hljs-attr">&quot;ssm_state_bytes&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">0</span><span class="hljs-punctuation">,</span>
-    <span class="hljs-attr">&quot;tokens_per_sec&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">1.4457313823140137</span><span class="hljs-punctuation">,</span>
-    <span class="hljs-attr">&quot;total_ms&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">1383.38285</span><span class="hljs-punctuation">,</span>
-    <span class="hljs-attr">&quot;ttft_ms&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">1205.477205</span>
-  <span class="hljs-punctuation">}</span><span class="hljs-punctuation">,</span>
-  <span class="hljs-attr">&quot;prompt_eval_count&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">44</span><span class="hljs-punctuation">,</span>
-  <span class="hljs-attr">&quot;total_duration&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">1383382850</span>
-<span class="hljs-punctuation">}</span></code></pre></div><div class="live-pane" data-live-pane="yours" hidden><p class="live-meta">Your engine answered:</p><pre><code class="hljs"></code></pre></div></div></div>
-<p>Ollama tools (and anything built for them) can point at <code>http://127.0.0.1:11436</code> directly.</p>
-</div></section>
-<section class="step" id="step-3" data-step="3"><h3 class="step-title"><span class="step-num">3</span>Plain completion<label class="step-done"><input type="checkbox" data-step-check> done</label></h3><div class="step-body">
-<div class="live" data-live="{&quot;method&quot;:&quot;POST&quot;,&quot;target&quot;:&quot;runtime&quot;,&quot;path&quot;:&quot;/api/generate&quot;,&quot;id&quot;:&quot;ollama-generate&quot;,&quot;stream&quot;:false,&quot;token&quot;:false,&quot;body&quot;:&quot;{\n  \&quot;model\&quot;: \&quot;qwen2.5-0.5b-instruct-q4_k_m\&quot;,\n  \&quot;stream\&quot;: false,\n  \&quot;prompt\&quot;: \&quot;The capital of France is\&quot;,\n  \&quot;options\&quot;: { \&quot;num_predict\&quot;: 8, \&quot;temperature\&quot;: 0 }\n}&quot;}"><div class="live-head"><span class="verb verb-post">POST</span><span class="live-url"><code class="live-base" data-live-base="runtime">http://127.0.0.1:11436</code><input class="live-path" type="text" value="/api/generate" spellcheck="false" autocomplete="off" aria-label="Request path"></span><span class="live-tags"></span></div><label class="live-label">Request body (edit it, then run)</label><textarea class="live-body" spellcheck="false" rows="7">{
-  "model": "qwen2.5-0.5b-instruct-q4_k_m",
-  "stream": false,
-  "prompt": "The capital of France is",
-  "options": { "num_predict": 8, "temperature": 0 }
-}</textarea><div class="live-actions"><button type="button" class="btn btn-primary" data-live-run>Run against my engine</button><button type="button" class="btn" data-live-curl>Copy as curl</button><span class="live-status" role="status" aria-live="polite"></span></div><div class="live-out"><div class="live-pane" data-live-pane="recorded"><p class="live-meta">Recorded 2026-12-01T15:20:36Z · engine commit 0b7c3a04 · model qwen2.5-0.5b-instruct-q4_k_m · HTTP 200 in 792 ms</p><pre><code class="hljs"><span class="hljs-punctuation">{</span>
-  <span class="hljs-attr">&quot;done&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">true</span></span><span class="hljs-punctuation">,</span>
-  <span class="hljs-attr">&quot;done_reason&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;length&quot;</span><span class="hljs-punctuation">,</span>
-  <span class="hljs-attr">&quot;eval_count&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">8</span><span class="hljs-punctuation">,</span>
-  <span class="hljs-attr">&quot;model&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;qwen2.5-0.5b-instruct-q4_k_m&quot;</span><span class="hljs-punctuation">,</span>
-  <span class="hljs-attr">&quot;nexus_telemetry&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span>
-    <span class="hljs-attr">&quot;active_param_ratio&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">1</span><span class="hljs-punctuation">,</span>
-    <span class="hljs-attr">&quot;experts_evaluated&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">0</span><span class="hljs-punctuation">,</span>
-    <span class="hljs-attr">&quot;experts_skipped&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">0</span><span class="hljs-punctuation">,</span>
-    <span class="hljs-attr">&quot;kv_cache_bytes&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">294912</span><span class="hljs-punctuation">,</span>
-    <span class="hljs-attr">&quot;ssm_state_bytes&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">0</span><span class="hljs-punctuation">,</span>
-    <span class="hljs-attr">&quot;tokens_per_sec&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">10.162966857637707</span><span class="hljs-punctuation">,</span>
-    <span class="hljs-attr">&quot;total_ms&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">787.17171</span><span class="hljs-punctuation">,</span>
-    <span class="hljs-attr">&quot;ttft_ms&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">193.290146</span>
-  <span class="hljs-punctuation">}</span><span class="hljs-punctuation">,</span>
-  <span class="hljs-attr">&quot;prompt_eval_count&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">5</span><span class="hljs-punctuation">,</span>
-  <span class="hljs-attr">&quot;response&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot; Paris. It is the largest city in&quot;</span><span class="hljs-punctuation">,</span>
-  <span class="hljs-attr">&quot;total_duration&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">787171710</span>
-<span class="hljs-punctuation">}</span></code></pre></div><div class="live-pane" data-live-pane="yours" hidden><p class="live-meta">Your engine answered:</p><pre><code class="hljs"></code></pre></div></div></div>
-</div></section>
-<section class="step" id="step-4" data-step="4"><h3 class="step-title"><span class="step-num">4</span>The same with curl<label class="step-done"><input type="checkbox" data-step-check> done</label></h3><div class="step-body">
-<div class="code" data-lang="sh" data-title="sh"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">curl -s http://127.0.0.1:11436/v1/chat/completions \
-  -H <span class="hljs-string">&#x27;Content-Type: application/json&#x27;</span> \
-  -d <span class="hljs-string">&#x27;{&quot;model&quot;:&quot;qwen2.5-0.5b-instruct-q4_k_m&quot;,&quot;messages&quot;:[{&quot;role&quot;:&quot;user&quot;,&quot;content&quot;:&quot;Hello&quot;}],&quot;max_tokens&quot;:32}&#x27;</span></code></pre></div>
-<p>Every panel also has <strong>Copy as curl</strong>.</p>
-</div></section>
-<p>Next: <a href="web-page-hello.html">Your first web page that calls NEXUS</a>.</p>
+<p>The recorded answer is wrong. A context window is the amount of text that a model can look at in one go. The small model
+describes a window on a screen.</p>
+<aside class="callout honest"><p class="callout-title">What can go wrong, and what is different</p><div class="callout-body">
+<ul>
+<li><strong>Error 415</strong>, &quot;Expected request with <code>Content-Type: application/json</code>&quot;: the part after <code>-H</code> is missing.</li>
+<li><strong>Error 404</strong>, &quot;Model not found&quot;: the name is not in the list.</li>
+<li><strong>Small models state wrong things in a confident tone.</strong> Check what matters.</li>
+<li><code>/api/chat</code> sends the whole answer at once unless you write <code>&quot;stream&quot;: true</code>. Ollama itself sends it piece by piece unless you
+write <code>false</code>. A program that relies on that has to be told.</li>
+<li>Nothing on this page was tried on a Windows PC or a Mac.</li>
+</ul>
+</div></aside>
+<p>Next: <a href="web-page-hello.html">your first web page that calls NEXUS</a>, or <a href="streaming-chat.html">show the answer word by word</a>.</p>
 
 </article>
 
 <nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../tutorials/run-the-runtime.html"><span>Previous</span>Start the NEXUS runtime</a><a class="pager-next" href="../tutorials/web-page-hello.html"><span>Next</span>Your first web page that calls NEXUS</a></nav>
 </main>
-<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l3"><a href="#step-1">1. OpenAI shape</a></li><li class="toc-l3"><a href="#step-2">2. Ollama shape</a></li><li class="toc-l3"><a href="#step-3">3. Plain completion</a></li><li class="toc-l3"><a href="#step-4">4. The same with curl</a></li></ul></nav>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#what-you-need">What you need</a></li><li class="toc-l3"><a href="#step-1">1. Ask in the OpenAI form</a></li><li class="toc-l3"><a href="#step-2">2. Read the answer</a></li><li class="toc-l3"><a href="#step-3">3. Read the timing</a></li><li class="toc-l3"><a href="#step-4">4. Ask in the Ollama form</a></li><li class="toc-l3"><a href="#step-5">5. Ask a follow-up question</a></li><li class="toc-l2"><a href="#without-a-terminal">Without a terminal</a></li></ul></nav>
 </div>
 <footer class="foot">
   <div class="foot-in">

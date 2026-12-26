@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>"MCP tool router, speculative preview, and roofline tuner" · NEXUS Engine</title>
-<meta name="description" content="&quot;A zero-build, zero-mock dual-service web app calling nexus-proxy (:11435) for hybrid MCP ToolCard routing and nexus-runtime (:11436) for Prompt Lookup speculative replay, N9/M9 roofline preflight tuning, and live runtime config inspection.&quot;">
+<title>MCP tool router, speculative preview, and roofline tuner · NEXUS Engine</title>
+<meta name="description" content="A zero-build, zero-mock dual-service web app calling nexus-proxy (:11435) for hybrid MCP ToolCard routing and nexus-runtime (:11436) for Prompt Lookup speculative replay, N9/M9 roofline preflight tuning, and live runtime config inspection.">
 <meta name="color-scheme" content="dark light">
 <meta name="theme-color" content="#0b0f17">
-<meta property="og:title" content="&quot;MCP tool router, speculative preview, and roofline tuner&quot;">
-<meta property="og:description" content="&quot;A zero-build, zero-mock dual-service web app calling nexus-proxy (:11435) for hybrid MCP ToolCard routing and nexus-runtime (:11436) for Prompt Lookup speculative replay, N9/M9 roofline preflight tuning, and live runtime config inspection.&quot;">
+<meta property="og:title" content="MCP tool router, speculative preview, and roofline tuner">
+<meta property="og:description" content="A zero-build, zero-mock dual-service web app calling nexus-proxy (:11435) for hybrid MCP ToolCard routing and nexus-runtime (:11436) for Prompt Lookup speculative replay, N9/M9 roofline preflight tuning, and live runtime config inspection.">
 <meta property="og:type" content="website">
 <link rel="icon" href="../favicon.png" type="image/png">
 <link rel="icon" href="../favicon.ico" sizes="any">
@@ -32,11 +32,11 @@
 <nav class="eco" aria-label="NEXUS projects"><div class="eco-in"><span class="eco-h">NEXUS projects</span><a class="eco-link is-here" aria-current="true" href="../index.html">Engine</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Database</a><a class="eco-link" rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">P2P Network</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">IDE</a></div></nav>
 <div class="shell">
 <nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Examples <span class="count">1</span></summary><ul><li><a href="../examples/index.html">Overview</a></li></ul></details>
-<details class="side-group" open><summary>Web pages that call the engine <span class="count">8</span></summary><ul><li><a href="../examples/hello.html">"Hello: list models and ask one question"</a></li><li><a href="../examples/chat-stream.html">"Streaming chat window"</a></li><li><a href="../examples/fullstack-console.html">"Full-stack runtime + proxy developer console"</a></li><li><a href="../examples/runtime-inspector.html">"Native runtime, direct-load, retrieval &amp; swarm inspector"</a></li><li><a href="../examples/router-and-tuner.html" aria-current="page">"MCP tool router, speculative preview, and roofline tuner"</a></li><li><a href="../examples/mid-prompt-inject.html">"Change the question mid-answer"</a></li><li><a href="../examples/semantic-search.html">"Search notes by meaning"</a></li><li><a href="../examples/sweep.html">"Sweep a long document"</a></li></ul></details>
-<details class="side-group" open><summary>Scripts <span class="count">4</span></summary><ul><li><a href="../examples/stream-chat-python.html">"Python: stream a chat answer"</a></li><li><a href="../examples/inject-shell.html">"Shell: inject into a running answer with curl"</a></li><li><a href="../examples/capture-tool.html">"Node: record real transcripts (capture.mjs)"</a></li><li><a href="../examples/dbrt-and-composite-inspector.html">.dbrt &amp; Composite Model Inspector Script</a></li></ul></details></nav>
+<details class="side-group" open><summary>Web pages that call the engine <span class="count">8</span></summary><ul><li><a href="../examples/hello.html">Hello: list models and ask one question</a></li><li><a href="../examples/chat-stream.html">Streaming chat window</a></li><li><a href="../examples/fullstack-console.html">Console for runtime and proxy</a></li><li><a href="../examples/runtime-inspector.html">Native runtime, direct-load, retrieval &amp; swarm inspector</a></li><li><a href="../examples/router-and-tuner.html" aria-current="page">MCP tool router, speculative preview, and roofline tuner</a></li><li><a href="../examples/mid-prompt-inject.html">Change the question while the answer is being written (web page)</a></li><li><a href="../examples/semantic-search.html">Search notes by meaning</a></li><li><a href="../examples/sweep.html">Sweep a long document</a></li></ul></details>
+<details class="side-group" open><summary>Scripts <span class="count">4</span></summary><ul><li><a href="../examples/stream-chat-python.html">Stream a chat answer from Python</a></li><li><a href="../examples/inject-shell.html">Change a running answer from a shell script</a></li><li><a href="../examples/capture-tool.html">Record real answers for this site</a></li><li><a href="../examples/dbrt-and-composite-inspector.html">Show what is inside your model files</a></li></ul></details></nav>
 <main id="main" class="main">
 <button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
-<p class="crumbs"><a href="../examples/index.html">Examples</a><span class="sep">/</span><span>Web pages that call the engine</span><span class="sep">/</span><span>"MCP tool router, speculative preview, and roofline tuner"</span></p>
+<p class="crumbs"><a href="../examples/index.html">Examples</a><span class="sep">/</span><span>Web pages that call the engine</span><span class="sep">/</span><span>MCP tool router, speculative preview, and roofline tuner</span></p>
 <article class="content prose">
 <h1 id="mcp-tool-router-speculative-preview-and-roofline-tuner">MCP tool router, speculative preview, and roofline tuner</h1>
 <div class="page-meta"><p class="meta-status"><span class="status status-tested" title="Code is merged and an archived passing test run names this task. The full acceptance text has not been run independently.">implemented, tests pass, acceptance not run</span> <span class="meta-note">Connects strictly to loopback http://127.0.0.1 or http://localhost with an optional memory-only management Bearer token and zero inline code.</span></p></div>
@@ -152,7 +152,7 @@ python3 -m http.server 8080 --<span class="hljs-built_in">bind</span> 127.0.0.1
   File: site/examples/apps/router-and-tuner/index.html
   Purpose: Zero-mock standalone web application connecting to nexus-proxy (:11435)
            and nexus-runtime (:11436) for Semantic MCP Tool Routing, Speculative
-           Decoding Prompt-Lookup Replay, N9/M9 Hardware Roofline Device Tuning,
+           Decoding Prompt-Lookup Replay, Hardware Roofline Device Tuning,
            and Live Runtime Config Inspection.
   Inputs:  Loopback Proxy/Runtime base URLs, optional memory-only management Bearer
            token, tool routing query/top_k, token ID sequences, and roofline budget parameters.
@@ -292,7 +292,7 @@ python3 -m http.server 8080 --<span class="hljs-built_in">bind</span> 127.0.0.1
         <span class="hljs-tag">&lt;<span class="hljs-name">span</span> <span class="hljs-attr">class</span>=<span class="hljs-string">&quot;route-tag&quot;</span>&gt;</span>POST :11436/v1/nexus/speculative/preview<span class="hljs-tag">&lt;/<span class="hljs-name">span</span>&gt;</span>
       <span class="hljs-tag">&lt;/<span class="hljs-name">div</span>&gt;</span>
       <span class="hljs-tag">&lt;<span class="hljs-name">p</span> <span class="hljs-attr">class</span>=<span class="hljs-string">&quot;desc&quot;</span>&gt;</span>
-        Analytic replay of model-free Prompt Lookup Decoding (<span class="hljs-tag">&lt;<span class="hljs-name">code</span>&gt;</span>AG-01<span class="hljs-tag">&lt;/<span class="hljs-name">code</span>&gt;</span> / <span class="hljs-tag">&lt;<span class="hljs-name">code</span>&gt;</span>AG-02<span class="hljs-tag">&lt;/<span class="hljs-name">code</span>&gt;</span>) over token IDs.
+        Analytic replay of model-free Prompt Lookup Decoding over token IDs. It runs no model.
       <span class="hljs-tag">&lt;/<span class="hljs-name">p</span>&gt;</span>
 
       <span class="hljs-tag">&lt;<span class="hljs-name">label</span> <span class="hljs-attr">class</span>=<span class="hljs-string">&quot;field&quot;</span>&gt;</span>
@@ -345,10 +345,10 @@ python3 -m http.server 8080 --<span class="hljs-built_in">bind</span> 127.0.0.1
       <span class="hljs-tag">&lt;/<span class="hljs-name">details</span>&gt;</span>
     <span class="hljs-tag">&lt;/<span class="hljs-name">section</span>&gt;</span>
 
-    <span class="hljs-comment">&lt;!-- Panel 3: N9/M9 Hardware Roofline Device Tuner --&gt;</span>
+    <span class="hljs-comment">&lt;!-- Panel 3: Hardware Roofline Device Tuner --&gt;</span>
     <span class="hljs-tag">&lt;<span class="hljs-name">section</span> <span class="hljs-attr">class</span>=<span class="hljs-string">&quot;card&quot;</span> <span class="hljs-attr">aria-labelledby</span>=<span class="hljs-string">&quot;tune-heading&quot;</span>&gt;</span>
       <span class="hljs-tag">&lt;<span class="hljs-name">div</span> <span class="hljs-attr">class</span>=<span class="hljs-string">&quot;card-head&quot;</span>&gt;</span>
-        <span class="hljs-tag">&lt;<span class="hljs-name">h2</span> <span class="hljs-attr">id</span>=<span class="hljs-string">&quot;tune-heading&quot;</span>&gt;</span>4. N9/M9 hardware roofline device tuner<span class="hljs-tag">&lt;/<span class="hljs-name">h2</span>&gt;</span>
+        <span class="hljs-tag">&lt;<span class="hljs-name">h2</span> <span class="hljs-attr">id</span>=<span class="hljs-string">&quot;tune-heading&quot;</span>&gt;</span>4. Hardware roofline device tuner<span class="hljs-tag">&lt;/<span class="hljs-name">h2</span>&gt;</span>
         <span class="hljs-tag">&lt;<span class="hljs-name">span</span> <span class="hljs-attr">class</span>=<span class="hljs-string">&quot;route-tag&quot;</span>&gt;</span>POST :11436/v1/nexus/tune-for-device<span class="hljs-tag">&lt;/<span class="hljs-name">span</span>&gt;</span>
       <span class="hljs-tag">&lt;/<span class="hljs-name">div</span>&gt;</span>
       <span class="hljs-tag">&lt;<span class="hljs-name">p</span> <span class="hljs-attr">class</span>=<span class="hljs-string">&quot;desc&quot;</span>&gt;</span>
@@ -378,10 +378,10 @@ python3 -m http.server 8080 --<span class="hljs-built_in">bind</span> 127.0.0.1
         <span class="hljs-tag">&lt;<span class="hljs-name">span</span>&gt;</span>Preferred mode (optional)<span class="hljs-tag">&lt;/<span class="hljs-name">span</span>&gt;</span>
         <span class="hljs-tag">&lt;<span class="hljs-name">select</span> <span class="hljs-attr">id</span>=<span class="hljs-string">&quot;tunePrefMode&quot;</span>&gt;</span>
           <span class="hljs-tag">&lt;<span class="hljs-name">option</span> <span class="hljs-attr">value</span>=<span class="hljs-string">&quot;&quot;</span>&gt;</span>Auto-select best feasible<span class="hljs-tag">&lt;/<span class="hljs-name">option</span>&gt;</span>
-          <span class="hljs-tag">&lt;<span class="hljs-name">option</span> <span class="hljs-attr">value</span>=<span class="hljs-string">&quot;standard&quot;</span>&gt;</span>standard<span class="hljs-tag">&lt;/<span class="hljs-name">option</span>&gt;</span>
-          <span class="hljs-tag">&lt;<span class="hljs-name">option</span> <span class="hljs-attr">value</span>=<span class="hljs-string">&quot;airllm&quot;</span>&gt;</span>airllm<span class="hljs-tag">&lt;/<span class="hljs-name">option</span>&gt;</span>
-          <span class="hljs-tag">&lt;<span class="hljs-name">option</span> <span class="hljs-attr">value</span>=<span class="hljs-string">&quot;slice_swarm&quot;</span>&gt;</span>slice_swarm<span class="hljs-tag">&lt;/<span class="hljs-name">option</span>&gt;</span>
-          <span class="hljs-tag">&lt;<span class="hljs-name">option</span> <span class="hljs-attr">value</span>=<span class="hljs-string">&quot;rubiks&quot;</span>&gt;</span>rubiks<span class="hljs-tag">&lt;/<span class="hljs-name">option</span>&gt;</span>
+          <span class="hljs-tag">&lt;<span class="hljs-name">option</span> <span class="hljs-attr">value</span>=<span class="hljs-string">&quot;native_nexus&quot;</span>&gt;</span>native_nexus<span class="hljs-tag">&lt;/<span class="hljs-name">option</span>&gt;</span>
+          <span class="hljs-tag">&lt;<span class="hljs-name">option</span> <span class="hljs-attr">value</span>=<span class="hljs-string">&quot;mamba_hybrid&quot;</span>&gt;</span>mamba_hybrid<span class="hljs-tag">&lt;/<span class="hljs-name">option</span>&gt;</span>
+          <span class="hljs-tag">&lt;<span class="hljs-name">option</span> <span class="hljs-attr">value</span>=<span class="hljs-string">&quot;fourth_mode&quot;</span>&gt;</span>fourth_mode<span class="hljs-tag">&lt;/<span class="hljs-name">option</span>&gt;</span>
+          <span class="hljs-tag">&lt;<span class="hljs-name">option</span> <span class="hljs-attr">value</span>=<span class="hljs-string">&quot;standard_proxy&quot;</span>&gt;</span>standard_proxy<span class="hljs-tag">&lt;/<span class="hljs-name">option</span>&gt;</span>
         <span class="hljs-tag">&lt;/<span class="hljs-name">select</span>&gt;</span>
       <span class="hljs-tag">&lt;/<span class="hljs-name">label</span>&gt;</span>
 
@@ -477,7 +477,7 @@ python3 -m http.server 8080 --<span class="hljs-built_in">bind</span> 127.0.0.1
 <div class="code code-file" data-lang="js" data-title="examples/apps/router-and-tuner/app.js"><div class="code-title">examples/apps/router-and-tuner/app.js</div><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-comment">/**
  * File: site/examples/apps/router-and-tuner/app.js
  * Purpose: Zero-mock browser controller for the NEXUS MCP Tool Router,
- *          Speculative Decoding Prompt-Lookup Preview, N9/M9 Hardware Roofline
+ *          Speculative Decoding Prompt-Lookup Preview, Hardware Roofline
  *          Device Tuner, and Live Runtime Config Inspector.
  * Inputs:  User-entered loopback URLs for nexus-proxy (:11435) and nexus-runtime (:11436),
  *          an optional memory-only management Bearer token, semantic routing queries,
@@ -507,7 +507,12 @@ python3 -m http.server 8080 --<span class="hljs-built_in">bind</span> 127.0.0.1
 <span class="hljs-keyword">const</span> <span class="hljs-variable constant_">MAX_PROMPT_TOKENS</span> = <span class="hljs-number">8192</span>;
 <span class="hljs-keyword">const</span> <span class="hljs-variable constant_">MAX_CONTINUATION_TOKENS</span> = <span class="hljs-number">512</span>;
 <span class="hljs-keyword">const</span> <span class="hljs-variable constant_">MAX_TOKEN_ID</span> = <span class="hljs-number">500000</span>;
-<span class="hljs-keyword">const</span> <span class="hljs-variable constant_">ALLOWED_MODES</span> = <span class="hljs-keyword">new</span> <span class="hljs-title class_">Set</span>([<span class="hljs-string">&#x27;standard&#x27;</span>, <span class="hljs-string">&#x27;airllm&#x27;</span>, <span class="hljs-string">&#x27;slice_swarm&#x27;</span>, <span class="hljs-string">&#x27;rubiks&#x27;</span>]);
+<span class="hljs-comment">/**
+ * The modes that `preferred_mode` may hold: exactly the names of `ModelExecutionMode` in
+ * crates/nexus-runtime/src/hardware.rs. The runtime refuses any other name with HTTP 422.
+ * SECURITY: allow-list, so a changed page cannot send free text here (CWE-20).
+ */</span>
+<span class="hljs-keyword">const</span> <span class="hljs-variable constant_">ALLOWED_MODES</span> = <span class="hljs-keyword">new</span> <span class="hljs-title class_">Set</span>([<span class="hljs-string">&#x27;standard_proxy&#x27;</span>, <span class="hljs-string">&#x27;native_nexus&#x27;</span>, <span class="hljs-string">&#x27;mamba_hybrid&#x27;</span>, <span class="hljs-string">&#x27;fourth_mode&#x27;</span>]);
 
 <span class="hljs-keyword">const</span> <span class="hljs-title function_">$</span> = (<span class="hljs-params">id</span>) =&gt; <span class="hljs-variable language_">document</span>.<span class="hljs-title function_">getElementById</span>(id);
 
@@ -1502,7 +1507,7 @@ $(<span class="hljs-string">&#x27;refreshConfigBtn&#x27;</span>).<span class="hl
 
 </article>
 
-<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../examples/runtime-inspector.html"><span>Previous</span>"Native runtime, direct-load, retrieval &amp; swarm inspector"</a><a class="pager-next" href="../examples/mid-prompt-inject.html"><span>Next</span>"Change the question mid-answer"</a></nav>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../examples/runtime-inspector.html"><span>Previous</span>Native runtime, direct-load, retrieval &amp; swarm inspector</a><a class="pager-next" href="../examples/mid-prompt-inject.html"><span>Next</span>Change the question while the answer is being written (web page)</a></nav>
 </main>
 <nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#what-this-app-exercises">What this app exercises</a></li><li class="toc-l2"><a href="#try-the-live-requests-right-here">Try the live requests right here</a></li><li class="toc-l2"><a href="#architecture">Architecture</a></li><li class="toc-l2"><a href="#how-to-run-it-locally">How to run it locally</a></li><li class="toc-l2"><a href="#the-html-page-indexhtml">The HTML page (index.html)</a></li><li class="toc-l2"><a href="#the-javascript-controller-appjs">The JavaScript controller (app.js)</a></li><li class="toc-l2"><a href="#the-stylesheet-stylecss">The stylesheet (style.css)</a></li></ul></nav>
 </div>

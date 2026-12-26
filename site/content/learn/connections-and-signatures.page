@@ -1,0 +1,174 @@
+---
+title: How NEXUS protects connections and files
+description: Encrypted connections prepared for quantum computers, the rule that helper connections stay on this computer, finding computers at home, and signatures on files and pictures. For each part: always on, off, or library code only.
+group: Desktop, security and operations
+order: 40
+status: partial
+status_note: Encryption, the local-only rule and the signatures work and have archived runs. Remembering the keys of other computers and encrypting parts of a model file are finished code that no NEXUS program uses yet.
+ref: docs/features/post-quantum-tls.md, docs/features/local-only-http.md, docs/features/hybrid-signatures.md, docs/features/c2pa-content-credentials.md, docs/features/lan-discovery-wiring.md, docs/features/lan-tofu-pinning.md, docs/features/nxm-segment-encryption.md, docs/features/tenant-isolation.md
+lab: peer-swarm
+tutorial: quorums-cogentic-and-provenance
+---
+# How NEXUS protects connections and files
+
+:::plain In plain English
+Think of the post. An envelope hides what you write, and a seal shows who sent it and whether somebody opened it. NEXUS
+does the same with data: it encrypts what goes to the internet, and it signs files that other people will trust. Talk
+between programs on your own computer stays there, like a note that you hand over in the same room. This page says
+which of these protections always work, which you must switch on, and which exist only as code.
+:::
+
+## What you get from it
+
+- A recorded download or search is hard to read, even later with a quantum computer.
+- A chat for a model on your computer does not wander to another machine by mistake.
+- You can check who made a file, and whether somebody changed it.
+
+## What is on and what is off
+
+| Part | State | How to switch it on |
+|---|---|---|
+| Connections to the internet offer a key exchange for the time of quantum computers | Always on in the programs written in Rust, also in the public download. Tried on Linux and Windows | Nothing to do |
+| Connections to programs on this computer stay on this computer | Always on in the source since 22 December 2026. **Not in the public download v0.1.0-alpha.4** | Nothing to do. For the download see "Try it" |
+| Runtime and proxy answer only this computer | On | Other addresses are refused, except with the profile `p2p-ai`, which needs a secret token |
+| Finding NEXUS computers in the home network | Off | Switch on the [peer swarm](peer-swarm.html) |
+| Finding them with mDNS (the way printers are found), and remembering their keys | **Library code only.** No program calls it | Not possible yet |
+| Two signatures on shared files | On when such a file is made. Tried on Linux and Windows | Nothing to do |
+| Refusing files with only the older signature | Off | `NEXUS_REQUIRE_PQ=1`. Training updates have their own switch, `require_pq` |
+| Signed note "made by an AI" in pictures, clips and sound | On | The media rule `ms-synthetic-provenance-mark` switches it off |
+| Content Credentials (C2PA) in the same files | Off, not in normal builds. Tried on Linux only | Build with `-F c2pa` |
+| Encrypted parts inside a model file | **Library code only.** No command and no model loader uses it | Not possible yet |
+| Separate stores for several users ("tenants") | A few routes for programs. No screen | `POST /v1/nexus/workspaces/create` |
+
+## Encrypted connections, step by step
+
+When two programs start an encrypted connection, they first agree on a secret key. That step is the **key exchange**. A
+large quantum computer could break the common method. Nobody has such a machine today, but somebody could record your
+data now and open it later.
+
+1. NEXUS offers two methods at once: the common one (X25519) and a newer one, ML-KEM-768, which is made to withstand
+   quantum computers. Together they are called `X25519MLKEM768`. Whoever wants the key must break both.
+2. If the other side knows the pair, it is used.
+3. If not, the common method alone is used, so older servers still work. NEXUS does not warn you about that.
+
+The [peer swarm](peer-swarm.html) and models split between computers use the same offer. The MCP gateway is
+a Node.js program. What it offers depends on your Node.js version.
+
+Connections inside your computer are not encrypted. They never leave it.
+
+## The rule for local connections
+
+Many parts of NEXUS talk to a helper on the same computer, for example a model server. Ordinary network code has two
+habits that are wrong for this. It obeys a **proxy setting** (many companies send all traffic through one machine), and
+it follows a **redirect**, an answer that says "ask over there instead".
+
+```mermaid alt="A request goes to a local client without proxy and redirect when the address is on this computer, otherwise to the general client"
+flowchart LR
+  A["Request"] --> B{"Address on this computer?"}
+  B -->|"yes"| C["No proxy, no redirect, fixed names"]
+  B -->|"no"| D["Your proxy setting counts"]
+  C --> E["Local program"]
+  D --> F["Internet or another computer"]
+```
+
+"On this computer" means above all `localhost`, addresses that begin with `127.`, and `::1`. An address that only looks
+local does not count. Nor does a computer in your home network.
+
+**What changes for you:** a local model server that you can reach only through a proxy, or that answers with a
+redirect, no longer works. Give NEXUS its final address.
+
+## Signatures on files
+
+A **signature** is a number that only the owner of a secret key can make, and that everybody can check. It shows who
+made a file and that nobody changed it. It does not say that the content is right.
+
+These files get two signatures, the common one (Ed25519) and one made for quantum computers (ML-DSA-65):
+
+- training updates (`.nxu`) that you make with a command, see [network training](network-training.html),
+- bundles of lessons from failed tools and of [learned web sites](memory-and-learning.html), and read-only copies of a
+  category database that you publish,
+- packs with the screen map and skills of an app.
+
+Both must be right, or the file is refused. Older files with one signature are still accepted, unless you switch that
+off. The second one is optional for [community packages](community-hub.html) and [benchmark records](benchmark-scores.html).
+The keys of single computers in the swarm are of the common kind only.
+
+The second signature is long:
+
+```gen consts names=SIGNATURE_BYTES,PUBLIC_KEY_BYTES file=crates/nexus-pq-sign/src/mldsa.rs
+```
+
+## Signatures in pictures, clips and sound
+
+Each stored picture, clip or sound file gets a small note: made by an AI, with which model, and when. It holds
+no prompt and no name. The note is signed with a key of your installation. If that key cannot be used, the note is there but
+unsigned.
+
+With a special build, the file also gets **Content Credentials** (C2PA), a public standard that other programs can
+read. The certificate is made on your own computer. So a checking program says that the file is unchanged, but that it
+does not know the signer.
+
+Both notes disappear when somebody takes a screenshot or saves the file in another way. A missing note proves nothing.
+
+:::secure How it is kept safe
+- **No quiet replacement.** The engine's programs use one library for encrypted connections. If it is not ready, the
+  connection fails (CWE-636).
+- **Removing one signature does not help.** A file made with two signatures is not accepted with one (CWE-757).
+- **Mistyped switch.** Any unknown value of `NEXUS_REQUIRE_PQ` counts as on.
+- **Private keys** lie in files that only your account may read. If others can read a signing key for shared files, it is
+  refused (CWE-732).
+- **No own inventions.** Encryption and signatures come from known libraries. No formal assessment was made.
+:::
+
+## What was tested
+
+| What | Where | Result |
+|---|---|---|
+| Terminal program `nexus` with two real web servers | Windows PC | Both [chose the new pair](repo:HistoryTest/runs/2026-12-13_000643Z_pq-tls_a993542/RUN.md) |
+| Runtime with huggingface.co | Windows PC | The server [chose the new pair](repo:HistoryTest/runs/2026-12-13_094857Z_pq-tls_a9075ed/RUN.md). Two NEXUS programs could not be tried that day. A [later report](repo:HistoryTest/runs/2026-12-13_112955Z_pq-tls-pc_50531c4/RUN.md) says that they agreed on it too, but without full logs |
+| Two NEXUS ends, and one server without the new method | Cloud, inside a test | [New pair, and the common method](repo:HistoryTest/runs/2026-12-12_233514Z_pq-tls_607ec5c/RUN.md) |
+| Local chat with a proxy setting, or with a redirect | Linux | In the public download the text [went to the other address](repo:HistoryTest/runs/2026-12-22_155055Z_release-chat-leak_4976515/RUN.md) in both cases. In the repaired version it did not |
+| Packs and lessons signed, changed keys | Windows PC | [13 of 13 checks passed](repo:HistoryTest/runs/2026-12-13_065514Z_pq-sign-pc_a9075ed/RUN.md) |
+| A pack from Windows on Linux | Cloud | Accepted. [Wrong key and one changed byte refused](repo:HistoryTest/runs/2026-12-13_102134Z_pq-crossverify_66b27bf/RUN.md) |
+| Content Credentials in a picture, a clip and speech | Linux | [7 of 7](repo:HistoryTest/runs/2026-12-08_083806Z_unx-sec08-c2pa-live_a084491/RUN.md), also with an independent checking program |
+| Encrypted model parts | Cloud | [Unit test passed](repo:HistoryTest/runs/2026-12-07_213051Z_fourth-mode-caps_7c235bd/RUN.md) |
+| mDNS and remembered keys | Cloud | [Unit tests passed](repo:HistoryTest/runs/2026-12-22_185833Z_ci-rust-toolchain_4bbd624/RUN.md). Never tried in a real network |
+
+:::honest What does not work yet
+- **NEXUS does not remember computers for you.** The code for it would store the key of a computer at the first meeting
+  and refuse a different key later. No program uses it. In the swarm, you add trusted computers by hand.
+- **Model files are not encrypted.** The finished code can lock single parts of an `.nxm` file and open them in blocks of
+  4,096 bytes. Nothing in NEXUS calls it outside its tests.
+- **A local program can still pass your text on.** If the server on your computer sends chats to a cloud, NEXUS cannot see that.
+- **Lists of trusted publishers name only the common key.** The second signature is checked but its key is not on the list.
+- **The stores for several users are not a login.** A program names the user itself. What you store there cannot be read
+  back after the runtime restarts.
+- **The programs of the public download are not signed.** GitHub shows a fingerprint (SHA-256) for each file.
+:::
+
+## Try it
+
+**You use the public download and a proxy setting.** Start the proxy like this, so that local chats skip your company's
+machine. It does not stop redirects:
+
+```bash
+NO_PROXY=localhost,127.0.0.1,::1 nexus-proxy
+```
+
+**Sign a training update and check it.** You need a base model in one `.safetensors` file and a small adapter for it:
+
+```bash
+nexus-runtime update sign --adapter a.safetensors --base base.safetensors --out u.nxu --arch llama --alpha 16
+nexus-runtime update verify u.nxu --base base.safetensors --require-pq
+```
+
+The second command prints `"ok": true`. If one byte of `u.nxu` was changed, it ends with a refusal. The keys are made at
+the first use.
+
+:::code Where it lives in the code
+- Encryption for all Rust programs of the engine: [`nexus-tls`](repo:crates/nexus-tls/src/lib.rs), local rule: [`local.rs`](repo:crates/nexus-tls/src/local.rs)
+- Two signatures: [`hybrid.rs`](repo:crates/nexus-pq-sign/src/hybrid.rs), training updates: [`nxu.rs`](repo:crates/nexus-runtime/src/nxu.rs)
+- Notes in media: [`media_provenance.rs`](repo:crates/nexus-runtime/src/media_provenance.rs), [`c2pa_manifest.rs`](repo:crates/nexus-runtime/src/c2pa_manifest.rs)
+- Library code only: [`mdns_discovery.rs`](repo:crates/nexus-swarm/src/mdns_discovery.rs), [`tofu.rs`](repo:crates/nexus-swarm/src/tofu.rs), [`nxm_segment_crypto.rs`](repo:crates/nexus-ollama/src/nxm_segment_crypto.rs)
+- Separate stores: [`tenancy.rs`](repo:crates/nexus-runtime/src/tenancy.rs)
+:::

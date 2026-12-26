@@ -1,11 +1,11 @@
 ---
-title: quantised-weights
-description: quantised-weights
+title: How small packed weights get
+description: A model is mostly a long list of numbers, its weights. Packing stores groups of 32 or 256 weights as small whole numbers with a shared scale. Fewer bits for each weight make a smaller model and a rougher copy. Tables whose rows do not fit the groups stay larger.
 group: Formats and loading
 order: 15
 scene: quantised-weights
 ---
-# quantised-weights
+# How small packed weights get
 
 ```gen lab-spec quantised-weights
 ```

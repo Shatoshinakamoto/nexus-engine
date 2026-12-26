@@ -1,0 +1,178 @@
+---
+title: More commands of the terminal program nexus
+description: Jobs at set times, a list of used tokens and cost, plan files that survive a new session, roles and teams, independent checking of a result, and checking a mathematical proof.
+group: Agents and tools
+order: 80
+status: partial
+status_note: All parts have automated tests on Linux. Only nexus schedule also has an archived run on a Windows PC, none was tried on a Mac, and no archived run measures how much plan files or roles help a real model.
+ref: docs/features/nexus-schedule.md, docs/features/nexus-usage.md, docs/features/plan-files.md, docs/features/agent-roster.md, docs/features/runbook-team-templates.md, docs/features/nexus-challenge.md, docs/features/lean-checker.md
+---
+# More commands of the terminal program nexus
+
+:::plain In plain English
+[`nexus`](terminal-agent.html) is a program for the command line that lets a model on your own computer work in one
+folder. This page shows what else it can do. Think of a helper in a workshop: you can give the helper a timetable, a
+notebook, a job description, and an inspector who looks at the work before it counts as done. Nothing here runs until
+you ask for it.
+:::
+
+You need the source code for all of it: the public download holds no `nexus`. How to build it stands in
+[the guide to the terminal agent](terminal-agent.html).
+
+| Part | What it does | State | How to switch it on |
+|---|---|---|---|
+| Jobs at set times | Repeats a saved task | Off until you add one. Tried on Linux and Windows | `nexus schedule add` |
+| Tokens and cost | Adds up your saved runs | Always there, only reads | `nexus usage` |
+| Plan files | Notes that outlive the model's memory | Off | `--plan-files` |
+| Roles | Lets the model work as a named specialist | Experimental, off | Import a list once, then `--agent NAME` |
+| Teams | Turns a ready-made plan into board items | Off | `nexus team deploy` |
+| Independent check | Your own checkers decide when work is done | Off | `--challenge FILE` |
+| Proof check | Lets the Lean program check a mathematical proof | Needs Lean, which you install | `nexus lean check` |
+
+## Jobs at set times: nexus schedule
+
+```bash
+nexus schedule add --every 1d --endpoint http://127.0.0.1:11436 --model NAME --root ./my-project "List every TODO comment"
+nexus schedule run-due      # runs what is due, then ends
+nexus schedule log ID       # what happened
+```
+
+`add` prints a short code, the ID. The time between two runs can be 5 minutes to 30 days. The first run comes after one
+such period, or at the next `run-due` with `--now`.
+
+**Something has to start the jobs.** Either let the timer of your system (cron, a systemd timer, the Windows Task
+Scheduler) call `nexus schedule run-due` regularly, or leave `nexus schedule loop` running. It looks every minute.
+
+Nobody sits at the screen during such a run. So each question is answered with no and written into the log. You can go on
+by hand with `nexus --resume SESSION`. With `--mode auto-edit`, changes to files are made without a question. If
+several runs were missed while the computer was off, the job runs once, not several times. `pause ID`, `resume ID` and
+`rm ID` do what they say.
+
+## Tokens and cost: nexus usage
+
+A **token** is a piece of a word. `nexus usage` adds up the tokens of your saved runs, per model and per day, for the last
+30 days (`--days 0` for all). The answer is JSON, a text form for programs, and holds no text of your tasks.
+
+```bash
+echo '{"currency":"USD","models":{"NAME":{"input_per_mtok":3,"output_per_mtok":15}}}' > prices.json
+nexus usage --days 7 --prices prices.json
+```
+
+The numbers in the file are prices for a million tokens. You write them yourself, NEXUS does not fetch any. A model
+without a price gets no cost, and `--local-free` counts it as free. Not counted are chats in the desktop, runs with `--no-save`, and
+servers that report no tokens. NEXUS Desktop shows the
+same runs in **Develop**, **Agents & swarm**, card **Usage**. There, a model without a price counts as free.
+
+## Plan files
+
+A model has a short memory: in a long run, old steps are cut away. With `--plan-files` the notes live in a folder
+`.nexus-plan` in your project:
+
+- `plan.md`: a list of steps to tick off. The model writes it.
+- `findings.md`: facts worth keeping. The model writes it.
+- `progress.md`: one line for each step. NEXUS writes it.
+
+The newest part of each file, at most 8 KiB, is shown to the model at every step. The model may change these notes
+without asking you, even in the mode `plan`. `--resume` finds the folder again and goes on with it.
+
+## Roles and teams
+
+A **role** is a text that says "you are a specialist for this". The source code holds 283 of them, from the open project
+agency-agents. Import them once, from the folder `nexus-engine` (Linux paths):
+
+```bash
+mkdir -p ~/.local/share/dev.nexusengine.nexus-desktop/roles
+nexus-catdb --db roles.catdb roles import --from third_party/agency-agents \
+  --out ~/.local/share/dev.nexusengine.nexus-desktop/roles/roster.json
+nexus agents engineering                                # list the roles of one division
+nexus-catdb --db roles.catdb roles pick "plan our product launch"   # suggestions
+```
+
+The file named after `--out` must not exist yet. Then add `--agent NAME` to a task. The role is only text in front of the instructions. It cannot give the model more
+tools or fewer questions.
+
+Choose the role yourself. In a test with 184 tasks the built-in search
+[named the right division for 123, about 67 %](repo:HistoryTest/runs/2026-12-12_221749Z_nti76-routing_1dd1e7a/RUN.md). The goal
+was 80 %, so nothing is assigned automatically.
+
+A **team** is a plan with several roles. Four are included: `startup-mvp`, `enterprise-feature`, `incident-response` and
+`marketing-campaign`. In the folder `nexus-engine`, `nexus team show startup-mvp` prints one. `nexus team deploy startup-mvp --project ID` puts one item
+per stage on the board of the [Develop view](develop-and-coordinator.html). It starts no agent. For agents that really
+work side by side, see [Agents that work as a team](teams.html).
+
+## Independent check: nexus --challenge
+
+A model can say "done" when it is not. It can also change the test instead of the program. A **challenge** is a small
+file that guards against both:
+
+```json
+{"version": 1,
+ "frozen": ["spec.md", "tests/test_api.py"],
+ "checkers": [{"name": "unit", "argv": ["pytest", "-q", "tests"]}]}
+```
+
+1. **Frozen files** cannot be edited by the model. If one has changed all the same when the model says "done", the run is refused.
+2. **Checkers** are your commands, at most eight. When the model says "done", all of them run.
+3. If one fails, the model gets its output and goes on working. The report names each result.
+
+A checker is not told which model did the work, and it gets none of the keys in your environment variables.
+
+```bash
+nexus --endpoint http://127.0.0.1:11436 --model NAME --challenge challenge.json "Make the API tests pass"
+```
+
+Freeze the checking script too: a script that the model may edit is not independent. After `--resume` you must name the
+challenge again.
+
+## Checking a proof: nexus lean
+
+[Lean](https://lean-lang.org) is a program that checks mathematical proofs step by step. You write the statement, with the word `sorry`
+where the proof belongs. A model or a person writes the solution.
+
+```bash
+nexus lean check --challenge challenge.lean --solution solution.lean
+```
+
+NEXUS lets Lean compile both, compares each statement, and has Lean's **kernel**, its small trusted core, go through the
+whole proof again. Only Lean's three standard basic assumptions are allowed. A solution that still says `sorry`, adds an
+assumption or proves something weaker is refused. The result is kept with fingerprints of both files. It says that a
+machine checked the proof, not that a person did.
+
+`nexus lean mcp` offers the same check to other agents as a tool.
+
+:::secure How it is kept safe
+- **No answer means no.** A scheduled run gets no extra rights. A key for the model server is read from `NEXUS_API_KEY`
+  at each run and never saved.
+- **Pin the challenge.** `--challenge-sha256` stops the run when the file is not the one you meant (CWE-494).
+- **A proof can run code while it is compiled.** So `nexus lean` demands a sandbox by default and refuses to work
+  without one (NIST SC-39).
+- **Plan files are ordinary files.** A `.nexus-plan` that is a link is refused (CWE-59).
+:::
+
+## What was tried
+
+| What | Where | Result |
+|---|---|---|
+| Schedule, usage, challenge and proof check with the real program and a scripted model | Linux, cloud | [17 of 17 tests passed](repo:HistoryTest/runs/2026-12-12_215942Z_claude-rust_8967f79/RUN.md) |
+| `run-due` started by the Windows Task Scheduler | Windows 11 PC | [8 of 8 checks passed](repo:HistoryTest/runs/2026-12-13_095203Z_schedule_a9075ed/RUN.md) |
+| Proof check with the large library Mathlib | Linux, cloud | [One proof accepted, three bad tries refused](repo:HistoryTest/runs/2026-12-12_224115Z_claude-rust_69e6455/RUN.md) |
+| Plan files with a scripted model | Linux, cloud | [Passed](repo:HistoryTest/runs/2026-12-12_215757Z_roster-followups_1dd1e7a/RUN.md) |
+
+:::honest What does not work yet
+- **Windows has no sandbox for these commands.** `nexus lean` refuses there unless you allow it with `--sandbox off`.
+  Checkers of a challenge run with your own rights, and `nexus` says so before it starts.
+- **Scheduled runs are plain.** They use no roles, plan files, challenges or tools of other programs, and the desktop has no
+  view for them.
+- **Benefit not measured.** No archived run shows that plan files or roles make a real model's work better.
+- **A check is as good as you write it.** If your tests miss a fault, the challenge misses it too.
+:::
+
+:::code Where it lives in the code
+- Commands: [nexus.rs](repo:claude-rust/core/src/bin/nexus.rs)
+- [schedule.rs](repo:claude-rust/core/src/schedule.rs), [usage.rs](repo:claude-rust/core/src/usage.rs),
+  [plan_files.rs](repo:claude-rust/core/src/plan_files.rs), [challenge.rs](repo:claude-rust/core/src/challenge.rs),
+  [lean_check.rs](repo:claude-rust/core/src/lean_check.rs)
+- Roles and teams: [roles.rs](repo:crates/nexus-catdb/src/roles.rs), [roster.rs](repo:claude-rust/core/src/roster.rs),
+  [runbook.rs](repo:claude-rust/core/src/runbook.rs)
+- Every option: [command reference](../reference/commands/nexus.html)
+:::

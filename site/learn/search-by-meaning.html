@@ -1,0 +1,324 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Search by meaning · NEXUS Engine</title>
+<meta name="description" content="How NEXUS turns texts into numbers to find texts that mean the same, and how a second model can sort the results. Which model files work, which routes to call, and how close the results are to the reference programs.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="Search by meaning">
+<meta property="og:description" content="How NEXUS turns texts into numbers to find texts that mean the same, and how a second model can sort the results. Which model files work, which routes to call, and how close the results are to the reference programs.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../favicon.png" type="image/png">
+<link rel="icon" href="../favicon.ico" sizes="any">
+<link rel="stylesheet" href="../assets/site.css">
+<script src="../assets/theme.js"></script>
+</head>
+<body data-root="../" data-section="learn">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../index.html"><img src="../assets/logo.png" alt="" class="logo-mark" width="28" height="28"><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../learn/index.html" aria-current="true">Learn</a><a href="../tutorials/index.html">Tutorials</a><a href="../examples/index.html">Examples</a><a href="../lab/index.html">Visual Lab</a><a href="../api/index.html">API</a><a href="../benchmarks/index.html">Benchmarks</a><a href="../test-history/index.html">TestHistory</a><a href="../reference/index.html">Reference</a><a href="../roadmap/index.html">Roadmap</a><a href="../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<nav class="eco" aria-label="NEXUS projects"><div class="eco-in"><span class="eco-h">NEXUS projects</span><a class="eco-link is-here" aria-current="true" href="../index.html">Engine</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Database</a><a class="eco-link" rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">P2P Network</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">IDE</a></div></nav>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Learn <span class="count">1</span></summary><ul><li><a href="../learn/index.html">Overview</a></li></ul></details>
+<details class="side-group"><summary>Start here <span class="count">3</span></summary><ul><li><a href="../learn/full-stack-architecture.html">The map for engineers: crates, packages, processes and files</a></li><li><a href="../learn/engine.html">How NEXUS fits together</a></li><li><a href="../learn/glossary.html">Glossary</a></li></ul></details>
+<details class="side-group" open><summary>The model runtime <span class="count">7</span></summary><ul><li><a href="../learn/mathematical-foundations.html">The formulas the runtime really computes</a></li><li><a href="../learn/serving-engine-kv-batching-speculative.html">Serving several people at once</a></li><li><a href="../learn/quick-decisions.html">Quick decisions: yes, no or a label</a></li><li><a href="../learn/connect-other-programs.html">Use NEXUS with programs made for other AI services</a></li><li><a href="../learn/search-by-meaning.html" aria-current="page">Search by meaning</a></li><li><a href="../learn/seeing-and-hearing.html">Seeing and hearing</a></li><li><a href="../learn/better-answers.html">Trading time for better answers</a></li></ul></details>
+<details class="side-group"><summary>Running big models <span class="count">3</span></summary><ul><li><a href="../learn/big-models.html">Models bigger than your memory</a></li><li><a href="../learn/low-bit-and-experts.html">Running big models with less memory</a></li><li><a href="../learn/will-it-run.html">Will this model run on my computer, and how fast?</a></li></ul></details>
+<details class="side-group"><summary>New execution methods <span class="count">5</span></summary><ul><li><a href="../learn/rubiks-cube-runtime.html">The Rubik's Cube runtime: sharing one model between many chats</a></li><li><a href="../learn/mid-prompt-injection.html">Adding a message while the model answers</a></li><li><a href="../learn/sweep-modes.html">Reading documents longer than the model can hold</a></li><li><a href="../learn/neuro-synaptic.html">The Neuro-Synaptic gate</a></li><li><a href="../learn/generative-cortex.html">Making pictures, speech, music and short clips on your own computer</a></li></ul></details>
+<details class="side-group"><summary>Model files and formats <span class="count">4</span></summary><ul><li><a href="../learn/file-formats.html">Model files and formats</a></li><li><a href="../learn/direct-loading.html">Running the model files you already have</a></li><li><a href="../learn/native-backends-and-backports.html">What NEXUS calculates itself and what other programs do</a></li><li><a href="../learn/model-detection-and-unx.html">Finding out what a model file is before it is loaded</a></li></ul></details>
+<details class="side-group"><summary>Making and changing models <span class="count">2</span></summary><ul><li><a href="../learn/model-production-growth-and-dp.html">Making new models from existing ones</a></li><li><a href="../learn/distillation.html">Distillation, a stronger model teaches a weaker one</a></li></ul></details>
+<details class="side-group"><summary>Agents and tools <span class="count">11</span></summary><ul><li><a href="../learn/tool-calls.html">How models call tools</a></li><li><a href="../learn/workflows.html">Workflows and missions</a></li><li><a href="../learn/terminal-agent.html">The nexus terminal agent</a></li><li><a href="../learn/develop-and-coordinator.html">The Develop tab and coordinator workflows</a></li><li><a href="../learn/teams.html">The Teams view, one leading agent and its helpers</a></li><li><a href="../learn/browser-agent.html">The browser agent and remote hands</a></li><li><a href="../learn/documents-and-notebook.html">Reading documents and asking your own sources</a></li><li><a href="../learn/open-knowledge.html">Free knowledge sources and their licences</a></li><li><a href="../learn/memory-and-learning.html">What NEXUS can remember and learn</a></li><li><a href="../learn/quality-and-docs-hub.html">The quality hub and the documenter</a></li><li><a href="../learn/terminal-extras.html">More commands of the terminal program nexus</a></li></ul></details>
+<details class="side-group"><summary>The peer network <span class="count">2</span></summary><ul><li><a href="../learn/peer-swarm.html">The peer swarm</a></li><li><a href="../learn/network-training.html">Training together over the network</a></li></ul></details>
+<details class="side-group"><summary>Scores, sharing and licences <span class="count">5</span></summary><ul><li><a href="../learn/benchmark-scores.html">Benchmark scores you can check</a></li><li><a href="../learn/community-hub.html">The community sharing hub</a></li><li><a href="../learn/licences-and-routing.html">Licences and routing with the 9router tab</a></li><li><a href="../learn/settings-share-codes.html">Export, import and share your settings</a></li><li><a href="../learn/sheets.html">Plain text sheets for measured numbers</a></li></ul></details>
+<details class="side-group"><summary>Desktop, security and operations <span class="count">6</span></summary><ul><li><a href="../learn/when-something-goes-wrong.html">When something goes wrong</a></li><li><a href="../learn/sandbox-and-mcp-security.html">How NEXUS limits what tools and helper programs can do</a></li><li><a href="../learn/configuration-master-guide.html">Settings: where they come from and which one wins</a></li><li><a href="../learn/desktop-cogentic-and-safeguards.html">NEXUS Desktop: the app, its views and its safeguards</a></li><li><a href="../learn/connections-and-signatures.html">How NEXUS protects connections and files</a></li><li><a href="../learn/credits.html">Credits and licences</a></li></ul></details></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../learn/index.html">Learn</a><span class="sep">/</span><span>The model runtime</span><span class="sep">/</span><span>Search by meaning</span></p>
+<article class="content prose">
+<h1 id="search-by-meaning">Search by meaning</h1>
+<div class="page-meta"><p class="meta-status"><span class="status status-partial" title="Some of the done-when text is built; the rest is missing or blocked.">partial</span> <span class="meta-note">Seven models have archived runs on a Linux cloud computer without a graphics card. No archived run computes an embedding on Windows, and the web route with a real reranker was only tried by hand.</span></p><p class="meta-links"><a class="pill" href="../reference/features/native-embeddings.html">Full reference: Native embeddings: real embedding models inside NEXUS</a><a class="pill" href="../reference/features/native-rerank.html">Full reference: Native rerank</a><a class="pill" href="../reference/features/document-embedding.html">Full reference: Document embedding and re-index</a><a class="pill" href="../tutorials/semantic-search.html">Follow along: Search your own notes by meaning</a></p></div>
+
+<aside class="callout plain"><p class="callout-title">In plain English</p><div class="callout-body">
+<p>A normal search looks for the same letters. A search by meaning finds the note about an unpaid bill when you ask for
+late payments. Think of a library with two helpers. The first one knows on which shelf a subject stands and quickly brings
+a pile of books. The second one reads each book of the pile with your question in mind and puts the best on top. NEXUS
+can run both helpers on your own computer. Neither of them writes an answer.</p>
+</div></aside>
+<h2 id="what-you-can-do-with-it">What you can do with it</h2>
+<ul>
+<li><strong>Turn a text into numbers.</strong> An <strong>embedding model</strong> gives each text a long list of numbers, its <strong>embedding</strong>. Texts
+about similar things get similar lists, so a program can compare them.</li>
+<li><strong>Sort results.</strong> A <strong>reranker</strong> reads your question and one text together and gives this pair a score.</li>
+<li><strong>Search your own documents.</strong> The runtime can embed documents you gave it. See
+<a href="documents-and-notebook.html">documents and the notebook</a>.</li>
+</ul>
+<p>These are routes for programs. The desktop app has no screen that uses them. To build a small search page yourself, follow
+the tutorial <a href="../tutorials/semantic-search.html">Search your own notes by meaning</a>.</p>
+<h2 id="what-is-on-and-what-is-off">What is on and what is off</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Part</th>
+<th>State</th>
+<th>How to use it</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Embeddings</td>
+<td>On in the runtime, <code>127.0.0.1:11436</code></td>
+<td><code>POST /v1/embeddings</code> (OpenAI style) or <code>POST /api/embed</code> (Ollama style) with an embedding model</td>
+</tr>
+<tr>
+<td>Sorting with a reranker</td>
+<td>On</td>
+<td><code>POST /v1/rerank</code> with a reranker file</td>
+</tr>
+<tr>
+<td>Sorting with an embedding model</td>
+<td>On</td>
+<td>The same route. NEXUS then only compares the two lists of numbers</td>
+</tr>
+<tr>
+<td>Searching stored documents by meaning</td>
+<td>Off until you ask</td>
+<td><code>POST /v1/nexus/documents/embed</code>, then <code>POST /v1/nexus/documents/vector-search</code></td>
+</tr>
+<tr>
+<td>Keeping results of texts seen before</td>
+<td>Off</td>
+<td><code>NEXUS_NNS_REUSE=on</code> before the start. Not for a runtime that several people share</td>
+</tr>
+<tr>
+<td>Embeddings through the proxy, <code>127.0.0.1:11435</code></td>
+<td>On</td>
+<td>Only <code>POST /api/embed</code>. The proxy hands it to the address in <code>--ollama-url</code>, normally Ollama and not the NEXUS runtime</td>
+</tr>
+</tbody>
+</table></div>
+<p>The routes for embeddings and sorting are also in the public download of 17 December 2026. We called them there on Linux.</p>
+<h2 id="which-model-files-work">Which model files work</h2>
+<p>A model comes as a file in the <strong>GGUF</strong> format, a common format for local models. Put it into the models folder. The
+runtime reads it as it is.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Model or family</th>
+<th>What it is for</th>
+<th>What was checked</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>all-MiniLM-L6-v2</td>
+<td>Embeddings, English, small</td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-05_201728Z_runtime-embed_8576f21/RUN.md" rel="noopener noreferrer" class="src-link">Compared with the original weights</a></td>
+</tr>
+<tr>
+<td>nomic-embed-text v1.5</td>
+<td>Embeddings</td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-05_201713Z_runtime-embed_8576f21/RUN.md" rel="noopener noreferrer" class="src-link">Compared with a second program</a></td>
+</tr>
+<tr>
+<td>Qwen3-Embedding 0.6B</td>
+<td>Embeddings</td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-30_074833Z_runtime-embeddings_4bf28a3/RUN.md" rel="noopener noreferrer" class="src-link">Search test</a></td>
+</tr>
+<tr>
+<td>EmbeddingGemma 300M</td>
+<td>Embeddings</td>
+<td>The same search test, with the file from Ollama after <code>nexus-ollama compile</code>. The file from ggml-org on Hugging Face names its family differently and is refused</td>
+</tr>
+<tr>
+<td>ms-marco-MiniLM-L6-v2</td>
+<td>Reranker, English</td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-12_132937Z_runtime-rerank_f151346/RUN.md" rel="noopener noreferrer" class="src-link">Compared with the original</a></td>
+</tr>
+<tr>
+<td>gte-reranker-modernbert-base</td>
+<td>Reranker</td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-12_132940Z_runtime-rerank_f151346/RUN.md" rel="noopener noreferrer" class="src-link">Compared with the original</a></td>
+</tr>
+<tr>
+<td>jina-reranker-v1-tiny-en</td>
+<td>Reranker, English</td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-12_132945Z_runtime-rerank_f151346/RUN.md" rel="noopener noreferrer" class="src-link">Compared with a second program</a></td>
+</tr>
+<tr>
+<td>nomic-embed-text v2, Jina v2 and ModernBERT for embeddings</td>
+<td>Embeddings</td>
+<td>The code reads them. No archived run with a real file</td>
+</tr>
+<tr>
+<td>jina-bert-v3, neo-bert, T5 encoders</td>
+<td>Embeddings</td>
+<td>Refused by name</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="how-it-works-step-by-step">How it works, step by step</h2>
+<p><strong>Embedding</strong></p>
+<ol>
+<li><strong>A lead-in is added.</strong> Some models want to know whether a text is a question or a passage. Send
+<code>&quot;prompt_variant&quot;: &quot;query&quot;</code> for questions. The runtime then writes the words that the model expects.
+<code>/api/embed</code> treats every text as a passage.</li>
+<li><strong>The text is cut into tokens</strong> (words or parts of words). A text that is too long for the model is cut off.</li>
+<li><strong>The whole model reads it</strong>, and its results for all tokens become one list of numbers.</li>
+<li><strong>The list is scaled to length 1</strong>, so that two lists are compared by their direction only.</li>
+</ol>
+<p><strong>Sorting</strong></p>
+<ol>
+<li>The question and one text go into the reranker together. This happens once for every text.</li>
+<li>The model gives one number for the pair. Higher means a better fit.</li>
+<li>The answer lists the texts from best to worst. <code>top_n</code> limits how many you get.</li>
+</ol>
+<p>Embeddings are quick, because the texts are embedded once and only the question is new. A reranker has to read every text
+again for every question. So let embeddings pick a few dozen texts, then let the reranker sort those.</p>
+<aside class="callout formula"><p class="callout-title">The number from a reranker</p><div class="callout-body">
+<p>The score <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>s</mi></mrow><annotation encoding="application/x-tex">s</annotation></semantics></math></span> is not a percentage. It can be negative, and each model has its own range. A program that wants a value
+between 0 and 1 can compute it itself:</p>
+<div class="math-block" role="math"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mi>p</mi><mo>=</mo><mfrac><mn>1</mn><mrow><mn>1</mn><mo>+</mo><msup><mi>e</mi><mrow><mo>−</mo><mi>s</mi></mrow></msup></mrow></mfrac></mrow><annotation encoding="application/x-tex">p = \frac{1}{1 + e^{-s}}</annotation></semantics></math></span></div>
+</div></aside>
+<p>The answer says how the scores were made. The field <code>nexus.method</code> is <code>cross-encoder</code> for a reranker and
+<code>bi-encoder-cosine</code> for the comparison of two embeddings.</p>
+<div class="table-wrap"><table class="fields"><thead><tr><th>Constant</th><th>Value in the code</th><th>Meaning (from the source comment)</th><th>File</th></tr></thead><tbody><tr><td><code>MAX_BATCH_TEXTS</code></td><td><code>128</code></td><td>Maximum number of texts in one embeddings/rerank call (<code>CWE-400</code>).</td><td><a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-runtime/src/embed_rerank.rs#L41"><code>nexus-runtime/src/embed_rerank.rs</code></a></td></tr><tr><td><code>MAX_TEXT_BYTES</code></td><td><code>32 * 1024</code></td><td>Maximum bytes for one text input (<code>CWE-400</code>).</td><td><a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-runtime/src/embed_rerank.rs#L43"><code>nexus-runtime/src/embed_rerank.rs</code></a></td></tr></tbody></table></div>
+<p>One sorting call takes one text less than the first number, because the question counts too.</p>
+<h2 id="how-good-it-is">How good it is</h2>
+<p>All runs were made on a cloud computer with 4 processor cores and no graphics card.</p>
+<p><strong>Does it find the right text?</strong> In a small test with 16 questions and 16 texts,
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-30_074833Z_runtime-embeddings_4bf28a3/RUN.md" rel="noopener noreferrer" class="src-link">EmbeddingGemma and Qwen3-Embedding</a> and
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-05_201737Z_runtime-embed_8576f21/RUN.md" rel="noopener noreferrer" class="src-link">nomic-embed-text and MiniLM</a> put the right text first every
+time. A chat model, Gemma 3 4B, did so 11 times. A chat model does not really run here: NEXUS only averages the stored
+numbers of its tokens. Sixteen easy questions show that the models work, not which one is best.</p>
+<p><strong>Does it compute the same as the reference program?</strong></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Model</th>
+<th>Compared</th>
+<th>Largest difference</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>nomic-embed-text v1.5</td>
+<td>8 texts</td>
+<td>below 0.000001 for each number</td>
+</tr>
+<tr>
+<td>MiniLM</td>
+<td>8 texts</td>
+<td>0.00009</td>
+</tr>
+<tr>
+<td>MiniLM, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-05_201729Z_runtime-embed_8576f21/RUN.md" rel="noopener noreferrer" class="src-link">smaller Q8_0 file</a></td>
+<td>8 texts</td>
+<td>0.0047, the price of the smaller file</td>
+</tr>
+<tr>
+<td>ms-marco-MiniLM</td>
+<td>9 pairs</td>
+<td>0.000003 in the score</td>
+</tr>
+<tr>
+<td>gte-reranker-modernbert</td>
+<td>9 pairs</td>
+<td>0.000006 in the score</td>
+</tr>
+<tr>
+<td>jina-reranker-v1-tiny</td>
+<td>9 pairs</td>
+<td>0.000001 in the score</td>
+</tr>
+</tbody>
+</table></div>
+<p>The three rerankers also put the pairs in the same order as the reference. The figures stand in the logs of the runs.</p>
+<aside class="callout secure"><p class="callout-title">What is checked</p><div class="callout-body">
+<ul>
+<li><strong>Model files are not trusted.</strong> In the MiniLM, nomic, Jina and ModernBERT files, every part is compared by name and
+size with a fixed list before the model runs. An unknown part is refused and not skipped (CWE-20).</li>
+<li><strong>Work is limited.</strong> The number of texts and the size of each are capped (CWE-400).</li>
+<li><strong>Broken numbers are not returned.</strong> When such a model computes something that is not a number, you get an error and
+not a wrong place in the list (CWE-754).</li>
+<li><strong>Nothing is sent away.</strong> The runtime computes everything itself. By default it answers only on your own computer.</li>
+</ul>
+</div></aside>
+<aside class="callout honest"><p class="callout-title">What does not work yet</p><div class="callout-body">
+<ul>
+<li><strong>Many ready-made reranker files are refused.</strong> On 26 December 2026 we tried five files from Hugging Face. Only the
+file of jina-reranker-v1-tiny-en from gpustack loaded. The others, copies of ms-marco-MiniLM and
+gte-reranker-modernbert, name, store or leave out a part in another way than NEXUS expects. For the runs above, the
+files of these two models were made with the converter of the llama.cpp project.</li>
+<li><strong>The Jina file scores differently from the published model.</strong> The converter leaves out one layer. NEXUS computes the
+file exactly as it is.</li>
+<li><strong><code>/v1/rerank</code> also accepts a chat model</strong> and answers with rough scores. Look at <code>nexus.method</code>.</li>
+<li><strong>Long texts are cut without a warning in the embedding answer.</strong> MiniLM reads 512 tokens. The sorting route
+counts cut pairs in <code>nexus.truncated_pairs</code>.</li>
+<li><strong>The MiniLM, nomic, Jina and ModernBERT kinds run on the processor only.</strong> The texts of one call are read one after
+another.</li>
+<li><strong>On Windows</strong>, EmbeddingGemma and Qwen3-Embedding 8B were
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-30_104224Z_local-models-pc_cea255c/RUN.md" rel="noopener noreferrer" class="src-link">converted</a> and refused a chat, as they should. No archived
+run computes an embedding there. The sorting route has no archived run with a real reranker on any system.</li>
+<li>An embedding model or a reranker cannot chat. NEXUS refuses such a question.</li>
+</ul>
+</div></aside>
+<h2 id="try-it">Try it</h2>
+<p>With the <a href="../tutorials/run-the-runtime.html">runtime running</a>, load a small reranker (67 MB):</p>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">curl -L -o ~/models/jina-reranker-v1-tiny-en-FP16.gguf https://huggingface.co/gpustack/jina-reranker-v1-tiny-en-GGUF/resolve/main/jina-reranker-v1-tiny-en-FP16.gguf
+curl http://127.0.0.1:11436/v1/rerank -H <span class="hljs-string">&quot;Content-Type: application/json&quot;</span> -d <span class="hljs-string">&#x27;{
+  &quot;model&quot;: &quot;jina-reranker-v1-tiny-en-FP16&quot;,
+  &quot;query&quot;: &quot;Which payments are late?&quot;,
+  &quot;documents&quot;: [&quot;Water the tomato plants.&quot;,
+                &quot;The quarterly bill from the supplier has not been paid yet.&quot;,
+                &quot;The invoice for March is overdue by two weeks.&quot;],
+  &quot;top_n&quot;: 2
+}&#x27;</span></code></pre></div>
+<p>We got the supplier's bill first and the invoice second. The tomato plants were left out.</p>
+<aside class="callout source"><p class="callout-title">Where it lives in the code</p><div class="callout-body">
+<ul>
+<li>Routes and limits: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-runtime/src/server.rs" rel="noopener noreferrer" class="src-link"><code>server.rs</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-runtime/src/embed_rerank.rs" rel="noopener noreferrer" class="src-link"><code>embed_rerank.rs</code></a></li>
+<li>The small encoder models: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-runtime/src/encoder_bert.rs" rel="noopener noreferrer" class="src-link"><code>encoder_bert.rs</code></a>, their file check:
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-ollama/src/encoder.rs" rel="noopener noreferrer" class="src-link"><code>encoder.rs</code></a></li>
+<li>Tests against the references: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-runtime/tests/encoder_bert_real.rs" rel="noopener noreferrer" class="src-link"><code>encoder_bert_real.rs</code></a>,
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-runtime/tests/rerank_real.rs" rel="noopener noreferrer" class="src-link"><code>rerank_real.rs</code></a></li>
+</ul>
+</div></aside>
+<p>More detail: <a href="../reference/features/native-embeddings.html">embeddings</a> and
+<a href="../reference/features/native-rerank.html">rerankers</a>. All routes are on the <a href="../api/runtime.html">API page</a>.</p>
+
+</article>
+
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../learn/connect-other-programs.html"><span>Previous</span>Use NEXUS with programs made for other AI services</a><a class="pager-next" href="../learn/seeing-and-hearing.html"><span>Next</span>Seeing and hearing</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#what-you-can-do-with-it">What you can do with it</a></li><li class="toc-l2"><a href="#what-is-on-and-what-is-off">What is on and what is off</a></li><li class="toc-l2"><a href="#which-model-files-work">Which model files work</a></li><li class="toc-l2"><a href="#how-it-works-step-by-step">How it works, step by step</a></li><li class="toc-l2"><a href="#how-good-it-is">How good it is</a></li><li class="toc-l2"><a href="#try-it">Try it</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><img src="../assets/logo.png" alt="" class="logo-mark" width="28" height="28"> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../learn/index.html">Guides</a><a href="../tutorials/index.html">Tutorials</a><a href="../examples/index.html">Example apps</a><a href="../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../api/index.html">HTTP API</a><a href="../reference/index.html">Documentation</a><a href="../reference/configuration/environment-variables.html">Environment variables</a><a href="../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../benchmarks/index.html">Benchmarks</a><a href="../test-history/index.html">TestHistory archive</a><a href="../roadmap/index.html">Roadmap and status</a><a href="../gallery/index.html">Screenshots</a><a href="../learn/credits.html">Credits &amp; licences</a></div>
+    <div class="foot-col foot-col-eco"><p class="foot-h">NEXUS Ecosystem</p><p class="foot-eco"><b>NEXUS Database</b><a rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Docs</a><a rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/lab/">Visual lab</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-database">GitHub</a></p><p class="foot-eco"><b>NEXUS P2P Network</b><a rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">Docs</a><a rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/lab/">Visual lab</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-network">GitHub</a></p><p class="foot-eco"><b>NEXUS P2P IDE</b><a rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">Docs</a><a rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/visuals/">Visual lab</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-ide">GitHub</a></p></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../assets/site.js"></script>
+</body>
+</html>

@@ -15,8 +15,9 @@
  * Made up for this lab: the size of the table, the number of computers, and rows of 4 KiB (a table is cut between
  *          rows only; with this row size 64 MiB is a whole number of rows). The wrong computers are taken to be among
  *          the ones that are asked, which is the worst case. Every computer is taken to hold every slice.
- * What is left out: small tables packed together into one slice, the slices for the file header, finding computers,
- *          upload limits, relays, and computers that go away in the middle.
+ * What is left out: small tables packed together into one slice, tables of experts (these are cut by groups of
+ *          experts), the slices for the file header, finding computers, the disk limit, upload limits, relays, and
+ *          computers that go away in the middle.
  */
 
 /** Largest slice in MiB: `SWARM_SLICE_BYTES`. */
@@ -27,7 +28,7 @@ const CHUNK_MIB = 1;
 const PER_PEER = 4;
 /** Computers asked at most for one download: `FETCH_PEERS`. */
 const FETCH_PEERS = 8;
-/** Strikes after which a computer is not asked again while the program runs: `MAX_STRIKES`. */
+/** Strikes after which a computer is not asked again until the swarm restarts: `MAX_STRIKES`. */
 const MAX_STRIKES = 3;
 
 /** 12345 -> "12,345", without the reader's own number format, so every reader sees the same text. */
@@ -104,8 +105,8 @@ export default {
     // Worker::run: after the first wrong slice the computer gets no new slice. Up to per_peer slices were under way.
     const wrongSlices = wrongAsked * Math.min(PER_PEER, slices);
     // Worker::fetch: a piece of the wrong length ends the slice at once; wrong bytes show after the last piece only.
-    const perWrong = mode === 'short' ? Math.min(CHUNK_MIB, p.size) : Math.min(SLICE_MIB, p.size);
-    const thrown = wrongSlices * perWrong;
+    // The slices under way from one computer are different ones, so together they are never more than the table.
+    const thrown = mode === 'short' ? wrongSlices * CHUNK_MIB : wrongAsked * Math.min(PER_PEER * SLICE_MIB, p.size);
     // Every refused slice goes back to the queue. An honest computer serves it, if there is one.
     const accepted = honest > 0 ? slices : 0;
     const arrived = honest > 0 ? p.size : 0;
@@ -114,20 +115,20 @@ export default {
 
     let checkText;
     if (wrongAsked === 0) checkText = 'The hash is worked out while the pieces arrive. After the last piece it is compared with the hash in the list. Here every slice matches, so every slice is kept.';
-    else if (mode === 'short') checkText = 'A piece with fewer bytes than asked for counts as a lie at once. The slice is dropped after that piece, so little data is wasted.';
+    else if (mode === 'short') checkText = 'A piece with fewer bytes than asked for counts as a lie at once. Here the first piece is already too short, so the slice is dropped after it and little data is wasted.';
     else checkText = 'The bytes have the right length, so the lie shows only after the last piece, when the hash does not match the list. The whole slice is thrown away.';
 
     let banText;
     if (wrongAsked === 0) banText = 'No computer sent a wrong slice, so all of them stay in use.';
-    else if (allGood) banText = `A slice comes from one computer only, so the sender is known. It gets no more slices in this download, and the slice goes to another computer. After ${MAX_STRIKES} such downloads it is not asked again until the program restarts.`;
+    else if (allGood) banText = `A slice comes from one computer only, so the sender is known. It gets no more slices in this download, and the slice goes to another computer. After ${MAX_STRIKES} such downloads it is not asked again until the swarm restarts.`;
     else banText = 'Every computer that was asked sent wrong data, so all of them are out of this download. No one is left to take the slices.';
 
     return {
       metric: { label: 'Slices accepted', value: accepted, unit: 'slices', limit: slices },
       steps: [
         {
-          title: 'The table is cut into slices',
-          text: `A weight table that is larger than ${SLICE_MIB} MiB is cut between two rows. A list holds the SHA-256 hash of every slice. The list is accepted only if its own hash is the id of the model you asked for.`,
+          title: slices > 1 ? 'The table is cut into slices' : 'The table fits in one slice',
+          text: `A weight table that is larger than ${SLICE_MIB} MiB is cut between two rows. A list holds the SHA-256 hash of every slice. The id of the model you asked for is worked out from this list, so a changed list is refused.`,
           node: 0,
           state: 'ok',
           kv: [

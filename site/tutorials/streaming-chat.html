@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Stream answers into a web page · NEXUS Engine</title>
-<meta name="description" content="Read Server-Sent Events from /v1/chat/completions with fetch and a ReadableStream, keep a conversation, stop mid-answer, and understand why text arrives in checked windows.">
+<meta name="description" content="Show an answer in a web page while the model is still writing it, stop it in the middle, keep the conversation going, and handle the errors.">
 <meta name="color-scheme" content="dark light">
 <meta name="theme-color" content="#0b0f17">
 <meta property="og:title" content="Stream answers into a web page">
-<meta property="og:description" content="Read Server-Sent Events from /v1/chat/completions with fetch and a ReadableStream, keep a conversation, stop mid-answer, and understand why text arrives in checked windows.">
+<meta property="og:description" content="Show an answer in a web page while the model is still writing it, stop it in the middle, keep the conversation going, and handle the errors.">
 <meta property="og:type" content="website">
 <link rel="icon" href="../favicon.png" type="image/png">
 <link rel="icon" href="../favicon.ico" sizes="any">
@@ -33,23 +33,52 @@
 <div class="shell">
 <nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Tutorials <span class="count">1</span></summary><ul><li><a href="../tutorials/index.html">Overview</a></li></ul></details>
 <details class="side-group" open><summary>First steps <span class="count">2</span></summary><ul><li><a href="../tutorials/run-the-runtime.html">Start the NEXUS runtime</a></li><li><a href="../tutorials/first-chat.html">Your first chat request</a></li></ul></details>
-<details class="side-group" open><summary>Build with the API <span class="count">6</span></summary><ul><li><a href="../tutorials/web-page-hello.html">Your first web page that calls NEXUS</a></li><li><a href="../tutorials/streaming-chat.html" aria-current="page">Stream answers into a web page</a></li><li><a href="../tutorials/fullstack-web-dashboard.html">Build a full-stack web dashboard (HTML + JS)</a></li><li><a href="../tutorials/mcp-airlock-and-sandbox.html">Route MCP tools &amp; slice huge outputs with the Data Airlock</a></li><li><a href="../tutorials/mid-prompt-injection.html">Change the question mid-answer</a></li><li><a href="../tutorials/semantic-search.html">Search by meaning with embeddings</a></li></ul></details>
-<details class="side-group" open><summary>Run and shape models <span class="count">4</span></summary><ul><li><a href="../tutorials/sweep-long-documents.html">Answer questions over long documents</a></li><li><a href="../tutorials/direct-native-formats.html">Run native GGUF, safetensors, Ollama &amp; LM Studio models without converting</a></li><li><a href="../tutorials/model-workshop-lora-and-fusion.html">Model Workshop — native growth, fusion, DP-SGD LoRA, and Byzantine aggregation</a></li><li><a href="../tutorials/dbrt-and-embodied-databases.html">.dbrt Database Containers &amp; Embodied Memory</a></li></ul></details>
-<details class="side-group" open><summary>Advanced runtime <span class="count">6</span></summary><ul><li><a href="../tutorials/rubiks-and-sliced-runtime.html">Dynamic big-model slicing, cycle modes &amp; Rubik's Cube scheduling</a></li><li><a href="../tutorials/mid-prompt-extensions-and-omnimodal.html">Mid-prompt extensions (MPX): context updates, queued follow-ups &amp; budget extension</a></li><li><a href="../tutorials/speculative-decoding-and-batching.html">Speculative decoding, continuous batching, and roofline tuning</a></li><li><a href="../tutorials/quorums-cogentic-and-provenance.html">Quorums, Cogentic proof sessions, domain safeguards, and signed media provenance</a></li><li><a href="../tutorials/fact-vault-and-blind-form-filling.html">Blind Fact Vault &amp; Embodied Faculties (EMB-17..34)</a></li><li><a href="../tutorials/sandboxed-conversion-and-desktop-parity.html">Sandboxed Model Conversion &amp; Desktop Parity</a></li></ul></details>
-<details class="side-group" open><summary>The peer network <span class="count">1</span></summary><ul><li><a href="../tutorials/peer-swarm-and-network-training.html">Inspect peer swarms &amp; federated network training (.nxu / .nxz)</a></li></ul></details></nav>
+<details class="side-group" open><summary>Build with the API <span class="count">6</span></summary><ul><li><a href="../tutorials/web-page-hello.html">Your first web page that calls NEXUS</a></li><li><a href="../tutorials/streaming-chat.html" aria-current="page">Stream answers into a web page</a></li><li><a href="../tutorials/fullstack-web-dashboard.html">Build a page that shows the state of NEXUS and answers questions</a></li><li><a href="../tutorials/mcp-airlock-and-sandbox.html">Connect a tool, say yes to a change and read a long result in parts</a></li><li><a href="../tutorials/mid-prompt-injection.html">Change the question while the answer is being written</a></li><li><a href="../tutorials/semantic-search.html">Search your own notes by meaning</a></li></ul></details>
+<details class="side-group" open><summary>Run and shape models <span class="count">4</span></summary><ul><li><a href="../tutorials/sweep-long-documents.html">Answer questions over long documents</a></li><li><a href="../tutorials/direct-native-formats.html">Use the model files you already have</a></li><li><a href="../tutorials/model-workshop-lora-and-fusion.html">Make a tiny model bigger and teach it a sentence</a></li><li><a href="../tutorials/dbrt-and-embodied-databases.html">Pack a model as .dbrt and give a model its own notes</a></li></ul></details>
+<details class="side-group" open><summary>Advanced runtime <span class="count">6</span></summary><ul><li><a href="../tutorials/rubiks-and-sliced-runtime.html">Run a model that is larger than your memory</a></li><li><a href="../tutorials/mid-prompt-extensions-and-omnimodal.html">More ways to change a running answer</a></li><li><a href="../tutorials/speculative-decoding-and-batching.html">Serve several people at once</a></li><li><a href="../tutorials/quorums-cogentic-and-provenance.html">Votes, proof sessions, safeguards and signed records</a></li><li><a href="../tutorials/fact-vault-and-blind-form-filling.html">Fill in a form without showing the model your data</a></li><li><a href="../tutorials/sandboxed-conversion-and-desktop-parity.html">Sandboxed Model Conversion &amp; Desktop Parity</a></li></ul></details>
+<details class="side-group" open><summary>The peer network <span class="count">1</span></summary><ul><li><a href="../tutorials/peer-swarm-and-network-training.html">Look at the peer network on one computer</a></li></ul></details></nav>
 <main id="main" class="main">
 <button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
 <p class="crumbs"><a href="../tutorials/index.html">Tutorials</a><span class="sep">/</span><span>Build with the API</span><span class="sep">/</span><span>Stream answers into a web page</span></p>
 <article class="content prose">
 <h1 id="stream-answers-into-a-web-page">Stream answers into a web page</h1>
-<p>A streamed answer starts showing before the model has finished. You will add streaming to a chat page and keep the
-conversation going across turns. The finished page is the <a href="../examples/chat-stream.html">streaming chat example</a>.</p>
+<div class="page-meta"><p class="meta-status"><span class="status status-partial" title="Some of the done-when text is built; the rest is missing or blocked.">partial</span> <span class="meta-note">All steps and errors, except a stop by the content check, were tried in Chromium on Linux with a fresh build. Windows, Mac and other browsers were not tried.</span></p><p class="meta-links"><a class="pill" href="../reference/features/nexus-runtime.html">Full reference: Native .nexus Inference Runtime</a><a class="pill" href="../reference/features/real-media-production.html">Full reference: Real media production, content gate, provenance mark and output…</a></p></div>
+
 <aside class="callout plain"><p class="callout-title">In plain English</p><div class="callout-body">
-<p>Instead of waiting for the whole answer, the page reads it piece by piece as the runtime sends it. Each piece comes
-as a short line that starts with <code>data:</code>. The last line says <code>[DONE]</code>.</p>
+<p>Without streaming you wait until the whole answer is ready, like waiting for a letter. With streaming the runtime sends
+the answer in small pieces while the model still writes, like listening to somebody who dictates. At the end you have a
+chat page that shows the pieces as they come, has a <strong>Stop</strong> button, and tells you what is wrong when something fails.</p>
 </div></aside>
-<section class="step" id="step-1" data-step="1"><h3 class="step-title"><span class="step-num">1</span>Ask for a stream<label class="step-done"><input type="checkbox" data-step-check> done</label></h3><div class="step-body">
-<p>Add <code>&quot;stream&quot;: true</code> to the request:</p>
+<h2 id="what-you-need">What you need</h2>
+<ul>
+<li>A running runtime with the small model, from <a href="run-the-runtime.html">Start the NEXUS runtime</a>.</li>
+<li>Python 3 and a browser. How to serve a page from your own computer, and why, is in
+<a href="web-page-hello.html">Your first web page</a>.</li>
+</ul>
+<section class="step" id="step-1" data-step="1"><h3 class="step-title"><span class="step-num">1</span>Look at a stream in the terminal<label class="step-done"><input type="checkbox" data-step-check> done</label></h3><div class="step-body">
+<p>Add <code>&quot;stream&quot;: true</code> to a normal question. <code>-N</code> makes <code>curl</code> show each piece at once:</p>
+<div class="tabs" data-tabs>
+<p>@tab Linux or macOS</p>
+<div class="code" data-lang="sh" data-title="sh"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">curl -N http://127.0.0.1:11436/v1/chat/completions -H <span class="hljs-string">&quot;Content-Type: application/json&quot;</span> -d <span class="hljs-string">&#x27;{
+  &quot;model&quot;: &quot;qwen2.5-0.5b-instruct-q4_k_m&quot;,
+  &quot;stream&quot;: true,
+  &quot;messages&quot;: [{&quot;role&quot;: &quot;user&quot;, &quot;content&quot;: &quot;Name three primary colours, comma separated.&quot;}],
+  &quot;max_tokens&quot;: 24,
+  &quot;temperature&quot;: 0
+}&#x27;</span></code></pre></div>
+<p>@tab Windows (PowerShell)</p>
+<div class="code" data-lang="powershell" data-title="powershell"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-variable">$body</span> = <span class="hljs-string">&#x27;{&quot;model&quot;: &quot;qwen2.5-0.5b-instruct-q4_k_m&quot;, &quot;stream&quot;: true, &quot;max_tokens&quot;: 24, &quot;temperature&quot;: 0,
+  &quot;messages&quot;: [{&quot;role&quot;: &quot;user&quot;, &quot;content&quot;: &quot;Name three primary colours, comma separated.&quot;}]}&#x27;</span>
+<span class="hljs-variable">$body</span> | curl.exe <span class="hljs-literal">-N</span> http://<span class="hljs-number">127.0</span>.<span class="hljs-number">0.1</span>:<span class="hljs-number">11436</span>/v1/chat/completions <span class="hljs-literal">-H</span> <span class="hljs-string">&quot;Content-Type: application/json&quot;</span> <span class="hljs-literal">-d</span> <span class="hljs-string">&quot;@-&quot;</span></code></pre></div>
+</div>
+<div class="code" data-lang="text" data-title="text"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">data: {"choices":[{"delta":{"content":"Red, Yellow, Blue","role":"assistant"},"finish_reason":null,"index":0}], ...}
+
+data: {"choices":[{"delta":{},"finish_reason":"stop","index":0}], ...}
+
+data: [DONE]</code></pre></div>
+<p>Each line that begins with <code>data:</code> is one piece, called an <strong>event</strong>. This form is called <strong>SSE</strong>, Server-Sent Events. The
+text is in <code>delta</code>, <code>content</code>. The event with a <code>finish_reason</code> ends the answer, and <code>[DONE]</code> ends the stream.</p>
+<p>If you opened this site <a href="index.html">from your own computer</a>, you can send it from here:</p>
 <div class="live" data-live="{&quot;method&quot;:&quot;POST&quot;,&quot;target&quot;:&quot;runtime&quot;,&quot;path&quot;:&quot;/v1/chat/completions&quot;,&quot;id&quot;:&quot;chat-stream&quot;,&quot;stream&quot;:true,&quot;token&quot;:false,&quot;body&quot;:&quot;{\n  \&quot;model\&quot;: \&quot;qwen2.5-0.5b-instruct-q4_k_m\&quot;,\n  \&quot;stream\&quot;: true,\n  \&quot;messages\&quot;: [{ \&quot;role\&quot;: \&quot;user\&quot;, \&quot;content\&quot;: \&quot;Name three primary colours, comma separated.\&quot; }],\n  \&quot;max_tokens\&quot;: 24,\n  \&quot;temperature\&quot;: 0\n}&quot;}"><div class="live-head"><span class="verb verb-post">POST</span><span class="live-url"><code class="live-base" data-live-base="runtime">http://127.0.0.1:11436</code><input class="live-path" type="text" value="/v1/chat/completions" spellcheck="false" autocomplete="off" aria-label="Request path"></span><span class="live-tags"><span class="chip">stream</span></span></div><label class="live-label">Request body (edit it, then run)</label><textarea class="live-body" spellcheck="false" rows="8">{
   "model": "qwen2.5-0.5b-instruct-q4_k_m",
   "stream": true,
@@ -63,24 +92,23 @@ data: {"choices":[{"delta":{},"finish_reason":"stop","index":0}],"created":17961
 data: [DONE]
 
 </code></pre></div><div class="live-pane" data-live-pane="yours" hidden><p class="live-meta">Your engine answered:</p><pre><code class="hljs"></code></pre></div></div></div>
-<p>The response has content type <code>text/event-stream</code>. Each event is one <code>data: {json}</code> line followed by a blank line.
-The text is in <code>choices[0].delta.content</code>; the event with <code>finish_reason</code> closes the answer.</p>
 </div></section>
-<section class="step" id="step-2" data-step="2"><h3 class="step-title"><span class="step-num">2</span>Read the stream in JavaScript<label class="step-done"><input type="checkbox" data-step-check> done</label></h3><div class="step-body">
-<p><code>fetch()</code> returns as soon as the headers arrive. <code>res.body.getReader()</code> then gives the bytes as they come. Decode
-them, split on the blank line that ends each event, and parse each <code>data:</code> line:</p>
-<div class="code code-file" data-lang="javascript" data-title="examples/apps/chat-stream/app.js"><div class="code-title">examples/apps/chat-stream/app.js <span class="muted">lines 127 to 168</span></div><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">  <span class="hljs-keyword">try</span> {
-    <span class="hljs-keyword">const</span> res = <span class="hljs-keyword">await</span> <span class="hljs-title function_">fetch</span>(<span class="hljs-string">`<span class="hljs-subst">${base}</span>/v1/chat/completions`</span>, {
-      <span class="hljs-attr">method</span>: <span class="hljs-string">&#x27;POST&#x27;</span>,
-      <span class="hljs-attr">headers</span>: { <span class="hljs-string">&#x27;Content-Type&#x27;</span>: <span class="hljs-string">&#x27;application/json&#x27;</span> },
-      <span class="hljs-attr">body</span>: <span class="hljs-title class_">JSON</span>.<span class="hljs-title function_">stringify</span>(body),
-      <span class="hljs-attr">signal</span>: controller.<span class="hljs-property">signal</span>,
-    });
-    <span class="hljs-keyword">if</span> (!res.<span class="hljs-property">ok</span> || !res.<span class="hljs-property">body</span>) {
-      <span class="hljs-keyword">const</span> err = <span class="hljs-keyword">await</span> res.<span class="hljs-title function_">text</span>();
-      <span class="hljs-keyword">throw</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">Error</span>(<span class="hljs-string">`HTTP <span class="hljs-subst">${res.status}</span>: <span class="hljs-subst">${err.slice(<span class="hljs-number">0</span>, <span class="hljs-number">300</span>)}</span>`</span>);
-    }
-    <span class="hljs-keyword">const</span> reader = res.<span class="hljs-property">body</span>.<span class="hljs-title function_">getReader</span>();
+<section class="step" id="step-2" data-step="2"><h3 class="step-title"><span class="step-num">2</span>Get the page and open it<label class="step-done"><input type="checkbox" data-step-check> done</label></h3><div class="step-body">
+<p>The page has three files. With the source code you have them in <code>site/examples/apps/chat-stream</code>. Without it, make an
+empty folder and copy <a href="../examples/chat-stream.html">the source on the example page</a> into <code>index.html</code> and <code>app.js</code>. Save
+<a href="../examples/apps/chat-stream/style.css">style.css</a> beside them. Then start a small web server in that folder:</p>
+<div class="code" data-lang="sh" data-title="sh"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">python3 -m http.server 8080 --<span class="hljs-built_in">bind</span> 127.0.0.1</code></pre></div>
+<p>(On Windows: <code>py</code> in place of <code>python3</code>.) Open <code>http://127.0.0.1:8080/</code>. If the list <strong>Model</strong> holds
+several, choose the small chat model. Press <strong>Send</strong>. The answer grows in a few steps. Below it you see a
+line like this one, from <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_154742Z_site_4dd58e5/RUN.md" rel="noopener noreferrer" class="src-link">a recorded run</a> on a cloud computer with
+four processor cores:</p>
+<div class="code" data-lang="text" data-title="text"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">Finished (stop) · first words after 3656 ms · 4 events in 6.9 s.</code></pre></div>
+<p>The box at the bottom shows the events as they arrived.</p>
+</div></section>
+<section class="step" id="step-3" data-step="3"><h3 class="step-title"><span class="step-num">3</span>See how the page reads the pieces<label class="step-done"><input type="checkbox" data-step-check> done</label></h3><div class="step-body">
+<p><code>fetch</code> hands over the answer as a flow of bytes. A piece can end in the middle of an event, even in the middle of a
+letter such as &quot;é&quot;. So the page collects the bytes and cuts off an event only when the empty line after it has arrived:</p>
+<div class="code code-file" data-lang="javascript" data-title="examples/apps/chat-stream/app.js"><div class="code-title">examples/apps/chat-stream/app.js <span class="muted">lines 140 to 170</span></div><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">    <span class="hljs-keyword">const</span> reader = res.<span class="hljs-property">body</span>.<span class="hljs-title function_">getReader</span>();
     <span class="hljs-keyword">const</span> decoder = <span class="hljs-keyword">new</span> <span class="hljs-title class_">TextDecoder</span>();
     <span class="hljs-keyword">let</span> buffer = <span class="hljs-string">&#x27;&#x27;</span>;
     <span class="hljs-keyword">for</span> (;;) {
@@ -110,36 +138,89 @@ them, split on the blank line that ends each event, and parse each <code>data:</
           <span class="hljs-keyword">if</span> (choice.<span class="hljs-property">finish_reason</span>) finish = choice.<span class="hljs-property">finish_reason</span>;
         }
       }
-    }</code></pre></div><p class="src-note">This is the real file <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/site/examples/apps/chat-stream/app.js#L127-L168"><code>site/examples/apps/chat-stream/app.js</code></a>, read at build time.</p>
-<p>Why not <code>EventSource</code>? It only sends <code>GET</code> requests, and a chat request is a <code>POST</code> with a JSON body.</p>
+    }</code></pre></div><p class="src-note">This is the real file <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/site/examples/apps/chat-stream/app.js#L140-L170"><code>site/examples/apps/chat-stream/app.js</code></a>, read at build time.</p>
 </div></section>
-<section class="step" id="step-3" data-step="3"><h3 class="step-title"><span class="step-num">3</span>Keep the conversation<label class="step-done"><input type="checkbox" data-step-check> done</label></h3><div class="step-body">
-<p>The runtime does not remember earlier turns; the client sends them every time. The page keeps a <code>history</code> array of
-<code>{role, content}</code> and sends the last 20 messages, plus an optional system message first. Our test asked &quot;Now say the
-first tip again in five words&quot; as a second turn and the model answered <code>&quot;Use clear, concise, error messages.&quot;</code>,
-which it could only know from the resent history.</p>
+<section class="step" id="step-4" data-step="4"><h3 class="step-title"><span class="step-num">4</span>Ask a second question<label class="step-done"><input type="checkbox" data-step-check> done</label></h3><div class="step-body">
+<p>Type &quot;Now say the first tip again in five words.&quot; and press <strong>Send</strong>. In the recorded run the model
+answered &quot;Use clear, concise, error messages.&quot; It could know which tip was meant only from the earlier messages.</p>
+<p>The runtime does not remember the conversation. The page keeps it and sends the last 20 messages with every question.
+<strong>New conversation</strong> empties that list, once no answer is running.</p>
 </div></section>
-<section class="step" id="step-4" data-step="4"><h3 class="step-title"><span class="step-num">4</span>Stop an answer<label class="step-done"><input type="checkbox" data-step-check> done</label></h3><div class="step-body">
-<p>An <code>AbortController</code> is passed to <code>fetch</code>. <strong>Stop</strong> calls <code>abort()</code>, which closes the connection; the runtime sees
-the closed channel and stops generating. Whatever arrived so far is kept in the history.</p>
+<section class="step" id="step-5" data-step="5"><h3 class="step-title"><span class="step-num">5</span>Stop an answer<label class="step-done"><input type="checkbox" data-step-check> done</label></h3><div class="step-body">
+<p>Ask for something long and press <strong>Stop</strong>. The text so far stays, and the line says <code>Stopped.</code> The button calls
+<code>abort()</code> on an <code>AbortController</code>, a switch that was handed to <code>fetch</code>. This closes the connection.</p>
+<p>The runtime notices it when it wants to send the next piece, and stops writing. On a slow computer that takes some
+seconds. The number <code>generations_stopped_on_disconnect</code> at <code>http://127.0.0.1:11436/health</code> then goes up by one. The same
+happens when the browser window is closed.</p>
+<p>While the runtime still reads a long question, it looks more often. In
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-13_063016Z_cancel-nti115_d93a0c8/RUN.md" rel="noopener noreferrer" class="src-link">a test on Linux</a> with a model of 1.5 billion
+numbers it was idle within one second after the connection was cut.</p>
 </div></section>
-<h2 id="why-text-arrives-in-pieces-of-about-160-bytes">Why text arrives in pieces of about 160 bytes</h2>
-<figure class="diagram"><a class="only-dark" href="../diagrams/bbf4dd3b0b77bfb2-dark.svg" title="Open the diagram at full size"><img src="../diagrams/bbf4dd3b0b77bfb2-dark.svg" alt="Streamed output passes the content gate in windows" loading="lazy"></a><a class="only-light" href="../diagrams/bbf4dd3b0b77bfb2-light.svg" title="Open the diagram at full size"><img src="../diagrams/bbf4dd3b0b77bfb2-light.svg" alt="Streamed output passes the content gate in windows" loading="lazy"></a></figure>
-<p>Nothing is sent before it has been checked, so a stream cannot be used to slip past the output check that
-non-streamed answers get (finding W5-F6, <code>crates/nexus-runtime/src/media_stream_gate.rs</code>). The cost: a short answer
-can arrive as one event at the end, and a long one arrives in pieces of roughly 160 bytes rather than token by token.</p>
-<aside class="callout formula"><p class="callout-title">The release rule</p><div class="callout-body">
-<p>Let <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>n</mi></mrow><annotation encoding="application/x-tex">n</annotation></semantics></math></span> be the number of bytes generated so far and <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>c</mi></mrow><annotation encoding="application/x-tex">c</annotation></semantics></math></span> the end of the last checked window. A check runs when
-<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>n</mi><mo>−</mo><mi>c</mi><mo>≥</mo><mn>160</mn></mrow><annotation encoding="application/x-tex">n - c \ge 160</annotation></semantics></math></span>; after it <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>c</mi><mo>←</mo><mi>n</mi></mrow><annotation encoding="application/x-tex">c \leftarrow n</annotation></semantics></math></span> and the runtime releases everything up to <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>c</mi><mo>−</mo><mn>96</mn></mrow><annotation encoding="application/x-tex">c - 96</annotation></semantics></math></span>. So at any moment at
-most <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>160</mn><mo>+</mo><mn>96</mn><mo>=</mo><mn>256</mn></mrow><annotation encoding="application/x-tex">160 + 96 = 256</annotation></semantics></math></span> bytes are waiting, and each check reads at most 4000 characters.</p>
+<section class="step" id="step-6" data-step="6"><h3 class="step-title"><span class="step-num">6</span>Handle errors<label class="step-done"><input type="checkbox" data-step-check> done</label></h3><div class="step-body">
+<p>An error can come at three moments. We caused all but the last case of this table on purpose:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Moment</th>
+<th>How it looks</th>
+<th>What the page says</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Before the answer</td>
+<td>No connection: the runtime is off, or the page was not served from your own computer</td>
+<td>&quot;Could not reach the runtime. ...&quot;</td>
+</tr>
+<tr>
+<td>Before the answer</td>
+<td>A status other than 200, for example 404 for an unknown model</td>
+<td>&quot;HTTP 404: ...&quot; with the message of the runtime</td>
+</tr>
+<tr>
+<td>In the middle</td>
+<td>The connection breaks</td>
+<td>&quot;Could not reach the runtime. ...&quot;</td>
+</tr>
+<tr>
+<td>At the end</td>
+<td><code>finish_reason</code> is <code>error</code>, for example because the conversation is too long. The status was 200</td>
+<td>&quot;The runtime could not finish this answer. ...&quot;</td>
+</tr>
+<tr>
+<td>At the end</td>
+<td><code>finish_reason</code> is <code>content_filter</code>: the content check stopped the text</td>
+<td>&quot;The content check of the runtime stopped this answer.&quot;</td>
+</tr>
+</tbody>
+</table></div>
+<p>The case <code>error</code> is easy to miss, because everything before it looks fine. The stream does not name the reason. Send the same
+request without <code>&quot;stream&quot;: true</code> to read it.</p>
+<p><code>length</code> is not an error. The answer reached your token limit, and the text is cut there.</p>
+</div></section>
+<h2 id="why-the-text-comes-in-pieces-and-not-word-by-word">Why the text comes in pieces and not word by word</h2>
+<p>The runtime checks the text for forbidden content before it sends it. It does not do that for every word. These numbers
+from the code set the size of the pieces:</p>
+<div class="table-wrap"><table class="fields"><thead><tr><th>Constant</th><th>Value in the code</th><th>Meaning (from the source comment)</th><th>File</th></tr></thead><tbody><tr><td><code>CHECK_EVERY</code></td><td><code>160</code></td><td>Bytes of new text between two checks.</td><td><a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-runtime/src/media_stream_gate.rs#L35"><code>nexus-runtime/src/media_stream_gate.rs</code></a></td></tr><tr><td><code>HOLD_BACK</code></td><td><code>96</code></td><td>Bytes held back behind the last checked point.</td><td><a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-runtime/src/media_stream_gate.rs#L37"><code>nexus-runtime/src/media_stream_gate.rs</code></a></td></tr><tr><td><code>WINDOW_CHARS</code></td><td><code>4000</code></td><td>Characters of recent text each mid-stream check looks at.</td><td><a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-runtime/src/media_stream_gate.rs#L39"><code>nexus-runtime/src/media_stream_gate.rs</code></a></td></tr></tbody></table></div>
+<p>So the first piece appears after about 160 letters of the answer, and an answer shorter than that comes in one piece
+at the end. The last part is checked and sent when the model is done.</p>
+<aside class="callout honest"><p class="callout-title">What to know</p><div class="callout-body">
+<ul>
+<li>With a slow model the first piece takes a while, because about 160 letters must be written first.</li>
+<li>The check stops a stream, but it cannot take back pieces that you have already seen.</li>
+<li>The page gives up after five minutes and then also says <code>Stopped.</code></li>
+<li>Requests with <code>tools</code> do not stream word pieces. The runtime sends such an answer when it is complete.</li>
+<li>The page was tried only in Chromium on Linux, the PowerShell lines in PowerShell 7 on Linux.</li>
+</ul>
 </div></aside>
-<p>Next: <a href="mid-prompt-injection.html">Change the question mid-answer</a>.</p>
+<p>Next: <a href="../examples/chat-stream.html">the example page with the whole source</a>, or
+<a href="mid-prompt-injection.html">change the question while the answer is being written</a>.</p>
 
 </article>
 
-<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../tutorials/web-page-hello.html"><span>Previous</span>Your first web page that calls NEXUS</a><a class="pager-next" href="../tutorials/fullstack-web-dashboard.html"><span>Next</span>Build a full-stack web dashboard (HTML + JS)</a></nav>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../tutorials/web-page-hello.html"><span>Previous</span>Your first web page that calls NEXUS</a><a class="pager-next" href="../tutorials/fullstack-web-dashboard.html"><span>Next</span>Build a page that shows the state of NEXUS and answers questions</a></nav>
 </main>
-<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l3"><a href="#step-1">1. Ask for a stream</a></li><li class="toc-l3"><a href="#step-2">2. Read the stream in JavaScript</a></li><li class="toc-l3"><a href="#step-3">3. Keep the conversation</a></li><li class="toc-l3"><a href="#step-4">4. Stop an answer</a></li><li class="toc-l2"><a href="#why-text-arrives-in-pieces-of-about-160-bytes">Why text arrives in pieces of about 160 bytes</a></li></ul></nav>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#what-you-need">What you need</a></li><li class="toc-l3"><a href="#step-1">1. Look at a stream in the terminal</a></li><li class="toc-l3"><a href="#step-2">2. Get the page and open it</a></li><li class="toc-l3"><a href="#step-3">3. See how the page reads the pieces</a></li><li class="toc-l3"><a href="#step-4">4. Ask a second question</a></li><li class="toc-l3"><a href="#step-5">5. Stop an answer</a></li><li class="toc-l3"><a href="#step-6">6. Handle errors</a></li><li class="toc-l2"><a href="#why-the-text-comes-in-pieces-and-not-word-by-word">Why the text comes in pieces and not word by word</a></li></ul></nav>
 </div>
 <footer class="foot">
   <div class="foot-in">

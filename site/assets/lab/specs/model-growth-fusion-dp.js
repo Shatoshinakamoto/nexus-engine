@@ -4,24 +4,28 @@
  *          layers) and `plan_widen` (wider layers) in crates/nexus-runtime/src/grow_native.rs do, and applies the
  *          limits in the order of `run_grow_capped` and `check_planned` (growth_limits.rs): parameters, storage,
  *          free disk space.
- * Inputs:  slider values (how many times larger, parameter limit, free disk space) cleaned by ../studio-model.js.
+ * Inputs:  slider values (copies of the model's own layers, parameter limit, free disk space) cleaned by ../studio-model.js.
  * Outputs: plain numbers and text for the two lab views. No page access, no network, no imports.
  * Security: pure arithmetic on bounded whole numbers (CWE-20 handled by the caller); text only (CWE-79); no loops,
  *           so one run costs the same for every setting (CWE-400).
  * Source of every constant: `DEFAULT_MIN_FREE_DISK_BYTES` = 10 GiB in crates/nexus-runtime/src/growth_limits.rs, where
- *          `max_parameters` and `max_storage_bytes` have no value by default.
+ *          `max_parameters` and `max_storage_bytes` have no value by default; `max_output_gib` = 2048 in
+ *          crates/nexus-runtime/src/main.rs.
  * Made up for this lab: the example model (the usual shape of a model with 7 billion parameters: 32 layers, 4,096
  *          numbers for each token, 11,008 in the middle of the feed-forward part, 32,000 tokens), stored with 2 bytes
  *          for each number (F16) and 4 bytes for the numbers of the normalisation (F32); and the 64 GiB storage limit
  *          of the third case.
  * What is left out: the file header (small), growing with parts of other models (these must be related to the base,
- *          `KINSHIP_MIN`), growing with experts (`plan_moe`), and the size of an .nxm file that already holds parts.
+ *          `KINSHIP_MIN`), growing with experts (`plan_moe`), the size of an .nxm file that already holds parts, and
+ *          the refusal by `max_output_gib` (the largest file here has 193.5 GiB, so it is never reached).
  */
 
 /** Bytes in one GiB, the `GIB` of growth_limits.rs. */
 const GIB = 1024 ** 3;
 /** Space that stays free on the drive, in GiB: `DEFAULT_MIN_FREE_DISK_BYTES`. */
 const KEEP_FREE_GIB = 10;
+/** Largest output file in GiB when nothing else is set: the default of `--max-output-gib`. */
+const MAX_OUTPUT_GIB = 2048;
 /** Storage limit in GiB of the third case, as `--max-storage-gib 64` would set it. An example, not a default. */
 const EXAMPLE_STORAGE_GIB = 64;
 
@@ -56,13 +60,13 @@ export default {
     { path: 'crates/nexus-runtime/src/grow_native.rs', symbols: ['plan_depth', 'plan_widen', 'run_grow_capped', 'output_parameters', 'function_preserving', 'size_gate'] },
     { path: 'crates/nexus-runtime/src/growth_limits.rs', symbols: ['GrowthLimits', 'check_planned', 'check_free', 'max_parameters', 'max_storage_bytes', 'DEFAULT_MIN_FREE_DISK_BYTES', 'DiskWatch'] },
     { path: 'crates/nexus-runtime/src/grow_nxm.rs', symbols: ['composite_footprint_bytes'] },
-    { path: 'crates/nexus-runtime/src/main.rs', symbols: ['max_params_b', 'max_storage_gib', 'min_free_gib'] },
+    { path: 'crates/nexus-runtime/src/main.rs', symbols: ['max_params_b', 'max_storage_gib', 'min_free_gib', 'max_output_gib'] },
   ],
-  formula: 'add layers: outside + times × 32 × layer;  widen: outside + 32 × (attention + norms + times × feed-forward);  refused if parameters > limit, file > storage limit, or free space < file + 10 GiB',
+  formula: 'repeat: outside + copies × 32 × layer;  widen: outside + 32 × (attention + norms + copies × feed-forward);  refused if parameters > limit, file > storage limit, or free space < file + 10 GiB',
   archetype: 'journal',
   nodes: ['Plan the new model', 'Parameter limit', 'Storage limit', 'Free disk space', 'Write the file'],
   controls: [
-    { id: 'times', label: 'Times larger', min: 2, max: 16, step: 1, value: 2, unit: 'times' },
+    { id: 'times', label: 'Copies (of layers or width)', min: 2, max: 16, step: 1, value: 2, unit: 'copies' },
     { id: 'cap', label: 'Parameter limit (0 = none)', min: 0, max: 200, step: 1, value: 0, unit: 'billion' },
     { id: 'free', label: 'Free disk space', min: 10, max: 500, step: 5, value: 100, unit: 'GiB' },
   ],
@@ -140,7 +144,7 @@ export default {
       steps.push({
         title: 'Is the storage limit kept?',
         text: store === 0
-          ? 'This limit is for the finished file. When the model is added to an .nxm file, what is already in it counts too. No limit is set here, which is the default.'
+          ? `This limit is for the finished file, and for the .nxm file it is added to, if there is one. No limit is set here, which is the default. The grow command has one more limit: ${n(MAX_OUTPUT_GIB)} GiB for one output file (--max-output-gib).`
           : (overStore
             ? 'The finished file would be larger than the storage limit. The run stops here, before a file is made.'
             : 'The finished file is within the storage limit, so the plan goes on to the next check.'),

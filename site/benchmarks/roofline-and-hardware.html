@@ -39,7 +39,7 @@
 <p class="crumbs"><a href="../benchmarks/index.html">Benchmarks</a><span class="sep">/</span><span>Hardware &amp; Roofline</span><span class="sep">/</span><span>Hardware Roofline &amp; Feasibility Bounds (N9 / N10)</span></p>
 <article class="content prose">
 <h1 id="hardware-roofline--feasibility-bounds-n9--n10">Hardware Roofline &amp; Feasibility Bounds (<code>N9</code> / <code>N10</code>)</h1>
-<div class="page-meta"><p class="meta-links"><a class="pill pill-lab" href="../lab/cycle-modes.html">See it move: Cycle Modes &amp; Hardware Roofline Dynamics</a><a class="pill" href="../reference/research/n10-feasibility-notebook.html">Full reference: N10 / M10 Living Feasibility Notebook</a></p></div>
+<div class="page-meta"><p class="meta-links"><a class="pill pill-lab" href="../lab/cycle-modes.html">See it move: The speed limit set by memory</a><a class="pill" href="../reference/research/n10-feasibility-notebook.html">Full reference: N10 / M10 Living Feasibility Notebook</a></p></div>
 
 <p>Before running a large model on a laptop, workstation, or LAN swarm, NEXUS computes <strong>analytic hardware roofline bounds</strong> (<code>POST /v1/nexus/tune-for-device</code>) across all 16 <code>(mode, tier)</code> combinations (<code>4</code> execution modes × <code>Low</code>, <code>Balanced</code>, <code>High</code>, <code>Ultra</code>) and explicitly rejects physically impossible targets (for example, requesting <code>600B dense @ 100 tok/s</code> on consumer DDR5 RAM) with the structured refusal code <code>NOT_FEASIBLE_ON_THIS_PROFILE</code>.</p>
 <aside class="callout plain"><p class="callout-title">In plain English</p><div class="callout-body">

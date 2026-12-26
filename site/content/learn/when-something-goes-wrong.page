@@ -1,0 +1,165 @@
+---
+title: When something goes wrong
+description: Where to look when NEXUS does not answer: the messages of runtime, proxy and desktop with their cause and fix, the log on your computer, what is never in it, and a report you can hand to others.
+group: Desktop, security and operations
+order: 30
+status: partial
+status_note: Most messages of runtime and proxy were seen with the programs on Linux. The starred ones and those of the desktop app were only looked up in the code. The report for others passed its tests on Linux and on one Windows PC, the log of run facts on Linux only. Nothing was tried on a Mac.
+ref: docs/features/local-diagnostics.md, docs/features/public-diagnostics.md, docs/features/direct-model-loading.md, docs/features/nexus-proxy.md, docs/commands/diag-collect.md
+api: runtime /v1/nexus/diagnostics
+---
+# When something goes wrong
+
+:::plain In plain English
+When a car does not start, you first look at the lamps on the dashboard, and only then under the bonnet. It is the same
+here. NEXUS consists of several programs, and most of them say in one line what is wrong. This page shows where that line
+is, what the most common ones mean, and which files you can show to somebody who helps you without giving away your chats.
+:::
+
+## Where to look first
+
+1. **In the desktop app, open Home.** Every program has a card there with its state. A red line is its last error. The
+   button **Logs** shows what it printed.
+2. **Open Activity, then Service output.** Here you find the lines of all programs together. **Problems** leaves only the
+   lines that the programs sent to their error output. The app also keeps them in the folder `logs` of its data folder.
+   **Help**, **About** shows where that is.
+3. **In a terminal, read the last line**, not the first. The runtime prints `listening on ...` a moment before it takes the
+   port. If it cannot have the port, the error stands below.
+4. **Ask the programs whether they run:**
+
+```bash
+curl http://127.0.0.1:11435/health        # the proxy
+curl http://127.0.0.1:11436/v1/models     # the runtime and the models it can load
+```
+
+The **runtime** (port 11436) runs the model. The **proxy** (port 11435) stands before it and before Ollama, another program that runs
+models. A **port** is a numbered door through which programs on one computer talk.
+
+## Messages of the runtime
+
+A star (*) means: found in the code, but not seen by us. We made the others appear on Linux, on 26 December 2026.
+
+| Message | Cause and fix |
+|---|---|
+| `Address already in use` | Another program has the port, often a second runtime. Stop it, or start with `--port 11446` |
+| `Model not found: model 'NAME' not found in models directory` | The name is not in the list of `/v1/models`. Copy it from there |
+| The list of models is empty | Wrong or empty folder, or the file is only a link to a place outside the folder: such links are left out on purpose. Or direct loading is off |
+| `... direct loading is turned off` | GGUF and safetensors files need it. Remove `NEXUS_DIRECT_LOAD=0`, or switch it on in the desktop. See [Direct loading](direct-loading.html) |
+| `tensor '...' range [...] exceeds file size ...` | The file is cut off, often a broken download. Fetch it again |
+| `unknown or unsupported native container magic` | This is no model file, whatever its name says |
+| `shard missing: ...` | A model in several parts is incomplete. All parts must lie in one folder with their first names |
+| `loading this model directly needs more than ... MiB of RAM` | Your own limit was reached. Raise `NEXUS_DIRECT_MAX_RAM_MB` or `max_transcoded_mb`, or convert the model |
+| `model needs ~... MiB but the residency budget is ...` * | The limit `NEXUS_RESIDENCY_BUDGET_MB` is too small, or other models are in use |
+| `chat prompt exceeds safety limit` | The whole chat is longer than 128 KiB. Start a new chat or send less text |
+| `prompt length (... tokens) exceeds model max_seq_len (...)` * | The text is longer than this model can take |
+| `this is an embedding model ... and cannot chat` * | Such a model turns text into numbers for [searching](search-by-meaning.html). Choose another one for chats |
+| `... is a vision projector (mmproj), not a language model` * | You picked the picture part of a model. Choose the main file |
+
+When you call the runtime with a program of your own:
+
+| Message | Cause and fix |
+|---|---|
+| ``Expected request with `Content-Type: application/json` `` (415) | Add this line to the request: `-H "content-type: application/json"` in `curl` |
+| `management token missing or invalid` (401) | The runtime was started with `NEXUS_MANAGEMENT_TOKEN`. Send the same value as `Authorization: Bearer ...` |
+| `cross-origin management call refused` (403) | A web page from another address tried to change settings. That is refused on purpose |
+
+`` version `GLIBC_2.43' not found `` belongs to the public download on older Linux systems. The
+[tutorial for the runtime](../tutorials/run-the-runtime.html) tells you what to do.
+
+## Messages of the proxy
+
+| Message | Cause and fix |
+|---|---|
+| `Upstream Ollama unreachable`, `Ollama model catalog service unavailable` or `Upstream OpenAI chat endpoint unreachable` (502) | Nobody answers behind the proxy. Start Ollama, or start the proxy with `--runtime-url http://127.0.0.1:11436` and see that the runtime runs. The message names Ollama even when it is the runtime that is missing or the model name is wrong |
+| `Upstream ollama /api/chat returned HTTP 404` * | Ollama runs but does not have this model. Check the name, or choose or download a model |
+| `AddrInUse`, `Address already in use` | A proxy is already running. Stop it or use `--port` |
+| `Upstream ollama_url must target loopback` | Ollama is on another computer. This needs `NEXUS_ALLOW_REMOTE_OLLAMA=1` and an address with https |
+| `binds only to loopback` | You asked for a `--host` that other computers can reach. That is refused without the [profile for sharing](doc:docs/features/p2p-ai-profile.md) |
+
+If the runtime starts after the proxy, wait a moment. The proxy asks for the list of models again after 5 seconds.
+Do not use `--mock-ollama` as a cure: with it the proxy gives made-up answers for tests.
+
+## Messages of the desktop app
+
+These three were looked up in the code.
+
+- `... is not running. Start it on Home first.` Go to Home and press **Start** on that card.
+- `Ollama is not running. Start Ollama, then try again.` NEXUS cannot start it for you.
+- `This call is no longer waiting (it ran out of time or was answered).` You answered a question about a tool too late. Let the
+  model ask again.
+
+## A report you can hand to others
+
+In the desktop open **Help**, then **About**, and press **Save diagnostics**. The app writes one file into the folder
+`diagnostics` of its data folder and shows you the path. Nothing is sent.
+
+| In the file | Not in the file |
+|---|---|
+| Versions of the app and its programs, system and processor type | Chats, prompts, memories, tool output |
+| State and last error of each program | Keys, only whether the key store works |
+| Your settings | Values of the variables of tool servers, a system prompt of your own |
+| The last 500 lines that each program printed | |
+
+Before writing, the app masks tokens, passwords, e-mail addresses, user names in paths and private network addresses.
+That is done with patterns and can miss something. Names of models and folders can stay. **So read the
+file before you share it.**
+
+## The log of run facts
+
+This second log is about speed, not about errors. It helps when somebody asks "how fast was it, and with how much memory?".
+
+**Off at first.** In the desktop: **Runtime**, **Diagnostics**, switch **Keep a local log of run facts**.
+
+- **What it holds:** for each answer the time, tokens in and out, time to the first token, total time, speed, memory used, how
+  it ended, and a code of 16 characters instead of the model's name.
+- **What it never holds:** your question, the answer, names of files, people or computers, addresses.
+- **What it leaves out:** answers that appear word by word, as in most chat windows. Only answers that come in one piece are
+  counted.
+
+At most 2,000 entries are kept in the file `diagnostics.jsonl`, normally in your models folder. **Preview export** shows exactly what a file
+for others would hold, and **Save to file** saves it. It adds your system, processor type and memory size. **Delete all** empties the log.
+
+From a terminal:
+
+```bash
+curl -X POST http://127.0.0.1:11436/v1/nexus/safeguards/toggle -H "content-type: application/json" -d '{"id":"diagnostics_local_log","enabled":true}'
+curl http://127.0.0.1:11436/v1/nexus/diagnostics
+curl -X POST http://127.0.0.1:11436/v1/nexus/diagnostics/export
+curl -X POST http://127.0.0.1:11436/v1/nexus/diagnostics/delete
+```
+
+## The public summary
+
+**Off at first, and separate.** If you take part in the [peer network](peer-swarm.html), the switch **Share a public diagnostics summary**
+offers rounded speed numbers to everybody there. It needs the log above and five entries for a model. The card
+shows the whole text first. Switching it off stops sharing within a minute, but nobody can call back what others have
+read. They also see the network address of your computer, as always in that network.
+
+:::secure How it is kept safe
+- **Masked before it is written.** The desktop masks each line of a program before showing or saving it (CWE-532), and
+  removes control characters, so that no program can fake lines (CWE-117).
+- **Kept small.** Per program four files of 5 MB at most, and no longer than 7 days (CWE-400).
+- **The report is built from a fixed list.** A new kind of data does not get into it by accident (CWE-200).
+- **Foreign web pages cannot read the log.** The runtime refuses requests from pages and host names outside your computer (CWE-346).
+:::
+
+## What was tested
+
+- The log: [964 tests of the runtime passed](repo:HistoryTest/runs/2026-12-07_073607Z_diagnostics_e64a958/RUN.md), Linux.
+- The public summary, also with a peer that sends false data: [356 tests passed](repo:HistoryTest/runs/2026-12-07_110836Z_diagnostics_4b0d80a/RUN.md), Linux.
+- The report without keys and own prompts: part of the desktop's tests [on Linux](repo:HistoryTest/runs/2026-12-22_153209Z_claude-rust_b2740c8/RUN.md)
+  and [on a Windows PC](repo:HistoryTest/runs/2026-12-02_204818Z_claude-rust_4eb55d3/RUN.md).
+
+:::honest What does not work yet
+- **No program finds the cause for you.** You read the messages yourself.
+- **Without the desktop app no error log is saved.** Runtime and proxy then only print to their window.
+- **Other programs on your computer can read the log** while the runtime runs, unless you set `NEXUS_MANAGEMENT_TOKEN`.
+- **The 16-character code is no secret.** Whoever guesses the model's name can compute it and compare.
+- **Windows shows other texts for system errors**, for example `os error 10048` for a port that is taken.
+:::
+
+:::code Where it lives in the code
+- Log of run facts: [diagnostics_store.rs](repo:crates/nexus-runtime/src/diagnostics_store.rs), public summary: [diagnostics_public.rs](repo:crates/nexus-runtime/src/diagnostics_public.rs)
+- Desktop report: [diagnostics.rs](repo:claude-rust/core/src/diagnostics.rs), lines of the programs: [service_logs.rs](repo:claude-rust/core/src/service_logs.rs)
+- Proxy errors: [chat.rs](repo:crates/nexus-proxy/src/routes/chat.rs), loading errors: [direct.rs](repo:crates/nexus-ollama/src/direct.rs)
+:::

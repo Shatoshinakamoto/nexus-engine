@@ -1,0 +1,274 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>More commands of the terminal program nexus · NEXUS Engine</title>
+<meta name="description" content="Jobs at set times, a list of used tokens and cost, plan files that survive a new session, roles and teams, independent checking of a result, and checking a mathematical proof.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="More commands of the terminal program nexus">
+<meta property="og:description" content="Jobs at set times, a list of used tokens and cost, plan files that survive a new session, roles and teams, independent checking of a result, and checking a mathematical proof.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../favicon.png" type="image/png">
+<link rel="icon" href="../favicon.ico" sizes="any">
+<link rel="stylesheet" href="../assets/site.css">
+<script src="../assets/theme.js"></script>
+</head>
+<body data-root="../" data-section="learn">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../index.html"><img src="../assets/logo.png" alt="" class="logo-mark" width="28" height="28"><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../learn/index.html" aria-current="true">Learn</a><a href="../tutorials/index.html">Tutorials</a><a href="../examples/index.html">Examples</a><a href="../lab/index.html">Visual Lab</a><a href="../api/index.html">API</a><a href="../benchmarks/index.html">Benchmarks</a><a href="../test-history/index.html">TestHistory</a><a href="../reference/index.html">Reference</a><a href="../roadmap/index.html">Roadmap</a><a href="../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<nav class="eco" aria-label="NEXUS projects"><div class="eco-in"><span class="eco-h">NEXUS projects</span><a class="eco-link is-here" aria-current="true" href="../index.html">Engine</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Database</a><a class="eco-link" rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">P2P Network</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">IDE</a></div></nav>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Learn <span class="count">1</span></summary><ul><li><a href="../learn/index.html">Overview</a></li></ul></details>
+<details class="side-group"><summary>Start here <span class="count">3</span></summary><ul><li><a href="../learn/full-stack-architecture.html">The map for engineers: crates, packages, processes and files</a></li><li><a href="../learn/engine.html">How NEXUS fits together</a></li><li><a href="../learn/glossary.html">Glossary</a></li></ul></details>
+<details class="side-group"><summary>The model runtime <span class="count">7</span></summary><ul><li><a href="../learn/mathematical-foundations.html">The formulas the runtime really computes</a></li><li><a href="../learn/serving-engine-kv-batching-speculative.html">Serving several people at once</a></li><li><a href="../learn/quick-decisions.html">Quick decisions: yes, no or a label</a></li><li><a href="../learn/connect-other-programs.html">Use NEXUS with programs made for other AI services</a></li><li><a href="../learn/search-by-meaning.html">Search by meaning</a></li><li><a href="../learn/seeing-and-hearing.html">Seeing and hearing</a></li><li><a href="../learn/better-answers.html">Trading time for better answers</a></li></ul></details>
+<details class="side-group"><summary>Running big models <span class="count">3</span></summary><ul><li><a href="../learn/big-models.html">Models bigger than your memory</a></li><li><a href="../learn/low-bit-and-experts.html">Running big models with less memory</a></li><li><a href="../learn/will-it-run.html">Will this model run on my computer, and how fast?</a></li></ul></details>
+<details class="side-group"><summary>New execution methods <span class="count">5</span></summary><ul><li><a href="../learn/rubiks-cube-runtime.html">The Rubik's Cube runtime: sharing one model between many chats</a></li><li><a href="../learn/mid-prompt-injection.html">Adding a message while the model answers</a></li><li><a href="../learn/sweep-modes.html">Reading documents longer than the model can hold</a></li><li><a href="../learn/neuro-synaptic.html">The Neuro-Synaptic gate</a></li><li><a href="../learn/generative-cortex.html">Making pictures, speech, music and short clips on your own computer</a></li></ul></details>
+<details class="side-group"><summary>Model files and formats <span class="count">4</span></summary><ul><li><a href="../learn/file-formats.html">Model files and formats</a></li><li><a href="../learn/direct-loading.html">Running the model files you already have</a></li><li><a href="../learn/native-backends-and-backports.html">What NEXUS calculates itself and what other programs do</a></li><li><a href="../learn/model-detection-and-unx.html">Finding out what a model file is before it is loaded</a></li></ul></details>
+<details class="side-group"><summary>Making and changing models <span class="count">2</span></summary><ul><li><a href="../learn/model-production-growth-and-dp.html">Making new models from existing ones</a></li><li><a href="../learn/distillation.html">Distillation, a stronger model teaches a weaker one</a></li></ul></details>
+<details class="side-group" open><summary>Agents and tools <span class="count">11</span></summary><ul><li><a href="../learn/tool-calls.html">How models call tools</a></li><li><a href="../learn/workflows.html">Workflows and missions</a></li><li><a href="../learn/terminal-agent.html">The nexus terminal agent</a></li><li><a href="../learn/develop-and-coordinator.html">The Develop tab and coordinator workflows</a></li><li><a href="../learn/teams.html">The Teams view, one leading agent and its helpers</a></li><li><a href="../learn/browser-agent.html">The browser agent and remote hands</a></li><li><a href="../learn/documents-and-notebook.html">Reading documents and asking your own sources</a></li><li><a href="../learn/open-knowledge.html">Free knowledge sources and their licences</a></li><li><a href="../learn/memory-and-learning.html">What NEXUS can remember and learn</a></li><li><a href="../learn/quality-and-docs-hub.html">The quality hub and the documenter</a></li><li><a href="../learn/terminal-extras.html" aria-current="page">More commands of the terminal program nexus</a></li></ul></details>
+<details class="side-group"><summary>The peer network <span class="count">2</span></summary><ul><li><a href="../learn/peer-swarm.html">The peer swarm</a></li><li><a href="../learn/network-training.html">Training together over the network</a></li></ul></details>
+<details class="side-group"><summary>Scores, sharing and licences <span class="count">5</span></summary><ul><li><a href="../learn/benchmark-scores.html">Benchmark scores you can check</a></li><li><a href="../learn/community-hub.html">The community sharing hub</a></li><li><a href="../learn/licences-and-routing.html">Licences and routing with the 9router tab</a></li><li><a href="../learn/settings-share-codes.html">Export, import and share your settings</a></li><li><a href="../learn/sheets.html">Plain text sheets for measured numbers</a></li></ul></details>
+<details class="side-group"><summary>Desktop, security and operations <span class="count">6</span></summary><ul><li><a href="../learn/when-something-goes-wrong.html">When something goes wrong</a></li><li><a href="../learn/sandbox-and-mcp-security.html">How NEXUS limits what tools and helper programs can do</a></li><li><a href="../learn/configuration-master-guide.html">Settings: where they come from and which one wins</a></li><li><a href="../learn/desktop-cogentic-and-safeguards.html">NEXUS Desktop: the app, its views and its safeguards</a></li><li><a href="../learn/connections-and-signatures.html">How NEXUS protects connections and files</a></li><li><a href="../learn/credits.html">Credits and licences</a></li></ul></details></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../learn/index.html">Learn</a><span class="sep">/</span><span>Agents and tools</span><span class="sep">/</span><span>More commands of the terminal program nexus</span></p>
+<article class="content prose">
+<h1 id="more-commands-of-the-terminal-program-nexus">More commands of the terminal program nexus</h1>
+<div class="page-meta"><p class="meta-status"><span class="status status-partial" title="Some of the done-when text is built; the rest is missing or blocked.">partial</span> <span class="meta-note">All parts have automated tests on Linux. Only nexus schedule also has an archived run on a Windows PC, none was tried on a Mac, and no archived run measures how much plan files or roles help a real model.</span></p><p class="meta-links"><a class="pill" href="../reference/features/nexus-schedule.html">Full reference: nexus schedule: scheduled agent tasks, local only</a><a class="pill" href="../reference/features/nexus-usage.html">Full reference: nexus usage: token and cost ledger view</a><a class="pill" href="../reference/features/plan-files.html">Full reference: Plan files</a><a class="pill" href="../reference/features/agent-roster.html">Full reference: Agent roster: specialist roles imported as data</a><a class="pill" href="../reference/features/runbook-team-templates.html">Full reference: Runbook team templates</a><a class="pill" href="../reference/features/nexus-challenge.html">Full reference: nexus --challenge</a><a class="pill" href="../reference/features/lean-checker.html">Full reference: nexus lean: Lean 4 proof checker and Cogentic receipts</a></p></div>
+
+<aside class="callout plain"><p class="callout-title">In plain English</p><div class="callout-body">
+<p><a href="terminal-agent.html"><code>nexus</code></a> is a program for the command line that lets a model on your own computer work in one
+folder. This page shows what else it can do. Think of a helper in a workshop: you can give the helper a timetable, a
+notebook, a job description, and an inspector who looks at the work before it counts as done. Nothing here runs until
+you ask for it.</p>
+</div></aside>
+<p>You need the source code for all of it: the public download holds no <code>nexus</code>. How to build it stands in
+<a href="terminal-agent.html">the guide to the terminal agent</a>.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Part</th>
+<th>What it does</th>
+<th>State</th>
+<th>How to switch it on</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Jobs at set times</td>
+<td>Repeats a saved task</td>
+<td>Off until you add one. Tried on Linux and Windows</td>
+<td><code>nexus schedule add</code></td>
+</tr>
+<tr>
+<td>Tokens and cost</td>
+<td>Adds up your saved runs</td>
+<td>Always there, only reads</td>
+<td><code>nexus usage</code></td>
+</tr>
+<tr>
+<td>Plan files</td>
+<td>Notes that outlive the model's memory</td>
+<td>Off</td>
+<td><code>--plan-files</code></td>
+</tr>
+<tr>
+<td>Roles</td>
+<td>Lets the model work as a named specialist</td>
+<td>Experimental, off</td>
+<td>Import a list once, then <code>--agent NAME</code></td>
+</tr>
+<tr>
+<td>Teams</td>
+<td>Turns a ready-made plan into board items</td>
+<td>Off</td>
+<td><code>nexus team deploy</code></td>
+</tr>
+<tr>
+<td>Independent check</td>
+<td>Your own checkers decide when work is done</td>
+<td>Off</td>
+<td><code>--challenge FILE</code></td>
+</tr>
+<tr>
+<td>Proof check</td>
+<td>Lets the Lean program check a mathematical proof</td>
+<td>Needs Lean, which you install</td>
+<td><code>nexus lean check</code></td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="jobs-at-set-times-nexus-schedule">Jobs at set times: nexus schedule</h2>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">nexus schedule add --every 1d --endpoint http://127.0.0.1:11436 --model NAME --root ./my-project <span class="hljs-string">&quot;List every TODO comment&quot;</span>
+nexus schedule run-due      <span class="hljs-comment"># runs what is due, then ends</span>
+nexus schedule <span class="hljs-built_in">log</span> ID       <span class="hljs-comment"># what happened</span></code></pre></div>
+<p><code>add</code> prints a short code, the ID. The time between two runs can be 5 minutes to 30 days. The first run comes after one
+such period, or at the next <code>run-due</code> with <code>--now</code>.</p>
+<p><strong>Something has to start the jobs.</strong> Either let the timer of your system (cron, a systemd timer, the Windows Task
+Scheduler) call <code>nexus schedule run-due</code> regularly, or leave <code>nexus schedule loop</code> running. It looks every minute.</p>
+<p>Nobody sits at the screen during such a run. So each question is answered with no and written into the log. You can go on
+by hand with <code>nexus --resume SESSION</code>. With <code>--mode auto-edit</code>, changes to files are made without a question. If
+several runs were missed while the computer was off, the job runs once, not several times. <code>pause ID</code>, <code>resume ID</code> and
+<code>rm ID</code> do what they say.</p>
+<h2 id="tokens-and-cost-nexus-usage">Tokens and cost: nexus usage</h2>
+<p>A <strong>token</strong> is a piece of a word. <code>nexus usage</code> adds up the tokens of your saved runs, per model and per day, for the last
+30 days (<code>--days 0</code> for all). The answer is JSON, a text form for programs, and holds no text of your tasks.</p>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-built_in">echo</span> <span class="hljs-string">&#x27;{&quot;currency&quot;:&quot;USD&quot;,&quot;models&quot;:{&quot;NAME&quot;:{&quot;input_per_mtok&quot;:3,&quot;output_per_mtok&quot;:15}}}&#x27;</span> &gt; prices.json
+nexus usage --days 7 --prices prices.json</code></pre></div>
+<p>The numbers in the file are prices for a million tokens. You write them yourself, NEXUS does not fetch any. A model
+without a price gets no cost, and <code>--local-free</code> counts it as free. Not counted are chats in the desktop, runs with <code>--no-save</code>, and
+servers that report no tokens. NEXUS Desktop shows the
+same runs in <strong>Develop</strong>, <strong>Agents &amp; swarm</strong>, card <strong>Usage</strong>. There, a model without a price counts as free.</p>
+<h2 id="plan-files">Plan files</h2>
+<p>A model has a short memory: in a long run, old steps are cut away. With <code>--plan-files</code> the notes live in a folder
+<code>.nexus-plan</code> in your project:</p>
+<ul>
+<li><code>plan.md</code>: a list of steps to tick off. The model writes it.</li>
+<li><code>findings.md</code>: facts worth keeping. The model writes it.</li>
+<li><code>progress.md</code>: one line for each step. NEXUS writes it.</li>
+</ul>
+<p>The newest part of each file, at most 8 KiB, is shown to the model at every step. The model may change these notes
+without asking you, even in the mode <code>plan</code>. <code>--resume</code> finds the folder again and goes on with it.</p>
+<h2 id="roles-and-teams">Roles and teams</h2>
+<p>A <strong>role</strong> is a text that says &quot;you are a specialist for this&quot;. The source code holds 283 of them, from the open project
+agency-agents. Import them once, from the folder <code>nexus-engine</code> (Linux paths):</p>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-built_in">mkdir</span> -p ~/.local/share/dev.nexusengine.nexus-desktop/roles
+nexus-catdb --db roles.catdb roles import --from third_party/agency-agents \
+  --out ~/.local/share/dev.nexusengine.nexus-desktop/roles/roster.json
+nexus agents engineering                                <span class="hljs-comment"># list the roles of one division</span>
+nexus-catdb --db roles.catdb roles pick <span class="hljs-string">&quot;plan our product launch&quot;</span>   <span class="hljs-comment"># suggestions</span></code></pre></div>
+<p>The file named after <code>--out</code> must not exist yet. Then add <code>--agent NAME</code> to a task. The role is only text in front of the instructions. It cannot give the model more
+tools or fewer questions.</p>
+<p>Choose the role yourself. In a test with 184 tasks the built-in search
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-12_221749Z_nti76-routing_1dd1e7a/RUN.md" rel="noopener noreferrer" class="src-link">named the right division for 123, about 67 %</a>. The goal
+was 80 %, so nothing is assigned automatically.</p>
+<p>A <strong>team</strong> is a plan with several roles. Four are included: <code>startup-mvp</code>, <code>enterprise-feature</code>, <code>incident-response</code> and
+<code>marketing-campaign</code>. In the folder <code>nexus-engine</code>, <code>nexus team show startup-mvp</code> prints one. <code>nexus team deploy startup-mvp --project ID</code> puts one item
+per stage on the board of the <a href="develop-and-coordinator.html">Develop view</a>. It starts no agent. For agents that really
+work side by side, see <a href="teams.html">Agents that work as a team</a>.</p>
+<h2 id="independent-check-nexus---challenge">Independent check: nexus --challenge</h2>
+<p>A model can say &quot;done&quot; when it is not. It can also change the test instead of the program. A <strong>challenge</strong> is a small
+file that guards against both:</p>
+<div class="code" data-lang="json" data-title="json"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-punctuation">{</span><span class="hljs-attr">&quot;version&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">1</span><span class="hljs-punctuation">,</span>
+ <span class="hljs-attr">&quot;frozen&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-string">&quot;spec.md&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-string">&quot;tests/test_api.py&quot;</span><span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span>
+ <span class="hljs-attr">&quot;checkers&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-punctuation">{</span><span class="hljs-attr">&quot;name&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;unit&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;argv&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-string">&quot;pytest&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-string">&quot;-q&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-string">&quot;tests&quot;</span><span class="hljs-punctuation">]</span><span class="hljs-punctuation">}</span><span class="hljs-punctuation">]</span><span class="hljs-punctuation">}</span></code></pre></div>
+<ol>
+<li><strong>Frozen files</strong> cannot be edited by the model. If one has changed all the same when the model says &quot;done&quot;, the run is refused.</li>
+<li><strong>Checkers</strong> are your commands, at most eight. When the model says &quot;done&quot;, all of them run.</li>
+<li>If one fails, the model gets its output and goes on working. The report names each result.</li>
+</ol>
+<p>A checker is not told which model did the work, and it gets none of the keys in your environment variables.</p>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">nexus --endpoint http://127.0.0.1:11436 --model NAME --challenge challenge.json <span class="hljs-string">&quot;Make the API tests pass&quot;</span></code></pre></div>
+<p>Freeze the checking script too: a script that the model may edit is not independent. After <code>--resume</code> you must name the
+challenge again.</p>
+<h2 id="checking-a-proof-nexus-lean">Checking a proof: nexus lean</h2>
+<p><a href="https://lean-lang.org" rel="noopener noreferrer" class="ext">Lean</a> is a program that checks mathematical proofs step by step. You write the statement, with the word <code>sorry</code>
+where the proof belongs. A model or a person writes the solution.</p>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">nexus lean check --challenge challenge.lean --solution solution.lean</code></pre></div>
+<p>NEXUS lets Lean compile both, compares each statement, and has Lean's <strong>kernel</strong>, its small trusted core, go through the
+whole proof again. Only Lean's three standard basic assumptions are allowed. A solution that still says <code>sorry</code>, adds an
+assumption or proves something weaker is refused. The result is kept with fingerprints of both files. It says that a
+machine checked the proof, not that a person did.</p>
+<p><code>nexus lean mcp</code> offers the same check to other agents as a tool.</p>
+<aside class="callout secure"><p class="callout-title">How it is kept safe</p><div class="callout-body">
+<ul>
+<li><strong>No answer means no.</strong> A scheduled run gets no extra rights. A key for the model server is read from <code>NEXUS_API_KEY</code>
+at each run and never saved.</li>
+<li><strong>Pin the challenge.</strong> <code>--challenge-sha256</code> stops the run when the file is not the one you meant (CWE-494).</li>
+<li><strong>A proof can run code while it is compiled.</strong> So <code>nexus lean</code> demands a sandbox by default and refuses to work
+without one (NIST SC-39).</li>
+<li><strong>Plan files are ordinary files.</strong> A <code>.nexus-plan</code> that is a link is refused (CWE-59).</li>
+</ul>
+</div></aside>
+<h2 id="what-was-tried">What was tried</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>What</th>
+<th>Where</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Schedule, usage, challenge and proof check with the real program and a scripted model</td>
+<td>Linux, cloud</td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-12_215942Z_claude-rust_8967f79/RUN.md" rel="noopener noreferrer" class="src-link">17 of 17 tests passed</a></td>
+</tr>
+<tr>
+<td><code>run-due</code> started by the Windows Task Scheduler</td>
+<td>Windows 11 PC</td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-13_095203Z_schedule_a9075ed/RUN.md" rel="noopener noreferrer" class="src-link">8 of 8 checks passed</a></td>
+</tr>
+<tr>
+<td>Proof check with the large library Mathlib</td>
+<td>Linux, cloud</td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-12_224115Z_claude-rust_69e6455/RUN.md" rel="noopener noreferrer" class="src-link">One proof accepted, three bad tries refused</a></td>
+</tr>
+<tr>
+<td>Plan files with a scripted model</td>
+<td>Linux, cloud</td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-12_215757Z_roster-followups_1dd1e7a/RUN.md" rel="noopener noreferrer" class="src-link">Passed</a></td>
+</tr>
+</tbody>
+</table></div>
+<aside class="callout honest"><p class="callout-title">What does not work yet</p><div class="callout-body">
+<ul>
+<li><strong>Windows has no sandbox for these commands.</strong> <code>nexus lean</code> refuses there unless you allow it with <code>--sandbox off</code>.
+Checkers of a challenge run with your own rights, and <code>nexus</code> says so before it starts.</li>
+<li><strong>Scheduled runs are plain.</strong> They use no roles, plan files, challenges or tools of other programs, and the desktop has no
+view for them.</li>
+<li><strong>Benefit not measured.</strong> No archived run shows that plan files or roles make a real model's work better.</li>
+<li><strong>A check is as good as you write it.</strong> If your tests miss a fault, the challenge misses it too.</li>
+</ul>
+</div></aside>
+<aside class="callout source"><p class="callout-title">Where it lives in the code</p><div class="callout-body">
+<ul>
+<li>Commands: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/claude-rust/core/src/bin/nexus.rs" rel="noopener noreferrer" class="src-link">nexus.rs</a></li>
+<li><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/claude-rust/core/src/schedule.rs" rel="noopener noreferrer" class="src-link">schedule.rs</a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/claude-rust/core/src/usage.rs" rel="noopener noreferrer" class="src-link">usage.rs</a>,
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/claude-rust/core/src/plan_files.rs" rel="noopener noreferrer" class="src-link">plan_files.rs</a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/claude-rust/core/src/challenge.rs" rel="noopener noreferrer" class="src-link">challenge.rs</a>,
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/claude-rust/core/src/lean_check.rs" rel="noopener noreferrer" class="src-link">lean_check.rs</a></li>
+<li>Roles and teams: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-catdb/src/roles.rs" rel="noopener noreferrer" class="src-link">roles.rs</a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/claude-rust/core/src/roster.rs" rel="noopener noreferrer" class="src-link">roster.rs</a>,
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/claude-rust/core/src/runbook.rs" rel="noopener noreferrer" class="src-link">runbook.rs</a></li>
+<li>Every option: <a href="../reference/commands/nexus.html">command reference</a></li>
+</ul>
+</div></aside>
+
+</article>
+
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../learn/quality-and-docs-hub.html"><span>Previous</span>The quality hub and the documenter</a><a class="pager-next" href="../learn/peer-swarm.html"><span>Next</span>The peer swarm</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#jobs-at-set-times-nexus-schedule">Jobs at set times: nexus schedule</a></li><li class="toc-l2"><a href="#tokens-and-cost-nexus-usage">Tokens and cost: nexus usage</a></li><li class="toc-l2"><a href="#plan-files">Plan files</a></li><li class="toc-l2"><a href="#roles-and-teams">Roles and teams</a></li><li class="toc-l2"><a href="#independent-check-nexus---challenge">Independent check: nexus --challenge</a></li><li class="toc-l2"><a href="#checking-a-proof-nexus-lean">Checking a proof: nexus lean</a></li><li class="toc-l2"><a href="#what-was-tried">What was tried</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><img src="../assets/logo.png" alt="" class="logo-mark" width="28" height="28"> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../learn/index.html">Guides</a><a href="../tutorials/index.html">Tutorials</a><a href="../examples/index.html">Example apps</a><a href="../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../api/index.html">HTTP API</a><a href="../reference/index.html">Documentation</a><a href="../reference/configuration/environment-variables.html">Environment variables</a><a href="../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../benchmarks/index.html">Benchmarks</a><a href="../test-history/index.html">TestHistory archive</a><a href="../roadmap/index.html">Roadmap and status</a><a href="../gallery/index.html">Screenshots</a><a href="../learn/credits.html">Credits &amp; licences</a></div>
+    <div class="foot-col foot-col-eco"><p class="foot-h">NEXUS Ecosystem</p><p class="foot-eco"><b>NEXUS Database</b><a rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Docs</a><a rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/lab/">Visual lab</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-database">GitHub</a></p><p class="foot-eco"><b>NEXUS P2P Network</b><a rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">Docs</a><a rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/lab/">Visual lab</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-network">GitHub</a></p><p class="foot-eco"><b>NEXUS P2P IDE</b><a rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">Docs</a><a rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/visuals/">Visual lab</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-ide">GitHub</a></p></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../assets/site.js"></script>
+</body>
+</html>

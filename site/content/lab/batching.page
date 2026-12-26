@@ -1,11 +1,11 @@
 ---
-title: batching
-description: batching
+title: Answering several people at once
+description: Several answers are written side by side. Every token (a piece of a word) of a prompt or an answer needs memory, and all requests share one budget, cut into pages of 16 tokens. The budget decides who starts, who waits and who is paused.
 group: Inside the engine
 order: 20
 scene: batching
 ---
-# batching
+# Answering several people at once
 
 ```gen lab-spec batching
 ```

@@ -33,18 +33,18 @@ On Windows use [the web page](mid-prompt-inject.html).
 ## What happened when we ran it
 
 ```text
-session: f62700c39005ed074c317a9b47291310
+session: 376428e62ad56b457a1a07536aa36d4b
 inject: {"extend_tokens":0,"queued_tokens":16,"when":"now"}
-{"done":false,"message":{"content":"","role":"assistant"}, ... "nexus_session":"f62700c39005ed074c317a9b47291310", ...}
-{"done":false,"message":{"content":"1\n2\n3\n ... 16\n17\n18DONE","role":"assistant"}, ...}
-{"done":true,"done_reason":"stop","eval_count":45, ... "nexus_injections_applied":[44], ...}
+{"done":false,"message":{"content":"","role":"assistant"}, ... "nexus_session":"376428e62ad56b457a1a07536aa36d4b", ...}
+{"done":false,"message":{"content":"1\n2\n3\n4\n5\n6\n7\n8\nDONE","role":"assistant"}, ...}
+{"done":true,"done_reason":"stop","eval_count":17, ... "nexus_injections_applied":[16], ...}
 ```
 
 (`...` marks what we left out. `\n` is a new line.)
 
 - **session** is the number of this answer. It stops working when the answer ends.
 - **queued_tokens**: the message became 16 tokens (words or pieces of words).
-- **nexus_injections_applied**: it entered after token 44 of the answer. A slower or faster computer gets to another number.
+- **nexus_injections_applied**: it entered after token 16 of the answer. A slower or faster computer gets to another number.
 
 With the second line above the model said "Bye!". The [archived run](repo:HistoryTest/runs/2026-12-01_154839Z_site_4dd58e5/RUN.md) of 1 December ended alike.
 

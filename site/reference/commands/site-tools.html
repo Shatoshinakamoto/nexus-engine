@@ -217,7 +217,8 @@ missing is refused like a block that cannot be read. You can write the signs as 
 </table></div>
 <p>Exit codes: <code>0</code> stopped with Ctrl-C; <code>1</code> port in use; <code>2</code> bad argument. Only <code>GET</code> and <code>HEAD</code> are answered; dot-files
 and everything in <code>site/.vercelignore</code> are never served; every response carries the headers from <code>site/vercel.json</code> plus
-<code>Cache-Control: no-store</code>. Serving the site from loopback is what lets the &quot;Run against my engine&quot; panels and the
+<code>Cache-Control: no-store</code>. The redirects work too: like Vercel, the server puts the missing slash behind a folder address
+before it looks at them. Serving the site from loopback is what lets the &quot;Run against my engine&quot; panels and the
 example apps reach a local runtime (the runtime's CORS allow-list accepts only localhost origins).</p>
 <h2 id="vendormjs"><code>vendor.mjs</code></h2>
 <div class="code" data-lang="text" data-title="text"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">cd site/tools &amp;&amp; npm ci &amp;&amp; node vendor.mjs</code></pre></div>

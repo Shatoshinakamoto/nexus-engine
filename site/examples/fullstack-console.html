@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>"Full-stack runtime + proxy developer console" · NEXUS Engine</title>
-<meta name="description" content="&quot;A zero-build web console connecting to both nexus-runtime (:11436) and nexus-proxy (:11435) for dual health, SSE streaming chat, SQLite state, Data Airlock ingest/query, and ToolCard routing.&quot;">
+<title>Console for runtime and proxy · NEXUS Engine</title>
+<meta name="description" content="One web page with four panels that shows whether both programs run, streams a chat, stores a long tool result and reads parts of it, and searches the tool list. With its whole source.">
 <meta name="color-scheme" content="dark light">
 <meta name="theme-color" content="#0b0f17">
-<meta property="og:title" content="&quot;Full-stack runtime + proxy developer console&quot;">
-<meta property="og:description" content="&quot;A zero-build web console connecting to both nexus-runtime (:11436) and nexus-proxy (:11435) for dual health, SSE streaming chat, SQLite state, Data Airlock ingest/query, and ToolCard routing.&quot;">
+<meta property="og:title" content="Console for runtime and proxy">
+<meta property="og:description" content="One web page with four panels that shows whether both programs run, streams a chat, stores a long tool result and reads parts of it, and searches the tool list. With its whole source.">
 <meta property="og:type" content="website">
 <link rel="icon" href="../favicon.png" type="image/png">
 <link rel="icon" href="../favicon.ico" sizes="any">
@@ -32,131 +32,88 @@
 <nav class="eco" aria-label="NEXUS projects"><div class="eco-in"><span class="eco-h">NEXUS projects</span><a class="eco-link is-here" aria-current="true" href="../index.html">Engine</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Database</a><a class="eco-link" rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">P2P Network</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">IDE</a></div></nav>
 <div class="shell">
 <nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Examples <span class="count">1</span></summary><ul><li><a href="../examples/index.html">Overview</a></li></ul></details>
-<details class="side-group" open><summary>Web pages that call the engine <span class="count">8</span></summary><ul><li><a href="../examples/hello.html">"Hello: list models and ask one question"</a></li><li><a href="../examples/chat-stream.html">"Streaming chat window"</a></li><li><a href="../examples/fullstack-console.html" aria-current="page">"Full-stack runtime + proxy developer console"</a></li><li><a href="../examples/runtime-inspector.html">"Native runtime, direct-load, retrieval &amp; swarm inspector"</a></li><li><a href="../examples/router-and-tuner.html">"MCP tool router, speculative preview, and roofline tuner"</a></li><li><a href="../examples/mid-prompt-inject.html">"Change the question mid-answer"</a></li><li><a href="../examples/semantic-search.html">"Search notes by meaning"</a></li><li><a href="../examples/sweep.html">"Sweep a long document"</a></li></ul></details>
-<details class="side-group" open><summary>Scripts <span class="count">4</span></summary><ul><li><a href="../examples/stream-chat-python.html">"Python: stream a chat answer"</a></li><li><a href="../examples/inject-shell.html">"Shell: inject into a running answer with curl"</a></li><li><a href="../examples/capture-tool.html">"Node: record real transcripts (capture.mjs)"</a></li><li><a href="../examples/dbrt-and-composite-inspector.html">.dbrt &amp; Composite Model Inspector Script</a></li></ul></details></nav>
+<details class="side-group" open><summary>Web pages that call the engine <span class="count">8</span></summary><ul><li><a href="../examples/hello.html">Hello: list models and ask one question</a></li><li><a href="../examples/chat-stream.html">Streaming chat window</a></li><li><a href="../examples/fullstack-console.html" aria-current="page">Console for runtime and proxy</a></li><li><a href="../examples/runtime-inspector.html">Native runtime, direct-load, retrieval &amp; swarm inspector</a></li><li><a href="../examples/router-and-tuner.html">MCP tool router, speculative preview, and roofline tuner</a></li><li><a href="../examples/mid-prompt-inject.html">Change the question while the answer is being written (web page)</a></li><li><a href="../examples/semantic-search.html">Search notes by meaning</a></li><li><a href="../examples/sweep.html">Sweep a long document</a></li></ul></details>
+<details class="side-group" open><summary>Scripts <span class="count">4</span></summary><ul><li><a href="../examples/stream-chat-python.html">Stream a chat answer from Python</a></li><li><a href="../examples/inject-shell.html">Change a running answer from a shell script</a></li><li><a href="../examples/capture-tool.html">Record real answers for this site</a></li><li><a href="../examples/dbrt-and-composite-inspector.html">Show what is inside your model files</a></li></ul></details></nav>
 <main id="main" class="main">
 <button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
-<p class="crumbs"><a href="../examples/index.html">Examples</a><span class="sep">/</span><span>Web pages that call the engine</span><span class="sep">/</span><span>"Full-stack runtime + proxy developer console"</span></p>
+<p class="crumbs"><a href="../examples/index.html">Examples</a><span class="sep">/</span><span>Web pages that call the engine</span><span class="sep">/</span><span>Console for runtime and proxy</span></p>
 <article class="content prose">
-<h1 id="full-stack-runtime--proxy-developer-console">Full-stack runtime + proxy developer console</h1>
-<p>A complete developer console that talks to <strong>both</strong> halves of the local NEXUS stack from one plain web page:
-<code>nexus-runtime</code> on <code>http://127.0.0.1:11436</code> for model execution and Server-Sent Events streaming, and <code>nexus-proxy</code>
-on <code>http://127.0.0.1:11435</code> for SQLite state inspection, Data Airlock payload offloading and slice queries, and hybrid
-ToolCard routing. Zero build step, zero dependencies, and zero fake mocks.</p>
-<p><a href="../examples/apps/fullstack-console/">Open the page</a> (only talks to your engine when served from your own computer;
-see <a href="./index.html#how-to-run-any-of-the-web-pages">how to run</a>) · API references:
-<a href="../api/runtime.html">Runtime API</a> · <a href="../api/proxy.html">Proxy API</a></p>
-<h2 id="what-this-console-exercises">What this console exercises</h2>
+<h1 id="console-for-runtime-and-proxy">Console for runtime and proxy</h1>
+<div class="page-meta"><p class="meta-status"><span class="status status-partial" title="Some of the done-when text is built; the rest is missing or blocked.">partial</span> <span class="meta-note">Every panel was used in Chromium on Linux with a small model and a fresh build of runtime, proxy and tool gateway. There is no archived run, and Windows, Mac and other browsers were not tried.</span></p><p class="meta-links"><a class="pill" href="../reference/features/nexus-proxy.html">Full reference: Ollama HTTP/SSE Reverse Proxy &amp; Verifier</a><a class="pill" href="../reference/features/nexus-airlock.html">Full reference: Data Airlock Interceptor &amp; Query Engine</a><a class="pill" href="../reference/features/nexus-runtime.html">Full reference: Native .nexus Inference Runtime</a></p></div>
+
+<aside class="callout plain"><p class="callout-title">In plain English</p><div class="callout-body">
+<p>This page is a workbench for looking inside a running NEXUS. Two programs work on your computer: the <strong>runtime</strong> writes
+the answers, and the <strong>proxy</strong> stores long tool results and offers tools. The page has a panel for each job, like the
+dials of a machine. You try a request with a click and read the raw reply.</p>
+</div></aside>
+<p><a href="../examples/apps/fullstack-console/">The page</a> opens here too, but it gets no answers on a public website. Start it from your own computer.
+The tutorial <a href="../tutorials/fullstack-web-dashboard.html">Build a page that shows the state of NEXUS</a> builds a small version of it.</p>
+<h2 id="how-to-start-it">How to start it</h2>
+<ol>
+<li>Start the runtime and the proxy, as in <a href="../tutorials/fullstack-web-dashboard.html">step 1 of the tutorial</a>.</li>
+<li>In the source code, start a small web server in the folder of the page (on Windows, <code>py</code> in place of <code>python3</code>):</li>
+</ol>
+<div class="code" data-lang="sh" data-title="sh"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-built_in">cd</span> site/examples/apps/fullstack-console
+python3 -m http.server 8080 --<span class="hljs-built_in">bind</span> 127.0.0.1</code></pre></div>
+<ol start="3">
+<li>Open <code>http://127.0.0.1:8080/</code> and press <strong>Check both &amp; list models</strong>.</li>
+</ol>
+<h2 id="what-happened-when-we-ran-it">What happened when we ran it</h2>
 <div class="table-wrap"><table>
 <thead>
 <tr>
 <th>Panel</th>
-<th>Service</th>
-<th>Real HTTP route</th>
-<th>What you see</th>
+<th>Press</th>
+<th>What we saw</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>1. Dual Health &amp; Models</td>
-<td>Runtime (<code>:11436</code>) + Proxy (<code>:11435</code>)</td>
-<td><code>GET /health</code>, <code>GET /v1/models</code>, <code>GET :11435/health</code></td>
-<td>Independent status, SIMD, model counts, and latency per service</td>
+<td>State and models</td>
+<td><strong>Check both &amp; list models</strong></td>
+<td>&quot;Both answered: nexus-runtime at http://127.0.0.1:11436 and nexus-proxy at http://127.0.0.1:11435.&quot; and one model in the list</td>
 </tr>
 <tr>
-<td>2. SSE Streaming Chat</td>
-<td>Runtime (<code>:11436</code>)</td>
-<td><code>POST /v1/chat/completions</code> (<code>stream: true</code>)</td>
-<td>Live streamed reply with Stop button, TTFT, event count, and raw SSE frames</td>
+<td>Chat</td>
+<td><strong>Stream reply</strong></td>
+<td>The answer in portions, the time to the first text and the raw data</td>
 </tr>
 <tr>
-<td>3. State &amp; Data Airlock</td>
-<td>Proxy (<code>:11435</code>)</td>
-<td><code>GET /nexus/state/summary</code>, <code>POST /nexus/airlock/ingest</code>, <code>POST /nexus/airlock/query</code></td>
-<td>SQLite row counts, ~30-token Concept Map + <code>artifact_id</code>, and <code>lines:</code> / <code>jsonpath:</code> / <code>regex:</code> slices with provenance</td>
+<td>Chat</td>
+<td><strong>Stop</strong></td>
+<td>&quot;Stopped after 0 SSE event(s).&quot; We pressed it before the first text came</td>
 </tr>
 <tr>
-<td>4. Capability Tool Router</td>
-<td>Proxy (<code>:11435</code>)</td>
-<td><code>GET /nexus/tools/route?q=&amp;top_k=</code>, <code>GET /nexus/tools</code></td>
-<td>Hybrid BM25 + semantic ToolCard scores, signatures, and side-effect risk levels</td>
+<td>Stored results</td>
+<td><strong>Ingest into Airlock</strong></td>
+<td>The sample report, 448 tokens (pieces of words), became a note of 45 tokens with a number</td>
+</tr>
+<tr>
+<td>Stored results</td>
+<td><strong>Query slice</strong></td>
+<td><code>lines:1-8</code>, <code>jsonpath:$.services[0]</code> and <code>regex:degraded</code> each gave back only that part</td>
+</tr>
+<tr>
+<td>Tools</td>
+<td><strong>Route tools</strong></td>
+<td>&quot;Routed 0 ToolCard(s)&quot;. With <a href="../tutorials/mcp-airlock-and-sandbox.html">a file tool connected</a> there were 2</td>
 </tr>
 </tbody>
 </table></div>
-<h2 id="try-the-recorded-runtime-requests">Try the recorded runtime requests</h2>
-<p>The runtime calls below carry real recorded responses from <code>nexus-runtime</code>. Serve this site locally to re-run them
-against your own engine:</p>
-<div class="live" data-live="{&quot;method&quot;:&quot;GET&quot;,&quot;target&quot;:&quot;runtime&quot;,&quot;path&quot;:&quot;/health&quot;,&quot;id&quot;:&quot;runtime-health&quot;,&quot;stream&quot;:false,&quot;token&quot;:false,&quot;body&quot;:null}"><div class="live-head"><span class="verb verb-get">GET</span><span class="live-url"><code class="live-base" data-live-base="runtime">http://127.0.0.1:11436</code><input class="live-path" type="text" value="/health" spellcheck="false" autocomplete="off" aria-label="Request path"></span><span class="live-tags"></span></div><div class="live-actions"><button type="button" class="btn btn-primary" data-live-run>Run against my engine</button><button type="button" class="btn" data-live-curl>Copy as curl</button><span class="live-status" role="status" aria-live="polite"></span></div><div class="live-out"><div class="live-pane" data-live-pane="recorded"><p class="live-meta">Recorded 2026-12-01T15:20:30Z · engine commit 0b7c3a04 · HTTP 200 in 2 ms</p><pre><code class="hljs"><span class="hljs-punctuation">{</span>
-  <span class="hljs-attr">&quot;api_version&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">1</span><span class="hljs-punctuation">,</span>
-  <span class="hljs-attr">&quot;build&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;unknown&quot;</span><span class="hljs-punctuation">,</span>
-  <span class="hljs-attr">&quot;models_available&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">2</span><span class="hljs-punctuation">,</span>
-  <span class="hljs-attr">&quot;models_loaded&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">1</span><span class="hljs-punctuation">,</span>
-  <span class="hljs-attr">&quot;service&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;nexus-runtime&quot;</span><span class="hljs-punctuation">,</span>
-  <span class="hljs-attr">&quot;simd&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;avx2&quot;</span><span class="hljs-punctuation">,</span>
-  <span class="hljs-attr">&quot;status&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;ok&quot;</span><span class="hljs-punctuation">,</span>
-  <span class="hljs-attr">&quot;version&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;0.1.0&quot;</span>
-<span class="hljs-punctuation">}</span></code></pre></div><div class="live-pane" data-live-pane="yours" hidden><p class="live-meta">Your engine answered:</p><pre><code class="hljs"></code></pre></div></div></div>
-<div class="live" data-live="{&quot;method&quot;:&quot;GET&quot;,&quot;target&quot;:&quot;runtime&quot;,&quot;path&quot;:&quot;/v1/models&quot;,&quot;id&quot;:&quot;runtime-models&quot;,&quot;stream&quot;:false,&quot;token&quot;:false,&quot;body&quot;:null}"><div class="live-head"><span class="verb verb-get">GET</span><span class="live-url"><code class="live-base" data-live-base="runtime">http://127.0.0.1:11436</code><input class="live-path" type="text" value="/v1/models" spellcheck="false" autocomplete="off" aria-label="Request path"></span><span class="live-tags"></span></div><div class="live-actions"><button type="button" class="btn btn-primary" data-live-run>Run against my engine</button><button type="button" class="btn" data-live-curl>Copy as curl</button><span class="live-status" role="status" aria-live="polite"></span></div><div class="live-out"><div class="live-pane" data-live-pane="recorded"><p class="live-meta">Recorded 2026-12-01T15:20:30Z · engine commit 0b7c3a04 · HTTP 200 in 5 ms</p><pre><code class="hljs"><span class="hljs-punctuation">{</span>
-  <span class="hljs-attr">&quot;data&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span>
-    <span class="hljs-punctuation">{</span>
-      <span class="hljs-attr">&quot;created&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">1796138430</span><span class="hljs-punctuation">,</span>
-      <span class="hljs-attr">&quot;id&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;qwen2.5-0.5b-instruct-q4_k_m&quot;</span><span class="hljs-punctuation">,</span>
-      <span class="hljs-attr">&quot;nexus_direct&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span>
-        <span class="hljs-attr">&quot;label&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;qwen2.5-0.5b-instruct-q4_k_m.gguf&quot;</span><span class="hljs-punctuation">,</span>
-        <span class="hljs-attr">&quot;source&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;gguf&quot;</span>
-      <span class="hljs-punctuation">}</span><span class="hljs-punctuation">,</span>
-      <span class="hljs-attr">&quot;object&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;model&quot;</span><span class="hljs-punctuation">,</span>
-      <span class="hljs-attr">&quot;owned_by&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;nexus-runtime&quot;</span>
-    <span class="hljs-punctuation">}</span><span class="hljs-punctuation">,</span>
-    <span class="hljs-punctuation">{</span>
-      <span class="hljs-attr">&quot;created&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">1796138430</span><span class="hljs-punctuation">,</span>
-      <span class="hljs-attr">&quot;id&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;qwen2.5-0.5b-instruct-q8_0&quot;</span><span class="hljs-punctuation">,</span>
-      <span class="hljs-attr">&quot;nexus_direct&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span>
-        <span class="hljs-attr">&quot;label&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;qwen2.5-0.5b-instruct-q8_0.gguf&quot;</span><span class="hljs-punctuation">,</span>
-        <span class="hljs-attr">&quot;source&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;gguf&quot;</span>
-      <span class="hljs-punctuation">}</span><span class="hljs-punctuation">,</span>
-      <span class="hljs-attr">&quot;object&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;model&quot;</span><span class="hljs-punctuation">,</span>
-      <span class="hljs-attr">&quot;owned_by&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;nexus-runtime&quot;</span>
-    <span class="hljs-punctuation">}</span>
-  <span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span>
-  <span class="hljs-attr">&quot;object&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;list&quot;</span><span class="hljs-punctuation">,</span>
-  <span class="hljs-attr">&quot;offline&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">true</span></span><span class="hljs-punctuation">,</span>
-  <span class="hljs-attr">&quot;provider_declared_hidden_offline&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">0</span>
-<span class="hljs-punctuation">}</span></code></pre></div><div class="live-pane" data-live-pane="yours" hidden><p class="live-meta">Your engine answered:</p><pre><code class="hljs"></code></pre></div></div></div>
-<div class="live" data-live="{&quot;method&quot;:&quot;POST&quot;,&quot;target&quot;:&quot;runtime&quot;,&quot;path&quot;:&quot;/v1/chat/completions&quot;,&quot;id&quot;:&quot;chat-stream&quot;,&quot;stream&quot;:true,&quot;token&quot;:false,&quot;body&quot;:&quot;{\n  \&quot;model\&quot;: \&quot;qwen2.5-0.5b-instruct-q4_k_m\&quot;,\n  \&quot;stream\&quot;: true,\n  \&quot;messages\&quot;: [\n    {\n      \&quot;role\&quot;: \&quot;user\&quot;,\n      \&quot;content\&quot;: \&quot;Name three primary colours, comma separated.\&quot;\n    }\n  ],\n  \&quot;max_tokens\&quot;: 24,\n  \&quot;temperature\&quot;: 0\n}&quot;}"><div class="live-head"><span class="verb verb-post">POST</span><span class="live-url"><code class="live-base" data-live-base="runtime">http://127.0.0.1:11436</code><input class="live-path" type="text" value="/v1/chat/completions" spellcheck="false" autocomplete="off" aria-label="Request path"></span><span class="live-tags"><span class="chip">stream</span></span></div><label class="live-label">Request body (edit it, then run)</label><textarea class="live-body" spellcheck="false" rows="13">{
-  "model": "qwen2.5-0.5b-instruct-q4_k_m",
-  "stream": true,
-  "messages": [
-    {
-      "role": "user",
-      "content": "Name three primary colours, comma separated."
-    }
-  ],
-  "max_tokens": 24,
-  "temperature": 0
-}</textarea><div class="live-actions"><button type="button" class="btn btn-primary" data-live-run>Run against my engine</button><button type="button" class="btn" data-live-curl>Copy as curl</button><span class="live-status" role="status" aria-live="polite"></span></div><div class="live-out"><div class="live-pane" data-live-pane="recorded"><p class="live-meta">Recorded 2026-12-01T15:20:33Z · engine commit 0b7c3a04 · model qwen2.5-0.5b-instruct-q4_k_m · HTTP 200 in 1330 ms</p><pre><code class="hljs">data: {"choices":[{"delta":{"content":"Red, Yellow, Blue","role":"assistant"},"finish_reason":null,"index":0}],"created":1796138433,"id":"chatcmpl-nexus-1796138433","model":"qwen2.5-0.5b-instruct-q4_k_m","object":"chat.completion.chunk"}
-
-data: {"choices":[{"delta":{},"finish_reason":"stop","index":0}],"created":1796138433,"id":"chatcmpl-nexus-1796138433","model":"qwen2.5-0.5b-instruct-q4_k_m","object":"chat.completion.chunk"}
-
-data: [DONE]
-
-</code></pre></div><div class="live-pane" data-live-pane="yours" hidden><p class="live-meta">Your engine answered:</p><pre><code class="hljs"></code></pre></div></div></div>
-<h2 id="architecture">Architecture</h2>
-<figure class="diagram"><a class="only-dark" href="../diagrams/b8a7b303599d00b4-dark.svg" title="Open the diagram at full size"><img src="../diagrams/b8a7b303599d00b4-dark.svg" alt="Full-stack console talking to both nexus-runtime and nexus-proxy" loading="lazy"></a><a class="only-light" href="../diagrams/b8a7b303599d00b4-light.svg" title="Open the diagram at full size"><img src="../diagrams/b8a7b303599d00b4-light.svg" alt="Full-stack console talking to both nexus-runtime and nexus-proxy" loading="lazy"></a></figure>
-<aside class="callout secure"><p class="callout-title">Dual-service loopback controls</p><div class="callout-body">
+<p>The sample report is made up. Without the proxy, the page said &quot;Runtime is reachable; proxy is not responding. Start the
+missing service to exercise every panel.&quot; The chat needs only the runtime.</p>
+<h2 id="how-it-works">How it works</h2>
+<figure class="diagram"><a class="only-dark" href="../diagrams/091d04020ab9fdcd-dark.svg" title="Open the diagram at full size"><img src="../diagrams/091d04020ab9fdcd-dark.svg" alt="The page sends chats and model lists to the runtime, and stored results and tool searches to the proxy" loading="lazy"></a><a class="only-light" href="../diagrams/091d04020ab9fdcd-light.svg" title="Open the diagram at full size"><img src="../diagrams/091d04020ab9fdcd-light.svg" alt="The page sends chats and model lists to the runtime, and stored results and tool searches to the proxy" loading="lazy"></a></figure>
 <ul>
-<li><strong>Strict loopback allow-list (<code>CWE-918</code>, <code>NIST SC-7</code>):</strong> both the runtime and proxy base URL inputs must match
-<code>/^http:\/\/(127\.0\.0\.1|localhost)(:\d{1,5})?$/</code> with a valid port and no credentials before any <code>fetch()</code> runs.
-Every request sets <code>credentials: 'omit'</code> and <code>redirect: 'error'</code>.</li>
-<li><strong>Zero <code>innerHTML</code> (<code>CWE-79</code>):</strong> streamed tokens, Airlock slices, Concept Maps, and ToolCard fields are inserted
-exclusively with <code>textContent</code> and <code>createElement</code>.</li>
-<li><strong>Strict CSP (<code>ASVS V14.4</code>):</strong> no inline scripts, no inline styles, and no <code>on*=</code> attributes; works verbatim under
-<code>script-src 'self'; style-src 'self'</code>.</li>
-<li><strong>Bounded work (<code>CWE-20</code>, <code>CWE-400</code>):</strong> inputs and wire logs are length-capped, and every request carries an
-<code>AbortController</code> timeout (plus a manual <strong>Stop</strong> button for active SSE streams).</li>
+<li><strong>Two addresses, one rule.</strong> The page accepts only addresses at <code>127.0.0.1</code> or <code>localhost</code>
+(<code>LOOPBACK_RE</code>), so a typing mistake cannot send your text to another computer (CWE-918).</li>
+<li><strong>Stored results.</strong> The proxy keeps a long text in its database and returns a short note. With the number in it
+you ask for some lines, one field, or a search.</li>
+<li><strong>Only text.</strong> Everything that comes back is shown with <code>textContent</code>. HTML in an answer does not run (CWE-79).</li>
+<li><strong>Limits.</strong> Every request has a time limit, and long texts are cut (CWE-400).</li>
 </ul>
-</div></aside>
-<h2 id="the-page">The page</h2>
+<p>The top of <code>app.js</code> lists the addresses it uses. More about them: <a href="../api/runtime.html">runtime</a>, <a href="../api/proxy.html">proxy</a>.</p>
+<h2 id="the-source">The source</h2>
 <div class="code code-file" data-lang="html" data-title="examples/apps/fullstack-console/index.html"><div class="code-title">examples/apps/fullstack-console/index.html</div><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-meta">&lt;!doctype <span class="hljs-keyword">html</span>&gt;</span>
 <span class="hljs-comment">&lt;!--
   NEXUS example app: &quot;fullstack-console&quot; (full-stack runtime + proxy developer console).
@@ -263,7 +220,7 @@ exclusively with <code>textContent</code> and <code>createElement</code>.</li>
       <span class="hljs-tag">&lt;/<span class="hljs-name">div</span>&gt;</span>
       <span class="hljs-tag">&lt;<span class="hljs-name">button</span> <span class="hljs-attr">id</span>=<span class="hljs-string">&quot;ingestBtn&quot;</span> <span class="hljs-attr">type</span>=<span class="hljs-string">&quot;button&quot;</span>&gt;</span>Ingest into Airlock<span class="hljs-tag">&lt;/<span class="hljs-name">button</span>&gt;</span>
     <span class="hljs-tag">&lt;/<span class="hljs-name">div</span>&gt;</span>
-    <span class="hljs-tag">&lt;<span class="hljs-name">label</span> <span class="hljs-attr">for</span>=<span class="hljs-string">&quot;airlockPayload&quot;</span>&gt;</span>Tool payload (max 100,000 chars; payloads above the proxy threshold are offloaded to SQLite and replaced with a ~30-token Concept Map)<span class="hljs-tag">&lt;/<span class="hljs-name">label</span>&gt;</span>
+    <span class="hljs-tag">&lt;<span class="hljs-name">label</span> <span class="hljs-attr">for</span>=<span class="hljs-string">&quot;airlockPayload&quot;</span>&gt;</span>Tool payload (max 100,000 chars; the sample text is made up). A payload above the proxy threshold is stored in SQLite and replaced with a short Concept Map<span class="hljs-tag">&lt;/<span class="hljs-name">label</span>&gt;</span>
     <span class="hljs-tag">&lt;<span class="hljs-name">textarea</span> <span class="hljs-attr">id</span>=<span class="hljs-string">&quot;airlockPayload&quot;</span> <span class="hljs-attr">class</span>=<span class="hljs-string">&quot;mono&quot;</span> <span class="hljs-attr">maxlength</span>=<span class="hljs-string">&quot;100000&quot;</span> <span class="hljs-attr">spellcheck</span>=<span class="hljs-string">&quot;false&quot;</span>&gt;</span><span class="hljs-tag">&lt;/<span class="hljs-name">textarea</span>&gt;</span>
     <span class="hljs-tag">&lt;<span class="hljs-name">p</span> <span class="hljs-attr">id</span>=<span class="hljs-string">&quot;ingestStatus&quot;</span> <span class="hljs-attr">class</span>=<span class="hljs-string">&quot;status&quot;</span> <span class="hljs-attr">role</span>=<span class="hljs-string">&quot;status&quot;</span>&gt;</span><span class="hljs-tag">&lt;/<span class="hljs-name">p</span>&gt;</span>
     <span class="hljs-tag">&lt;<span class="hljs-name">label</span>&gt;</span>Concept Map / Airlock summary<span class="hljs-tag">&lt;/<span class="hljs-name">label</span>&gt;</span>
@@ -277,7 +234,7 @@ exclusively with <code>textContent</code> and <code>createElement</code>.</li>
     <span class="hljs-tag">&lt;<span class="hljs-name">div</span> <span class="hljs-attr">class</span>=<span class="hljs-string">&quot;row&quot;</span>&gt;</span>
       <span class="hljs-tag">&lt;<span class="hljs-name">div</span>&gt;</span>
         <span class="hljs-tag">&lt;<span class="hljs-name">label</span> <span class="hljs-attr">for</span>=<span class="hljs-string">&quot;artifactId&quot;</span>&gt;</span>Artifact ID (auto-filled after ingest)<span class="hljs-tag">&lt;/<span class="hljs-name">label</span>&gt;</span>
-        <span class="hljs-tag">&lt;<span class="hljs-name">input</span> <span class="hljs-attr">id</span>=<span class="hljs-string">&quot;artifactId&quot;</span> <span class="hljs-attr">maxlength</span>=<span class="hljs-string">&quot;128&quot;</span> <span class="hljs-attr">placeholder</span>=<span class="hljs-string">&quot;art_...&quot;</span> <span class="hljs-attr">autocomplete</span>=<span class="hljs-string">&quot;off&quot;</span> <span class="hljs-attr">spellcheck</span>=<span class="hljs-string">&quot;false&quot;</span>&gt;</span>
+        <span class="hljs-tag">&lt;<span class="hljs-name">input</span> <span class="hljs-attr">id</span>=<span class="hljs-string">&quot;artifactId&quot;</span> <span class="hljs-attr">maxlength</span>=<span class="hljs-string">&quot;128&quot;</span> <span class="hljs-attr">placeholder</span>=<span class="hljs-string">&quot;64 characters, 0-9 and a-f&quot;</span> <span class="hljs-attr">autocomplete</span>=<span class="hljs-string">&quot;off&quot;</span> <span class="hljs-attr">spellcheck</span>=<span class="hljs-string">&quot;false&quot;</span>&gt;</span>
       <span class="hljs-tag">&lt;/<span class="hljs-name">div</span>&gt;</span>
       <span class="hljs-tag">&lt;<span class="hljs-name">div</span>&gt;</span>
         <span class="hljs-tag">&lt;<span class="hljs-name">label</span> <span class="hljs-attr">for</span>=<span class="hljs-string">&quot;airlockQuery&quot;</span>&gt;</span>Slice query (lines:, jsonpath:, regex:, section:)<span class="hljs-tag">&lt;/<span class="hljs-name">label</span>&gt;</span>
@@ -332,7 +289,6 @@ exclusively with <code>textContent</code> and <code>createElement</code>.</li>
 <span class="hljs-tag">&lt;<span class="hljs-name">script</span> <span class="hljs-attr">src</span>=<span class="hljs-string">&quot;app.js&quot;</span>&gt;</span><span class="hljs-tag">&lt;/<span class="hljs-name">script</span>&gt;</span>
 <span class="hljs-tag">&lt;/<span class="hljs-name">body</span>&gt;</span>
 <span class="hljs-tag">&lt;/<span class="hljs-name">html</span>&gt;</span></code></pre></div><p class="src-note">This is the real file <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/site/examples/apps/fullstack-console/index.html"><code>site/examples/apps/fullstack-console/index.html</code></a>, read at build time.</p>
-<h2 id="the-javascript">The JavaScript</h2>
 <div class="code code-file" data-lang="javascript" data-title="examples/apps/fullstack-console/app.js"><div class="code-title">examples/apps/fullstack-console/app.js</div><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-comment">/*
  * File: site/examples/apps/fullstack-console/app.js
  * Purpose: Standalone zero-build developer console exercising BOTH nexus-runtime
@@ -388,7 +344,7 @@ exclusively with <code>textContent</code> and <code>createElement</code>.</li>
 <span class="hljs-keyword">let</span> streamController = <span class="hljs-literal">null</span>;
 
 <span class="hljs-comment">/**
- * Sample structured diagnostic report (&gt; 350 tokens) so clicking &quot;Ingest into Airlock&quot;
+ * Made-up sample report (&gt; 350 tokens; none of its values was measured) so clicking &quot;Ingest into Airlock&quot;
  * exceeds the proxy&#x27;s default 250-token threshold and produces a real Intercepted
  * artifact_id + compact Concept Map ready for lines:/jsonpath:/regex: slice queries.
  */</span>
@@ -711,7 +667,8 @@ $(<span class="hljs-string">&#x27;airlockPayload&#x27;</span>).<span class="hljs
   <span class="hljs-keyword">const</span> rtOk = rtHealth.<span class="hljs-property">status</span> === <span class="hljs-string">&#x27;fulfilled&#x27;</span>;
   <span class="hljs-keyword">const</span> pxOk = pxHealth.<span class="hljs-property">status</span> === <span class="hljs-string">&#x27;fulfilled&#x27;</span>;
   <span class="hljs-keyword">if</span> (rtOk &amp;&amp; pxOk) {
-    <span class="hljs-title function_">say</span>(statusEl, <span class="hljs-string">&#x27;Both nexus-runtime (:11436) and nexus-proxy (:11435) responded.&#x27;</span>, <span class="hljs-string">&#x27;ok&#x27;</span>);
+    <span class="hljs-comment">// Name the addresses that were really asked, because both fields can be changed.</span>
+    <span class="hljs-title function_">say</span>(statusEl, <span class="hljs-string">`Both answered: nexus-runtime at <span class="hljs-subst">${rtBase}</span> and nexus-proxy at <span class="hljs-subst">${pxBase}</span>.`</span>, <span class="hljs-string">&#x27;ok&#x27;</span>);
   } <span class="hljs-keyword">else</span> <span class="hljs-keyword">if</span> (rtOk || pxOk) {
     <span class="hljs-title function_">say</span>(statusEl, <span class="hljs-string">`<span class="hljs-subst">${rtOk ? <span class="hljs-string">&#x27;Runtime&#x27;</span> : <span class="hljs-string">&#x27;Proxy&#x27;</span>}</span> is reachable; <span class="hljs-subst">${rtOk ? <span class="hljs-string">&#x27;proxy&#x27;</span> : <span class="hljs-string">&#x27;runtime&#x27;</span>}</span> is not responding. Start the missing service to exercise every panel.`</span>, <span class="hljs-string">&#x27;warn&#x27;</span>);
   } <span class="hljs-keyword">else</span> {
@@ -1093,19 +1050,22 @@ $(<span class="hljs-string">&#x27;listToolsBtn&#x27;</span>).<span class="hljs-t
   <span class="hljs-title function_">checkDualHealthAndModels</span>();
   <span class="hljs-title function_">refreshProxyState</span>();
 }</code></pre></div><p class="src-note">This is the real file <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/site/examples/apps/fullstack-console/app.js"><code>site/examples/apps/fullstack-console/app.js</code></a>, read at build time.</p>
-<h2 id="running-both-services-together">Running both services together</h2>
-<p>Start the native runtime on port <code>11436</code> and the agent middleware proxy on port <code>11435</code>:</p>
-<div class="code" data-lang="sh" data-title="sh"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">NEXUS_DIRECT_LOAD=1 nexus-runtime serve --models-dir ~/models
-nexus-proxy --port 11435 --runtime-url http://127.0.0.1:11436</code></pre></div>
-<p>Then serve <code>site/examples/apps/fullstack-console</code> on loopback (<code>python3 -m http.server 8080 --bind 127.0.0.1</code>) and open
-<code>http://127.0.0.1:8080/</code>. Each panel degrades independently: if only <code>nexus-runtime</code> is up, health and SSE chat work
-while the proxy panels report clearly that port <code>11435</code> is not reachable.</p>
+<p>The colours are in <a href="../examples/apps/fullstack-console/style.css">style.css</a>.</p>
+<aside class="callout honest"><p class="callout-title">What to know</p><div class="callout-body">
+<ul>
+<li>The page measures the time to the first text it gets. The model's first word is earlier, because the runtime checks the
+text in portions before it sends them.</li>
+<li>A text that you put into <strong>Ingest into Airlock</strong> stays in the proxy's database file.</li>
+<li>The tool panel only searches and lists. It cannot start a tool, and without a tool gateway the list is empty.</li>
+</ul>
+</div></aside>
+<p>Next: <a href="../tutorials/mcp-airlock-and-sandbox.html">connect a tool and read a long result in parts</a>.</p>
 
 </article>
 
-<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../examples/chat-stream.html"><span>Previous</span>"Streaming chat window"</a><a class="pager-next" href="../examples/runtime-inspector.html"><span>Next</span>"Native runtime, direct-load, retrieval &amp; swarm inspector"</a></nav>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../examples/chat-stream.html"><span>Previous</span>Streaming chat window</a><a class="pager-next" href="../examples/runtime-inspector.html"><span>Next</span>Native runtime, direct-load, retrieval &amp; swarm inspector</a></nav>
 </main>
-<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#what-this-console-exercises">What this console exercises</a></li><li class="toc-l2"><a href="#try-the-recorded-runtime-requests">Try the recorded runtime requests</a></li><li class="toc-l2"><a href="#architecture">Architecture</a></li><li class="toc-l2"><a href="#the-page">The page</a></li><li class="toc-l2"><a href="#the-javascript">The JavaScript</a></li><li class="toc-l2"><a href="#running-both-services-together">Running both services together</a></li></ul></nav>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#how-to-start-it">How to start it</a></li><li class="toc-l2"><a href="#what-happened-when-we-ran-it">What happened when we ran it</a></li><li class="toc-l2"><a href="#how-it-works">How it works</a></li><li class="toc-l2"><a href="#the-source">The source</a></li></ul></nav>
 </div>
 <footer class="foot">
   <div class="foot-in">
@@ -1124,6 +1084,5 @@ while the proxy panels report clearly that port <code>11435</code> is not reacha
   <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
 </dialog>
 <script type="module" src="../assets/site.js"></script>
-<script type="module" src="../assets/live.js"></script>
 </body>
 </html>

@@ -1,0 +1,173 @@
+---
+title: Search by meaning
+description: How NEXUS turns texts into numbers to find texts that mean the same, and how a second model can sort the results. Which model files work, which routes to call, and how close the results are to the reference programs.
+group: The model runtime
+order: 90
+status: partial
+status_note: Seven models have archived runs on a Linux cloud computer without a graphics card. No archived run computes an embedding on Windows, and the web route with a real reranker was only tried by hand.
+ref: docs/features/native-embeddings.md, docs/features/native-rerank.md, docs/features/document-embedding.md
+tutorial: semantic-search
+---
+# Search by meaning
+
+:::plain In plain English
+A normal search looks for the same letters. A search by meaning finds the note about an unpaid bill when you ask for
+late payments. Think of a library with two helpers. The first one knows on which shelf a subject stands and quickly brings
+a pile of books. The second one reads each book of the pile with your question in mind and puts the best on top. NEXUS
+can run both helpers on your own computer. Neither of them writes an answer.
+:::
+
+## What you can do with it
+
+- **Turn a text into numbers.** An **embedding model** gives each text a long list of numbers, its **embedding**. Texts
+  about similar things get similar lists, so a program can compare them.
+- **Sort results.** A **reranker** reads your question and one text together and gives this pair a score.
+- **Search your own documents.** The runtime can embed documents you gave it. See
+  [documents and the notebook](documents-and-notebook.html).
+
+These are routes for programs. The desktop app has no screen that uses them. To build a small search page yourself, follow
+the tutorial [Search your own notes by meaning](../tutorials/semantic-search.html).
+
+## What is on and what is off
+
+| Part | State | How to use it |
+|---|---|---|
+| Embeddings | On in the runtime, `127.0.0.1:11436` | `POST /v1/embeddings` (OpenAI style) or `POST /api/embed` (Ollama style) with an embedding model |
+| Sorting with a reranker | On | `POST /v1/rerank` with a reranker file |
+| Sorting with an embedding model | On | The same route. NEXUS then only compares the two lists of numbers |
+| Searching stored documents by meaning | Off until you ask | `POST /v1/nexus/documents/embed`, then `POST /v1/nexus/documents/vector-search` |
+| Keeping results of texts seen before | Off | `NEXUS_NNS_REUSE=on` before the start. Not for a runtime that several people share |
+| Embeddings through the proxy, `127.0.0.1:11435` | On | Only `POST /api/embed`. The proxy hands it to the address in `--ollama-url`, normally Ollama and not the NEXUS runtime |
+
+The routes for embeddings and sorting are also in the public download of 17 December 2026. We called them there on Linux.
+
+## Which model files work
+
+A model comes as a file in the **GGUF** format, a common format for local models. Put it into the models folder. The
+runtime reads it as it is.
+
+| Model or family | What it is for | What was checked |
+|---|---|---|
+| all-MiniLM-L6-v2 | Embeddings, English, small | [Compared with the original weights](repo:HistoryTest/runs/2026-12-05_201728Z_runtime-embed_8576f21/RUN.md) |
+| nomic-embed-text v1.5 | Embeddings | [Compared with a second program](repo:HistoryTest/runs/2026-12-05_201713Z_runtime-embed_8576f21/RUN.md) |
+| Qwen3-Embedding 0.6B | Embeddings | [Search test](repo:HistoryTest/runs/2026-11-30_074833Z_runtime-embeddings_4bf28a3/RUN.md) |
+| EmbeddingGemma 300M | Embeddings | The same search test, with the file from Ollama after `nexus-ollama compile`. The file from ggml-org on Hugging Face names its family differently and is refused |
+| ms-marco-MiniLM-L6-v2 | Reranker, English | [Compared with the original](repo:HistoryTest/runs/2026-12-12_132937Z_runtime-rerank_f151346/RUN.md) |
+| gte-reranker-modernbert-base | Reranker | [Compared with the original](repo:HistoryTest/runs/2026-12-12_132940Z_runtime-rerank_f151346/RUN.md) |
+| jina-reranker-v1-tiny-en | Reranker, English | [Compared with a second program](repo:HistoryTest/runs/2026-12-12_132945Z_runtime-rerank_f151346/RUN.md) |
+| nomic-embed-text v2, Jina v2 and ModernBERT for embeddings | Embeddings | The code reads them. No archived run with a real file |
+| jina-bert-v3, neo-bert, T5 encoders | Embeddings | Refused by name |
+
+## How it works, step by step
+
+**Embedding**
+
+1. **A lead-in is added.** Some models want to know whether a text is a question or a passage. Send
+   `"prompt_variant": "query"` for questions. The runtime then writes the words that the model expects.
+   `/api/embed` treats every text as a passage.
+2. **The text is cut into tokens** (words or parts of words). A text that is too long for the model is cut off.
+3. **The whole model reads it**, and its results for all tokens become one list of numbers.
+4. **The list is scaled to length 1**, so that two lists are compared by their direction only.
+
+**Sorting**
+
+1. The question and one text go into the reranker together. This happens once for every text.
+2. The model gives one number for the pair. Higher means a better fit.
+3. The answer lists the texts from best to worst. `top_n` limits how many you get.
+
+Embeddings are quick, because the texts are embedded once and only the question is new. A reranker has to read every text
+again for every question. So let embeddings pick a few dozen texts, then let the reranker sort those.
+
+:::math The number from a reranker
+The score $s$ is not a percentage. It can be negative, and each model has its own range. A program that wants a value
+between 0 and 1 can compute it itself:
+
+$$p = \frac{1}{1 + e^{-s}}$$
+:::
+
+The answer says how the scores were made. The field `nexus.method` is `cross-encoder` for a reranker and
+`bi-encoder-cosine` for the comparison of two embeddings.
+
+```gen consts names=MAX_BATCH_TEXTS,MAX_TEXT_BYTES file=crates/nexus-runtime/src/embed_rerank.rs
+```
+
+One sorting call takes one text less than the first number, because the question counts too.
+
+## How good it is
+
+All runs were made on a cloud computer with 4 processor cores and no graphics card.
+
+**Does it find the right text?** In a small test with 16 questions and 16 texts,
+[EmbeddingGemma and Qwen3-Embedding](repo:HistoryTest/runs/2026-11-30_074833Z_runtime-embeddings_4bf28a3/RUN.md) and
+[nomic-embed-text and MiniLM](repo:HistoryTest/runs/2026-12-05_201737Z_runtime-embed_8576f21/RUN.md) put the right text first every
+time. A chat model, Gemma 3 4B, did so 11 times. A chat model does not really run here: NEXUS only averages the stored
+numbers of its tokens. Sixteen easy questions show that the models work, not which one is best.
+
+**Does it compute the same as the reference program?**
+
+| Model | Compared | Largest difference |
+|---|---|---|
+| nomic-embed-text v1.5 | 8 texts | below 0.000001 for each number |
+| MiniLM | 8 texts | 0.00009 |
+| MiniLM, [smaller Q8_0 file](repo:HistoryTest/runs/2026-12-05_201729Z_runtime-embed_8576f21/RUN.md) | 8 texts | 0.0047, the price of the smaller file |
+| ms-marco-MiniLM | 9 pairs | 0.000003 in the score |
+| gte-reranker-modernbert | 9 pairs | 0.000006 in the score |
+| jina-reranker-v1-tiny | 9 pairs | 0.000001 in the score |
+
+The three rerankers also put the pairs in the same order as the reference. The figures stand in the logs of the runs.
+
+:::secure What is checked
+- **Model files are not trusted.** In the MiniLM, nomic, Jina and ModernBERT files, every part is compared by name and
+  size with a fixed list before the model runs. An unknown part is refused and not skipped (CWE-20).
+- **Work is limited.** The number of texts and the size of each are capped (CWE-400).
+- **Broken numbers are not returned.** When such a model computes something that is not a number, you get an error and
+  not a wrong place in the list (CWE-754).
+- **Nothing is sent away.** The runtime computes everything itself. By default it answers only on your own computer.
+:::
+
+:::honest What does not work yet
+- **Many ready-made reranker files are refused.** On 26 December 2026 we tried five files from Hugging Face. Only the
+  file of jina-reranker-v1-tiny-en from gpustack loaded. The others, copies of ms-marco-MiniLM and
+  gte-reranker-modernbert, name, store or leave out a part in another way than NEXUS expects. For the runs above, the
+  files of these two models were made with the converter of the llama.cpp project.
+- **The Jina file scores differently from the published model.** The converter leaves out one layer. NEXUS computes the
+  file exactly as it is.
+- **`/v1/rerank` also accepts a chat model** and answers with rough scores. Look at `nexus.method`.
+- **Long texts are cut without a warning in the embedding answer.** MiniLM reads 512 tokens. The sorting route
+  counts cut pairs in `nexus.truncated_pairs`.
+- **The MiniLM, nomic, Jina and ModernBERT kinds run on the processor only.** The texts of one call are read one after
+  another.
+- **On Windows**, EmbeddingGemma and Qwen3-Embedding 8B were
+  [converted](repo:HistoryTest/runs/2026-11-30_104224Z_local-models-pc_cea255c/RUN.md) and refused a chat, as they should. No archived
+  run computes an embedding there. The sorting route has no archived run with a real reranker on any system.
+- An embedding model or a reranker cannot chat. NEXUS refuses such a question.
+:::
+
+## Try it
+
+With the [runtime running](../tutorials/run-the-runtime.html), load a small reranker (67 MB):
+
+```bash
+curl -L -o ~/models/jina-reranker-v1-tiny-en-FP16.gguf https://huggingface.co/gpustack/jina-reranker-v1-tiny-en-GGUF/resolve/main/jina-reranker-v1-tiny-en-FP16.gguf
+curl http://127.0.0.1:11436/v1/rerank -H "Content-Type: application/json" -d '{
+  "model": "jina-reranker-v1-tiny-en-FP16",
+  "query": "Which payments are late?",
+  "documents": ["Water the tomato plants.",
+                "The quarterly bill from the supplier has not been paid yet.",
+                "The invoice for March is overdue by two weeks."],
+  "top_n": 2
+}'
+```
+
+We got the supplier's bill first and the invoice second. The tomato plants were left out.
+
+:::code Where it lives in the code
+- Routes and limits: [`server.rs`](repo:crates/nexus-runtime/src/server.rs), [`embed_rerank.rs`](repo:crates/nexus-runtime/src/embed_rerank.rs)
+- The small encoder models: [`encoder_bert.rs`](repo:crates/nexus-runtime/src/encoder_bert.rs), their file check:
+  [`encoder.rs`](repo:crates/nexus-ollama/src/encoder.rs)
+- Tests against the references: [`encoder_bert_real.rs`](repo:crates/nexus-runtime/tests/encoder_bert_real.rs),
+  [`rerank_real.rs`](repo:crates/nexus-runtime/tests/rerank_real.rs)
+:::
+
+More detail: [embeddings](../reference/features/native-embeddings.html) and
+[rerankers](../reference/features/native-rerank.html). All routes are on the [API page](../api/runtime.html).

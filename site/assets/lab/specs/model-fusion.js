@@ -107,9 +107,9 @@ function dare(a, b, drop, t) {
 export default {
   id: 'model-fusion',
   title: 'Mixing two models into one',
-  summary: 'Two models with the same tables can be mixed weight by weight. NEXUS knows four rules: a linear mix, SLERP, TIES and DARE. This lab runs all four on one small made-up table. At the end the program compares the result with both parents. A result that is too far from one of them is thrown away.',
+  summary: 'Two models with the same tables can be mixed weight by weight. A mixing job uses one of four rules: a linear mix, SLERP, TIES or DARE. This lab runs all four on one small made-up table. At the end the program compares the result with both parents. A result that is too far from one of them is thrown away.',
   status: 'opt-in',
-  statusNote: 'Runs only when you start and confirm it: the Merge and Fuse pages of the Model Workshop in NEXUS Desktop, or POST /v1/nexus/jobs/fuse on the runtime server. TIES and DARE also need the common parent model.',
+  statusNote: 'Runs only when you start and confirm it: the Merge step of the Model Workshop in NEXUS Desktop, or POST /v1/nexus/jobs/fuse on the runtime server. TIES and DARE also need the common parent model.',
   sources: [
     { path: 'crates/nexus-runtime/src/merge_native.rs', symbols: ['linear', 'slerp', 'ties', 'dare', 'dare_entropy', 'NumpyPcg64', 'MergeParams', 'merge_tensor'] },
     { path: 'crates/nexus-runtime/src/fuse_native.rs', symbols: ['check_layouts', 'fuse_tensor', 'run_fuse', 'MAX_FUSE_MODELS'] },
@@ -189,7 +189,7 @@ export default {
           ...match,
           text: mode === 'stranger'
             ? 'Names and shapes are the same, so the mix may start. This check cannot see that the two models were trained apart and that the same place means something else in each.'
-            : 'Every table of one model must be in the other one too, with the same name and shape. Two models trained from the same parent fulfil this. The lab shows one table with 8 weights.',
+            : 'Every table of one model must be in the other one too, with the same name and shape. Two models trained from the same parent usually fulfil this. The lab shows one table with 8 weights.',
         },
         {
           title: 'Linear: a weighted average',
@@ -256,7 +256,7 @@ export default {
         },
         {
           title: 'Is the result close to both parents?',
-          text: 'A job uses one rule. The result is compared with each parent: 1 means the same direction, 0 nothing in common. If the lower value is under 0.90, the file is removed and the job fails. This check does not test how well the new model answers.',
+          text: 'The result is compared with each parent: 1 means the same direction, 0 nothing in common. A real job takes the average over its tables. If the lower value is under 0.90, the file is removed and the job fails. How well the new model answers is not tested.',
           node: 5,
           state: passed === mixes.length ? 'ok' : (passed > 0 ? 'warn' : 'bad'),
           table: {

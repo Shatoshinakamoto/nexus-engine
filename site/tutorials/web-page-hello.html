@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Your first web page that calls NEXUS · NEXUS Engine</title>
-<meta name="description" content="Write a plain index.html and app.js that list the runtime&#39;s models and ask a question, serve it from your computer, and understand CORS on the way.">
+<meta name="description" content="Write the smallest web page that lists your models and asks one question, serve it from your own computer, and see why it must come from there.">
 <meta name="color-scheme" content="dark light">
 <meta name="theme-color" content="#0b0f17">
 <meta property="og:title" content="Your first web page that calls NEXUS">
-<meta property="og:description" content="Write a plain index.html and app.js that list the runtime&#39;s models and ask a question, serve it from your computer, and understand CORS on the way.">
+<meta property="og:description" content="Write the smallest web page that lists your models and asks one question, serve it from your own computer, and see why it must come from there.">
 <meta property="og:type" content="website">
 <link rel="icon" href="../favicon.png" type="image/png">
 <link rel="icon" href="../favicon.ico" sizes="any">
@@ -33,106 +33,144 @@
 <div class="shell">
 <nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Tutorials <span class="count">1</span></summary><ul><li><a href="../tutorials/index.html">Overview</a></li></ul></details>
 <details class="side-group" open><summary>First steps <span class="count">2</span></summary><ul><li><a href="../tutorials/run-the-runtime.html">Start the NEXUS runtime</a></li><li><a href="../tutorials/first-chat.html">Your first chat request</a></li></ul></details>
-<details class="side-group" open><summary>Build with the API <span class="count">6</span></summary><ul><li><a href="../tutorials/web-page-hello.html" aria-current="page">Your first web page that calls NEXUS</a></li><li><a href="../tutorials/streaming-chat.html">Stream answers into a web page</a></li><li><a href="../tutorials/fullstack-web-dashboard.html">Build a full-stack web dashboard (HTML + JS)</a></li><li><a href="../tutorials/mcp-airlock-and-sandbox.html">Route MCP tools &amp; slice huge outputs with the Data Airlock</a></li><li><a href="../tutorials/mid-prompt-injection.html">Change the question mid-answer</a></li><li><a href="../tutorials/semantic-search.html">Search by meaning with embeddings</a></li></ul></details>
-<details class="side-group" open><summary>Run and shape models <span class="count">4</span></summary><ul><li><a href="../tutorials/sweep-long-documents.html">Answer questions over long documents</a></li><li><a href="../tutorials/direct-native-formats.html">Run native GGUF, safetensors, Ollama &amp; LM Studio models without converting</a></li><li><a href="../tutorials/model-workshop-lora-and-fusion.html">Model Workshop — native growth, fusion, DP-SGD LoRA, and Byzantine aggregation</a></li><li><a href="../tutorials/dbrt-and-embodied-databases.html">.dbrt Database Containers &amp; Embodied Memory</a></li></ul></details>
-<details class="side-group" open><summary>Advanced runtime <span class="count">6</span></summary><ul><li><a href="../tutorials/rubiks-and-sliced-runtime.html">Dynamic big-model slicing, cycle modes &amp; Rubik's Cube scheduling</a></li><li><a href="../tutorials/mid-prompt-extensions-and-omnimodal.html">Mid-prompt extensions (MPX): context updates, queued follow-ups &amp; budget extension</a></li><li><a href="../tutorials/speculative-decoding-and-batching.html">Speculative decoding, continuous batching, and roofline tuning</a></li><li><a href="../tutorials/quorums-cogentic-and-provenance.html">Quorums, Cogentic proof sessions, domain safeguards, and signed media provenance</a></li><li><a href="../tutorials/fact-vault-and-blind-form-filling.html">Blind Fact Vault &amp; Embodied Faculties (EMB-17..34)</a></li><li><a href="../tutorials/sandboxed-conversion-and-desktop-parity.html">Sandboxed Model Conversion &amp; Desktop Parity</a></li></ul></details>
-<details class="side-group" open><summary>The peer network <span class="count">1</span></summary><ul><li><a href="../tutorials/peer-swarm-and-network-training.html">Inspect peer swarms &amp; federated network training (.nxu / .nxz)</a></li></ul></details></nav>
+<details class="side-group" open><summary>Build with the API <span class="count">6</span></summary><ul><li><a href="../tutorials/web-page-hello.html" aria-current="page">Your first web page that calls NEXUS</a></li><li><a href="../tutorials/streaming-chat.html">Stream answers into a web page</a></li><li><a href="../tutorials/fullstack-web-dashboard.html">Build a page that shows the state of NEXUS and answers questions</a></li><li><a href="../tutorials/mcp-airlock-and-sandbox.html">Connect a tool, say yes to a change and read a long result in parts</a></li><li><a href="../tutorials/mid-prompt-injection.html">Change the question while the answer is being written</a></li><li><a href="../tutorials/semantic-search.html">Search your own notes by meaning</a></li></ul></details>
+<details class="side-group" open><summary>Run and shape models <span class="count">4</span></summary><ul><li><a href="../tutorials/sweep-long-documents.html">Answer questions over long documents</a></li><li><a href="../tutorials/direct-native-formats.html">Use the model files you already have</a></li><li><a href="../tutorials/model-workshop-lora-and-fusion.html">Make a tiny model bigger and teach it a sentence</a></li><li><a href="../tutorials/dbrt-and-embodied-databases.html">Pack a model as .dbrt and give a model its own notes</a></li></ul></details>
+<details class="side-group" open><summary>Advanced runtime <span class="count">6</span></summary><ul><li><a href="../tutorials/rubiks-and-sliced-runtime.html">Run a model that is larger than your memory</a></li><li><a href="../tutorials/mid-prompt-extensions-and-omnimodal.html">More ways to change a running answer</a></li><li><a href="../tutorials/speculative-decoding-and-batching.html">Serve several people at once</a></li><li><a href="../tutorials/quorums-cogentic-and-provenance.html">Votes, proof sessions, safeguards and signed records</a></li><li><a href="../tutorials/fact-vault-and-blind-form-filling.html">Fill in a form without showing the model your data</a></li><li><a href="../tutorials/sandboxed-conversion-and-desktop-parity.html">Sandboxed Model Conversion &amp; Desktop Parity</a></li></ul></details>
+<details class="side-group" open><summary>The peer network <span class="count">1</span></summary><ul><li><a href="../tutorials/peer-swarm-and-network-training.html">Look at the peer network on one computer</a></li></ul></details></nav>
 <main id="main" class="main">
 <button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
 <p class="crumbs"><a href="../tutorials/index.html">Tutorials</a><span class="sep">/</span><span>Build with the API</span><span class="sep">/</span><span>Your first web page that calls NEXUS</span></p>
 <article class="content prose">
 <h1 id="your-first-web-page-that-calls-nexus">Your first web page that calls NEXUS</h1>
-<p>You will build the <a href="../examples/hello.html">hello example</a> from an empty folder: one HTML file, one JavaScript file,
-one stylesheet. No framework, no build step, no package manager.</p>
+<div class="page-meta"><p class="meta-status"><span class="status status-partial" title="Some of the done-when text is built; the rest is missing or blocked.">partial</span> <span class="meta-note">The page was written, served with Python and used in Chromium on Linux, against a fresh build of the runtime. Windows, Mac and other browsers were not tried.</span></p><p class="meta-links"><a class="pill" href="../reference/features/nexus-runtime.html">Full reference: Native .nexus Inference Runtime</a></p></div>
+
 <aside class="callout plain"><p class="callout-title">In plain English</p><div class="callout-body">
-<p>A web page can ask your NEXUS runtime questions with <code>fetch()</code>, the browser's built-in way of making HTTP requests.
-For safety the runtime only answers pages that come from your own computer, so you serve the page with a tiny local
-web server instead of opening the file directly.</p>
+<p>You write two small text files: one says what is on the page, the other what happens when somebody presses the button.
+At the end your browser shows a page with a list of your models, a box for a question and a button. The page asks the
+runtime on your own computer. It is like a doorbell that you wire yourself: a button here, a bell there, and one wire
+between them.</p>
 </div></aside>
-<section class="step" id="step-1" data-step="1"><h3 class="step-title"><span class="step-num">1</span>Make the folder<label class="step-done"><input type="checkbox" data-step-check> done</label></h3><div class="step-body">
-<div class="code" data-lang="sh" data-title="sh"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-built_in">mkdir</span> hello &amp;&amp; <span class="hljs-built_in">cd</span> hello</code></pre></div>
-<p>Copy <code>style.css</code> from <a href="../examples/apps/hello/style.css">the example</a> or write your own; the page works without it.</p>
-</div></section>
-<section class="step" id="step-2" data-step="2"><h3 class="step-title"><span class="step-num">2</span>Write index.html<label class="step-done"><input type="checkbox" data-step-check> done</label></h3><div class="step-body">
-<p>The page has two parts: a <strong>Connect</strong> box with the runtime address and a <strong>Ask</strong> box with a model list and a prompt.
-There is no <code>&lt;script&gt;</code> code inside the HTML: the code lives in <code>app.js</code>, which lets the page run under a strict
-content security policy (<code>script-src 'self'</code>).</p>
-<div class="code code-file" data-lang="html" data-title="examples/apps/hello/index.html"><div class="code-title">examples/apps/hello/index.html</div><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-meta">&lt;!doctype <span class="hljs-keyword">html</span>&gt;</span>
-<span class="hljs-comment">&lt;!--
-  NEXUS example app 1: &quot;hello&quot; (list models, ask one question).
-  Purpose: the smallest real web page that talks to a running NEXUS runtime.
-  Trust boundary: this page (browser) -&gt; the NEXUS runtime on this computer (loopback HTTP).
-  Security: no inline script or style (works under script-src &#x27;self&#x27; / style-src &#x27;self&#x27;, CWE-79);
-  every reply is written with textContent, never innerHTML; the engine address is limited to
-  loopback by app.js. Serve this folder from 127.0.0.1 or localhost: the runtime only answers
-  browser pages from those origins (CORS allow-list, NIST SC-7).
---&gt;</span>
+<h2 id="what-you-need">What you need</h2>
+<ul>
+<li>A running runtime with the small model, from <a href="run-the-runtime.html">Start the NEXUS runtime</a>.</li>
+<li>A text editor and a browser.</li>
+<li><a href="https://www.python.org" rel="noopener noreferrer" class="ext">Python 3</a>, only to hand out the files. Any other small web server for your own computer works too.</li>
+</ul>
+<section class="step" id="step-1" data-step="1"><h3 class="step-title"><span class="step-num">1</span>Write the page<label class="step-done"><input type="checkbox" data-step-check> done</label></h3><div class="step-body">
+<p>Make an empty folder <code>hello</code>. Save this in it as <code>index.html</code>:</p>
+<div class="code" data-lang="html" data-title="html"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-meta">&lt;!doctype <span class="hljs-keyword">html</span>&gt;</span>
 <span class="hljs-tag">&lt;<span class="hljs-name">html</span> <span class="hljs-attr">lang</span>=<span class="hljs-string">&quot;en&quot;</span>&gt;</span>
-<span class="hljs-tag">&lt;<span class="hljs-name">head</span>&gt;</span>
-  <span class="hljs-tag">&lt;<span class="hljs-name">meta</span> <span class="hljs-attr">charset</span>=<span class="hljs-string">&quot;utf-8&quot;</span>&gt;</span>
-  <span class="hljs-tag">&lt;<span class="hljs-name">meta</span> <span class="hljs-attr">name</span>=<span class="hljs-string">&quot;viewport&quot;</span> <span class="hljs-attr">content</span>=<span class="hljs-string">&quot;width=device-width, initial-scale=1&quot;</span>&gt;</span>
-  <span class="hljs-tag">&lt;<span class="hljs-name">title</span>&gt;</span>NEXUS example: hello<span class="hljs-tag">&lt;/<span class="hljs-name">title</span>&gt;</span>
-  <span class="hljs-tag">&lt;<span class="hljs-name">link</span> <span class="hljs-attr">rel</span>=<span class="hljs-string">&quot;stylesheet&quot;</span> <span class="hljs-attr">href</span>=<span class="hljs-string">&quot;style.css&quot;</span>&gt;</span>
-<span class="hljs-tag">&lt;/<span class="hljs-name">head</span>&gt;</span>
-<span class="hljs-tag">&lt;<span class="hljs-name">body</span>&gt;</span>
-<span class="hljs-tag">&lt;<span class="hljs-name">main</span>&gt;</span>
-  <span class="hljs-tag">&lt;<span class="hljs-name">h1</span>&gt;</span>Hello, NEXUS<span class="hljs-tag">&lt;/<span class="hljs-name">h1</span>&gt;</span>
-  <span class="hljs-tag">&lt;<span class="hljs-name">p</span> <span class="hljs-attr">class</span>=<span class="hljs-string">&quot;lead&quot;</span>&gt;</span>Lists the models your runtime can serve, then asks one of them a question. Two HTTP calls, nothing else.<span class="hljs-tag">&lt;/<span class="hljs-name">p</span>&gt;</span>
-
-  <span class="hljs-tag">&lt;<span class="hljs-name">fieldset</span>&gt;</span>
-    <span class="hljs-tag">&lt;<span class="hljs-name">legend</span>&gt;</span>1. Connect<span class="hljs-tag">&lt;/<span class="hljs-name">legend</span>&gt;</span>
-    <span class="hljs-tag">&lt;<span class="hljs-name">label</span> <span class="hljs-attr">for</span>=<span class="hljs-string">&quot;base&quot;</span>&gt;</span>Runtime address (loopback only)<span class="hljs-tag">&lt;/<span class="hljs-name">label</span>&gt;</span>
-    <span class="hljs-tag">&lt;<span class="hljs-name">div</span> <span class="hljs-attr">class</span>=<span class="hljs-string">&quot;row&quot;</span>&gt;</span>
-      <span class="hljs-tag">&lt;<span class="hljs-name">input</span> <span class="hljs-attr">id</span>=<span class="hljs-string">&quot;base&quot;</span> <span class="hljs-attr">value</span>=<span class="hljs-string">&quot;http://127.0.0.1:11436&quot;</span> <span class="hljs-attr">autocomplete</span>=<span class="hljs-string">&quot;off&quot;</span> <span class="hljs-attr">spellcheck</span>=<span class="hljs-string">&quot;false&quot;</span>&gt;</span>
-      <span class="hljs-tag">&lt;<span class="hljs-name">button</span> <span class="hljs-attr">id</span>=<span class="hljs-string">&quot;connect&quot;</span> <span class="hljs-attr">type</span>=<span class="hljs-string">&quot;button&quot;</span>&gt;</span>List models<span class="hljs-tag">&lt;/<span class="hljs-name">button</span>&gt;</span>
-    <span class="hljs-tag">&lt;/<span class="hljs-name">div</span>&gt;</span>
-    <span class="hljs-tag">&lt;<span class="hljs-name">p</span> <span class="hljs-attr">id</span>=<span class="hljs-string">&quot;connStatus&quot;</span> <span class="hljs-attr">class</span>=<span class="hljs-string">&quot;status&quot;</span> <span class="hljs-attr">role</span>=<span class="hljs-string">&quot;status&quot;</span>&gt;</span><span class="hljs-tag">&lt;/<span class="hljs-name">p</span>&gt;</span>
-  <span class="hljs-tag">&lt;/<span class="hljs-name">fieldset</span>&gt;</span>
-
-  <span class="hljs-tag">&lt;<span class="hljs-name">fieldset</span>&gt;</span>
-    <span class="hljs-tag">&lt;<span class="hljs-name">legend</span>&gt;</span>2. Ask<span class="hljs-tag">&lt;/<span class="hljs-name">legend</span>&gt;</span>
-    <span class="hljs-tag">&lt;<span class="hljs-name">label</span> <span class="hljs-attr">for</span>=<span class="hljs-string">&quot;model&quot;</span>&gt;</span>Model<span class="hljs-tag">&lt;/<span class="hljs-name">label</span>&gt;</span>
-    <span class="hljs-tag">&lt;<span class="hljs-name">select</span> <span class="hljs-attr">id</span>=<span class="hljs-string">&quot;model&quot;</span> <span class="hljs-attr">disabled</span>&gt;</span><span class="hljs-tag">&lt;/<span class="hljs-name">select</span>&gt;</span>
-    <span class="hljs-tag">&lt;<span class="hljs-name">label</span> <span class="hljs-attr">for</span>=<span class="hljs-string">&quot;prompt&quot;</span>&gt;</span>Question<span class="hljs-tag">&lt;/<span class="hljs-name">label</span>&gt;</span>
-    <span class="hljs-tag">&lt;<span class="hljs-name">textarea</span> <span class="hljs-attr">id</span>=<span class="hljs-string">&quot;prompt&quot;</span> <span class="hljs-attr">maxlength</span>=<span class="hljs-string">&quot;4000&quot;</span>&gt;</span>In one sentence, what is a context window?<span class="hljs-tag">&lt;/<span class="hljs-name">textarea</span>&gt;</span>
-    <span class="hljs-tag">&lt;<span class="hljs-name">div</span> <span class="hljs-attr">class</span>=<span class="hljs-string">&quot;row&quot;</span>&gt;</span><span class="hljs-tag">&lt;<span class="hljs-name">button</span> <span class="hljs-attr">id</span>=<span class="hljs-string">&quot;ask&quot;</span> <span class="hljs-attr">type</span>=<span class="hljs-string">&quot;button&quot;</span> <span class="hljs-attr">disabled</span>&gt;</span>Ask<span class="hljs-tag">&lt;/<span class="hljs-name">button</span>&gt;</span><span class="hljs-tag">&lt;/<span class="hljs-name">div</span>&gt;</span>
-    <span class="hljs-tag">&lt;<span class="hljs-name">p</span> <span class="hljs-attr">id</span>=<span class="hljs-string">&quot;askStatus&quot;</span> <span class="hljs-attr">class</span>=<span class="hljs-string">&quot;status&quot;</span> <span class="hljs-attr">role</span>=<span class="hljs-string">&quot;status&quot;</span>&gt;</span><span class="hljs-tag">&lt;/<span class="hljs-name">p</span>&gt;</span>
-    <span class="hljs-tag">&lt;<span class="hljs-name">div</span> <span class="hljs-attr">id</span>=<span class="hljs-string">&quot;reply&quot;</span> <span class="hljs-attr">class</span>=<span class="hljs-string">&quot;reply&quot;</span> <span class="hljs-attr">aria-live</span>=<span class="hljs-string">&quot;polite&quot;</span>&gt;</span><span class="hljs-tag">&lt;/<span class="hljs-name">div</span>&gt;</span>
-    <span class="hljs-tag">&lt;<span class="hljs-name">label</span>&gt;</span>Raw JSON from the runtime<span class="hljs-tag">&lt;/<span class="hljs-name">label</span>&gt;</span>
-    <span class="hljs-tag">&lt;<span class="hljs-name">pre</span> <span class="hljs-attr">id</span>=<span class="hljs-string">&quot;raw&quot;</span> <span class="hljs-attr">class</span>=<span class="hljs-string">&quot;out&quot;</span>&gt;</span><span class="hljs-tag">&lt;/<span class="hljs-name">pre</span>&gt;</span>
-  <span class="hljs-tag">&lt;/<span class="hljs-name">fieldset</span>&gt;</span>
-<span class="hljs-tag">&lt;/<span class="hljs-name">main</span>&gt;</span>
+<span class="hljs-tag">&lt;<span class="hljs-name">meta</span> <span class="hljs-attr">charset</span>=<span class="hljs-string">&quot;utf-8&quot;</span>&gt;</span>
+<span class="hljs-tag">&lt;<span class="hljs-name">title</span>&gt;</span>Hello NEXUS<span class="hljs-tag">&lt;/<span class="hljs-name">title</span>&gt;</span>
+<span class="hljs-tag">&lt;<span class="hljs-name">p</span>&gt;</span><span class="hljs-tag">&lt;<span class="hljs-name">label</span>&gt;</span>Model <span class="hljs-tag">&lt;<span class="hljs-name">select</span> <span class="hljs-attr">id</span>=<span class="hljs-string">&quot;model&quot;</span>&gt;</span><span class="hljs-tag">&lt;/<span class="hljs-name">select</span>&gt;</span><span class="hljs-tag">&lt;/<span class="hljs-name">label</span>&gt;</span><span class="hljs-tag">&lt;/<span class="hljs-name">p</span>&gt;</span>
+<span class="hljs-tag">&lt;<span class="hljs-name">p</span>&gt;</span><span class="hljs-tag">&lt;<span class="hljs-name">textarea</span> <span class="hljs-attr">id</span>=<span class="hljs-string">&quot;question&quot;</span> <span class="hljs-attr">rows</span>=<span class="hljs-string">&quot;3&quot;</span> <span class="hljs-attr">cols</span>=<span class="hljs-string">&quot;50&quot;</span> <span class="hljs-attr">maxlength</span>=<span class="hljs-string">&quot;4000&quot;</span>&gt;</span>What is the capital of France?<span class="hljs-tag">&lt;/<span class="hljs-name">textarea</span>&gt;</span><span class="hljs-tag">&lt;/<span class="hljs-name">p</span>&gt;</span>
+<span class="hljs-tag">&lt;<span class="hljs-name">p</span>&gt;</span><span class="hljs-tag">&lt;<span class="hljs-name">button</span> <span class="hljs-attr">id</span>=<span class="hljs-string">&quot;ask&quot;</span>&gt;</span>Ask<span class="hljs-tag">&lt;/<span class="hljs-name">button</span>&gt;</span><span class="hljs-tag">&lt;/<span class="hljs-name">p</span>&gt;</span>
+<span class="hljs-tag">&lt;<span class="hljs-name">p</span> <span class="hljs-attr">id</span>=<span class="hljs-string">&quot;answer&quot;</span>&gt;</span><span class="hljs-tag">&lt;/<span class="hljs-name">p</span>&gt;</span>
 <span class="hljs-tag">&lt;<span class="hljs-name">script</span> <span class="hljs-attr">src</span>=<span class="hljs-string">&quot;app.js&quot;</span>&gt;</span><span class="hljs-tag">&lt;/<span class="hljs-name">script</span>&gt;</span>
-<span class="hljs-tag">&lt;/<span class="hljs-name">body</span>&gt;</span>
-<span class="hljs-tag">&lt;/<span class="hljs-name">html</span>&gt;</span></code></pre></div><p class="src-note">This is the real file <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/site/examples/apps/hello/index.html"><code>site/examples/apps/hello/index.html</code></a>, read at build time.</p>
+<span class="hljs-tag">&lt;/<span class="hljs-name">html</span>&gt;</span></code></pre></div>
+<p>This is the visible part: a list, a text box, a button and an empty line for the answer.</p>
 </div></section>
-<section class="step" id="step-3" data-step="3"><h3 class="step-title"><span class="step-num">3</span>Write app.js: check the address<label class="step-done"><input type="checkbox" data-step-check> done</label></h3><div class="step-body">
-<p>Before sending anything, the page checks that the address is plain <code>http</code> to this computer. Typing a different host
-would otherwise make the page send your prompt somewhere else.</p>
-<div class="code code-file" data-lang="javascript" data-title="examples/apps/hello/app.js"><div class="code-title">examples/apps/hello/app.js <span class="muted">lines 1 to 42</span></div><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-comment">/*
- * NEXUS example app 1: &quot;hello&quot; — app.js
- *
- * What it does
- *   1. GET  /v1/models            -&gt; fills the model list (OpenAI-compatible shape: {data:[{id}]})
- *   2. POST /v1/chat/completions  -&gt; one non-streamed answer ({choices:[{message:{content}}], usage})
- *
- * Inputs / trust boundaries
- *   - The engine address typed by the visitor (validated: loopback http only).
- *   - JSON returned by the runtime (treated as untrusted text: rendered with textContent).
- *
- * Security controls
- *   - SSRF / data-leak guard (CWE-918): the address must be http://127.0.0.1:&lt;port&gt; or
- *     http://localhost:&lt;port&gt;; anything else is refused before any request is made.
- *   - XSS (CWE-79): model output is never parsed as HTML; textContent only.
- *   - Resource limits (CWE-400): every request has a timeout through AbortController;
- *     the prompt is capped at 4000 characters by the page and again here.
- *   - No secrets: the runtime&#x27;s chat routes need no token on loopback; this page stores nothing.
- *
- * Dependencies: none (browser fetch API only).
- */</span>
-<span class="hljs-meta">&#x27;use strict&#x27;</span>;
+<section class="step" id="step-2" data-step="2"><h3 class="step-title"><span class="step-num">2</span>Write what it does<label class="step-done"><input type="checkbox" data-step-check> done</label></h3><div class="step-body">
+<p>Save this in the same folder as <code>app.js</code>:</p>
+<div class="code" data-lang="javascript" data-title="javascript"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-comment">// The runtime on this computer. SECURITY: questions go to this address, so it must stay your own computer.</span>
+<span class="hljs-keyword">const</span> engine = <span class="hljs-string">&#x27;http://127.0.0.1:11436&#x27;</span>;
+<span class="hljs-keyword">const</span> <span class="hljs-title function_">$</span> = (<span class="hljs-params">id</span>) =&gt; <span class="hljs-variable language_">document</span>.<span class="hljs-title function_">getElementById</span>(id);
 
-<span class="hljs-comment">/** Shorthand for document.getElementById. */</span>
+<span class="hljs-comment">// Sends one request and returns the answer, or throws an error with a message.</span>
+<span class="hljs-keyword">async</span> <span class="hljs-keyword">function</span> <span class="hljs-title function_">call</span>(<span class="hljs-params">path, options</span>) {
+  <span class="hljs-keyword">const</span> res = <span class="hljs-keyword">await</span> <span class="hljs-title function_">fetch</span>(engine + path, options);
+  <span class="hljs-keyword">const</span> reply = <span class="hljs-keyword">await</span> res.<span class="hljs-title function_">json</span>();
+  <span class="hljs-keyword">if</span> (!res.<span class="hljs-property">ok</span>) <span class="hljs-keyword">throw</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">Error</span>(reply.<span class="hljs-property">error</span>.<span class="hljs-property">message</span>);
+  <span class="hljs-keyword">return</span> reply;
+}
+
+<span class="hljs-comment">// SECURITY: textContent shows text as text. innerHTML would run code that a model wrote into its answer.</span>
+<span class="hljs-keyword">function</span> <span class="hljs-title function_">show</span>(<span class="hljs-params">text</span>) { $(<span class="hljs-string">&#x27;answer&#x27;</span>).<span class="hljs-property">textContent</span> = text; }
+
+<span class="hljs-comment">// 1. When the page opens: ask which models there are and fill the list.</span>
+<span class="hljs-title function_">call</span>(<span class="hljs-string">&#x27;/v1/models&#x27;</span>)
+  .<span class="hljs-title function_">then</span>(<span class="hljs-function">(<span class="hljs-params">list</span>) =&gt;</span> list.<span class="hljs-property">data</span>.<span class="hljs-title function_">forEach</span>(<span class="hljs-function">(<span class="hljs-params">m</span>) =&gt;</span> $(<span class="hljs-string">&#x27;model&#x27;</span>).<span class="hljs-title function_">add</span>(<span class="hljs-keyword">new</span> <span class="hljs-title class_">Option</span>(m.<span class="hljs-property">id</span>))))
+  .<span class="hljs-title function_">catch</span>(<span class="hljs-function">(<span class="hljs-params">e</span>) =&gt;</span> <span class="hljs-title function_">show</span>(<span class="hljs-string">&#x27;No model list: &#x27;</span> + e.<span class="hljs-property">message</span>));
+
+<span class="hljs-comment">// 2. When the button is pressed: send the question and show the answer.</span>
+$(<span class="hljs-string">&#x27;ask&#x27;</span>).<span class="hljs-title function_">addEventListener</span>(<span class="hljs-string">&#x27;click&#x27;</span>, <span class="hljs-title function_">async</span> () =&gt; {
+  <span class="hljs-title function_">show</span>(<span class="hljs-string">&#x27;Waiting for the answer ...&#x27;</span>);
+  <span class="hljs-keyword">const</span> body = {
+    <span class="hljs-attr">model</span>: $(<span class="hljs-string">&#x27;model&#x27;</span>).<span class="hljs-property">value</span>,
+    <span class="hljs-attr">messages</span>: [{ <span class="hljs-attr">role</span>: <span class="hljs-string">&#x27;user&#x27;</span>, <span class="hljs-attr">content</span>: $(<span class="hljs-string">&#x27;question&#x27;</span>).<span class="hljs-property">value</span> }],
+    <span class="hljs-attr">max_tokens</span>: <span class="hljs-number">96</span>,
+  };
+  <span class="hljs-keyword">try</span> {
+    <span class="hljs-keyword">const</span> reply = <span class="hljs-keyword">await</span> <span class="hljs-title function_">call</span>(<span class="hljs-string">&#x27;/v1/chat/completions&#x27;</span>, {
+      <span class="hljs-attr">method</span>: <span class="hljs-string">&#x27;POST&#x27;</span>,
+      <span class="hljs-attr">headers</span>: { <span class="hljs-string">&#x27;Content-Type&#x27;</span>: <span class="hljs-string">&#x27;application/json&#x27;</span> },
+      <span class="hljs-attr">body</span>: <span class="hljs-title class_">JSON</span>.<span class="hljs-title function_">stringify</span>(body),
+    });
+    <span class="hljs-title function_">show</span>(reply.<span class="hljs-property">choices</span>[<span class="hljs-number">0</span>].<span class="hljs-property">message</span>.<span class="hljs-property">content</span>);
+  } <span class="hljs-keyword">catch</span> (e) {
+    <span class="hljs-title function_">show</span>(<span class="hljs-string">&#x27;No answer: &#x27;</span> + e.<span class="hljs-property">message</span>);
+  }
+});</code></pre></div>
+<p><code>fetch</code> is how a browser asks another program for something. The two addresses are the ones that you used with
+<code>curl</code> in <a href="first-chat.html">the chat tutorial</a>.</p>
+</div></section>
+<section class="step" id="step-3" data-step="3"><h3 class="step-title"><span class="step-num">3</span>Serve it from your own computer<label class="step-done"><input type="checkbox" data-step-check> done</label></h3><div class="step-body">
+<p>Open a terminal in the folder <code>hello</code> and start Python's small web server:</p>
+<div class="tabs" data-tabs>
+<p>@tab Linux or macOS</p>
+<div class="code" data-lang="sh" data-title="sh"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">python3 -m http.server 8080 --<span class="hljs-built_in">bind</span> 127.0.0.1</code></pre></div>
+<p>@tab Windows (PowerShell)</p>
+<div class="code" data-lang="powershell" data-title="powershell"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">py <span class="hljs-literal">-m</span> http.server <span class="hljs-number">8080</span> <span class="hljs-literal">--bind</span> <span class="hljs-number">127.0</span>.<span class="hljs-number">0.1</span></code></pre></div>
+</div>
+<p>It prints <code>Serving HTTP on 127.0.0.1 port 8080</code>. If Windows does not know <code>py</code>, write <code>python</code>. The part <code>--bind 127.0.0.1</code> makes sure that only your own computer can open the
+page. Ctrl+C stops it.</p>
+</div></section>
+<section class="step" id="step-4" data-step="4"><h3 class="step-title"><span class="step-num">4</span>Use it<label class="step-done"><input type="checkbox" data-step-check> done</label></h3><div class="step-body">
+<p>Open <code>http://127.0.0.1:8080/</code> in the browser. The list shows your model. If there are several, choose the small one from
+the first tutorial. Press <strong>Ask</strong>. We saw:</p>
+<div class="code" data-lang="text" data-title="text"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">The capital of France is Paris.</code></pre></div>
+<p>As a test we also asked the model to repeat <code>&lt;img src=x onerror=alert(1)&gt;</code>. In a careless page such an answer starts a
+small program. This page only showed it as text.</p>
+</div></section>
+<h2 id="why-it-must-be-served-from-your-computer">Why it must be served from your computer</h2>
+<p>Every website you visit could try to send questions to <code>127.0.0.1:11436</code>. So the browser tells the runtime where a page came from
+(its <strong>origin</strong>) and shows the answer to the page only if the runtime allows that origin. This rule of browsers is called
+<strong>CORS</strong>. You can see it in the terminal:</p>
+<div class="code" data-lang="sh" data-title="sh"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">curl -s -D - -o /dev/null -H <span class="hljs-string">&quot;Origin: http://127.0.0.1:8080&quot;</span> http://127.0.0.1:11436/v1/models
+curl -s -D - -o /dev/null -H <span class="hljs-string">&quot;Origin: https://example.com&quot;</span> http://127.0.0.1:11436/v1/models</code></pre></div>
+<p>(On Windows write <code>curl.exe</code>, and <code>NUL</code> in place of <code>/dev/null</code>.) The first answer holds the line <code>access-control-allow-origin: http://127.0.0.1:8080</code>. In the second the line is missing, and a
+browser then keeps the answer from the page.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>The page comes from</th>
+<th>What happens</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>http://127.0.0.1</code> or <code>http://localhost</code>, with any port number</td>
+<td>Works</td>
+</tr>
+<tr>
+<td>A double click on <code>index.html</code> (the address begins with <code>file:</code>)</td>
+<td>&quot;No model list: Failed to fetch&quot;</td>
+</tr>
+<tr>
+<td>A website on the internet, also this one</td>
+<td>The browser blocks the answer</td>
+</tr>
+</tbody>
+</table></div>
+<aside class="callout secure"><p class="callout-title">What this does and does not do</p><div class="callout-body">
+<p>The runtime names only pages from your own computer as allowed (<code>is_allowed_localhost_origin</code> in
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-runtime/src/server.rs" rel="noopener noreferrer" class="src-link"><code>server.rs</code></a>, NIST SC-7). The browser does the blocking. Other programs on your
+computer do not follow this rule and can ask the runtime freely.</p>
+</div></aside>
+<h2 id="make-it-safer-and-friendlier">Make it safer and friendlier</h2>
+<p>The <a href="../examples/hello.html">finished page</a> works in the same way. It adds an address field that accepts only your own
+computer, a time limit, clearer messages, and a box with the whole answer of the runtime. This is its check of the address:</p>
+<div class="code code-file" data-lang="javascript" data-title="examples/apps/hello/app.js"><div class="code-title">examples/apps/hello/app.js <span class="muted">lines 24 to 42</span></div><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-comment">/** Shorthand for document.getElementById. */</span>
 <span class="hljs-keyword">const</span> <span class="hljs-title function_">$</span> = (<span class="hljs-params">id</span>) =&gt; <span class="hljs-variable language_">document</span>.<span class="hljs-title function_">getElementById</span>(id);
 
 <span class="hljs-comment">/**
@@ -150,197 +188,25 @@ would otherwise make the page send your prompt somewhere else.</p>
     <span class="hljs-keyword">throw</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">Error</span>(<span class="hljs-string">&#x27;Use http://127.0.0.1:&lt;port&gt; or http://localhost:&lt;port&gt;.&#x27;</span>);
   }
   <span class="hljs-keyword">return</span> <span class="hljs-string">`<span class="hljs-subst">${u.protocol}</span>//<span class="hljs-subst">${u.host}</span>`</span>;
-}</code></pre></div><p class="src-note">This is the real file <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/site/examples/apps/hello/app.js#L1-L42"><code>site/examples/apps/hello/app.js</code></a>, read at build time.</p>
-</div></section>
-<section class="step" id="step-4" data-step="4"><h3 class="step-title"><span class="step-num">4</span>Write app.js: fetch with a timeout<label class="step-done"><input type="checkbox" data-step-check> done</label></h3><div class="step-body">
-<p><code>getJson</code> wraps <code>fetch()</code>: it aborts after a time limit, parses JSON, and turns an HTTP error or a network failure
-into a readable message. A <code>TypeError</code> from <code>fetch</code> almost always means the runtime is not running or the page is not
-served from localhost (the browser hides which, on purpose).</p>
-<div class="code code-file" data-lang="javascript" data-title="examples/apps/hello/app.js"><div class="code-title">examples/apps/hello/app.js <span class="muted">lines 44 to 79</span></div><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-comment">/**
- * fetch() with a timeout and JSON handling.
- * <span class="hljs-doctag">@param</span> {<span class="hljs-type">string</span>} <span class="hljs-variable">url</span>
- * <span class="hljs-doctag">@param</span> {<span class="hljs-type">RequestInit</span>} <span class="hljs-variable">init</span>
- * <span class="hljs-doctag">@param</span> {<span class="hljs-type">number</span>} ms  timeout in milliseconds
- * <span class="hljs-doctag">@returns</span> {<span class="hljs-type">Promise&lt;any&gt;</span>} parsed JSON body
- * <span class="hljs-doctag">@throws</span> {<span class="hljs-type">Error</span>} on network failure, timeout or a non-2xx status (message from the runtime when present)
- */</span>
-<span class="hljs-keyword">async</span> <span class="hljs-keyword">function</span> <span class="hljs-title function_">getJson</span>(<span class="hljs-params">url, init = {}, ms = <span class="hljs-number">120000</span></span>) {
-  <span class="hljs-keyword">const</span> ctl = <span class="hljs-keyword">new</span> <span class="hljs-title class_">AbortController</span>();
-  <span class="hljs-comment">// SECURITY: bounded wait so a stuck request cannot hang the page forever (CWE-400).</span>
-  <span class="hljs-keyword">const</span> timer = <span class="hljs-built_in">setTimeout</span>(<span class="hljs-function">() =&gt;</span> ctl.<span class="hljs-title function_">abort</span>(), ms);
-  <span class="hljs-keyword">try</span> {
-    <span class="hljs-keyword">const</span> res = <span class="hljs-keyword">await</span> <span class="hljs-title function_">fetch</span>(url, { ...init, <span class="hljs-attr">signal</span>: ctl.<span class="hljs-property">signal</span> });
-    <span class="hljs-keyword">const</span> text = <span class="hljs-keyword">await</span> res.<span class="hljs-title function_">text</span>();
-    <span class="hljs-keyword">let</span> body = <span class="hljs-literal">null</span>;
-    <span class="hljs-keyword">try</span> { body = text ? <span class="hljs-title class_">JSON</span>.<span class="hljs-title function_">parse</span>(text) : <span class="hljs-literal">null</span>; } <span class="hljs-keyword">catch</span> { body = { <span class="hljs-attr">raw</span>: text.<span class="hljs-title function_">slice</span>(<span class="hljs-number">0</span>, <span class="hljs-number">2000</span>) }; }
-    <span class="hljs-keyword">if</span> (!res.<span class="hljs-property">ok</span>) {
-      <span class="hljs-keyword">const</span> msg = body &amp;&amp; (body.<span class="hljs-property">error</span>?.<span class="hljs-property">message</span> || body.<span class="hljs-property">error</span> || body.<span class="hljs-property">message</span>);
-      <span class="hljs-keyword">throw</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">Error</span>(<span class="hljs-string">`HTTP <span class="hljs-subst">${res.status}</span>: <span class="hljs-subst">${<span class="hljs-keyword">typeof</span> msg === <span class="hljs-string">&#x27;string&#x27;</span> ? msg : <span class="hljs-string">&#x27;request refused&#x27;</span>}</span>`</span>);
-    }
-    <span class="hljs-keyword">return</span> body;
-  } <span class="hljs-keyword">catch</span> (e) {
-    <span class="hljs-keyword">if</span> (e.<span class="hljs-property">name</span> === <span class="hljs-string">&#x27;AbortError&#x27;</span>) <span class="hljs-keyword">throw</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">Error</span>(<span class="hljs-string">&#x27;Timed out.&#x27;</span>);
-    <span class="hljs-keyword">if</span> (e <span class="hljs-keyword">instanceof</span> <span class="hljs-title class_">TypeError</span>) <span class="hljs-keyword">throw</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">Error</span>(<span class="hljs-string">&#x27;Could not reach the runtime. Is it running, and is this page served from 127.0.0.1 or localhost?&#x27;</span>);
-    <span class="hljs-keyword">throw</span> e;
-  } <span class="hljs-keyword">finally</span> {
-    <span class="hljs-built_in">clearTimeout</span>(timer);
-  }
-}
-
-<span class="hljs-comment">/** Shows a status line. kind is &#x27;&#x27;, &#x27;ok&#x27; or &#x27;bad&#x27;. */</span>
-<span class="hljs-keyword">function</span> <span class="hljs-title function_">say</span>(<span class="hljs-params">el, text, kind = <span class="hljs-string">&#x27;&#x27;</span></span>) {
-  el.<span class="hljs-property">textContent</span> = text;
-  el.<span class="hljs-property">className</span> = <span class="hljs-string">`status <span class="hljs-subst">${kind}</span>`</span>.<span class="hljs-title function_">trim</span>();
-}</code></pre></div><p class="src-note">This is the real file <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/site/examples/apps/hello/app.js#L44-L79"><code>site/examples/apps/hello/app.js</code></a>, read at build time.</p>
-</div></section>
-<section class="step" id="step-5" data-step="5"><h3 class="step-title"><span class="step-num">5</span>Write app.js: the two buttons<label class="step-done"><input type="checkbox" data-step-check> done</label></h3><div class="step-body">
-<p><strong>List models</strong> calls <code>GET /v1/models</code> and fills the drop-down. <strong>Ask</strong> calls <code>POST /v1/chat/completions</code> and writes
-the answer with <code>textContent</code>. Using <code>textContent</code> matters: model output is untrusted, and <code>innerHTML</code> would run any
-HTML or script the model wrote.</p>
-<div class="code code-file" data-lang="javascript" data-title="examples/apps/hello/app.js"><div class="code-title">examples/apps/hello/app.js <span class="muted">lines 81 to 140</span></div><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">$(<span class="hljs-string">&#x27;connect&#x27;</span>).<span class="hljs-title function_">addEventListener</span>(<span class="hljs-string">&#x27;click&#x27;</span>, <span class="hljs-title function_">async</span> () =&gt; {
-  <span class="hljs-keyword">const</span> status = $(<span class="hljs-string">&#x27;connStatus&#x27;</span>);
-  <span class="hljs-keyword">try</span> {
-    <span class="hljs-keyword">const</span> base = <span class="hljs-title function_">checkedBase</span>($(<span class="hljs-string">&#x27;base&#x27;</span>).<span class="hljs-property">value</span>);
-    <span class="hljs-title function_">say</span>(status, <span class="hljs-string">&#x27;Asking the runtime for its models…&#x27;</span>);
-    <span class="hljs-keyword">const</span> t0 = performance.<span class="hljs-title function_">now</span>();
-    <span class="hljs-keyword">const</span> list = <span class="hljs-keyword">await</span> <span class="hljs-title function_">getJson</span>(<span class="hljs-string">`<span class="hljs-subst">${base}</span>/v1/models`</span>, {}, <span class="hljs-number">15000</span>);
-    <span class="hljs-keyword">const</span> ids = (list?.<span class="hljs-property">data</span> || []).<span class="hljs-title function_">map</span>(<span class="hljs-function">(<span class="hljs-params">m</span>) =&gt;</span> <span class="hljs-title class_">String</span>(m.<span class="hljs-property">id</span>)).<span class="hljs-title function_">filter</span>(<span class="hljs-title class_">Boolean</span>);
-    <span class="hljs-keyword">const</span> sel = $(<span class="hljs-string">&#x27;model&#x27;</span>);
-    sel.<span class="hljs-title function_">replaceChildren</span>(...ids.<span class="hljs-title function_">map</span>(<span class="hljs-function">(<span class="hljs-params">id</span>) =&gt;</span> { <span class="hljs-keyword">const</span> o = <span class="hljs-variable language_">document</span>.<span class="hljs-title function_">createElement</span>(<span class="hljs-string">&#x27;option&#x27;</span>); o.<span class="hljs-property">value</span> = id; o.<span class="hljs-property">textContent</span> = id; <span class="hljs-keyword">return</span> o; }));
-    sel.<span class="hljs-property">disabled</span> = ids.<span class="hljs-property">length</span> === <span class="hljs-number">0</span>;
-    $(<span class="hljs-string">&#x27;ask&#x27;</span>).<span class="hljs-property">disabled</span> = ids.<span class="hljs-property">length</span> === <span class="hljs-number">0</span>;
-    <span class="hljs-title function_">say</span>(status, ids.<span class="hljs-property">length</span> ? <span class="hljs-string">`<span class="hljs-subst">${ids.length}</span> model(s) in <span class="hljs-subst">${<span class="hljs-built_in">Math</span>.round(performance.now() - t0)}</span> ms.`</span> : <span class="hljs-string">&#x27;The runtime answered but has no models in its folder.&#x27;</span>, ids.<span class="hljs-property">length</span> ? <span class="hljs-string">&#x27;ok&#x27;</span> : <span class="hljs-string">&#x27;bad&#x27;</span>);
-  } <span class="hljs-keyword">catch</span> (e) {
-    <span class="hljs-title function_">say</span>(status, e.<span class="hljs-property">message</span>, <span class="hljs-string">&#x27;bad&#x27;</span>);
-  }
-});
-
-$(<span class="hljs-string">&#x27;ask&#x27;</span>).<span class="hljs-title function_">addEventListener</span>(<span class="hljs-string">&#x27;click&#x27;</span>, <span class="hljs-title function_">async</span> () =&gt; {
-  <span class="hljs-keyword">const</span> status = $(<span class="hljs-string">&#x27;askStatus&#x27;</span>);
-  <span class="hljs-keyword">const</span> btn = $(<span class="hljs-string">&#x27;ask&#x27;</span>);
-  btn.<span class="hljs-property">disabled</span> = <span class="hljs-literal">true</span>;
-  $(<span class="hljs-string">&#x27;reply&#x27;</span>).<span class="hljs-property">textContent</span> = <span class="hljs-string">&#x27;&#x27;</span>;
-  $(<span class="hljs-string">&#x27;raw&#x27;</span>).<span class="hljs-property">textContent</span> = <span class="hljs-string">&#x27;&#x27;</span>;
-  <span class="hljs-keyword">try</span> {
-    <span class="hljs-keyword">const</span> base = <span class="hljs-title function_">checkedBase</span>($(<span class="hljs-string">&#x27;base&#x27;</span>).<span class="hljs-property">value</span>);
-    <span class="hljs-comment">// SECURITY: second cap on the prompt length (the page&#x27;s maxlength can be edited away).</span>
-    <span class="hljs-keyword">const</span> prompt = $(<span class="hljs-string">&#x27;prompt&#x27;</span>).<span class="hljs-property">value</span>.<span class="hljs-title function_">slice</span>(<span class="hljs-number">0</span>, <span class="hljs-number">4000</span>);
-    <span class="hljs-keyword">const</span> body = {
-      <span class="hljs-attr">model</span>: $(<span class="hljs-string">&#x27;model&#x27;</span>).<span class="hljs-property">value</span>,
-      <span class="hljs-attr">messages</span>: [{ <span class="hljs-attr">role</span>: <span class="hljs-string">&#x27;user&#x27;</span>, <span class="hljs-attr">content</span>: prompt }],
-      <span class="hljs-attr">max_tokens</span>: <span class="hljs-number">96</span>,
-      <span class="hljs-attr">temperature</span>: <span class="hljs-number">0</span>,
-    };
-    <span class="hljs-title function_">say</span>(status, <span class="hljs-string">&#x27;Generating… (the first call also loads the model)&#x27;</span>);
-    <span class="hljs-keyword">const</span> t0 = performance.<span class="hljs-title function_">now</span>();
-    <span class="hljs-keyword">const</span> out = <span class="hljs-keyword">await</span> <span class="hljs-title function_">getJson</span>(<span class="hljs-string">`<span class="hljs-subst">${base}</span>/v1/chat/completions`</span>, {
-      <span class="hljs-attr">method</span>: <span class="hljs-string">&#x27;POST&#x27;</span>,
-      <span class="hljs-attr">headers</span>: { <span class="hljs-string">&#x27;Content-Type&#x27;</span>: <span class="hljs-string">&#x27;application/json&#x27;</span> },
-      <span class="hljs-attr">body</span>: <span class="hljs-title class_">JSON</span>.<span class="hljs-title function_">stringify</span>(body),
-    });
-    <span class="hljs-keyword">const</span> ms = <span class="hljs-title class_">Math</span>.<span class="hljs-title function_">round</span>(performance.<span class="hljs-title function_">now</span>() - t0);
-    <span class="hljs-comment">// SECURITY: textContent, never innerHTML — model output is untrusted (CWE-79).</span>
-    $(<span class="hljs-string">&#x27;reply&#x27;</span>).<span class="hljs-property">textContent</span> = out?.<span class="hljs-property">choices</span>?.[<span class="hljs-number">0</span>]?.<span class="hljs-property">message</span>?.<span class="hljs-property">content</span> ?? <span class="hljs-string">&#x27;(no text in the reply)&#x27;</span>;
-    $(<span class="hljs-string">&#x27;raw&#x27;</span>).<span class="hljs-property">textContent</span> = <span class="hljs-title class_">JSON</span>.<span class="hljs-title function_">stringify</span>(out, <span class="hljs-literal">null</span>, <span class="hljs-number">2</span>);
-    <span class="hljs-keyword">const</span> u = out?.<span class="hljs-property">usage</span> || {};
-    <span class="hljs-title function_">say</span>(status, <span class="hljs-string">`Done in <span class="hljs-subst">${ms}</span> ms · <span class="hljs-subst">${u.prompt_tokens ?? <span class="hljs-string">&#x27;?&#x27;</span>}</span> prompt tokens, <span class="hljs-subst">${u.completion_tokens ?? <span class="hljs-string">&#x27;?&#x27;</span>}</span> generated.`</span>, <span class="hljs-string">&#x27;ok&#x27;</span>);
-  } <span class="hljs-keyword">catch</span> (e) {
-    <span class="hljs-title function_">say</span>(status, e.<span class="hljs-property">message</span>, <span class="hljs-string">&#x27;bad&#x27;</span>);
-  } <span class="hljs-keyword">finally</span> {
-    btn.<span class="hljs-property">disabled</span> = <span class="hljs-literal">false</span>;
-  }
-});
-
-<span class="hljs-comment">// The runtime&#x27;s CORS rule answers only pages served from http://127.0.0.1 or http://localhost (NIST SC-7).</span>
-<span class="hljs-comment">// On any other origin (the public website, or a file:// page) explain how to run the page instead of failing silently.</span>
-<span class="hljs-keyword">const</span> servedLocally = [<span class="hljs-string">&#x27;127.0.0.1&#x27;</span>, <span class="hljs-string">&#x27;localhost&#x27;</span>].<span class="hljs-title function_">includes</span>(location.<span class="hljs-property">hostname</span>) &amp;&amp; location.<span class="hljs-property">protocol</span> === <span class="hljs-string">&#x27;http:&#x27;</span>;
-<span class="hljs-keyword">if</span> (!servedLocally) {
-  <span class="hljs-title function_">say</span>($(<span class="hljs-string">&#x27;connStatus&#x27;</span>), <span class="hljs-string">&#x27;This copy of the page is not served from your own computer, so the runtime will not answer it. Download this folder and serve it locally, for example: python3 -m http.server 8080 --bind 127.0.0.1, then open http://127.0.0.1:8080/&#x27;</span>, <span class="hljs-string">&#x27;bad&#x27;</span>);
-}</code></pre></div><p class="src-note">This is the real file <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/site/examples/apps/hello/app.js#L81-L140"><code>site/examples/apps/hello/app.js</code></a>, read at build time.</p>
-</div></section>
-<section class="step" id="step-6" data-step="6"><h3 class="step-title"><span class="step-num">6</span>Serve it and open it<label class="step-done"><input type="checkbox" data-step-check> done</label></h3><div class="step-body">
-<div class="code" data-lang="sh" data-title="sh"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">python3 -m http.server 8080 --<span class="hljs-built_in">bind</span> 127.0.0.1
-<span class="hljs-comment"># open http://127.0.0.1:8080/</span></code></pre></div>
-<p>Press <strong>List models</strong>, then <strong>Ask</strong>. This is what our run showed:</p>
-<div class="transcript"><p class="transcript-head"><span class="verb verb-post">POST</span> <code>/v1/chat/completions</code> <span class="chip chip-real">recorded from a real run</span></p><p class="live-meta">Request body</p><pre><code class="hljs"><span class="hljs-punctuation">{</span>
-  <span class="hljs-attr">&quot;model&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;qwen2.5-0.5b-instruct-q4_k_m&quot;</span><span class="hljs-punctuation">,</span>
-  <span class="hljs-attr">&quot;messages&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span>
-    <span class="hljs-punctuation">{</span>
-      <span class="hljs-attr">&quot;role&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;user&quot;</span><span class="hljs-punctuation">,</span>
-      <span class="hljs-attr">&quot;content&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;In one sentence, what is a context window?&quot;</span>
-    <span class="hljs-punctuation">}</span>
-  <span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span>
-  <span class="hljs-attr">&quot;max_tokens&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">64</span><span class="hljs-punctuation">,</span>
-  <span class="hljs-attr">&quot;temperature&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">0</span>
-<span class="hljs-punctuation">}</span></code></pre><p class="live-meta">Response: HTTP 200 in 3186 ms · model <code>qwen2.5-0.5b-instruct-q4_k_m</code> · recorded 2026-12-01T15:20:30Z at commit <code>0b7c3a04</code></p><pre><code class="hljs"><span class="hljs-punctuation">{</span>
-  <span class="hljs-attr">&quot;choices&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span>
-    <span class="hljs-punctuation">{</span>
-      <span class="hljs-attr">&quot;finish_reason&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;stop&quot;</span><span class="hljs-punctuation">,</span>
-      <span class="hljs-attr">&quot;index&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">0</span><span class="hljs-punctuation">,</span>
-      <span class="hljs-attr">&quot;message&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span>
-        <span class="hljs-attr">&quot;content&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;A context window is a small area within a larger window that displays information related to the current focus or query.&quot;</span><span class="hljs-punctuation">,</span>
-        <span class="hljs-attr">&quot;role&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;assistant&quot;</span>
-      <span class="hljs-punctuation">}</span>
-    <span class="hljs-punctuation">}</span>
-  <span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span>
-  <span class="hljs-attr">&quot;created&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">1796138430</span><span class="hljs-punctuation">,</span>
-  <span class="hljs-attr">&quot;id&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;chatcmpl-nexus-1796138430&quot;</span><span class="hljs-punctuation">,</span>
-  <span class="hljs-attr">&quot;model&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;qwen2.5-0.5b-instruct-q4_k_m&quot;</span><span class="hljs-punctuation">,</span>
-  <span class="hljs-attr">&quot;nexus_telemetry&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span>
-    <span class="hljs-attr">&quot;active_param_ratio&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">1</span><span class="hljs-punctuation">,</span>
-    <span class="hljs-attr">&quot;experts_evaluated&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">0</span><span class="hljs-punctuation">,</span>
-    <span class="hljs-attr">&quot;experts_skipped&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">0</span><span class="hljs-punctuation">,</span>
-    <span class="hljs-attr">&quot;kv_cache_bytes&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">1499136</span><span class="hljs-punctuation">,</span>
-    <span class="hljs-attr">&quot;ssm_state_bytes&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">0</span><span class="hljs-punctuation">,</span>
-    <span class="hljs-attr">&quot;tokens_per_sec&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">6.916542463719943</span><span class="hljs-punctuation">,</span>
-    <span class="hljs-attr">&quot;total_ms&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">3180.7800089999996</span><span class="hljs-punctuation">,</span>
-    <span class="hljs-attr">&quot;ttft_ms&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">1109.010804</span>
-  <span class="hljs-punctuation">}</span><span class="hljs-punctuation">,</span>
-  <span class="hljs-attr">&quot;object&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;chat.completion&quot;</span><span class="hljs-punctuation">,</span>
-  <span class="hljs-attr">&quot;usage&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span>
-    <span class="hljs-attr">&quot;completion_tokens&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">22</span><span class="hljs-punctuation">,</span>
-    <span class="hljs-attr">&quot;prompt_tokens&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">39</span><span class="hljs-punctuation">,</span>
-    <span class="hljs-attr">&quot;total_tokens&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">61</span>
-  <span class="hljs-punctuation">}</span>
-<span class="hljs-punctuation">}</span></code></pre></div>
-</div></section>
-<h2 id="why-the-page-must-come-from-localhost-cors">Why the page must come from localhost (CORS)</h2>
-<figure class="diagram"><a class="only-dark" href="../diagrams/f2df629f0cca6483-dark.svg" title="Open the diagram at full size"><img src="../diagrams/f2df629f0cca6483-dark.svg" alt="CORS decision in the runtime" loading="lazy"></a><a class="only-light" href="../diagrams/f2df629f0cca6483-light.svg" title="Open the diagram at full size"><img src="../diagrams/f2df629f0cca6483-light.svg" alt="CORS decision in the runtime" loading="lazy"></a></figure>
-<p>The rule lives in <code>is_allowed_localhost_origin</code> in <code>crates/nexus-runtime/src/server.rs</code>:</p>
-<div class="code code-file" data-lang="rust" data-title="crates/nexus-runtime/src/server.rs"><div class="code-title">crates/nexus-runtime/src/server.rs <span class="muted">lines 1053 to 1073</span></div><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">                        <span class="hljs-comment">// UNX-RUN-25: the unloaded engine&#x27;s arbiter reservation goes with it.</span>
-                        <span class="hljs-keyword">let</span> <span class="hljs-variable">_</span> = <span class="hljs-keyword">self</span>
-                            .memory_arbiter
-                            .<span class="hljs-title function_ invoke__">write</span>()
-                            .<span class="hljs-keyword">await</span>
-                            .<span class="hljs-title function_ invoke__">release</span>(&amp;<span class="hljs-title function_ invoke__">engine_arbiter_owner</span>(&amp;n));
-                        <span class="hljs-comment">// Names are validated model names (no paths, CWE-532).</span>
-                        <span class="hljs-built_in">eprintln!</span>(<span class="hljs-string">&quot;[nexus-runtime] residency budget: unloaded idle model {n} to load {clean}&quot;</span>);
-                    }
-                }
-                <span class="hljs-title function_ invoke__">Err</span>(no_room) =&gt; <span class="hljs-keyword">return</span> <span class="hljs-title function_ invoke__">Err</span>(RuntimeError::<span class="hljs-title function_ invoke__">Security</span>(no_room.<span class="hljs-title function_ invoke__">to_string</span>())),
-            }
-        }
-        <span class="hljs-comment">// UNX-RUN-25: the memory arbiter admits the engine (or refuses it) with the engine&#x27;s own RAM estimate.</span>
-        <span class="hljs-keyword">self</span>.<span class="hljs-title function_ invoke__">arbiter_admit</span>(
-            &amp;<span class="hljs-keyword">mut</span> guard,
-            &amp;clean,
-            arc.<span class="hljs-title function_ invoke__">tier_plan</span>().estimated_ram_footprint_bytes,
-        )
-        .<span class="hljs-keyword">await</span>?;
-        <span class="hljs-comment">// Continuous batching (`NEXUS_BATCHING=1`): requests to this engine go through the KV-budgeted scheduler.</span></code></pre></div><p class="src-note">This is the real file <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-runtime/src/server.rs#L1053-L1073"><code>crates/nexus-runtime/src/server.rs</code></a>, read at build time.</p>
-<aside class="callout secure"><p class="callout-title">What this protects</p><div class="callout-body">
-<p>Any website you visit could try <code>fetch(&quot;http://127.0.0.1:11436/...&quot;)</code>. Because only localhost origins get the allow
-header, such a site cannot read your models' answers or anything else the runtime returns (NIST SC-7, OWASP A05).
-Management routes (settings, downloads, training) also refuse any request whose <code>Origin</code> is not local, and need
-the management token when you set <code>NEXUS_MANAGEMENT_TOKEN</code>.</p>
+}</code></pre></div><p class="src-note">This is the real file <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/site/examples/apps/hello/app.js#L24-L42"><code>site/examples/apps/hello/app.js</code></a>, read at build time.</p>
+<aside class="callout honest"><p class="callout-title">What does not work yet</p><div class="callout-body">
+<ul>
+<li>The small page waits without a time limit. The finished page gives up after two minutes.</li>
+<li>Both pages cut an answer after 96 tokens (words or parts of words). Raise <code>max_tokens</code> in <code>app.js</code> for longer ones.</li>
+<li>The answer appears all at once. <a href="streaming-chat.html">Streaming</a> changes that.</li>
+<li>It keeps no conversation. Each question stands alone.</li>
+<li>If the list also holds a model that is made only for <a href="semantic-search.html">search</a>, a question to it ends with the message
+&quot;this is an embedding model ... and cannot chat&quot;. Choose the other one.</li>
+<li>Tried only in Chromium on Linux.</li>
+</ul>
 </div></aside>
-<p>Next: <a href="streaming-chat.html">Stream answers into a web page</a>.</p>
+<p>Next: <a href="streaming-chat.html">show the answer word by word</a>.</p>
 
 </article>
 
 <nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../tutorials/first-chat.html"><span>Previous</span>Your first chat request</a><a class="pager-next" href="../tutorials/streaming-chat.html"><span>Next</span>Stream answers into a web page</a></nav>
 </main>
-<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l3"><a href="#step-1">1. Make the folder</a></li><li class="toc-l3"><a href="#step-2">2. Write index.html</a></li><li class="toc-l3"><a href="#step-3">3. Write app.js: check the address</a></li><li class="toc-l3"><a href="#step-4">4. Write app.js: fetch with a timeout</a></li><li class="toc-l3"><a href="#step-5">5. Write app.js: the two buttons</a></li><li class="toc-l3"><a href="#step-6">6. Serve it and open it</a></li><li class="toc-l2"><a href="#why-the-page-must-come-from-localhost-cors">Why the page must come from localhost (CORS)</a></li></ul></nav>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#what-you-need">What you need</a></li><li class="toc-l3"><a href="#step-1">1. Write the page</a></li><li class="toc-l3"><a href="#step-2">2. Write what it does</a></li><li class="toc-l3"><a href="#step-3">3. Serve it from your own computer</a></li><li class="toc-l3"><a href="#step-4">4. Use it</a></li><li class="toc-l2"><a href="#why-it-must-be-served-from-your-computer">Why it must be served from your computer</a></li><li class="toc-l2"><a href="#make-it-safer-and-friendlier">Make it safer and friendlier</a></li></ul></nav>
 </div>
 <footer class="foot">
   <div class="foot-in">

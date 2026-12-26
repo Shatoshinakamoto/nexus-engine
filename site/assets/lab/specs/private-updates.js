@@ -163,7 +163,7 @@ export default {
         {
           title: "Each row's update is cut to the limit",
           text: isCut
-            ? 'The update of this row is longer than the limit. All its numbers are scaled down together until its size is the limit, so an unusual row cannot stand out.'
+            ? 'The update of this row is longer than the limit. All its numbers are scaled down together until its size is the limit, so one unusual row cannot count for more than that.'
             : 'The update of this row is not longer than the limit, so it is used as it is.',
           node: 1,
           state: isCut ? 'warn' : 'ok',

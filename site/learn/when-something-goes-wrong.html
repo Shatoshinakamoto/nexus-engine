@@ -1,0 +1,312 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>When something goes wrong · NEXUS Engine</title>
+<meta name="description" content="Where to look when NEXUS does not answer: the messages of runtime, proxy and desktop with their cause and fix, the log on your computer, what is never in it, and a report you can hand to others.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="When something goes wrong">
+<meta property="og:description" content="Where to look when NEXUS does not answer: the messages of runtime, proxy and desktop with their cause and fix, the log on your computer, what is never in it, and a report you can hand to others.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../favicon.png" type="image/png">
+<link rel="icon" href="../favicon.ico" sizes="any">
+<link rel="stylesheet" href="../assets/site.css">
+<script src="../assets/theme.js"></script>
+</head>
+<body data-root="../" data-section="learn">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../index.html"><img src="../assets/logo.png" alt="" class="logo-mark" width="28" height="28"><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../learn/index.html" aria-current="true">Learn</a><a href="../tutorials/index.html">Tutorials</a><a href="../examples/index.html">Examples</a><a href="../lab/index.html">Visual Lab</a><a href="../api/index.html">API</a><a href="../benchmarks/index.html">Benchmarks</a><a href="../test-history/index.html">TestHistory</a><a href="../reference/index.html">Reference</a><a href="../roadmap/index.html">Roadmap</a><a href="../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<nav class="eco" aria-label="NEXUS projects"><div class="eco-in"><span class="eco-h">NEXUS projects</span><a class="eco-link is-here" aria-current="true" href="../index.html">Engine</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Database</a><a class="eco-link" rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">P2P Network</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">IDE</a></div></nav>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Learn <span class="count">1</span></summary><ul><li><a href="../learn/index.html">Overview</a></li></ul></details>
+<details class="side-group"><summary>Start here <span class="count">3</span></summary><ul><li><a href="../learn/full-stack-architecture.html">The map for engineers: crates, packages, processes and files</a></li><li><a href="../learn/engine.html">How NEXUS fits together</a></li><li><a href="../learn/glossary.html">Glossary</a></li></ul></details>
+<details class="side-group"><summary>The model runtime <span class="count">7</span></summary><ul><li><a href="../learn/mathematical-foundations.html">The formulas the runtime really computes</a></li><li><a href="../learn/serving-engine-kv-batching-speculative.html">Serving several people at once</a></li><li><a href="../learn/quick-decisions.html">Quick decisions: yes, no or a label</a></li><li><a href="../learn/connect-other-programs.html">Use NEXUS with programs made for other AI services</a></li><li><a href="../learn/search-by-meaning.html">Search by meaning</a></li><li><a href="../learn/seeing-and-hearing.html">Seeing and hearing</a></li><li><a href="../learn/better-answers.html">Trading time for better answers</a></li></ul></details>
+<details class="side-group"><summary>Running big models <span class="count">3</span></summary><ul><li><a href="../learn/big-models.html">Models bigger than your memory</a></li><li><a href="../learn/low-bit-and-experts.html">Running big models with less memory</a></li><li><a href="../learn/will-it-run.html">Will this model run on my computer, and how fast?</a></li></ul></details>
+<details class="side-group"><summary>New execution methods <span class="count">5</span></summary><ul><li><a href="../learn/rubiks-cube-runtime.html">The Rubik's Cube runtime: sharing one model between many chats</a></li><li><a href="../learn/mid-prompt-injection.html">Adding a message while the model answers</a></li><li><a href="../learn/sweep-modes.html">Reading documents longer than the model can hold</a></li><li><a href="../learn/neuro-synaptic.html">The Neuro-Synaptic gate</a></li><li><a href="../learn/generative-cortex.html">Making pictures, speech, music and short clips on your own computer</a></li></ul></details>
+<details class="side-group"><summary>Model files and formats <span class="count">4</span></summary><ul><li><a href="../learn/file-formats.html">Model files and formats</a></li><li><a href="../learn/direct-loading.html">Running the model files you already have</a></li><li><a href="../learn/native-backends-and-backports.html">What NEXUS calculates itself and what other programs do</a></li><li><a href="../learn/model-detection-and-unx.html">Finding out what a model file is before it is loaded</a></li></ul></details>
+<details class="side-group"><summary>Making and changing models <span class="count">2</span></summary><ul><li><a href="../learn/model-production-growth-and-dp.html">Making new models from existing ones</a></li><li><a href="../learn/distillation.html">Distillation, a stronger model teaches a weaker one</a></li></ul></details>
+<details class="side-group"><summary>Agents and tools <span class="count">11</span></summary><ul><li><a href="../learn/tool-calls.html">How models call tools</a></li><li><a href="../learn/workflows.html">Workflows and missions</a></li><li><a href="../learn/terminal-agent.html">The nexus terminal agent</a></li><li><a href="../learn/develop-and-coordinator.html">The Develop tab and coordinator workflows</a></li><li><a href="../learn/teams.html">The Teams view, one leading agent and its helpers</a></li><li><a href="../learn/browser-agent.html">The browser agent and remote hands</a></li><li><a href="../learn/documents-and-notebook.html">Reading documents and asking your own sources</a></li><li><a href="../learn/open-knowledge.html">Free knowledge sources and their licences</a></li><li><a href="../learn/memory-and-learning.html">What NEXUS can remember and learn</a></li><li><a href="../learn/quality-and-docs-hub.html">The quality hub and the documenter</a></li><li><a href="../learn/terminal-extras.html">More commands of the terminal program nexus</a></li></ul></details>
+<details class="side-group"><summary>The peer network <span class="count">2</span></summary><ul><li><a href="../learn/peer-swarm.html">The peer swarm</a></li><li><a href="../learn/network-training.html">Training together over the network</a></li></ul></details>
+<details class="side-group"><summary>Scores, sharing and licences <span class="count">5</span></summary><ul><li><a href="../learn/benchmark-scores.html">Benchmark scores you can check</a></li><li><a href="../learn/community-hub.html">The community sharing hub</a></li><li><a href="../learn/licences-and-routing.html">Licences and routing with the 9router tab</a></li><li><a href="../learn/settings-share-codes.html">Export, import and share your settings</a></li><li><a href="../learn/sheets.html">Plain text sheets for measured numbers</a></li></ul></details>
+<details class="side-group" open><summary>Desktop, security and operations <span class="count">6</span></summary><ul><li><a href="../learn/when-something-goes-wrong.html" aria-current="page">When something goes wrong</a></li><li><a href="../learn/sandbox-and-mcp-security.html">How NEXUS limits what tools and helper programs can do</a></li><li><a href="../learn/configuration-master-guide.html">Settings: where they come from and which one wins</a></li><li><a href="../learn/desktop-cogentic-and-safeguards.html">NEXUS Desktop: the app, its views and its safeguards</a></li><li><a href="../learn/connections-and-signatures.html">How NEXUS protects connections and files</a></li><li><a href="../learn/credits.html">Credits and licences</a></li></ul></details></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../learn/index.html">Learn</a><span class="sep">/</span><span>Desktop, security and operations</span><span class="sep">/</span><span>When something goes wrong</span></p>
+<article class="content prose">
+<h1 id="when-something-goes-wrong">When something goes wrong</h1>
+<div class="page-meta"><p class="meta-status"><span class="status status-partial" title="Some of the done-when text is built; the rest is missing or blocked.">partial</span> <span class="meta-note">Most messages on this page were seen with the programs on Linux, the starred ones were only looked up in the code. The report for others passed its tests on Linux and on one Windows PC, the log of run facts on Linux only. Nothing was tried on a Mac.</span></p><p class="meta-links"><a class="pill" href="../reference/features/local-diagnostics.html">Full reference: Local diagnostics log</a><a class="pill" href="../reference/features/public-diagnostics.html">Full reference: Public diagnostics summaries</a><a class="pill" href="../reference/features/direct-model-loading.html">Full reference: Direct model loading (GGUF, safetensors, Ollama, LM Studio)</a><a class="pill" href="../reference/features/nexus-proxy.html">Full reference: Ollama HTTP/SSE Reverse Proxy &amp; Verifier</a><a class="pill" href="../reference/commands/diag-collect.html">Full reference: nexus-runtime diag-collect</a><a class="pill" href="../api/runtime.html#family-v1-nexus-diagnostics">API routes: Diagnostics</a></p></div>
+
+<aside class="callout plain"><p class="callout-title">In plain English</p><div class="callout-body">
+<p>When a car does not start, you first look at the lamps on the dashboard, and only then under the bonnet. It is the same
+here. NEXUS consists of several programs, and most of them say in one line what is wrong. This page shows where that line
+is, what the most common ones mean, and which files you can show to somebody who helps you without giving away your chats.</p>
+</div></aside>
+<h2 id="where-to-look-first">Where to look first</h2>
+<ol>
+<li><strong>In the desktop app, open Home.</strong> Every program has a card there with its state. A red line is its last error. The
+button <strong>Logs</strong> shows what it printed.</li>
+<li><strong>Open Activity, then Service output.</strong> Here you find the lines of all programs together. <strong>Problems</strong> leaves only the
+lines that the programs sent to their error output. The app also keeps them in the folder <code>logs</code> of its data folder.
+<strong>Help</strong>, <strong>About</strong> shows where that is.</li>
+<li><strong>In a terminal, read the last line</strong>, not the first. The runtime prints <code>listening on ...</code> a moment before it takes the
+port. If it cannot have the port, the error stands below.</li>
+<li><strong>Ask the programs whether they run:</strong></li>
+</ol>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">curl http://127.0.0.1:11435/health        <span class="hljs-comment"># the proxy</span>
+curl http://127.0.0.1:11436/v1/models     <span class="hljs-comment"># the runtime and the models it can load</span></code></pre></div>
+<p>The <strong>runtime</strong> (port 11436) runs the model. The <strong>proxy</strong> (port 11435) stands before it and before Ollama, another program that runs
+models. A <strong>port</strong> is a numbered door through which programs on one computer talk.</p>
+<h2 id="messages-of-the-runtime">Messages of the runtime</h2>
+<p>A star (*) means: found in the code, but not seen by us. We made the others appear on Linux, on 26 December 2026.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Message</th>
+<th>Cause and fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Address already in use</code></td>
+<td>Another program has the port, often a second runtime. Stop it, or start with <code>--port 11446</code></td>
+</tr>
+<tr>
+<td><code>Model not found: model 'NAME' not found in models directory</code></td>
+<td>The name is not in the list of <code>/v1/models</code>. Copy it from there</td>
+</tr>
+<tr>
+<td>The list of models is empty</td>
+<td>Wrong or empty folder, or the file is only a link to a place outside the folder: such links are left out on purpose. Or direct loading is off</td>
+</tr>
+<tr>
+<td><code>... direct loading is turned off</code></td>
+<td>GGUF and safetensors files need it. Remove <code>NEXUS_DIRECT_LOAD=0</code>, or switch it on in the desktop. See <a href="direct-loading.html">Direct loading</a></td>
+</tr>
+<tr>
+<td><code>tensor '...' range [...] exceeds file size ...</code></td>
+<td>The file is cut off, often a broken download. Fetch it again</td>
+</tr>
+<tr>
+<td><code>unknown or unsupported native container magic</code></td>
+<td>This is no model file, whatever its name says</td>
+</tr>
+<tr>
+<td><code>shard missing: ...</code></td>
+<td>A model in several parts is incomplete. All parts must lie in one folder with their first names</td>
+</tr>
+<tr>
+<td><code>loading this model directly needs more than ... MiB of RAM</code></td>
+<td>Your own limit was reached. Raise <code>NEXUS_DIRECT_MAX_RAM_MB</code> or <code>max_transcoded_mb</code>, or convert the model</td>
+</tr>
+<tr>
+<td><code>model needs ~... MiB but the residency budget is ...</code> *</td>
+<td>The limit <code>NEXUS_RESIDENCY_BUDGET_MB</code> is too small, or other models are in use</td>
+</tr>
+<tr>
+<td><code>chat prompt exceeds safety limit</code></td>
+<td>The whole chat is longer than 128 KiB. Start a new chat or send less text</td>
+</tr>
+<tr>
+<td><code>prompt length (... tokens) exceeds model max_seq_len (...)</code> *</td>
+<td>The text is longer than this model can take</td>
+</tr>
+<tr>
+<td><code>this is an embedding model ... and cannot chat</code> *</td>
+<td>Such a model turns text into numbers for <a href="search-by-meaning.html">searching</a>. Choose another one for chats</td>
+</tr>
+<tr>
+<td><code>... is a vision projector (mmproj), not a language model</code> *</td>
+<td>You picked the picture part of a model. Choose the main file</td>
+</tr>
+</tbody>
+</table></div>
+<p>When you call the runtime with a program of your own:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Message</th>
+<th>Cause and fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Expected request with `Content-Type: application/json` </code> (415)</td>
+<td>Add this line to the request: <code>-H &quot;content-type: application/json&quot;</code> in <code>curl</code></td>
+</tr>
+<tr>
+<td><code>management token missing or invalid</code> (401)</td>
+<td>The runtime was started with <code>NEXUS_MANAGEMENT_TOKEN</code>. Send the same value as <code>Authorization: Bearer ...</code></td>
+</tr>
+<tr>
+<td><code>cross-origin management call refused</code> (403)</td>
+<td>A web page from another address tried to change settings. That is refused on purpose</td>
+</tr>
+</tbody>
+</table></div>
+<p><code>version `GLIBC_2.43' not found</code> belongs to the public download on older Linux systems. The
+<a href="../tutorials/run-the-runtime.html">tutorial for the runtime</a> tells you what to do.</p>
+<h2 id="messages-of-the-proxy">Messages of the proxy</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Message</th>
+<th>Cause and fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Upstream Ollama unreachable</code>, <code>Ollama model catalog service unavailable</code> or <code>Upstream OpenAI chat endpoint unreachable</code> (502)</td>
+<td>Nobody answers behind the proxy. Start Ollama, or start the proxy with <code>--runtime-url http://127.0.0.1:11436</code> and see that the runtime runs. The message names Ollama even when it is the runtime that is missing or the model name is wrong</td>
+</tr>
+<tr>
+<td><code>Upstream ollama /api/chat returned HTTP 404</code> *</td>
+<td>Ollama runs but does not have this model. Check the name, or choose or download a model</td>
+</tr>
+<tr>
+<td><code>AddrInUse</code>, <code>Address already in use</code></td>
+<td>A proxy is already running. Stop it or use <code>--port</code></td>
+</tr>
+<tr>
+<td><code>Upstream ollama_url must target loopback</code></td>
+<td>Ollama is on another computer. This needs <code>NEXUS_ALLOW_REMOTE_OLLAMA=1</code> and an address with https</td>
+</tr>
+<tr>
+<td><code>binds only to loopback</code></td>
+<td>You asked for a <code>--host</code> that other computers can reach. That is refused without the <a href="../reference/features/p2p-ai-profile.html">profile for sharing</a></td>
+</tr>
+</tbody>
+</table></div>
+<p>If the runtime starts after the proxy, wait a moment. The proxy asks for the list of models again after 5 seconds.
+Do not use <code>--mock-ollama</code> as a cure: with it the proxy gives made-up answers for tests.</p>
+<h2 id="messages-of-the-desktop-app">Messages of the desktop app</h2>
+<ul>
+<li><code>... is not running. Start it on Home first.</code> Go to Home and press <strong>Start</strong> on that card.</li>
+<li><code>Ollama is not running. Start Ollama, then try again.</code> NEXUS cannot start it for you.</li>
+<li><code>This call is no longer waiting (it ran out of time or was answered).</code> You answered a question about a tool too late. Let the
+model ask again.</li>
+</ul>
+<h2 id="a-report-you-can-hand-to-others">A report you can hand to others</h2>
+<p>In the desktop open <strong>Help</strong>, then <strong>About</strong>, and press <strong>Save diagnostics</strong>. The app writes one file into the folder
+<code>diagnostics</code> of its data folder and shows you the path. Nothing is sent.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>In the file</th>
+<th>Not in the file</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Versions of the app and its programs, system and processor type</td>
+<td>Chats, prompts, memories, tool output</td>
+</tr>
+<tr>
+<td>State and last error of each program</td>
+<td>Keys, only whether the key store works</td>
+</tr>
+<tr>
+<td>Your settings</td>
+<td>Values of the variables of tool servers, a system prompt of your own</td>
+</tr>
+<tr>
+<td>The last 500 lines that each program printed</td>
+<td></td>
+</tr>
+</tbody>
+</table></div>
+<p>Before writing, the app masks tokens, passwords, e-mail addresses, user names in paths and private network addresses.
+That is done with patterns and can miss something. Names of models and folders can stay. <strong>So read the
+file before you share it.</strong></p>
+<h2 id="the-log-of-run-facts">The log of run facts</h2>
+<p>This second log is about speed, not about errors. It helps when somebody asks &quot;how fast was it, and with how much memory?&quot;.</p>
+<p><strong>Off at first.</strong> In the desktop: <strong>Runtime</strong>, <strong>Diagnostics</strong>, switch <strong>Keep a local log of run facts</strong>.</p>
+<ul>
+<li><strong>What it holds:</strong> for each answer the time, tokens in and out, time to the first token, total time, speed, memory used, how
+it ended, and a code of 16 characters instead of the model's name.</li>
+<li><strong>What it never holds:</strong> your question, the answer, names of files, people or computers, addresses.</li>
+<li><strong>What it leaves out:</strong> answers that appear word by word, as in most chat windows. Only answers that come in one piece are
+counted.</li>
+</ul>
+<p>At most 2,000 entries are kept in the file <code>diagnostics.jsonl</code>, normally in your models folder. <strong>Preview export</strong> shows exactly what a file
+for others would hold, and <strong>Save to file</strong> saves it. It adds your system, processor type and memory size. <strong>Delete all</strong> empties the log.</p>
+<p>From a terminal:</p>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">curl -X POST http://127.0.0.1:11436/v1/nexus/safeguards/toggle -H <span class="hljs-string">&quot;content-type: application/json&quot;</span> -d <span class="hljs-string">&#x27;{&quot;id&quot;:&quot;diagnostics_local_log&quot;,&quot;enabled&quot;:true}&#x27;</span>
+curl http://127.0.0.1:11436/v1/nexus/diagnostics
+curl -X POST http://127.0.0.1:11436/v1/nexus/diagnostics/export
+curl -X POST http://127.0.0.1:11436/v1/nexus/diagnostics/delete</code></pre></div>
+<h2 id="the-public-summary">The public summary</h2>
+<p><strong>Off at first, and separate.</strong> If you take part in the <a href="peer-swarm.html">peer network</a>, the switch <strong>Share a public diagnostics summary</strong>
+offers rounded speed numbers to everybody there. It needs the log above and five entries for a model. The card
+shows the whole text first. Switching it off stops sharing within a minute, but nobody can call back what others have
+read. They also see the network address of your computer, as always in that network.</p>
+<aside class="callout secure"><p class="callout-title">How it is kept safe</p><div class="callout-body">
+<ul>
+<li><strong>Masked before it is written.</strong> The desktop masks each line of a program before showing or saving it (CWE-532), and
+removes control characters, so that no program can fake lines (CWE-117).</li>
+<li><strong>Kept small.</strong> Per program four files of 5 MB at most, and no longer than 7 days (CWE-400).</li>
+<li><strong>The report is built from a fixed list.</strong> A new kind of data does not get into it by accident (CWE-200).</li>
+<li><strong>Foreign web pages cannot read the log.</strong> The runtime refuses requests from pages and host names outside your computer (CWE-346).</li>
+</ul>
+</div></aside>
+<h2 id="what-was-tested">What was tested</h2>
+<ul>
+<li>The log: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-07_073607Z_diagnostics_e64a958/RUN.md" rel="noopener noreferrer" class="src-link">964 tests of the runtime passed</a>, Linux.</li>
+<li>The public summary, also with a peer that sends false data: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-07_110836Z_diagnostics_4b0d80a/RUN.md" rel="noopener noreferrer" class="src-link">356 tests passed</a>, Linux.</li>
+<li>The report without keys and own prompts: part of the desktop's tests <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-22_153209Z_claude-rust_b2740c8/RUN.md" rel="noopener noreferrer" class="src-link">on Linux</a>
+and <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-02_204818Z_claude-rust_4eb55d3/RUN.md" rel="noopener noreferrer" class="src-link">on a Windows PC</a>.</li>
+</ul>
+<aside class="callout honest"><p class="callout-title">What does not work yet</p><div class="callout-body">
+<ul>
+<li><strong>No program finds the cause for you.</strong> You read the messages yourself.</li>
+<li><strong>Without the desktop app no error log is saved.</strong> Runtime and proxy then only print to their window.</li>
+<li><strong>Other programs on your computer can read the log</strong> while the runtime runs, unless you set <code>NEXUS_MANAGEMENT_TOKEN</code>.</li>
+<li><strong>The 16-character code is no secret.</strong> Whoever guesses the model's name can compute it and compare.</li>
+<li><strong>Windows shows other texts for system errors</strong>, for example <code>os error 10048</code> for a port that is taken.</li>
+</ul>
+</div></aside>
+<aside class="callout source"><p class="callout-title">Where it lives in the code</p><div class="callout-body">
+<ul>
+<li>Log of run facts: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-runtime/src/diagnostics_store.rs" rel="noopener noreferrer" class="src-link">diagnostics_store.rs</a>, public summary: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-runtime/src/diagnostics_public.rs" rel="noopener noreferrer" class="src-link">diagnostics_public.rs</a></li>
+<li>Desktop report: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/claude-rust/core/src/diagnostics.rs" rel="noopener noreferrer" class="src-link">diagnostics.rs</a>, lines of the programs: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/claude-rust/core/src/service_logs.rs" rel="noopener noreferrer" class="src-link">service_logs.rs</a></li>
+<li>Proxy errors: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-proxy/src/routes/chat.rs" rel="noopener noreferrer" class="src-link">chat.rs</a>, loading errors: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-ollama/src/direct.rs" rel="noopener noreferrer" class="src-link">direct.rs</a></li>
+</ul>
+</div></aside>
+
+</article>
+
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../learn/sheets.html"><span>Previous</span>Plain text sheets for measured numbers</a><a class="pager-next" href="../learn/sandbox-and-mcp-security.html"><span>Next</span>How NEXUS limits what tools and helper programs can do</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#where-to-look-first">Where to look first</a></li><li class="toc-l2"><a href="#messages-of-the-runtime">Messages of the runtime</a></li><li class="toc-l2"><a href="#messages-of-the-proxy">Messages of the proxy</a></li><li class="toc-l2"><a href="#messages-of-the-desktop-app">Messages of the desktop app</a></li><li class="toc-l2"><a href="#a-report-you-can-hand-to-others">A report you can hand to others</a></li><li class="toc-l2"><a href="#the-log-of-run-facts">The log of run facts</a></li><li class="toc-l2"><a href="#the-public-summary">The public summary</a></li><li class="toc-l2"><a href="#what-was-tested">What was tested</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><img src="../assets/logo.png" alt="" class="logo-mark" width="28" height="28"> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../learn/index.html">Guides</a><a href="../tutorials/index.html">Tutorials</a><a href="../examples/index.html">Example apps</a><a href="../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../api/index.html">HTTP API</a><a href="../reference/index.html">Documentation</a><a href="../reference/configuration/environment-variables.html">Environment variables</a><a href="../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../benchmarks/index.html">Benchmarks</a><a href="../test-history/index.html">TestHistory archive</a><a href="../roadmap/index.html">Roadmap and status</a><a href="../gallery/index.html">Screenshots</a><a href="../learn/credits.html">Credits &amp; licences</a></div>
+    <div class="foot-col foot-col-eco"><p class="foot-h">NEXUS Ecosystem</p><p class="foot-eco"><b>NEXUS Database</b><a rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Docs</a><a rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/lab/">Visual lab</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-database">GitHub</a></p><p class="foot-eco"><b>NEXUS P2P Network</b><a rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">Docs</a><a rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/lab/">Visual lab</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-network">GitHub</a></p><p class="foot-eco"><b>NEXUS P2P IDE</b><a rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">Docs</a><a rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/visuals/">Visual lab</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-ide">GitHub</a></p></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../assets/site.js"></script>
+</body>
+</html>
