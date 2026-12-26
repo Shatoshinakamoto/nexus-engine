@@ -49,7 +49,7 @@ import { fileURLToPath } from 'node:url';
 import { checkEcosystem } from './ecosystem.mjs';
 import { checkLabs, loadSpecs } from './labs.mjs';
 import { syncLabPages } from './lab-pages.mjs';
-import { PENDING, checkPages } from './lib/page-checks.mjs';
+import { checkPages } from './lib/page-checks.mjs';
 import { validateSpec } from '../assets/lab/studio-model.js';
 
 const SITE = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -217,11 +217,11 @@ if (!args.has('--links-only')) {
 // Every Visual Lab that has a spec is checked: its shape, its worked examples, that every slider and
 // case changes the result, its generated scene files, and that every source file and name it cites exists
 // in this repository (see labs.mjs). Its page file must match the spec byte for byte (see lab-pages.mjs).
-// LAB_STRICT also refuses a lab that still uses one of the two old generic engines, whose numbers were
-// not taken from any code. It stays off until every such lab is converted or removed.
+// LAB_STRICT also refuses a lab without a spec. The two old generic engines, whose numbers were not taken
+// from any code, are gone since 2026-12-26, so every lab on the site follows named functions.
 // SECURITY: a lab that cites code which does not exist, or whose model breaks, fails the check (SSDF PW.7).
 if (!args.has('--links-only')) {
-  const LAB_STRICT = false;
+  const LAB_STRICT = true;
   const labs = await checkLabs({ siteDir: SITE, repoDir: resolve(SITE, '..'), strict: LAB_STRICT });
   for (const p of labs.problems) add('labs', `assets/lab/specs/${p.lab}.js`, p.message);
   const entries = await loadSpecs(SITE);
@@ -234,10 +234,10 @@ if (!args.has('--links-only')) {
 /* ---------------------------------------------------------------- 8. hand-written pages */
 
 // A guide, tutorial or example may only name programs, options, routes, scripts, variables and files that exist, and
-// needs a status and an honest box (see lib/page-checks.mjs). Pages on the PENDING list are older and not rewritten yet.
+// needs a status and an honest box (see lib/page-checks.mjs).
 // SECURITY: a page that promises what the code does not have fails the check (CWE-1104, NIST SP 800-53 SA-11).
 if (!args.has('--links-only')) {
-  for (const p of checkPages({ siteDir: SITE }).problems) if (!PENDING.has(p.file)) add('pages', `content/${p.file}`, p.msg);
+  for (const p of checkPages({ siteDir: SITE }).problems) add('pages', `content/${p.file}`, p.msg);
 }
 
 /* ---------------------------------------------------------------- 9. diagrams that were not drawn */

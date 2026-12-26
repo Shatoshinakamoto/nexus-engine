@@ -1,0 +1,11 @@
+---
+title: Remembering the answer of a tool
+description: A model can call tools, for example to look something up. When the same chat asks a tool exactly the same thing again within a minute, the gateway gives the answer it already has. This works only for tools that read and change nothing.
+group: Routing, tools and the sandbox
+order: 22
+scene: remembered-answers
+---
+# Remembering the answer of a tool
+
+```gen lab-spec remembered-answers
+```

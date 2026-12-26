@@ -111,7 +111,8 @@ function frontMatter(raw, file) {
     if (!line.trim() || line.trim().startsWith('#')) continue;
     const i = line.indexOf(':');
     if (i === -1) throw new Error(`${file}: bad front matter line: ${line}`);
-    meta[line.slice(0, i).trim()] = line.slice(i + 1).trim();
+    // A value in double quotes, as in YAML, is the text between them. Without this the quotes stood in the page title.
+    meta[line.slice(0, i).trim()] = line.slice(i + 1).trim().replace(/^"(.*)"$/, '$1');
   }
   return { meta, body: text.slice(end + 5) };
 }
@@ -309,6 +310,8 @@ function substitute(text, file) {
     return String(facts[k]);
   });
 }
+// The title and the description of a page may name facts too. They are used in the page head, the search index and the lists.
+for (const p of pages) if (p.kind === 'page') { p.title = substitute(p.title, p.file); p.description = substitute(p.description, p.file); }
 
 const ctx = {
   repo: REPO, repoUrl: REPO_URL, sources, api, roadmap, benchmarks, testHistory, docs, published, pages, gallery, env: envVars,
@@ -591,7 +594,7 @@ for (const page of pages) {
 emit('assets/search-index.json', JSON.stringify(searchIndex));
 emit('assets/history-runs.json', testHistory.clientJson);
 emit('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${
-  pages.map((p) => `  <url><loc>${PUBLIC_URL}/${p.url === 'index.html' ? '' : p.url.replace(/\.html$/, '').replace(/\/index$/, '/')}</loc></url>`).join('\n')}\n</urlset>\n`);
+  pages.map((p) => `  <url><loc>${PUBLIC_URL}/${p.url === 'index.html' ? '' : p.url.replace(/(^|\/)index\.html$/, '$1')}</loc></url>`).join('\n')}\n</urlset>\n`);
 for (const name of existsSync(join(SITE, 'diagrams')) ? readdirSync(join(SITE, 'diagrams')) : []) if (name.endsWith('.svg')) written.push(`diagrams/${name}`);
 
 // Remove files a previous build wrote that this build no longer produces.
