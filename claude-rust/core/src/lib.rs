@@ -40,6 +40,7 @@ pub mod errors;
 pub mod foreground_yield;
 pub mod js;
 pub mod launch;
+pub mod loaded_models;
 pub mod limits;
 pub mod links;
 // The one client for servers on this computer (same source as nexus_tls::local).

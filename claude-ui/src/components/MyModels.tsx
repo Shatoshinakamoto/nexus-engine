@@ -14,13 +14,14 @@
  * Outputs: load / eject requests to the local runtime; saved settings.
  * Security: model names come from the runtime's own list and are re-checked by the shell (CWE-20); settings are
  *           validated here (lib/hubModels) and again in the shell (model_prefs.rs); everything renders as text.
- * Dependencies: components/ui, lib/hubModels, lib/layoutPrefs.
+ * Dependencies: components/ui, lib/hubModels, lib/layoutPrefs, lib/loadedModels.
  */
 
 import { useEffect, useMemo, useState } from "react";
 import { Badge, Button, Callout, Card, Dialog, EmptyState, Field, Input, Select, fmtBytes } from "./ui";
 import { asLoad, useBridge } from "../lib/bridge-context";
-import { toast, useAsync } from "../lib/store";
+import { openLoadedModels, toast, useAsync } from "../lib/store";
+import { findLoaded, stateText, useLoadedModels, type LoadedRow } from "../lib/loadedModels";
 import { fitEstimateText, formFromSettings, settingsChips, settingsFromForm, type SettingsForm } from "../lib/hubModels";
 import { showsAdvanced, useLayoutPrefs } from "../lib/layoutPrefs";
 import type { ImportMode, ImportResult, ModelLoadSettings } from "../bridge/hub-types";
@@ -86,7 +87,7 @@ interface Tag {
   name: string;
   size?: number;
   modified_at?: string;
-  details?: { family?: string; parameter_size?: string; quantization_level?: string; format?: string };
+  details?: { family?: string; parameter_size?: string; quantization_level?: string; format?: string; nexus_direct_label?: string };
 }
 
 function SettingsDialog({ model, initial, onClose, onSaved }: { model: string; initial: ModelLoadSettings | undefined; onClose: () => void; onSaved: (s: ModelLoadSettings) => void }) {
@@ -127,7 +128,7 @@ function SettingsDialog({ model, initial, onClose, onSaved }: { model: string; i
       }
     >
       <div className="stack">
-        <Field label="Unload after (minutes idle)" hint="0 or empty keeps it loaded until you eject it. Applied when the app loads the model.">
+        <Field label="Unload after (minutes idle)" hint="0 or empty keeps it loaded until you eject it or memory runs low. Applied when the app loads the model.">
           <Input inputMode="numeric" value={f.ttlMinutes} onChange={set("ttlMinutes")} aria-label="Unload after minutes" />
         </Field>
         {adv ? (
@@ -163,41 +164,45 @@ function SettingsDialog({ model, initial, onClose, onSaved }: { model: string; i
 export function MyModels() {
   const bridge = useBridge();
   const tags = useAsync(() => asLoad(bridge.proxy.call<{ models?: Tag[] }>("tags")), []);
-  const [loaded, setLoaded] = useState<{ name: string; expires_at: string }[]>([]);
+  // The shared list, so this page and Models > Loaded always agree.
+  const { list: loadedList, error: loadedError, refresh: refreshLoaded, eject } = useLoadedModels(bridge);
+  const loaded = loadedList?.rows ?? [];
   const [prefsMap, setPrefsMap] = useState<Record<string, ModelLoadSettings>>({});
   const [filter, setFilter] = useState("");
   const [sort, setSort] = useState("name");
   const [editing, setEditing] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [importing, setImporting] = useState(false);
-  const refreshLoaded = () => void bridge.runtimeModels.loaded().then((r) => setLoaded(r.ok ? r.data.models ?? [] : []), () => setLoaded([]));
   useEffect(() => {
-    refreshLoaded();
     void bridge.modelPrefs.get().then((r) => r.ok && setPrefsMap(r.models));
-    const t = setInterval(refreshLoaded, 10_000);
-    return () => clearInterval(t);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [bridge]);
   const rows = useMemo(() => {
     const q = filter.trim().toLowerCase();
     const list = (tags.data?.models ?? []).filter((m) => !q || m.name.toLowerCase().includes(q) || (m.details?.family ?? "").toLowerCase().includes(q));
     return [...list].sort((a, b) => (sort === "size" ? (b.size ?? 0) - (a.size ?? 0) : sort === "latest" ? Date.parse(b.modified_at ?? "") - Date.parse(a.modified_at ?? "") : a.name.localeCompare(b.name)));
   }, [tags.data, filter, sort]);
-  const act = async (name: string, kind: "load" | "eject") => {
+  /** Loads `name`, or ejects `row` from the service that holds it. */
+  const act = async (name: string, row?: LoadedRow) => {
     setBusy(name);
-    const r = kind === "load" ? await bridge.runtimeModels.load(name) : await bridge.runtimeModels.eject(name);
+    if (row) {
+      const failed = await eject(row);
+      if (failed) toast("danger", "Eject failed", failed);
+    } else {
+      const r = await bridge.runtimeModels.load(name);
+      if (!r.ok) toast("danger", "Load failed", r.error);
+      await refreshLoaded();
+    }
     setBusy(null);
-    if (!r.ok) toast("danger", kind === "load" ? "Load failed" : "Eject failed", r.error);
-    refreshLoaded();
   };
   return (
     <Card
       title="My Models"
-      subtitle={`${rows.length} models · ${loaded.length} loaded in the runtime`}
+      subtitle={`${rows.length} models · ${loadedError ? "loaded models unknown" : `${loaded.length} loaded`}`}
       actions={
         <div className="row" style={{ gap: 6 }}>
+          {loaded.length ? <Button size="sm" onClick={openLoadedModels}>Show loaded</Button> : null}
           <Button size="sm" onClick={() => setImporting(true)}>Import files…</Button>
-          <Button size="sm" icon="refresh" label="Refresh" onClick={() => (tags.refresh(), refreshLoaded())} />
+          <Button size="sm" icon="refresh" label="Refresh" onClick={() => (tags.refresh(), void refreshLoaded())} />
         </div>
       }
     >
@@ -209,7 +214,7 @@ export function MyModels() {
       {rows.length === 0 && !tags.loading ? <EmptyState icon="cube" title="No models yet">Use Discover to download one, or Import files… to add one you already have.</EmptyState> : null}
       <div className="stack" data-testid="my-models">
         {rows.map((m) => {
-          const isLoaded = loaded.find((l) => l.name === m.name);
+          const row = findLoaded(loaded, m.name, m.details?.nexus_direct_label);
           const chips = settingsChips(prefsMap[m.name]);
           return (
             <div key={m.name} className="row" style={{ gap: 8, padding: "8px 0", borderBottom: "1px solid var(--border)", flexWrap: "wrap" }}>
@@ -217,12 +222,12 @@ export function MyModels() {
                 <strong>{m.name}</strong>{" "}
                 <Badge>{fmtBytes(m.size)}</Badge> {m.details?.format ? <Badge>{m.details.format.toUpperCase()}</Badge> : null} {m.details?.family ? <Badge>{m.details.family}</Badge> : null} {m.details?.quantization_level ? <Badge>{m.details.quantization_level}</Badge> : null}
                 {chips.length ? <div className="small muted">{chips.join(" · ")}</div> : null}
-                {isLoaded?.expires_at ? <div className="small muted">Unloads if idle until {new Date(isLoaded.expires_at).toLocaleTimeString()}</div> : null}
+                {row ? <div className="small muted">Loaded{row.source === "ollama" ? " in Ollama" : ""} · {stateText(row, Date.now())}</div> : null}
               </div>
-              {isLoaded ? (
-                <Button size="sm" busy={busy === m.name} onClick={() => void act(m.name, "eject")}>Eject</Button>
+              {row ? (
+                <Button size="sm" busy={busy === m.name} onClick={() => void act(m.name, row)}>Eject</Button>
               ) : (
-                <Button size="sm" variant="primary" busy={busy === m.name} onClick={() => void act(m.name, "load")}>Load</Button>
+                <Button size="sm" variant="primary" busy={busy === m.name} onClick={() => void act(m.name)}>Load</Button>
               )}
               <Button size="sm" variant="ghost" icon="settings" label={`Load settings for ${m.name}`} onClick={() => setEditing(m.name)} />
             </div>

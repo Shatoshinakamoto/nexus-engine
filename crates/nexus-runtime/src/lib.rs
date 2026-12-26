@@ -301,6 +301,7 @@ pub mod handoff;
 pub mod hardware;
 /// LIC-6: opt-in licence gate for the model loader (`NEXUS_LICENCE_ACCEPTED`).
 pub mod licence_gate;
+pub mod listing_cache;
 /// MDC-9 (MULTI-DEVICE-COMPUTE-PLAN): pure placement planner for N devices (pipeline/cpu+gpu split,
 /// per-device byte budgets, display-GPU refusal, rationale). No device is created.
 pub mod placement;
@@ -390,6 +391,7 @@ pub mod kv_attention;
 pub mod kv_store;
 pub mod media_stream_gate;
 pub mod memory_arbiter;
+pub mod memory_release;
 pub mod merge_backend;
 pub mod merge_native;
 pub mod metadata_hygiene;

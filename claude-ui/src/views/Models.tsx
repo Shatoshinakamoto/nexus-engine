@@ -9,6 +9,7 @@
  *          Hugging Face search + Ollama pull queue, `.nexus`/`.nxm` verifier, and the Workshop. NTI-31..34
  *          (2026-12-12): "My Models" (load / eject / per-model settings) and "Discover" (Hub search, variants with fit
  *          badges, download queue, curated shelf) tabs, in components/MyModels.tsx and components/ModelDiscover.tsx.
+ *          2026-12-26: "Loaded" (everything in memory now, with Eject), in components/LoadedModels.tsx.
  * Strings: user-visible text for the new features comes from src/strings/en.ts via `t()` (`P36`).
  * Security: `offlineSet` and `modelLabelSet` are `SENSITIVE_RUNTIME_ACTIONS` (native shell confirmation + audit);
  *           user labels carry `"You said"` and are never marked `"Verified"` (`UNX-SR-09`).
@@ -17,10 +18,12 @@
 import { useMemo, useState } from "react";
 import { Badge, Button, Callout, Card, EmptyState, Field, Input, Meter, Page, Segmented, Select, Skeleton, Switch, Tabs, fmtBytes, fmtCompact, fmtNumber, fmtRelative, TableWrap } from "../components/ui";
 import { asLoad, useBridge } from "../lib/bridge-context";
-import { offlineChanged, toast, useApp, useAsync } from "../lib/store";
+import { offlineChanged, setState, toast, useApp, useAsync, type ModelsTab } from "../lib/store";
 import { ModelWorkshop } from "./ModelWorkshop";
 import { ModelDiscover } from "../components/ModelDiscover";
 import { MyModels } from "../components/MyModels";
+import { LoadedModels } from "../components/LoadedModels";
+import { findLoaded, useLoadedModels } from "../lib/loadedModels";
 import { fieldsFor, genRequestBody, parseGenSchema, validateGenValues } from "../lib/generationForm";
 import { OLLAMA_PULL_REF } from "../shared/catalog";
 import { t } from "../strings/en";
@@ -42,7 +45,7 @@ interface Tag {
   name: string;
   size?: number;
   modified_at?: string;
-  details?: { family?: string; parameter_size?: string; quantization_level?: string; format?: string };
+  details?: { family?: string; parameter_size?: string; quantization_level?: string; format?: string; nexus_direct_label?: string };
 }
 
 interface ExplainedModelPayload {
@@ -119,37 +122,18 @@ function OfflineModeBar() {
 function Installed() {
   const bridge = useBridge();
   const tags = useAsync(() => asLoad(bridge.proxy.call<{ models?: Tag[] }>("tags")), []);
-  const ps = useAsync(() => asLoad(bridge.proxy.call<{ models?: { name: string; size?: number; size_vram?: number; expires_at?: string }[] }>("ps")), [], 10_000);
+  const loaded = useLoadedModels(bridge).list?.rows ?? [];
   const [taskGroup, setTaskGroup] = useState<TaskGroupFilter>("all");
 
   if (tags.loading && !tags.data) return <Skeleton lines={4} />;
   if (tags.error && !tags.data) return <Callout tone="danger" title="Could not list models.">{tags.error}</Callout>;
   const models = (tags.data?.models ?? []).filter((m) => matchesTaskGroup(m.name, m.details?.family ?? "", taskGroup));
-  const loaded = ps.data?.models ?? [];
   return (
     <div className="stack">
-      {loaded.length > 0 ? (
-        <Card title="Loaded in memory" subtitle="Reported by Ollama through the proxy">
-          <div className="grid cols-3">
-            {loaded.map((m) => (
-              <div key={m.name} className="card flat" style={{ padding: 14 }}>
-                <div className="row">
-                  <strong>{m.name}</strong>
-                  <span style={{ flex: 1 }} />
-                  <Badge tone="ok">Loaded</Badge>
-                </div>
-                <div className="small muted" style={{ margin: "6px 0" }}>
-                  {fmtBytes(m.size)} total · {fmtBytes(m.size_vram)} on GPU
-                </div>
-                <Meter value={m.size_vram ?? 0} max={m.size ?? 1} label={`${m.name} share on GPU`} />
-              </div>
-            ))}
-          </div>
-        </Card>
-      ) : null}
+      <LoadedModels hideWhenEmpty />
       <Card
         title="Installed"
-        subtitle={`${models.length} matching models in Ollama`}
+        subtitle={`${models.length} matching models`}
         actions={<Button size="sm" icon="refresh" label="Refresh" onClick={tags.refresh} />}
       >
         <div style={{ marginBottom: 12 }}>
@@ -186,7 +170,7 @@ function Installed() {
                 {models.map((m) => (
                   <tr key={m.name}>
                     <td>
-                      <strong>{m.name}</strong> {loaded.some((l) => l.name === m.name) ? <Badge tone="ok">Loaded</Badge> : null}
+                      <strong>{m.name}</strong> {findLoaded(loaded, m.name, m.details?.nexus_direct_label) ? <Badge tone="ok">Loaded</Badge> : null}
                     </td>
                     <td>{m.details?.family ?? "—"}</td>
                     <td className="num">{m.details?.parameter_size ?? "—"}</td>
@@ -753,7 +737,8 @@ export function taxonomyLabels(t: TaxonomyBody | null | undefined): { formats: s
 }
 
 export function ModelsView() {
-  const [tab, setTab] = useState<"mine" | "discover" | "installed" | "disk" | "get" | "verify" | "workshop" | "backends">("mine");
+  const tab = useApp((s) => s.modelsTab);
+  const setTab = (modelsTab: ModelsTab) => setState({ modelsTab });
   const allowSearch = useApp((s) => s.config?.privacy.allowCatalogSearch ?? true);
   return (
     <Page title="Models" description="What is installed, whether it fits on your hardware, and how to bundle or verify models." actions={<OfflineModeBar />}>
@@ -764,6 +749,7 @@ export function ModelsView() {
         tabs={[
           // NTI-34 / NTI-31..33: LM Studio-style My Models and Discover.
           { value: "mine", label: "My Models" },
+          { value: "loaded", label: "Loaded" },
           { value: "discover", label: "Discover" },
           { value: "installed", label: "Installed" },
           { value: "disk", label: "On this computer" },
@@ -773,7 +759,7 @@ export function ModelsView() {
           { value: "backends", label: "Backends & Stores" },
         ]}
       />
-      {tab === "mine" ? <MyModels /> : tab === "discover" ? <ModelDiscover allowSearch={allowSearch} /> : tab === "installed" ? <Installed /> : tab === "disk" ? <OnDisk /> : tab === "get" ? <GetModels /> : tab === "verify" ? <Verify /> : tab === "backends" ? <BackendsAndStores /> : <ModelWorkshop />}
+      {tab === "mine" ? <MyModels /> : tab === "loaded" ? <LoadedModels /> : tab === "discover" ? <ModelDiscover allowSearch={allowSearch} /> : tab === "installed" ? <Installed /> : tab === "disk" ? <OnDisk /> : tab === "get" ? <GetModels /> : tab === "verify" ? <Verify /> : tab === "backends" ? <BackendsAndStores /> : <ModelWorkshop />}
     </Page>
   );
 }

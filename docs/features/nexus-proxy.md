@@ -39,7 +39,7 @@ It serves as the active execution gateway for Track 1, embedding:
 | `/api/embed` | `POST` | Live embedding proxy; labeled deterministic vectors in mock mode only |
 | `/api/tags` | `GET` | Live upstream model catalogue; labeled fixture in mock mode only |
 | `/api/show` | `POST` | Ollama model metadata inspection proxy (live forwarding or labeled mock fixture) |
-| `/api/ps` | `GET` | Ollama active loaded-model process listing proxy (live forwarding or labeled mock fixture) |
+| `/api/ps` | `GET` | Loaded models of the runtime and of Ollama in one list (each with `nexus_upstream`; a service that does not answer is named in `nexus_unavailable`), or a labeled mock fixture |
 | `/nexus/airlock/ingest` | `POST` | Ingests raw tool outputs into Data Airlock |
 | `/nexus/airlock/query` | `POST` | Executes bounded structural extraction (`lines:`, `jsonpath:`, `section:`, `regex:`) against archived Airlock artifacts; since 2026-12-07 also `head:N`, `tail:N`, `bbox:L1,C1,L2,C2` (char columns) and byte spans `bytes:S-E` / `<COPY_SPAN S E>` (max 1 MiB) |
 | `/nexus/artifacts` | `GET` | Lists lightweight Airlock artifact metadata rows without loading heavy BLOBs |

@@ -206,6 +206,15 @@ impl NativeWeights {
         }
     }
 
+    /// Bytes of private memory the tensors of one file take as copies under this decision.
+    pub fn planned_copy(
+        self,
+        tensors: impl IntoIterator<Item = (u32, u64)>,
+        policy: QuantPolicy,
+    ) -> u64 {
+        self.copied_bytes(&weights_by_type(tensors), policy)
+    }
+
     /// Bytes that the tensors which do not stay in place take as copies. An estimate for the memory rule: the few
     /// tensors a policy stores wider than the rest (norm vectors, the embedding under Q4_0) count at the common rate.
     fn copied_bytes(self, weights: &BTreeMap<u32, u64>, policy: QuantPolicy) -> u64 {

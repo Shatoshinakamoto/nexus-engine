@@ -1,3 +1,31 @@
+## 2026-12-26 - NEXUS Desktop shows and ejects every loaded model, and models give their memory back
+
+### Added
+- **Models > Loaded** in NEXUS Desktop: all models in memory, from the runtime and from Ollama, with an Eject button on every
+  row, "Eject all", the time until each one is unloaded, and a memory bar. The status bar opens it, also when RAM is not low
+  ([page](features/lm-studio-model-management.md)).
+- The runtime unloads a model after 30 minutes without use (`NEXUS_MODEL_IDLE_SECS`) and unloads idle models when the
+  computer runs short of RAM (`NEXUS_MODEL_FREE_FLOOR_MB`) ([page](features/model-residency-budget.md)).
+- `GET /api/ps` of the runtime: names, memory, use and idle time of each model, the loaded image, music and speech engines,
+  and memory totals (`nexus_*` fields). An unload answers `nexus_unloaded` and `nexus_in_use`.
+
+### Changed
+- `NEXUS_RESIDENCY_BUDGET_MB` is on by default: loaded models share 60 % of the RAM. An invalid value keeps this default
+  (before: no limit). `0` or `off` removes the budget.
+- Old models are unloaded before the new one is read, not after.
+- `GET /api/ps` of the proxy lists the runtime's models together with Ollama's.
+
+### Fixed
+- Ejecting a model under its listed name (`foo.nxm`) answered "done" but unloaded nothing, and a time limit set under that
+  name had no effect.
+- No Eject button appeared for models whose listed name differs from their loaded name.
+- "Loaded in memory" asked only Ollama, and kept showing an old model when a refresh failed.
+- The weight pages of idle models were never released while the desktop was open, because its own status questions counted
+  as use ([page](features/idle-suspension.md)).
+- Freed memory stayed with the process after an eject. Three small models left 539 MiB behind; now 63 MiB.
+- Each model planned its private copy as if no other model was loaded.
+- Every model list read every `.nxm` file completely from the disk.
+
 ## 2026-12-22 - Both container files build with the pinned Rust release, and the STUN server image can be built again
 
 ### Added

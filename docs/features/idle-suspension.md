@@ -9,7 +9,10 @@ from the model file, those pages can be handed back to the OS when the runtime i
 the file on the next request. Other programs get the RAM back; the model still answers the same way.
 
 ## 2. How it works
-- Every HTTP request resets an idle clock (`activity_middleware`) and counts as in-flight work until its handler
+- Fixed 2026-12-26: only requests that make the runtime work count as use. NEXUS Desktop asks for the loaded models and
+  the health every few seconds (`GET`), and each question used to restart the 60 s, so the pages were never released while
+  the desktop was open. `GET`, `HEAD` and `OPTIONS` no longer count.
+- Every other HTTP request resets an idle clock (`activity_middleware`) and counts as in-flight work until its handler
   returns. Every generation worker also counts as in-flight work while it runs (`busy()`, held by
   `request_cancel::CancelGuard`), which covers streamed answers whose body outlives the handler.
 - A background task checks the clock (every idle/4, between 0.25 s and 5 s). After `NEXUS_IDLE_SUSPEND_SECS`

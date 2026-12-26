@@ -5,7 +5,7 @@
  *          view in light and dark themes, drives the main flows (chat, runtime tabs, audit check, help links,
  *          settings draft) and the first-run setup wizard (finish with a NEXUS Studio import, skip, and close a
  *          wizard opened again without saving), the Develop chat `@` palette and chat delete (NTI-38), the board's
- *          "Explain the changes" card (NTI-108), the installed community items (CSH-46/48: use, stop, remove, attach a
+ *          "Explain the changes" card (NTI-108), Models > Loaded (Eject on every row, Eject all), the installed community items (CSH-46/48: use, stop, remove, attach a
  *          skill in Develop), and fails on console errors, page errors,
  *          Content-Security-Policy violations or serious/critical axe-core accessibility findings (WCAG 2.2 A/AA
  *          rule tags).
@@ -139,6 +139,22 @@ async function run(theme) {
     if (shots) await page.screenshot({ path: join(out, `${theme}-${view.toLowerCase()}.png`), fullPage: false });
     await axe(page, `[${theme}] ${view}`);
   }
+
+  // Models › Loaded: every loaded model has its own Eject button, and ejecting takes the row away.
+  await openView(page, "Models");
+  await page.getByRole("tab", { name: "Loaded", exact: true }).click();
+  const loaded = page.getByTestId("loaded-models");
+  const ejects = loaded.getByRole("button", { name: /^Eject / });
+  await shows(ejects.first());
+  const before = await ejects.count();
+  check(`[${theme}] every loaded model has an Eject button`, before > 1 && before === (await loaded.locator("strong").count()), `${before} models`);
+  await axe(page, `[${theme}] Models › Loaded`);
+  if (shots) await page.screenshot({ path: join(out, `${theme}-models-loaded.png`), fullPage: false });
+  const first = (await ejects.first().getAttribute("aria-label")) ?? "";
+  await ejects.first().click();
+  check(`[${theme}] ejecting takes the model off the list`, (await hides(loaded.getByRole("button", { name: first, exact: true }))) && (await ejects.count()) === before - 1, first);
+  await page.getByRole("button", { name: "Eject all" }).or(ejects.first()).first().click();
+  check(`[${theme}] nothing is left after ejecting all`, await shows(loaded.getByText("No model is loaded")));
 
   // Chat: a streamed demo reply arrives.
   await openView(page, "Chat");

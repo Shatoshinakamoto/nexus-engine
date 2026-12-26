@@ -117,7 +117,8 @@ pub use direct::{
     direct_source_files, open_direct, open_gguf_direct, open_gguf_direct_with_native,
     open_nxdb_parts_direct, open_nxdb_parts_direct_with_native,
     open_nxdb_parts_direct_with_projector, open_ollama_direct, open_safetensors_direct,
-    sibling_mmproj, sniff_direct_source, DirectLoadOptions, DirectSourceKind, NxdbParts,
+    planned_copy_bytes, sibling_mmproj, sniff_direct_source, DirectLoadOptions, DirectSourceKind,
+    NxdbParts,
 };
 pub use encoder::{
     classify_encoder_gguf, encoder_spec_from_gguf, expected_encoder_tensors, EncoderSpec, RankHead,

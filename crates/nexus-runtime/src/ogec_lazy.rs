@@ -133,7 +133,7 @@ impl ReleasePolicy {
 }
 
 /// Parses one bounded whole-number environment value (CWE-20).
-fn read_bounded(name: &str, default: u64, max: u64) -> u64 {
+pub(crate) fn read_bounded(name: &str, default: u64, max: u64) -> u64 {
     match std::env::var(name) {
         Err(_) => default,
         Ok(v) => match v.trim().parse::<u64>() {
@@ -256,7 +256,7 @@ fn available_bytes() -> u64 {
 
 /// Returns freed heap pages to the OS after an engine is dropped, so the
 /// release shows in the process's resident memory (glibc keeps them otherwise).
-fn trim_heap() {
+pub(crate) fn trim_heap() {
     #[cfg(all(target_os = "linux", target_env = "gnu"))]
     // SAFETY: malloc_trim only walks glibc's own allocator state; 0 = keep no padding.
     unsafe {

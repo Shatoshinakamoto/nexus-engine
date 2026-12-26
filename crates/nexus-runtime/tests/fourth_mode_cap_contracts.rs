@@ -3000,7 +3000,7 @@ fn cap421_idle_suspension_releases_weight_pages() {
         .unwrap();
     rt.block_on(async {
         let app = axum::Router::new()
-            .route("/health", get(|| async { "ok" }))
+            .route("/health", get(|| async { "ok" }).post(|| async { "ok" }))
             .layer(axum::middleware::from_fn(activity_middleware));
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
         let base = format!("http://{}", listener.local_addr().unwrap());
@@ -3014,6 +3014,15 @@ fn cap421_idle_suspension_releases_weight_pages() {
                 .unwrap(),
             "ok"
         );
+        // Asking for a status is not use: the desktop does it every few seconds, and an idle model must still go
+        // idle (owner report 2026-12-26: memory was never given back while the window was open).
+        assert!(idle_for() >= Duration::from_millis(100));
+        // A request that can use a model restarts the idle time.
+        nexus_tls::http_client()
+            .post(format!("{base}/health"))
+            .send()
+            .await
+            .unwrap();
         server.abort();
     });
     assert!(idle_for() < Duration::from_millis(100));

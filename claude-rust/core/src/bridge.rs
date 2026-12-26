@@ -6551,6 +6551,58 @@ mod tests {
         })
     }
 
+    /// Every loaded model is listed whichever service holds it, and an eject goes to that service (owner report
+    /// 2026-12-26: "3 loaded models, not a single one had an eject button").
+    #[tokio::test]
+    async fn loaded_models_come_from_both_services_and_eject_goes_to_the_right_one() {
+        let j = "application/json";
+        let s = setup("bridge-loaded", vec![]);
+        // Both services are asked at the same time, so both get the same answer here.
+        let ps = r#"{"models":[{"name":"qwen","nexus_source":"elsewhere"}]}"#;
+        s.http.replies.lock().unwrap().extend([(200, j, ps, vec![]), (200, j, ps, vec![])]);
+        let r = s.ok("models.loaded", Value::Null).await;
+        assert_eq!(r["ok"], true, "{r}");
+        let sources: Vec<&str> = r["data"]["models"].as_array().unwrap().iter().map(|m| m["nexus_source"].as_str().unwrap()).collect();
+        assert_eq!(sources, ["runtime", "ollama"], "{r}");
+        let ports: Vec<u16> = s.http.sent.lock().unwrap().drain(..).map(|q| q.port).collect();
+        assert_eq!(ports.len(), 2);
+        assert!(ports.contains(&21436) && ports.contains(&21434), "{ports:?}");
+
+        for (payload, port) in [
+            (json!({"model": "qwen"}), 21436),
+            (json!({"model": "qwen", "source": "runtime"}), 21436),
+            (json!({"model": "llama3.2:latest", "source": "ollama"}), 21434),
+        ] {
+            assert_eq!(s.ok("models.eject", payload.clone()).await["ok"], true, "{payload}");
+            let q = s.http.sent.lock().unwrap().pop().unwrap();
+            assert_eq!((q.port, q.path.as_str()), (port, "/api/generate"));
+            assert_eq!(q.body, Some(json!({"model": payload["model"], "keep_alive": 0})));
+        }
+        // SECURITY: an unknown source or a hostile name sends nothing (CWE-20, CWE-918).
+        for bad in [
+            json!({"model": "qwen", "source": "http://example.test"}),
+            json!({"model": "qwen", "source": 1}),
+            json!({"model": "../x"}),
+            json!({"model": ""}),
+        ] {
+            assert_eq!(s.ok("models.eject", bad.clone()).await["ok"], false, "{bad}");
+        }
+        assert!(s.http.sent.lock().unwrap().is_empty());
+
+        // An engine that is working is not reported as ejected.
+        s.http.replies.lock().unwrap().push_back((200, j, r#"{"nexus_unloaded":false,"nexus_in_use":true}"#, vec![]));
+        assert_eq!(s.ok("models.eject", json!({"model": "music-musicgen"})).await["code"], "E_BUSY");
+
+        // One service down: the other one's models stay visible. Both down: a plain error, no old list.
+        s.services.list.lock().unwrap()[1].state = ServiceState::Stopped;
+        s.http.replies.lock().unwrap().push_back((200, j, ps, vec![]));
+        let r = s.ok("models.loaded", Value::Null).await;
+        assert_eq!(r["data"]["models"].as_array().unwrap().len(), 1, "{r}");
+        assert_eq!(r["data"]["nexus_sources"]["runtime"]["state"], "off");
+        s.services.list.lock().unwrap()[3].state = ServiceState::Stopped;
+        assert_eq!(s.ok("models.loaded", Value::Null).await["code"], "E_UNAVAILABLE");
+    }
+
     /// The programs that ship with the app are found in its `bin/` folder: on Linux that folder is not near the app's
     /// own program, so until 2026-12-22 a shipped nexus-browse would not have been found.
     #[tokio::test]

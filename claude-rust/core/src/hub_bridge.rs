@@ -9,7 +9,7 @@
 //!  - `hub.download {repo, revision, variant}` or `{shelf: id}`, `hub.downloads`, `hub.control {id, action}`: the
 //!    download manager (NTI-32);
 //!  - `hub.shelf`: the curated shelf, memory packs and "Recommended for this PC" (NTI-33);
-//!  - `modelPrefs.get`, `modelPrefs.set {model, settings}`, `models.load {model}`, `models.eject {model}`,
+//!  - `modelPrefs.get`, `modelPrefs.set {model, settings}`, `models.load {model}`, `models.eject {model, source?}`,
 //!    `models.loaded`, `models.estimate {path, contextLength}`: My Models (NTI-34);
 //!  - `system.stats`: the status bar's RAM / CPU readout (NTI-36);
 //!  - `localMcp.fromLink {link}`: reads an "Add to NEXUS" link into a draft for the confirmation card (NTI-37);
@@ -993,9 +993,20 @@ impl Bridge {
     }
 
     async fn runtime_post(&self, path: &str, body: Value, timeout_ms: u64) -> Value {
-        let svc = self.service(ServiceId::Runtime);
+        self.service_post(ServiceId::Runtime, path, body, timeout_ms).await
+    }
+
+    /// One loopback call to a service the app knows: `GET` when `body` is null, else `POST` JSON.
+    /// Security: `path` is a constant of the caller; the port comes from the app's own service list (CWE-918).
+    async fn service_post(&self, id: ServiceId, path: &str, body: Value, timeout_ms: u64) -> Value {
+        let svc = self.service(id);
         if !svc.state.is_up() {
-            return json!({ "ok": false, "error": "The Runtime is not running. Start it on Home first.", "code": "E_UNAVAILABLE" });
+            let error = if id == ServiceId::Ollama {
+                "Ollama is not running."
+            } else {
+                "The Runtime is not running. Start it on Home first."
+            };
+            return json!({ "ok": false, "error": error, "code": "E_UNAVAILABLE" });
         }
         let mut req = HttpRequest::new(
             svc.port,
@@ -1041,7 +1052,11 @@ impl Bridge {
             .await)
     }
 
-    /// `models.eject {model}`: Ollama `keep_alive: 0` (unload now).
+    /// `models.eject {model, source?}`: Ollama `keep_alive: 0` (unload now), sent to the service that holds the model:
+    /// `runtime` (default) or `ollama`.
+    ///
+    /// Security: the name passes the model-name allow-list and `source` is one of two fixed words that pick a loopback
+    /// port the app itself knows; the window never names a port or an address (CWE-20, CWE-918).
     pub(super) async fn models_eject(&self, p: &Value) -> Result<Value, BridgeError> {
         let Some(model) = field(p, "model")
             .and_then(Value::as_str)
@@ -1049,18 +1064,56 @@ impl Bridge {
         else {
             return Ok(hub_bad("Unknown model name."));
         };
-        Ok(self
-            .runtime_post(
+        let service = match field(p, "source") {
+            None | Some(Value::Null) => ServiceId::Runtime,
+            Some(v) => match v.as_str() {
+                Some("runtime") => ServiceId::Runtime,
+                Some("ollama") => ServiceId::Ollama,
+                _ => return Ok(hub_bad("source must be runtime or ollama.")),
+            },
+        };
+        let r = self
+            .service_post(
+                service,
                 "/api/generate",
                 json!({ "model": model, "keep_alive": 0 }),
                 CALL_TIMEOUT_MS,
             )
-            .await)
+            .await;
+        // An image, music or speech engine that is working cannot be taken away; the runtime says so and the person
+        // must not read that as "ejected".
+        if r["data"]["nexus_unloaded"] == json!(false) && r["data"]["nexus_in_use"] == json!(true) {
+            return Ok(json!({ "ok": false, "error": "It is working right now. Try again when it has finished.", "code": "E_BUSY" }));
+        }
+        Ok(r)
     }
 
-    /// `models.loaded`: the runtime's `/api/ps` (names, sizes, `expires_at`).
+    /// `models.loaded`: everything in memory now, from the runtime's and Ollama's `/api/ps` (see
+    /// [`crate::loaded_models`]). Fails only when neither service answers.
     pub(super) async fn models_loaded(&self) -> Result<Value, BridgeError> {
-        Ok(self.runtime_post("/api/ps", Value::Null, CALL_TIMEOUT_MS).await)
+        use crate::loaded_models::{merge, Answer};
+        let ask = |id: ServiceId| async move {
+            if !self.service(id).state.is_up() {
+                return Answer::Off;
+            }
+            let mut r = self.service_post(id, "/api/ps", Value::Null, CALL_TIMEOUT_MS).await;
+            if r["ok"] == json!(true) {
+                Answer::Ok(r["data"].take())
+            } else {
+                Answer::Failed(r["error"].as_str().unwrap_or("no answer").to_string())
+            }
+        };
+        let (runtime, ollama) = tokio::join!(ask(ServiceId::Runtime), ask(ServiceId::Ollama));
+        Ok(match merge(&runtime, &ollama) {
+            Some(data) => json!({ "ok": true, "data": data }),
+            None => {
+                let error = match (&runtime, &ollama) {
+                    (Answer::Failed(e), _) | (_, Answer::Failed(e)) => e.clone(),
+                    _ => "The Runtime is not running. Start it on Home first.".to_string(),
+                };
+                json!({ "ok": false, "error": error, "code": "E_UNAVAILABLE" })
+            }
+        })
     }
 
     /// `models.estimate {path, contextLength?}`: the runtime's fit estimate at that context length, before loading.
