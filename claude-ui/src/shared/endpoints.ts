@@ -603,6 +603,18 @@ export const RUNTIME_ENDPOINTS: Record<RuntimeAction, Builder> = {
     if (o.confident === true) q.set("confident", "true");
     return { method: "GET", path: `/v1/nexus/bench/pick?${q.toString()}` };
   },
+  // KNOW-04 (Section A-8): management-gated open-knowledge catalog, search/plan preview, and read-only SQL check.
+  openKnowledgeSources: () => ({ method: "GET", path: "/v1/nexus/open-knowledge/sources" }),
+  openKnowledgeSearch: (b) => ({
+    method: "POST",
+    path: "/v1/nexus/open-knowledge/search",
+    body: pick(obj(b), ["query", "category", "destination", "allow_non_commercial", "require_verified_license", "selected_ids"]),
+  }),
+  openKnowledgeSqlCheck: (b) => ({
+    method: "POST",
+    path: "/v1/nexus/open-knowledge/sql-check",
+    body: pick(obj(b), ["query"]),
+  }),
   // CSH-10 publish wizard: review or pack one local folder; the runtime checks every value and the folder.
   sharePack: (b) => ({
     method: "POST",

@@ -977,6 +977,17 @@ export function createMockBridge(): Bridge {
         return { ok: false, error: "P2P control runs in the NEXUS runtime; start it with --enable-p2p-control.", status: 404, code: "E_UPSTREAM" };
       case "swarmPeers":
         return ok({ ok: true, running: false, peers: [] });
+      case "openKnowledgeSources":
+        return { ok: false, error: "Live open-knowledge catalog runs in nexus-runtime; using bundled offline catalog.", status: 404, code: "E_UPSTREAM" };
+      case "openKnowledgeSearch":
+        return { ok: false, error: "Live open-knowledge search runs in nexus-runtime; using bundled offline catalog.", status: 404, code: "E_UPSTREAM" };
+      case "openKnowledgeSqlCheck": {
+        const q = String((body as { query?: unknown } | null)?.query ?? "").trim();
+        const safe = /^(select|with)\b/i.test(q) && !/;\s*\S|\b(insert|update|delete|drop|alter|create|attach|detach|pragma|truncate|grant|revoke)\b/i.test(q);
+        return safe
+          ? ok({ ok: true, read_only: true, normalized: q })
+          : ok({ ok: false, read_only: false, error: "demo check: only single read-only SELECT/WITH queries are allowed" });
+      }
       case "benchPick": {
         // NBS-47 demo answer (made up), so the card can be looked at without a runtime: one small model that
         // scored 51 % here, and one larger model without a result from this computer.

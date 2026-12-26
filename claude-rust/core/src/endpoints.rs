@@ -792,6 +792,26 @@ fn runtime(action: &str, b: Option<&Value>) -> Result<EndpointCall, String> {
             let refs: Vec<(&str, &str)> = pairs.iter().map(|(k, v)| (k.as_str(), v.as_str())).collect();
             EndpointCall::get(format!("/v1/nexus/bench/pick?{}", url_search_params(&refs)))
         }
+        // KNOW-04 (Section A-8): management-gated open-knowledge catalog, search/plan preview, and read-only SQL check.
+        "openKnowledgeSources" => EndpointCall::get("/v1/nexus/open-knowledge/sources"),
+        "openKnowledgeSearch" => EndpointCall::post(
+            "/v1/nexus/open-knowledge/search",
+            Value::Object(pick_keys(
+                &o,
+                &[
+                    "query",
+                    "category",
+                    "destination",
+                    "allow_non_commercial",
+                    "require_verified_license",
+                    "selected_ids",
+                ],
+            )),
+        ),
+        "openKnowledgeSqlCheck" => EndpointCall::post(
+            "/v1/nexus/open-knowledge/sql-check",
+            Value::Object(pick_keys(&o, &["query"])),
+        ),
         // CSH-10 publish wizard: review or pack one local folder; the runtime checks every value and the folder.
         "sharePack" => EndpointCall::post(
             "/v1/nexus/swarm/share/pack",

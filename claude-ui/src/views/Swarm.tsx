@@ -19,6 +19,7 @@ import { PeerSwarm } from "../components/PeerSwarm";
 import { CommunityShare } from "../components/CommunityShare";
 import { BenchPick } from "../components/BenchPick";
 import { ShareCompute } from "../components/ShareCompute";
+import { ProviderCapacityCard } from "../components/ProviderCapacityCard";
 import { ModelPicker, useLocalModelSpecs } from "../components/ModelPicker";
 import { addNode, compileSwarmRun, connect, disconnect, emptyGraph, exportJSON, importJSON, isAcyclic, removeNode, type SwarmGraph, type SwarmNodeKind } from "../lib/swarmGraph";
 import { swarmGenerateBody, swarmGenerateProblem, swarmGenerateResult, type SwarmGenerateResult } from "../lib/desktopTasks";
@@ -145,6 +146,7 @@ export function SwarmView() {
       <CommunityShare />
       <BenchPick />
       <ShareCompute />
+      <ProviderCapacityCard />
       <NetworkTrainingCard />
       <Card
         title="Topology"

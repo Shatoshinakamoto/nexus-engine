@@ -56,3 +56,27 @@ test("search, license gates, NoDerivs refusal, and JSONL export work end to end"
   assert.ok(jsonl.includes('"id":"openstax-calculus-bundle"'));
   assert.ok(!jsonl.includes("justinhartman-ui-ux-design-library"));
 });
+
+test("open-knowledge runtime endpoint builders match server routes", async () => {
+  const { RUNTIME_ENDPOINTS } = await import("../src/shared/endpoints");
+  assert.deepEqual(RUNTIME_ENDPOINTS.openKnowledgeSources(undefined), {
+    method: "GET",
+    path: "/v1/nexus/open-knowledge/sources",
+  });
+  assert.deepEqual(
+    RUNTIME_ENDPOINTS.openKnowledgeSearch({ query: "rust", extra: "dropped" }),
+    {
+      method: "POST",
+      path: "/v1/nexus/open-knowledge/search",
+      body: { query: "rust" },
+    },
+  );
+  assert.deepEqual(
+    RUNTIME_ENDPOINTS.openKnowledgeSqlCheck({ query: "SELECT 1 LIMIT 1", drop: true }),
+    {
+      method: "POST",
+      path: "/v1/nexus/open-knowledge/sql-check",
+      body: { query: "SELECT 1 LIMIT 1" },
+    },
+  );
+});
