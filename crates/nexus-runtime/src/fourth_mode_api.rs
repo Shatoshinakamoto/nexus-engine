@@ -60,6 +60,13 @@ fn paused() -> &'static Mutex<BTreeSet<String>> {
     P.get_or_init(|| Mutex::new(BTreeSet::new()))
 }
 
+/// Pauses a sweep from inside the runtime (CAP-062: a saturated sweep stops itself); `/resume` clears it.
+pub fn pause_sweep(sweep_id: &str) {
+    if let Ok(mut p) = paused().lock() {
+        p.insert(sweep_id.to_string());
+    }
+}
+
 /// True when `/sweeps/{id}/pause` was called and not resumed. The step route refuses paused sweeps.
 pub fn is_paused(sweep_id: &str) -> bool {
     paused()
@@ -69,7 +76,7 @@ pub fn is_paused(sweep_id: &str) -> bool {
 }
 
 /// This runtime's migration signing key (per process, from the OS CSPRNG; never written to disk or logged).
-fn runtime_key() -> &'static Vec<u8> {
+pub(crate) fn runtime_key() -> &'static Vec<u8> {
     static K: OnceLock<Vec<u8>> = OnceLock::new();
     K.get_or_init(|| {
         crate::fourth_mode_core::generate_ed25519_pkcs8().expect("Ed25519 key generation")
@@ -84,7 +91,7 @@ pub fn runtime_public_key_hex() -> String {
         .unwrap_or_default()
 }
 
-fn trusted_keys() -> Vec<String> {
+pub(crate) fn trusted_keys() -> Vec<String> {
     let mut v = vec![runtime_public_key_hex()];
     if let Ok(s) = std::env::var("NEXUS_SWEEP_TRUSTED_KEYS") {
         // SECURITY: only well-formed 32-byte hex keys are accepted from the environment (CWE-20).
@@ -340,8 +347,78 @@ pub(crate) async fn handle_sweep_lifecycle(
             }
             Ok(Json(serde_json::json!({ "sweep_id": id, "cursor_position": c.cursor_position, "steered": next.is_some(), "already_visited": want.iter().filter(|i| c.visited_bitmap[**i]).count() })))
         }
-        _ => Err(bad("action must be pause, resume, export, import, export-checkpoint, import-checkpoint or steer")),
+        // CAP-051/052: the findings ledger of this sweep, with the duplicate and contradiction pass on request.
+        // Body (optional): {"slice": n, "consolidate": true}.
+        "findings" => {
+            let v = body.map(|Json(v)| v).unwrap_or_default();
+            let slice = v.get("slice").and_then(|s| s.as_u64()).map(|s| s as usize);
+            let consolidate = v.get("consolidate").and_then(|c| c.as_bool()).unwrap_or(false);
+            let dir = state.models_dir.clone();
+            let sid = id.clone();
+            let report = tokio::task::spawn_blocking(move || crate::fourth_mode_live::findings_report(&dir, &sid, slice, consolidate))
+                .await
+                .map_err(|_| bad("ledger task failed"))??;
+            Ok(Json(serde_json::to_value(report).map_err(|_| bad("report not serialisable"))?))
+        }
+        // CAP-068: what changed between an earlier sweep and this one. Body: {"previous": "<sweep id>"}.
+        "drift" => {
+            let Json(v) = body.ok_or_else(|| bad("drift needs {\"previous\": \"<sweep id>\"}"))?;
+            let prev = v.get("previous").and_then(|p| p.as_str()).ok_or_else(|| bad("previous must be a sweep id"))?.to_string();
+            let dir = state.models_dir.clone();
+            let cur = id.clone();
+            let drift = tokio::task::spawn_blocking(move || crate::fourth_mode_live::drift_report(&dir, &prev, &cur))
+                .await
+                .map_err(|_| bad("ledger task failed"))??;
+            Ok(Json(serde_json::json!({ "sweep_id": id, "drift": drift })))
+        }
+        // CAP-041: bring a sweep back from the SQLite cursor after a restart. Body: {"config": SliceSwarmConfig}.
+        "restore" => {
+            let Json(v) = body.ok_or_else(|| bad("restore needs {\"config\": {...}}"))?;
+            let cfg: crate::fourth_mode::SliceSwarmConfig = serde_json::from_value(v.get("config").cloned().unwrap_or_default()).map_err(|_| bad("config is not a slice configuration"))?;
+            let dir = state.models_dir.clone();
+            let sid = id.clone();
+            let cycler = tokio::task::spawn_blocking(move || crate::fourth_mode_live::restore_cursor(&dir, &sid, cfg))
+                .await
+                .map_err(|_| bad("cursor task failed"))??
+                .ok_or_else(|| ApiError(RuntimeError::ModelNotFound(format!("no saved cursor for sweep '{id}'"))))?;
+            let coverage = cycler.coverage_ratio();
+            let mut sweeps = state.active_sweeps.write().await;
+            if !sweeps.contains_key(&id) && sweeps.len() >= 128 {
+                return Err(bad("active sweep limit reached"));
+            }
+            sweeps.insert(id.clone(), cycler);
+            drop(sweeps);
+            crate::fourth_mode_live::reset_saturation(&id);
+            let _ = state.persist_fourth_mode_state().await;
+            Ok(Json(serde_json::json!({ "sweep_id": id, "restored": true, "coverage_ratio": coverage })))
+        }
+        _ => Err(bad("action must be pause, resume, export, import, export-checkpoint, import-checkpoint, steer, findings, drift or restore")),
     }
+}
+
+/// `GET /v1/nexus/sweeps/presets`: the saved slice presets (CAP-074).
+pub(crate) async fn handle_sweep_presets_get(
+    State(state): State<Arc<RuntimeAppState>>,
+) -> ApiResult<Json<serde_json::Value>> {
+    let dir = state.models_dir.clone();
+    let book = tokio::task::spawn_blocking(move || crate::fourth_mode_live::presets_load(&dir))
+        .await
+        .map_err(|_| bad("preset task failed"))??;
+    Ok(Json(serde_json::json!({ "presets": book.presets })))
+}
+
+/// `POST /v1/nexus/sweeps/presets` with `{"name": "...", "config": {...}}`: saves a named `M x #B` combination.
+pub(crate) async fn handle_sweep_presets_post(
+    State(state): State<Arc<RuntimeAppState>>,
+    Json(req): Json<crate::fourth_mode_live::PresetRequest>,
+) -> ApiResult<Json<serde_json::Value>> {
+    let dir = state.models_dir.clone();
+    let book = tokio::task::spawn_blocking(move || {
+        crate::fourth_mode_live::presets_add(&dir, &req.name, req.config)
+    })
+    .await
+    .map_err(|_| bad("preset task failed"))??;
+    Ok(Json(serde_json::json!({ "presets": book.presets })))
 }
 
 /// `GET /v1/nexus/sweeps/{id}/certificate?codebase_merkle_root=<hex>`: the structured proof-of-coverage certificate
