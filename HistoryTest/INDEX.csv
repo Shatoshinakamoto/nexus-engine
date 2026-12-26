@@ -2874,3 +2874,10 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-26_175747Z_e2e_a6430bb,2026-12-26T17:57:47Z,e2e,a6430bb,,cloud container,pass,,,,End-to-end tiers 1 and 2
 2026-12-26_175914Z_runtime_a6430bb,2026-12-26T17:59:14Z,runtime,a6430bb,,cloud container,pass,5,0,0,"The two runtime test files that stopped for lack of disk, again"
 2026-12-26_180152Z_runtime_a6430bb,2026-12-26T18:01:52Z,runtime,a6430bb,,cloud container,pass,66,0,3,runtime_integration again with enough free disk
+2026-12-26_183144Z_claude-ui_0f35106,2026-12-26T18:31:44Z,claude-ui,0f35106,,cloud container,pass,872,0,2,Interface tests
+2026-12-26_183217Z_claude-ui_0f35106,2026-12-26T18:32:17Z,claude-ui,0f35106,,cloud container,pass,,,,"Browser test, four parts"
+2026-12-26_183321Z_claude-ui_0f35106,2026-12-26T18:33:21Z,claude-ui,0f35106,,cloud container,pass,,,,Keyboard walk
+2026-12-26_183504Z_claude-rust_0f35106,2026-12-26T18:35:04Z,claude-rust,0f35106,,cloud container,pass,51,0,0,NEXUS Desktop CI job
+2026-12-26_183715Z_runtime_0f35106,2026-12-26T18:37:15Z,runtime,0f35106,,cloud container,pass,2078,0,13,Runtime and proxy after merging main
+2026-12-26_185256Z_e2e_0f35106,2026-12-26T18:52:56Z,e2e,0f35106,,cloud container,pass,,,,End-to-end tiers 1 and 2
+2026-12-26_185351Z_e2e_0f35106,2026-12-26T18:53:51Z,e2e,0f35106,,cloud container,pass,34,0,0,"End-to-end tiers 3 and 4, root npm tests"

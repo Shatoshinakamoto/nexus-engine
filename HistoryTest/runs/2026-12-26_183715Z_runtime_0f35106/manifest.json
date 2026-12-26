@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "3acb0814e2f6cb7a79cb457138557fb6bf0a800202ac311c894d45fa6d2c294a",
+   "size": 1459
+  },
+  "command.txt": {
+   "sha256": "0998b14509c4351f706e8e03dcc22710e3b7a6ff83b13986a191dc72d56b6327",
+   "size": 83
+  },
+  "environment.md": {
+   "sha256": "c1676f9e2218e79fcee3538877f41f0edf4db7d579d2a85816c0ce92ba64f08b",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "ccebe02d9f8e0a798f998cb0c0dfa9c25c528afbcbadc312198e5d3d70293967",
+   "size": 166523
+  },
+  "results/summary.txt": {
+   "sha256": "1152a66258dcd8ae3cb9aefa36668c79b73567fedabf6453f72a68b7c0edbc80",
+   "size": 253
+  }
+ },
+ "previous": {
+  "manifest_sha256": "cf86175b2e74cbdb62dffecbbb8e5be6fcdb9888f4441b110cd5a6b904cc0064",
+  "run_id": "2026-12-26_183504Z_claude-rust_0f35106"
+ },
+ "run": {
+  "area": "runtime",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "0f35106d4ff73aec85017bacc99904022618e4ee",
+  "count_unit": "tests",
+  "date_utc": "2026-12-26T18:37:15Z",
+  "dirty": false,
+  "duration_s": 548.2,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-26_183715Z_runtime_0f35106",
+  "kind": "other",
+  "machine": "cloud",
+  "passed": 2078,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "secret": 54
+   }
+  },
+  "requested_by": "easy-use-ui",
+  "shortened_logs": [],
+  "skipped": 13,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Runtime and proxy after merging main",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

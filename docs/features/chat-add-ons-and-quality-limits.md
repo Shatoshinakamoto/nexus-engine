@@ -81,4 +81,4 @@ None added, so there was nothing new to check for CVEs.
 
 Unit tests: `chat-addons`, `workshop-real-jobs`, `endpoints` in `claude-ui/tests`; `adapter_library`, `cube_adapters` in `nexus-runtime`;
 `an_add_on_is_checked_refused_for_ollama_and_explained` in `nexus-proxy`; `claude-rust/core` with the shared fixtures. Browser: `npm run
-ui-smoke` and the [keyboard walk](../commands/keyboard-walk.md). Runs: RUNS_HERE.
+ui-smoke` and the [keyboard walk](../commands/keyboard-walk.md). Runs: [interface tests](../../HistoryTest/runs/2026-12-26_183144Z_claude-ui_0f35106/RUN.md), [browser test, four parts](../../HistoryTest/runs/2026-12-26_183217Z_claude-ui_0f35106/RUN.md), [keyboard walk](../../HistoryTest/runs/2026-12-26_183321Z_claude-ui_0f35106/RUN.md), [desktop CI job](../../HistoryTest/runs/2026-12-26_183504Z_claude-rust_0f35106/RUN.md), [runtime and proxy](../../HistoryTest/runs/2026-12-26_183715Z_runtime_0f35106/RUN.md).
