@@ -320,7 +320,9 @@ its steps were used up, and it typed "on" into a tick box, was told "ok", and se
 5. **Clearer outcomes for the model.** A step that moved to another page names it (`ok (opened /stores?page=2)`).
    Typing into a tick box, a radio button or a button changes nothing and says so ("nothing was changed: [3] is a
    checkbox, now unchecked; click [3] to change it"). After an approved form went out, the step says that the data was
-   sent and must not be sent again; the next prompt also ends with that fact.
+   sent and must not be sent again; the next prompt also ends with that fact. After an approved download the step says
+   that the file arrived and how large it is (before, it said "the page did not change", and the 7B told the person that
+   the file was not available although it had been saved).
 6. **Opened links are marked.** A link to a page this run opened ends with "(already opened)", like a visited link in a
    browser.
 

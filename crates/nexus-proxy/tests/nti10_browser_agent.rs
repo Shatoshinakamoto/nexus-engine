@@ -1482,6 +1482,14 @@ fn downloads_need_approval_and_are_stored_under_an_id() {
     )
     .unwrap();
     assert_eq!(rep.downloads.len(), 1, "{rep:?}");
+    // The model is told that the file arrived, not that "the page did not change".
+    assert_eq!(
+        rep.steps[0].outcome,
+        format!(
+            "ok (the file was downloaded, {} bytes; do not download it again)",
+            REPORT_BYTES.len()
+        )
+    );
     let (state, bytes, sha) = &rep.downloads[0];
     assert_eq!(state, "completed");
     assert_eq!(*bytes as usize, REPORT_BYTES.len());

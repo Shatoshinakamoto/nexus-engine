@@ -974,6 +974,9 @@ Rules: Put into \"list\" each single thing on the pages that the task asks about
 answer, then give a short answer to the task, taken only from the page texts. If they do not hold the answer, or something \
 the task asks for was not done on the website, say that in the answer.";
 
+/// Start of the outcome of a click whose file arrived. The name the site gave the file is left out: it is website text.
+const DOWNLOADED: &str = "ok (the file was downloaded";
+
 /// NTI-156: the steps without the advice of the loop guards: steps refused because a page had been opened too often are
 /// left out, and so are the remarks "you have now opened this page 3 times" and "same as your previous step". They
 /// helped the model to choose its next step; in the last question, where there is none, they made the 7B answer that the
@@ -2387,7 +2390,7 @@ impl Run<'_> {
         let pending = self
             .is_pending(state, action)
             .then_some(RiskKind::PageWrite);
-        let outcome: String = match action {
+        let mut outcome: String = match action {
             Action::Click(i) | Action::OpenTab(i) => match self.probe(state, *i) {
                 Err(e) => e,
                 Ok(el) => {
@@ -2546,6 +2549,9 @@ impl Run<'_> {
         };
         if download {
             if let Some(d) = self.cfg.download_dir.clone() {
+                // The step says what became of the file: a click on a file link leaves the page as it is, and the 7B
+                // then clicked it again and again and at last told the person that the file "is not available".
+                let mut told = "failed: the download did not finish".to_string();
                 if let Ok(Some(DownloadInfo {
                     state,
                     bytes,
@@ -2553,7 +2559,13 @@ impl Run<'_> {
                     ..
                 })) = self.session.wait_download(&d, Duration::from_secs(60))
                 {
+                    if state == "completed" {
+                        told = format!("{DOWNLOADED}, {bytes} bytes; do not download it again)");
+                    }
                     self.report.downloads.push((state, bytes, sha256));
+                }
+                if outcome == "ok" {
+                    outcome = told;
                 }
             }
             self.session.set_downloads(None)?;
@@ -3049,6 +3061,7 @@ pub fn run_task_with_memory(
             if last_shown.as_deref() == Some(shown.as_str()) && !other {
                 outcome.push_str(" (same as your previous step; if the task is not finished, try a different action)");
             } else if matches!(action, Action::Click(_) | Action::Select { .. })
+                && !outcome.starts_with(DOWNLOADED)
                 && after.as_ref().is_some_and(|a| *a == state)
             {
                 outcome.push_str(" (the page did not change)");
