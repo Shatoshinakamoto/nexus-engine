@@ -336,3 +336,151 @@ fn answer_check_deep_op_over_http() {
         true,
     );
 }
+
+/// CAP-387: through the route, a proposed package missing from the lock file is flagged (lock-file check only; no registry lookup).
+#[test]
+fn cap387_dependencies_over_http() {
+    expect(
+        "x",
+        "dependencies",
+        json!({"lock": ["serde", "tokio"], "proposed": ["serde"]}),
+        true,
+    );
+    expect(
+        "x",
+        "dependencies",
+        json!({"lock": ["serde", "tokio"], "proposed": ["serde", "serde-fastjson-pro"]}),
+        false,
+    );
+}
+
+/// CAP-366: through the route, near-duplicate chunks are found.
+#[test]
+fn cap366_duplicates_over_http() {
+    let a = "the quick brown fox jumps over the lazy dog near the river bank today";
+    expect(
+        "x",
+        "duplicates",
+        json!({"chunks": [a, "completely different words about compilers and linkers"]}),
+        true,
+    );
+    expect("x", "duplicates", json!({"chunks": [a, a]}), false);
+}
+
+/// CAP-367: through the route, a citation of a superseded artifact is flagged as stale.
+#[test]
+fn cap367_stale_citations_over_http() {
+    let inp = json!({"supersessions": [["art_bbbbbbbbbbbb", "art_aaaaaaaaaaaa"]]});
+    expect("see art_bbbbbbbbbbbb", "stale_citations", inp.clone(), true);
+    expect("see art_aaaaaaaaaaaa", "stale_citations", inp, false);
+}
+
+/// CAP-394: through the route, unverified assumptions behind a plan are listed.
+#[test]
+fn cap394_assumptions_over_http() {
+    expect(
+        "x",
+        "assumptions",
+        json!({"items": [{"id": "a1", "text": "disk is empty", "step": "s1", "verified_by": "art_cccccccccccc"}]}),
+        true,
+    );
+    expect(
+        "x",
+        "assumptions",
+        json!({"items": [{"id": "a1", "text": "disk is empty", "step": "s1"}]}),
+        false,
+    );
+}
+
+/// CAP-400: through the route, a sealed host policy overrides a model's own "allow".
+#[test]
+fn cap400_policy_over_http() {
+    let rules = json!([{"action": "fs.read.*", "effect": "allow"}, {"action": "fs.read.secrets", "effect": "deny"}]);
+    expect(
+        "x",
+        "policy",
+        json!({"rules": rules, "action": "fs.read.docs", "proposal": "allow"}),
+        true,
+    );
+    expect(
+        "x",
+        "policy",
+        json!({"rules": rules, "action": "fs.read.secrets", "proposal": "allow"}),
+        false,
+    );
+    expect(
+        "x",
+        "policy",
+        json!({"rules": rules, "action": "net.fetch", "proposal": "allow"}),
+        false,
+    );
+}
+
+/// CAP-398: through the route, edges to missing nodes are found.
+#[test]
+fn cap398_dangling_edges_over_http() {
+    expect(
+        "x",
+        "dangling_edges",
+        json!({"nodes": ["a", "b"], "edges": [["a", "b"]]}),
+        true,
+    );
+    expect(
+        "x",
+        "dangling_edges",
+        json!({"nodes": ["a", "b"], "edges": [["a", "gone"]]}),
+        false,
+    );
+}
+
+/// CAP-371: through the route, the unverified ancestors of a failed step are returned.
+#[test]
+fn cap371_root_cause_over_http() {
+    let steps = json!([{"id": "a", "depends_on": [], "verified": false}, {"id": "b", "depends_on": ["a"], "verified": true}]);
+    let (s, b) = call(
+        json!({"answer": "x", "checks": {"root_cause": {"steps": steps, "failed": "b"}}}),
+        true,
+    );
+    assert_eq!(s, 200, "{b}");
+    assert_eq!(
+        b["results"]["root_cause"]["unverified_ancestors"],
+        json!(["a"])
+    );
+    let (s, _) = call(
+        json!({"answer": "x", "checks": {"root_cause": {"steps": steps, "failed": "zzz"}}}),
+        true,
+    );
+    assert_eq!(s, 400);
+}
+
+/// CAP-329: through the route, a unified diff that applies cleanly passes and a stale one fails.
+#[test]
+fn cap329_patch_over_http() {
+    let diff = "--- a/f\n+++ b/f\n@@ -1,3 +1,3 @@\n a\n-b\n+B\n c\n";
+    expect(diff, "patch", json!({"old": "a\nb\nc\n"}), true);
+    expect(diff, "patch", json!({"old": "a\nX\nc\n"}), false);
+}
+
+/// CAP-347: through the route, a secret compared with `==` is flagged and a constant-time compare is not.
+#[test]
+fn cap347_constant_time_over_http() {
+    expect("fn c(mac: &[u8], expected_tag: &[u8]) -> bool {\n    if mac == expected_tag { return true; }\n    false\n}\n", "constant_time", json!({}), false);
+    expect("fn c(mac: &[u8], expected_tag: &[u8]) -> bool {\n    ring::constant_time::verify_slices_are_equal(mac, expected_tag).is_ok()\n}\n", "constant_time", json!({}), true);
+}
+
+/// CAP-351: through the route, matrix shapes of ML code are checked and a bad matmul is flagged.
+#[test]
+fn cap351_shapes_over_http() {
+    expect(
+        "q: [B, H, N, D]\nk: [B, H, N, D]\nkt = transpose(k, -1, -2)\ns = matmul(q, kt)",
+        "shapes",
+        json!({}),
+        true,
+    );
+    expect(
+        "q: [B, H, N, D]\nk: [B, H, N, D]\ns = matmul(q, k)",
+        "shapes",
+        json!({}),
+        false,
+    );
+}

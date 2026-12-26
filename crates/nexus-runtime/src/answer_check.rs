@@ -22,6 +22,16 @@
 //            calibration (380)          Brier score, ECE and fitted temperature of past confidence
 //            uncertainty (361)          aleatoric vs epistemic split over ensemble probabilities
 //            request_load (416)         the request holds too many separate asks and should be split
+//            dependencies (387)         a package the answer proposes is in the lock file (no invented package names)
+//            duplicates (366)           near-duplicate chunks that would flood memory or recall
+//            stale_citations (367)      the answer cites an artifact that a newer one supersedes
+//            assumptions (394)          unverified assumptions behind a plan and the steps at risk
+//            policy (400)               host policy decision that a model proposal cannot override
+//            dangling_edges (398)       task-graph edges whose endpoint no longer exists
+//            root_cause (371)           the earliest unverified step behind a failed step
+//            patch (329)                the answer's unified diff applies cleanly to the given old text
+//            constant_time (347)        timing side-channel lint of code in the answer (or `code`)
+//            shapes (351)               matrix shape check of ML code in the answer (or `program`)
 //            hidden_characters (X)      Trojan-Unicode: invisible or bidirectional control characters in the answer
 //            deep_op (IX-X deep rows)   runs one record {op, input} of the deep-expansion engines (mux, deriv, sat,
 //                                       regex, copy, contrast, split, ledger, cycles, bisect, sanitize, slop, ports,
@@ -75,6 +85,16 @@ pub const CHECKS: &[&str] = &[
     "request_load",
     "hidden_characters",
     "deep_op",
+    "dependencies",
+    "duplicates",
+    "stale_citations",
+    "assumptions",
+    "policy",
+    "dangling_edges",
+    "root_cause",
+    "patch",
+    "constant_time",
+    "shapes",
 ];
 
 fn bad(msg: impl Into<String>) -> crate::server::ApiError {
@@ -305,6 +325,154 @@ fn run_check(
                 !r.overloaded,
                 json!({"asks": r.asks, "entropy_bits": r.entropy_bits, "overloaded": r.overloaded, "tau_bits": tau}),
             )
+        }
+        "dependencies" => {
+            let lock: std::collections::BTreeSet<String> =
+                str_list(input, "lock").into_iter().collect();
+            let proposed = str_list(input, "proposed");
+            let rows: Vec<Value> = proposed
+                .iter()
+                .map(|p| {
+                    json!({"package": p, "known": crate::fourth_mode_domains::verify_dependency_not_slopsquatted(p, &lock)})
+                })
+                .collect();
+            let all = rows.iter().all(|r| r["known"] == json!(true));
+            (all, json!({"packages": rows}))
+        }
+        "duplicates" => {
+            let chunks = str_list(input, "chunks");
+            let refs: Vec<&str> = chunks.iter().map(String::as_str).collect();
+            let min_j = input
+                .get("min_jaccard")
+                .and_then(Value::as_f64)
+                .unwrap_or(0.8);
+            let kept = prov::damp_near_duplicates(&refs, min_j);
+            (
+                kept.len() == chunks.len(),
+                json!({"kept": kept, "dropped": chunks.len() - kept.len()}),
+            )
+        }
+        "stale_citations" => {
+            let mut idx = prov::SupersessionIndex::new();
+            for (newer, older) in input
+                .get("supersessions")
+                .and_then(Value::as_array)
+                .map(|a| a.iter().take(MAX_LIST).collect::<Vec<_>>())
+                .unwrap_or_default()
+                .iter()
+                .filter_map(|p| Some((p.get(0)?.as_str()?, p.get(1)?.as_str()?)))
+            {
+                idx.supersede(newer, older).map_err(e)?;
+            }
+            // Every `art_<hex>` id the answer cites.
+            let mut stale = Vec::new();
+            for (at, _) in answer.match_indices("art_") {
+                let id: String = answer[at..]
+                    .chars()
+                    .take_while(|c| c.is_ascii_alphanumeric() || *c == '_')
+                    .collect();
+                if let Some(w) = idx.check_citation(&id) {
+                    if !stale.contains(&w) {
+                        stale.push(w);
+                    }
+                }
+            }
+            (stale.is_empty(), json!({"stale": stale}))
+        }
+        "assumptions" => {
+            let mut l = prov::AssumptionLedger::default();
+            let items = input
+                .get("items")
+                .and_then(Value::as_array)
+                .ok_or_else(|| bad("items must be [{id, text, step, verified_by?}]"))?;
+            for it in items.iter().take(MAX_LIST) {
+                let f = |k: &str| it.get(k).and_then(Value::as_str).unwrap_or("");
+                l.add(f("id"), f("text"), f("step")).map_err(e)?;
+                if let Some(ev) = it.get("verified_by").and_then(Value::as_str) {
+                    l.verify(f("id"), ev).map_err(e)?;
+                }
+            }
+            let un: Vec<&str> = l.unverified().iter().map(|a| a.id.as_str()).collect();
+            (
+                un.is_empty(),
+                json!({"unverified": un, "steps_at_risk": l.steps_at_risk(), "ledger": l.render()}),
+            )
+        }
+        "policy" => {
+            let rules: Vec<prov::PolicyRule> =
+                serde_json::from_value(input.get("rules").cloned().unwrap_or(Value::Array(vec![])))
+                    .map_err(|_| bad("rules must be [{action, effect: allow|deny}]"))?;
+            let proposal: prov::Effect =
+                serde_json::from_value(input.get("proposal").cloned().unwrap_or(json!("deny")))
+                    .map_err(|_| bad("proposal must be allow or deny"))?;
+            let action = input
+                .get("action")
+                .and_then(Value::as_str)
+                .ok_or_else(|| bad("policy needs an action"))?;
+            let mut k = prov::PolicyKernel::new();
+            for r in rules.into_iter().take(MAX_LIST) {
+                k.add_rule(r).map_err(e)?;
+            }
+            k.seal();
+            let d = k.decide(action, proposal);
+            (d == prov::Effect::Allow, json!({"decision": d}))
+        }
+        "dangling_edges" => {
+            let nodes: std::collections::BTreeSet<String> =
+                str_list(input, "nodes").into_iter().collect();
+            let edges: Vec<(String, String)> =
+                serde_json::from_value(input.get("edges").cloned().unwrap_or(Value::Array(vec![])))
+                    .map_err(|_| bad("edges must be [[a, b], ...]"))?;
+            if edges.len() > MAX_LIST {
+                return Err(bad("too many edges"));
+            }
+            let (kept, removed) = prov::prune_dangling_edges(&nodes, &edges);
+            (
+                removed.is_empty(),
+                json!({"kept": kept, "removed": removed}),
+            )
+        }
+        "root_cause" => {
+            let nodes: Vec<prov::StepNode> =
+                serde_json::from_value(input.get("steps").cloned().unwrap_or(Value::Array(vec![])))
+                    .map_err(|_| bad("steps must be [{id, depends_on, verified}]"))?;
+            if nodes.len() > MAX_LIST {
+                return Err(bad("too many steps"));
+            }
+            let failed = input
+                .get("failed")
+                .and_then(Value::as_str)
+                .ok_or_else(|| bad("root_cause needs a failed step id"))?;
+            let r = prov::root_cause(&nodes, failed).map_err(e)?;
+            (!r.is_empty(), json!({"unverified_ancestors": r}))
+        }
+        "patch" => {
+            let old = input
+                .get("old")
+                .and_then(Value::as_str)
+                .ok_or_else(|| bad("patch needs the old text"))?;
+            match typed::apply_unified_diff(old, answer) {
+                Ok(t) => (true, json!({"patched_text": t})),
+                Err(err) => (false, json!({"error": err.to_string()})),
+            }
+        }
+        "constant_time" => {
+            let code = input.get("code").and_then(Value::as_str).unwrap_or(answer);
+            let f = crate::fourth_mode_traps::lint_constant_time(code).map_err(e)?;
+            (f.is_empty(), json!({"findings": f}))
+        }
+        "shapes" => {
+            let prog = input
+                .get("program")
+                .and_then(Value::as_str)
+                .unwrap_or(answer);
+            match crate::fourth_mode_traps::check_shapes(prog) {
+                Ok(m) => (
+                    true,
+                    json!({"shapes": m.iter().map(|(k, v)| (k.clone(), format!("{v:?}"))).collect::<BTreeMap<_, _>>()}),
+                ),
+                Err(err) => (false, json!({"error": err})),
+            }
         }
         "hidden_characters" => {
             let (clean, stripped) = crate::fourth_mode_domains::sanitize_trojan_unicode(answer);

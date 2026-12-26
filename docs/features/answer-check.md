@@ -29,6 +29,16 @@ Request: `{"answer": "...", "checks": {"<name>": {inputs}}}`. Response: `{"ok": 
 | `calibration` | CAP-380 | `rows` [[p, outcome]], `max_ece` (0.1) | the expected calibration error is above max_ece |
 | `uncertainty` | CAP-361 | `members` [[p...]], `max_epistemic` (0.5) | the members disagree more than allowed |
 | `request_load` | CAP-416 | `request`, `tau_bits` (1.5) | the request holds too many separate asks |
+| `dependencies` | CAP-387 | `lock` [names], `proposed` [names] | a proposed package is not in the lock file (no registry lookup) |
+| `duplicates` | CAP-366 | `chunks`, `min_jaccard` (0.8) | near-duplicate chunks exist |
+| `stale_citations` | CAP-367 | `supersessions` [[newer, older]] | the answer cites a superseded `art_` id |
+| `assumptions` | CAP-394 | `items` [{id, text, step, verified_by?}] | an assumption has no `art_` evidence |
+| `policy` | CAP-400 | `rules` [{action, effect}], `action`, `proposal` | the sealed host policy denies (it overrides the model's allow) |
+| `dangling_edges` | CAP-398 | `nodes`, `edges` | an edge points at a missing node |
+| `root_cause` | CAP-371 | `steps` [{id, depends_on, verified}], `failed` | no unverified ancestor is found |
+| `patch` | CAP-329 | `old` (the answer is the unified diff) | the diff does not apply cleanly |
+| `constant_time` | CAP-347 | `code` (default: the answer) | a secret is compared in non-constant time |
+| `shapes` | CAP-351 | `program` (default: the answer) | a matrix shape rule is broken |
 | `hidden_characters` | Domain X | none | the answer holds invisible or bidirectional control characters |
 | `deep_op` | IX-X deep rows | `op`, `input` (a deep-grid record) | the independent verifier rejects the op's output |
 
