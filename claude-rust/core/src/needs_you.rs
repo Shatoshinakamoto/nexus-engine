@@ -91,7 +91,7 @@ fn text(s: &str) -> String {
     let head: String = s.chars().take(8 * 1024).collect();
     crate::rail::clean(
         &crate::redact::redact(&head).replace(['\n', '\r', '\t'], " "),
-        MAX_TEXT,
+        MAX_TEXT - 1,
     )
 }
 

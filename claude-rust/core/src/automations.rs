@@ -952,6 +952,7 @@ impl Automations {
             log: Log::default(),
             thread: None,
             session: None,
+            used_up: false,
         };
         w.go(&mut run, make);
         run.log = w.log.finish();
@@ -991,6 +992,8 @@ struct Worker<'a> {
     /// The thread that holds the resource.
     thread: Option<String>,
     session: Option<String>,
+    /// A limit of the run ended a step: its time, or its budget (also when a rest was left that is too small).
+    used_up: bool,
 }
 
 impl Worker<'_> {
@@ -1059,6 +1062,7 @@ impl Worker<'_> {
                 run.result = if paused {
                     "stopped"
                 } else if spent
+                    || self.used_up
                     || self.left().is_zero()
                     || self
                         .budgets
@@ -1216,11 +1220,12 @@ impl Worker<'_> {
         if let Some(why) = develop::program_refusal(&c.argv) {
             return Err(why.into());
         }
+        let left = self.left().as_secs().max(1);
         let spec = CheckSpec {
             id: c.id.clone(),
             argv: c.argv.clone(),
             workdir: c.workdir.clone(),
-            timeout_secs: c.timeout_secs.min(self.left().as_secs().max(1)),
+            timeout_secs: c.timeout_secs.min(left),
         };
         // SECURITY: a check that calls `nexus` spends from this run's budget, not from a new one (CWE-770).
         let env = [(BUDGET_ENV.to_string(), self.budget.to_string())];
@@ -1234,7 +1239,11 @@ impl Worker<'_> {
         let how = match code {
             _ if ok => "passed".to_string(),
             Some(n) => format!("failed with exit code {n}"),
-            None => "was stopped".into(),
+            None => {
+                // The run's own time limit ended it, not the check's.
+                self.used_up |= left < c.timeout_secs;
+                "was stopped".into()
+            }
         };
         Ok(done(ok, format!("\"{}\" {how}.", c.name)))
     }
@@ -1312,6 +1321,7 @@ impl Worker<'_> {
                 })
             },
         )?;
+        self.used_up |= why.is_some();
         for q in &nobody.asked {
             self.say(&format!("answered no: {q}"));
         }

@@ -54,7 +54,12 @@ fn the_help_text_and_the_table_name_the_same_subcommands() {
         .filter_map(|l| l.strip_prefix("  nexus-develop "))
         .filter_map(|l| l.split_whitespace().next())
         .collect();
-    let in_table: BTreeSet<&str> = of(Area::Program).map(|c| c.id).collect();
+    // An action of the window that is a subcommand of the same name (`converge`) is in the table once, as the action.
+    let same_name = |c: &&claude_rust_core::command_catalog::Command| matches!(c.cli, Place::At(w) if w.strip_prefix("nexus-develop ") == Some(c.id));
+    let in_table: BTreeSet<&str> = of(Area::Program)
+        .chain(COMMANDS.iter().filter(same_name))
+        .map(|c| c.id)
+        .collect();
     assert_eq!(in_help, in_table);
     // Every action is in the help text by its own name.
     let words: BTreeSet<&str> = help.split_whitespace().collect();

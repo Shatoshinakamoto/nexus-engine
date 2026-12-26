@@ -410,7 +410,18 @@ impl Checkpoints {
         let own = self.repo.git_dir.join("index");
         // The copy keeps what the person staged, sparse entries, and the file times that make this fast.
         if std::fs::symlink_metadata(&own).is_ok_and(|m| m.is_file()) {
-            std::fs::copy(&own, &t.0).map_err(|_| "The git index could not be read.")?;
+            let copied = std::fs::metadata(&own)
+                .and_then(|m| m.modified())
+                .and_then(|at| {
+                    std::fs::copy(&own, &t.0)?;
+                    // git compares each file's time with the time of the index itself: a file written at the same moment as
+                    // the index is read again. A copy with a newer time would hide such a change and save the old text.
+                    std::fs::File::options()
+                        .write(true)
+                        .open(&t.0)?
+                        .set_modified(at)
+                });
+            copied.map_err(|_| "The git index could not be read.")?;
         } else {
             g.bytes(&["read-tree", head], None)?;
         }

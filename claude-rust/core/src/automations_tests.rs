@@ -296,13 +296,22 @@ fn only_the_approved_text_runs() {
 #[test]
 fn a_check_needs_its_own_approval_and_a_failure_ends_the_run() {
     let f = Fix::new("au-check");
-    let (no, bad) = (f.check(&["true"], false), f.check(&["sh", "fail.sh"], true));
+    let (no, bad) = (
+        f.check(&["true"], false),
+        f.check(&[&f.folder.join("fail.sh").to_string_lossy()], true),
+    );
     std::fs::write(
         f.folder.join("fail.sh"),
         format!(
-            "echo token {}; printf '\\033[31mred\\n'; exit 3\n",
+            "#!/bin/sh\necho token {}; printf '\\033[31mred\\n'; exit 3\n",
             fake_key()
         ),
+    )
+    .unwrap();
+    // A script of its own: `sh fail.sh` is refused, as for every check without the person's dialog.
+    std::fs::set_permissions(
+        f.folder.join("fail.sh"),
+        std::os::unix::fs::PermissionsExt::from_mode(0o700),
     )
     .unwrap();
     let r = f.run(&f.ready(json!([{ "check": no }]), json!({})));
@@ -310,7 +319,7 @@ fn a_check_needs_its_own_approval_and_a_failure_ends_the_run() {
     assert!(r.steps[0].note.contains("not approved"), "{r:?}");
     let r = f.run(&f.ready(json!([{ "check": bad }, { "check": bad }]), json!({})));
     assert_eq!((r.result.as_str(), r.steps.len()), ("failed", 1));
-    assert!(r.steps[0].note.contains("exit code 3"));
+    assert!(r.steps[0].note.contains("exit code 3"), "{r:?}");
     assert!(
         r.log.contains("red") && !r.log.contains("ghp_") && !r.log.contains('\u{1b}'),
         "{}",

@@ -592,7 +592,9 @@ mod tests {
         let mut seen = BTreeSet::new();
         for c in COMMANDS {
             assert!(seen.insert(c.id), "{} is twice in the table", c.id);
-            assert!(c.id.bytes().all(|b| b.is_ascii_alphanumeric()), "{}", c.id);
+            // Only the words of the program may have a dash (`needs-you`).
+            let ok = |b: u8| b.is_ascii_alphanumeric() || (b == b'-' && c.area == Area::Program);
+            assert!(c.id.bytes().all(ok), "{}", c.id);
             assert!(
                 !c.title.is_empty() && !c.title.contains(['<', '>']),
                 "{}",
