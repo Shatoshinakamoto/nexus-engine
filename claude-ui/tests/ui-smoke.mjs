@@ -330,6 +330,28 @@ async function run(theme) {
   await page.getByRole("switch", { name: "Only items with signed test records" }).click();
   await page.getByRole("button", { name: "Search", exact: true }).click();
   await shows(page.getByText("Invoice app screen atlas"));
+  // CSH-54/57: who signed an item, trusting that key, and the notice about what is new from a trusted key.
+  const trusted = page.locator("section.card").filter({ has: page.getByRole("heading", { name: "Publishers you trust" }) });
+  check(`[${theme}] publishers: a new item of a trusted publisher is announced`, (await shows(trusted.getByText("Release tools team"))) && (await shows(trusted.getByText("1 new", { exact: true }))) && (await shows(trusted.getByText("Release review quorum v2.1.0"))));
+  await page.getByRole("button", { name: "About the publisher: Invoice app screen atlas", exact: true }).click();
+  check(
+    `[${theme}] publishers: the page of a key shows the whole key and what was signed twice`,
+    (await shows(page.getByText("cd".repeat(32), { exact: true }))) && (await shows(page.getByText("Signed twice with different contents"))) && (await shows(page.getByText("The key is what identifies a publisher.", { exact: false }))),
+  );
+  await axe(page, `[${theme}] Swarm › About the publisher`);
+  if (shots) await page.screenshot({ path: join(out, `${theme}-community-publisher.png`), fullPage: true });
+  await page.getByLabel("Your label for the publisher of Invoice app screen atlas").fill("Atlas makers");
+  await page.getByRole("button", { name: "Trust this publisher", exact: true }).click();
+  check(`[${theme}] publishers: a trusted key shows in the card under the person's own label`, await shows(trusted.getByText("Atlas makers", { exact: true })));
+  await page.getByRole("switch", { name: "Only publishers I trust" }).click();
+  await page.getByRole("button", { name: "Search", exact: true }).click();
+  check(`[${theme}] publishers: "only publishers I trust" leaves out the others`, (await hides(page.getByRole("heading", { name: "SQL adapter", exact: true }))) && (await shows(page.getByRole("heading", { name: "Invoice app screen atlas", exact: true }))));
+  await page.getByRole("switch", { name: "Only publishers I trust" }).click();
+  await page.getByRole("button", { name: "Search", exact: true }).click();
+  await shows(page.getByRole("heading", { name: "SQL adapter", exact: true }));
+  await trusted.getByRole("button", { name: "Mark as seen: Release tools team" }).click();
+  check(`[${theme}] publishers: a seen item is not new any more`, await hides(trusted.getByText("1 new", { exact: true })));
+  await axe(page, `[${theme}] Swarm › Publishers you trust`);
   await page.getByRole("button", { name: "Get this" }).first().click();
   await shows(page.getByLabel("Signed manifest"));
   // No button on the page is an empty box, and each one's text stands out from its background (WCAG 1.4.3, 4.5:1).
@@ -729,6 +751,22 @@ async function communityItems(browser, theme) {
   if (shots) await card.screenshot({ path: join(out, `${theme}-items-update.png`) });
   await useNewer.click();
   check(`[${theme}] update: the newer version takes the place of the older one`, (await shows(card.getByText("You use version 2.1.0 now. You can remove this older one.", { exact: false }), 9000)) && (await council.getByText("In your quorums", { exact: true }).count()) === 1);
+
+  // CSH-50: what others voted, and the person's own vote after a use. A hub is set by now.
+  await button("Does it work? SQL adapter").click();
+  check(`[${theme}] votes: nothing is asked before a click`, await shows(adapter.getByText("You have not asked your hub for votes about this item yet.")));
+  await button("Ask my hub for votes: SQL adapter").click();
+  check(
+    `[${theme}] votes: the counts name the model of this computer and call votes a hint`,
+    (await shows(adapter.getByText("demo-small-0.5b-q4.gguf: 11 of 12 keys say it works."))) && (await shows(adapter.getByText("a vote is a hint, not a proof", { exact: false }))),
+  );
+  check(`[${theme}] votes: what becomes public is said beside the buttons`, await shows(adapter.getByText("the fingerprint of the model file (not its name)", { exact: false })));
+  await axe(page, `[${theme}] Swarm › My community items, votes`);
+  if (shots) await card.screenshot({ path: join(out, `${theme}-items-votes.png`) });
+  await button("It works here: SQL adapter").click();
+  check(`[${theme}] votes: the own vote is counted and shown`, (await shows(adapter.getByText("12 of 13 keys say it works.", { exact: false }))) && (await shows(adapter.getByText("You voted: it works", { exact: false }))));
+  await button("Does it work? Careful reviewer").click();
+  check(`[${theme}] votes: an item that was not used here takes no vote`, await shows(item("Careful reviewer").getByText("You can vote after you have used this item on this computer.")));
 
   await openView(page, "Runtime");
   await page.getByRole("tab", { name: "Quorums", exact: true }).click();

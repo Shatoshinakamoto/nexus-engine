@@ -155,7 +155,7 @@ function TrustedRow({ p, busy, onSeen, onGet, onChange }: { p: TrustedPublisher;
       {p.fresh.map((n) => (
         <div key={n.cid} className="row small">
           <span>{`${n.title} v${n.version}`}</span>
-          <Button size="sm" variant="ghost" onClick={() => onGet(n.cid)} aria-label={`Look at ${n.title} v${n.version} from ${name}`}>
+          <Button size="sm" variant="ghost" onClick={() => onGet(n.cid)} aria-label={`Look at it: ${n.title} v${n.version}`}>
             Look at it
           </Button>
         </div>

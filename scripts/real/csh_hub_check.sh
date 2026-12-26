@@ -107,9 +107,13 @@ want "a second person reports replays" '"score"|20[01]$' "$(commons "$READER" "/
 r="$(post "$A$P/pack" '{"source":"'"$W"'/a/work/pack","kind":"embodied-pack","name":"demo-pack","version":"1.0.0","title":"Demo pack","summary":"A signed embodied pack.","licence":"CC0-1.0"}')"
 want "A signed the pack's package" '"package":"demo-pack-1.0.0"' "$r"
 CPACK="$(python3 -I -c 'import json,sys; print(json.loads(sys.argv[1].rsplit("\n",1)[0])["packed"]["manifest_cid"])' "$r")"
+sleep 2.1 # the hub takes one listing per 2 seconds from a key
 post "$A$P/hub/publish" '{"package":"demo-pack-1.0.0","files":true}' > /dev/null
 want "A listed the pack" '"listed":true,"manifest_cid":"'"$CPACK"'"' "$(settle "$A")"
-APUB="$(get "$A$P/manifest?cid=$CID" | python3 -I -c 'import json,sys; print(json.loads(json.load(sys.stdin)["manifest"])["sig"]["public_key"])')"
+AMAN="$(find "$W/a" -path '*packages/hub-demo-1.0.0/manifest.json')"
+APUB="$(python3 -I -c 'import json,sys; print(json.load(open(sys.argv[1]))["sig"]["public_key"])' "$AMAN")"
+python3 -I -c 'import json,sys; print(json.dumps({"manifest": open(sys.argv[1]).read()}))' "$AMAN" > "$W/own.json"
+want "A lists the own item too" '200$' "$(post "$A$P/list" "@$W/own.json")"
 want "A's publisher key" '^[0-9a-f]{64}$' "$APUB"
 
 # B: wrong key first, then the reader key and the master.
