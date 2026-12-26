@@ -2835,3 +2835,5 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-26_151400Z_runtime_4ca4e65,2026-12-26T15:14:00Z,runtime,4ca4e65,,cloud container,partial,1905,5,111,"nexus-runtime integration tests, debug build"
 2026-12-26_152648Z_distil_51adf66,2026-12-26T15:26:48Z,distil,51adf66,,cloud container,pass,2381,0,23,"After the merge of main: nexus-distil, nexus-share, nexus-detect, nexus-bench and the runtime programs around LoRA jobs"
 2026-12-26_154154Z_e2e_e64f10d,2026-12-26T15:41:54Z,e2e,e64f10d,,cloud container,pass,338,0,4,E2E tiers 1 and 2 and the Python tests before the merge of the LoRA service
+2026-12-26_162107Z_mcp-containment_a8ab248,2026-12-26T16:21:07Z,mcp-containment,a8ab248,596,cloud container,pass,135,0,0,MCP gateway suite with reasons for a failed contained start
+2026-12-26_162609Z_e2e_a8ab248,2026-12-26T16:26:09Z,e2e,a8ab248,596,cloud container,pass,234,0,,End-to-end tiers 1 to 4 after merging main

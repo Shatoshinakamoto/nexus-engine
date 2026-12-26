@@ -123,5 +123,9 @@ No package was added. Docker, Podman, Bubblewrap and the runtimes are installed 
 | [2026-12-26_144254Z_claude-rust_4ca4e65](../../HistoryTest/runs/2026-12-26_144254Z_claude-rust_4ca4e65/RUN.md) | Cloud: desktop core tests, with the settings and the launch |
 | [2026-12-26_143941Z_e2e_4ca4e65](../../HistoryTest/runs/2026-12-26_143941Z_e2e_4ca4e65/RUN.md) | Cloud: end-to-end tiers 1 to 4 with release binaries, 234 of 234 |
 | [2026-12-26_151400Z_runtime_4ca4e65](../../HistoryTest/runs/2026-12-26_151400Z_runtime_4ca4e65/RUN.md) | Cloud: every nexus-runtime integration test, 1905 passed; 5 need downloaded models and did not run |
+| [2026-12-26_162107Z_mcp-containment_a8ab248](../../HistoryTest/runs/2026-12-26_162107Z_mcp-containment_a8ab248/RUN.md) | Cloud: MCP gateway suite, 135 of 135, nothing skipped; a start that fails says why |
+
+On a Windows PC on 2026-12-26, not archived here: 16 of 16 checks with gVisor 20261226.0 in a WSL 2 system with its own Docker
+(29.1.3). Before that run a folder under `/root` had failed without a reason; that is fixed.
 
 Not tested yet: gVisor, Kata and krun, Docker Desktop, and Windows or macOS as the host.

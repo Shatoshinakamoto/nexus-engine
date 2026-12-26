@@ -1,0 +1,2 @@
+# run in repository folder `packages/mcp-gateway`, as an argument list (no shell)
+bash -c npx tsc -p tsconfig.json && npx tsx --test tests/*.test.ts
