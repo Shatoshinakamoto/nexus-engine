@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash -c set -e; cargo test --locked -p nexus-catdb --no-fail-fast; cargo test --locked -p nexus-proxy -p nexus-runtime --no-fail-fast --test fourth_mode_mcp_nx_more_caps --test bml12_copy_over_memory --test desktop_routes --test desktop_tasks_server --test fourth_mode_cap_contracts --test fuse_native --test lora_native --test native_backends --test passive_server --test runtime_integration --test convert_dbrt_catdb_http --test nti71_documents_in_catdb --test catdb_snapshot_http

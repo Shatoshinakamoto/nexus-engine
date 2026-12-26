@@ -45,10 +45,10 @@ hashed bigrams add accuracy, and those stay on the list below.
 ```mermaid
 flowchart LR
   U[Prompt] --> R[classify: beam search down the category tree]
-  R -->|top routes| S[FTS5 search inside the routed categories]
-  S -->|fill up| G[FTS5 search over the whole store]
+  U --> G[FTS5 search over the whole store: best 4k, at least 32]
+  R -->|probability per category| S[BM25 x 1 + 0.25 x probability, keep the best k]
+  G --> S
   S --> B[context block, labelled reference data]
-  G --> B
   B --> C[chat: own system message after the caller's system prompt]
   T[teach / research_remember] --> N[(node_token counts: category + parents)]
   T --> P[(passage + passage_fts)]
@@ -180,9 +180,22 @@ curl -s -X POST "$RT/v1/nexus/catdb/op" -H "Authorization: Bearer $TOKEN" -H 'Co
 Operations of `POST /v1/nexus/catdb/op` (`{op, db, ...}`): `create` (`model`), `stats`, `categories`,
 `add_category` (`category`), `teach` (`category`, `text`, `source`; or `category`, `document` (base64 or a
 `data:...;base64,` URL), `name` (its extension picks the format), `chunk_chars` (500..64,000)), `forget` (`passage_id`), `passages`
-(`category`, `limit`, `offset`), `classify` (`prompt`, `beam`), `context` (`prompt`, `k`, `max_chars`, `beam`),
+(`category`, `limit`, `offset`), `classify` (`prompt`, `beam`), `context` (`prompt`, `k`, `max_chars`, `beam`, `routing_mode`,
+`confidence_margin`),
 `research_lookup` (`url`), `research_remember` (`url`, `title`, `text`, `category`, `ttl_days`), `bind` (`model`
 or null). `GET /v1/nexus/catdb/list` lists databases with their stats.
+
+`routing_mode` of `context`; an unknown value is `bad_routing_mode`:
+
+| Value | What it searches |
+|---|---|
+| none, or `blended` | The whole store; the routed category lifts a passage but cannot hide another one. Default since 2026-12-26 ([measurements](../research/infinity-and-icm-video-study.md)) |
+| `route_first` | The likely categories, then the rest. The rule before 2026-12-26. Not for partitioned stores |
+| `gated` (also when only `confidence_margin` is given) | The top two categories when the router is sure enough, else everything |
+| `top1`, `top2` | Only the best one or two categories |
+| `full` | Everything, without a hint |
+
+The public snapshot query takes the same values except `route_first`; there an unknown value means `gated`.
 
 Agents that research the web: call `research_lookup` first; on `fresh`, use its `text` and do not fetch; on
 `missing` or `stale`, fetch with your own tool, then call `research_remember`.
@@ -208,6 +221,9 @@ is in `docs/SECURITY-LOG.md`. Checked 2026-12-07.
   copy, not the `passage` table's text, so a changed byte there is served (NXDB-34 tamper test, 2026-12-12).
   The SHA-256 column is a duplicate key and is not compared on read. `TODO(security)`: verify `sha256` when a
   passage is read into a context.
+- In a partitioned store each partition file weighs words by its own statistics, so scores of different files are only
+  roughly comparable, and a file with one or two passages scores close to zero (seen in a test, 2026-12-26). This holds
+  for `full` and `blended` alike.
 - Short prompts carry little signal (arena: 8-word prompts ~50 % leaf accuracy); the context search still uses the
   prompt's words directly.
 - The research cache trusts the caller to store what the link really said; it records the content digest and time,
@@ -244,6 +260,8 @@ is in `docs/SECURITY-LOG.md`. Checked 2026-12-07.
 | `413` from the route | the JSON body is over 4 MiB; use `nexus-catdb teach FILE` |
 
 ## 8. Test evidence
+
+- [`2026-12-26_142346Z_catdb_5e71a77`](../../HistoryTest/runs/2026-12-26_142346Z_catdb_5e71a77/RUN.md) (pass, 358 tests): the routed category as a hint, all routing modes over HTTP, the public snapshot query, and the comparison of the modes on six question sets.
 
 - `HistoryTest/runs/2026-12-22_164448Z_runtime_2b99292` (pass): `catdb_is_opt_in_and_adds_routed_context_to_chats` (tests/convert_dbrt_catdb_http.rs) checks both chat routes: automatic use, the switch off, a named and an unknown database, and a damaged settings file.
 

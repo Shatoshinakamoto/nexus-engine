@@ -82,7 +82,7 @@ pub use db::{
 /// Codes: `bad_category`, `category_too_deep`, `empty_text`, `text_too_large`, `bad_text`,
 /// `bad_label`, `no_tokens`, `not_found`, `too_many_categories`, `too_many_passages`,
 /// `corrupt_passage`, `corrupt_tree`, `bad_url`, `url_credentials`, `bad_ttl`, `not_a_file`,
-/// `not_catdb`, `bad_name`, `io`, `store`, `encode`.
+/// `not_catdb`, `bad_name`, `bad_route_weight`, `bad_routing_mode`, `io`, `store`, `encode`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct CatDbError(pub &'static str);
 

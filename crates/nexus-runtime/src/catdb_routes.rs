@@ -329,7 +329,8 @@ pub struct OpRequest {
     /// `bind`: the model name, or `null` to clear.
     #[serde(default)]
     pub model: Option<String>,
-    /// `context`: optional routing mode (`"full"`, `"top1"`, `"top2"`, `"gated"`).
+    /// `context`: optional routing mode (`"blended"`, `"full"`, `"top1"`, `"top2"`, `"gated"`,
+    /// `"route_first"`). Without one, `context` ranks as `"blended"` does.
     #[serde(default)]
     pub routing_mode: Option<String>,
     /// `context`: optional probability margin threshold for `gated` routing.
@@ -621,6 +622,10 @@ pub fn run_op(models_dir: &Path, req: OpRequest) -> Result<Value, CatDbError> {
         "context" => {
             if req.routing_mode.is_some() || req.confidence_margin.is_some() {
                 let mode = match req.routing_mode.as_deref().unwrap_or("gated") {
+                    "blended" => nexus_catdb::routing::RoutingMode::Blended {
+                        weight: nexus_catdb::db::DEFAULT_ROUTE_WEIGHT,
+                    },
+                    "route_first" => nexus_catdb::routing::RoutingMode::RouteFirst,
                     "full" => nexus_catdb::routing::RoutingMode::Full,
                     "top1" => nexus_catdb::routing::RoutingMode::Top1,
                     "top2" => nexus_catdb::routing::RoutingMode::Top2,

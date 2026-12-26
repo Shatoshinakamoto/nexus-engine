@@ -1,0 +1,126 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "b5c373b0f95fc58d4ed5cfb6d400e92ed7d131d676bbb5891a69ab4e6c865df8",
+   "size": 2873
+  },
+  "artifacts/ev/data.py": {
+   "sha256": "dc22985901069d5ba1cf8a154fc9939d887785f1a23d42fdc4eb17c34225289b",
+   "size": 2351
+  },
+  "artifacts/ev/emb.py": {
+   "sha256": "49d27c886866696e8daac4f934fe1daccbaaefdfdec95ad1eb3ebf4459d67a7b",
+   "size": 875
+  },
+  "artifacts/ev/tile.rs": {
+   "sha256": "e6c8b0e7b64b9aab26e0ace8a2799ddd36abda841db7bb196a5332218ff60368",
+   "size": 1317
+  },
+  "artifacts/ev/tree.py": {
+   "sha256": "6e16225d5d7419e10a729a623c37f77773656b729d3bfaefbaf97215ca784202",
+   "size": 2584
+  },
+  "artifacts/ev/tree2.py": {
+   "sha256": "8d3612d68703ba18cfca89bddf61391d5e58326577d1404ef3c8cd6f6daed5d2",
+   "size": 2599
+  },
+  "artifacts/ev/vec.py": {
+   "sha256": "4c207d334dc1475ad0706016d61cf43c7ed6de627fb3e84faf873fc24450289e",
+   "size": 3380
+  },
+  "command.txt": {
+   "sha256": "e058b5a9fae83e699581c607be7793757db1d503b4edc04c6ffcb998d0c7d472",
+   "size": 546
+  },
+  "environment.md": {
+   "sha256": "5d595c47ac28810eb2eaea62b176032adf10d3734b8617a8060086ab811a86d7",
+   "size": 195
+  },
+  "logs/output.log": {
+   "sha256": "938f72549337c2849d30f5071f2b1762fa1362565319c36a72736dcf98a15330",
+   "size": 30574
+  },
+  "results/evr/rank-big1k.txt": {
+   "sha256": "9de58c6f2f02f095ff3cacb60e1fc27983cbbe56c8f61582fb8df1db5340358a",
+   "size": 529
+  },
+  "results/evr/rank-dev.txt": {
+   "sha256": "a32246caedf3cf361bae71287d28c5c8079c9e6a415a737bfc22d199b56865a7",
+   "size": 526
+  },
+  "results/evr/rank-docs-nexus-engine.txt": {
+   "sha256": "ddd35750092e84e840d6ceae2537b2a2121bbee1dc374cd9da65c0fd4efeb4ca",
+   "size": 531
+  },
+  "results/evr/rank-docs-nexus-p2p-ide.txt": {
+   "sha256": "7b7db3476df25c19b264bf91e64b0e78446ab9851abf5ec8a33800a4f4fa2e22",
+   "size": 525
+  },
+  "results/evr/rank-docs-nexus-p2p-network.txt": {
+   "sha256": "2c0ba947c3f9b337a4e54a6a52d0ea3a6ee1d1a9194d81340e2b553257dfb283",
+   "size": 532
+  },
+  "results/evr/rank-tune.txt": {
+   "sha256": "0defde5f3465e82daafa6699bd94c5c9f9d9c23346b2ddc9c48ea2248d84fd15",
+   "size": 526
+  },
+  "results/evr/walk-nexus-database.json": {
+   "sha256": "161bf0841177c19a0524e084c96bc9aff9eeacaff2d2d63b4f5019e35b127580",
+   "size": 512
+  },
+  "results/evr/walk-nexus-engine.json": {
+   "sha256": "9a3dcc571d9f882081eb843d0efbf4c77b718979f04b946840c56da7cf42ada1",
+   "size": 14024
+  },
+  "results/evr/walk-nexus-p2p-ide.json": {
+   "sha256": "7b00c2ffc4b60af77a0049908f12682487ac60521f998141f07b816112b9b7fd",
+   "size": 2521
+  },
+  "results/evr/walk-nexus-p2p-network.json": {
+   "sha256": "86039b9a5da52ca66aecfc047773520afd1bfc60788de34d61ab395e22dd00c6",
+   "size": 4231
+  },
+  "results/summary.txt": {
+   "sha256": "2f45124fbf95e9a0b2fd3a2713f254231f6417747724929f3e2dcc84897d7d96",
+   "size": 249
+  }
+ },
+ "previous": {
+  "manifest_sha256": "f657c36d86c17bf35835093f3b76b07b64787cd0ab02455db8e10e94333d3ca9",
+  "run_id": "2026-12-22_190406Z_runtime-nxdb49-heal-real-pc_0bc2a85"
+ },
+ "run": {
+  "area": "catdb",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "5e71a777352ee6dd2e1bc92a867e3f029c3e0b16",
+  "count_unit": "tests",
+  "date_utc": "2026-12-26T14:23:46Z",
+  "dirty": false,
+  "duration_s": 202.0,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-26_142346Z_catdb_5e71a77",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 358,
+  "record": "captured",
+  "redactions": {
+   "artifacts/ev/emb.py": {
+    "secret": 1
+   }
+  },
+  "requested_by": "thread Learn from infinity and ICM videos",
+  "shortened_logs": [],
+  "skipped": 3,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Category database: folder guess as a hint; tests and routing-mode benchmark",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

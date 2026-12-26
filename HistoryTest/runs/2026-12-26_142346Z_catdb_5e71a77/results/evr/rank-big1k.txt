@@ -1,0 +1,8 @@
+passages 15739 questions 1000
+route_first   hit@1 0.447 hit@4 0.524 topic@4 0.561 chars 3612 us 10355
+top1          hit@1 0.446 hit@4 0.522 topic@4 0.562 chars 3599 us 10282
+gated         hit@1 0.670 hit@4 0.806 topic@4 0.585 chars 3417 us 9886
+full          hit@1 0.713 hit@4 0.861 topic@4 0.524 chars 3347 us 9594
+blended 0.25  hit@1 0.715 hit@4 0.866 topic@4 0.573 chars 3366 us 9731
+blended 0.5   hit@1 0.711 hit@4 0.863 topic@4 0.602 chars 3380 us 9717
+blended 1     hit@1 0.694 hit@4 0.853 topic@4 0.618 chars 3404 us 9664
