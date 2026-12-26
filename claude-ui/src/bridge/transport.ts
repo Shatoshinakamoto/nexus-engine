@@ -151,8 +151,8 @@ export function createBridge(transport: Transport, kind: Bridge["kind"]): Bridge
       file: (repo, path, ref) => c("github.file", ref ? { repo, path, ref } : { repo, path }),
     },
     mcp: {
-      tools: (id) => c("mcp.tools", { id }),
-      call: (id, tool, args) => c("mcp.call", { id, tool, arguments: args }),
+      tools: (id, place) => c("mcp.tools", place ? { id, place } : { id }),
+      call: (id, tool, args, place) => c("mcp.call", place ? { id, tool, arguments: args, place } : { id, tool, arguments: args }),
       signIn: (id) => c("mcp.signIn", { id }),
       signOut: (id) => c("mcp.signOut", { id }),
     },

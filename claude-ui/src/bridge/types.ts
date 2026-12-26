@@ -10,6 +10,7 @@
  * Dependencies: none.
  */
 
+import type { PlaceLimit } from "../lib/toolPlaces";
 import type { HubBridgeParts, LinkDraft } from "./hub-types";
 import type { DevBoard, DevelopAction, DevelopActResult, DevelopFail } from "./develop-types";
 import type { CoordAction, CoordActResult, CoordFail, CoordView } from "./coord-types";
@@ -1186,8 +1187,9 @@ export interface Bridge extends HubBridgeParts {
    * every time; `signIn` runs OAuth in the system browser and keeps the tokens in the shell's key store.
    */
   mcp: {
-    tools(id: string): Promise<{ ok: true; tools: McpTool[] } | WorkspaceFail>;
-    call(id: string, tool: string, args: Record<string, unknown>): Promise<{ ok: true; text: string; isError: boolean } | WorkspaceFail>;
+    /** `place` is the chat's limit on where tools may run (lib/toolPlaces.ts); the shell refuses outside it. */
+    tools(id: string, place?: PlaceLimit): Promise<{ ok: true; tools: McpTool[] } | WorkspaceFail>;
+    call(id: string, tool: string, args: Record<string, unknown>, place?: PlaceLimit): Promise<{ ok: true; text: string; isError: boolean } | WorkspaceFail>;
     signIn(id: string): Promise<{ ok: true; note?: string } | WorkspaceFail>;
     signOut(id: string): Promise<{ ok: true; removed: boolean } | WorkspaceFail>;
   };

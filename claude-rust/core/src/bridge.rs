@@ -815,6 +815,8 @@ impl Bridge {
             "connections.setEnabled" => self.connections_set_enabled(field(&p, "enabled")).await,
             "connections.test" => self.connections_test(field(&p, "id")).await,
             "connections.complete" => self.connections_complete(&p).await,
+            // TRC-5: the chat's limit on where tools may run comes before any start, contact or dialog (NIST AC-3).
+            "mcp.tools" | "mcp.call" if place_refusal(&p).is_some() => Ok(place_refusal(&p).unwrap_or_default()),
             "mcp.tools" if local_target(&p) => self.local_tools(&p).await,
             "mcp.call" if local_target(&p) => self.local_call(&p).await,
             "mcp.tools" => self.mcp_tools(&p).await,
@@ -2246,6 +2248,11 @@ mod gateway_approvals_bridge;
 mod local_mcp_bridge;
 
 /// True when an `mcp.*` call names a local connector (`stdio-` id), which crate::mcp_stdio serves.
+/// The answer that refuses a tool request outside the place the chat allows (crate::tool_place), or `None`.
+fn place_refusal(p: &Value) -> Option<Value> {
+    crate::tool_place::refusal(p, &crate::mcp_stdio::Isolation::detect()).map(|e| json!({ "ok": false, "error": e, "code": "E_BAD_REQUEST" }))
+}
+
 fn local_target(p: &Value) -> bool {
     field(p, "id").and_then(Value::as_str).is_some_and(|i| i.starts_with(crate::mcp_stdio::ID_PREFIX))
 }
@@ -5964,6 +5971,15 @@ mod tests {
         assert_eq!(code(&s.ok("mcp.tools", json!({"id": "stdio-echo"})).await), "E_PRIVACY_LOCK");
         s.ok("connections.setEnabled", json!({"enabled": true})).await;
         let asked = s.asked();
+        // TRC-5: a chat whose tools may not run on this computer starts no program and asks nothing.
+        for (m, p) in [
+            ("mcp.tools", json!({"id": "stdio-echo", "place": "elsewhere"})),
+            ("mcp.call", json!({"id": "stdio-echo", "tool": "echo", "arguments": {}, "place": "elsewhere"})),
+            ("mcp.call", json!({"id": "stdio-echo", "tool": "echo", "arguments": {}, "place": "nowhere"})),
+        ] {
+            assert_eq!(code(&s.ok(m, p).await), "E_BAD_REQUEST");
+        }
+        assert_eq!((s.asked(), s.ok("localMcp.list", Value::Null).await["items"][0]["running"].as_bool()), (asked, Some(false)));
         let tools = s.ok("mcp.tools", json!({"id": "stdio-echo"})).await;
         assert_eq!(tools["tools"][0]["name"], "echo", "{tools}");
         assert_eq!(s.asked(), asked, "saved in this run: no second start dialog");
@@ -6157,6 +6173,13 @@ mod tests {
         // Each call asks; a no runs nothing.
         let calls = |s: &Setup| s.fetcher.gets.lock().unwrap().iter().filter(|g| g.contains("mcp.example.net/mcp|")).count();
         let before = calls(&s);
+        // TRC-5: a chat whose tools may run on this computer only sends nothing to the service and asks nothing.
+        let asked = s.asked();
+        for place in ["computer", "sandbox"] {
+            assert_eq!(code(&s.ok("mcp.call", json!({"id": "lin", "tool": "list_issues", "arguments": {}, "place": place})).await), "E_BAD_REQUEST");
+            assert_eq!(code(&s.ok("mcp.tools", json!({"id": "lin", "place": place})).await), "E_BAD_REQUEST");
+        }
+        assert_eq!((calls(&s), s.asked()), (before, asked));
         s.answers(Some(false));
         assert_eq!(s.ok("mcp.call", json!({"id": "lin", "tool": "list_issues", "arguments": {"q": "bug"}})).await["declined"], true);
         assert_eq!(calls(&s), before);

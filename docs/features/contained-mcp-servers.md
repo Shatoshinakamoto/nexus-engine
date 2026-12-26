@@ -96,7 +96,8 @@ No package was added. Docker, Podman, Bubblewrap and the runtimes are installed 
 - A container shares this computer's kernel. For a server you do not trust at all choose a VM runtime.
 - `network: true` also opens your local network. There is no list of allowed addresses yet.
 - Bubblewrap sets no limits for memory, processors or processes.
-- Checked on Linux with Docker, Podman and Bubblewrap. Kata, krun, gVisor, Docker Desktop, Windows and macOS were not tried;
+- Checked on Linux with Docker, Podman and Bubblewrap. gVisor passed all 16 steps of a check on a PC (Docker in WSL 2,
+  2026-12-26; its log is not stored here). Kata, krun, Docker Desktop, Windows and macOS were not tried;
   the path translation for Windows has unit tests only (row TRC-9).
 - `runs_in` in a tool share is the claim of the computer that shares. The website of another person cannot check it.
 - Servers that `npx` would download at start need an image that already holds them, because nothing is pulled and there is

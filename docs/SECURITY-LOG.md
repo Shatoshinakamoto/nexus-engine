@@ -1,3 +1,13 @@
+## 2026-12-26 — A Develop chat can limit where its connector tools run
+- **Type:** hardening (opt-in per chat)
+- **CVE / CWE / advisory:** none; CWE-636, CWE-451; NIST SP 800-53 AC-6, SC-7
+- **Severity:** not scored; no known fault. The approval dialog did not say whether a tool runs in a sandbox.
+- **Affected:** `claude-rust/core/src/{tool_place,bridge,mcp_bridge,local_mcp_bridge}.rs`, `claude-ui` Develop connectors.
+- **What changed:** requests to list or call connector tools may carry a limit (`any`, `computer`, `sandbox`, `elsewhere`).
+- **Why it is secure now:** the core works out the place itself, from the kind of connector and the sandbox this computer has. It refuses a request outside the limit, or with an unknown limit, before a program starts, a service is contacted or a dialog opens.
+- **Residual risk:** the limit comes from the app window, so it does not protect against a changed window; the approval of each call does. It is not kept after a restart. Local connectors on Windows have no sandbox.
+- **Verification:** `tool_place.rs` and connector bridge tests, `claude-ui/tests/tool-places.test.ts`. Runs: [features/develop-tab.md](features/develop-tab.md).
+
 ## 2026-12-26 — MCP servers can be kept away from the computer they run on
 - **Type:** hardening (opt-in per server)
 - **CVE / CWE / advisory:** none; CWE-250, CWE-269, CWE-552, CWE-59, CWE-668, CWE-636, CWE-214, CWE-88, CWE-451; NIST SP 800-190, AC-6, SC-7, SC-39
@@ -5,7 +15,7 @@
 - **Affected:** `packages/mcp-gateway/src/host/{containment,mcp-host-pool,gateway-http,service}.ts`, `claude-ui` Tools page and settings, `claude-rust/core` settings, `crates/nexus-runtime/src/tool_share_connector.rs`.
 - **What changed:** a server's settings may name Docker, Podman or Bubblewrap. The gateway then starts it as an ordinary user without network, capabilities or new privileges, with a read-only root file system, and with only the folders that were named.
 - **Why it is secure now:** the wall is built by the gateway, not by the screen. Home, key and system folders and engine sockets are refused after links are followed. A wall that cannot be built stops the server.
-- **Residual risk:** a container shares the kernel. Kata, krun, gVisor, Windows and macOS were not tried. Bubblewrap sets no limits for memory or processors.
+- **Residual risk:** a container shares the kernel. Kata, krun, Windows and macOS were not tried; gVisor only on one PC, in WSL 2. Bubblewrap sets no limits for memory or processors.
 - **Verification:** `packages/mcp-gateway/tests/containment.test.ts` with real Docker, Podman and Bubblewrap; `claude-ui/tests/server-walls.test.ts`; settings parity between the two desktop cores. Runs: [features/contained-mcp-servers.md](features/contained-mcp-servers.md), section 8.
 
 ## 2026-12-26 — Tool calls: a caller can no longer release its own call, and workflow steps ask the same question

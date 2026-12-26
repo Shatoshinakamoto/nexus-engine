@@ -13,6 +13,9 @@
   is not in a shared folder. A folder under `/root` is refused with the reason, because the server inside is never root.
 - `NEXUS_MCP_REQUIRE_CONTAINMENT=true` refuses to start the MCP gateway while a local server has no wall.
 - `GET /v1/tools` of the MCP gateway and the tool shares of a project say where each tool runs.
+- Develop chats show where every connector runs: this computer in a sandbox, this computer, or another service. **Where
+  tools may run** limits it for a chat, and the desktop core refuses a call outside the limit before anything starts. The
+  approval dialog names the place. Page: [features/develop-tab.md](features/develop-tab.md).
 
 ## 2026-12-26 - Texts, switches and pages say what the code does
 
