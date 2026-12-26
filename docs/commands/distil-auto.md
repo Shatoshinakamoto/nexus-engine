@@ -119,4 +119,5 @@ DST_STUDENT=models/qwen2.5-0.5b-instruct-q4_k_m.gguf DST_TEACHER=models/qwen2.5-
 - If the file is damaged, for example after a full disk, the step counts the whole day as used and says
   `daily_budget_spent`; training goes on the next day by itself. To train earlier, delete the file. A link or a file over
   1 KiB in its place is refused and never replaced; remove it by hand.
-- `level: network` does not exist yet (plan rows DST-9 and LTS-3).
+- `level: network` does not exist yet (plan row DST-9). To train jobs of other people, use
+  [`lora-provider`](lora-provider.md); with the same ledger folder both share one daily limit.

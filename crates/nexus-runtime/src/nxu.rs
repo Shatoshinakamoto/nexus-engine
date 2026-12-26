@@ -1308,6 +1308,35 @@ pub struct AdapterTensor {
     pub data: Vec<u8>,
 }
 
+/// The tensors of an update whose signature and layout [`parse_and_authenticate`] accepted.
+///
+/// # Errors
+/// `bytes` are not the bytes `parsed` was read from.
+pub fn update_tensors(bytes: &[u8], parsed: &ParsedUpdate) -> Result<Vec<AdapterTensor>, String> {
+    // The data section starts after the 8-byte header length and the header (safetensors layout); the parser
+    // has already checked that every tensor range lies inside it.
+    let data = bytes
+        .first_chunk::<8>()
+        .and_then(|b| usize::try_from(u64::from_le_bytes(*b)).ok())
+        .and_then(|header| bytes.get(header.saturating_add(8)..))
+        .ok_or("truncated update")?;
+    parsed
+        .tensors
+        .iter()
+        .map(|(name, t)| {
+            let raw = data
+                .get(t.start..t.end)
+                .ok_or("update tensor outside its data section")?;
+            Ok(AdapterTensor {
+                name: name.clone(),
+                dtype: t.dtype,
+                shape: t.shape.clone(),
+                data: raw.to_vec(),
+            })
+        })
+        .collect()
+}
+
 /// What the signer is told about the update (the rest is derived).
 #[derive(Debug, Clone)]
 pub struct SignRequest {
