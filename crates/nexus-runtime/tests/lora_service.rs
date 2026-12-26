@@ -45,6 +45,9 @@ fn rows(from: usize, n: usize, answer: &str) -> String {
 }
 
 const ANSWER: &str = "blue green";
+/// Enough to learn that answer, and well under the 5 % that an adapter may change a weight matrix by.
+const STEPS: u32 = 20;
+const LR_NANO: u64 = 200_000;
 
 impl World {
     fn new(tag: &str) -> Self {
@@ -100,11 +103,11 @@ impl World {
             placement: Placement::Open,
             providers: vec![],
             settings: Settings {
-                steps: 30,
+                steps: STEPS,
                 batch: 4,
                 rank: 8,
                 alpha_milli: 16_000,
-                lr_nano: 500_000,
+                lr_nano: LR_NANO,
                 max_seq: 256,
                 seed: 1,
                 top_k: 0,
@@ -435,8 +438,8 @@ fn a_provider_that_did_something_else_is_found_out() {
         &nxu,
         &w.at("adapter.pk8"),
         &LoraJobSettings {
-            lr: 5e-4,
-            steps: 30,
+            lr: LR_NANO as f64 / 1e9,
+            steps: STEPS as usize,
             seed: 8,
             receipt: Some(nxr.clone()),
             ..LoraJobSettings::default()

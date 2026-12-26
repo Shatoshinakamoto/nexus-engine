@@ -1,0 +1,143 @@
+# LoRA training on another machine (LTS-3, LTS-4)
+
+> Plan: [AUTONOMOUS-DISTILLATION-AND-LORA-SERVICE-PLAN](../roadmap/AUTONOMOUS-DISTILLATION-AND-LORA-SERVICE-PLAN.md), section 6,
+> rows LTS-3 and LTS-4. Commands: [`nexus-runtime lora-provider`](../commands/lora-provider.md),
+> [`nexus-runtime lora-accept`](../commands/lora-accept.md), [`nexus-distil`](../commands/nexus-distil.md).
+> Configuration: [lora-provider file](../configuration/lora-provider-json.md). Records:
+> [distil-record-formats](../files/distil-record-formats.md). Built on the [data hand-over](lora-data-handover.md) and
+> [autonomous distillation](autonomous-distillation.md). Security: CWE-862, CWE-345, CWE-400, CWE-459, NIST AC-3, AU-10.
+
+## 1. Overview
+
+You want a LoRA adapter, another machine has the time to train it. This feature is both sides of that job:
+
+- the **provider** switches the service on, says for whom it works and how much of the machine it gives, and the program
+  claims, trains and answers jobs by itself;
+- the **requester** asks once, gets claims, releases the data to one provider, and accepts the adapter only after measuring
+  it on questions the provider never saw.
+
+Nobody has to trust the other side's numbers, and every step is a signed record, failures included.
+
+**Two things it cannot do.** The provider that trains **can read the training data**; encryption protects the way there and
+the file, not the training itself. And a small hidden trigger in an adapter can pass every check here. Do not give an
+adapter of a stranger tools or secrets.
+
+## 2. How it works
+
+```mermaid
+sequenceDiagram
+    participant R as Requester
+    participant P as Provider (lora-provider)
+    R->>R: nexus-distil job: sign the request
+    R-->>P: job record into the inbox
+    P->>P: allowed? possible? within the caps?
+    P-->>R: outbox: signed claim, data key, benchmark proof
+    R->>R: nexus-distil claims: compare the claims<br/>nexus-distil release --release-yes: seal the data for one
+    R-->>P: sealed package into the inbox
+    P->>P: open, check rows, train, measure on the job's held-out rows,<br/>remove the data, sign the result
+    P-->>R: outbox: result, adapter, replay receipt
+    R->>R: nexus-runtime lora-accept: same bytes? as ordered?<br/>better on rows the provider never saw?
+    R->>R: sign the verdict, copy an accepted adapter
+```
+
+| Part | Code |
+|---|---|
+| Claim, result, verdict; which claim wins | `crates/nexus-distil/src/claim.rs`, `offers.rs` |
+| Benchmark proof of the provider's machine | `crates/nexus-distil/src/scores.rs` |
+| Licences a service may use | `crates/nexus-distil/src/licence.rs` (`may_serve`) |
+| One provider step | `crates/nexus-runtime/src/lora_provider.rs` |
+| The requester's check | `crates/nexus-runtime/src/lora_requester.rs` |
+| Minutes used per day, shared with `distil-auto` | `crates/nexus-runtime/src/day_log.rs` |
+
+**Files, not network.** The two programs read and write folders. Moving the files between the machines is your choice today
+(a shared folder, a stick, `scp`); the network transport is plan row LTS-6. Every file is signed or named by a signed
+record, so the way they travel does not have to be trusted.
+
+**Which jobs a provider takes.** Named requesters (`requesters`) always go first. With `"level": "open"` it also takes
+jobs of strangers, but only jobs whose requester marked the data `public`, never more places than `max_open_claims`, and one
+job per stranger. A job is refused when the model is not on the list, its licence does not allow the service, the data or
+the hours are over the caps, or the machine cannot show the benchmark score the job asks for.
+
+**Which provider a requester gets.** Not by chance and not by who answers first. `nexus-distil claims` orders the claims
+that hold by (1) the share of the provider's earlier jobs that you, or requesters you believe, accepted (Wilson 95 % lower
+bound), (2) fewer rejections, (3) a rank that follows from the job and the key, so that every reader gets the same answer.
+When the job asks for a benchmark score, a claim counts only with signed proof measured on that provider's own hardware.
+
+**The two checks.** The provider measures the loss on the last `heldout_rows` rows of the data and keeps the adapter when
+it falls by at least 1 %. The requester does not use that number. It measures again on its own rows, which must not appear in
+the data it sent, and can also let the model answer them without and with the adapter (`--check-answers`). The rule is the
+one of an own lesson ([keep or drop](autonomous-distillation.md#how-it-works)).
+
+## 3. How it is secure
+
+| Threat | Control | Standard |
+|---|---|---|
+| A machine works for others without its owner's wish | `level` is `off` unless the file says otherwise; a missing or broken file counts as `off`, also in the middle of a job | NIST AC-3; CWE-636, CWE-862 |
+| Private data reaches a stranger | The job record itself refuses `private` data anywhere but at home and anything but `public` for strangers; checked when signing, claiming, sealing and opening | NIST AC-4; CWE-200 |
+| Data goes to the wrong machine | It is sealed to the data key signed by the key that signed the claim | CWE-345, CWE-311 |
+| Plain data stays on the provider | Owner-only files in one work folder, only while a job trains; overwritten and removed after the job, after a crash at the next step, and also when the switch is off. The result says `data_wiped`, which is **the provider's word** | CWE-226, CWE-459 |
+| Jobs use up the provider | One job at a time; caps on hours per job, minutes per day, memory, data size, open claims, adapter size and free disk; at most two starts per job; a claim that got no data runs out | NIST SC-5; CWE-400, CWE-770 |
+| A row reads a file of the provider | Rows are strict pairs of text; a row that names a picture or sound file is refused | CWE-73, CWE-20 |
+| A job trains forbidden content | The locked child-safety rule runs on every row: `data_refused` | - |
+| The provider sends another or an untrained adapter | Signed result names the exact bytes; adapter and receipt must show the ordered settings and the digest of the sent rows; own measurement on unseen rows decides | NIST SI-7; CWE-345 |
+| A crafted adapter file | The runtime's update verifier: size, shapes, finite values, largest change 5 %, base model by SHA-256 | CWE-20, CWE-400 |
+| A provider trains on the test | Held-out rows that were in the sent data are refused (`heldout_was_sent`) | CWE-345 |
+| A provider makes keys to look good | Only verdicts of requesters you believe count, a provider's own never; proven providers go before new keys; `--providers` limits the choice | CWE-345 |
+| Somebody denies or edits history | Signed chains; two histories of one key are proof against it, and that key stops counting on both sides | NIST AU-10 |
+| Errors tell strangers about the machine | Signed reasons are fixed codes; refusals are shown to the provider's owner only | CWE-209 |
+
+Not solved, by design or yet: the provider can read and keep the data; a hidden trigger in the adapter; a provider that
+trains with the right settings on other rows than the receipt says (replay by a second machine is row LTS-7). Following
+these controls is not a certification.
+
+## 4. How to use it
+
+**Provider.** Write [the configuration](../configuration/lora-provider-json.md) and run the step on a timer:
+
+```bash
+nexus-distil data-key --key-dir keys                    # shows this machine's key ("signer"): give it to requesters
+nexus-runtime lora-provider --config provider.json --every-minutes 5
+```
+
+**Requester.** The job names the model, the data and what it needs. The last `heldout_rows` rows of the data are the ones
+the provider measures on; keep other rows for your own check.
+
+```bash
+nexus-distil job job-spec.json --ledger ledger --key-dir keys                  # prints job_cid
+#   send ledger/<job_cid>.json to the providers' inbox; collect their outbox folders
+nexus-distil claims ledger/<job_cid>.json from-provider-a from-provider-b --ledger ledger --key-dir keys
+nexus-distil release ledger/<job_cid>.json from-provider-a from-provider-b --data train.jsonl \
+  --out <job_cid>.nxl --ledger ledger --key-dir keys --release-yes
+#   send <job_cid>.nxl to the inbox of the provider named in "pick"; collect its outbox folder again
+nexus-runtime lora-accept --job ledger/<job_cid>.json --from from-provider-a --model base.gguf \
+  --data train.jsonl --heldout my-own-rows.jsonl --ledger ledger --key-dir keys --out accepted.nxu --check-answers 100
+```
+
+An accepted adapter is a file. Nothing switches it on; `nexus-runtime run --adapter accepted.nxu` uses it.
+
+## 5. Dependencies
+
+No new package. The provider and the requester use the workspace's own crates and the packages listed on the page of the
+[data hand-over](lora-data-handover.md#5-dependencies), at the same versions.
+
+## 6. Limitations and known risks
+
+| Limit | What to do |
+|---|---|
+| **The provider can read the data**, and nobody can prove that it was deleted | Mark data `private` unless you accept that; name only machines you trust |
+| Files are moved by hand or by your own tool | LTS-6 |
+| CPU training only. A job that asks for graphics memory is refused (`no_gpu_offered`) | - |
+| Plain LoRA jobs only. A job with a teacher (`distil`) is refused; lessons at home use [`distil-auto`](../commands/distil-auto.md) | - |
+| Power is checked before a job starts, not while it runs | Set `max_hours_per_job` low on a laptop |
+| Memory: the caps cover the weights the trainer holds; the working memory comes on top (see "Measured") | Leave a margin in `max_ram_mb` |
+| Each job is claimed once. After a lost claim the requester signs a new job | - |
+| The adapter is valid for 720 hours, the most the verifier allows. After that `lora-accept` and the runtime refuse it | Check it in time |
+| A machine that offers a benchmark score needs one key for its benchmark cards and its ledger | Copy the benchmark key file to `keys/distil-ed25519.pk8` before the first step, on the same machine only |
+| Older programs stop at the new record kinds, and at jobs that name `heldout_rows` | Update both sides |
+
+## 7. Troubleshooting
+
+The provider's step prints `state` and, for every file it left alone, a `reason`:
+[list with fixes](../commands/lora-provider.md#reasons). The requester's codes are on the page of
+[`lora-accept`](../commands/lora-accept.md#codes), those of the choice on the page of
+[`nexus-distil`](../commands/nexus-distil.md#output-and-exit-codes).

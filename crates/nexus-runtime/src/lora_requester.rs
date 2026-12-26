@@ -282,7 +282,7 @@ fn judge(
             ..Judged::default()
         })
     };
-    let mut engine = NexusEngine::load(a.model, None).map_err(text)?;
+    let engine = NexusEngine::load(a.model, None).map_err(text)?;
     let policy = VerifyPolicy::at(nxu::unix_now());
     let base = NexusBase::new(engine.file(), file_sha256(a.model).map_err(text)?);
     let checked = nxu::parse_and_authenticate(adapter, &policy).and_then(|p| {

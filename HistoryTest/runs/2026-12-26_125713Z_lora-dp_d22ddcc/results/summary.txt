@@ -1,0 +1,11 @@
+id: 2026-12-26_125713Z_lora-dp_d22ddcc
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 1
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 467.8
+commit: d22ddcc52384bddf2900e54679fe6b91b5abecb6
+machine: cloud

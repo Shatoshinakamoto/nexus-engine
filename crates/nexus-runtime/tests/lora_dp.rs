@@ -88,14 +88,18 @@ const LEARN_STEPS: u64 = 30;
 /// Training has learned when the loss is below this share of the start.
 ///
 /// The noise is random on purpose and comes from the operating system, so this limit is chosen from measured spreads
-/// (2026-12-26, release build, `dp_learning_spread` below, HistoryTest run RUN_ID):
+/// (`dp_learning_spread` below, HistoryTest run 2026-12-26_125713Z_lora-dp_d22ddcc):
 ///
 /// | Steps | Runs | Loss after / before |
 /// |---|---|---|
-/// | with the rows | N1 | mean M1, standard deviation S1, largest X1 |
-/// | noise alone | N2 | mean M2, standard deviation S2, smallest X2 |
+/// | with the rows | 300 | mean 0.065, standard deviation 0.013, largest 0.115 |
+/// | noise alone | 300 | mean 1.35, standard deviation 0.10, smallest 1.10 |
 ///
-/// ODDS
+/// The limit lies 32 standard deviations above a run that learns. With this mean and spread, no shape of the distribution
+/// puts more than 1 run in 1,000 above it (Cantelli's inequality, 1 / (1 + 32.7^2)); with the shape that was measured (the
+/// logarithm is close to normal and the limit is 10 of its standard deviations away) the chance is below 1 in 10^20.
+/// Training that learns nothing ends 8 standard deviations above the limit, so the test still fails then, and its second
+/// half, which checks exactly that, is as unlikely to fail by chance.
 ///
 /// The earlier settings (8 rows, expected batch 4, 80 steps, limit 0.8) had a spread of 0.35 to 0.86 and failed in 1 of
 /// 16 runs; more steps did not help, because each step was mostly noise.
