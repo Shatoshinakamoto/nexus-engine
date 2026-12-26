@@ -196,6 +196,51 @@ fn req(
     }
 }
 
+/// What a workflow-v1 contract asks for, in full: who it is for, every task with its own words, and the wishes
+/// that nothing enforces. A contract with so many tasks that they need more than 8 pages is refused by the dialog
+/// layout, so no task can hide behind the others (CWE-451).
+fn workflow_job_lines(b: &Map<String, Value>) -> Vec<String> {
+    let text = |m: &Map<String, Value>, k: &str| quote_value(nullish_or(m.get(k), Some(&s("not given"))), FULL);
+    let list = |m: &Map<String, Value>, k: &str| {
+        let items: Vec<String> = m
+            .get(k)
+            .and_then(Value::as_array)
+            .map(|a| a.iter().map(|v| quote_value(Some(v), FULL)).collect())
+            .unwrap_or_default();
+        if items.is_empty() { "none".to_string() } else { items.join(", ") }
+    };
+    let mut lines = vec![format!(
+        "Tenant: {}. Owner: {}. Project: {}. Policy snapshot: {}.",
+        text(b, "tenant_id"),
+        text(b, "owner_id"),
+        text(b, "project_id"),
+        text(b, "policy_snapshot_id")
+    )];
+    for task in b.get("tasks").and_then(Value::as_array).into_iter().flatten() {
+        let t = o(Some(task));
+        lines.push(format!(
+            "Task {}: {}, declared as {}. Capabilities it asks for: {}. After: {}. Its text: {}",
+            text(&t, "task_id"),
+            text(&t, "kind"),
+            text(&t, "side_effect_class"),
+            list(&t, "required_capabilities"),
+            list(&t, "depends_on"),
+            text(&t, "description")
+        ));
+    }
+    lines.push(format!(
+        "Network access it asks for: {}. Budget: {}. Notes: {}.",
+        text(b, "requested_egress"),
+        brief(b.get("budget"), FULL),
+        brief(b.get("metadata"), FULL)
+    ));
+    lines.push(
+        "The proxy only stores this job. It is carried out by a worker program that you run yourself, and NEXUS does not hold that program to the capabilities, network access or budget named here. A task that is not declared read_only waits for an approval."
+            .into(),
+    );
+    lines
+}
+
 /// The confirmation for a sensitive proxy action.
 /// @param call the resolved call that will be sent if the person allows it.
 pub fn describe_proxy(
@@ -496,53 +541,67 @@ pub fn describe_proxy(
         }
         "workflowV1Submit" => {
             let jid = quote_value(nullish_or(b.get("job_id"), Some(&empty)), FULL);
-            let tenant = quote_value(nullish_or(b.get("tenant_id"), Some(&empty)), FULL);
             req(
                 act,
                 body,
                 if jid.is_empty() { "workflow-v1 job".into() } else { jid.clone() },
-                format!("Queue durable workflow-v1 job {}?", if jid.is_empty() { "job" } else { &jid }),
-                vec![format!("Tenant: {tenant}. Tasks remain gated by worker capability leases and verification.")],
-                "Queue job",
+                format!("Store the workflow job {}?", if jid.is_empty() { "without an id" } else { &jid }),
+                workflow_job_lines(&b),
+                "Store job",
             )
         }
         "workflowV1Cancel" => {
-            let path_id = call.path.split('/').nth(4).unwrap_or("");
+            let job = quote(call.path.split('/').nth(4).unwrap_or(""), FULL);
             req(
                 act,
                 body,
-                format!("workflow {}", quote(path_id, FULL)),
-                "Cancel durable workflow-v1 job?".into(),
-                vec![format!(
-                    "Requests cooperative cancellation for {}.",
-                    quote(path_id, FULL)
-                )],
+                format!("workflow {job}"),
+                format!("Cancel the workflow job {job}?"),
+                vec![
+                    "Its unfinished tasks are cancelled and no worker can take one or report a result any more. This cannot be undone.".into(),
+                    "A worker program that is busy with a task is not stopped by this.".into(),
+                ],
                 "Cancel job",
             )
         }
         "workflowV1Approve" => {
-            let dec = quote_value(nullish_or(b.get("decision"), Some(&empty)), FULL);
-            let task = quote_value(nullish_or(b.get("task_id"), Some(&empty)), FULL);
+            let job = quote(call.path.split('/').nth(4).unwrap_or(""), FULL);
+            let task = quote_value(nullish_or(b.get("target"), Some(&empty)), FULL);
+            let valid = match b.get("ttl_ms").and_then(Value::as_f64) {
+                Some(ms) => format!("{} seconds", (ms / 1000.0).floor()),
+                None => "a time that could not be read".to_string(),
+            };
             req(
                 act,
                 body,
-                format!("approval {dec}"),
-                format!("Record workflow approval ({dec})?"),
-                vec![format!(
-                    "Task: {task}. Bound to the exact approved_digest and expiry."
-                )],
-                "Record approval",
+                format!("approval for {task}"),
+                format!("Approve the task {task} of the job {job}?"),
+                vec![
+                    format!("What it does, by its own words: {}.", quote_value(b.get("operation"), FULL)),
+                    format!("SHA-256 of the task as stored: {}. The proxy refuses the approval if it does not fit.", quote_value(b.get("args_digest_hex"), FULL)),
+                    format!("Approval {}: valid for {valid}, for one worker and one try. After that, a worker program can carry the task out.", quote_value(b.get("approval_id"), FULL)),
+                ],
+                "Approve",
             )
         }
         "workflowV1Verify" => {
-            let verdict = quote_value(nullish_or(b.get("verdict"), Some(&empty)), FULL);
-            let task = quote_value(nullish_or(b.get("task_id"), Some(&empty)), FULL);
+            let job = quote(call.path.split('/').nth(4).unwrap_or(""), FULL);
+            let outcome = quote_value(nullish_or(b.get("outcome"), Some(&empty)), FULL);
+            // No task named = the verdict is about the whole run and ends it.
+            let about = match b.get("task_id") {
+                Some(Value::String(t)) => format!("the task {} of the job {job}", quote(t, FULL)),
+                _ => format!("the whole job {job}"),
+            };
             req(
                 act,
                 body,
-                format!("verify {verdict}"),
-                format!("Record workflow verification verdict ({verdict})?"),
-                vec![format!("Task: {task}.")],
+                format!("verdict {outcome}"),
+                format!("Record the verdict \"{outcome}\" on {about}?"),
+                vec![
+                    format!("Reason given: {}", quote_value(nullish_or(b.get("summary"), Some(&s("none"))), FULL)),
+                    format!("SHA-256 of the evidence: {}. NEXUS checks that a file with it is stored in the job, not what the file says.", quote_value(nullish_or(b.get("evidence_sha256"), Some(&s("none"))), FULL)),
+                    "A verdict on the whole job ends it as succeeded or failed.".into(),
+                ],
                 "Record verdict",
             )
         }
@@ -1583,6 +1642,55 @@ mod tests {
     use crate::endpoints::{resolve_endpoint, Table};
 
     /// CSH-10: the hub's access key is a secret; the dialog names the address and never shows the key (CWE-532).
+    /// The question before a workflow job is stored names every task, and says what NEXUS does not enforce.
+    #[test]
+    fn workflow_job_question_shows_every_task_and_promises_nothing() {
+        let body = json!({
+            "job_id": "job_1", "tenant_id": "t", "owner_id": "me", "project_id": "p", "policy_snapshot_id": "pol",
+            "requested_egress": "internet", "budget": {"max_wall_time_ms": 5}, "metadata": {"model": "m"},
+            "tasks": [
+                {"task_id": "a", "kind": "repository.inspect", "side_effect_class": "read_only", "required_capabilities": ["filesystem.read"], "depends_on": []},
+                {"task_id": "b", "kind": "shell.run", "description": "delete\neverything", "side_effect_class": "destructive", "required_capabilities": [], "depends_on": ["a"]},
+                {"task_id": "c", "kind": "x"}
+            ]
+        });
+        let call = resolve_endpoint(Table::Proxy, Some(&json!("workflowV1Submit")), Some(&body)).unwrap();
+        let text = describe_proxy("workflowV1Submit", &call, &default_config()).detail.join("\n");
+        for part in [
+            "Task a: repository.inspect, declared as read_only. Capabilities it asks for: filesystem.read.",
+            "Task b: shell.run, declared as destructive. Capabilities it asks for: none. After: a. Its text: delete everything",
+            "Task c: x, declared as not given.",
+            "Network access it asks for: internet.",
+            "NEXUS does not hold that program to",
+        ] {
+            assert!(text.contains(part), "{part:?} missing in {text}");
+        }
+        assert!(!text.contains("gated"), "{text}");
+    }
+
+    /// The other three questions name the job, the task and the exact thing that is allowed.
+    #[test]
+    fn workflow_cancel_approve_and_verdict_questions_say_what_happens() {
+        let ask = |action: &str, body: Value| {
+            let call = resolve_endpoint(Table::Proxy, Some(&json!(action)), Some(&body)).unwrap();
+            let r = describe_proxy(action, &call, &default_config());
+            format!("{}\n{}", r.title, r.detail.join("\n"))
+        };
+        let digest = "ab".repeat(32);
+        let approve = ask("workflowV1Approve", json!({"job_id": "job_1", "tenant_id": "t", "approval_id": "appr:1",
+            "operation": "repository.write", "args_digest_hex": digest, "target": "b", "ttl_ms": 600000, "event_id": "e"}));
+        for part in ["Approve the task b of the job job_1?", "repository.write", digest.as_str(), "valid for 600 seconds"] {
+            assert!(approve.contains(part), "{part:?} missing in {approve}");
+        }
+        let whole = ask("workflowV1Verify", json!({"job_id": "job_1", "outcome": "passed", "summary": "ok", "evidence_sha256": digest}));
+        assert!(whole.contains("Record the verdict \"passed\" on the whole job job_1?"), "{whole}");
+        assert!(whole.contains(&digest), "{whole}");
+        let one = ask("workflowV1Verify", json!({"job_id": "job_1", "task_id": "b", "outcome": "failed", "summary": "no"}));
+        assert!(one.contains("on the task b of the job job_1?"), "{one}");
+        let cancel = ask("workflowV1Cancel", json!({"job_id": "job_1", "event_id": "e"}));
+        assert!(cancel.contains("Cancel the workflow job job_1?") && cancel.contains("is not stopped by this"), "{cancel}");
+    }
+
     #[test]
     fn hub_settings_dialog_never_shows_the_access_key() {
         let ask = |body: Value| {

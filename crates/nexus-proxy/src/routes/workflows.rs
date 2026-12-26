@@ -1417,6 +1417,21 @@ mod workflow_ingress_auth_tests {
         );
     }
 
+    /// What NEXUS Desktop sends (tested against the same file in claude-rust/core/src/endpoints.rs) is what these
+    /// routes accept; every request type refuses unknown and missing fields.
+    #[test]
+    fn desktop_calls_fit_the_request_types() {
+        let example: serde_json::Value = serde_json::from_str(include_str!(
+            "../../../../registry/examples/workflow-v1/desktop-calls.example.json"
+        ))
+        .unwrap();
+        let body = |action: &str| example[action]["body"].clone();
+        serde_json::from_value::<WorkflowCancelRequest>(body("workflowV1Cancel")).unwrap();
+        serde_json::from_value::<WorkflowApprovalGrantRequest>(body("workflowV1Approve")).unwrap();
+        serde_json::from_value::<WorkflowVerificationRequest>(body("workflowV1Verify")).unwrap();
+        assert_eq!(example.as_object().unwrap().len(), 3);
+    }
+
     /// The rules for tenant, owner, project, policy snapshot, reserved names and the operator, on one list.
     #[test]
     fn principals_reach_only_their_own_scope_and_the_operator_reaches_all() {

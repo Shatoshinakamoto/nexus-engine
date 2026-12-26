@@ -551,18 +551,29 @@ export function createMockBridge(): Bridge {
         return ok({ findings: [], demo: true });
       case "registeredEnginesList":
         return ok({ engines: [] });
+      // Demo answers with the shape of the real proxy, for one task that needs an approval. The three changing calls
+      // check their fields as the proxy does, so a wrong field name fails in demo mode and in tests too.
       case "workflowV1Submit":
-        return ok({ accepted: true, persisted_only: true, job_id: String(b.job_id ?? "wf_demo_job"), tenant_id: String(b.tenant_id ?? "local"), status: "queued" });
+        return ok({ job_id: String(b.job_id ?? "wf_demo_job"), tenant_id: String(b.tenant_id ?? "local"), status: "queued", event_sequence: 1, task_count: 1, execution: "persisted_only" });
       case "workflowV1Status":
-        return ok({ job_id: String(b.job_id ?? "wf_demo_job"), tenant_id: String(b.tenant_id ?? "local"), status: "queued", tasks: [], leases: [], artifacts: [], approvals: [], verifications: [] });
+        return ok({
+          job_id: String(b.job_id ?? "wf_demo_job"), tenant_id: String(b.tenant_id ?? "local"), status: "queued", version: 1,
+          tasks: [{ task_id: "demo_write", kind: "repository.write", status: "ready", side_effect_class: "write", needs_approval: true, task_sha256: "ab".repeat(32), attempt_count: 0 }],
+        });
       case "workflowV1Events":
-        return ok({ events: [] });
+        return ok({ job_id: String(b.job_id ?? "wf_demo_job"), tenant_id: String(b.tenant_id ?? "local"), events: [], next_after_sequence: 0 });
       case "workflowV1Cancel":
-        return ok({ cancelled: true, job_id: String(b.job_id ?? "wf_demo_job") });
       case "workflowV1Approve":
-        return ok({ recorded: true, decision: String(b.decision ?? "approved") });
-      case "workflowV1Verify":
-        return ok({ recorded: true, verdict: String(b.verdict ?? "passed") });
+      case "workflowV1Verify": {
+        const needed = {
+          workflowV1Cancel: ["event_id"],
+          workflowV1Approve: ["approval_id", "operation", "args_digest_hex", "target", "ttl_ms", "event_id"],
+          workflowV1Verify: ["verification_id", "outcome", "summary", "event_id"],
+        }[action as "workflowV1Cancel" | "workflowV1Approve" | "workflowV1Verify"];
+        const missing = needed.filter((k) => b[k] === undefined);
+        if (missing.length > 0) return err(`Failed to deserialize the JSON body into the target type: missing field ${missing[0]}`, "E_BAD_REQUEST", 422);
+        return ok({ demo: true, job_id: String(b.job_id ?? "wf_demo_job") });
+      }
       case "r9BenchGet":
         return ok({ running: false, phase: "done", done: 12, total: 12, log: ["qwen3:1.7b tool: could (real tool call)"], error: null, report: {
           models: [
