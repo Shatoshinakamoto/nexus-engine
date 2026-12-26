@@ -2952,3 +2952,7 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-26_210852Z_claude-ui_7dba2ac,2026-12-26T21:08:52Z,claude-ui,7dba2ac,,cloud container,pass,,,,Keyboard walk after UIX-17/23/38
 2026-12-26_223943Z_sheets_783b6b2,2026-12-26T22:39:43Z,sheets,783b6b2,601,cloud container,pass,8180,0,175,PR 601: the workflow's commands on the final tree with main through 612
 2026-12-26_224756Z_runtime-memory_bddefc7,2026-12-26T22:47:56Z,runtime-memory,bddefc7,589,cloud container,pass,7261,0,0,"PR 589 with main (601 and 612) in: Rust workspace, desktop core, release build, E2E tiers, real models"
+2026-12-26_225301Z_claude-rust_a568cb7,2026-12-26T22:53:01Z,claude-rust,a568cb7,,cloud container,pass,51,0,0,Desktop job after merging the loaded models screen
+2026-12-26_225301Z_claude-ui_a568cb7,2026-12-26T22:53:01Z,claude-ui,a568cb7,,cloud container,fail,911,2,2,Interface tests
+2026-12-26_225335Z_claude-ui_a568cb7,2026-12-26T22:53:35Z,claude-ui,a568cb7,,cloud container,pass,,,,"Browser test, four parts"
+2026-12-26_225446Z_claude-ui_a568cb7,2026-12-26T22:54:46Z,claude-ui,a568cb7,,cloud container,pass,,,,Keyboard walk

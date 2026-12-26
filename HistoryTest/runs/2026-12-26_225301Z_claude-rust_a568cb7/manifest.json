@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "ccf9009354460317eb4af534736d83c2ba814fcb3b9d7dec45e364c657b4d734",
+   "size": 1620
+  },
+  "command.txt": {
+   "sha256": "4f08df7cb692f869ebd51118725bac6b44eeb9d7aaa707bc91658dd1ccf61adc",
+   "size": 83
+  },
+  "environment.md": {
+   "sha256": "4b87bc834b1c99253aef55b286b6c82d11a72aac7b5cea22bac9bb5384f49bdc",
+   "size": 201
+  },
+  "logs/output.log": {
+   "sha256": "9dc2220eebf848c73ede07c576c13ec82f1e7ad7c5b22565af98e3df1d3ac30b",
+   "size": 91694
+  },
+  "results/summary.nxs": {
+   "sha256": "f14b02604e6e09c64ae88e46aa85938661edea0ad5266265ddabc2bcef30d62f",
+   "size": 411
+  },
+  "results/summary.txt": {
+   "sha256": "48a3af5fa3d1555a588f2c25c5d5421a2b8ba23090fb6a9c8d157b865a75a781",
+   "size": 254
+  }
+ },
+ "previous": {
+  "manifest_sha256": "81114604e216169df0ed5042cab6448585f2f13265de262dd07c409992ccc2eb",
+  "run_id": "2026-12-26_224756Z_runtime-memory_bddefc7"
+ },
+ "run": {
+  "area": "claude-rust",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "a568cb7872477ec999ed75a93937607d1d9afdcc",
+  "count_unit": "tests",
+  "date_utc": "2026-12-26T22:53:01Z",
+  "dirty": false,
+  "duration_s": 174.8,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-26_225301Z_claude-rust_a568cb7",
+  "kind": "other",
+  "machine": "cloud",
+  "passed": 51,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "secret": 1
+   }
+  },
+  "requested_by": "easy-use-ui",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Desktop job after merging the loaded models screen",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

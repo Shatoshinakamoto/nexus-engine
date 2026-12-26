@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+node claude-ui/tests/keyboard-walk.mjs --out /tmp/x/kw

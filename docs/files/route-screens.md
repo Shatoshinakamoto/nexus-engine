@@ -21,7 +21,7 @@ the routes in `claude-ui/src/shared/endpoints.ts` (CWE-749).
 | `DELETE /api/nexus/sessions/:id/authors/:author` | proxy | the standard address other programs use; the Chat, Studio and Models pages offer the same through the app |
 | `DELETE /v1/nexus/sessions/:id/authors/:author` | proxy | a conversation that runs inside the runtime; Chat has undo, going back, branches and settings for its own conversations |
 | `GET /api/nexus/sessions/:id/authors` | proxy | the standard address other programs use; the Chat, Studio and Models pages offer the same through the app |
-| `GET /api/ps` | proxy | Chat, Models, Router, RuntimeSessions |
+| `GET /api/ps` | proxy | Chat, Router, RuntimeSessions |
 | `GET /api/tags` | proxy | Chat, Home, Models, Settings, Swarm |
 | `GET /api/version` | proxy | the standard address other programs use; the Chat, Studio and Models pages offer the same through the app |
 | `GET /health` | proxy | Help, ModelWorkshop, Runtime |
@@ -116,7 +116,7 @@ the routes in `claude-ui/src/shared/endpoints.ts` (CWE-749).
 | `DELETE /v1/nexus/distributed/sweep/peers/:peer_id` | runtime | Runtime |
 | `DELETE /v1/nexus/quorums/:quorum_id` | runtime | Runtime |
 | `DELETE /v1/nexus/sessions/:id/authors/:author` | runtime | a conversation that runs inside the runtime; Chat has undo, going back, branches and settings for its own conversations |
-| `GET /api/ps` | runtime | Chat, Models, Router, RuntimeSessions |
+| `GET /api/ps` | runtime | Chat, Router, RuntimeSessions |
 | `GET /api/tags` | runtime | Chat, Home, Models, Settings, Swarm |
 | `GET /api/v1/models` | runtime | the standard address other programs use; the Chat, Studio and Models pages offer the same through the app |
 | `GET /api/v1/models/download/status/:job_id` | runtime | the standard address other programs use; the Chat, Studio and Models pages offer the same through the app |

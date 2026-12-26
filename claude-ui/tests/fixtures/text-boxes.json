@@ -99,6 +99,7 @@
   "components/develop/DevelopQueue.tsx New checklist line": "words",
   "components/develop/DevelopRail.tsx Search chats": "search",
   "components/develop/DevelopRouting.tsx Tier ${i + 1} name": "name",
+  "components/develop/DevelopSheets.tsx name": "words",
   "components/develop/DevelopThreads.tsx Chat title": "name",
   "components/develop/OutsideAgents.tsx Agent Card address": "address",
   "components/develop/OutsideAgents.tsx Agent name": "name",
