@@ -1,0 +1,11 @@
+id: 2026-12-26_171615Z_desktop_e98924c
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 51
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 290.5
+commit: e98924cf682b0bf9fbdb40bb0bcef52bb509507e
+machine: cloud

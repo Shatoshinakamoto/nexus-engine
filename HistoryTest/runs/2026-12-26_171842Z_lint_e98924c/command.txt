@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash -c set -e; cargo fmt -- --check; cargo clippy --locked --workspace --all-targets -- -D warnings

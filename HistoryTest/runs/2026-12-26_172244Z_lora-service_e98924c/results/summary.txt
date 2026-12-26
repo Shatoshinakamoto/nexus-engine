@@ -1,0 +1,11 @@
+id: 2026-12-26_172244Z_lora-service_e98924c
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 1878
+failed: 0
+skipped: 13
+count_unit: tests
+exit_code: 0
+duration_s: 396.6
+commit: e98924cf682b0bf9fbdb40bb0bcef52bb509507e
+machine: cloud
