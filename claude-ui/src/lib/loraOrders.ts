@@ -200,7 +200,7 @@ export function orderText(o: OrderView): string {
     case "sent":
       return `The encrypted data is ready for ${to}. Waiting for its adapter.`;
     case "returned":
-      return `The adapter of ${to} is here. Check it before you use it.`;
+      return `The adapter of ${to} is here. Check it before you use it.${o.price_cap > 0 ? " Without your answer a gateway pays the machine after seven days." : ""}`;
     case "checking":
       return "Measuring the adapter with your own rows.";
     case "expired":

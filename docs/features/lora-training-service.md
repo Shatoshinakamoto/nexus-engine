@@ -157,8 +157,8 @@ moves the files over a gateway with a training board; without a gateway you copy
 | Waiting | Signed; no machine that fits has offered yet | Let the files travel |
 | Offer | A machine is chosen by the rule above, never by chance | **Send the data**: the second yes. The package is made for this machine only |
 | Training | The package is made; no answer yet | Wait. After the claim and the job's hours are over, offers are shown again |
-| Adapter here | Result, adapter and receipt arrived | **Check the adapter** |
-| Accepted, Rejected, No adapter | The signed end | An accepted adapter is a version of the model, switched off. Switch it on under Adapter versions |
+| Adapter here | Result, adapter and receipt arrived | **Check the adapter**. For a job with credits, do it within seven days: a gateway pays the machine after that |
+| Accepted, Rejected, No adapter | The signed end | An accepted adapter is a version of the model, switched off. Switch it on in the tab Passive training |
 
 **Remove** takes a job and its files in `exchange` away. Signed records, accepted adapters and your data files stay.
 
