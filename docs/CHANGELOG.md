@@ -33,6 +33,47 @@
   console page no longer stops at an empty line of the stream. The sweep page sends the number of cycles that the mode
   `cycles` needs, and the router page offers the modes and the number of tools that the programs accept.
 
+## 2026-12-26 - LoRA training on another machine: a provider that works by its owner's limits, a requester that measures itself
+
+### Added
+- `nexus-runtime lora-provider` ([page](commands/lora-provider.md), [configuration](configuration/lora-provider-json.md)):
+  a machine whose owner switched it on claims signed LoRA jobs, trains them inside its limits and returns a signed adapter,
+  its replay receipt and a signed result. Off by default; named requesters, or strangers with public data only.
+- `nexus-distil claims` and `release` ([page](commands/nexus-distil.md#choosing-a-provider)): choose one provider among the
+  claims by accepted earlier work, and by a proven benchmark score on its own hardware when the job asks for one; then seal
+  the data for that provider alone.
+- `nexus-runtime lora-accept` ([page](commands/lora-accept.md)): checks the returned files, measures the adapter on rows the
+  provider never saw, optionally compares answers row by row, signs the verdict and copies the adapter only when it helps.
+- Records `nexus-lora-claim-v1`, `nexus-lora-result-v1`, `nexus-lora-verdict-v1`, and the optional job field
+  `data.heldout_rows` ([formats](files/distil-record-formats.md)). Programs from before this change refuse them: update every
+  program that shares a ledger folder.
+- Feature page [LoRA training on another machine](features/lora-training-service.md); gate `scripts/real/lts_service_real.sh`
+  ([page](commands/lts-service-real.md)).
+
+- Offer for a training board (LTS-6, engine side): with a `board` section in its [file](configuration/lora-provider-json.md)
+  the provider keeps a signed `nexus-lora-offer-v1` in its outbox, renews it and removes it with the switch. The board and
+  the programs that carry the files are in nexus-p2p-network (`p2pai train`).
+
+### Changed
+- The minutes per day are counted in one place for `distil-auto` and `lora-provider`; with the same ledger folder both stay
+  under one limit together.
+- Held-out loss in LoRA training is measured in parts of 32 rows, so that a stop takes effect in between.
+- `registry/unx-license-flags.json`: Llama 3.3 and Llama 4 carry `output-naming`, as Llama 3.1 and 3.2 do. Their licences have
+  the same clause 1.b.i.
+
+### Fixed
+- The test `dp_training_learns_and_signs_its_epsilon` failed by chance in about 1 run of 16. Its settings and its limit now
+  come from 600 measured runs, and it also shows that noise alone does not pass. The noise in the shipped code is unchanged.
+
+### Tests
+- Gate with a real model: `HistoryTest/runs/2026-12-26_134434Z_lora-service_b736f35` (pass; the loss fell, the answers did not get better).
+- `nexus-runtime`, whole package: `HistoryTest/runs/2026-12-26_142417Z_runtime_e692ed2` (3,642 passed, 19 failed: the test
+  machine's disk was nearly full and five tests lacked their models). Those programs again with space and models:
+  `HistoryTest/runs/2026-12-26_144923Z_runtime_1f7120b` (102 passed) and `HistoryTest/runs/2026-12-26_145318Z_runtime_6bc547f` (5 passed).
+- `nexus-distil`: `HistoryTest/runs/2026-12-26_142415Z_distil_e692ed2` (86 passed), and on Windows
+  `HistoryTest/runs/2026-12-26_134000Z_distil_fcc3447` (74 passed). Privacy training, 600 measured runs:
+  `HistoryTest/runs/2026-12-26_125713Z_lora-dp_d22ddcc` (pass).
+
 ## 2026-12-26 - Public site: 22 guides written again from the code
 
 ### Added

@@ -1,7 +1,7 @@
 //! File: crates/nexus-distil/tests/cli.rs
 //! Purpose: runs the real `nexus-distil` program through the life of one pair on two machines (choose, plan, train
 //! report, result, second measurement, exchange of records), through the encrypted hand-over of a LoRA job's training
-//! data to one provider (LTS-2), and through hostile input.
+//! data to one provider (LTS-2), through the choice among providers that claimed a job (LTS-4), and through hostile input.
 //! Inputs: synthetic signed benchmark results in a private temp folder. Outputs: none kept.
 //! Security: checks CWE-347 (changed records refused), CWE-345 (numbers that fail the gate cannot be signed as kept),
 //! CWE-59 (links), CWE-209 (errors never quote file contents), CWE-200 / CWE-311 (training data leaves only sealed, to
@@ -588,4 +588,167 @@ fn training_data_reaches_one_named_provider_sealed_and_is_wiped_after() {
     );
     assert!(!Path::new(&plain).exists());
     assert_eq!(cli(&["data-wipe", &job]).0, 2);
+}
+
+#[test]
+fn claims_decide_which_provider_gets_the_data() {
+    use nexus_distil::claim::LoraClaim;
+    use nexus_distil::record::{seal, Body, Link};
+    use sha2::{Digest, Sha256};
+    let d = Dir::new("claims");
+    let (me, ledger, data) = (d.path("me"), d.path("ledger"), d.path("train.jsonl"));
+    let rows = "{\"prompt\":\"2+2\",\"answer\":\"SECRET-ROW\"}\n".repeat(20);
+    std::fs::write(&data, &rows).unwrap();
+    let spec = d.write(
+        "job.json",
+        &json!({
+            "base_cid": cid("base"),
+            "data": {"sha256": hex::encode(Sha256::digest(rows.as_bytes())), "bytes": rows.len(), "rows": 20,
+                     "class": "public", "heldout_rows": 4},
+            "placement": "open",
+            "providers": [],
+            "settings": {"steps": 10, "batch": 4, "rank": 8, "alpha_milli": 16000, "lr_nano": 100000,
+                         "max_seq": 512, "seed": 1, "top_k": 0},
+            "needs": {"ram_mb": 64, "vram_mb": 0, "disk_mb": 1, "max_hours": 1},
+            "price_cap": 0,
+            "expires_at": "2099-01-01T00:00:00Z",
+        }),
+    );
+    let job = ok(&["job", &spec, "--ledger", &ledger, "--key-dir", &me])["job_cid"]
+        .as_str()
+        .unwrap()
+        .to_string();
+    let record = d.path(&format!("ledger/{job}.json"));
+
+    // Two providers claim the job; the third hands over the data key of the second as its own.
+    let now = nexus_share::publish::now_utc();
+    let until = {
+        let t = nexus_bench::decentral::unix_secs(&now).unwrap() + 3600;
+        nexus_bench::decentral::utc_text(t).unwrap()
+    };
+    let key_of = |p: &str| ok(&["data-key", "--key-dir", &d.path(&format!("{p}/keys"))]);
+    let claim = |p: &str, k: &Value| {
+        key_of(p);
+        let (ed, _) =
+            nexus_distil::keys::load(Path::new(&d.path(&format!("{p}/keys"))), false).unwrap();
+        let body = Body::Claim(LoraClaim {
+            job_cid: job.clone(),
+            data_key: k["data_key"].as_str().unwrap().into(),
+            valid_until: until.clone(),
+            host_card: None,
+        });
+        let link = Link {
+            seq: 0,
+            prev: None,
+            created_at: now.clone(),
+        };
+        let offer = d.path(&format!("{p}/offer"));
+        std::fs::create_dir_all(&offer).unwrap();
+        std::fs::write(
+            format!("{offer}/claim.json"),
+            seal(&body, link, &ed, None).unwrap(),
+        )
+        .unwrap();
+        std::fs::copy(
+            k["statement"].as_str().unwrap(),
+            format!("{offer}/data-key.json"),
+        )
+        .unwrap();
+        offer
+    };
+    let (ka, kb) = (key_of("a"), key_of("b"));
+    let (a, b, c) = (claim("a", &ka), claim("b", &kb), claim("c", &kb));
+    let ask = |more: &[&str]| {
+        let mut args = vec![
+            "claims",
+            &record,
+            &a,
+            &b,
+            &c,
+            "--ledger",
+            &ledger,
+            "--key-dir",
+            &me,
+        ];
+        args.extend_from_slice(more);
+        ok(&args)
+    };
+    let got = ask(&[]);
+    assert_eq!(got["pick"]["others"], 1);
+    assert_eq!(got["refused"][0]["reason"], "other_data_key");
+    // The person's own list of providers beats the rank.
+    for k in [&ka, &kb] {
+        let signer = k["signer"].as_str().unwrap();
+        let got = ask(&["--providers", signer]);
+        assert_eq!(got["pick"]["provider"], signer);
+        assert_eq!(got["refused"].as_array().unwrap().len(), 2);
+    }
+    let nobody = ask(&["--providers", &"ab".repeat(32)]);
+    assert_eq!(
+        (&nobody["pick"], &nobody["none_because"]),
+        (&Value::Null, &json!("no_claim_holds"))
+    );
+
+    // SECURITY: nothing is sealed without the yes, and nothing for a provider the rules leave out (CWE-200, CWE-862).
+    let out = d.path("job.nxl");
+    let release = |more: &[&str]| {
+        let mut args = vec![
+            "release",
+            &record,
+            &a,
+            &b,
+            &c,
+            "--data",
+            &data,
+            "--out",
+            &out,
+            "--ledger",
+            &ledger,
+            "--key-dir",
+            &me,
+        ];
+        args.extend_from_slice(more);
+        cli(&args)
+    };
+    let (code, _, err) = release(&[]);
+    assert_eq!((code, err.trim()), (1, "error: release_needs_yes"));
+    let (code, _, err) = release(&["--release-yes", "--providers", &"ab".repeat(32)]);
+    assert_eq!((code, err.trim()), (1, "error: no_claim_holds"));
+    assert!(!Path::new(&out).exists());
+    let (code, sealed, err) = release(&["--release-yes"]);
+    assert_eq!(code, 0, "{err}");
+    assert_eq!(sealed["to"], got["pick"]["provider"]);
+    assert!(sealed["warning"]
+        .as_str()
+        .unwrap()
+        .contains("can read the data"));
+    let bytes = std::fs::read(&out).unwrap();
+    assert!(!bytes.windows(10).any(|w| w == b"SECRET-ROW"));
+
+    // The chosen claim is in the ledger now, where the check of the finished adapter looks for it.
+    let kept = sealed["pick"]["claim_cid"].as_str().unwrap();
+    let shown = ok(&["show", "--ledger", &ledger]);
+    let records = shown["records"].as_array().unwrap();
+    assert!(records.iter().any(|r| r["cid"] == kept), "{shown}");
+    // The chosen machine opens the package, the other one cannot.
+    let (ours, theirs) = if sealed["to"] == ka["signer"] {
+        ("a", "b")
+    } else {
+        ("b", "a")
+    };
+    for (p, want) in [(theirs, 1), (ours, 0)] {
+        let plain = d.path(&format!("{p}.jsonl"));
+        let keys = d.path(&format!("{p}/keys"));
+        let (code, _, err) = cli(&[
+            "data-open",
+            &record,
+            "--package",
+            &out,
+            "--out",
+            &plain,
+            "--key-dir",
+            &keys,
+        ]);
+        assert_eq!(code, want, "{p}: {err}");
+    }
 }
