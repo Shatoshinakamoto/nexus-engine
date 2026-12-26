@@ -203,6 +203,13 @@ impl Bridge {
             | "rewindDraft" | "rewindFork" => {
                 self.develop_trees(&action, actor, &payload).await
             }
+            // SHP-5, SHP-6: repository notes and review notes; a model may only propose a repository note (rule inside develop_mind).
+            "reviewList" | "reviewAdd" | "reviewEdit" | "reviewRemove" | "reviewSend" | "reviewWithdraw" | "reviewClear" |
+            "notesList" | "notesRead" | "notesSave" | "notesDelete" | "notesSearch" | "notesSettings" | "notesPreview"
+            | "notesForTurn" | "notesPropose" | "notesAccept" | "notesReject" => self.develop_mind(&action, actor, &payload).await,
+            // SHP-16, SHP-25: the index of agent sessions, and the day's consolidation; never a model's (rule inside develop_mind).
+            "tracesList" | "tracesFile" | "tracesShow" | "tracesDays" | "tracesExport" | "tracesIndex" | "tracesSource"
+            | "tracesDelete" | "dreamGet" | "dreamSet" | "dreamRun" | "dreamDue" => self.develop_mind(&action, actor, &payload).await,
             // The hand-off folder (plan row FQK-6), for the person only (rule inside develop_handoff).
             "handoffPreview" | "handoffExport" | "handoffOpen" | "handoffApply" => {
                 self.develop_handoff(&action, actor, &payload).await

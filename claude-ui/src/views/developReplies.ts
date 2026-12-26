@@ -42,6 +42,7 @@ import {
   type ParsedAction,
 } from "../lib/develop";
 import { getState, setState, subscribe, toast, type ChatTurn } from "../lib/store";
+import { t } from "../strings/en";
 import { ensureConversation } from "./developConversation";
 
 /** Sizes of the system prompt's parts, for the context meter (lib/develop chatSystemPrompt). */
@@ -380,6 +381,13 @@ async function finish(job: Job, parts: ChatTurn[], turns: ChatTurn[]): Promise<v
     const meter = await bridge.develop.act("threadUpdate", { id: threadId, contextTokens: estimateTokens(turns.map((t) => t.content).join("\n")), ...(shrinking && !thread.shrunkAt ? { shrunk: true } : {}) });
     if (!meter.ok) toast("danger", "Develop", meter.error);
     boardChanged();
+  }
+
+  // SHP-5: NOTE blocks go on the person's list. SECURITY: as the model, so nothing more is possible (NIST AC-6).
+  if (!last.error && job.workspaceId && /^\s*NOTE:/m.test(last.content)) {
+    const r = await bridge.develop.act("notesPropose", { workspaceId: job.workspaceId, threadId, answer: last.content }, "model");
+    const n = r.ok ? (r.value as { proposed: number }).proposed : 0;
+    if (n) toast("info", t("repoNotes.title"), t("repoNotes.proposed", { n }));
   }
 
   let calls = 0;

@@ -26,6 +26,8 @@
 //!                                                          project memory in the shared docs/project-memory layout
 //!   nexus-develop coord import --project ID --from DIR     another project's verified export as read-only notes
 //!   nexus-develop locks show|claim|release|unlock|reset    path locks between agents (crate::path_locks, SHP-1)
+//!   nexus-develop dream run|show|set|run-due    the day's notes as memory proposals (crate::dream, SHP-25)
+//!   nexus-develop findings add|list    findings of an outside reviewer, for the person (crate::review_service, SHP-10)
 //!   nexus-develop overlap announce|withdraw|report|staged|clear    who plans to change what (crate::overlap, SHP-4)
 //!   nexus-develop events list|wait [--after CURSOR] [--project ID] [--thread ID] [--store S] [--kinds a,b]
 //!                      [--limit N] [--timeout S] [--json]    changes of the stores, without polling (crate::event_log)
@@ -156,6 +158,8 @@ usage:
   nexus-develop coord import --project ID --from DIR
   nexus-develop locks show|claim|release|unlock|reset [--folder DIR] ...   (nexus-develop locks --help)
   nexus-develop overlap announce|withdraw|report|staged|clear [--folder DIR] ...   (nexus-develop overlap --help)
+  nexus-develop dream run|show|set|run-due [--project ID] ...   (nexus-develop dream --help)
+  nexus-develop findings add|list --project ID [FILE | -] ...   (nexus-develop findings --help)
   nexus-develop budget create|show|pause|resume|extend|close ...   (nexus-develop budget --help)
   nexus-develop events list|wait [--after CURSOR] [--project ID] [--thread ID] [--store S] [--kinds a,b] [--limit N] [--timeout S] [--json]
   nexus-develop queue offer|list|run|land|withdraw ...   (nexus-develop queue prints its options)
@@ -180,7 +184,7 @@ options:
 mcp tools:
   develop_read {projectId?, full?, budgetTokens?}     coord_read {what?: context|inbox|memory|full, name?, budgetTokens?}
   develop_act {action, payload}                       coord_act {action, payload}   (coord_*: only with --thread)
-  path_locks, overlap, events_wait, merge_queue      only with --thread; docs/commands/nexus-develop.md
+  path_locks, overlap, events_wait, merge_queue, quality, review_findings   only with --thread; docs/commands/nexus-develop.md
   budgetTokens (32 to 32000) keeps the whole answer below that size: whole lines, and only a line that is too long
   by itself is cut, with [...]. Without it: 1500 tokens for each project of the summary, 3250 for the context.
   At most 60 changes a minute over MCP, 20 from one channel; the count is kept on disk.
@@ -207,6 +211,14 @@ fn main() -> ExitCode {
     }
     if args.first().map(String::as_str) == Some("overlap") && args.iter().any(|a| a == "-h" || a == "--help") {
         print!("{}", claude_rust_core::trees_cli::OVERLAP_USAGE);
+        return ExitCode::SUCCESS;
+    }
+    if args.first().map(String::as_str) == Some("dream") && args.iter().any(|a| a == "-h" || a == "--help") {
+        print!("{}", claude_rust_core::dream::USAGE);
+        return ExitCode::SUCCESS;
+    }
+    if args.first().map(String::as_str) == Some("findings") && args.iter().any(|a| a == "-h" || a == "--help") {
+        print!("{}", claude_rust_core::review_service::FINDINGS_USAGE);
         return ExitCode::SUCCESS;
     }
     if args.first().map(String::as_str) == Some("budget") && args.iter().any(|a| a == "-h" || a == "--help") {
@@ -359,6 +371,8 @@ fn main() -> ExitCode {
         }
         ["coord", more @ ..] => coord_cmd(&store, &cstore, more, thread.as_deref()),
         ["overlap", more @ ..] => ExitCode::from(claude_rust_core::trees_cli::overlap_run(more, &root.join("develop"), &mut io::stdout(), &mut io::stderr())),
+        ["dream", more @ ..] => ExitCode::from(claude_rust_core::dream::run_cli(more, &root.join("develop"), &mut io::stdout(), &mut io::stderr())),
+        ["findings", more @ ..] => ExitCode::from(claude_rust_core::review_service::findings_run(more, &store, &mut io::stdout(), &mut io::stderr())),
         ["locks", more @ ..] => ExitCode::from(guards_cli::locks_run(more, &root.join("develop"), &mut io::stdout(), &mut io::stderr())),
         ["budget", more @ ..] => ExitCode::from(guards_cli::budget_run(more, &root.join("develop"), &mut io::stdout(), &mut io::stderr())),
         ["work", more @ ..] => work_cmd(&store, &cstore, more),
@@ -608,7 +622,10 @@ fn tools(bound: bool, read_only: bool) -> Value {
                 "additionalProperties": false
             }
         }));
+        // SHP-10: reading starts nothing, so it is there on a read-only server too.
+        a.push(claude_rust_core::review_service::quality_tool(false));
         if !read_only {
+            a.push(claude_rust_core::review_service::findings_tool(false));
             a.push(claude_rust_core::merge_queue_cli::tool_definition());
         }
     }
@@ -812,6 +829,19 @@ fn handle_inner(
                         Ok(v) => reply(&id, tool_text(v.to_string(), false)),
                         Err(e) => reply(&id, tool_text(e, true)),
                     }
+                }
+                // SHP-10: the Quality hub of the thread's own project; nothing is started.
+                "quality" if thread.is_some() => {
+                    let folders = guards_cli::folders_of_thread(store, cstore, thread.unwrap_or_default());
+                    tool_result(&id, claude_rust_core::review_service::quality(&folders, &args))
+                }
+                "review_findings" if thread.is_some() => {
+                    let t = thread.unwrap_or_default();
+                    // SECURITY: a change like any other: refused read-only, and counted.
+                    let r = may_change(store, read_only)
+                        .and_then(|()| bound_project(store, cstore, t))
+                        .and_then(|p| claude_rust_core::review_service::submit(store, Some(t), &p, &args));
+                    tool_result(&id, r.map(|v| v.to_string()))
                 }
                 "merge_queue" if thread.is_some() => {
                     let looks = args.get("action").is_none_or(|a| a.is_null() || a == "list");
@@ -1358,13 +1388,22 @@ fn handle_channel(store: &DevelopStore, chans: &Channels, name: &str, msg: &Valu
                 "description": "A short summary of the NEXUS Develop board (projects, open items).",
                 "inputSchema": { "type": "object", "properties": { "projectId": { "type": "string" }, "budgetTokens": { "type": "integer", "minimum": 32, "maximum": 32000 } }, "additionalProperties": false }
             })];
-            if !read_only {
+            // SHP-10: only when the person allowed these by name.
+            let may = |s: &str| ch.actions.iter().any(|a| a == s);
+            if may("quality") {
+                list.push(claude_rust_core::review_service::quality_tool(true));
+            }
+            if may("reviewFindings") && !read_only {
+                list.push(claude_rust_core::review_service::findings_tool(true));
+            }
+            let board: Vec<&String> = ch.actions.iter().filter(|a| channel::CHANNEL_SAFE_ACTIONS.contains(&a.as_str())).collect();
+            if !read_only && !board.is_empty() {
                 list.push(json!({
                     "name": "develop_act",
                     "description": "Change the board, limited to this channel's actions. itemAdd {projectId, kind: plan|todo|goal|roadmap, title, detail?, priority 0-3}; noteAdd {projectId, kind: brainstorm|research, title, body}; itemUpdate {id, ...}; itemMove {id, state}; noteUpdate {id, ...}.",
                     "inputSchema": {
                         "type": "object",
-                        "properties": { "action": { "type": "string", "enum": ch.actions }, "payload": { "type": "object" } },
+                        "properties": { "action": { "type": "string", "enum": board }, "payload": { "type": "object" } },
                         "required": ["action", "payload"],
                         "additionalProperties": false
                     }
@@ -1397,6 +1436,25 @@ fn handle_channel(store: &DevelopStore, chans: &Channels, name: &str, msg: &Valu
                             .map(|(v, rev)| json!({ "ok": true, "value": v, "rev": rev }).to_string())
                     };
                     chans.log_event(name, action, r.is_ok());
+                    tool_result(&id, r)
+                }
+                // SHP-10. SECURITY: each needs its own permission, on top of the board actions (NIST AC-3).
+                "quality" | "review_findings" => {
+                    let needs = if tool == "quality" { "quality" } else { "reviewFindings" };
+                    let project = args.get("projectId").and_then(Value::as_str).unwrap_or("");
+                    let r = if !ch.actions.iter().any(|a| a == needs) {
+                        Err(format!("The person can allow this with: nexus-develop channel allow {name} --actions={needs}"))
+                    } else if tool == "quality" {
+                        claude_rust_core::review_service::folders_of_project(store, project)
+                            .and_then(|f| claude_rust_core::review_service::quality(&f, &args))
+                    } else if read_only {
+                        Err(READ_ONLY.to_string())
+                    } else {
+                        channel::take_slot(store.dir(), &format!("channel-rate-{name}.json"), channel::RATE_PER_MINUTE, develop::now_ms())
+                            .and_then(|()| claude_rust_core::review_service::submit(store, None, project, &args))
+                            .map(|v| v.to_string())
+                    };
+                    chans.log_event(name, needs, r.is_ok());
                     tool_result(&id, r)
                 }
                 _ => rpc_error(&id, -32602, "Unknown tool."),

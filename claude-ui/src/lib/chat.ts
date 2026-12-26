@@ -227,12 +227,18 @@ export function appendDocumentAnswer(bridge: Bridge, convId: string, question: s
   persist(bridge);
 }
 
+/**
+ * SHP-5: the message as it is sent, with the repository's notes in front. The saved chat keeps the person's words only,
+ * so the notes are not sent again with every later message. The notes block names itself as data (OWASP LLM01).
+ */
+export const withNotes = (turn: ChatTurn, notes?: string): ChatTurn => (notes ? { ...turn, content: `${notes}\n\n${turn.content}` } : turn);
+
 /** Sends `text` in conversation `convId`; returns the stream id or null when the shell refused. */
 export async function sendMessage(
   bridge: Bridge,
   convId: string,
   text: string,
-  options: { temperature?: number; top_p?: number; systemPrompt?: string; images?: string[]; thinkTokens?: number; confidence?: boolean; nxdbStore?: string; checkpoint?: string } = {},
+  options: { temperature?: number; top_p?: number; systemPrompt?: string; images?: string[]; thinkTokens?: number; confidence?: boolean; nxdbStore?: string; checkpoint?: string; notes?: string } = {},
 ): Promise<string | null> {
   const conv = getState().conversations.find((c) => c.id === convId);
   if (!conv) return null;
@@ -248,7 +254,7 @@ export async function sendMessage(
   const sys = options.systemPrompt?.trim();
   const full: ChatMessage[] = [
     ...(sys ? [{ role: "system" as const, content: sys.slice(0, 8000) }] : []),
-    ...[...conv.turns.filter((t) => !t.error && t.content), userTurn].map((t) => ({ role: t.role, content: t.content })),
+    ...[...conv.turns.filter((t) => !t.error && t.content), withNotes(userTurn, options.notes)].map((t) => ({ role: t.role, content: t.content })),
   ];
   // SECURITY: the shell's message-count and size caps stay (CWE-400); a long chat sends its newest messages instead of
   // being refused (friction F2 of the W6 desktop run).
@@ -299,7 +305,7 @@ export async function sendRemote(
   convId: string,
   text: string,
   remote: { connectionId: string; model: string },
-  options: { temperature?: number; systemPrompt?: string; checkpoint?: string } = {},
+  options: { temperature?: number; systemPrompt?: string; checkpoint?: string; notes?: string } = {},
 ): Promise<boolean> {
   const conv = getState().conversations.find((c) => c.id === convId);
   if (!conv) return false;
@@ -315,7 +321,7 @@ export async function sendRemote(
   const sys = options.systemPrompt?.trim();
   const full: ChatMessage[] = [
     ...(sys ? [{ role: "system" as const, content: sys.slice(0, 8000) }] : []),
-    ...[...conv.turns.filter((t) => !t.error && t.content), userTurn].map((t) => ({ role: t.role, content: t.content })),
+    ...[...conv.turns.filter((t) => !t.error && t.content), withNotes(userTurn, options.notes)].map((t) => ({ role: t.role, content: t.content })),
   ];
   const { messages } = fitHistory(full);
   const started = Date.now();

@@ -276,6 +276,40 @@ export type DevelopAction =
   | "rewindUndo"
   | "rewindDraft"
   | "rewindFork"
+  // SHP-5: notes of a repository (claude-rust core/src/mind_bridge.rs); person only, but a model may propose one.
+  | "notesList"
+  | "notesRead"
+  | "notesSave"
+  | "notesDelete"
+  | "notesSearch"
+  | "notesSettings"
+  | "notesPreview"
+  | "notesForTurn"
+  | "notesPropose"
+  | "notesAccept"
+  | "notesReject"
+  // SHP-6: notes on diff lines of a chat (same file); person only.
+  | "reviewList"
+  | "reviewAdd"
+  | "reviewEdit"
+  | "reviewRemove"
+  | "reviewSend"
+  | "reviewWithdraw"
+  | "reviewClear"
+  // SHP-16: the index of agent sessions (same file); person only.
+  | "tracesList"
+  | "tracesFile"
+  | "tracesShow"
+  | "tracesDays"
+  | "tracesExport"
+  | "tracesIndex"
+  | "tracesSource"
+  | "tracesDelete"
+  // SHP-25: the day's consolidation (same file); person only.
+  | "dreamGet"
+  | "dreamSet"
+  | "dreamRun"
+  | "dreamDue"
   // SHP-20: approved automations with limits (claude-rust core/src/automations_bridge.rs); person only.
   | "automationList"
   | "automationSave"
@@ -453,6 +487,117 @@ export interface QueueLanded {
 export interface SomeNames {
   count: number;
   names: string[];
+}
+
+/** SHP-5: one note of a repository (claude-rust core/src/repo_notes.rs). `title` is untrusted text. */
+export interface RepoNoteInfo {
+  name: string;
+  title: string;
+  bytes: number;
+  /** Pass it back as `base` to change or delete the text that was shown. */
+  version: string;
+}
+
+/** SHP-5: a note an agent proposed; `text` is a model's (untrusted). `base` is "" for a new note. */
+export interface RepoNoteProposal {
+  id: string;
+  name: string;
+  text: string;
+  base: string;
+  by: string;
+  at: number;
+}
+
+/** dreamGet and dreamSet value (claude-rust core/src/dream.rs). */
+export interface DreamPlan {
+  daily: boolean;
+  /** Minute of the UTC day. */
+  minute: number;
+  /** "" = fixed rules instead of a model. */
+  endpoint: string;
+  model: string;
+  budget: string;
+  /** Milliseconds since 1970, 0 = never. */
+  lastAt: number;
+}
+
+/** dreamRun value. */
+export interface DreamResult {
+  proposed: string[];
+  left: string[];
+  by: "rules" | "model";
+  /** Why the model was not used. */
+  why: string;
+}
+
+/** One session that fits a search (claude-rust core/src/traces.rs); every text is masked. */
+export interface TraceHit {
+  key: string;
+  source: "nexus" | "claude-code" | "codex";
+  title: string;
+  folder: string;
+  model: string;
+  /** Seconds since 1970. */
+  updated: number;
+  files: number;
+  line: string;
+  /** The same path was changed in another folder. */
+  elsewhere: boolean;
+}
+
+/** tracesList value. */
+export interface TraceList {
+  sources: { nexus: boolean; "claude-code": boolean; codex: boolean };
+  hits: TraceHit[];
+}
+
+/** tracesShow value. */
+export interface TraceText {
+  key: string;
+  title: string;
+  files: string[];
+  text: string;
+  cut: boolean;
+}
+
+/** notesList value. */
+export interface RepoNotes {
+  /** Where the Markdown files are. */
+  folder: string;
+  notes: RepoNoteInfo[];
+  settings: { on: boolean; indexChars: number; recallChars: number };
+  proposals: RepoNoteProposal[];
+}
+
+/** notesPreview value: the block a message would take along, or "". */
+export interface RepoNotesBlock {
+  text: string;
+  indexChars: number;
+  recallChars: number;
+  recalled: string[];
+}
+
+/** SHP-6: a note on a line (claude-rust core/src/review_notes.rs). `quote` is a file's line (untrusted). */
+export interface ReviewNote {
+  n: number;
+  path: string;
+  /** null: the whole file. */
+  line: number | null;
+  side: "new" | "old";
+  quote: string;
+  text: string;
+  status: "new" | "edited" | "sent";
+}
+
+/** Value of every review action. `held`: numbers that wait for the answer to end. */
+export interface Review {
+  notes: ReviewNote[];
+  held: number[];
+  /** How many are new or edited. */
+  fresh: number;
+  /** reviewSend only. */
+  how?: "send" | "hold" | "copy";
+  prompt?: string;
 }
 
 /** SHP-2: one checkpoint (claude-rust core/src/checkpoints.rs). `label`, `branch` and the names are untrusted text. */

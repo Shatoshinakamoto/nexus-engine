@@ -87,7 +87,7 @@ pub const SESSIONS_USAGE: &str = "nexus sessions: go back in a stopped session, 
     saved first. A fork runs nothing until you give it a prompt.\n";
 
 /// Turns the end of a command into its exit code and prints its error. `name` is what the person typed.
-fn finish(name: &str, usage: &str, r: Result<(), Stop>, err: &mut dyn Write) -> u8 {
+pub(crate) fn finish(name: &str, usage: &str, r: Result<(), Stop>, err: &mut dyn Write) -> u8 {
     match r {
         Ok(()) => 0,
         Err(Stop::Usage(e)) => {
@@ -102,21 +102,21 @@ fn finish(name: &str, usage: &str, r: Result<(), Stop>, err: &mut dyn Write) -> 
 }
 
 /// `--folder DIR`, or the current folder, as a real path.
-fn folder_arg(a: &Args) -> Result<PathBuf, Stop> {
+pub(crate) fn folder_arg(a: &Args) -> Result<PathBuf, Stop> {
     std::fs::canonicalize(a.value("--folder").unwrap_or("."))
         .map_err(|_| Stop::Refused("that folder does not exist".into()))
 }
 
-fn say(out: &mut dyn Write, s: &str) {
+pub(crate) fn say(out: &mut dyn Write, s: &str) {
     let _ = writeln!(out, "{}", terminal_safe(s));
 }
 
-fn wants_help(more: &[&str]) -> bool {
+pub(crate) fn wants_help(more: &[&str]) -> bool {
     more.iter().any(|a| matches!(*a, "-h" | "--help"))
 }
 
 /// Refuses a command that an agent run started (NIST AC-6).
-fn person_only() -> Result<(), Stop> {
+pub(crate) fn person_only() -> Result<(), Stop> {
     if std::env::var_os(crate::rail::AGENT_ENV).is_some() {
         return Err(Stop::Refused(
             "only the person can do that, not an agent's command; nothing was changed".into(),
@@ -129,7 +129,7 @@ fn person_only() -> Result<(), Stop> {
 ///
 /// Security: deny by default (CWE-862). A command that an agent run started gets no, whatever it passes: the yes is
 /// the person's (NIST AC-6).
-fn confirm(yes: bool, word: &str, err: &mut dyn Write) -> Result<(), Stop> {
+pub(crate) fn confirm(yes: bool, word: &str, err: &mut dyn Write) -> Result<(), Stop> {
     person_only()?;
     if yes {
         return Ok(());

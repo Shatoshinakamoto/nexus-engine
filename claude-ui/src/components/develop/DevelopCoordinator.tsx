@@ -19,6 +19,7 @@ import { toast } from "../../lib/store";
 import { Badge, Button, Callout, Card, CodeBlock, EmptyState, Field, Input, Skeleton, Switch } from "../ui";
 import type { DevPanelProps } from "../../views/Develop";
 import DevelopGuards from "./DevelopGuards";
+import DevelopDream from "./DevelopDream";
 import CoordResourceCard from "./CoordResourceCard";
 
 const STATUS_TONE = { working: "ok", waiting: "warn", blocked: "danger", review: "info", done: "neutral" } as const;
@@ -276,6 +277,8 @@ export default function DevelopCoordinator(props: DevPanelProps) {
           ))}
         </ul>
       </Card>
+
+      <DevelopDream projectId={pj} onDone={refresh} />
 
       <Card title="Project memory" subtitle="Working notes the threads keep. Export them for other models and projects.">
         {view.proposedMemory?.length ? (

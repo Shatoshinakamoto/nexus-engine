@@ -33,6 +33,8 @@ nexus rail list | show [ID] [--json]
 nexus checkpoint list | take [LABEL] | show ID | diff ID [ID] | restore ID | auto [on|off]   # SHP-2: save and bring back files
 nexus worktree new NAME | list | finish ID | remove ID       # SHP-3: a checkout of its own for an agent
 nexus [options] --worktree ID "TASK"                         # SHP-3: work in that checkout
+nexus notes add PATH[:LINE] TEXT | list | edit N TEXT | remove N | prompt | withdraw | clear   # SHP-6: review notes
+nexus memory list | show | save | delete | search | use | preview | proposals | accept | reject | propose   # SHP-5: notes
 nexus team list | show SLUG [--format md|json] | deploy SLUG --project ID  [--from DIR] [--roster FILE]   # NTI-55
 nexus [options] --challenge FILE [--challenge-sha256 HEX] "TASK"                      # NTI-52
 nexus lean check --challenge FILE --solution FILE [options] | nexus lean mcp [options]  # NTI-23, NTI-51
@@ -509,6 +511,74 @@ always refuse.
 nexus worktree new builder --thread th_0123456789abcdef
 token=$(nexus worktree finish builder-0a1b2c3d --json | jq -r .token)
 nexus worktree remove builder-0a1b2c3d --yes --token "$token"
+```
+
+## `nexus memory` (SHP-5)
+
+Notes about this repository, shared by its worktrees. Details: [features/repository-notes.md](../features/repository-notes.md).
+Every form takes `--folder DIR` (default: the current folder) and `--nexus-data-dir=PATH`.
+
+| Command | What it does | Security |
+|---|---|---|
+| `nexus memory list [--json]` | The notes, their folder and the switch | Read only |
+| `nexus memory show NAME [--json]` | One note | Read only |
+| `nexus memory save NAME [FILE \| -] [--replace]` | Saves a note from a file or standard input. `--replace`: write over an existing one | Person only; refuses text with a secret, and more than 32 KiB |
+| `nexus memory delete NAME [--yes]` | Deletes a note | Person only; asks for the word `delete`; `--yes` is for scripts |
+| `nexus memory search WORDS [--json]` | Notes with these words, best first | Read only, this repository only |
+| `nexus memory use on \| off [--index-chars N] [--recall-chars N]` | Notes in agent prompts (default off). `N`: 0..20000; defaults 4000 for `MEMORY.md` and 6000 for notes that fit | Person only. A connected model service then gets them too |
+| `nexus memory preview MESSAGE [--json]` | What a prompt with this message would get | Read only |
+| `nexus memory proposals [--json]` | Notes that agents proposed, with their text | Read only. The text is a model's: read it before you accept |
+| `nexus memory accept ID` / `reject ID` | Makes a proposal a note, or drops it | Person only |
+| `nexus memory propose NAME [FILE \| -]` | Puts a note on the list | For agents too; not for `MEMORY.md`; only while the switch is on |
+
+Exit codes: 0 done, 1 refused or failed, 2 wrong usage. "Person only" means that a command of an agent run is refused.
+
+```bash
+nexus memory save build-steps.md notes.txt
+nexus memory use on --index-chars 2000
+```
+
+## `nexus notes` (SHP-6)
+
+Review notes on lines of files, printed as one numbered message. Details:
+[features/review-notes.md](../features/review-notes.md). Every form takes `--folder DIR` (default: the top of the current
+checkout), `--thread ID` (the notes of that Develop chat; default: the terminal's own) and `--nexus-data-dir=PATH`.
+
+| Command | What it does | Security |
+|---|---|---|
+| `nexus notes add PATH[:LINE] TEXT [--old]` | Adds a note and quotes the line. `--old`: the line as in the last commit | Person only; no links, no `..`, no lines of files such as `.env`; text with a secret is refused |
+| `nexus notes list [--json]` | The notes: new, edited, sent, waiting | Read only |
+| `nexus notes edit N TEXT` / `remove N` | Changes or removes a note | Person only |
+| `nexus notes prompt [--all] [--keep]` | Prints the message with the new and edited notes, which then count as sent. `--all`: every note; `--keep`: do not count them as sent | Person only; refused with `--thread` while that chat waits for you |
+| `nexus notes withdraw` | Takes back notes that wait for a chat's answer to end | Person only |
+| `nexus notes clear [--all]` | Removes the sent notes, or all | Person only |
+
+Exit codes: 0 done, 1 refused or failed, 2 wrong usage.
+
+## `nexus traces` (SHP-16)
+
+Finds your agent sessions again in a masked index on this computer. Details:
+[features/session-index.md](../features/session-index.md). Everything here is the person's; a command that an agent run started
+is refused. Every form takes `--nexus-data-dir=PATH`.
+
+| Command | What it does | Security |
+|---|---|---|
+| `nexus traces index [--json]` | Reads new and changed sessions; drops those whose file is gone | Reads only the sources that are on |
+| `nexus traces search [WORDS] [--json]` | Sessions with all the words, newest first, at most 50; without words the newest | Shows your sessions, masked |
+| `nexus traces file PATH [--folder DIR] [--json]` | Sessions that changed that file, also the same path in another folder | PATH is relative, without `..` |
+| `nexus traces show KEY [--json]` | What is kept of one session | As above |
+| `nexus traces days [--json]` | Sessions and messages of each UTC day | - |
+| `nexus traces export` | Receipts as JSON: session, model, days, messages, files changed, tokens | No text, titles, folders or file names |
+| `nexus traces sources [claude-code\|codex on\|off]` | Shows or switches the other programs. Default: off | On copies their messages, masked; off deletes the copy |
+| `nexus traces delete KEY` or `delete --all [--yes]` | Takes one session out for good, or deletes the index and switches the sources off | `--all` asks for the word `delete`; the sessions themselves stay |
+
+Environment: `CLAUDE_CONFIG_DIR` and `CODEX_HOME`, when those programs keep their files elsewhere. Exit codes: 0 done, 1 refused
+or failed, 2 wrong usage.
+
+```bash
+nexus traces index
+nexus traces file src/parser.rs
+nexus traces export > receipts.json
 ```
 
 ## Go back in a session, or fork it (SHP-9)

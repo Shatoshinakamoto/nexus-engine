@@ -72,16 +72,16 @@ Develop, `nexus` CLI), **I** nexus-p2p-ide, **T** TandemForge, **N** nexus-p2p-n
 | SHP-2 | A | I, E | **Turn checkpoints as hidden Git refs** (`refs/nexus/checkpoints/<branch>/<n>`): a temporary index captures tracked + untracked non-ignored files without touching the person's index; newest 50 per branch; diff between two; restore saves the current state first and refuses during merge/rebase | [~] I built incl. UI 2026-12-22 (Checkpoints in Source Control; automatic checkpoints around agent turns, opt-in per folder; likely secrets left out, restore never touches an unsaved file); E built 2026-12-26 (`nexus checkpoint`, switch for `nexus`, `schedule` and `work` turns, Checkpoints card, reads the IDE's checkpoints); open: Windows (SHP-PC-E2), the IDE does not read `refs/nexus/checkpoints` yet |
 | SHP-3 | B | I, E | **Agent worktrees.** "New worktree for this agent / mission" (git worktree add under the app's data folder, never inside the repo), one branch per agent, cleanup on finish; Develop threads and IDE missions can each own one | [~] I built incl. UI 2026-12-22 (Source Control > Agent worktrees; removal only after a report and a second click); Missions wiring open; E built 2026-12-26 (`nexus worktree`, `nexus --worktree`, Agent worktrees card, a thread can own one and its locks, offers and chat use it); open: Windows (SHP-PC-E3) |
 | SHP-4 | B | I, E | **Overlap reports ("pods").** Each agent announces `plan PATH [SYMBOL]`; the store reports other agents (other worktrees, and via swarm other machines) touching the same path or symbol; `staged` check before commit. Hint only, never permission | [~] I built incl. UI 2026-12-22 (plans shared by a repository's worktrees, staged check, chat agent announces its proposed paths); Missions open; E built 2026-12-26 (`nexus-develop overlap`, MCP tool `overlap`, runs announce by themselves, Plans of agents card); open: other machines over swarm, Windows (SHP-PC-E4) |
-| SHP-5 | B | E, I | **Repository memory shared across worktrees.** Markdown is the source of truth, SQLite FTS index rebuildable; scoped reads (an unscoped query is refused); `MEMORY.md` injected with its own character budget and per-turn recall with a *separate* budget (Sheprd's notes on Moltis's bug: recall pushed out by a long MEMORY.md). Reuse catdb / NXDB as the index | [~] I built incl. UI 2026-12-22 (Agent workspace > Repository memory; notes shared by all worktrees; assistant use off by default, two separate budgets, propose-then-accept; keyword index rebuilt in memory from the Markdown, no SQLite); E half, plain chat and Missions open |
+| SHP-5 | B | E, I | **Repository memory shared across worktrees.** Markdown is the source of truth, SQLite FTS index rebuildable; scoped reads (an unscoped query is refused); `MEMORY.md` injected with its own character budget and per-turn recall with a *separate* budget (Sheprd's notes on Moltis's bug: recall pushed out by a long MEMORY.md). Reuse catdb / NXDB as the index | [~] I built incl. UI 2026-12-22 (Agent workspace > Repository memory; notes shared by all worktrees; assistant use off by default, two separate budgets, propose-then-accept; keyword index rebuilt in memory from the Markdown, no SQLite); E 2026-12-26 (`nexus memory`, Repository notes card, notes in `nexus` runs and Develop chats when switched on, agents only propose; same files as the IDE); open: `nexus-develop work`, schedules, Missions, Windows and the IDE side by side (SHP-PC-E5) |
 
 ### 4.2 Review loop
 | Id | Rank | Repo | Row | Status |
 |---|---|---|---|---|
-| SHP-6 | A | I, E, T | **Line-anchored review notes → one prompt.** Notes on diff lines or files, numbered; "Send to agent" builds one prompt (`path:line`, the quoted line, the note); send only new/edited notes; withdraw while the agent is busy; never typed into an agent that is asking the person a question | [~] I built incl. UI 2026-12-22 (notes beside every diff, prompt into the chat box or Copy) |
+| SHP-6 | A | I, E, T | **Line-anchored review notes → one prompt.** Notes on diff lines or files, numbered; "Send to agent" builds one prompt (`path:line`, the quoted line, the note); send only new/edited notes; withdraw while the agent is busy; never typed into an agent that is asking the person a question | [~] I built incl. UI 2026-12-22 (notes beside every diff, prompt into the chat box or Copy); E 2026-12-26 (notes on lines of proposed changes in Develop chats, `nexus notes`); open: T, notes in other diffs, Windows (SHP-PC-E6) |
 | SHP-7 | B | E | **Annotate a page for the agent** in the native browser (NTI-10): pick element / region, selector path + text + short HTML snippet + crop; a local page may queue a result for its agent (one-line summary ≤300 chars, data ≤8 KB), sent only when the person presses Send | [ ] |
 | SHP-8 | B | I, E | **Test rail.** `nexus rail run -- <cmd>` (and the IDE Run panel) streams per-test pass/fail into a side panel using the existing `testparse.rs` parsers; exit status is the command's | [~] I built 2026-12-22 (Run and test side panel, `docs/features/test-rail.md` in nexus-p2p-ide); E built 2026-12-26 (`nexus rail`, Test rail side panel, `docs/features/test-rail.md`); open: PC check SHP-PC-E8 |
 | SHP-9 | B | E, I | **Rewind and fork.** Rewind a stopped chat to before a prompt (conversation and, optionally, files via SHP-2 checkpoints, with typed confirmation); fork from a response into a new worktree (SHP-3) with a reviewed excerpt, never replaying tool calls | [~] I built incl. UI 2026-12-22 (Rewind and Fork in Agent chat; files only through the turn's start checkpoint with typed `rewind files`; fork excerpt is reviewed text, 32 KiB cap, no tool replay; removed messages kept for the session); E built 2026-12-26 (`nexus sessions prompts, rewind, fork`, Go back and Fork in Develop chats, Runs of nexus card); open: Windows (SHP-PC-E9) |
-| SHP-10 | C | E | **Review service over MCP.** Expose the Quality hub (QAH) as a review service an agent or another app can call, and accept external review findings into the Develop rail | [ ] |
+| SHP-10 | C | E | **Review service over MCP.** Expose the Quality hub (QAH) as a review service an agent or another app can call, and accept external review findings into the Develop rail | [~] E 2026-12-26 (MCP tools `quality` and `review_findings`, `nexus-develop findings`, badge in the queue: [review service](../features/review-service.md)); open: compile and test run (RUNLINK), a channel for one project only, SHP-PC-E10 |
 
 ### 4.3 Sessions that survive
 | Id | Rank | Repo | Row | Status |
@@ -95,7 +95,7 @@ Develop, `nexus` CLI), **I** nexus-p2p-ide, **T** TandemForge, **N** nexus-p2p-n
 |---|---|---|---|---|
 | SHP-14 | A | E, T, I | **Task budgets with one root ledger.** turns / tokens / seconds; reserve a turn before dispatch, return it if delivery is refused; pause, resume, extend; delegated child agents inherit the root's ledger | [~] I built incl. UI 2026-12-22 (Budget bar in Agent chat; reserve/release/settle in core `agent_turn.rs`, tested against a fake gateway; tokens estimated); E built 2026-12-26 (`nexus`, `work`, `runner`, nested runs on one ledger, `nexus-develop budget`, Budgets card); Missions, plain chat, T, engine schedules and window chats, Windows (SHP-PC-E14) open |
 | SHP-15 | B | E | **Proposed provider failover.** When a provider returns a real usage-limit error (typed, not text-matched), offer "switch and share context with X" or "stay"; queued prompts stay held; tool calls never resubmitted. router9 keeps its automatic gateway fallback; this is for agent chats | [~] E built 2026-12-26 (`usage_limit.rs`, `nexus sessions switch`, Held for review, a note in both chats); open: the proxy drops the provider's code, PC check SHP-PC-E15 |
-| SHP-16 | B | E | **Traces.** Redacted FTS index of agent sessions (NEXUS's own, and opt-in Claude Code / Codex session files) with "which session edited this file", per-day activity and receipts export | [ ] |
+| SHP-16 | B | E | **Traces.** Redacted FTS index of agent sessions (NEXUS's own, and opt-in Claude Code / Codex session files) with "which session edited this file", per-day activity and receipts export | [~] E 2026-12-26 (`nexus traces` and the card Agent sessions: [session index](../features/session-index.md)); open: compile and test run (RUNLINK), chats of the window, SHP-PC-E16 |
 
 ### 4.5 Fleet and machines
 | Id | Rank | Repo | Row | Status |
@@ -112,7 +112,7 @@ Develop, `nexus` CLI), **I** nexus-p2p-ide, **T** TandemForge, **N** nexus-p2p-n
 | SHP-22 | B | E | **One command catalog.** One table generates the CLI subcommands, MCP tools and palette entries, so every Develop / coord action is reachable from all three | [~] E built 2026-12-26 (`command_catalog.rs`, `nexus-develop commands`, MCP action lists, palette section Develop with forms); open: PC check SHP-PC-E22, the commands of `nexus` itself |
 | SHP-23 | C | E, I, T | **Demo mode** with a scripted fake backend and a journal of what would have happened; used by the click-through screenshot harnesses and the public site | [~] E built 2026-12-26 (`claude-ui/src/{lib/demoMode.ts,bridge/demoBridge.ts}`, Settings, palette, `?demo` for a click-through); open: I, T, the harnesses of the PC and the public site use it, PC check SHP-PC-E23 |
 | SHP-24 | B | E | **Local merge queue for many threads.** Threads *offer* commits; a private checkout assembles a replaceable future branch and runs the local CI replay once per group; failures go back to the thread that caused them. Directly serves the owner's "prove CI locally before push" rule | [~] E built 2026-12-26 (`nexus-develop queue`, MCP `merge_queue`, Merge queue card; one approved check per group, halving, Land by compare-and-swap, never pushes); open: Windows (SHP-PC-14) |
-| SHP-25 | B | E | **Nightly consolidation ("dreaming")** for coordinator memory: summarise the day's notes and lessons (LRN) into proposals the person approves | [ ] |
+| SHP-25 | B | E | **Nightly consolidation ("dreaming")** for coordinator memory: summarise the day's notes and lessons (LRN) into proposals the person approves | [~] E 2026-12-26 (`nexus-develop dream` and the card Sum up the day: [sum up the day](../features/day-consolidation.md)); open: compile and test run (RUNLINK), a timer without the window, SHP-PC-E25 |
 
 ### 4.7 nexus-p2p-network: "one workspace, every machine" (added 2026-12-21 at the owner's request)
 
@@ -288,6 +288,10 @@ relay blind and stateless; never add a relay path that bypasses the existing nod
 * 2026-12-26: SHP-23 built in nexus-engine (`claude-ui/src/lib/demoMode.ts`): the desktop on a scripted fake backend, with a
   label on every screen and a journal of what each click would have done. Storage is memory and connections are refused.
   Page: [demo mode](../features/demo-mode.md).
+* 2026-12-26: SHP-5, SHP-6, SHP-10, SHP-16 and SHP-25 written for nexus-engine, each with its command, its place in Develop,
+  tests and a page: [repository notes](../features/repository-notes.md), [review notes](../features/review-notes.md),
+  [review service](../features/review-service.md), [session index](../features/session-index.md),
+  [sum up the day](../features/day-consolidation.md). Evidence: RUNLINK.
 
 ## 7. PC checks
 
@@ -369,13 +373,28 @@ relay blind and stateless; never add a relay path that bypasses the existing nod
   bound over MCP that holds it: turn "Take over at once" on, press "I need it now" (the thread's next tool call must
   bring the `moved-aside` message), "Stop everyone", "Resume"; and `cargo test -p claude-rust-core --test
   shp17_person_first` (seven processes write the store at once).
+* SHP-PC-E5: repository notes on Windows (nexus-engine, with P2P-AI-IDE installed). Not run yet. Save a note in the IDE's
+  Repository memory, then `nexus memory list` in a second worktree of the same clone: the note is listed; change it with
+  `nexus memory save NAME FILE --replace` and open it in the IDE again.
+* SHP-PC-E6: review notes on Windows (nexus-engine). Not run yet. In a clone with `core.autocrlf=true`: `nexus notes add
+  src/a.rs:2 "x"` and the same with `--old` quote the same line; in a Develop chat pick a diff line with the keyboard
+  (Tab, Enter) and put the notes into the message box.
 * SHP-PC-E8: test rail on Windows (nexus-engine). Not run yet. `nexus rail run -- cargo test -p claude-rust-core --lib rail`
   in a terminal with the Test rail panel open: tests appear live, the exit code is cargo's (`echo %ERRORLEVEL%`), Ctrl+C
   ends both, and closing the terminal window leaves no test program running. Then `nexus rail run -- npx.cmd vitest run`.
+* SHP-PC-E10: review service on Windows (nexus-engine). Not run yet. `nexus-develop findings add --project ID report.sarif` with
+  a report that a Windows scanner wrote (with a byte order mark and with backslash paths), then the item in Develop, Plan with
+  the badge Outside reviewer.
 * SHP-PC-E11: durable turns on Windows (nexus-engine). Not run yet. Start `nexus` on a slow local model, end it in the Task
   Manager while it waits for the answer: `nexus sessions held` must say "dispatch uncertain", the card "Held for review"
   must show it, "Send again" must ask in the native dialog and go on without a console window, and `cargo test -p
   claude-rust-core --test shp11_durable_turns` must pass.
+* SHP-PC-E16: session index on Windows (nexus-engine, with Claude Code or Codex used in a project). Not run yet. In Develop, Plan,
+  Agent sessions switch the program on (the native dialog must ask), search a word of a session, ask for a file it changed, and
+  look into `develop\traces` in the data folder: no user name in the paths, no key.
+* SHP-PC-E25: sum up the day on Windows (nexus-engine). Not run yet. With a local model server: Develop, Coordinator, Sum up the
+  day, name the server and the model, run it, accept one note and decline one. Then set the daily time two minutes ahead and
+  leave the page open: one run, not two, with two windows open.
 * SHP-PC-13: Develop events on Windows (nexus-engine, SHP-13). Open the Develop page, change an item with `nexus-develop act
   itemAdd` in a terminal: the page must show it within about two seconds without a click. Run `events wait` in one terminal
   and make a change in another: exit code 0. Let two terminals add 50 items each at once: every number is there once.

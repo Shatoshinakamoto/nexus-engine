@@ -1,3 +1,23 @@
+## 2026-12-26 - What NEXUS remembers about work
+
+### Added
+- **Repository notes** (SHP-5): `nexus memory` and the card Repository notes in Develop, Plan. Markdown notes that all worktrees
+  of a repository share. Agents and Develop chats get them only when you switch it on, with one limit for `MEMORY.md` and
+  another for notes that fit the message, and they can only propose a note. Page:
+  [repository notes](features/repository-notes.md).
+- **Review notes** (SHP-6): pick a line in the changes of a Develop chat and write a note, or use `nexus notes`. All notes
+  become one numbered message. Only new and changed ones go, and a chat that waits for your answer gets none. Page:
+  [review notes](features/review-notes.md).
+- **Review service** (SHP-10): the MCP tools `quality` and `review_findings`, and `nexus-develop findings add, list`. Agents and
+  channels that you allow read the Quality hub; what an outside reviewer found waits in Triage until you move it. Page:
+  [review service](features/review-service.md).
+- **Session index** (SHP-16): `nexus traces index, search, file, show, days, export, sources, delete` and the card Agent
+  sessions in Develop, Plan. A masked index of the sessions of `nexus` and, after a switch for each, of Claude Code and Codex.
+  Page: [session index](features/session-index.md).
+- **Sum up the day** (SHP-25): `nexus-develop dream run, show, set, run-due` and a card in Develop, Coordinator. Decisions,
+  lessons and hand-offs become memory proposals that you accept one by one, by fixed rules or with a model on this computer.
+  Page: [sum up the day](features/day-consolidation.md).
+
 ## 2026-12-26 - Agents on whole checkouts: checkpoints, worktrees, overlap reports, rewind and fork
 
 ### Added

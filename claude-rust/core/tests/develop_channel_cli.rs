@@ -468,3 +468,97 @@ fn lock_and_queue_tools_follow_the_rules_of_the_server() {
     let joined = events["events"].as_array().unwrap().iter().find(|e| e["action"] == "queueJoin").unwrap().clone();
     assert!(joined["ids"].as_array().unwrap().contains(&json!(th)), "{joined}");
 }
+
+/// SHP-10: a bound agent and an allowed channel read the Quality hub and hand in findings; the findings wait for the
+/// person, nothing is started, and without the permission or the right project there is no answer.
+#[test]
+fn outside_reviewers_read_the_quality_hub_and_their_findings_wait() {
+    let d = Data::new("shp-review");
+    let (pj, th) = d.project();
+    let code = d.0.join("code");
+    std::fs::create_dir_all(&code).unwrap();
+    std::fs::write(code.join("Cargo.toml"), "[package]\nname = \"x\"\n").unwrap();
+    d.person(&["act", "projectUpdate"], json!({"id": pj, "workspaces": [code.to_string_lossy()]}));
+    let thread = format!("--thread={th}");
+    let one = json!({"reviewer": "Rev", "findings": [{"title": "Shell gets user text", "severity": "high", "path": "src/a.rs", "line": 7}]});
+
+    // Read-only: looking is allowed and writes nothing, handing in is refused.
+    let before = std::fs::read(d.0.join("develop").join("board.json")).ok();
+    let r = d.mcp(
+        &["--read-only", &thread],
+        &[("quality", json!({"op": "plan"})), ("quality", json!({"op": "findings"})), ("review_findings", one.clone())],
+    );
+    assert!(!r[0].0 && r[0].1.contains("rust"), "{r:?}");
+    assert!(!r[1].0 && r[1].1.contains("not instructions"), "{r:?}");
+    assert!(r[2].0 && r[2].1.contains("read-only"), "{r:?}");
+    assert_eq!(before, std::fs::read(d.0.join("develop").join("board.json")).ok());
+
+    // The bound agent hands one in, and cannot start it. Another folder is refused.
+    let r = d.mcp(&[&thread], &[("review_findings", one.clone()), ("quality", json!({"op": "plan", "folder": "/etc"}))]);
+    assert!(!r[0].0 && r[0].1.contains("\"added\":1"), "{r:?}");
+    assert!(r[1].0, "{r:?}");
+    let (ok, out, err) = run(&d.0, &["findings", "list", "--project", &pj, "--json"], "");
+    assert!(ok, "{err}");
+    let list: Value = serde_json::from_str(&out).unwrap();
+    let id = list["findings"][0]["id"].as_str().unwrap().to_string();
+    assert_eq!(list["findings"][0]["origin"], json!("remote agent"));
+    let start = json!({"action": "itemMove", "payload": {"id": id, "state": "now"}});
+    let (error, text) = d.mcp(&[&thread], &[("develop_act", start)]).remove(0);
+    assert!(error && text.contains("waits for the person"), "{text}");
+
+    // A channel: not with the default actions, only with the two by name.
+    let mut theirs = one.clone();
+    theirs["projectId"] = json!(pj);
+    let calls = [("quality", json!({"op": "plan", "projectId": pj})), ("review_findings", theirs)];
+    assert!(run(&d.0, &["channel", "allow", "rev"], "").0);
+    for (error, text) in d.mcp(&["--channel=rev"], &calls) {
+        assert!(error && text.contains("channel allow rev"), "{text}");
+    }
+    assert!(run(&d.0, &["channel", "allow", "rev", "--actions=quality,reviewFindings"], "").0);
+    let r = d.mcp(&["--channel=rev"], &calls);
+    assert!(!r[0].0 && !r[1].0 && r[1].1.contains("\"known\":1"), "{r:?}");
+    let r = d.mcp(
+        &["--channel=rev"],
+        &[
+            ("quality", json!({"op": "plan", "projectId": "pj_0000000000000000"})),
+            ("develop_act", json!({"action": "itemAdd", "payload": {"projectId": pj, "title": "x"}})),
+        ],
+    );
+    assert!(r[0].0 && r[1].0, "{r:?}");
+
+    // The command takes JSON from standard input and refuses what is not a report.
+    let add = ["findings", "add", "--project", &pj];
+    let (ok, out, err) = run(&d.0, &add, "[{\"title\": \"From a script\", \"severity\": \"low\"}]");
+    assert!(ok && out.contains("\"waiting\":2"), "{out} {err}");
+    for bad in ["", "not json", "{}", "[]", "[{\"title\": \"x\"}]", "[1]"] {
+        assert!(!run(&d.0, &add, bad).0, "{bad}");
+    }
+}
+
+/// SHP-25: what a thread wrote down becomes a proposal, and only the person makes it a note.
+#[test]
+fn the_days_notes_become_proposals() {
+    let d = Data::new("shp-dream");
+    let (pj, th) = d.project();
+    let send = json!({"action": "send", "payload": {"to": "person", "text": "Lesson: run the slow test alone."}});
+    let (error, text) = d.mcp(&[&format!("--thread={th}")], &[("coord_act", send)]).remove(0);
+    assert!(!error, "{text}");
+    let (ok, out, err) = run(&d.0, &["dream", "run", "--project", &pj], "");
+    assert!(ok && out.contains("lessons-") && out.contains("\"by\":\"rules\""), "{out} {err}");
+    let coord: Value = serde_json::from_str(&run(&d.0, &["coord", "show", "--json"], "").1).unwrap();
+    let text = coord.to_string();
+    assert!(text.contains("slow test") && text.contains("proposedMemory"), "{text}");
+    for bad in [
+        &["dream", "run", "--project", "../x"][..],
+        &["dream", "run", "--project", &pj, "--hours", "0"],
+        &["dream", "set", "--project", &pj, "--daily", "25:00"],
+        &["dream", "set", "--project", &pj, "--endpoint", "https://example.com", "--model", "m"],
+        &["dream", "nope", "--project", &pj],
+    ] {
+        assert!(!run(&d.0, bad, "").0, "{bad:?}");
+    }
+    let (ok, out, _) = run(&d.0, &["dream", "set", "--project", &pj, "--daily", "03:30"], "");
+    assert!(ok && out.contains("\"minute\":210"), "{out}");
+    let (ok, out, err) = run(&d.0, &["dream", "run-due"], "");
+    assert!(ok && out.is_empty(), "nothing is due yet: {out} {err}");
+}

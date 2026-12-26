@@ -1,3 +1,53 @@
+## 2026-12-26 — The day's consolidation only proposes memory notes (SHP-25)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-200, CWE-312, CWE-362, CWE-367, CWE-770, CWE-862; OWASP LLM01, LLM06, LLM10; NIST SP 800-53 AC-6
+- **Severity:** not scored; a new feature.
+- **Affected:** `claude-rust/core/src/{dream.rs,coord.rs,mind_bridge.rs}`, `claude-ui/src/components/develop/DevelopDream.tsx`
+- **What changed:** texts that threads wrote can become memory notes, picked by rules or by a model.
+- **Why it is secure now:** notes wait for the person one by one and never replace an accepted note or an agent's proposal; the model must run on this computer; secrets are masked before it reads and refused when it writes; agents cannot start or set it; one capped call, paid from a budget if one is named.
+- **Residual risk:** an accepted note steers later threads, so a wrong or planted one that the person overlooks has effect.
+- **Verification:** RUNLINK
+
+## 2026-12-26 — The index of agent sessions is masked before it is written (SHP-16)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-22, CWE-59, CWE-79, CWE-117, CWE-200, CWE-312, CWE-400, CWE-532, CWE-862; NIST SP 800-53 AC-3, AC-6, AU-2
+- **Severity:** not scored; a new feature.
+- **Affected:** `claude-rust/core/src/{traces.rs,mind_cli.rs,mind_bridge.rs}`, `claude-ui/src/components/develop/DevelopTraces.tsx`
+- **What changed:** messages of agent sessions are kept a second time in the data folder, to search them. Session files of Claude Code and Codex can be read too.
+- **Why it is secure now:** the redactor runs before every write and tool results are left out; other programs are off until the person says yes for each; models and agents' commands are refused; links are not followed; sizes are capped; everything can be deleted.
+- **Residual risk:** a second copy of private text exists; the redactor knows common shapes of secrets only.
+- **Verification:** RUNLINK
+
+## 2026-12-26 — Findings of outside reviewers wait for the person (SHP-10)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-22, CWE-78, CWE-200, CWE-312, CWE-345, CWE-639, CWE-770; OWASP LLM01, LLM06; NIST SP 800-53 AC-3, AC-6
+- **Severity:** not scored; a new feature.
+- **Affected:** `claude-rust/core/src/{review_service.rs,develop.rs,develop_channel.rs,bin/nexus-develop.rs}`
+- **What changed:** two MCP tools read the Quality hub and take in findings. Channels can be allowed them by name.
+- **Why it is secure now:** no tool starts a program; findings are marked and stay in Triage, where `develop::apply` refuses changes by a model; secrets and paths outside the project are refused; counts and calls are capped.
+- **Residual risk:** an allowed channel reaches all projects. A finding that the person queues is read by models.
+- **Verification:** RUNLINK
+
+## 2026-12-26 — Review notes are never taken for an answer to an agent's question (SHP-6)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-22, CWE-59, CWE-74, CWE-79, CWE-88, CWE-150, CWE-312, CWE-362, CWE-400, CWE-862; OWASP LLM01; NIST SP 800-53 AC-3, AC-6
+- **Severity:** not scored; a new feature.
+- **Affected:** `claude-rust/core/src/{review_notes.rs,mind_cli.rs,mind_bridge.rs}`, `claude-ui/src/components/develop/ReviewNotes.tsx`
+- **What changed:** notes on diff lines are collected and put into the message box of a chat, or printed in a terminal.
+- **Why it is secure now:** the shell itself checks that the chat does not wait for the person, and refuses models; quoted lines are fenced and named as file text; lines of files with secret names are not read.
+- **Residual risk:** a quoted line is still read by the model. The redactor knows common shapes of secrets only.
+- **Verification:** RUNLINK
+
+## 2026-12-26 — Agents propose repository notes, the person saves them (SHP-5)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-22, CWE-59, CWE-312, CWE-362, CWE-367, CWE-400, CWE-639, CWE-862; OWASP LLM01, LLM06; NIST SP 800-53 AC-6, AU-2
+- **Severity:** not scored; a new feature.
+- **Affected:** `claude-rust/core/src/{repo_notes.rs,mind_cli.rs,mind_bridge.rs,agent_cli.rs}`, `claude-ui/src/lib/chat.ts`
+- **What changed:** notes about a repository can go into prompts. They are kept in the data folder, or in the notes folder of P2P-AI-IDE when that exists.
+- **Why it is secure now:** off by default; a model's note waits until the person has read and accepted that very text; `MEMORY.md` cannot be proposed; text with a secret is refused when saved and masked when sent; notes are fenced and named as data.
+- **Residual risk:** an accepted note influences later models. Over a Connection the notes leave the computer with the message. The redactor knows common shapes of secrets only.
+- **Verification:** RUNLINK
+
 ## 2026-12-26 — Rewind asks before files go back, and a fork runs nothing again (SHP-9)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-862, CWE-362, CWE-694, CWE-116, CWE-312, CWE-639, CWE-770; OWASP LLM01, LLM06; NIST SP 800-53 AC-6, CP-9, CP-10

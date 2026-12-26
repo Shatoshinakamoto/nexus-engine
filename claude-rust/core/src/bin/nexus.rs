@@ -81,6 +81,12 @@ fn usage() -> &'static str {
      \x20                         around every agent turn (nexus checkpoint --help)\n\
      \x20 nexus worktree new|list|finish|remove   a checkout of its own for an agent; run one there with --worktree ID\n\
      \x20                         (nexus worktree --help)\n\
+     \x20 nexus memory list|show|save|delete|search|use|preview|proposals|accept|reject|propose   notes about this\n\
+     \x20                         repository, for you and, once you switch it on, for agents (nexus memory --help)\n\
+     \x20 nexus notes add|list|edit|remove|prompt|withdraw|clear   review notes on lines of files, as one numbered\n\
+     \x20                         prompt for an agent (nexus notes --help)\n\
+     \x20 nexus traces index|search|file|show|days|export|sources|delete   find your agent sessions again: a masked\n\
+     \x20                         index on this computer (nexus traces --help)\n\
      \x20 nexus run-code [FILE|-] [--block N] [--lang L] [--allow-net]   run one chat code block (python, js, sh) in\n\
      \x20                         the sandbox after your yes (nexus run-code --help)\n\
      \x20 nexus image|music|voice|video \"PROMPT\" [--out FILE] [--endpoint URL] [--size WxH] [--steps N] [--seconds S]\n\
@@ -1189,6 +1195,9 @@ fn trees_cmd(cmd: &str, rest: &[String]) -> ExitCode {
     let (dev, out, err) = (d.join("develop"), &mut io::stdout(), &mut io::stderr());
     ExitCode::from(match cmd {
         "worktree" => trees_cli::worktree_run(&rest, &dev, out, err),
+        "notes" => claude_rust_core::mind_cli::notes_run(&rest, &dev, out, err),
+        "traces" => claude_rust_core::mind_cli::traces_run(&rest, &d, out, err),
+        "memory" => claude_rust_core::mind_cli::memory_run(&rest, &d, out, err),
         _ => trees_cli::checkpoint_run(&rest, &dev, out, err),
     })
 }
@@ -1494,7 +1503,7 @@ fn main() -> ExitCode {
         std::process::exit(claude_rust_core::rail::cli_main(&args[1..], default_data_dir()));
     }
     // SHP-2, SHP-3: `nexus checkpoint ...` and `nexus worktree ...`; they handle their own --help.
-    if let Some(cmd) = args.first().map(String::as_str).filter(|a| matches!(*a, "checkpoint" | "worktree")) {
+    if let Some(cmd) = args.first().map(String::as_str).filter(|a| matches!(*a, "checkpoint" | "worktree" | "memory" | "notes" | "traces")) {
         return trees_cmd(cmd, &args[1..]);
     }
     if args.is_empty() || args.iter().any(|a| a == "-h" || a == "--help") {
@@ -1890,6 +1899,18 @@ fn main() -> ExitCode {
             }
         }
     };
+    // SHP-5: the notes of this repository, when the person switched them on for it. A folder without git has none.
+    let notes = data_dir.as_deref().and_then(|d| claude_rust_core::repo_notes::Notes::open(d, &root).ok());
+    if let Some(n) = &notes {
+        match n.for_prompt(if prompt.trim().is_empty() { &task_before } else { &prompt }) {
+            Ok(Some(b)) => {
+                eprintln!("nexus: repository notes in this prompt: {} characters of MEMORY.md, {} of matching notes", b.index_chars, b.recall_chars);
+                state.repo_notes = Some(b.text);
+            }
+            Ok(None) => {}
+            Err(e) => eprintln!("nexus: no repository notes in this prompt: {e}"),
+        }
+    }
     // SHP-11: saved before the first question too, so that a run that dies in it can go on.
     save(&state);
     // CLI-4 --live: the answer streams and typed lines go into it; one stdin reader serves both the typed lines and
@@ -1945,6 +1966,17 @@ fn main() -> ExitCode {
             (r, m.limit())
         })
     });
+    // SHP-5: what the model proposed goes on the person's list, also when the run failed. SECURITY: it is no note until
+    // the person accepts it (OWASP LLM06).
+    if let Some(n) = &notes {
+        for (name, text) in std::mem::take(&mut state.proposed_notes) {
+            let name = agent_cli::terminal_safe(&name.chars().take(80).collect::<String>());
+            match n.propose(&name, &text, "nexus") {
+                Ok(_) => eprintln!("nexus: the agent proposes the note {name}. Read it with: nexus memory proposals"),
+                Err(e) => eprintln!("nexus: a proposed note was left out ({name}): {e}"),
+            }
+        }
+    }
     let (outcome, limit, stopped) = match outcome {
         Ok(((r, limit), why)) => (r, limit, why),
         Err(e) => return fail(&e),
