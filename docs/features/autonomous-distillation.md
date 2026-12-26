@@ -222,8 +222,9 @@ No new third-party package. `ring` 0.17 (signatures), `sha2`, `serde`, `serde_js
   ([numbers](#measured)). `effect` is run by hand after a lesson; `distil-auto` does not start benchmarks by itself. Kept
   adapters stay switched off until a person decides.
 - Records without `wins` and `losses` are judged by the older strict rule, a lower total fails.
-- A 0.5B student with a 1.5B teacher needs 9 to 13 GB of memory from the start of the training on (peak 12.1 GiB in the
-  300-step run).
+- A 0.5B student with a 1.5B teacher needs 9 to 14 GB of memory from the start of the training on. The longest text of a
+  lesson decides: the rows' own short answers peaked at 12.1 GiB, a model's worked answers at 13.8 GB. Use `--checkpoint`,
+  then a run that the system ends for lack of memory goes on from its last saved step.
 - An adapter for a model that is loaded straight from a GGUF file works with `run --adapter`, inside `distil` and, since
   2026-12-22 (CSH-60), with the adapter library of `serve` and with `generations`. `update verify` still reads only a
   `.nexus` model or a single `.safetensors` file as the base.
