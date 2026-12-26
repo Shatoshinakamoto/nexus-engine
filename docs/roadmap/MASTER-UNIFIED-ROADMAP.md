@@ -74,7 +74,7 @@ its author's claim. The status words of [real-run verification](../qa/real-run/R
 | [Runtime methods](RUNTIME-METHODS-PLAN.md) (`RTM-0`..`RTM-19`) | 20 | 2 | 5 | 13 | Experimental `nexus-fit` predictor (bandwidth probe + header facts), `q8_kernel_lab`; faster CPU kernels `NEXUS_CPU_KERNELS` + batched Q8_0 ([cpu kernel modes](../features/cpu-kernel-modes.md)); research page [runtime methods brainstorm](../research/runtime-methods-brainstorm.md) (2026-12-05) |
 | [Latency audit](LATENCY-PLAN.md) (`LAT-0`..`LAT-23`, `LAT-16b`, `LAT-D1`..`LAT-D2`; 2026-12-06; [idea list](LATENCY-IDEAS.md)) | 27 | 14 | 3 | 10 | Spinning worker pool (`spin_pool.rs`), attention split by head + exact AVX2 attention (`attention_fast.rs`), top-k sampler without a full sort, BPE merge with cached ranks, smaller parallel thresholds with the spin pool, `latency_lab` harness ([latency fast paths](../features/latency-fast-paths.md), [candidate list](../research/latency-candidates.md)) |
 | [Coordinator workflows](COORDINATOR-WORKFLOWS-PLAN.md) (`CWF-0`..`CWF-17`; 2026-12-07) | 18 | 18 | 0 | 0 | Coordinator store (`claude-rust/core/src/coord.rs`): thread roles and messages delivered with tool results, shared-resource queues with hand-off, standing rules, decisions, directives, memory export/import; `nexus-develop coord` and `mcp --thread=`; Develop › Coordinator panel ([coordinator workflows](../features/coordinator-workflows.md)) |
-| [Workflow-v1 distributed runtime](WORKFLOW-V1-RUNTIME-PLAN.md) (`WFR-1`..`WFR-9`) | 9 | 0 | 3 | 6 | Typed schema and Rust/Go validation, durable run/task/event ledger, operator-only persisted ingress/status/replay API; no per-tenant principal mapping, leases, scheduler, artifact transfer or worker dispatch yet ([runtime feature](../features/workflow-v1-runtime.md), [audit](../research/cross-project-workflow-runtime-audit-2026-12-23.md)) |
+| [Workflow-v1 distributed runtime](WORKFLOW-V1-RUNTIME-PLAN.md) (`WFR-1`..`WFR-9`) | 9 | 1 | 8 | 0 | Typed schema and Rust/Go validation, durable run/task/event ledger, access per tenant and principal, leases, approvals, verdicts and file storage in the proxy; no scheduler, no worker and no dispatch to nodes yet ([runtime feature](../features/workflow-v1-runtime.md), [audit](../research/cross-project-workflow-runtime-audit-2026-12-23.md)) |
 | [Documenter and summaries](DOCUMENTER-AND-SUMMARIES-PLAN.md) (`DOC-0`..`DOC-15`; 2026-12-07) | 16 | 16 | 0 | 0 | Native documenter (`claude-rust/core/src/docs_kit.rs`): layout check, scaffold, index, changelog/security-log drafts from git, project/run/changelog/thread summaries, roadmap census, project-memory verify; `nexus-develop docs`; Develop › Quality › Docs & summaries ([documenter](../features/documenter.md)) |
 | [`.dbrt` architecture and runtime](DBRT-ARCHITECTURE-PLAN.md) (`DBA-0`..`DBA-13`; 2026-12-08) | 14 | 1 | 0 | 13 | `.dbrt` container (`dbrt.rs`), desktop convert/repack (`convert_repack.rs`), category database (`crates/nexus-catdb`, `catdb_routes.rs`), store benchmark (`scripts/dbrt_store_bench.py`, [results](../research/dbrt-store-benchmark.md)) |
 | [Quality hub](QUALITY-HUB-PLAN.md) (`QAH-0`..`QAH-17`; 2026-12-07) | 18 | 18 | 0 | 0 | Security, optimization and latency auditor for any project (`claude-rust/core/src/audit_kit.rs`): stack detection, fixed tool catalog as Develop checks, references, AI review chats; Develop › Quality with live Now/Next; universal sub-panel hubs and app-wide hub strips ([quality hub](../features/quality-hub.md)) |
@@ -137,6 +137,7 @@ The documentation's own README, the change/coverage/security ledgers updated wit
 - [Fuzz targets and the hostile-file corpus (`UNX-SEC-02`)](../security/fuzzing.md)
 - [GPU safety rules and VRAM guardrails](../security/gpu-safety-rules.md)
 - [Security and source audit 2026-12-05 (AUD-NEX ids, open findings checklist)](../security/audit-2026-12-05.md)
+- [Runtime variables and flags: which ones the desktop can set (`CCR-2`)](../security/runtime-flags-settings-inventory.md)
 - [Release Validation Runbook (M5)](../RELEASE-VALIDATION.md)
 - [MCP gateway](../MCP-GATEWAY.md)
 
@@ -173,7 +174,7 @@ One page per shipped feature: what it does, how to run it, and which guarantees 
 - [NEXUS Desktop (redesign): the Tauri app and its interface](../features/claude-desktop.md)
 - [NEXUS Desktop Develop tab: board, checks, credits, routing](../features/develop-tab.md)
 - [Coordinator workflows: threads, messages, resource queues, rules, decisions](../features/coordinator-workflows.md)
-- [Workflow-v1 distributed runtime: durable DAG contract, operator ingress and remaining dispatch gates](../features/workflow-v1-runtime.md)
+- [Workflow-v1 job records: contract, leases, approvals and what is not built](../features/workflow-v1-runtime.md)
 - [Quality hub: security, optimization and latency auditor; universal sub-panel views](../features/quality-hub.md)
 - [Desktop Command Center (`deprecated/`) — F-29 · F-30 · F-31](../features/desktop-app.md)
 - [Feature Specification: TypeScript MCP Gateway (`packages/mcp-gateway`)](../features/mcp-gateway.md)

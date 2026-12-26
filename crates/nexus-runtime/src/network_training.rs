@@ -27,7 +27,7 @@
 // Security controls:
 //   - Off by default twice: a model must be enabled here AND the swarm's
 //     `share_nxu` switch (with its consent and kill switch) must be on
-//     (NIST AC-3, CM-7, SC-24). `NEXUS_NETWORK_TRAINING=0` turns the loop off.
+//     (NIST AC-3, CM-7, SC-24). `NEXUS_NETWORK_TRAINING_LOOP=0` turns the loop off.
 //   - Size cap before decoding, `.nxz` decoded with exact-size and bomb caps,
 //     then the full fail-closed `.nxu` verifier: signature, validity window,
 //     base digest, allow-listed targets, shapes, finite values, network norm

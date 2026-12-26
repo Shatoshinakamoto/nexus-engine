@@ -94,8 +94,8 @@ pub struct LaunchSecrets<'a> {
     pub gateway_token: Option<String>,
     /// Keychain lookup; returns None when the entry is missing.
     pub resolve_secret: Option<SecretLookup<'a>>,
-    /// NTI-86: fresh 32-byte approver token for the gateway's owner approvals (`/v1/approvals`), new for each app
-    /// session and different from the gateway token. Only the shell holds it; the window never sees it.
+    /// NTI-86: fresh 32-byte approver token for the gateway's owner approvals (`/v1/approvals`), new for each start
+    /// of the gateway and different from the gateway token. Only the shell holds it; the window never sees it.
     pub approver_token: Option<String>,
     /// NTI-103: separate fresh 32-byte approver token for the proxy's MCP-NX approval routes
     /// (`/v1/nexus/mcp/approvals*`), distinct from both `gateway_token` and `approver_token` (NIST AC-5).

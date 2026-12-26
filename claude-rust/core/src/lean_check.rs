@@ -409,7 +409,7 @@ pub fn lake_library_folders(dir: &Path) -> Result<Vec<PathBuf>, String> {
 }
 
 /// Help text for `nexus lean`.
-pub const CLI_USAGE: &str = "nexus lean: check Lean 4 proofs with the Lean kernel (NTI-23, NTI-51)\n\
+pub const CLI_USAGE: &str = "nexus lean: check Lean 4 proofs with the Lean kernel\n\
 \n\
 usage:\n\
 \x20 nexus lean check --challenge FILE --solution FILE [options]   check one proof; prints the verdict as JSON\n\

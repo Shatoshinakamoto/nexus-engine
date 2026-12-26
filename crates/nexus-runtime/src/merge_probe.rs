@@ -1,10 +1,11 @@
 // =============================================================================
 // File: crates/nexus-runtime/src/merge_probe.rs
+// Status: library with unit tests. No NEXUS program uses it yet; there is no flag, setting or route for it.
 // Purpose: NXDB-96 — Merge Sanity Probe: computes held-out cross-entropy loss
 //          and a deterministic "does it stop" EOS generation check on an NXDB
-//          composed (merged or grown) model and its sources, then writes signed/
-//          hashed `EvidenceRec` records onto `lineage.nxdbp` (NXDB-73) so a bad
-//          merge is flagged immediately before running a full benchmark suite.
+//          composed (merged or grown) model and its sources, then writes hashed
+//          (not signed) `EvidenceRec` records onto `lineage.nxdbp` (NXDB-73), so a
+//          caller can see a bad merge before it runs a full benchmark suite.
 // Inputs:  composed NXDB folder, source NXDB folders, bounded held-out token
 //          sequences, stop-probe prompt, max generation steps.
 // Outputs: `MergeSanityReport` + `EvidenceRec` entries persisted to

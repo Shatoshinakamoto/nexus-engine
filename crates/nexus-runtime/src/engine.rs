@@ -345,15 +345,46 @@ pub const PREFIX_CACHE_DEFAULT_ENTRIES: usize = 8;
 
 /// LC-40: true when the server should turn the prefix cache on for a model it just loaded: no explicit
 /// `NEXUS_PREFIX_CACHE`, the server default is on (not the `p2p-ai` profile), and continuous batching is off (the
-/// batching scheduler's KV budget does not count cached pages, so there it stays an explicit choice).
+/// batching scheduler's KV budget does not count cached pages, so there it stays an explicit choice). Always false
+/// in ephemeral mode, which keeps no prompt.
 #[doc(hidden)]
 pub fn server_prefix_cache_default(batching: bool) -> bool {
-    std::env::var_os("NEXUS_PREFIX_CACHE").is_none()
+    !crate::fourth_mode_assurance::ephemeral_mode_enabled()
+        && std::env::var_os("NEXUS_PREFIX_CACHE").is_none()
         && !batching
         && PREFIX_CACHE_SERVER_DEFAULT.load(std::sync::atomic::Ordering::Relaxed)
 }
 /// Default byte cap of all cached prefixes, in MiB (`NEXUS_PREFIX_CACHE_MIB`, 16..=65536).
 const PREFIX_CACHE_DEFAULT_MIB: usize = 512;
+
+/// The log line for a prompt beginning that is too large to keep, or `None` when it fits both limits.
+///
+/// `tokens` and `bytes` are the beginning's length and the most its keys and values can need; `max_tokens` and
+/// `max_bytes` are the limits of the cache (`max_bytes` 0 = no byte limit).
+/// SECURITY: the line holds sizes only, never a token or a word of the prompt (CWE-532).
+fn prefix_too_large_note(
+    tokens: usize,
+    bytes: usize,
+    max_tokens: usize,
+    max_bytes: usize,
+) -> Option<String> {
+    const MIB: usize = 1024 * 1024;
+    let why = if tokens > max_tokens {
+        format!("the limit is {max_tokens} tokens (NEXUS_PREFIX_CACHE_TOKENS)")
+    } else if max_bytes > 0 && bytes > max_bytes {
+        format!(
+            "it can need {} MiB and the limit is {} MiB (NEXUS_PREFIX_CACHE_MIB)",
+            bytes.div_ceil(MIB),
+            max_bytes / MIB
+        )
+    } else {
+        return None;
+    };
+    Some(format!(
+        "[nexus-runtime] prefix cache: a prompt beginning of {tokens} tokens was not kept: {why}. \
+         The next request with the same beginning reads it again. This is said once per loaded model."
+    ))
+}
 
 /// Counters of the prefix cache (`/api/ps` -> `nexus_serving.prefix_cache`).
 #[derive(Debug, Clone, Copy, Default, serde::Serialize)]
@@ -484,6 +515,9 @@ pub(crate) struct PrefixCache {
     /// NXDB-32: persistent prefix folder for this model (opt-in, `NEXUS_PREFIX_DISK_DIR`). Dropped by `clear`, so an
     /// engine whose weights, adapter or gate changed never reads or writes disk prefixes again.
     disk: Option<std::sync::Arc<crate::prefix_disk::PrefixDisk>>,
+    /// Whether the log already says that a beginning was too large to keep (once per loaded model, so a busy server
+    /// does not fill its log).
+    too_large_said: bool,
 }
 
 /// NXDB-32: hands a RAM prefix entry's (shared, immutable) pages to a background thread that writes them to disk.
@@ -537,7 +571,12 @@ impl PrefixCache {
                 .ok()
                 .and_then(|v| v.trim().parse::<usize>().ok())
         };
-        let entries = num("NEXUS_PREFIX_CACHE").unwrap_or(0).min(64);
+        // SECURITY: ephemeral mode keeps no prompt in memory, whatever the environment asks for (CWE-524, NIST SC-4).
+        let entries = if crate::fourth_mode_assurance::ephemeral_mode_enabled() {
+            0
+        } else {
+            num("NEXUS_PREFIX_CACHE").unwrap_or(0).min(64)
+        };
         let tokens = num("NEXUS_PREFIX_CACHE_TOKENS")
             .unwrap_or(16_384)
             .clamp(KV_PAGE_TOKENS, 1_048_576);
@@ -550,6 +589,21 @@ impl PrefixCache {
             max_tokens: tokens,
             max_bytes: mib * 1024 * 1024,
             ..Self::default()
+        }
+    }
+
+    /// Whether a prompt beginning of `tokens` tokens that can need `bytes` bytes fits the limits. The first one that
+    /// does not is named in the log, so nobody waits for a reuse that cannot come.
+    fn fits_limits(&mut self, tokens: usize, bytes: usize) -> bool {
+        match prefix_too_large_note(tokens, bytes, self.max_tokens, self.max_bytes) {
+            None => true,
+            Some(note) => {
+                if !self.too_large_said {
+                    self.too_large_said = true;
+                    eprintln!("{note}");
+                }
+                false
+            }
         }
     }
 
@@ -626,7 +680,7 @@ impl PrefixCache {
             return;
         }
         let n = prompt.len() / align * align;
-        if n == 0 || n > self.max_tokens {
+        if n == 0 {
             return;
         }
         // AR-07: a cache with freed pages cannot be rewound to an arbitrary prefix; do not share it.
@@ -646,7 +700,7 @@ impl PrefixCache {
             .map(KvLayerCache::max_token_bytes)
             .sum();
         let bytes = per_token.saturating_mul(n);
-        if self.max_bytes > 0 && bytes > self.max_bytes {
+        if !self.fits_limits(n, bytes) {
             return;
         }
         let tokens = &prompt[..n];
@@ -1851,6 +1905,9 @@ pub struct NexusEngine {
     route_tail_counters: crate::route_tail::RouteTailCounters,
     /// BSL-4 step 2b: the MTP block as a layer descriptor (`mtp.*` tensors), when the model has a usable one.
     mtp_layer: std::sync::OnceLock<Option<LayerDescriptor>>,
+    /// The runtime's saved `speculative_decoding` setting ([`NexusEngine::set_saved_speculation`]); it counts only
+    /// while `NEXUS_SPECULATIVE` is not set.
+    saved_speculation: std::sync::atomic::AtomicBool,
 }
 
 /// BSL-9: the tier policy plus what the engine needs to act on it.
@@ -2618,6 +2675,7 @@ impl NexusEngine {
             route_tail: std::sync::OnceLock::new(),
             route_tail_counters: Default::default(),
             mtp_layer: std::sync::OnceLock::new(),
+            saved_speculation: std::sync::atomic::AtomicBool::new(false),
         })
     }
 
@@ -2767,8 +2825,13 @@ impl NexusEngine {
                 match crate::neuro_gate::InputMajorQ8::build(&self.file, name) {
                     Ok(im) => {
                         let im = std::sync::Arc::new(im);
+                        // Kept only while a gate still wants it: this request may have started its layer before the
+                        // gate was switched off, and a copy stored after that would stay for nothing. The check runs
+                        // under the lock that `free_unused_gate_copies` empties the map under (CWE-362, CWE-401).
                         if let Ok(mut c) = self.nns_input_major.lock() {
-                            if c.insert(name.to_string(), im.clone()).is_none() {
+                            if self.gate_for(state).uses_weight_copies()
+                                && c.insert(name.to_string(), im.clone()).is_none()
+                            {
                                 self.nns_input_major_bytes
                                     .fetch_add(im.bytes(), std::sync::atomic::Ordering::Relaxed);
                             }
@@ -3296,17 +3359,51 @@ impl NexusEngine {
 
     /// Sets the Neuro-Synaptic activation gate (`NNS-1`). The weights are untouched; turning the gate off restores
     /// the dense result exactly. Clears the prompt prefix cache, whose entries were computed under the old gate.
+    /// Weight copies and low-rank predictors that the new setting does not use are given back: a request that is
+    /// inside a gated layer at that moment holds its copy until the layer is done, then the memory is free.
     ///
     /// # Security
     /// Values come from [`crate::neuro_gate::ActivationGate::parse_mode`] (range-checked, NNS-SR-2); the gate
     /// only selects which activation blocks the down projection reads and never bypasses a safety gate.
     pub fn set_activation_gate(&self, gate: crate::neuro_gate::ActivationGate) {
         *self.nns_gate.write().unwrap_or_else(|e| e.into_inner()) = gate;
+        self.free_unused_gate_copies(&gate);
         if let Ok(mut c) = self.prefix_cache.lock() {
             c.clear();
         }
         // NNS-4: pooled text embeddings depend on the adapter and the gate; drop them so none is stale.
         self.reuse_texts.clear();
+    }
+
+    /// Gives back the second weight copies (`sdown`, `sffn`, `profile`, `pred`, `lpred`, `tpred`) and the low-rank
+    /// predictors (`lpred`) that `gate`, the setting just stored, does not use. They are built again on first use.
+    ///
+    /// # Security
+    /// Memory that nothing reads is not kept (CWE-401, CWE-400). The maps hold shared pointers, so a request that is
+    /// using a copy right now keeps it alive and never reads freed memory (CWE-416).
+    fn free_unused_gate_copies(&self, gate: &crate::neuro_gate::ActivationGate) {
+        // A calibration run changes the gate for a moment and puts the old one back; that call decides.
+        if matches!(gate.mode, crate::neuro_gate::GateMode::Calibrate(_)) {
+            return;
+        }
+        if !gate.uses_weight_copies() {
+            let mut copies = self
+                .nns_input_major
+                .lock()
+                .unwrap_or_else(|p| p.into_inner());
+            *copies = HashMap::new();
+            self.nns_input_major_bytes
+                .store(0, std::sync::atomic::Ordering::Relaxed);
+        }
+        if !matches!(gate.mode, crate::neuro_gate::GateMode::LowRankPredict(_)) {
+            let mut predictors = self
+                .nns_predictors
+                .lock()
+                .unwrap_or_else(|p| p.into_inner());
+            *predictors = HashMap::new();
+            self.nns_predictor_bytes
+                .store(0, std::sync::atomic::Ordering::Relaxed);
+        }
     }
 
     /// NNS-5: starts (`true`, clearing any earlier capture) or stops recording the input of every dense FFN layer.
@@ -6134,6 +6231,9 @@ impl NexusEngine {
             .skip(layers.start)
             .take(layers.end - layers.start)
         {
+            // CAP-424: the same yield point as on the token path. A background sweep or dream that reads a long
+            // prompt parks here while interactive chat runs (CWE-400); no lock is held at this point (CWE-833).
+            crate::qos::layer_boundary();
             // --- attention block ---
             let attn_norm = self.get_norm(require_role(layer, "attn_norm")?)?;
             let mut norms: Vec<Vec<f32>> = Vec::with_capacity(n);
@@ -8663,7 +8763,8 @@ impl NexusEngine {
         let idx;
         if kind != PredKind::Gate {
             let scores = if kind == PredKind::LowRank {
-                let Some(pred) = self.nns_predictor(layer.index, gate_name, up_name, inter, hidden)
+                let Some(pred) =
+                    self.nns_predictor(layer.index, gate_name, up_name, inter, hidden, state)
                 else {
                     return Ok(false);
                 };
@@ -8780,6 +8881,7 @@ impl NexusEngine {
         up_name: &str,
         inter: usize,
         hidden: usize,
+        state: &InferenceState,
     ) -> Option<std::sync::Arc<crate::neuro_predictor::FfnPredictor>> {
         use std::sync::atomic::Ordering;
         if let Some(hit) = self.nns_predictors.lock().ok()?.get(&index) {
@@ -8809,6 +8911,13 @@ impl NexusEngine {
                 None
             };
         let mut cache = self.nns_predictors.lock().ok()?;
+        // The gate was changed while this one was built: use it for this layer, but do not keep it (CWE-401).
+        if !matches!(
+            self.gate_for(state).mode,
+            crate::neuro_gate::GateMode::LowRankPredict(_)
+        ) {
+            return built;
+        }
         let entry = cache.entry(index).or_insert_with(|| {
             if let Some(p) = &built {
                 self.nns_predictor_bytes
@@ -9770,6 +9879,24 @@ impl NexusEngine {
         self.generate_token_ids(prompt_ids, params, on_token)
     }
 
+    /// Keeps the runtime's saved `speculative_decoding` setting for the next generations of this engine. The server
+    /// calls it each time a request picks the engine, so a changed setting counts from the next request on.
+    ///
+    /// Security: the switch only chooses whether greedy answers are drafted and checked; the tokens stay the same.
+    pub fn set_saved_speculation(&self, on: bool) {
+        self.saved_speculation
+            .store(on, std::sync::atomic::Ordering::Relaxed);
+    }
+
+    /// Speculation options of a generation that names none: `NEXUS_SPECULATIVE` when it is set, else the saved
+    /// setting ([`Self::set_saved_speculation`]), else off.
+    fn default_spec_options(&self) -> SpecOptions {
+        SpecOptions::from_env_or_saved(
+            self.saved_speculation
+                .load(std::sync::atomic::Ordering::Relaxed),
+        )
+    }
+
     fn generate_token_ids<F>(
         &self,
         prompt_ids: Vec<u32>,
@@ -9789,7 +9916,7 @@ impl NexusEngine {
             params.validate()?;
             return batch.run(prompt_ids, params, on_token);
         }
-        let mut session = self.begin_session(prompt_ids, params, SpecOptions::from_env())?;
+        let mut session = self.begin_session(prompt_ids, params, self.default_spec_options())?;
         session.prefill(usize::MAX)?;
         while !session.is_done() {
             session.step(&mut on_token)?;
@@ -9800,9 +9927,15 @@ impl NexusEngine {
     /// Starts a stepwise generation [`GenSession`]. The serial `generate*` calls and the continuous-batching
     /// scheduler both drive this one implementation, so their token streams cannot diverge.
     /// Turns the prefix cache on (`entries` 1..=64, at most `max_tokens` cached prompt tokens in total) or off (`0`).
+    /// In ephemeral mode it stays off whatever `entries` says.
     pub fn enable_prefix_cache(&self, entries: usize, max_tokens: usize) {
         let mut c = self.prefix_cache.lock().unwrap_or_else(|p| p.into_inner());
-        c.max_entries = entries.min(64);
+        // SECURITY: no prompt stays in memory after its answer in ephemeral mode (CWE-524, NIST SC-4).
+        c.max_entries = if crate::fourth_mode_assurance::ephemeral_mode_enabled() {
+            0
+        } else {
+            entries.min(64)
+        };
         c.max_tokens = max_tokens.clamp(KV_PAGE_TOKENS, 1_048_576);
         if c.max_entries == 0 {
             c.entries.clear();
@@ -10108,6 +10241,11 @@ impl NexusEngine {
         // RCR-8: an early-exit draft needs at least one layer after the exit to differ from the full model.
         let layers_n = self.file.manifest().layers.len();
         // An early-exit draft runs the first layers on the live state, which a recurrent layer cannot undo.
+        if early_exit_replaced(spec_enabled, attention_only, spec.early_exit) {
+            // Said once per process: the person asked for one drafter and gets another. No model name, no prompt text.
+            static SAID: std::sync::Once = std::sync::Once::new();
+            SAID.call_once(|| eprintln!("{EARLY_EXIT_REPLACED_NOTE}"));
+        }
         let early_exit = match (spec_enabled && attention_only, spec.early_exit) {
             (true, Some(n)) => {
                 let exit = if n == 0 { (layers_n * 3 / 4).max(1) } else { n };
@@ -10409,7 +10547,7 @@ impl NexusEngine {
         params.validate()?;
         let (ids, spans) = self.chat_prompt_with_images(messages, images)?;
         let mut session =
-            self.begin_session_with_images(ids, spans, params, SpecOptions::from_env())?;
+            self.begin_session_with_images(ids, spans, params, self.default_spec_options())?;
         session.prefill(usize::MAX)?;
         while !session.is_done() {
             session.step(&mut on_token)?;
@@ -10572,7 +10710,7 @@ impl NexusEngine {
         params.validate()?;
         let (ids, spans) = self.chat_prompt_with_audio(messages, clips)?;
         let mut session =
-            self.begin_session_with_images(ids, spans, params, SpecOptions::from_env())?;
+            self.begin_session_with_images(ids, spans, params, self.default_spec_options())?;
         session.prefill(usize::MAX)?;
         while !session.is_done() {
             session.step(&mut on_token)?;
@@ -10947,10 +11085,17 @@ impl SpecOptions {
         }
     }
 
-    /// Reads `NEXUS_SPECULATIVE` (`prompt-lookup` enables; anything else is off) and the optional
-    /// `NEXUS_SPEC_NGRAM` / `NEXUS_SPEC_DRAFT` bounds (invalid values keep the defaults, `CWE-20`).
+    /// Reads `NEXUS_SPECULATIVE` (`prompt-lookup`, `suffix`, `early-exit` or `mtp` enables; anything else is off) and
+    /// the optional `NEXUS_SPEC_NGRAM` / `NEXUS_SPEC_DRAFT` bounds (invalid values keep the defaults, `CWE-20`).
     pub fn from_env() -> Self {
-        let mode = std::env::var("NEXUS_SPECULATIVE").unwrap_or_default();
+        Self::from_env_or_saved(false)
+    }
+
+    /// [`Self::from_env`], with the runtime's saved `speculative_decoding` setting deciding while
+    /// `NEXUS_SPECULATIVE` is not set: `saved_on` then means prompt lookup.
+    pub fn from_env_or_saved(saved_on: bool) -> Self {
+        let env = std::env::var("NEXUS_SPECULATIVE").ok();
+        let mode = speculation_mode(env.as_deref(), saved_on);
         // BSL-1: `suffix` is prompt lookup with the indexed suffix drafter (crate::spec_suffix).
         // BSL-4 step 2b: `mtp` drafts with the model's own multi-token-prediction block (Qwen3.5).
         let enabled =
@@ -10986,6 +11131,47 @@ impl SpecOptions {
             allow_draft_model: true,
         }
     }
+}
+
+/// The drafting mode of a generation: the value of `NEXUS_SPECULATIVE` when it is set and not blank (so `off` there
+/// wins over the saved setting), else `prompt-lookup` when the saved setting is on, else none.
+fn speculation_mode(env: Option<&str>, saved_on: bool) -> &str {
+    match env {
+        Some(v) if !v.trim().is_empty() => v,
+        _ if saved_on => "prompt-lookup",
+        _ => "",
+    }
+}
+
+/// The drafter greedy answers use now: `off`, `prompt-lookup`, `suffix`, `early-exit` or `mtp`. For status answers;
+/// `saved_on` is the saved `speculative_decoding` setting.
+///
+/// Security: only these fixed names are returned, never the text of the environment variable (CWE-200, CWE-116).
+pub fn speculation_in_use(saved_on: bool) -> &'static str {
+    let env = std::env::var("NEXUS_SPECULATIVE").ok();
+    match speculation_mode(env.as_deref(), saved_on) {
+        "prompt-lookup" => "prompt-lookup",
+        "suffix" => "suffix",
+        "early-exit" => "early-exit",
+        "mtp" => "mtp",
+        _ => "off",
+    }
+}
+
+/// Log line for early-exit drafting on a model with recurrent layers ([`early_exit_replaced`]).
+const EARLY_EXIT_REPLACED_NOTE: &str =
+    "[nexus-runtime] early-exit drafting cannot run on a model with recurrent layers, because \
+     their state cannot be taken back; prompt lookup drafts instead. NEXUS_SPECULATIVE=mtp and \
+     NEXUS_SPECULATIVE=suffix work on such models.";
+
+/// Whether a session that asked for early-exit drafts gets prompt lookup instead: drafting is allowed, but the model
+/// has recurrent layers (`NEXUS_SPEC_RECURRENT=1`), whose state an early exit would change for good.
+fn early_exit_replaced(
+    spec_enabled: bool,
+    attention_only: bool,
+    early_exit: Option<usize>,
+) -> bool {
+    spec_enabled && !attention_only && early_exit.is_some()
 }
 
 /// What speculation did during one generation (all zero when it was off).
@@ -14636,6 +14822,70 @@ mod attention_head_norm_tests {
         assert!(normalize_attention_heads(&mut values, 0, &[], 1e-5).is_err());
         assert!(normalize_attention_heads(&mut values, 3, &[1.0; 3], 1e-5).is_err());
         assert!(normalize_attention_heads(&mut values, 2, &[1.0], 1e-5).is_err());
+    }
+}
+
+#[cfg(test)]
+mod speculation_choice_tests {
+    use super::{early_exit_replaced, speculation_mode};
+
+    #[test]
+    fn the_environment_wins_over_the_saved_setting() {
+        assert_eq!(speculation_mode(None, false), "");
+        assert_eq!(speculation_mode(None, true), "prompt-lookup");
+        // A blank value counts as not set.
+        assert_eq!(speculation_mode(Some("  "), true), "prompt-lookup");
+        for v in ["off", "suffix", "mtp", "early-exit", "nonsense"] {
+            assert_eq!(speculation_mode(Some(v), true), v);
+            assert_eq!(speculation_mode(Some(v), false), v);
+        }
+    }
+
+    #[test]
+    fn early_exit_is_replaced_only_where_a_recurrent_model_may_draft() {
+        assert!(early_exit_replaced(true, false, Some(0)));
+        // An attention-only model runs the early exit that was asked for.
+        assert!(!early_exit_replaced(true, true, Some(0)));
+        // Drafting is off for the request, or another drafter was asked for: nothing to say.
+        assert!(!early_exit_replaced(false, false, Some(0)));
+        assert!(!early_exit_replaced(true, false, None));
+    }
+}
+
+#[cfg(test)]
+mod prefix_limit_tests {
+    use super::*;
+
+    const MIB: usize = 1024 * 1024;
+
+    #[test]
+    fn a_beginning_over_a_limit_is_named_with_its_sizes() {
+        assert_eq!(prefix_too_large_note(128, MIB, 128, MIB), None);
+        assert_eq!(prefix_too_large_note(128, usize::MAX, 128, 0), None);
+        let bytes = prefix_too_large_note(4096, 600 * MIB + 1, 16_384, 512 * MIB).unwrap();
+        assert!(bytes.contains("4096 tokens"), "{bytes}");
+        assert!(bytes.contains("601 MiB"), "{bytes}");
+        assert!(bytes.contains("512 MiB"), "{bytes}");
+        assert!(bytes.contains("NEXUS_PREFIX_CACHE_MIB"), "{bytes}");
+        let tokens = prefix_too_large_note(20_000, 0, 16_384, 512 * MIB).unwrap();
+        assert!(tokens.contains("20000 tokens"), "{tokens}");
+        assert!(tokens.contains("NEXUS_PREFIX_CACHE_TOKENS"), "{tokens}");
+        assert!(!bytes.contains('\n') && !tokens.contains('\n'));
+    }
+
+    #[test]
+    fn the_log_line_is_written_once_per_loaded_model() {
+        let mut cache = PrefixCache {
+            max_entries: 4,
+            max_tokens: 64,
+            max_bytes: MIB,
+            ..PrefixCache::default()
+        };
+        assert!(cache.fits_limits(64, MIB));
+        assert!(!cache.too_large_said);
+        assert!(!cache.fits_limits(65, 0));
+        assert!(cache.too_large_said);
+        assert!(!cache.fits_limits(64, MIB + 1), "still refused");
     }
 }
 

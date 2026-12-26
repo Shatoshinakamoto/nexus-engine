@@ -18,7 +18,11 @@
 //     offline), no shell (an argument vector), the isolation profile
 //     `IsolationTarget::GpuHelper` (no network syscalls, no-new-privs,
 //     die-with-parent, CPU and descriptor limits) and fails closed when the
-//     profile cannot be enforced on this platform (CWE-250, CWE-636).
+//     profile cannot be enforced on this platform (CWE-250, CWE-636). Only
+//     Linux on x86_64 can enforce it, so elsewhere the worker never starts and
+//     the callers use the built-in voice ([`unused_here`] says so).
+//   - CWE-770 / CWE-400: at most 8 GiB of address space ([`PIPER_RLIMITS`]); the
+//     profile itself has no memory limit, because GPU mappings need none.
 //   - CWE-78: the text reaches the worker on stdin, never on a command line;
 //     paths come from the folder scan, never from the request.
 //   - CWE-400: a wall-clock timeout kills the worker; stdin text is capped; the
@@ -40,6 +44,15 @@ pub const MAX_TEXT_CHARS: usize = 4096;
 pub const MAX_WAV_BYTES: u64 = 64 * 1024 * 1024;
 /// Wall-clock limit for one synthesis.
 pub const TIMEOUT: Duration = Duration::from_secs(120);
+/// Limit of the Piper worker on top of the isolation profile: 8 GiB of address space (`resource, cur, max`; 9 is
+/// RLIMIT_AS on Linux). Piper computes on the processor and its voices are files of about 60 to 120 MB, so this is
+/// far above what it needs; it only stops a broken or hostile worker from taking the memory of the computer. It
+/// counts reserved address space, not used memory, which is why it is not lower.
+pub const PIPER_RLIMITS: &[(i32, u64, u64)] = &[(9, 8 << 30, 8 << 30)];
+/// Note for an answer that was made without the external voice although one is installed. A fixed text without a
+/// path (CWE-200), in ASCII because it is also sent as a response header.
+pub const EXTERNAL_VOICE_NOT_USED: &str =
+    "the external voice (NEXUS_PIPER_BIN) was not started: this system cannot isolate it; that needs Linux on x86_64";
 
 /// An installed Piper worker and voice.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -128,6 +141,23 @@ pub fn discover(models_dir: &Path) -> Option<PiperVoice> {
     })
 }
 
+/// True when this computer can start the speech workers in their sandbox (Linux on x86_64).
+///
+/// SECURITY: the same check stops the spawn in [`synthesize`]; asking it first lets a route answer with the
+/// built-in voice instead of an error. It never leads to a worker without a sandbox (CWE-636, NIST SC-39).
+pub fn isolation_available() -> bool {
+    crate::isolation::require_spawn_hardening(Some(crate::isolation::IsolationTarget::GpuHelper))
+        .is_ok()
+}
+
+/// [`EXTERNAL_VOICE_NOT_USED`] when a worker and a voice are installed and this computer cannot isolate the worker.
+pub fn unused_here(models_dir: &Path) -> Option<&'static str> {
+    if isolation_available() {
+        return None;
+    }
+    discover(models_dir).map(|_| EXTERNAL_VOICE_NOT_USED)
+}
+
 /// The arguments for one synthesis (no text in them).
 pub fn build_args(v: &PiperVoice, out: &Path, speed: f64) -> Vec<String> {
     // Piper's `length_scale` is the inverse of speed (larger is slower).
@@ -153,6 +183,9 @@ pub fn worker_env(home: &Path) -> Vec<(String, String)> {
         ("DO_NOT_TRACK".into(), "1".into()),
         ("HF_HUB_OFFLINE".into(), "1".into()),
         ("TRANSFORMERS_OFFLINE".into(), "1".into()),
+        // glibc reserves up to 64 MiB of address space per malloc arena and makes up to 8 arenas per core, which a
+        // computer with many cores would pay from the address-space limit without using it.
+        ("MALLOC_ARENA_MAX".into(), "4".into()),
         ("HUB_TOKEN".into(), String::new()),
         ("HF_TOKEN".into(), String::new()),
     ]
@@ -206,7 +239,9 @@ fn run_worker(v: &PiperVoice, scratch: &Path, text: &str, speed: f64) -> Result<
     {
         use std::os::unix::process::CommandExt;
         // SECURITY: the plan (seccomp program) is built before the fork; the child only makes syscalls.
-        let plan = crate::isolation::pre_exec_plan(crate::isolation::IsolationTarget::GpuHelper);
+        // The profile has no memory limit of its own, so the worker gets one here (CWE-770).
+        let plan = crate::isolation::pre_exec_plan(crate::isolation::IsolationTarget::GpuHelper)
+            .with_extra_rlimits(PIPER_RLIMITS);
         // SAFETY: the closure only calls async-signal-safe syscalls on data it owns; a failure fails the spawn.
         unsafe {
             cmd.pre_exec(move || crate::isolation::pre_exec_hardening(&plan));
@@ -309,6 +344,7 @@ mod tests {
         assert_eq!(get("DO_NOT_TRACK"), Some("1"));
         assert_eq!(get("HF_HUB_OFFLINE"), Some("1"));
         assert_eq!(get("HF_TOKEN"), Some(""));
+        assert_eq!(get("MALLOC_ARENA_MAX"), Some("4"));
         assert!(env
             .iter()
             .all(|(k, _)| !k.contains("KEY") && !k.contains("SECRET")));
@@ -349,6 +385,44 @@ mod tests {
         );
         assert!(!looks_like_wav(b"RIFF....WAVE"));
         let _ = std::fs::remove_dir_all(&d);
+    }
+
+    /// The worker really runs under its memory limit: a shell takes the place of Piper, reads the voice file as its
+    /// script (`sh -m <voice> -c ...`) and writes down the limit that it sees.
+    #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
+    #[test]
+    fn the_worker_runs_with_a_memory_limit() {
+        let d = dir("limit");
+        let onnx = d.join("v.onnx");
+        std::fs::write(&onnx, "ulimit -v > \"$0.limit\"\n").unwrap();
+        let v = PiperVoice {
+            bin: "/bin/sh".into(),
+            onnx,
+            config: d.join("v.onnx.json"),
+            name: "v".into(),
+        };
+        // The script makes no audio, which is reported as such.
+        assert_eq!(
+            synthesize(&v, &d, "hello", 1.0).unwrap_err(),
+            "worker-produced-no-audio"
+        );
+        let seen = std::fs::read_to_string(d.join("v.onnx.limit")).unwrap();
+        // `ulimit -v` counts in KiB.
+        assert_eq!(seen.trim(), (PIPER_RLIMITS[0].1 / 1024).to_string());
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    /// Without a sandbox for the worker the routes go on without it, and the note names no path and fits a header.
+    #[test]
+    fn an_external_voice_that_cannot_be_isolated_is_skipped_with_a_note() {
+        assert_eq!(isolation_available(), crate::isolation::linux_enforced());
+        let d = dir("skip");
+        assert_eq!(unused_here(&d), None, "nothing is installed");
+        let _ = std::fs::remove_dir_all(&d);
+        assert!(EXTERNAL_VOICE_NOT_USED
+            .bytes()
+            .all(|b| b == b' ' || b.is_ascii_graphic()));
+        assert!(!EXTERNAL_VOICE_NOT_USED.contains('/'));
     }
 
     #[test]

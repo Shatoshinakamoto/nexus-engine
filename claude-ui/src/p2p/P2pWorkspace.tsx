@@ -551,7 +551,7 @@ function SecurityPage() {
       <Card title="Control routes">
         <KeyValues
           items={[
-            ["Routes on", status.data?.enabled ? "yes (loopback, management token)" : "no"],
+            ["Routes on", status.data?.enabled ? "yes (this computer only, no token)" : "no"],
             ["Options list", `${status.data?.options ?? "?"} options, SHA-256 ${String(status.data?.options_sha256 ?? "").slice(0, 16)}`],
             ["Gateway set up here", gw.data?.configured ? "yes" : "no"],
           ]}

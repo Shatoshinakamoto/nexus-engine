@@ -158,9 +158,12 @@ pub fn write_atomic(path: &std::path::Path, bytes: &[u8]) -> Result<()> {
     })
 }
 
-/// Restricts a file to the owner (0600) on Unix; on Windows the per-user profile ACL applies.
+/// Restricts a file to the owner (0600) on Unix. On Windows this does nothing: the file keeps the permissions of
+/// its folder, which are private inside the user's profile but often not on another drive or a shared folder.
 ///
 /// Security: key files and the store hold secrets (CWE-732, NIST AC-3).
+/// TODO(security): give Windows files an owner-only access list too (`nexus_pq_sign::key_file` has the code; this
+/// crate does not depend on it yet).
 pub fn restrict_file(path: &std::path::Path) {
     #[cfg(unix)]
     {

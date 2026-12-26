@@ -2441,6 +2441,22 @@ pub fn parse_directory_superblock(dir_bytes: &[u8]) -> Result<NxmV21Directory> {
     Ok(directory)
 }
 
+/// The format name of an `.nxm` file for lists: `nxm-v2.1` when Page 0 holds a v2.1 locator slot, else `nxm-v2`. Both
+/// kinds have the same magic, so the magic alone cannot tell them apart.
+///
+/// This is a label and no check: it reads only the start of the file. [`open_composite`] and [`verify_composite`]
+/// decide whether the composite is valid. A file that cannot be read keeps the general name.
+pub fn nxm_format_name(path: &Path) -> &'static str {
+    let mut head = [0u8; SLOT_B_OFFSET + LOCATOR_MAGIC.len()];
+    let read = File::open(path).and_then(|mut file| file.read_exact(&mut head));
+    let locator_at = |at: usize| head[at..at + LOCATOR_MAGIC.len()] == LOCATOR_MAGIC[..];
+    if read.is_ok() && (locator_at(SLOT_A_OFFSET) || locator_at(SLOT_B_OFFSET)) {
+        "nxm-v2.1"
+    } else {
+        "nxm-v2"
+    }
+}
+
 #[allow(clippy::needless_range_loop)] // RRB-071: style lint accepted, rewriting this code is out of scope for a formatting pass
 pub fn open_composite(path: &Path) -> Result<OpenedComposite> {
     let mut file = File::open(path)?;

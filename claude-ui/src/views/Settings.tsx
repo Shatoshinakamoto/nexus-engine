@@ -155,9 +155,9 @@ function RuntimeMemoryBudget({ args, onChange }: { args: string[]; onChange: (ne
 }
 
 /**
- * How many chats the runtime serves at once (`--max-sessions`, RCR-13). Empty keeps one chat at a time. With a number,
- * the runtime's batching scheduler runs that many chats together in one shared pass over the weights, which raises
- * total speed when several chats are open. Stored as an extra argument like the memory budget.
+ * How many chats the runtime runs in one shared pass (`--max-sessions`, RCR-13). Empty: chats still run side by side,
+ * but each makes its own pass over the weights and they compete for the processor. With a number, the runtime's
+ * batching scheduler runs that many chats together in one shared pass, which raises total speed when several are open. Stored as an extra argument like the memory budget.
  * Security: checked by `parseMaxSessions` (1 to 64; CWE-20); changing args asks for confirmation in the shell.
  */
 function RuntimeSessionsCap({ args, onChange }: { args: string[]; onChange: (next: string[]) => void }) {
@@ -168,12 +168,12 @@ function RuntimeSessionsCap({ args, onChange }: { args: string[]; onChange: (nex
     <Field
       label="Chats served at once"
       htmlFor="runtime-max-sessions"
-      hint="Empty: one chat at a time. With a number (1 to 64), that many chats share each pass over the model, so several open chats run faster in total. Watch it under Runtime › Sessions. Applies at the next start."
+      hint="Empty: several chats run side by side, each with its own pass over the model. With a number (1 to 64), up to that many chats share each pass, so several open chats run faster in total, and further chats wait. Watch it under Runtime › Sessions. Applies at the next start."
     >
       <Input
         id="runtime-max-sessions"
         inputMode="numeric"
-        placeholder="one at a time"
+        placeholder="no shared passes"
         value={text}
         onChange={(e) => {
           setText(e.target.value);
@@ -234,7 +234,7 @@ function ProxyRegisteredEngines({ args, onChange }: { args: string[]; onChange: 
   const live = useAsync(() => asLoad(bridge.proxy.call<{ engines: { label: string; url: string; models: string[]; has_token: boolean }[] }>("registeredEnginesList")), [proxyUp]);
   const parsed = registeredEnginesFromArgs(args);
   const [label, setLabel] = useState("");
-  const [url, setUrl] = useState("http://127.0.0.1:8080");
+  const [url, setUrl] = useState("http://127.0.0.1:11500");
   const [modelsText, setModelsText] = useState("");
   const [err, setErr] = useState("");
   const { specs: localModels } = useLocalModelSpecs([proxyUp]);
@@ -265,10 +265,14 @@ function ProxyRegisteredEngines({ args, onChange }: { args: string[]; onChange: 
   return (
     <div className="panel stack" data-testid="proxy-registered-engines">
       <div className="row" style={{ justifyContent: "space-between", alignItems: "center" }}>
-        <strong className="small">External engines (--registered-engines, ALR-2)</strong>
+        <strong className="small">External engines</strong>
         <Badge tone={parsed.entries.length > 0 ? "info" : "neutral"}>{parsed.entries.length} configured</Badge>
       </div>
-      <div className="small muted">Loopback HTTP(S) only (`127.0.0.1`, `localhost`, `[::1]`). Precedence: CLI flag &gt; `NEXUS_REGISTERED_ENGINES` &gt; none. Applies at next proxy start.</div>
+      <div className="small muted">
+        Other model servers on this computer (127.0.0.1, localhost or [::1]). The proxy sends a request for a model you list here to that server. It
+        does not translate: the chat of this app asks in Ollama's form (/api/chat), so the server must answer that, as a second Ollama does. A server that
+        speaks only the OpenAI form, such as llama-server, does not answer the chat here. The change applies when the proxy starts again.
+      </div>
       {parsed.error ? <Callout tone="warn">{parsed.error}</Callout> : null}
       {err ? <Callout tone="danger">{err}</Callout> : null}
       {parsed.entries.length > 0 ? (
@@ -283,10 +287,10 @@ function ProxyRegisteredEngines({ args, onChange }: { args: string[]; onChange: 
       ) : null}
       <div className="grid cols-3">
         <Field label="Engine label" htmlFor="alr2-label">
-          <Input id="alr2-label" placeholder="llama-cpp" value={label} maxLength={64} onChange={(e) => setLabel(e.target.value)} />
+          <Input id="alr2-label" placeholder="ollama-2" value={label} maxLength={64} onChange={(e) => setLabel(e.target.value)} />
         </Field>
         <Field label="Loopback URL" htmlFor="alr2-url">
-          <Input id="alr2-url" placeholder="http://127.0.0.1:8080" value={url} maxLength={256} onChange={(e) => setUrl(e.target.value)} />
+          <Input id="alr2-url" placeholder="http://127.0.0.1:11500" value={url} maxLength={256} onChange={(e) => setUrl(e.target.value)} />
         </Field>
         <Field label="Models (comma-separated)" htmlFor="alr2-models">
           <div className="stack" style={{ gap: 4 }}>
@@ -362,7 +366,7 @@ function ServiceSettings({ id, config, update }: SectionProps & { id: Exclude<Se
             </SettingRow>
             <SettingRow
               title="Zero-retention ephemeral mode (--ephemeral-zero-retention)"
-              description="Off by default. Restricts the runtime to inference and status routes (all others return 403) and marks responses X-Nexus-Ephemeral: zero-retention. Applies at the next start."
+              description="Off by default. The runtime then keeps no prompt or answer after a request: its prompt cache stays off in memory and on disk, and it serves only inference and status routes (all others return 403). Chats in this app follow Settings › Chat › Keep chat history. Applies at the next start."
             >
               <Switch
                 label="Zero-retention ephemeral mode"
@@ -617,7 +621,7 @@ function Chat({ config, update }: SectionProps) {
           <SettingRow title="Keep chat history" description="Saved encrypted on this computer. When off, chats are forgotten when you close the app.">
             <Switch label="Keep chat history" checked={chat.keepHistory} onChange={(v) => set({ keepHistory: v })} />
           </SettingRow>
-          <SettingRow title="Keep selected model warm in memory (NED-09)" description="Off by default. When on, opening Chat preloads the selected model into RAM while you type; when off, models load only when you send a message.">
+          <SettingRow title="Keep selected model warm in memory" description="Off by default. When on, opening Chat preloads the selected model into RAM while you type; when off, models load only when you send a message.">
             <Switch
               label="Keep selected model warm in memory"
               checked={keepWarm}

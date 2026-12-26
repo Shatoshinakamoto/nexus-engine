@@ -130,7 +130,7 @@ export function isNexusContainerFormat(format: string): boolean {
  * `policy: "nxm-v2"` and `format: "nexus-ternary"`, which the runtime refused).
  * @param source the model path (absolute, as the scan lists it, or relative to the runtime models folder).
  * @param outputName the output's base name; ".nexus" or ".nxm" is added. @param policy one of CONVERT_POLICIES.
- * @param container "nexus-v1" (runs in the native runtime; 2026-11-30), "nxm-v2" (the v2.1 bundle, default) or "dbrt"
+ * @param container "nexus-v1" (runs in the native runtime; 2026-11-30), "nxm-v2" (one model with checksums, not signed; default) or "dbrt"
  *   (database-runtime container, 2026-12-07) or "nxdb" (NXDB model folder from a GGUF, NXDB-51). A NEXUS container or
  *   NXDB model folder source is repacked into the chosen container.
  * @returns the request body; throws on a name or policy outside the allow-lists.
@@ -316,6 +316,7 @@ export function fitBadgeTone(level?: string | null): "ok" | "info" | "warn" | "d
       return "warn";
     case "too_large":
       return "danger";
+    // "unknown": the runtime could not judge the file, so the badge says neither good nor bad.
     default:
       return "neutral";
   }
@@ -356,7 +357,7 @@ export function validateProductionDraft(opts: {
   }
   if (opts.modality === "speech" && ["train", "fine-tune", "adapter"].includes(opts.jobKind)) {
     if (!/^consent-[a-z0-9_-]{8,64}$/.test(opts.consentId.trim())) {
-      return "Speech/voice training requires a speaker consent ID matching consent-<8..64 chars> (UNX-ETH-02).";
+      return "Speech/voice training requires a speaker consent ID matching consent-<8..64 chars>.";
     }
   }
   return null;
@@ -470,11 +471,14 @@ export function adaptExplained(raw: unknown): ModelCardData | undefined {
   const notReady = statuses.find((s) => s.local_state !== "ready");
   const refusal = asObj(d.refusal_guidance);
   const label = asObj(d.user_label);
+  // An .nxm composite has the same format id as a v2 file; the version comes from the bytes of the file.
+  const version = asStr(asObj(d.sniff)?.format_version);
+  const container = asStr(fmt.container);
   const conf = (c: unknown) => (typeof c === "number" ? c.toFixed(2) : asStr(c));
   return {
     record: {
       primary_kind: asStr(roles[0]?.role),
-      format: { primary: asStr(fmt.container), trust: asStr(roles[0]?.trust), safety_class: asStr(fmt.safety_class) },
+      format: { primary: container === "nxm-v2" && version ? `nxm-v${version}` : container, trust: asStr(roles[0]?.trust), safety_class: asStr(fmt.safety_class) },
       // Derived tasks are what the header evidence supports; they are shown as "derived", never as verified.
       capabilities: asArr(rec.tasks).map(asObj).filter((t): t is Obj => Boolean(t && asStr(t.id))).map((t) => ({ id: String(t.id), status: "derived", confidence: conf(t.confidence), why: adaptEvidence(t.evidence) })),
       features: asArr(rec.features).map(asObj).filter((t): t is Obj => Boolean(t && asStr(t.id))).map((t) => ({ id: String(t.id), status: asStr(t.status), confidence: conf(t.confidence), why: adaptEvidence(t.evidence) })),

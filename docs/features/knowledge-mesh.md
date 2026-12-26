@@ -229,6 +229,9 @@ curl -H "Authorization: Bearer $TOKEN" -d '{"capsule_b64":"...","bench":{"heldou
 - **Master key at rest:** with `key_protection = "file"`, `master.key` sits next to `mesh.db` (0600).
   `key_protection = "tpm"` seals it in the TPM (CAP-236), but that code is compiled only on Windows
   with `--features tpm` and is verified only on the owner's PC (FM-PC-13). YubiKey/FIDO2 is not built.
+- **Key files on Windows:** `identity.pk8`, `noise.key` and `master.key` are 0600 on Unix. On Windows nothing sets
+  their permissions, so they get those of their folder: private inside the user's profile, often readable by every
+  account of the computer elsewhere. Keep the mesh folder inside the profile there (CWE-732).
 - **Row verifier:** the CLI and HTTP `import` accept rows that pass the scrubber and carry a
   well-formed receipt; they do not re-run the solution. Library callers pass a real verifier.
 - **Scrubber:** lexical, not a full AST; pure-hex secrets are not caught by the entropy stage (hex has

@@ -297,7 +297,7 @@ impl RealtimeSession {
 /// The fixed honest refusal for a realtime channel until a speech
 /// backend serves it (`UNX-D6`).
 pub fn channel_refusal() -> &'static str {
-    "the realtime channel needs a loaded speech backend (UNX-D6); the event contract, the barge-in semantics and the delay measurement are real"
+    "the realtime channel needs a loaded speech backend; no audio was handled"
 }
 
 /// The contract served on `GET /v1/nexus/realtime/contract`.

@@ -624,6 +624,53 @@ pub fn describe_proxy(
 /// The switch id of the runtime's local diagnostics log (claude-ui/src/lib/diagnostics.ts `DIAGNOSTICS_SWITCH`).
 const DIAGNOSTICS_LOG_SWITCH: &str = "diagnostics_local_log";
 
+/// The safeguard switch that keeps the runtime's Offline Mode on
+/// (crates/nexus-runtime/src/fourth_mode_safeguards.rs `STRICT_OFFLINE_ID`).
+const STRICT_OFFLINE_SWITCH: &str = "offline_airgap_lockdown";
+
+/// Safeguard switches that the runtime only stores: `/v1/nexus/safeguards/evaluate` answers with them and nothing
+/// else reads them. The same list as `recorded_only` in crates/nexus-runtime/src/fourth_mode_safeguards.rs.
+const RECORDED_ONLY_SWITCHES: [&str; 11] = [
+    "pentesting_offensive_security",
+    "destructive_fs_and_infra",
+    "credential_and_pii_egress",
+    "network_ssrf_exfiltration",
+    "supply_chain_and_trojan_unicode",
+    "privilege_escalation_and_kernel",
+    "self_growth_weight_quarantine",
+    "epistemic_high_stakes_abstention",
+    "hardware_thermal_and_oom_guard",
+    "ip_license_and_provenance",
+    "runaway_loop_and_budget_breaker",
+];
+
+/// What switching a safeguard on or off does, in one sentence for the confirmation dialog.
+///
+/// `id` is the raw `id` of the request (`None` when it has none or it is not text); `on` is the wanted position.
+/// Security: the id comes from the page, so it is only compared with fixed names here and never repeated. The
+/// sentence must not promise a protection that the runtime does not have (CWE-1059): the person approves on the
+/// strength of it.
+fn safeguard_switch_effect(id: Option<&str>, on: bool) -> &'static str {
+    match (id, on) {
+        // PC finding 2026-12-22 (PRC-62): the diagnostics log is switched through the same route, but it is a local
+        // record, not a protection.
+        (Some(DIAGNOSTICS_LOG_SWITCH), true) => "The runtime starts recording timings and counts for each request on this computer. Prompts and answers are not recorded.",
+        (Some(DIAGNOSTICS_LOG_SWITCH), false) => "The runtime stops recording. Records already saved stay until you delete them.",
+        (Some(STRICT_OFFLINE_SWITCH), true) => "The runtime's Offline Mode goes on now and cannot be switched off while this is on, also after a restart. Other programs on this computer can still use the network.",
+        (Some(STRICT_OFFLINE_SWITCH), false) => "Offline Mode stays on for now, but it can be switched off again.",
+        (Some(id), _) if RECORDED_ONLY_SWITCHES.contains(&id) => "The runtime saves this rule and gives it to programs that ask for it. It blocks nothing by itself, with this on or off.",
+        (Some("resource_guard"), true) => "Long runs pause for a moment while RAM or CPU runs short.",
+        (Some("resource_guard"), false) => "Long runs no longer pause when RAM or CPU runs short.",
+        (Some(id), true) if id.starts_with("storage_") => "Long reads and writes of model files follow this drive safeguard, from the next run on.",
+        (Some(id), false) if id.starts_with("storage_") => "Long reads and writes of model files no longer follow this drive safeguard, from the next run on.",
+        (Some(_), _) => "The runtime saves this setting. This app does not know what this switch does, so read its text on the Safeguards page first.",
+        // The runtime refuses a request without an id. The words are kept for the recorded answers in
+        // claude-rust/parity/frozen-electron.json.
+        (None, true) => "The runtime adds this check to its answers again.",
+        (None, false) => "The runtime stops making this check on its answers.",
+    }
+}
+
 /// The confirmation for a sensitive runtime action.
 pub fn describe_runtime(action: &str, call: &EndpointCall) -> ApprovalRequest {
     let b = o(call.body.as_ref());
@@ -635,6 +682,9 @@ pub fn describe_runtime(action: &str, call: &EndpointCall) -> ApprovalRequest {
     }
     let empty = s("");
     match action {
+        // The bridge asks with the setting in force (`crate::describe_direct_load::describe`), so that only the changes
+        // are listed. Without it, every value is.
+        "directLoadSet" => crate::describe_direct_load::describe(call, None),
         "safeguardsToggle" => {
             let on = b.get("enabled") == Some(&Value::Bool(true));
             let id = quote_value(nullish_or(b.get("id"), Some(&empty)), FULL);
@@ -651,21 +701,16 @@ pub fn describe_runtime(action: &str, call: &EndpointCall) -> ApprovalRequest {
                 } else {
                     format!("Turn {} the safeguard {id}?", if on { "on" } else { "off" })
                 },
-                // PC finding 2026-12-22 (PRC-62): the diagnostics log is switched through this same route, but it
-                // is a local record, not a check on answers, so it gets its own sentence. The id is compared with
-                // one fixed name; every other id keeps the safeguard wording.
-                vec![match (b.get("id").and_then(Value::as_str) == Some(DIAGNOSTICS_LOG_SWITCH), on) {
-                    (true, true) => "The runtime starts recording timings and counts for each request on this computer. Prompts and answers are not recorded.",
-                    (true, false) => "The runtime stops recording. Records already saved stay until you delete them.",
-                    (false, true) => "The runtime adds this check to its answers again.",
-                    (false, false) => "The runtime stops making this check on its answers.",
-                }
-                .into()],
+                vec![safeguard_switch_effect(b.get("id").and_then(Value::as_str), on).into()],
                 if on { "Turn on" } else { "Turn off" },
             )
         }
         "safeguardsProfile" => {
             let id = quote_value(nullish_or(b.get("profile_id"), Some(&empty)), FULL);
+            let mut detail: Vec<String> = vec!["A profile switches several safeguards on or off at once.".into()];
+            if b.get("profile_id").and_then(Value::as_str) == Some("strict_airgap") {
+                detail.push(safeguard_switch_effect(Some(STRICT_OFFLINE_SWITCH), true).into());
+            }
             req(
                 act,
                 body,
@@ -675,7 +720,7 @@ pub fn describe_runtime(action: &str, call: &EndpointCall) -> ApprovalRequest {
                     id.clone()
                 },
                 format!("Apply the safeguard profile {id}?"),
-                vec!["A profile switches several safeguards on or off at once.".into()],
+                detail,
                 "Apply",
             )
         }
@@ -811,7 +856,7 @@ pub fn describe_runtime(action: &str, call: &EndpointCall) -> ApprovalRequest {
             "offline policy".into(),
             "Change the runtime's Offline Mode network policy?".into(),
             vec![
-                "Controls whether model workers and LAN peers may use network sockets.".into(),
+                "While Offline Mode is on, the runtime looks nothing up online and transfers nothing for the community hub, IPFS, lesson sharing or site learning.".into(),
                 format!("Request: {}", brief(Some(&Value::Object(b.clone())), FULL)),
             ],
             "Apply policy",
@@ -1782,12 +1827,37 @@ mod tests {
         let off = ask("diagnostics_local_log", false);
         assert_eq!(off.title, "Turn off the local diagnostics log?");
         assert!(off.detail[0].contains("stops recording"));
-        // Any other id, including a look-alike, keeps the safeguard wording.
+        // Any other id, including a look-alike, is a safeguard, and an unknown one promises nothing.
         for id in ["prompt_injection_screen", "diagnostics_local_log2", "Diagnostics_Local_Log"] {
             let r = ask(id, true);
             assert!(r.title.starts_with("Turn on the safeguard "), "{id}");
-            assert_eq!(r.detail[0], "The runtime adds this check to its answers again.");
+            assert!(r.detail[0].contains("does not know what this switch does"), "{id}: {}", r.detail[0]);
         }
+    }
+
+    /// The dialog says what a safeguard switch really does: a stored rule blocks nothing, strict offline locks Offline
+    /// Mode, a drive safeguard is about drives.
+    #[test]
+    fn safeguard_dialogs_say_what_the_switch_does() {
+        let ask = |id: &str, enabled: bool| {
+            let call = resolve_endpoint(Table::Runtime, Some(&json!("safeguardsToggle")), Some(&json!({"id": id, "enabled": enabled}))).unwrap();
+            describe_runtime("safeguardsToggle", &call).detail[0].clone()
+        };
+        for id in RECORDED_ONLY_SWITCHES {
+            for on in [true, false] {
+                assert!(ask(id, on).contains("blocks nothing by itself"), "{id}");
+            }
+        }
+        assert!(ask("offline_airgap_lockdown", true).contains("cannot be switched off while this is on"));
+        assert!(ask("offline_airgap_lockdown", false).contains("Offline Mode stays on for now"));
+        assert!(ask("storage_write_free_floor", false).contains("drive safeguard"));
+        assert!(ask("resource_guard", true).contains("RAM or CPU"));
+        let profile = |id: &str| {
+            let call = resolve_endpoint(Table::Runtime, Some(&json!("safeguardsProfile")), Some(&json!({"profile_id": id}))).unwrap();
+            describe_runtime("safeguardsProfile", &call).detail
+        };
+        assert!(profile("strict_airgap")[1].contains("Offline Mode"));
+        assert_eq!(profile("standard_safe").len(), 1);
     }
 
     /// The media rule switch names the rule; switching the broad screen off says the locked core stays on.

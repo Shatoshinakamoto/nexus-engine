@@ -7,7 +7,7 @@ nexus-runtime update sign    --adapter A.safetensors --base B.safetensors --out 
 nexus-runtime update verify  X.nxu --base B.safetensors|B.nexus [--arch FAMILY] [--max-rel-norm R] [--max-mib N] [--require-pq]
 nexus-runtime update inspect X.nxu [--max-mib N]
 nexus-runtime update replay  X.nxu --model M --data D.jsonl [--lr R] [--batch N] [--seed N] [--role ROLE]... [--sweep] [--max-resident-mb MB] [--max-mib N] [--receipt X.nxr]
-nexus-runtime update aggregate --inbox DIR --base B.safetensors --arch FAMILY --out Y.nxu [options]
+nexus-runtime update aggregate --inbox DIR --base B.safetensors|B.nexus --arch FAMILY --out Y.nxu [options]
 nexus-runtime update pack   X.nxu --out X.nxz [--stride 1|2|4] [--against PREV.nxu] [--max-mib N]
 nexus-runtime update unpack X.nxz --out Y.nxu [--against PREV.nxu] [--max-mib N]
 ```
@@ -44,8 +44,11 @@ signer verifies its own output against the base before writing and never overwri
 | `--key` | path | see Environment | file path | Created on first use, together with `mldsa65.pk8` next to it: owner-only (Unix 0600, folder 0700; Windows a protected DACL for your account only). A key file that others can read or change is refused (`signing-key-file-not-private` / `pq-key-file-not-private`). **Keep both private**: anyone with them can sign as you. |
 | `--classical` | flag | off | | Write format **v1** (Ed25519 only) for peers older than NTI-91. Off = format **v2**, hybrid Ed25519 + ML-DSA-65 (NTI-91). **Security:** v1 has no post-quantum signature; use only for old peers. |
 
-Since 2026-12-12 (NTI-91) every `.nxu` that NEXUS writes (this command, passive training, `update aggregate`,
-`train-lora`, network rounds) is format v2 unless `--classical` is given here.
+Every `.nxu` that NEXUS writes is format v2 unless `--classical` is given here. The commands (`update sign`,
+`update aggregate`, `train-lora`, `passive run-once`) and network rounds do so since 2026-12-12. The jobs of the
+runtime server (LoRA training and aggregate, which the desktop starts), its passive training loop and signing in the
+desktop do so only since 2026-12-26: files they made before carry the Ed25519 signature alone, and a peer that
+requires the ML-DSA-65 signature refuses them.
 
 ## `update verify`
 
@@ -127,11 +130,11 @@ refused files are listed in `refused_files` with their reason code. The output i
 | Option | Type | Default | Allowed | What it does | Security note |
 |---|---|---|---|---|---|
 | `--inbox` | path | required | folder | Only `*.nxu` regular files directly in it are read, sorted by name. | Links and other files refused (CWE-59). |
-| `--base` | path | required | single-file `.safetensors` | The base every update must be for. | Checked by hash and shapes. |
-| `--arch` | string | required | family id | Required of inputs, written to the output. | |
+| `--base` | path | required | single-file `.safetensors`, or `.nexus` (since 2026-12-26) | The base every update must be for. `train-lora` makes updates for `.nexus` files, so use the same file here. | Checked by hash and shapes. A `.nexus` base is read through the runtime's own bounded loader. |
+| `--arch` | string | required | family id | Required of inputs, written to the output. | With a `.nexus` base it must equal the family that the file records, or the command refuses with `wrong_base`. |
 | `--out` | path | required | must not exist | Output `.nxu`. | Never overwrites. |
 | `--method` | string | `trimmed-mean` | `trimmed-mean`, `median`, `multi-krum` | Robust combination. | Any other value refused. |
-| `--trim` | number | 0.2 | 0 to below 0.5 | Fraction trimmed from each end per coordinate (`trimmed-mean`). | 0 is a plain mean of the clipped deltas: weak against bad updates. |
+| `--trim` | number | 0.2 | 0 to below 0.5 | Fraction trimmed from each end per coordinate (`trimmed-mean`): rounded down, but at least one update per end when above 0. | 0 is a plain mean of the clipped deltas: weak against bad updates. |
 | `--krum-f` | integer | 1 | needs `2f + 3` updates | Bad updates Multi-Krum assumes. | Set at least the number of bad updates you expect. |
 | `--rank` | integer | 8 | 1 to 64 | Output rank (lowered to the smallest target side). | |
 | `--min-updates` | integer | 3 | at least 3 | Fewest updates that must count. | |
@@ -196,6 +199,9 @@ nexus-runtime update verify gen2.nxu --base base.safetensors --max-rel-norm 0.02
 nexus-runtime update aggregate --inbox inbox/ --base base.safetensors --arch llama --out round.nxu \
   --method multi-krum --krum-f 2 --rank 4
 nexus-runtime update verify round.nxu --base base.safetensors --arch llama
+
+# The same for updates that train-lora made for a .nexus model
+nexus-runtime update aggregate --inbox inbox/ --base model.nexus --arch qwen2 --out round.nxu
 ```
 
 ## In the desktop app and over HTTP (2026-11-30)
@@ -211,7 +217,9 @@ routes behind it are management routes (token and local origin):
 | `POST /v1/nexus/jobs/aggregate` | `update aggregate --inbox DIR --base M --arch <model's family>` | Runs as a job (cancel, caps, production record). Takes listed files and/or an inbox; inbox links, folders and oversized files are left out and named in `skipped`. The family is the model's own. The key is the runtime's (`NEXUS_UPDATE_KEY` or the per-user key). Needs `confirmed: true`; the desktop asks first. |
 
 `update aggregate` and the job share one implementation (`crates/nexus-runtime/src/aggregate_job.rs`), so both verify,
-combine and sign the same way. `sign`, `pack` and `unpack` are command-line only.
+combine and sign the same way. `sign`, `pack` and `unpack` are also in the desktop (Model Workshop › Sign and send updates),
+through `POST /v1/nexus/tasks/nxu-sign`, `/v1/nexus/updates/pack` and `/v1/nexus/updates/unpack`. `replay` is
+command-line only.
 
 The test-only example `cargo run -p nexus-runtime --release --example peer_updates -- MODEL.nexus SOURCE.nxu OUT_DIR N`
 writes N copies of a verified update, each with a tiny change and signed by its own throwaway key. The desktop

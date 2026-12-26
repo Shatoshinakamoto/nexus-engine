@@ -110,13 +110,18 @@ pub struct ToolExecuteResponse {
     pub cache_hit: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub deduplicated: Option<bool>,
-    /// The id of the held call when the MCP gateway waits for the owner's approval (`error` is then
-    /// `approval_required` and nothing ran): 32 lowercase hex characters. A caller reads it here, never out of the
-    /// text of `summary`. The id alone approves nothing; it is spent by one call with exactly the approved
-    /// arguments (CWE-294, CWE-345).
+    /// The id of the held call when the MCP gateway or the proxy's own gate waits for the owner's approval (`error`
+    /// is then `approval_required` and nothing ran): 32 lowercase hex characters. A caller reads it here, never out of
+    /// the text of `summary`, which says in which field it goes back (`approval_id` for the gateway, `mcp_nx_approval`
+    /// for the proxy). The id alone approves nothing; it is spent by one call with exactly the approved arguments
+    /// (CWE-294, CWE-345).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub approval_id: Option<String>,
 }
+
+/// `error` of a call that waits for a person's approval, at the MCP gateway or at the proxy's own gate
+/// (`mcp_nx::exec_gate`). Nothing ran.
+pub(crate) const APPROVAL_REQUIRED: &str = "approval_required";
 
 /// A tool may already have caused effects when its output cannot be archived.
 pub(crate) const TOOL_OUTPUT_ARCHIVAL_FAILED: &str = "Tool output archival failed after execution; the tool may have caused side effects. Reconcile before retrying.";

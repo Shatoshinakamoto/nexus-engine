@@ -50,6 +50,7 @@ Each option maps to an environment variable (flags win):
 | `--p2p-max-body-bytes` | `NEXUS_P2P_MAX_BODY_BYTES` |
 | `--p2p-max-tokens` | `NEXUS_P2P_MAX_TOKENS` |
 | `--p2p-max-concurrent` | `NEXUS_P2P_MAX_CONCURRENT` |
+| `--registered-engines` (JSON list of other engines, [description](../features/nexus-proxy.md#registered-multi-engine-upstreams-alr-2)) | `NEXUS_REGISTERED_ENGINES`. **Security:** an entry with a `token` is accepted only in the variable; on the command line it stops the start, because every user of the computer can read command lines (CWE-214) |
 
 Also read: `NEXUS_UPSTREAM_TIMEOUT_SECS` (whole-request timeout towards the upstream in seconds, 1 to 3600, default 30; raise it for a slow CPU runtime, because the proxy packs several hundred tokens around each prompt; an invalid value stops the start. Since 2026-12-07 (LC-59) it applies to non-streamed requests only: a streamed chat has a 4 h cap, its first response bytes must arrive within 300 s, and then each chunk within 300 s), `NEXUS_FS_ROOT` (process-wide folder of the built-in file tools), `NEXUS_FS_ALLOWED_PARENTS` (folders under which `POST /nexus/sessions/fs-root` may set a per-session folder; unset means the route refuses).
 

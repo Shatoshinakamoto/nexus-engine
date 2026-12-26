@@ -210,11 +210,16 @@ async fn p2p_profile_conformance() {
             &free_port().to_string(),
             "--models-dir",
         ])
-        .arg(dir.join("models"))
+        .arg(dir.join("never-made"))
         .env_remove("NEXUS_PROFILE")
         .output()
         .unwrap();
     assert!(!out.status.success());
+    // The refusal comes first: no message says that the runtime listens, and no folder is made.
+    let messages = String::from_utf8_lossy(&out.stderr);
+    assert!(!messages.contains("listening on"), "{messages}");
+    assert!(messages.contains("binds only to loopback"), "{messages}");
+    assert!(!dir.join("never-made").exists());
     let _ = std::fs::remove_dir_all(&dir);
 }
 

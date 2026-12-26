@@ -1,6 +1,7 @@
 // =============================================================================
 // File: crates/nexus-runtime/src/workflow_stations.rs
-// Purpose: RTM-15 (opt-in, RTM-D5): assembly-line workflow stations (planner,
+// Status: library with unit tests. No NEXUS program uses it yet; there is no flag, setting or route for it.
+// Purpose: RTM-15 (RTM-D5): assembly-line workflow stations (planner,
 //          writer, test runner) with Little's Law WIP sizing (`WIP = ceil(lambda * W)`),
 //          bounded inter-station queues, safe cancellation, and a deterministic
 //          throughput simulator comparing pipelined vs sequential execution.

@@ -812,7 +812,7 @@ export function ChatView() {
             />
             {/* NXDB-PC-26: the row wraps, so Stop / Send stay in view when a reply adds its streaming controls. */}
             <div className="composer-row" style={{ flexWrap: "wrap" }}>
-              <Button size="sm" variant="ghost" icon="upload" onClick={() => imageInputRef.current?.click()} title={visionCapable ? "Attach image for vision turn" : "Selected model may not support vision (DR-15)"}>
+              <Button size="sm" variant="ghost" icon="upload" onClick={() => imageInputRef.current?.click()} title={visionCapable ? "Attach image for vision turn" : "Selected model may not support vision"}>
                 Image
               </Button>
               <span className="small muted">Temperature {temperature} · {quickMode.replace(/_/g, " ")}</span>

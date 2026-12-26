@@ -133,12 +133,14 @@ impl ServedModel {
     /// before it answers anything.
     ///
     /// # Errors
-    /// Unreadable or malformed files; a container without weights for text generation.
+    /// Unreadable or malformed files; a container without weights for text generation. SECURITY: the text names the
+    /// file without its folders (CWE-209).
     pub fn open(&self, models_dir: &Path) -> Result<NexusFile> {
         match self {
             Self::Container(p) => crate::engine::open_container(p, false).map(|(f, _)| f),
             Self::Direct(m) => open_direct_model(models_dir, m),
         }
+        .map_err(|e| e.without_folders(self.path()))
     }
 }
 

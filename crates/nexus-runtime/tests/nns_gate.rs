@@ -116,6 +116,42 @@ fn input_major_modes_stay_close_to_dense_when_nothing_is_dropped() {
     assert_eq!(logits(&engine, &SEQ), dense);
 }
 
+/// The second copy of the FFN weights is RAM that only some settings read. It used to stay until the model was
+/// unloaded; now it goes when the gate is switched off or to a setting that does not use it.
+#[test]
+fn weight_copies_are_given_back_when_no_setting_uses_them() {
+    let engine = synthetic_q8("free");
+    let gate = |text: &str| {
+        engine.set_activation_gate(ActivationGate {
+            mode: ActivationGate::parse_mode(text).unwrap(),
+            profile: false,
+        })
+    };
+    let dense = logits(&engine, &SEQ);
+    assert_eq!(
+        engine.input_major_bytes(),
+        0,
+        "nothing is copied by default"
+    );
+    for setting in ["sdown=0.5", "sffn=0.5", "pred=0.5"] {
+        gate(setting);
+        let gated = logits(&engine, &SEQ);
+        assert!(engine.input_major_bytes() > 0, "{setting} builds copies");
+        // A calibration run borrows the gate for a moment; the copies of the setting it returns to stay.
+        engine.calibrate_gate(&SEQ, 0.05, 0.9).unwrap();
+        assert!(engine.input_major_bytes() > 0, "{setting}: kept");
+        for other in ["off", "keep=0.5", "tau=0.1", "ekeep=0.5"] {
+            gate(other);
+            assert_eq!(engine.input_major_bytes(), 0, "{setting} -> {other}");
+            gate(setting);
+            assert_eq!(logits(&engine, &SEQ), gated, "{setting}: built again");
+        }
+        gate("off");
+        assert_eq!(engine.input_major_bytes(), 0);
+        assert_eq!(logits(&engine, &SEQ), dense);
+    }
+}
+
 #[test]
 fn predicted_neurons_stay_close_at_full_keep_and_off_restores_dense() {
     // NNS-5: `pred=1` computes every neuron (only the input-major down copy's re-quantisation differs); `pred=0.5`
@@ -414,6 +450,8 @@ fn real_model_calibrated_profile() {
             profile: false,
         });
         let (ppl, am, ms) = measure(&engine);
+        // Read before the gate goes off: the copies are given back then.
+        let copies = engine.input_major_bytes();
         engine.set_activation_gate(ActivationGate::default());
         let agree = am.iter().zip(&am0).filter(|(a, b)| a == b).count() as f64 / am.len() as f64;
         eprintln!(
@@ -422,7 +460,7 @@ fn real_model_calibrated_profile() {
         );
         rows.push(serde_json::json!({"setting": format!("profile eps={eps}"), "perplexity": ppl, "next_token_agreement": agree,
             "ms_per_token": ms, "speedup_vs_off": ms0 / ms, "mean_in_keep": mi, "mean_down_keep": md,
-            "calibration_tokens": cal.len(), "calibration_seconds": cal_s, "input_major_bytes": engine.input_major_bytes()}));
+            "calibration_tokens": cal.len(), "calibration_seconds": cal_s, "input_major_bytes": copies}));
     }
     println!("NNS_CAL {}", serde_json::json!(rows));
 }

@@ -165,7 +165,7 @@ pub fn plan_cascade(request: &CascadeRequest) -> Result<CascadePlan, String> {
                 stage: "transcribe",
                 source: ArtifactSource::IsolatedWorker,
                 awaits: "consent-required".to_string(),
-                detail: "voice cloning requires a written per-person per-purpose consent record (UNX-SEC-15); none is on file".to_string(),
+                detail: "voice cloning requires a written per-person per-purpose consent record; none is on file".to_string(),
             }],
             refusals: vec!["consent-required:voice-cloning".to_string()],
             complete: false,

@@ -10,8 +10,10 @@
 //!
 //! Security controls:
 //! - NIST SC-39 / AC-6 / SC-7: `agent_cli::jail` (bubblewrap on Linux: read-only system, fresh /tmp, empty home but
-//!   toolchains, no network unless `--allow-net`; Seatbelt on macOS; a Windows Job is NOT accepted: it limits neither files nor network, so `Sandbox::On` (the default) refuses on
-//!   Windows until real isolation exists (NTI-PC-64 fix, 2026-12-13)). No sandbox, no run.
+//!   toolchains, no network unless `--allow-net`; Seatbelt on macOS). On Windows, Python and JavaScript blocks run in
+//!   an AppContainer plus a Job Object (`win_sandbox::app_container`), and shell blocks are refused. A Job Object alone
+//!   is NOT accepted: it limits neither files nor network (NTI-PC-64 fix, 2026-12-13). With `Sandbox::On` (the
+//!   default): no sandbox, no run.
 //! - Deny by default: nothing runs without a yes; a refused question is final (CWE-862).
 //! - CWE-78: the block is written to a file and the interpreter gets the file name as an argument vector; no shell
 //!   parses model text (a `sh` block is run by `sh FILE`, inside the sandbox, after the person read it).
@@ -184,11 +186,15 @@ pub struct RunResult {
     pub sandbox: String,
 }
 
-/// Checks, without asking anything or starting a program, that a block of `lang` could run here under `sandbox`:
-/// a POSIX `sh` for shell blocks and real isolation for untrusted code (Windows AppContainer for Python/JS,
-/// NTI-109; bubblewrap/Seatbelt on Linux/macOS; refuses a Windows Job elsewhere under `Sandbox::On`). Callers
-/// that show their own question (the desktop "Run in sandbox" dialog) call this FIRST, so the dialog never
+/// Checks, without asking anything, that a block of `lang` could run here under `sandbox`: a POSIX `sh` for shell
+/// blocks and real isolation for untrusted code (Windows AppContainer for Python/JS, NTI-109; bubblewrap/Seatbelt on
+/// Linux/macOS; refuses a Windows Job elsewhere under `Sandbox::On`). For the Windows sandbox it also looks for the
+/// interpreter of the block; to find Python it starts the installed one with a fixed line that prints where it is.
+/// Callers that show their own question (the desktop "Run in sandbox" dialog) call this FIRST, so the dialog never
 /// promises a sandbox that is then refused (PC check 2026-12-13).
+///
+/// Two things are still found out only after the yes: on Windows, a failed copy of the interpreter into the sandbox
+/// folder; on Linux and macOS, a missing `python3` or `node`. Both end the run with a message.
 ///
 /// # Security
 /// CWE-693 / NIST SC-39: no question is put for a run that cannot happen with the isolation it names.
@@ -199,7 +205,8 @@ pub fn preflight(lang: Lang, sandbox: Sandbox, allow_net: bool) -> Result<(), St
     #[cfg(windows)]
     if sandbox != Sandbox::Off {
         let _ = allow_net;
-        return crate::win_sandbox::app_container::available();
+        crate::win_sandbox::app_container::available()?;
+        return windows_interpreter(lang).map(|_| ());
     }
     let (file, mut argv) = lang.command();
     argv.push(file.to_string());
@@ -259,8 +266,21 @@ fn resolve_windows_node_exe() -> Result<PathBuf, String> {
     let path_var = std::env::var("PATH").unwrap_or_default();
     let prog = crate::win_sandbox::plan::resolve(&["node".to_string()], &path_var, &|p| {
         std::path::Path::new(p).is_file()
-    })?;
+    })
+    .map_err(|_| "Node.js was not found; install it from nodejs.org".to_string())?;
     Ok(PathBuf::from(prog.exe))
+}
+
+/// The installed interpreter that the Windows sandbox copies for a block of `lang`, or why there is none.
+///
+/// Security: only fixed program names and fixed arguments are used, never text of the block (CWE-78).
+#[cfg(windows)]
+fn windows_interpreter(lang: Lang) -> Result<PathBuf, String> {
+    match lang {
+        Lang::Python => resolve_windows_python_exe(),
+        Lang::JavaScript => resolve_windows_node_exe(),
+        Lang::Shell => Err("shell blocks need a POSIX `sh`, which Windows does not have".into()),
+    }
 }
 
 /// The network word of the question. Without a sandbox nothing can switch the network off, so it never says "off"
@@ -316,6 +336,9 @@ pub fn run(req: &RunRequest, approver: &mut dyn Approver) -> Result<RunResult, S
         let (_, _, lbl) = jail_untrusted(&argv, &std::env::temp_dir(), req.sandbox, req.allow_net)?;
         (c, lbl)
     };
+    // Found before the question, so nobody reads and allows a block that no installed program can run.
+    #[cfg(windows)]
+    let interpreter = if use_app_container { Some(windows_interpreter(req.lang)?) } else { None };
     let detail = format!(
         "{} block, {} lines; network {}; it runs in an empty temporary folder.\n{}",
         req.lang.name(),
@@ -355,15 +378,13 @@ pub fn run(req: &RunRequest, approver: &mut dyn Approver) -> Result<RunResult, S
     std::fs::write(dir.join(file), &req.code)
         .map_err(|_| "the block could not be written".to_string())?;
     #[cfg(windows)]
-    if use_app_container {
+    if let Some(src) = interpreter {
         let (staged_exe, run_args) = match req.lang {
             Lang::Python => {
-                let src = resolve_windows_python_exe()?;
                 let staged = crate::win_sandbox::app_container::stage_python(&src)?;
                 (staged, vec!["-I".to_string(), file.to_string()])
             }
             Lang::JavaScript => {
-                let src = resolve_windows_node_exe()?;
                 let staged = crate::win_sandbox::app_container::stage_node(&src)?;
                 (
                     staged,
@@ -465,6 +486,12 @@ mod tests {
         assert_eq!(ask_sh.0, 0, "shell refused before asking");
 
         assert!(preflight(Lang::Python, Sandbox::On, false).is_ok());
+        // The check before the question looks for the interpreter too, so a missing one is reported there.
+        assert_eq!(
+            preflight(Lang::JavaScript, Sandbox::On, false).err(),
+            windows_interpreter(Lang::JavaScript).err()
+        );
+        assert!(windows_interpreter(Lang::Shell).unwrap_err().contains("POSIX `sh`"));
 
         let mut yes = Yes(0);
         let py_ok = run(

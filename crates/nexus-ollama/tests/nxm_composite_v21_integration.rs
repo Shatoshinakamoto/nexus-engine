@@ -210,6 +210,11 @@ fn composite_v21_lifecycle_signatures_relink_compact_rollback_and_guards() {
     assert_eq!(opened5.directory.identity.components.len(), 1);
     let opened6 = rollback_composite(&out_nxm, &store, Some((&priv_key, "local-owner"))).unwrap();
     assert_eq!(opened6.directory.identity.components.len(), 2);
+    // Lists name the version; the magic is the same as in a v2 file.
+    assert_eq!(
+        nexus_ollama::composite_v21::nxm_format_name(&out_nxm),
+        "nxm-v2.1"
+    );
 
     // Stripped-locator downgrade attack (`UNX-SR-07`): zero both Slot A and Slot B -> refused!
     {
@@ -225,6 +230,10 @@ fn composite_v21_lifecycle_signatures_relink_compact_rollback_and_guards() {
     }
     let downgrade_err = open_composite(&out_nxm).unwrap_err().to_string();
     assert!(downgrade_err.contains("UNX-SR-07"));
+    assert_eq!(
+        nexus_ollama::composite_v21::nxm_format_name(&out_nxm),
+        "nxm-v2"
+    );
 
     let (_, lic_flags) = union_component_licenses(&opened2.directory.identity.licenses);
     assert!(lic_flags.contains(&"non-commercial".to_string()));

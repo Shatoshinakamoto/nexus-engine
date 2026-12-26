@@ -5,8 +5,10 @@ Source: `crates/nexus-mesh/src/bin/nexus_mesh.rs`. Build: `cargo build --release
 
 **Synopsis:** `nexus-mesh <subcommand> [flags]`
 
-**Privileges:** a normal user account. Never run it as root: key files are created 0600 for the
-current user.
+**Privileges:** a normal user account. Never run it as root: on Linux and macOS key files are created 0600 for the
+current user. **On Windows the command sets no permissions:** a key file gets those of its folder. Keep `--dir` and
+`--out` inside your user profile there; a folder on another drive is often readable by every account of the computer
+(CWE-732).
 
 **Output:** JSON on stdout. **Errors:** `error: <code>` on stderr (codes in the feature page).
 **Exit codes:** 0 ok, 1 error, 2 usage error (clap).

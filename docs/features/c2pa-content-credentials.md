@@ -43,7 +43,7 @@ flowchart LR
 | Threat | Control | Reference |
 |---|---|---|
 | Weak or home-made crypto | c2pa-rs (CAI reference SDK) with ES256; keys from the system random source via ring | NIST SC-13, CWE-327 |
-| Key theft or misuse | key file created new with mode 0600 in an owner-only folder, atomic create (temp folder + rename), never logged or served | NIST SC-12, CWE-732, CWE-59 |
+| Key theft or misuse | key file created new and readable by its owner only (mode 0600 on Unix, an access list with only the current user on Windows since 2026-12-26) in an owner-only folder, atomic create (temp folder + rename), never logged or served. A key that an older version made on Windows keeps the permissions of its folder | NIST SC-12, CWE-732, CWE-59 |
 | Output stored without the promised credentials | fail closed: if signing fails the output is refused (`c2pa-sign-failed`), never stored unmarked | NIST SI-7 |
 | Network calls from signing/reading | crate built without HTTP clients; no remote manifest, OCSP or timestamp fetch | NIST SC-7 |
 | Hostile file sent to the reader | the route reads only our own stored outputs, id checked (CWE-22), size capped (64 MiB, CWE-400), fixed error strings (CWE-209) | OWASP API4 |

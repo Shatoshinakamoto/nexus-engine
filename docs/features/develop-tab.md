@@ -70,7 +70,9 @@ It keeps, per project:
 You never have to click through it: in any Develop thread, text the model ("add a goal to ship X with a checklist and
 a test check", "move the CLI roadmap item to now", "save what we found as research notes") and the board updates.
 
-A separate **IDE / ADE** tab (marked "Soon") is reserved for the P2P-AI-IDE.
+A separate **IDE / ADE** tab shows the attached folders, the local addresses and the command for the `nexus`
+command-line tool. It does not start or control an editor. The proxy address on it is the one in Settings (port 11435 by
+default).
 
 ### Bypass permissions
 
@@ -177,7 +179,8 @@ Claude Desktop, LM Studio, AnythingLLM and Antigravity also run MCP servers as p
   (labelled low by the app) is writable. It can still read your files and use the network. Batch files are not
   started (cmd.exe re-parses their arguments); `npx` runs as `node.exe` plus npm's `npx-cli.js` from the same folder.
   Code: `claude-rust/core/src/win_sandbox.rs`.
-  **PC verification (PRC-05, 2026-12-21, PASS 8/8):** on Windows the low-integrity start was confirmed end to end —
+  **Check on the owner's Windows PC (PRC-05, 2026-12-21, reported as 8 of 8 passed):** this run is not archived in
+  `HistoryTest/`, so it cannot be looked up again here and should be repeated and archived. Reported result —
   the child runs at Low Mandatory Level with Administrators deny-only; a write inside its own folder succeeds while a
   write to another folder or to `Documents` is refused (the same write at normal integrity works); closing the Job
   Object ends a running program in ~50 ms; a missing program gives a plain error. **Known setup requirement:** the
@@ -528,8 +531,8 @@ and `mcp-server-time` `==2026.12.5`; OSV.dev listed no advisories for these vers
 - Local connectors (DEV-36) are isolated from your files on Linux (bubblewrap) and macOS (Seatbelt). On Windows the
   Job Object only ties the process tree together and caps it; the program runs with your rights and can read your
   files (accepted risk, see SECURITY-LOG); add only servers you trust. The opt-in low-integrity mode stops writes but
-  not reads or network use, and a shared folder is read-only there. The low-integrity start passed its check on
-  the Windows PC on 2026-12-21 (PRC-05, section 3); the macOS sandbox has not run on a Mac yet;
+  not reads or network use, and a shared folder is read-only there. The low-integrity start was reported as passed on
+  the owner's Windows PC on 2026-12-21, without an archived run (PRC-05, section 3); the macOS sandbox has not run on a Mac yet;
   `sandbox-exec` is marked deprecated by Apple but still ships and is what Codex CLI uses. Inside bubblewrap the
   system folders stay readable (not your home), and with the network on the program can reach any address,
   including this computer's services. npx and uvx download the package on the first start (allow the network then;

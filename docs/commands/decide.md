@@ -112,7 +112,7 @@ second model when it was asked), `generate` is always `null`, and each line has 
 `NEXUS_BENCH_PICK_KEY` and `NEXUS_BENCH_PICK_RESULTS` (used when `--next-key` / `--next-results` are not given),
 `NEXUS_REQUIRE_PQ` (only results with the post-quantum half of the signature count) and the licence rule
 `NEXUS_LICENCE_ACCEPTED` / `NEXUS_LICENCE_ALLOW_UNKNOWN` (it decides which models a score may choose; it does not stop a
-model that you name on the command line); all in
+model that you name for `decide` yourself, while `nexus-runtime run` does follow it); all in
 [environment-variables.md](../configuration/environment-variables.md).
 
 **Exit codes:** 0 ok; 1 on any error (invalid item, model error, a setting that can't be used), with a one-line message

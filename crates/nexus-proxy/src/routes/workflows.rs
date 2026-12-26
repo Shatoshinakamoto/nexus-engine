@@ -5,6 +5,8 @@
 //          ToolCard/operator policy and Gateway-backed external calls. A step's
 //          `approval_id` is only passed on: the gateway decides whether it fits
 //          the call. A step that the gateway holds pauses the run (CWE-862).
+//          With NEXUS_MCP_NX_EXEC=1 each step also asks the proxy's own approval
+//          gate, and the route needs the management token like a single call.
 //          The `/v1/nexus/workflows` routes (workflow-v1) only keep a job's records: no program in NEXUS
 //          carries out its tasks. Every one of them compares the caller with tenant, project and policy
 //          snapshot of the stored job; cancelling, revoking a lease and approving also need the job's owner or
@@ -23,9 +25,11 @@ use nexus_store::TaskNode;
 use serde::Deserialize;
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use super::tools::{execute_gateway_tool, is_virtual_tool, APPROVAL_REQUIRED};
+use super::tools::{execute_gateway_tool, is_virtual_tool};
 use crate::error::ProxyError;
-use crate::executor::{execute_tool_pipeline_tuned, ToolExecuteRequest, ToolExecuteResponse};
+use crate::executor::{
+    execute_tool_pipeline_tuned, ToolExecuteRequest, ToolExecuteResponse, APPROVAL_REQUIRED,
+};
 use crate::server::AppState;
 use crate::verifier::{trusted_side_effect_level, trusted_tool_grant};
 use crate::workflows::{
@@ -1191,10 +1195,19 @@ pub async fn workflow_verify_handler(
 }
 
 /// `POST /nexus/workflows/execute` handler.
+///
+/// SECURITY: with the approval gate on (`NEXUS_MCP_NX_EXEC=1`) it asks for the same Origin and management token as
+/// `POST /nexus/tools/execute`, and every step that writes or deletes asks the gate (CWE-862, NIST AC-3).
 pub async fn workflows_execute_handler(
     State(state): State<AppState>,
+    headers: HeaderMap,
     Json(req): Json<WorkflowRequest>,
-) -> Result<impl IntoResponse, ProxyError> {
+) -> Result<Response, ProxyError> {
+    if crate::mcp_nx::exec_gate::enabled() {
+        if let Some(refusal) = super::mcp_nx::guard(&headers) {
+            return Ok(refusal);
+        }
+    }
     let tuning = state.current_tuning().await;
     let resp = if state.mcp_gateway.is_some() {
         execute_gateway_workflow(req, &state).await
@@ -1209,7 +1222,7 @@ pub async fn workflows_execute_handler(
             &tuning,
         )
     };
-    Ok(Json(resp))
+    Ok(Json(resp).into_response())
 }
 
 async fn execute_gateway_workflow(req: WorkflowRequest, state: &AppState) -> WorkflowResponse {
@@ -1284,8 +1297,20 @@ async fn execute_gateway_workflow(req: WorkflowRequest, state: &AppState) -> Wor
             };
         }
 
+        // SECURITY: the proxy's own approval gate asks here as for a single call, so a one-step workflow is no way
+        // around it (CWE-862).
+        let call_id = format!("wf-step-{workflow_run_id}-{idx}");
+        let stopped = crate::mcp_nx::exec_gate::stop_step(
+            &session_id,
+            policy_name,
+            &side_effect_level,
+            &step.args,
+            step.mcp_nx_approval.as_ref(),
+            &call_id,
+        );
+
         let tool_req = ToolExecuteRequest {
-            tool_call_id: Some(format!("wf-step-{workflow_run_id}-{idx}")),
+            tool_call_id: Some(call_id),
             session_id: Some(session_id.clone()),
             tool_name: tool_name.to_string(),
             args: step.args.clone(),
@@ -1303,7 +1328,9 @@ async fn execute_gateway_workflow(req: WorkflowRequest, state: &AppState) -> Wor
             approval_id: step.approval_id.clone(),
             ask: None,
         };
-        let step_resp = if virtual_tool {
+        let step_resp = if let Some(answer) = stopped {
+            answer
+        } else if virtual_tool {
             execute_tool_pipeline_tuned(
                 tool_req,
                 &state.store,
@@ -1336,8 +1363,9 @@ async fn execute_gateway_workflow(req: WorkflowRequest, state: &AppState) -> Wor
             }
         };
 
-        // The gateway holds this step for the owner's yes: nothing ran and nothing failed, so the run is paused
-        // there. The step's result carries the approval id; the caller sends the remaining steps again with it.
+        // The gateway or the proxy's gate holds this step for a person's yes: nothing ran and nothing failed, so the
+        // run is paused there. The step's result carries the approval id; the caller sends the remaining steps again
+        // with it.
         let held = step_resp.error.as_deref() == Some(APPROVAL_REQUIRED);
         let status = if step_resp.success {
             "completed"

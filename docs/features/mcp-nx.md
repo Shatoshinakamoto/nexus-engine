@@ -12,9 +12,10 @@ Domain VIII of the [fourth-mode encyclopedia](../track2/fourth-mode-500-plus-cap
 untrusted tool output from steering privileged calls, and can undo what tools did. Before this work, two of its 1,117
 ids were verified. MCP-NX is an **opt-in library** inside `nexus-proxy`. By default nothing changes on the request path:
 `/nexus/tools/execute`, the cache, the verifier and every route behave as before. Callers use the types directly. Two
-switches bring parts of it onto `/nexus/tools/execute`: `NEXUS_MCP_NX_EXEC=1` (confirmation cards for tools that write
-or destroy, plus the management gate) and `NEXUS_GUARDRAIL=1` (budgets per session and an audit log,
-[agent-guardrail.md](agent-guardrail.md)).
+switches bring parts of it onto `/nexus/tools/execute`: `NEXUS_MCP_NX_EXEC=1` (the approval gate for tools that write
+or destroy, plus the management gate; it also covers workflow steps, see
+[section 10](#10-approval-gate-for-tools-that-write-nexus_mcp_nx_exec1)) and `NEXUS_GUARDRAIL=1` (budgets per session and
+an audit log, [agent-guardrail.md](agent-guardrail.md)).
 
 ## 2. How it works
 
@@ -105,7 +106,7 @@ untrusted. Assets: the user's files and credentials, remote accounts reached by 
 | Prompt injection in tool output steers a privileged call | quarantine markers the output cannot close, zero-width stripping, taint guard on context and on piped arguments | OWASP LLM01, CWE-74, NIST AC-3 |
 | Tool description / schema changed mid-session ("rug pull") | SHA-256 pins, fail closed | CWE-345, NIST SI-7 |
 | Unknown or unapproved tools | `server:tool` allow-list, deny by default, no wildcards | NIST AC-3, AC-6 |
-| Destructive call without a person | HMAC-signed one-shot approval cards bound to exact args | OWASP LLM08, CWE-294 |
+| Destructive call without a person | HMAC-signed one-shot approval cards bound to exact args. In the proxy's approval gate the card stays in the proxy, and only the holder of a separate approver token can release it; without such a token the call is refused | OWASP LLM08, CWE-294, CWE-862, NIST AC-5 |
 | Malformed / oversized args, ReDoS | depth-16 Verifier, `regex` (linear time), unit checks | CWE-20, CWE-1333, CWE-1284 |
 | Path traversal, symlink escape | `confine` canonicalises ancestors and target | CWE-22, CWE-59 |
 | Secret leakage to children / logs | env_clear + allow-list, injection vars refused; pointer redaction and output scrubbing | CWE-526, CWE-532, NIST AU-9 |
@@ -179,9 +180,16 @@ already in `Cargo.lock`; see `docs/SECURITY-LOG.md` (2026-12-07 MCP-NX entry) fo
 
 ## 6. Limitations and known risks
 
-- Off by default: `/nexus/tools/execute` uses only the confirmation cards (`NEXUS_MCP_NX_EXEC=1`) and the budget and
-  audit gate (`NEXUS_GUARDRAIL=1`, or the first switch). The other parts have no wiring there. The desktop's tool cards
-  and macros run tools through the existing `toolsExecute` path and its policy, and do not show the cards.
+- Off by default: `/nexus/tools/execute` uses only the approval gate (`NEXUS_MCP_NX_EXEC=1`) and the budget and
+  audit gate (`NEXUS_GUARDRAIL=1`, or the first switch). Workflow steps ask the approval gate but do not count in the
+  budgets. The other parts have no wiring there. The desktop's tool cards and macros run tools through the existing
+  `toolsExecute` path and its policy.
+- NEXUS Desktop cannot switch the approval gate on: a proxy that it starts gets no `NEXUS_MCP_NX_EXEC`, also when the
+  variable is set for the app itself. So calls held by this gate do not appear in the desktop today. A proxy that you
+  start yourself keeps its own approver token, which the desktop does not know; answer its calls through the routes in
+  [section 10](#10-approval-gate-for-tools-that-write-nexus_mcp_nx_exec1).
+- The gate keeps at most 16 held calls and each for 5 minutes. A 17th call pushes out the oldest one, whose caller then
+  has to send it again. Held calls live in memory and are gone when the proxy stops.
 - Telemetry reaches the SSE stream only where the host installs the sink (the runtime bus); the standalone proxy
   binary has no telemetry route.
 - CAP-314 on Windows (Job Object) is compile- and clippy-checked from Linux only; it is tested on the owner's PC
@@ -204,6 +212,8 @@ already in `Cargo.lock`; see `docs/SECURITY-LOG.md` (2026-12-07 MCP-NX entry) fo
 | `pin check: ... changed since it was pinned` | the server changed description or schema; review, then re-pin |
 | `lazy check: schema of X was not expanded this turn` | call `LazyExpansion::expand` for the chosen tool before the call |
 | `taint check: ...` | untrusted output is in context; get the person's confirmation, or do not pipe tainted artifacts into privileged tools |
+| 403 "no approver token is configured (NEXUS_MCP_NX_APPROVER_TOKEN)" | the approval gate is on, but nobody could approve; set the variable ([section 10](#10-approval-gate-for-tools-that-write-nexus_mcp_nx_exec1)) and start the proxy again. The proxy also says so when it starts |
+| 403 "approval invalid, not given yet, expired, used or for a different call" | the call was sent again before the approval, more than 5 minutes later, a second time, or with other arguments; send it without `mcp_nx_approval` and have it approved again |
 | `admission_token_not_configured` (503) | set a bearer token in `AdmissionPolicy`; MCP-NX never runs unauthenticated |
 
 ## 9. Read-only tool listing route (`GET /v1/nexus/mcp/tools`)
@@ -215,7 +225,57 @@ Query: `server=<name>` and `class=readonly|write|destructive` (anything else -> 
 Source: the nexus-store tool cards (what `/nexus/tools` also reads). It never executes a tool and never returns embeddings or tags.
 Example: `NEXUS_MCP_NX=1 nexus-proxy` then `curl -H "Authorization: Bearer $NEXUS_MANAGEMENT_TOKEN" "http://127.0.0.1:11435/v1/nexus/mcp/tools?class=readonly"`.
 
+## 10. Approval gate for tools that write (`NEXUS_MCP_NX_EXEC=1`)
+
+Code: `crates/nexus-proxy/src/mcp_nx/exec_gate.rs`. Off by default. When it is on, the proxy decides by its own record of
+the tool's side-effect level, never by a field in the request:
+
+| Level | What happens |
+|---|---|
+| read only | the call runs |
+| write | the call is held until a person approves it |
+| destructive | refused, unless `NEXUS_MCP_NX_ALLOW_DESTRUCTIVE=1`; then held like a write |
+| unknown | treated as destructive |
+
+The same rules apply to a single call (`POST /nexus/tools/execute`) and to every step of a workflow
+(`POST /nexus/workflows/execute`), with and without an MCP gateway, so a workflow with one step is no way around the gate.
+The operator's grants (`NEXUS_ALLOW_WRITE_TOOLS`, `NEXUS_ALLOW_DESTRUCTIVE_TOOLS`) are still needed: an approval does not
+replace them.
+
+**Who may approve.** Set `NEXUS_MCP_NX_APPROVER_TOKEN` to a separate secret of at least 32 random bytes and give it only to
+the person or program that approves, never to an agent. Without it, or when it is the same as `NEXUS_MANAGEMENT_TOKEN`,
+every call that writes or deletes is refused with HTTP 403 and nothing waits. Before 2026-12-26 the caller itself got the
+signed card in that case and could approve its own call by sending it back.
+
+**What the caller sees.** A held call answers HTTP 202 with `success: false`, `error` and `status`
+`"approval_required"`, and the id in `approval_id`. The answer holds neither the signed card nor the arguments. A held
+workflow step pauses the run (`status: "paused"`), and the id is in the result of that step.
+
+```bash
+# Start (placeholders; keep both tokens in a secrets manager or in files that only you can read).
+export NEXUS_MCP_NX_EXEC=1
+export NEXUS_MCP_NX_APPROVER_TOKEN="$(openssl rand -hex 32)"
+nexus-proxy
+
+# The person's side: read what is held, then answer.
+curl -H "Authorization: Bearer $NEXUS_MCP_NX_APPROVER_TOKEN" http://127.0.0.1:11435/v1/nexus/mcp/approvals
+curl -H "Authorization: Bearer $NEXUS_MCP_NX_APPROVER_TOKEN" -H "Content-Type: application/json" \
+  -d '{"id": "<approval_id>", "decision": "approve"}' http://127.0.0.1:11435/v1/nexus/mcp/approvals/decide
+```
+
+`decision` is `approve` or `decline`. After an approval the caller sends exactly the same call again with
+`"mcp_nx_approval": {"id": "<approval_id>"}` (in a workflow: on that step, together with the steps after it). The approval
+counts once, for that tool with those arguments, and for 5 minutes. A tool that is also set to "Ask me first" at the MCP
+gateway can be held a second time there; that approval goes into `approval_id`.
+
+Every decision is added to a hash-chained log in memory, with session, tool and level but without the arguments
+(CWE-532, NIST AU-9). With `NEXUS_MANAGEMENT_TOKEN` set, both execute routes need it while the gate is on.
+
 ## 8. Test evidence
+
+The approval gate is tested by `crates/nexus-proxy/tests/mcp_nx_exec_route.rs` (both routes, without and with an MCP
+gateway) and by the unit tests in `exec_gate.rs`.
+
 
 FM-V run folder: see `docs/features/fourth-mode-verification.md` (the Domain VIII line) and
 `docs/track2/fourth-mode-cap-evidence.json`. PC checks: FM-PC-VIII-1..6 in `docs/qa/single-pc-pass-2026-12.md`.

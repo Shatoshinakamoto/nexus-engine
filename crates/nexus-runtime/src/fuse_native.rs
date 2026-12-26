@@ -485,6 +485,38 @@ pub fn max_tensor_elements(paths: &[(PathBuf, Family)]) -> NResult<usize> {
     Ok(best)
 }
 
+/// Size of the merged model, read from one input's tensor table before any
+/// weight is read: `(parameters, tensor bytes)`. Every input of a merge has
+/// the same tensors, so the first one is enough.
+///
+/// * `path`, `family` - an input that passed [`validate_model_path`].
+///
+/// A safetensors result keeps its dtypes, so its tensors take as many bytes as
+/// the input's. A GGUF result holds matrices as F16 and vectors as F32, the
+/// rule of `write_gguf`. The file header is not counted.
+pub fn planned_size(path: &Path, family: Family) -> NResult<(u64, u64)> {
+    let sizes: Vec<(u64, u64)> = match Src::open(path, family)? {
+        Src::St(m) => m
+            .tensors
+            .iter()
+            .map(|t| (t.num_elements as u64, t.byte_len as u64))
+            .collect(),
+        Src::Gguf(g) => g
+            .tensors
+            .iter()
+            .map(|t| {
+                let n = t.num_elements as u64;
+                let width = if t.ggml_dims.len() >= 2 { 2 } else { 4 };
+                (n, n.saturating_mul(width))
+            })
+            .collect(),
+    };
+    // SECURITY: saturating sums, so a hostile header cannot wrap the total below a cap (CWE-190).
+    Ok(sizes.iter().fold((0u64, 0u64), |(p, b), (n, len)| {
+        (p.saturating_add(*n), b.saturating_add(*len))
+    }))
+}
+
 /// Runs a whole fuse.
 ///
 /// * `inputs` - validated model paths (2..=8), all one family.

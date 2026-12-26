@@ -1,7 +1,7 @@
 // =============================================================================
 // File: crates/nexus-gpu-backends/src/cubecl_setup.rs
 // Purpose: Build the wgpu 30 instance, adapter and device that CubeCL's wgpu runtime uses, under the same rules as
-//          `nexus_ternary_kernels::gpu_safety` (which is written against wgpu 0.20 and cannot be shared directly).
+//          `nexus_ternary_kernels::gpu_safety` (which opens plain wgpu devices; CubeCL needs its own setup object).
 // Inputs: an adapter index chosen by the person. Outputs: a registered `WgpuDevice` for CubeCL, or an error.
 // Security (docs/security/gpu-safety-rules.md):
 //   - GS-2: Vulkan | DX12 | Metal only. OpenGL (whose hidden contexts froze the display on 2026-12-01) and browser

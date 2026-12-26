@@ -44,7 +44,7 @@ export const EN_STRINGS = {
 
   "settings.privacy.offlineTitle": "Runtime Offline Mode",
   "settings.privacy.offlineDescription":
-    "One switch for the whole runtime: catalog search, pulls, update checks and connections are refused while it is on, and the status bar shows Offline. The shell enforces this, not just this page.",
+    "While it is on, the runtime looks nothing up online and transfers nothing for the community hub, IPFS, lesson sharing or site learning. This app then asks you once more before a model download or a browser agent run on public sites, and it contacts no outside agents. Catalog search, update checks and connections are not covered: they have their own switches. Strict Offline Mode under Runtime › Safeguards keeps this switch on.",
 
   "models.assisted.title": "Assisted generation",
   "models.assisted.draftHeadBadge": "Draft head",

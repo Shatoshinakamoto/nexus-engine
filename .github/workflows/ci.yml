@@ -124,7 +124,7 @@ jobs:
 
       # Blocking since 2026-12-19: the workspace was brought to zero fmt diffs and zero clippy warnings.
       # Workspace members only (no `--all`): `--all` also checks path dependencies, which pulls in the sibling
-      # nexus-database checkout; that repository's formatting is checked in its own CI, not here.
+      # nexus-database checkout; that repository is not formatted yet and has no format check of its own.
       - name: cargo fmt
         run: cargo fmt -- --check
 

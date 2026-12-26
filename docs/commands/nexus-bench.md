@@ -443,6 +443,19 @@ nexus-bench evidence-check evidence.jsonl
 nexus-bench evidence run-gsm8k.json run-mmlu-pro.json --model-file merged.gguf --require-pq >> lineage.evidence.jsonl
 ```
 
+## Two commands that measure no model and no router
+
+**`router-compare [--repetitions N] [--seed N]`** prints a plan: the order in which the NEXUS proxy, 9router and
+OmniRoute would take turns in a fair comparison (1 to 1,000 rounds, 30 by default; the same seed, 42 by default, gives
+the same order). It starts and tests no router. The output says `"measured": false` and `"planned_rounds"`;
+`schedule_sample` shows the first six rounds. No program runs the comparison yet, so the desktop page "OmniRoute"
+shows "Not tested" for all three.
+
+**`connectome [--neurons N] [--ticks N]`** times the sparse simulator of spiking neurons (1 to 100,000 neurons, 64 by
+default; 1 to 10,000 ticks, 32 by default). The network is a plain ring that the command makes itself. It reads no
+connectome data set, and the output says `"graph": "synthetic_ring"`. Do not quote its numbers as a result on brain
+data.
+
 ## Output and exit codes
 
 JSON on stdout (`score` prints `reports`, `notes` and `refused`; `cite` prints one line; `block` prints Markdown, or

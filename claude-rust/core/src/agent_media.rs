@@ -5,8 +5,9 @@
 //! - image: `POST /v1/nexus/image/generate` (SD-Turbo, or SD 2.1 for more than 8 steps), PNG;
 //! - music: `POST /v1/nexus/audio/generate` with `task: text-to-audio` (MusicGen small), WAV;
 //! - voice: `POST /v1/audio/speech` (Piper worker, or the native VITS / Parler engine), WAV;
-//! - video: `POST /v1/nexus/video/generate`; the runtime has no video backend yet and answers with its honest
-//!   refusal, which is shown as is.
+//! - video: `POST /v1/nexus/video/generate`. Without the `sd21-base` folder the runtime refuses and the refusal is
+//!   shown as is. With it the runtime makes an animated GIF, but this client saves PNG and WAV only: it ends with
+//!   an error, and the clip stays in the runtime's own output store.
 //! The runtime runs its own gates (prompt and output content gate, locked child-safety rule, consent) and writes the
 //! EU AI Act Art. 50 "AI-generated" mark into the PNG/WAV, signed with the installation key (media_provenance.rs).
 //! This client then asks `POST /v1/nexus/production/verify-file` to verify the mark and signature of the exact bytes

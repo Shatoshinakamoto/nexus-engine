@@ -118,7 +118,7 @@ No new dependencies. The loader uses the Rust standard library and this crate's 
 
 - Unit tests in `crates/nexus-ollama/src/container.rs` cover both magics, unknown, short and other-version magic, extension mismatch, the size cap, empty, truncated and directory input.
 - Integration tests in `crates/nexus-runtime/tests/unified_loader.rs` cover a compiled `.nexus` v1 file and a `.nxm` v2 file through the loader and the HTTP routes, a disguised `.nxm` refused on inspect and on generation, and unknown magic refused.
-- The golden container corpus (`crates/nexus-ollama/tests/golden_container_corpus.rs`) is unchanged and still green.
+- The golden container corpus (`crates/nexus-ollama/tests/golden_container_corpus.rs`) was unchanged and passed when this page was written. It failed from 2026-12-08 to 2026-12-19 and passes again since; what happened is on the page of the [golden files](../files/unx-registries-and-corpora.md#5-test-history-of-the-golden-container-test).
 - `cargo test --workspace`, 267 passed, 0 failed, 4 skipped: [`2026-11-24_235615Z_nexus-ollama_cd91827`](../../HistoryTest/runs/2026-11-24_235615Z_nexus-ollama_cd91827/RUN.md).
 
 ## Addendum 2026-12-07: `.dbrt` (`DBRT-NX-1`)

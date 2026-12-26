@@ -607,7 +607,12 @@ fn embedded_model_stop_is_applied_to_generation_and_stream() {
     let base = scratch.path().join("base.nexus");
     let stopped_model = scratch.path().join("stopped.nexus");
     build_synthetic_transformer_gguf(&source).unwrap();
-    compile_gguf(&source, &base, &CompileOptions::default()).unwrap();
+    // The policy is named because this test needs the exact weights that make the fixture emit text.
+    let opts = CompileOptions {
+        policy: QuantPolicy::TernaryHybrid,
+        ..CompileOptions::default()
+    };
+    compile_gguf(&source, &base, &opts).unwrap();
     let engine = NexusEngine::load(&base, None).unwrap();
     let params = GenParams {
         max_tokens: 12,
@@ -1676,6 +1681,19 @@ async fn test_live_axum_http_sse_ndjson_endpoints_and_security_controls() {
         .await
         .unwrap();
     assert_eq!(refused.status(), 400);
+    // A request that names no policy is converted with q8_0, never with a ternary policy.
+    let by_default = client
+        .post(format!("{base}/nexus/models/convert"))
+        .json(&serde_json::json!({
+            "source": gguf_src.to_string_lossy(),
+            "output_name": "default-policy-tf"
+        }))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(by_default.status(), 200);
+    let by_default_json: serde_json::Value = by_default.json().await.unwrap();
+    assert_eq!(by_default_json["quant_policy"], "q8_0");
     // Accepting the hold commits the conversion and records the acceptance.
     let accepted = client
         .post(format!("{base}/nexus/models/convert"))
@@ -2232,7 +2250,9 @@ async fn api_surface_streamed_media_upload_fetch_and_route_limits() {
         .unwrap();
     assert_eq!(resp.status(), reqwest::StatusCode::PAYLOAD_TOO_LARGE);
     let body: serde_json::Value = resp.json().await.unwrap();
-    assert!(body["error"].as_str().unwrap().contains("UNX-API-14"));
+    let refusal = body["error"].as_str().unwrap();
+    assert!(refusal.contains("over the route's 1048576 B cap"));
+    assert!(!refusal.contains("UNX-"), "no plan number in a refusal");
 
     server_handle.abort();
 }
@@ -2479,6 +2499,25 @@ async fn isolation_route_reports_profiles() {
         }
     }
     assert_eq!(body["first_unreviewed_syscall"], 463);
+    // The answer says for each helper what it really gets here, not only what the two profiles declare.
+    let helpers = body["helpers"].as_array().unwrap();
+    let state = |name: &str| {
+        helpers
+            .iter()
+            .find(|h| h["helper"] == name)
+            .unwrap_or_else(|| panic!("{name} is listed"))["state"]
+            .clone()
+    };
+    let confined_on_linux = |yes: bool| if yes { "confined" } else { "refused" };
+    assert_eq!(
+        state("external-voice"),
+        confined_on_linux(body["linux_enforced"] == true)
+    );
+    if body["linux_enforced"] == true {
+        assert_eq!(state("store-reader"), "confined");
+    } else {
+        assert_eq!(state("store-reader"), "not-confined");
+    }
     // The platform declarations are pure data on every build.
     assert!(body["windows_job_object_limits"].as_array().unwrap().len() == 4);
     assert!(body["macos_sandbox_exec_profile"]

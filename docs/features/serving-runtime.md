@@ -31,7 +31,8 @@ planner refuses, or a misaligned F32 mapping, falls back to the serial path.
 ### How it is secure
 - Plan lengths are checked against the real tensor byte length before any slicing (`CWE-125`, `CWE-190`; ASVS V5).
 - Thread count is bounded: `NEXUS_MATVEC_THREADS` 1..=64 or `topology` (physical cores minus one above 4 cores, MDC-2), default CPU count capped at 8 (`CWE-400`, NIST SC-5). Before 2026-12-07 the cap was 16 and larger values silently fell back to the default.
-  An invalid value falls back to the default.
+  An invalid value falls back to the default. `serve --cpu-threads` wins over the variable. When neither is given and
+  `NEXUS_ECO` is off, a thread count saved with `POST /v1/nexus/runtime/config` is used from the next start on.
 - Shards write disjoint `&mut [f32]` chunks obtained with `split_at_mut`; no shared mutable state (`CWE-362`).
 - A panicking shard thread is turned into an error, never into a partial answer.
 
@@ -107,7 +108,10 @@ streaming), so the output text and finish reason are the same.
 
 ### How to use it
 `NEXUS_SPECULATIVE=prompt-lookup` (off by default), optional `NEXUS_SPEC_NGRAM` (1..=16 key length) and
-`NEXUS_SPEC_DRAFT` (1..=64 draft length); invalid values keep the defaults. Responses and `run --json` carry a
+`NEXUS_SPEC_DRAFT` (1..=64 draft length); invalid values keep the defaults. While `NEXUS_SPECULATIVE` is not set, the
+saved setting `speculative_decoding` (`POST /v1/nexus/runtime/config`, or the desktop's Auto panel) turns
+`prompt-lookup` on or off from the next request on; `NEXUS_SPECULATIVE=off` wins over it. It does nothing while
+continuous batching is on, because the batching scheduler never drafts. Responses and `run --json` carry a
 `speculative` object: `rounds`, `proposed`, `accepted`, `rolled_back`, `auto_off`.
 
 **Auto-off (AR-10, 2026-12-06).** After a session has proposed 24 draft tokens, if fewer than 15% were accepted it
@@ -364,7 +368,9 @@ Chat requests often start with the same long system prompt. Recomputing its KV f
 expensive part of a short answer. With `NEXUS_PREFIX_CACHE=<entries>` (0..=64) the engine keeps the KV
 pages of recent prompts and a new session whose prompt starts the same way **shares** those pages and prefills only the
 rest. `NEXUS_PREFIX_CACHE_TOKENS` (default 16384) caps the total cached prompt tokens and `NEXUS_PREFIX_CACHE_MIB`
-(default 512, 16..=65536) caps their bytes (counted as f32 keys and values, an upper bound).
+(default 512, 16..=65536) caps their bytes (counted as f32 keys and values, an upper bound). A prompt beginning over
+one of these limits is not kept, so the next request with it reads it again. The runtime writes this to its log once per
+loaded model, with the sizes and the limit and without any prompt text.
 
 **Server default (`LC-40`, 2026-12-07): the HTTP server turns it on (8 entries) for every model it loads, unless
 `NEXUS_PREFIX_CACHE` is set, continuous batching is on (its KV budget does not count cached pages), or the runtime

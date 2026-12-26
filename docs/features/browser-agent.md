@@ -9,8 +9,9 @@ With the `NTI-132` loop guards the 20-task gate is **met: 18 of 20** (2026-12-13
 [Test evidence](#8-test-evidence). Plan row:
 [`NTI-10`](../roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md) (§5.7). It is opt-in: nothing in the runtime or the desktop
 called it at first; since `NTI-78` (2026-12-13) NEXUS Desktop runs it from **Tools › Browser agent**, with native
-dialogs for the start and for every risky action ([Desktop](#desktop-tools--browser-agent-nti-78)). The runtime route
-and the MCP-NX tool are row `NTI-110`.
+dialogs for the start and for every risky action ([Desktop](#desktop-tools--browser-agent-nti-78)). The proxy also has a
+route and a tool for agents behind `NEXUS_BROWSER_AGENT=1` (row `NTI-110`), but they start no run and pass nothing on:
+they answer that the person has to type the task into **Tools › Browser agent**.
 
 ## 1. Overview
 
@@ -297,9 +298,10 @@ No new third-party crate entered `Cargo.lock` (`NTI-77` adds only the `nexus-emb
   change layout between visits (live prices, rotating banners with links) gets new states and replays less. A wrong
   answer is remembered like a right one until `--forget-route`. No screenshots are kept (privacy rule of the atlas).
   The 7B repeat gate (at least 30% fewer model calls, no pass loss) is not met: 5.5% fewer on the held-out ten
-  (2026-12-13; see Route memory). The desktop panel exists (`NTI-78`), but there is no
-  runtime route and no MCP-NX tool yet (`NTI-110`): an agent in chat cannot start a browser run. JavaScript-rendered site learning
-  is `NTI-11`.
+  (2026-12-13; see Route memory). The desktop panel exists (`NTI-78`), but an agent in chat
+  cannot start a browser run or send one to the panel: with `NEXUS_BROWSER_AGENT=1` the proxy's route
+  `POST /v1/nexus/browser-agent/run` and tool `browser_agent:run` only check the task and the start page and answer
+  501 `not_started` (`NTI-110`). JavaScript-rendered site learning is `NTI-11`.
 - Desktop (`NTI-78`): Linux and macOS only. On Windows the card says so and **Start** is off (use `nexus-browse` inside
   WSL), and the Windows installer does not carry the program. On every system: downloads are always refused;
   one run at a time; the panel shows the report after the run, not each step live; the `NTI-PC-78` click-through on a

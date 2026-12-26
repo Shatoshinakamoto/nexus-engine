@@ -1078,10 +1078,12 @@ export interface Bridge extends HubBridgeParts {
   /**
    * NTI-86: the MCP gateway's held tool calls. The window lists and declines them; `approve` only opens the native
    * dialog, which shows the gateway's own record of the call, and the person's "Run once" there approves it.
-   * `enabled` is false when no tool is set to "Ask me first".
+   * NTI-103: the calls that the proxy's own approval gate holds are in the same list.
+   * `enabled` is false when no tool is set to "Ask me first" and the proxy's gate is off. `problem` is there when one
+   * of the two lists could not be read, with the reason; `calls` then holds only the calls of the other one.
    */
   gatewayApprovals: {
-    list(): Promise<{ ok: true; enabled: boolean; calls: HeldToolCall[] } | { ok: false; error: string; code?: ErrorCode }>;
+    list(): Promise<{ ok: true; enabled: boolean; calls: HeldToolCall[]; problem?: string } | { ok: false; error: string; code?: ErrorCode }>;
     decide(id: string, decision: "approve" | "decline"): Promise<{ ok: true; decision: "approve" | "decline" } | { ok: false; error: string; code?: ErrorCode; declined?: boolean }>;
   };
   audit: {

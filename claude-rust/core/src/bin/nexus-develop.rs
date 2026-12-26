@@ -101,14 +101,14 @@ fn usage() -> &'static str {
        \x20\x20nexus-develop runner --project ID --threads ID[,ID..] --endpoint URL --model NAME [--max-turns N] [--once] [--max-tokens N] [--show-answer]\n\
        \x20\x20nexus-develop work --project ID --check ID --root DIR --goal TEXT --endpoint URL --model NAME [--workers N] [--rounds N] [--max-tokens N] [--warm] [--map-chars N] [--whole-files] [--candidates N] [--candidate-temperature T]\n\
      \n\
-     options:\n  --nexus-data-dir=PATH   the NEXUS Desktop data folder (absolute; default: this user's)\n  --thread=ID             bind an MCP model (or coord context) to one thread\n  --channel=NAME          serve MCP to a chat bot on an allowed channel (DEV-20)\n  -h, --help              this text\n"
+     options:\n  --nexus-data-dir=PATH   the NEXUS Desktop data folder (absolute; default: this user's)\n  --thread=ID             bind an MCP model (or coord context) to one thread\n  --channel=NAME          serve MCP to a chat bot on an allowed channel\n  -h, --help              this text\n"
 }
 
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
     // CLI-9: the installer packaging checks that each bundled program names itself (scripts/package.mjs).
     if args.len() == 1 && (args[0] == "--version" || args[0] == "-V") {
-        println!("nexus-develop {}", env!("CARGO_PKG_VERSION"));
+        println!("nexus-develop {} ({})", env!("CARGO_PKG_VERSION"), claude_rust_core::BUILD_ID);
         return ExitCode::SUCCESS;
     }
     if args.iter().any(|a| a == "-h" || a == "--help") || args.is_empty() {

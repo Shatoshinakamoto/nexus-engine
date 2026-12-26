@@ -108,8 +108,13 @@ pub struct CliArgs {
           value_parser = clap::value_parser!(u64).range(1..=256))]
     pub p2p_max_concurrent: u64,
 
-    /// Optional ALR-2 external engines JSON array (`[{label,url,models,token?}]`, loopback only unless remote allowed).
-    #[arg(long, env = "NEXUS_REGISTERED_ENGINES")]
+    /// Other inference engines on this computer, as a JSON array: `[{"label","url","models"}]` (loopback only unless
+    /// remote is allowed). An entry with a `token` is refused here, because other users can read command lines. For an
+    /// engine that needs one, set the environment variable NEXUS_REGISTERED_ENGINES to the list instead; this option
+    /// wins when both are set.
+    // SECURITY: no `env = ...` here, although the variable exists. The help text would print its value with the tokens
+    // in it, and the check for tokens could not tell the two sources apart (CWE-214, CWE-532).
+    #[arg(long)]
     pub registered_engines: Option<String>,
 }
 
@@ -138,11 +143,15 @@ async fn main() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
     let args = CliArgs::parse();
     if let Some(raw_engines) = &args.registered_engines {
         let allow_remote = nexus_proxy::engine_registry::allow_remote_from_env();
-        nexus_proxy::engine_registry::EngineRegistry::from_raw(raw_engines, allow_remote)
+        nexus_proxy::engine_registry::EngineRegistry::from_command_line(raw_engines, allow_remote)
             .map_err(|e| format!("invalid --registered-engines: {e}"))?;
         nexus_proxy::engine_registry::EngineRegistry::install_cli_override(
             args.registered_engines.clone(),
         );
+    } else {
+        // A broken list stops the start here too, not only the first request that needs it.
+        nexus_proxy::engine_registry::EngineRegistry::from_env()
+            .map_err(|e| format!("invalid NEXUS_REGISTERED_ENGINES: {e}"))?;
     }
     // Backend idea 13: the P2P-AI profile, fixed for the life of the process.
     let profile = match args.profile.as_deref() {
@@ -178,6 +187,12 @@ async fn main() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
     );
     if let Some(rt) = &config.runtime_url {
         println!("nexus-proxy: native runtime upstream {rt} (its models are routed there)");
+    }
+    // Said at the start, so that the refusals of the approval gate do not look like a fault (NIST AC-5).
+    if nexus_proxy::mcp_nx::exec_gate::enabled()
+        && !nexus_proxy::mcp_nx::exec_gate::approver_token_configured()
+    {
+        println!("nexus-proxy: the approval gate is on, but NEXUS_MCP_NX_APPROVER_TOKEN is not set or is the same as NEXUS_MANAGEMENT_TOKEN; every tool call that writes or deletes is refused");
     }
 
     run_server(config).await

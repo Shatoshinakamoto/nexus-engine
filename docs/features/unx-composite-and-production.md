@@ -72,7 +72,8 @@ flowchart LR
 
 ```bash
 # Compile a GGUF or safetensors model into a dual-payload .nxm v2 container (UNX-CON-13)
-nexus-ollama compile-nxm model.gguf --output model.nxm --policy ternary-hybrid
+# q8_0 is the default policy; choose ternary-hybrid only for a model that was trained for ternary weights
+nexus-ollama compile-nxm model.gguf --output model.nxm --policy q8_0
 
 # Verify a .nxm v2.1 composite container's JCS directory, ECDSA P-256 signature & linked payloads
 nexus-ollama composite-verify bundle.nxm --verify-linked

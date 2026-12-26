@@ -1,12 +1,13 @@
 /**
  * File: claude-ui/src/lib/proxyEngines.ts
- * Purpose: Read, validate and rewrite `--registered-engines` in `config.services.proxy.args` (ALR-2, CCR-2), so
- *          external loopback inference engines can be managed from Settings › Services › NEXUS Proxy instead of
- *          editing CLI flags by hand.
+ * Purpose: Read, validate and rewrite `--registered-engines` in `config.services.proxy.args`, so external
+ *          loopback inference engines can be managed from Settings › Services › NEXUS Proxy instead of editing
+ *          options by hand. The option is the only way from the desktop: the shell starts the proxy without any
+ *          inherited NEXUS_* variable (claude-rust/core/src/netenv.rs), so NEXUS_REGISTERED_ENGINES never arrives.
  * Security:
  *  - Loopback HTTP(S) only (`127.0.0.1`, `localhost`, `[::1]` / `::1`) without credentials, query or fragment (CWE-918).
  *  - Labels follow `^[A-Za-z0-9._-]{1,64}$`, deduplicated (CWE-20).
- *  - Never stores bearer tokens inside CLI args (CWE-214); tokens belong in env/keychain when configured on host.
+ *  - Never stores bearer tokens inside CLI args (CWE-214): an engine added here has no token.
  *  - Serialised JSON must fit within `config.ts`'s 512-char single-argument limit (excluding flag prefix).
  */
 
@@ -112,7 +113,7 @@ export function withRegisteredEngines(args: readonly string[], entries: readonly
   if (clean.length === 0) return { ok: true, args: base };
   const serialized = JSON.stringify(clean);
   if (serialized.length > MAX_ARG_LEN) {
-    return { ok: false, error: `Registered engines JSON exceeds ${MAX_ARG_LEN}-character CLI limit (use NEXUS_REGISTERED_ENGINES env for large fleets).` };
+    return { ok: false, error: `The list of engines is too long: ${serialized.length} of at most ${MAX_ARG_LEN} characters. Remove an engine or some of its models.` };
   }
   base.push(REGISTERED_ENGINES_FLAG, serialized);
   return { ok: true, args: base };

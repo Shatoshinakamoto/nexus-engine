@@ -893,7 +893,7 @@ pub fn render(pack: &Pack, format: PackFormat) -> String {
                 None => (format!("about {} tokens (estimate: 4 characters per token)", pack.total_tokens), "Tokens (est.)"),
             };
             let mut s = format!(
-                "# Repository pack: {}\n\nMade by `nexus pack` (NEXUS NTI-5). {} files, {count_text}, content SHA-256 \
+                "# Repository pack: {}\n\nMade by `nexus pack`. {} files, {count_text}, content SHA-256 \
                  `{}`.{mode}\n\n{notice}\n\n## File list\n\n| File | {column} | Notes |\n|---|---|---|\n",
                 cell(&pack.root_name),
                 pack.files.len(),

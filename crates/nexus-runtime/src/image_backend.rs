@@ -374,7 +374,7 @@ pub fn worker_dialect() -> serde_json::Value {
 /// backend serves it (`UNX-D6`); the queue, the scheduling and the
 /// record stay real.
 pub fn preview_refusal() -> &'static str {
-    "the preview render needs a loaded backend (UNX-D6); the queue, the scheduling and the record are real"
+    "the preview render needs a loaded backend; no picture was made"
 }
 
 /// The contract served on `GET /v1/nexus/image/contract`.
@@ -428,6 +428,19 @@ mod tests {
             sampler_name: Some("DPM++ 2M Karras".to_string()),
             denoising_strength: None,
             model: Some("sd-base".to_string()),
+        }
+    }
+
+    /// A person reads these refusals, so they hold the reason and no plan number.
+    #[test]
+    fn media_refusals_hold_no_plan_number() {
+        for text in [
+            preview_refusal(),
+            crate::video_audio_backend::render_refusal(),
+            crate::realtime::channel_refusal(),
+        ] {
+            assert!(text.contains("needs a loaded"), "{text}");
+            assert!(!text.contains("UNX-"), "{text}");
         }
     }
 

@@ -1,9 +1,11 @@
 // =============================================================================
 // File: crates/nexus-runtime/src/farm_placement.rs
+// Status: library with unit tests. No NEXUS program uses it yet; there is no flag, setting or route for it.
 // Purpose: MDC-15 (MULTI-DEVICE-COMPUTE-PLAN.md) — link-latency/bandwidth-aware
 //          pipeline stage placement across paired farm peers, MDC-SR-7
-//          recomputation spot-check verification, and automatic failover to
-//          local execution when a remote stage fails or drifts.
+//          recomputation spot-check verification, and the decision to fall back to
+//          local execution when a remote stage fails or drifts. Decisions only: it
+//          starts, sends and moves nothing.
 // Inputs:  paired peer link measurements, layer stage sizes, and optional
 //          remote vs local activation samples for spot-checking.
 // Outputs: deterministic `FarmPlacementPlan`, `SpotCheckVerdict`, and

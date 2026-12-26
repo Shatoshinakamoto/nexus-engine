@@ -294,6 +294,15 @@ fn the_training_job_signs_the_dp_claim() {
     assert!((rep.dp_epsilon_total.unwrap() - eps).abs() < 1e-9);
     assert_eq!(rep.dp_max_epsilon, Some(50.0));
     assert_eq!(std::fs::read_dir(&ledger).unwrap().count(), 1);
+    let data_sha = file_sha256(&data).unwrap();
+    let recorded = || -> Vec<u64> {
+        let l = nexus_runtime::dp_ledger::load(&ledger, &data_sha).unwrap();
+        l.runs.iter().map(|r| r.steps).collect()
+    };
+    assert_eq!(recorded(), [4]);
+    // The report says that the loss values are outside epsilon.
+    let note = json["dp_loss_note"].as_str().unwrap();
+    assert!(note.contains("not covered by epsilon"), "{note}");
 
     // The written update carries the claim and passes a require_dp verifier at that budget.
     let bytes = std::fs::read(&out).unwrap();
@@ -329,6 +338,8 @@ fn the_training_job_signs_the_dp_claim() {
         .unwrap()
         .get("dp_epsilon")
         .is_none());
+    assert!(rep.dp_loss_note.is_none());
+    assert_eq!(recorded(), [4], "a run without DP is not in the ledger");
     let v = nxu::verify(
         &std::fs::read(&plain).unwrap(),
         &base,
@@ -374,6 +385,50 @@ fn the_training_job_signs_the_dp_claim() {
         !dir.join("dp3.nxu").exists(),
         "a refused run writes nothing"
     );
+
+    assert_eq!(recorded(), [4, 4], "a run refused before training is not");
+
+    // SECURITY: a run whose result the norm limit refuses has used the data, so it is in the ledger too (before
+    // 2026-12-26 it was missing there).
+    let wild = LoraJobSettings {
+        lr: 0.3,
+        dp_max_epsilon: Some(100.0),
+        ..settings.clone()
+    };
+    let err = train_lora_job(
+        &model,
+        &data,
+        None,
+        &dir.join("dp4.nxu"),
+        &dir.join("k.pk8"),
+        &wild,
+        &|| None,
+        &|_, _, _| {},
+    )
+    .unwrap_err();
+    assert!(err.contains("norm_too_large"), "{err}");
+    assert!(!dir.join("dp4.nxu").exists());
+    assert_eq!(recorded(), [4, 4, 4]);
+
+    // A run that is cancelled after two steps counts with those two steps.
+    let polls = std::cell::Cell::new(0u32);
+    let err = train_lora_job(
+        &model,
+        &data,
+        None,
+        &dir.join("dp5.nxu"),
+        &dir.join("k.pk8"),
+        &wild,
+        &|| {
+            // Asked once before the trainer starts and then before every step.
+            polls.set(polls.get() + 1);
+            (polls.get() > 3).then_some("cancelled")
+        },
+        &|_, _, _| {},
+    )
+    .unwrap_err();
+    assert_eq!(err, "cancelled");
+    assert_eq!(recorded(), [4, 4, 4, 2]);
 
     // Out-of-range DP is refused before any file is read.
     let bad = LoraJobSettings {

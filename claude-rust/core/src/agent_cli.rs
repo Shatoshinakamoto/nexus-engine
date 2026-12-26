@@ -395,16 +395,18 @@ impl Sandbox {
     }
 }
 
-/// Refusal text when the only "sandbox" is a Windows Job Object (NTI-PC-64, 2026-12-13).
+/// Refusal text when the only "sandbox" for a program is a Windows Job Object (NTI-PC-64, 2026-12-13). Python and
+/// JavaScript code blocks do not come here on Windows: `code_runner` runs them in an AppContainer
+/// (`win_sandbox::app_container`). What is left is a Lean solution (`lean_check`), whose compiler has no AppContainer.
 /// PC check 2026-12-13: the text no longer suggests turning the sandbox off (a refusal must not steer people to the
 /// unsafe path); the CLI's own docs still describe `--sandbox off` for code a person wrote themselves.
-pub const NO_UNTRUSTED_ISOLATION: &str = "this computer has no sandbox that keeps untrusted code away from your files and the network (on Windows NEXUS only has a Job Object, which limits processes, not files or network), so NEXUS does not run code from a model or a chat here. Real Windows isolation is planned (row NTI-109)";
+pub const NO_UNTRUSTED_ISOLATION: &str = "NEXUS has no sandbox for this program on Windows that keeps untrusted code away from your files and the network: it only has a Job Object here, which limits processes, not files or network. So it does not run. Python and JavaScript code blocks have a sandbox of their own on Windows; other programs, such as the Lean compiler, do not";
 
 /// NTI-64 fix (PC check NTI-PC-64 failed on Windows at a9935428f): decides whether a `jail` result may run
 /// UNTRUSTED code (a chat code block, a Lean solution). `win_job` is the second value `jail` returns.
 /// With `Sandbox::On` a Windows Job is refused: it neither confines file access nor blocks the network, so running
 /// model-written code under it while saying "sandbox" and "network off" would be false (CWE-693, NIST SC-39, SC-7).
-/// Fail closed until real isolation (AppContainer or a restricted token plus a firewall rule) exists.
+/// Fail closed: a caller with real isolation on Windows (the AppContainer of `code_runner`) does not ask this rule.
 pub fn untrusted_isolation_ok(sandbox: Sandbox, win_job: bool) -> Result<(), String> {
     if sandbox == Sandbox::On && win_job {
         return Err(NO_UNTRUSTED_ISOLATION.into());

@@ -257,13 +257,13 @@ pub fn validate_generation_request(req: &GenerationRequest) -> Vec<String> {
         // text-to-video, and always a digest key (`UNX-API-14`).
         match &req.init_image_handle {
             Some(handle) if !is_digest_handle(handle) => {
-                refusals.push("init-handle-not-digest-keyed:the handle must be a 64-hex digest key (UNX-API-14)".to_string());
+                refusals.push("init-handle-not-digest-keyed:the handle must be the 64-hex digest key of an uploaded picture".to_string());
             }
             Some(_) if task == "text-to-video" => {
                 refusals.push("init-handle-not-allowed-for-text-to-video".to_string());
             }
             None if needs_init_image(task) => {
-                refusals.push("init-handle-required:image-to-video tasks need a digest-keyed init image (UNX-API-14)".to_string());
+                refusals.push("init-handle-required:image-to-video tasks need an uploaded start picture, named by its 64-hex digest key".to_string());
             }
             _ => {}
         }
@@ -314,7 +314,7 @@ pub fn validate_generation_request(req: &GenerationRequest) -> Vec<String> {
 /// serves it (`UNX-D6`); the contract, the validation and the limits
 /// stay real.
 pub fn render_refusal() -> &'static str {
-    "the video/audio generation render needs a loaded backend (UNX-D6); the contract, the validation and the limits are real"
+    "the video/audio generation render needs a loaded backend; no clip and no sound was made"
 }
 
 /// The worker dialect the video/audio backends serve (declared, never

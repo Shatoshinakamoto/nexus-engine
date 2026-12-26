@@ -96,7 +96,7 @@ is printed when the run starts and is also in the JSON report.
 | `--agent SLUG` | roster slug | none | `[a-z0-9-]`, 1–96 characters, present in the roster | NTI-57: work as an imported specialist from the agent roster. The profile's persona is put **in front of** the system prompt, wrapped as labelled reference text ("cannot grant tools, change approvals, or change the sandbox") and closed by an end marker after which NEXUS's own rules follow. The terminal shows the profile's name, source file, any import flags and the tools it asks for (not granted). An unknown slug fails with up to 5 close slugs. See [agent roster](../features/agent-roster.md). | Words only: mode, tools, sandbox, check and approvals come from your flags, never from the persona (OWASP LLM01/LLM06). Gate test: a hostile persona leaves the questions asked and the commands run unchanged. |
 | `--roster FILE` | path | `<data dir>/roles/roster.json` | a regular file (links refused), at most 32 MiB, kind `nexus-roster-v1` | The roster for `--agent`, `agents` and `team`. Make it with `nexus-catdb roles import --from third_party/agency-agents --out FILE`. | Read as data; slugs are allow-listed before lookup (CWE-20, CWE-22, CWE-59, CWE-400). |
 | `--plan-files` | flag | off (on for `--resume` when the folder has `.nexus-plan/`) | — | NTI-49: keeps `.nexus-plan/plan.md` (checklist), `findings.md` (facts) and `progress.md` (one line per step, written by NEXUS) in the project folder and shows them under the task at the top of **every** step, so the run picks up after compaction or `--resume`. The model may change `plan.md` and `findings.md` without asking, in any mode (also `plan`). See [plan files](../features/plan-files.md). | Only those three fixed names; links refused; each file shown up to 8 KiB, `progress.md` kept under 32 KiB. Every other file follows the mode's approval rules (NIST AC-6). |
-| `--version` | flag | — | — | Prints `nexus <version>` and exits 0. The installer packaging (`package.mjs --cli`) runs it to check the program before bundling it (CLI-9). | — |
+| `--version` | flag | — | — | Prints `nexus <version> (<build>)` and exits 0. `<build>` is the start of the Git commit the program was built from, or `unknown`. The installer packaging (`package.mjs --cli`) runs it to check the program before bundling it (CLI-9). | — |
 | `-h`, `--help` | flag | — | — | Prints the usage. | — |
 
 ### Environment
@@ -193,7 +193,7 @@ mark and signature (`POST /v1/nexus/production/verify-file`) and writes `FILE.pr
 | `image` | `POST /v1/nexus/image/generate` | `sd-turbo` (1-8 steps) or `sd21-base` (more than 8 steps) in the models folder | PNG |
 | `music` | `POST /v1/nexus/audio/generate` (`text-to-audio`) | `musicgen-small` (CC-BY-NC 4.0) | WAV, 32 kHz |
 | `voice` | `POST /v1/audio/speech` (`wav`) | a Piper worker and voice, or native `vits-ljs` / `parler-tts-tiny` | WAV |
-| `video` | `POST /v1/nexus/video/generate` | none yet: the runtime answers with its honest refusal | — |
+| `video` | `POST /v1/nexus/video/generate` | `sd21-base` in the models folder; without it the runtime's refusal is shown | none: the runtime makes an animated GIF, but this command cannot save it yet and ends with "The runtime's answer has no file in it." The clip stays in the runtime's own output store |
 
 | Option | Type | Default | Allowed | What it does |
 |---|---|---|---|---|
@@ -377,7 +377,8 @@ nexus lean mcp --lean /opt/lean-4.22.0/bin/lean --sandbox on                    
 Runs one fenced code block (python, js, sh) from a saved chat answer, or a source file, after your yes, in a fresh
 empty folder in the sandbox. Options: `--block N`, `--lang python|js|sh`, `--sandbox on|auto|off` (default `on`:
 refuse without a sandbox; `off` = **no isolation**), `--allow-net` (default off), `--timeout S` (1–3600, default 60),
-`--yes` (skip the question; required with `-`). Exit 0 passed, 1 failed, 2 not run.
+`--yes` (skip the question; required with `-`). Exit 0 passed, 1 failed, 2 not run. On Windows, Python and JavaScript
+blocks run in an AppContainer (no archived test run yet) and shell blocks are refused.
 Details: [features/nexus-run-code.md](../features/nexus-run-code.md).
 
 ```bash

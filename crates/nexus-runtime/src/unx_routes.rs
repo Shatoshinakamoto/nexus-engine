@@ -626,7 +626,9 @@ pub async fn handle_v1_nexus_media_fetch(
 
 /// `UNX-RUN-03`: the isolation profiles - declared for Windows, Linux
 /// and macOS, enforced where this build enforces them. Display-safe:
-/// layer names and notes only, never paths (`CWE-200`).
+/// layer names and notes only, never paths (`CWE-200`). `helpers` says
+/// for each helper program whether it is confined, not confined or
+/// refused on this computer; `targets` are the two generic profiles.
 pub async fn handle_v1_nexus_isolation() -> Response {
     let rlimit_name = |r: i32| match r {
         0 => "cpu",
@@ -655,6 +657,11 @@ pub async fn handle_v1_nexus_isolation() -> Response {
     Json(json!({
         "platform": crate::isolation::PlatformId::current().as_str(),
         "linux_enforced": crate::isolation::linux_enforced(),
+        "helpers": crate::isolation::helper_isolation(
+            crate::isolation::PlatformId::current(),
+            crate::isolation::linux_enforced(),
+            crate::isolation::landlock_abi() > 0,
+        ),
         // Every sandbox answers "no such call" from this number on: nobody has looked at those calls yet.
         "first_unreviewed_syscall": crate::syscall_policy::FIRST_UNREVIEWED,
         "targets": {
@@ -1093,7 +1100,7 @@ pub async fn handle_v1_nexus_hub_lookup(
         Ok(c) => c,
         Err(e) => return err_resp(StatusCode::BAD_REQUEST, e),
     };
-    let offline_mode = state.offline_policy.read().await.offline_mode;
+    let offline_mode = crate::remote_records::offline_mode(&state).await;
     // The transport on the state: fail-closed `NoTransport` unless the
     // operator opted in (`NEXUS_HUB_TRANSPORT=https`) or a connector swapped
     // it. An earlier build passed `NoTransport` here directly, so a swapped
@@ -1238,18 +1245,40 @@ pub struct UpdateOfflineRequest {
     pub allow_lan_p2p: bool,
 }
 
+/// `GET /v1/nexus/offline`: the policy in force, so it reports Offline Mode as on while Strict Offline Mode is on.
 pub async fn handle_v1_nexus_offline_get(
     State(state): State<Arc<RuntimeAppState>>,
 ) -> Json<OfflinePolicyState> {
-    Json(state.offline_policy.read().await.clone())
+    Json(crate::remote_records::offline_policy(&state).await)
 }
 
+/// `POST /v1/nexus/offline`: switches Offline Mode on or off and answers with the new policy.
+///
+/// Answers 409, and changes nothing, when the request would switch Offline Mode off while Strict Offline Mode is on.
+/// SECURITY: fail closed; the refusal is logged as a policy block (CWE-693, NIST SC-7, AU-2).
 pub async fn handle_v1_nexus_offline_post(
     State(state): State<Arc<RuntimeAppState>>,
     Json(req): Json<UpdateOfflineRequest>,
-) -> Json<OfflinePolicyState> {
+) -> Response {
     let next = OfflinePolicyState::new(req.offline_mode, req.allow_lan_p2p);
-    *state.offline_policy.write().await = next.clone();
+    // The write lock is taken before the strict switch is read, so switching strict on at the same moment cannot be
+    // overwritten by an older request to go online (CWE-367).
+    let mut policy = state.offline_policy.write().await;
+    if !next.offline_mode && crate::remote_records::strict_offline(&state).await {
+        drop(policy);
+        crate::security_events::record(
+            crate::security_events::EventKind::PolicyBlock,
+            "offline",
+            "strict-offline",
+            "refused to switch Offline Mode off while Strict Offline Mode is on",
+        );
+        return err_resp(
+            StatusCode::CONFLICT,
+            "Strict Offline Mode is on, so Offline Mode stays on. Switch Strict Offline Mode off under Safeguards first.",
+        );
+    }
+    *policy = next.clone();
+    drop(policy);
     crate::security_events::record(
         crate::security_events::EventKind::ExposureChange,
         "offline",
@@ -1259,7 +1288,7 @@ pub async fn handle_v1_nexus_offline_post(
             next.offline_mode, next.allow_lan_p2p
         ),
     );
-    Json(next)
+    Json(next).into_response()
 }
 
 pub async fn handle_v1_nexus_backends_get(
@@ -1268,7 +1297,7 @@ pub async fn handle_v1_nexus_backends_get(
     let arbiter = state.backend_memory_arbiter.read().await.clone();
     // `UNX-API-04`: the report shows what each backend unlocks and which
     // policy or host checks stand between it and being usable.
-    let offline = state.offline_policy.read().await.clone();
+    let offline = crate::remote_records::offline_policy(&state).await;
     // The runtime does not probe VRAM: a GPU-requiring backend with an
     // adapter present reports `unknown` for the VRAM figure, which fails
     // closed (the `UNX-RUN-22` preflight is the authoritative gate).
@@ -3082,8 +3111,9 @@ pub async fn handle_v1_audio_speech(
 ) -> Response {
     match crate::speech::validate_speech_request(&body) {
         Ok((model, input, voice, speed)) => {
-            // Real synthesis (W5-F12) when a Piper worker and a voice are installed;
-            // otherwise the honest refusal below.
+            // Real synthesis (W5-F12) when a Piper worker and a voice are installed
+            // and this computer can isolate the worker; otherwise the built-in voice,
+            // and without one the honest refusal below.
             let wants = body
                 .get("response_format")
                 .and_then(|v| v.as_str())
@@ -3096,32 +3126,47 @@ pub async fn handle_v1_audio_speech(
             {
                 return resp;
             }
-            // OGEC-6: the native in-process engine when no Piper worker is installed.
-            if let Some(resp) =
+            // Set when an external voice is installed that this computer cannot isolate: it was skipped above, and
+            // the answer says so, because another voice than the configured one speaks.
+            let skipped = crate::speech_tts_worker::unused_here(&state.models_dir);
+            // OGEC-6: the native in-process engine when no Piper worker can be used.
+            if let Some(mut resp) =
                 crate::ogec_speech::synthesize_native(&state, &input, &voice, speed, &wants).await
             {
+                if let Some(note) = skipped {
+                    resp.headers_mut().insert(
+                        "x-nexus-speech-note",
+                        axum::http::HeaderValue::from_static(note),
+                    );
+                }
                 return resp;
             }
+            let message = match skipped {
+                Some(note) => format!(
+                    "{note}. No built-in voice is installed either, so no audio was synthesized"
+                ),
+                None => "no speech backend is installed; the text-to-speech worker is user-installed and isolated (UNX-D6); the request was validated but no audio was synthesized".to_string(),
+            };
             (
-            StatusCode::SERVICE_UNAVAILABLE,
-            Json(serde_json::json!({
-                "error": {
-                    "message": "no speech backend is installed; the text-to-speech worker is user-installed and isolated (UNX-D6); the request was validated but no audio was synthesized",
-                    "type": "server_error",
-                    "param": serde_json::Value::Null,
-                    "code": "backend-unavailable",
-                },
-                "nexus_speech": {
-                    "model": model,
-                    "input_chars": input.chars().count(),
-                    "voice": voice,
-                    "speed": speed,
-                    "voice_model": "Piper ONNX + JSON sidecar (UNX-FMT-10 wave-2 reader)",
-                    "qa03_suite": "text-to-speech (declared)",
-                },
-            })),
-        )
-            .into_response()
+                StatusCode::SERVICE_UNAVAILABLE,
+                Json(serde_json::json!({
+                    "error": {
+                        "message": message,
+                        "type": "server_error",
+                        "param": serde_json::Value::Null,
+                        "code": "backend-unavailable",
+                    },
+                    "nexus_speech": {
+                        "model": model,
+                        "input_chars": input.chars().count(),
+                        "voice": voice,
+                        "speed": speed,
+                        "voice_model": "Piper ONNX + JSON sidecar (UNX-FMT-10 wave-2 reader)",
+                        "qa03_suite": "text-to-speech (declared)",
+                    },
+                })),
+            )
+                .into_response()
         }
         Err(reason) => {
             let code = if reason.starts_with("response-format-unsupported")

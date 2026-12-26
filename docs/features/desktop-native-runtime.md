@@ -47,8 +47,9 @@ Now:
   --ram-budget-mb`: at most that much of a model stays in memory and the other layers are read as needed, so models
   larger than memory can still answer (slower). It is stored as one of the runtime's extra arguments.
 - **Settings › Services › NEXUS runtime › Chats served at once** sets `nexus-runtime serve --max-sessions N`
-  (1 to 64; empty keeps one chat at a time). Up to N chats share each pass over the model through the batching
-  scheduler, so several open chats run faster in total; **Runtime › Sessions** shows them live (RCR-13, 2026-12-02).
+  (1 to 64). Empty: several chats run side by side, each with its own pass over the model. With a number, up to N
+  chats share each pass through the batching scheduler, so several open chats run faster in total;
+  **Runtime › Sessions** shows them live (RCR-13, 2026-12-02).
 
 ## 2. How it works
 
@@ -77,13 +78,13 @@ flowchart LR
 
 | Route | Body | Answer |
 |---|---|---|
-| `POST /v1/nexus/jobs/lora-train` | `model` (models-folder name or absolute `.nexus`), `data`, `eval?` (absolute `.jsonl`), `output_name`, `rank` 1-64 (8), `alpha` 0-1024 (16), `lr` 0-1 (0.001), `steps` 1-100,000 (100), `batch` 1-64 (4), `roles[]` (all), `seed` (1), `sweep` (false), `max_resident_mb?`, `export_dtype` bf16/f16/f32, `lifetime_hours` 1-720 (168), `dp_noise?` 0.3-20 (turns on differential privacy), `dp_clip?` (0, 100] (1.0), `dp_delta?` (0, 0.001] (1e-5), `dp_max_epsilon?` 0.1-100 (8; the data's privacy budget across runs; clip, delta and budget are refused without `dp_noise`), `caps?`, `confirmed` | 202 `{job, caps}`; poll `GET /v1/nexus/jobs/:id`, result `GET /v1/nexus/jobs/:id/result` (`report`: losses, eval losses, mode, trainable parameters, `update_id`; with DP also `dp_epsilon`, `dp_delta`, `dp_sample_rate`, `dp_epsilon_total`, `dp_max_epsilon`) |
+| `POST /v1/nexus/jobs/lora-train` | `model` (models-folder name or absolute `.nexus`), `data`, `eval?` (absolute `.jsonl`), `output_name`, `rank` 1-64 (8), `alpha` 0-1024 (16), `lr` 0-1 (0.001), `steps` 1-100,000 (100), `batch` 1-64 (4), `roles[]` (all), `seed` (1), `sweep` (false), `max_resident_mb?`, `export_dtype` bf16/f16/f32, `lifetime_hours` 1-720 (168), `dp_noise?` 0.3-20 (turns on differential privacy), `dp_clip?` (0, 100] (1.0), `dp_delta?` (0, 0.001] (1e-5), `dp_max_epsilon?` 0.1-100 (8; the data's privacy budget across runs; clip, delta and budget are refused without `dp_noise`), `caps?`, `confirmed` | 202 `{job, caps}`; poll `GET /v1/nexus/jobs/:id`, result `GET /v1/nexus/jobs/:id/result` (`report`: losses, eval losses, mode, trainable parameters, `update_id`; with DP also `dp_epsilon`, `dp_delta`, `dp_sample_rate`, `dp_epsilon_total`, `dp_max_epsilon` and `dp_loss_note`: the loss values are measured on the data and are not covered by epsilon) |
 | `GET /v1/nexus/adapters` | none | `{models: [{model, adapter, has_adapter}]}` for loaded models |
 | `POST /v1/nexus/adapters` | `model` (models-folder name) and `job_id` or `path` (absolute `.nxu`); neither removes | `{ok, model, adapter}` |
 | `POST /v1/nexus/updates/inspect` | `job_id` or `path` | signed manifest, key id, tensor count (not checked against a base) |
 | `POST /v1/nexus/grow/scan` | `paths[]` (absolute, at most 64), `target_b` 0-100,000 (0), `ollama` (false), `lmstudio` (false) | `{models, groups, skipped}` as `grow-scan` prints; the models folder is always scanned (4 levels, links not followed, 4,096 files) |
 | `POST /v1/nexus/jobs/grow` | `plan` (the `grow --plan` JSON; model paths absolute GGUF files or Ollama blobs), `output_name`, `max_output_gib` 1-2048 (2048), `publish` (true), `confirmed` | 202 `{job, caps}`; result `report` (parameters before and after, layers, experts, kinship, notes) and `published` |
-| `GET /v1/nexus/training/passive`, `POST` `{id, enabled}`, `GET /v1/nexus/training/runs` | (existing NT-03b routes) | used by the Passive training step |
+| `GET /v1/nexus/training/passive`, `POST` `{id, enabled}`, `GET /v1/nexus/training/runs` | (existing NT-03b routes) | used by the Passive training step; since 2026-12-26 each model carries `waiting_for`, the reason why it does not train now (`null` when nothing holds it back) |
 | `POST /v1/nexus/updates/verify` | `model` (models-folder name or absolute `.nexus`), `job_id` or `path` (absolute `.nxu`), `max_rel_norm` above 0 to 1 (0.05); unknown keys refused | `{ok, base_arch, max_rel_norm, update: {update_id, key_id, manifest, rel_norms}}`; 422 with the verifier's reason code |
 | `POST /v1/nexus/jobs/aggregate` | `model`, `updates[]` (absolute `.nxu`, at most 256), `inbox?` (absolute folder; its `*.nxu` regular files, one level), `reference?` (absolute `.nxu`), `method` trimmed-mean/median/multi-krum, `trim` 0 to below 0.5 (0.2), `krum_f` (1), `rank` 1-64 (8), `min_updates` 3+ (3), `max_rel_norm?`, `output_name`, `confirmed`; unknown keys refused | 202 `{job, caps, skipped}` (inbox entries left out: links, folders, oversized); result `report`: method, rank, `inputs`, `counted`, contributions, `refused_files` (name + reason code), the verified output |
 

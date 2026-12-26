@@ -499,9 +499,12 @@ enum Commands {
         /// variables (off by default). See docs/features/rubiks-cube-runtime.md (RCR-13).
         #[arg(long, value_parser = clap::value_parser!(u64).range(1..=64))]
         max_sessions: Option<u64>,
-        /// Fourth mode CAP-383: zero-retention ephemeral mode. Only inference and status routes are served
+        /// Zero-retention ephemeral mode. Only inference and status routes are served
         /// (everything else gets 403), and every response carries `X-Nexus-Ephemeral: zero-retention`.
-        /// Same as NEXUS_EPHEMERAL_ZERO_RETENTION=1. See docs/features/fourth-mode-typed-output-provenance.md.
+        /// The runtime keeps no prompt or answer after a request: the prompt cache stays off in memory and on disk
+        /// whatever the NEXUS_PREFIX_* variables say, and a request that asks to keep its session is answered, but
+        /// nothing is kept.
+        /// Same as NEXUS_EPHEMERAL_ZERO_RETENTION=1. See docs/features/nexus-runtime.md.
         #[arg(long, default_value_t = false)]
         ephemeral_zero_retention: bool,
         /// Threads that one answer's calculation shares (1 to 256; more than 64 counts as 64). Overrides
@@ -633,9 +636,10 @@ enum Commands {
         /// JSON file holding pre-cut slices: [{"id": "...", "text": "..."}].
         #[arg(long)]
         slices_json: Option<PathBuf>,
-        /// Slice size in characters for --file (200..=16000).
-        #[arg(long, default_value_t = 1500)]
-        slice_chars: usize,
+        /// Slice size in characters for --file and --folder (200..=16000). Default: 1500; for a --file that would then
+        /// make more than 4096 slices, as much more as it needs.
+        #[arg(long)]
+        slice_chars: Option<usize>,
         /// full | cycles | until-answered | incremental.
         #[arg(long)]
         mode: Option<String>,
@@ -1193,20 +1197,29 @@ fn run_passive(
     let mut pol = pt::load_policy(&path)?;
     let out = match action {
         PassiveAction::Status => {
+            let now = nexus_runtime::nxu::unix_now();
+            // Only the server knows how long it has been idle, so this command
+            // checks everything else: the switch, the power, the budget and
+            // the number of generations.
+            let inputs = pt::GateInputs {
+                idle_secs: u64::MAX,
+                on_ac_power: pt::on_ac_power(),
+                requests_in_flight: 0,
+            };
             let mut models = Vec::new();
             for m in &pol.models {
                 let st = pt::load_state(&state_root, &m.id)?;
-                let today = nexus_runtime::nxu::unix_now().div_euclid(86_400);
                 models.push(serde_json::json!({
                     "id": m.id, "enabled": m.enabled, "kind": m.kind,
                     "runs": st.runs, "generations": st.generations,
-                    "minutes_used_today": st.minutes_used_on(today),
+                    "minutes_used_today": st.minutes_used_on(now.div_euclid(86_400)),
+                    "waiting_for": pt::waiting_for(&pol, &st, &m.id, now, inputs),
                 }));
             }
             serde_json::json!({
                 "policy_file": path.display().to_string(),
                 "state_folder": state_root.display().to_string(),
-                "on_ac_power": pt::on_ac_power(),
+                "on_ac_power": inputs.on_ac_power,
                 "policy": pol, "models": models,
             })
         }
@@ -1365,11 +1378,12 @@ enum SwarmAction {
         node_id: String,
     },
     /// Swarm grants (ADR-038 E10 / E9d): `on` / `off` accepts grants at all; `add <key>` / `remove <key>` pins or
-    /// unpins an issuer (64-character Ed25519 public key, at most 4). Off and empty by default.
+    /// unpins an issuer (64-character Ed25519 public key, at most 4). Off and empty by default. `pq-on` also requires
+    /// a pinned ML-DSA-65 key: until one is pinned with `add-pq <key_id>`, every grant is refused.
     Grants {
-        /// on, off, add, remove, own-peering-on or own-peering-off
+        /// on, off, add, remove, own-peering-on, own-peering-off, pq-on, pq-off, add-pq or remove-pq
         op: String,
-        /// The issuer key for add / remove.
+        /// The issuer key for add / remove, or the ML-DSA-65 key id (16 lowercase hex) for add-pq / remove-pq.
         key: Option<String>,
     },
     /// Replace the STUN server list (host:port, comma separated). `default` restores the NEXUS list.
@@ -1626,7 +1640,7 @@ fn run_swarm(settings: Option<PathBuf>, action: SwarmAction) -> Result<(), Strin
             };
             sa::save_settings(&path, &s)?;
             sa::record_events(&[ev]);
-            serde_json::json!({"saved": true, "grants": {"accept": s.grants.accept, "issuers": s.grants.issuers, "own_peering": s.grants.own_peering, "require_pq": s.grants.require_pq, "pq_issuers": s.grants.pq_issuers}})
+            serde_json::json!({"saved": true, "grants": {"accept": s.grants.accept, "issuers": s.grants.issuers, "own_peering": s.grants.own_peering, "require_pq": s.grants.require_pq, "pq_issuers": s.grants.pq_issuers}, "note": sa::grants_note(&s)})
         }
         SwarmAction::Stun { servers } => {
             let mut s = ss::load(&path)?;
@@ -2225,7 +2239,7 @@ enum UpdateAction {
         /// Folder of received `.nxu` files (untrusted; only `*.nxu` regular files are read).
         #[arg(long)]
         inbox: PathBuf,
-        /// Base model `.safetensors` every update must be for.
+        /// Base model every update must be for: a single-file `.safetensors` or a `.nexus` file.
         #[arg(long)]
         base: PathBuf,
         /// Output `.nxu` path (must not exist).
@@ -2525,8 +2539,31 @@ fn run_update(action: UpdateAction) -> Result<(), String> {
                 max_update_bytes: cap(max_mib)?,
             };
             settings.validate()?;
-            let st = nxu::SafetensorsBase::open(&base, None, Some(arch.clone()))
-                .map_err(|e| e.to_string())?;
+            // A `.nexus` base (what `train-lora` makes updates for) is read through the runtime's own bounded loader,
+            // as in `update verify`; anything else must be a single-file `.safetensors`.
+            let nexus_file;
+            let nexus_base;
+            let st_base;
+            let is_nexus = base
+                .extension()
+                .is_some_and(|e| e.eq_ignore_ascii_case("nexus"));
+            let base_view: &dyn nxu::BaseView = if is_nexus {
+                use nexus_runtime::lora_overlay::{file_sha256, NexusBase};
+                let unreadable = || nxu::Refusal::BaseUnreadable.to_string();
+                nexus_file = nexus_ollama::NexusFile::open(&base).map_err(|_| unreadable())?;
+                let sha = file_sha256(&base).map_err(|_| unreadable())?;
+                nexus_base = NexusBase::new(&nexus_file, sha);
+                // SECURITY: `--arch` must agree with the family the trusted base records; a mismatch is refused
+                // before any update is read (fail closed, CWE-345).
+                if nexus_base.arch_id() != arch {
+                    return Err(nxu::Refusal::WrongBase.to_string());
+                }
+                &nexus_base
+            } else {
+                st_base = nxu::SafetensorsBase::open(&base, None, Some(arch.clone()))
+                    .map_err(|e| e.to_string())?;
+                &st_base
+            };
             // SECURITY: only `*.nxu` regular files directly in the folder, sorted, capped (CWE-22, CWE-59, CWE-400).
             let files = aj::inbox_files(&inbox, max_files)?;
             let labels: Vec<String> = files
@@ -2542,7 +2579,7 @@ fn run_update(action: UpdateAction) -> Result<(), String> {
                 .ok_or("no key location: pass --key or set NEXUS_UPDATE_KEY")?;
             let signing = nexus_runtime::nxu::load_update_key(&key_path)?;
             let combined = aj::combine_updates(
-                &st,
+                base_view,
                 &arch,
                 &files,
                 &labels,
@@ -3225,7 +3262,7 @@ fn train_lora_command(
     );
     // SECURITY: with DP each batch is Poisson-sampled from the OS CSPRNG and each example clipped before noise, so
     // the signed epsilon is what the accountant proves (NT-06).
-    let (dp, ledger) = match dp {
+    let (dp, mut ledger) = match dp {
         Some((p, max_eps, dir)) => {
             let d = nexus_runtime::lora_train::LoraDp::new(p, batch, train.len())?;
             // SECURITY: one privacy budget per data file (by content hash) across runs; refused before training.
@@ -3251,7 +3288,15 @@ fn train_lora_command(
                 "[nexus-runtime] train-lora: privacy budget {:.2}; earlier runs on this data spent {:.2}, after this run {:.2}",
                 plan.max_epsilon, plan.spent, plan.total
             );
-            (Some(d), Some((dir, l, run, plan)))
+            eprintln!(
+                "[nexus-runtime] train-lora: {}",
+                nexus_runtime::dp_ledger::LOSS_NOTE
+            );
+            // SECURITY: booked before the first step, so a run that is refused below (norm limit), fails or is
+            // stopped still counts (NIST SP 800-226, CWE-636).
+            let booking = nexus_runtime::dp_ledger::Booking::open(&dir, l, run)
+                .map_err(RuntimeError::InvalidInput)?;
+            (Some(d), Some((booking, plan)))
         }
         None => (None, None),
     };
@@ -3259,6 +3304,9 @@ fn train_lora_command(
     let mut losses = Vec::with_capacity(steps);
     for step in 0..steps {
         if let Some(d) = &dp {
+            if let Some((booking, _)) = ledger.as_mut() {
+                booking.step_starts();
+            }
             // An empty Poisson batch still takes the noisy step (the accountant counts it); it has no loss.
             match d.step(&mut tr, &train)? {
                 Some(loss) => {
@@ -3378,17 +3426,6 @@ fn train_lora_command(
                 RuntimeError::InvalidInput("the receipt file could not be written".into())
             })?;
     }
-    if let Some((dir, mut l, run, _)) = ledger.clone() {
-        nexus_runtime::dp_ledger::record(
-            &dir,
-            &mut l,
-            nexus_runtime::dp::DpRun {
-                steps: tr.steps(),
-                ..run
-            },
-        )
-        .map_err(RuntimeError::InvalidInput)?;
-    }
     let max_rel = verified.rel_norms.values().fold(0f64, |m, v| m.max(*v));
     println!(
         "{}",
@@ -3424,8 +3461,9 @@ fn train_lora_command(
                 "delta": d.params.delta,
                 "sample_rate": d.q,
                 "epsilon": d.epsilon(tr.steps()).ok(),
-                "epsilon_total": ledger.as_ref().map(|(_, _, _, p)| p.total),
-                "max_epsilon": ledger.as_ref().map(|(_, _, _, p)| p.max_epsilon),
+                "epsilon_total": ledger.as_ref().map(|(_, p)| p.total),
+                "max_epsilon": ledger.as_ref().map(|(_, p)| p.max_epsilon),
+                "loss_note": nexus_runtime::dp_ledger::LOSS_NOTE,
             })),
         })
     );
@@ -3515,6 +3553,9 @@ async fn dispatch(cli: Cli) -> nexus_runtime::Result<()> {
             audios,
             adapter,
         } => {
+            // SECURITY: the operator's licence rule (`NEXUS_LICENCE_ACCEPTED`, off when unset) is asked before the
+            // model is opened, as in `serve` (LIC-6, NIST AC-3, CWE-863).
+            nexus_runtime::licence_gate::enforce_named(&model)?;
             let engine = configure_gpu(NexusEngine::load(&model, ram_budget_mb)?, gpu)?;
             if let Some(path) = &adapter {
                 install_adapter(&engine, &model, path)?;
@@ -3935,7 +3976,12 @@ async fn dispatch(cli: Cli) -> nexus_runtime::Result<()> {
             if ephemeral_zero_retention {
                 // SECURITY: deny-by-default route set for the whole process (CAP-383, NIST SC-4 / MP-6).
                 nexus_runtime::fourth_mode_assurance::enable_ephemeral_mode();
+            }
+            // The mode can also come from NEXUS_EPHEMERAL_ZERO_RETENTION. The caches ask for it themselves, so both
+            // ways do the same (engine, prefix_disk, linger and the reuse caches).
+            if nexus_runtime::fourth_mode_assurance::ephemeral_mode_enabled() {
                 eprintln!("[nexus-runtime] zero-retention ephemeral mode on: inference and status routes only");
+                eprintln!("[nexus-runtime] ephemeral mode: no prompt cache in memory or on disk, whatever the environment says");
             }
             if enable_p2p_control {
                 // SECURITY: still refused while the volunteer profile is active (checked per request).
@@ -3980,10 +4026,7 @@ async fn dispatch(cli: Cli) -> nexus_runtime::Result<()> {
                 }));
                 eprintln!("[nexus-runtime] P2P-AI profile on (token required, node routes only)");
             }
-            eprintln!(
-                "[nexus-runtime] listening on http://{host}:{port} (models_dir={})",
-                models_dir.display()
-            );
+            // `serve_runtime` prints the "listening on" line itself, after the address is accepted and the port is open.
             serve_runtime(ServerConfig {
                 host,
                 port,
@@ -4247,7 +4290,7 @@ async fn dispatch(cli: Cli) -> nexus_runtime::Result<()> {
                 (None, None) if folder.is_some() => {
                     let dir = folder.clone().unwrap_or_default();
                     let o = nexus_runtime::sweep_sources::FolderSliceOptions {
-                        max_chars: slice_chars,
+                        max_chars: slice_chars.unwrap_or(sx::DEFAULT_SLICE_CHARS),
                         any_extension: false,
                     };
                     let (s, r) = nexus_runtime::sweep_sources::slices_from_folder(&dir, &o)?;
@@ -4259,11 +4302,9 @@ async fn dispatch(cli: Cli) -> nexus_runtime::Result<()> {
                         .file_name()
                         .map(|n| n.to_string_lossy().into_owned())
                         .unwrap_or_else(|| "file".into());
-                    sx::chunk_text(
-                        &name,
-                        &read_small(&f, sx::MAX_TOTAL_BYTES as u64)?,
-                        slice_chars,
-                    )?
+                    let text = read_small(&f, sx::MAX_TOTAL_BYTES as u64)?;
+                    let size = slice_chars.unwrap_or_else(|| sx::slice_chars_for(&text));
+                    sx::chunk_text(&name, &text, size)?
                 }
                 (None, Some(j)) => {
                     serde_json::from_str(&read_small(&j, sx::MAX_TOTAL_BYTES as u64 * 2)?)

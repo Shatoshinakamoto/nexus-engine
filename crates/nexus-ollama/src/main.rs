@@ -128,8 +128,9 @@ enum Commands {
         #[arg(long)]
         models_dir: Option<PathBuf>,
 
-        /// Quantization policy: ternary-hybrid, ternary-all, q8_0, q4_0, f16
-        #[arg(long, default_value = "ternary-hybrid")]
+        /// Quantization policy: q8_0, q4_0, f16, ternary-hybrid, ternary-all.
+        /// The ternary policies suit only models that were trained for ternary weights
+        #[arg(long, default_value = "q8_0")]
         policy: String,
 
         /// Output container format: auto (by output extension), nexus-v1, or nxm-v2
@@ -195,8 +196,9 @@ enum Commands {
         #[arg(short, long)]
         output: PathBuf,
 
-        /// Quantization policy: ternary-hybrid, ternary-all, q8_0, q4_0
-        #[arg(long, default_value = "ternary-hybrid")]
+        /// Quantization policy: q8_0, q4_0, ternary-hybrid, ternary-all.
+        /// The ternary policies suit only models that were trained for ternary weights
+        #[arg(long, default_value = "q8_0")]
         policy: String,
 
         /// SEG 2 column group size for 1.58-bit grouped ternary Absmean scaling

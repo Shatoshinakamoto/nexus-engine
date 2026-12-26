@@ -251,7 +251,7 @@ async function run(theme) {
   // the window must not blank (React error #31).
   await openView(page, "Models");
   await page.getByRole("tab", { name: "Backends & Stores" }).click();
-  check(`[${theme}] Backends & Stores shows the taxonomy formats`, await page.getByText("Live UNX Taxonomy (DR-08)").waitFor({ timeout: 4000 }).then(() => true, () => false));
+  check(`[${theme}] Backends & Stores shows the taxonomy formats`, await page.getByText("Known formats and capabilities").waitFor({ timeout: 4000 }).then(() => true, () => false));
   check(`[${theme}] Backends & Stores: the window is still there`, (await page.getByRole("tab", { name: "Installed" }).count()) === 1 && (await page.getByRole("alert").filter({ hasText: "hit a problem" }).count()) === 0);
   await axe(page, `[${theme}] Models › Backends & Stores`);
 

@@ -126,7 +126,7 @@ against `^[a-z0-9][a-z0-9-]{0,63}$` before they become file names (CWE-22); ever
 node site/tools/build.mjs && node site/tools/check.mjs
 
 # Common: record fresh transcripts from a running runtime, rebuild, preview locally
-NEXUS_DIRECT_LOAD=1 nexus-runtime serve --models-dir ~/models/qwen2.5-0.5b-instruct-gguf &
+nexus-runtime serve --models-dir ~/models/qwen2.5-0.5b-instruct-gguf &
 node site/tools/capture.mjs --model qwen2.5-0.5b-instruct-q4_k_m
 node site/tools/build.mjs && node site/tools/check.mjs
 node site/tools/serve.mjs --port 8080

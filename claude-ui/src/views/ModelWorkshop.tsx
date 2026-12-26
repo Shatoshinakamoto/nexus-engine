@@ -4,7 +4,7 @@
  *          Convert, Merge and Fuse take models from the detected list, from files or folders dropped on the window
  *          (folders recursively) and from the Browse files / Browse folder dialogs (owner request 2026-11-30;
  *          components/ModelIntake.tsx). Convert runs a queue of models one job at a time and can write `.nexus`
- *          (native runtime) or `.nxm` v2.1.
+ *          (native runtime) or `.nxm` v2 (one model with checksums, not signed).
  *          Every action runs a real runtime job (mock audit 2026-11-29, MA-05..MA-08):
  *            - Convert: `modelsConvert` with a valid policy and `nxm-v2` format.
  *            - Fuse: `modelsFuse` (`POST /v1/nexus/jobs/fuse`), polled with `jobGet` / `jobResult`, then an
@@ -36,6 +36,7 @@
 import { BigModelTools } from "../components/BigModelTools";
 import { AdapterGenerations } from "../components/NetworkTraining";
 import { dpLabel, loraDpFields } from "../lib/networkTraining";
+import { powerText, waitingText } from "../lib/passiveTraining";
 import { UpdatePackaging } from "../components/UpdatePackaging";
 import { CategoryDatabase } from "../components/CategoryDatabase";
 import { NxdbStores } from "../components/NxdbStores";
@@ -222,8 +223,8 @@ function Convert({ models }: { models: LocalModel[] }) {
         <Select id="ws-model" value="" onChange={(e) => { const m = usable.find((x) => x.path === e.target.value); if (m) add([m]); }} options={[{ value: "", label: usable.length ? "Choose a model…" : "No local models found" }, ...usable.map((m) => ({ value: m.path, label: `${m.name} (${m.format})` }))]} />
       </Field>
       <div className="grid cols-2">
-        <Field label="Output" htmlFor="ws-container" hint=".nexus runs in the native NEXUS runtime (chat, vision, embeddings, LoRA training); .nxm v2.1 is the signed bundle format; .dbrt is the database-runtime container (one hashed extent per tensor) and runs in the runtime like .nexus. An NXDB model folder stores a GGUF's tensors unchanged in hashed partitions that the runtime reads by key (GGUF sources only). A .nexus, .nxm or .dbrt model is repacked into another format with its weights unchanged. Converting an NXDB model folder back copies the tensors NEXUS can run as stored; the rest (for example Q4_K_M) are re-packed with the quantisation you pick (q8_0 by default), so the file can be larger than the source.">
-          <Select id="ws-container" value={container} onChange={(e) => setContainer(e.target.value as ConvertContainer)} options={[{ value: "nexus-v1", label: ".nexus (native runtime)" }, { value: "nxm-v2", label: ".nxm v2.1 bundle" }, { value: "dbrt", label: ".dbrt database runtime" }, { value: "nxdb", label: "NXDB model folder" }]} />
+        <Field label="Output" htmlFor="ws-container" hint=".nexus runs in the native NEXUS runtime (chat, vision, embeddings, LoRA training); .nxm (v2) holds one model with a SHA-256 checksum for each part; it runs in the runtime too and it is not signed. To put several parts into one .nxm v2.1 file, use Bundle .nxm; .dbrt is the database-runtime container (one hashed extent per tensor) and runs in the runtime like .nexus. An NXDB model folder stores a GGUF's tensors unchanged in hashed partitions that the runtime reads by key (GGUF sources only). A .nexus, .nxm or .dbrt model is repacked into another format with its weights unchanged. Converting an NXDB model folder back copies the tensors NEXUS can run as stored; the rest (for example Q4_K_M) are re-packed with the quantisation you pick (q8_0 by default), so the file can be larger than the source.">
+          <Select id="ws-container" value={container} onChange={(e) => setContainer(e.target.value as ConvertContainer)} options={[{ value: "nexus-v1", label: ".nexus (native runtime)" }, { value: "nxm-v2", label: ".nxm v2 (one model)" }, { value: "dbrt", label: ".dbrt database runtime" }, { value: "nxdb", label: "NXDB model folder" }]} />
         </Field>
         <Field label="Quantisation" htmlFor="ws-policy" hint={container === "nxdb" ? "Not used for an NXDB model folder: the GGUF's tensors are stored exactly as they are." : "Used for GGUF, SafeTensors, PyTorch and Ollama sources, and for the tensors of an NXDB model folder that NEXUS cannot run as stored. Repacking a .nexus, .nxm or .dbrt model keeps its weights as they are."}>
           <Select id="ws-policy" value={policy} disabled={container === "nxdb"} onChange={(e) => setPolicy(e.target.value as ConvertPolicy)} options={CONVERT_POLICIES.map((p) => ({ value: p, label: p }))} />
@@ -547,11 +548,11 @@ function Provenance() {
   );
   const list = records.data ?? [];
   return (
-    <Card title="Provenance & License Guard (UNX-P9)" subtitle="Lineage, inherited licence flags and consent records the runtime wrote for finished jobs">
+    <Card title="Provenance & License Guard" subtitle="Lineage, inherited licence flags and consent records the runtime wrote for finished jobs">
       <div className="stack">
         <span className="small muted">
           Each fuse, conversion or production job writes its record when it finishes, with the real digests of its inputs,
-          output, recipe and evaluation. Voice jobs are refused without a speaker consent record (UNX-ETH-02).
+          output, recipe and evaluation. Voice jobs are refused without a speaker consent record.
         </span>
         {!runtimeUp ? <span className="small muted">Start nexus-runtime to see its records.</span> : null}
         {records.error ? <Callout tone="warn">{records.error}</Callout> : null}
@@ -581,7 +582,7 @@ interface GrowthLimitsView {
 
 /**
  * Growth limits settings card (owner 2026-11-30). The runtime enforces the limits on `nexus-runtime grow`, on live
- * growth routes and on train / fine-tune jobs, before and during the work (fail closed).
+ * growth routes, on train / fine-tune jobs and on merge / fuse jobs, before the work starts (fail closed).
  * Security: saving is `growthLimitsSet`, a SENSITIVE_RUNTIME_ACTION (native confirmation + audit, NIST AC-3 / AU-2);
  * the body is built by `fromForm` from allow-listed numbers (CWE-20) and the runtime re-validates it.
  */
@@ -631,15 +632,15 @@ function GrowthLimitsCard() {
 
   const free = view?.models_drive_free_bytes;
   return (
-    <Card title="Growth limits" subtitle="The most a growing model may reach: parameters, disk space, and free space to keep">
+    <Card title="Growth limits" subtitle="The most a grown or merged model may reach: parameters, disk space, and free space to keep">
       <div className="stack">
         {!runtimeUp ? <Callout tone="warn">Start the runtime to read and change the growth limits.</Callout> : null}
         {view && !view.ok ? <Callout tone="danger" title="The saved policy is invalid.">Growth and training are blocked until you save valid limits. {view.error}</Callout> : null}
         {view?.limits ? <Callout tone="info">{describeLimits(view.limits)}{view.persisted === false ? " (this runtime keeps them in memory only)" : ""}.</Callout> : null}
-        <Field label="Maximum parameters (billions)" htmlFor="gl-params" hint="Blank or 0 = no cap. Example: 600 stops any grow past 600B.">
+        <Field label="Maximum parameters (billions)" htmlFor="gl-params" hint="Blank or 0 = no cap. Example: 600 refuses any grow or merge that would pass 600B.">
           <Input id="gl-params" inputMode="decimal" placeholder="no cap" value={form.paramsB} onChange={(e) => setForm({ ...form, paramsB: e.target.value })} />
         </Field>
-        <Field label="Maximum disk space (GiB)" htmlFor="gl-storage" hint="The grown model, plus the whole .nxm it is added to. Blank or 0 = no cap.">
+        <Field label="Maximum disk space (GiB)" htmlFor="gl-storage" hint="The grown or merged model; for a grow, plus the whole .nxm it is added to. Blank or 0 = no cap.">
           <Input id="gl-storage" inputMode="decimal" placeholder="no cap" value={form.storageGiB} onChange={(e) => setForm({ ...form, storageGiB: e.target.value })} />
         </Field>
         <Field
@@ -896,6 +897,8 @@ function TrainLora({ models }: { models: LocalModel[] }) {
             <span className="small muted">{`${String(report.mode)} · ${String(report.trainable_params)} trainable parameters · ${Number(report.seconds ?? 0).toFixed(1)} s`}</span>
             {typeof report.dp_epsilon === "number" ? <Badge tone="ok">{`Private: ${dpLabel(Math.ceil(report.dp_epsilon * 1000))} at δ ${String(report.dp_delta)}`}</Badge> : null}
             {typeof report.dp_epsilon_total === "number" ? <span className="small muted">{`This data so far: ε ${report.dp_epsilon_total.toFixed(2)} of ${String(report.dp_max_epsilon)}`}</span> : null}
+            {/* SECURITY: the losses come from the training rows without noise, so they are outside the signed ε (CWE-359). */}
+            {typeof report.dp_epsilon === "number" ? <span className="small muted">The loss values shown here carry no noise and are not covered by ε. Do not share them.</span> : null}
           </div>
           <div className="row" style={{ gap: 8 }}>
             <Button icon="search" variant="ghost" onClick={() => void doInspect()}>Inspect update</Button>
@@ -1159,7 +1162,8 @@ interface PassiveView {
   error?: string;
   scheduler?: { loop_enabled?: boolean; running?: boolean; idle_seconds?: number; on_ac_power?: boolean | null; tick_seconds?: number };
   policy?: { idle_minutes?: number; require_ac_power?: boolean; max_minutes_per_day?: number; max_generations?: number } | null;
-  models?: { id: string; enabled: boolean; kind?: string; runs?: number; generations?: unknown[]; minutes_used_today?: number }[];
+  /** `waiting_for`: why the loop does not start this model now; null when it may start. */
+  models?: { id: string; enabled: boolean; kind?: string; runs?: number; generations?: unknown[]; minutes_used_today?: number; waiting_for?: string | null }[];
 }
 
 /**
@@ -1197,7 +1201,7 @@ function PassiveTraining() {
         <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>
           <Badge tone={sch.loop_enabled ? "ok" : "neutral"}>{sch.loop_enabled ? "Scheduler on" : "Scheduler off"}</Badge>
           {sch.running ? <Badge tone="info">Training now</Badge> : null}
-          <span className="small muted">{`Idle for ${Math.round(Number(sch.idle_seconds ?? 0) / 60)} min${sch.on_ac_power === false ? " · on battery" : ""}`}</span>
+          <span className="small muted">{[`Idle for ${Math.round(Number(sch.idle_seconds ?? 0) / 60)} min`, powerText(sch.on_ac_power)].filter(Boolean).join(" · ")}</span>
         </div>
       ) : null}
       {pol ? (
@@ -1211,6 +1215,7 @@ function PassiveTraining() {
             <Switch checked={m.enabled} onChange={(v) => void toggle(m.id, v)} label={`Passive training for ${m.id}`} />
             <code>{m.id}</code>
             <span className="small muted">{`${m.runs ?? 0} runs · ${Array.isArray(m.generations) ? m.generations.length : 0} kept · ${m.minutes_used_today ?? 0} min today`}</span>
+            {sch?.loop_enabled && waitingText(m.enabled, m.waiting_for) ? <span className="small">{waitingText(m.enabled, m.waiting_for)}</span> : null}
           </div>
         ))}
       </div>
@@ -1320,7 +1325,7 @@ function UpdateTools({ models }: { models: LocalModel[] }) {
         <Segmented label="Combine method" value={form.method} onChange={(v) => set("method", v as AggregateMethod)} options={[{ value: "trimmed-mean", label: "Trimmed mean" }, { value: "median", label: "Median" }, { value: "multi-krum", label: "Multi-Krum" }]} />
         <div className="grid cols-2">
           {form.method === "trimmed-mean" ? (
-            <Field label="Trim" hint="Fraction cut from each end per number (0 to below 0.5)">
+            <Field label="Trim" hint="Fraction cut from each end per number (0 to below 0.5). Above 0, at least one update is cut from each end">
               <Input aria-label="Combine trim" value={form.trim} onChange={(e) => set("trim", e.target.value)} />
             </Field>
           ) : form.method === "multi-krum" ? (
@@ -1374,7 +1379,7 @@ export function ModelWorkshop() {
       <div className="stack" style={{ gap: 6 }}>
         <div style={{ fontWeight: 600 }}>Build and train from existing models</div>
         <div style={{ fontSize: 12, opacity: 0.8 }}>
-          <strong>Build:</strong> Merge, Grow, Bundle .nxm (follow with <strong>Heal</strong> after a Merge or Grow) ·{" "}
+          <strong>Build:</strong> Merge, Grow, Bundle .nxm (measure the result of a Merge or Grow; training a LoRA on it can win back quality) ·{" "}
           <strong>Train:</strong> Train LoRA, Updates (.nxu), Passive training
         </div>
       </div>

@@ -1,9 +1,10 @@
 // =============================================================================
 // File: crates/nexus-runtime/src/ablation_adapter.rs
+// Status: library with unit tests. No NEXUS program uses it yet; there is no flag, setting or route for it.
 // Purpose: Section A-5 / ABLT-03 — format-agnostic model-variant adapter specs,
 //          re-quantization loss warnings, sandboxed fd-only boundary metadata,
-//          and bounded online residual-stream activation capture (`ActivationCapture`)
-//          feeding `direction_ablate::compute_unit_direction`.
+//          and bounded collection of activation rows a caller hands in (`ActivationCapture`)
+//          for `direction_ablate::compute_unit_direction`. The engine hands in none.
 // Safety & Legal Invariants:
 //   - NEVER modifies or disables the locked immutable child-safety core (`NTI-154`).
 //   - Refuses in-place overwrite of the source model path (must write a new variant).
