@@ -1,0 +1,114 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "b3d1d38dad47a5ebf9049917fed0df23fab64fe297455979e3a02f7e1b2b1a0e",
+   "size": 3132
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "7c3c57d17385388d0f0aa3a62c73dbe15f9ebf928396c3028a73cc7582d802de",
+   "size": 202
+  },
+  "logs/logs/qwen2.5-0.5b-q4_k_m.log": {
+   "sha256": "fe2929ba4160c03763b3f42e16fab0c463e5642d48a52f498adc460316d029a7",
+   "size": 1351
+  },
+  "logs/logs/qwen2.5-0.5b-q8_0.log": {
+   "sha256": "f39e42228a0b31a9ba342dd052055b94be66f927eed9fd757d188f51a092cc0f",
+   "size": 1917
+  },
+  "logs/logs/qwen2.5-coder-1.5b-q8_0.log": {
+   "sha256": "a8a5c3401f3186b7ba7a7c2babb9e17aeedfcb46cf5cc3823a169c405647c3d4",
+   "size": 1315
+  },
+  "results/conv/originals-after.txt": {
+   "sha256": "b14522464e36d02624eac8c716eca56a2549304de9406dd1140973e5c992a324",
+   "size": 203
+  },
+  "results/conv/originals.sha256": {
+   "sha256": "8e7fafb2bc9ced599472a88f74b082e955fdf7f57d73ec1c5e4d809ea5f3d0ac",
+   "size": 389
+  },
+  "results/conv/qwen2.5-0.5b-q4_k_m.json": {
+   "sha256": "3393e859d66fcfe0d7c218947fcc83c260086f6c86a7becb2bd38b9df8aa85d4",
+   "size": 7124
+  },
+  "results/conv/qwen2.5-0.5b-q8_0.json": {
+   "sha256": "9641202c54e94ae60d09fbb597292ede382bb48914ee3ce89605049efb93c1f4",
+   "size": 11541
+  },
+  "results/conv/qwen2.5-coder-1.5b-q8_0.json": {
+   "sha256": "b683b3431fd3c982f6f40e7cb95d102cf0e63058f35fdfa982c1bc4aef3bdfce",
+   "size": 7170
+  },
+  "results/lcb/after.results.jsonl": {
+   "sha256": "16cd5028a34e4d43da1382c476c75e7f61a238d3cf6ccf0530d3e9e18a104eb5",
+   "size": 3879
+  },
+  "results/lcb/after.summary.json": {
+   "sha256": "9232c77fdf13dea4fe0f253f1289c92d6d879227f19225f88259e4a0bceb80b6",
+   "size": 173
+  },
+  "results/lcb/before.results.jsonl": {
+   "sha256": "24eb550cda2e3b41e47dd33d0d3959c2cbbfc9b2ba2c3a777dbad1f2cd55c2c1",
+   "size": 3869
+  },
+  "results/lcb/before.summary.json": {
+   "sha256": "a6d34a2d00c8a84d0d7f0ce0ade8f22d7dde5db8305c69ec10e04b9e698f1ba1",
+   "size": 172
+  },
+  "results/lcb/compare.json": {
+   "sha256": "e4de005354d52bca7894ae46a3d77d4fae22c8f8f82e4a2552b03a739f6a0c0b",
+   "size": 168
+  },
+  "results/lcb/samples-uncensored.jsonl": {
+   "sha256": "72f4adb4824405b6bc17e691f00047ddf65c5f85d02d0dc7c08fb8f5f6bc52a3",
+   "size": 15548
+  },
+  "results/lcb/samples.jsonl": {
+   "sha256": "e65c7d596aa320be0b323ac6a9b70f33c8f3d430a340753b424a466d0562ac42",
+   "size": 15891
+  },
+  "results/summary.txt": {
+   "sha256": "128dee598e867b7d5d5113707e9c86bb2d1388096a649a113a9ce1ac010a31bd",
+   "size": 285
+  }
+ },
+ "previous": {
+  "manifest_sha256": "0d72260e7dda24878c6bcd90711cca2e6612d5596ed9c15699f9bba9372e9244",
+  "run_id": "2026-12-26_145558Z_runtime_d87a3c4"
+ },
+ "run": {
+  "area": "uncensor",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-26T15:35:14Z",
+  "commit": "58dd145e1cc741e577823cc60a0f302dfb9133d6",
+  "count_unit": "",
+  "date_utc": "2026-12-26T15:35:14Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-26_153514Z_uncensor_58dd145",
+  "kind": "eval",
+  "machine": "cloud",
+  "passed": null,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "thread Add one-click uncensored model conversion",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Uncensored variants of three Qwen2.5 files, with LiveCodeBench before and after",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

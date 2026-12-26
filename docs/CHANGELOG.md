@@ -15,7 +15,7 @@
 - The same card showed "core intact" and "drift check" badges and called every file lossless, although nothing had been
   measured. Badges now come only from the measured report of that run.
 
-@@CLRUN@@
+Run: [`2026-12-26_153514Z_uncensor_58dd145`](../HistoryTest/runs/2026-12-26_153514Z_uncensor_58dd145/RUN.md) (pass).
 
 ## 2026-12-26 - Public site: 22 guides written again from the code
 

@@ -6,7 +6,7 @@
 - **What changed:** (1) A conversion reads the source and writes a new model in its own folder, which is published only when the name is free and the measurements pass. (2) The task needs the management token and `confirmed: true`, takes only listed models and allow-listed names, runs one at a time and can be cancelled. (3) The desktop app asks first, in words that the Rust core writes. (4) The Workshop card shows a badge only for a value in the report.
 - **Why it is secure now:** the original is protected by read-only opening (NIST SP 800-53 SI-7), starts are authorised and logged (AC-3, AU-2), and disk use is checked first (SC-5). The locked child-safety rule belongs to the runtime, not to a model file, and is unchanged.
 - **Residual risk (accepted):** the new model refuses less, also where refusing was right, and another program that runs the file has only its own safeguards. The feature page and the question before the start say so.
-- **Verification:** @@SLRUN@@
+- **Verification:** unit tests per format compare the written model with the measured one and check that the source is unchanged; a route test covers a missing token, no confirmation, bad names and unlisted models. Runs [`2026-12-26_153514Z_uncensor_58dd145`](../HistoryTest/runs/2026-12-26_153514Z_uncensor_58dd145/RUN.md) and [`2026-12-26_153514Z_uncensor_58dd145`](../HistoryTest/runs/2026-12-26_153514Z_uncensor_58dd145/RUN.md) (pass).
 
 ## 2026-12-26 — Local services refuse requests of web pages on every route, and the management token covers every change
 - **Type:** patch

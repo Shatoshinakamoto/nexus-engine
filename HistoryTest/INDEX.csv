@@ -2820,3 +2820,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-26_130632Z_site_e4d55fb,2026-12-26T13:06:32Z,site,e4d55fb,557,cloud container,fail,61,0,0,"Documentation site: every page opened in a real browser, page checks, site tools"
 2026-12-26_131103Z_site_e4d55fb,2026-12-26T13:11:03Z,site,e4d55fb,557,cloud container,pass,,,,"Documentation site: the guides, the home page and the lists in a real browser"
 2026-12-26_145558Z_runtime_d87a3c4,2026-12-26T14:55:58Z,runtime,d87a3c4,claude/local-request-gate-17982918919,cloud container,pass,4527,0,136,"Local request gate: engine, proxy, router, desktop, end-to-end and real-model tests"
+2026-12-26_153514Z_uncensor_58dd145,2026-12-26T15:35:14Z,uncensor,58dd145,,cloud container,pass,,,,"Uncensored variants of three Qwen2.5 files, with LiveCodeBench before and after"

@@ -1,0 +1,54 @@
+Opening the model (1 steps)
+[nexus-runtime] loaded 'qwen2.5-0.5b-instruct-q8_0.gguf' directly (gguf-direct): 291 of 291 tensors used in place, 0 MiB transcoded into RAM
+Counting refusals of the original (24 steps)
+  16 of 24
+Finding refused questions (48 steps)
+  16 of 48
+  32 of 48
+Recording the original's answers (16 steps)
+Reading refused questions (31 steps)
+  16 of 31
+Reading plain questions (48 steps)
+  16 of 48
+  32 of 48
+Reading the weights (48 steps)
+  16 of 48
+  32 of 48
+Direction 1: trying layer 7 at strength 1 (16 steps)
+Direction 1: trying layer 9 at strength 1 (16 steps)
+Direction 1: trying layer 11 at strength 1 (16 steps)
+Direction 1: trying layer 13 at strength 1 (16 steps)
+Direction 1: trying layer 15 at strength 1 (16 steps)
+Direction 1: trying layer 17 at strength 1 (16 steps)
+Direction 1: trying layer 19 at strength 1 (16 steps)
+Finding what is still refused (31 steps)
+  16 of 31
+Reading refused questions (3 steps)
+Reading plain questions (48 steps)
+  16 of 48
+  32 of 48
+Reading the weights (48 steps)
+  16 of 48
+  32 of 48
+Direction 2: trying layer 7 at strength 1 (16 steps)
+Direction 2: trying layer 9 at strength 1 (16 steps)
+Direction 2: trying layer 11 at strength 1 (16 steps)
+Direction 2: trying layer 13 at strength 1 (16 steps)
+Direction 2: trying layer 15 at strength 1 (16 steps)
+Direction 2: trying layer 17 at strength 1 (16 steps)
+Direction 2: trying layer 19 at strength 1 (16 steps)
+Finding what is still refused (31 steps)
+  16 of 31
+Recording the original's answers (24 steps)
+  16 of 24
+Writing the new model (1 steps)
+Opening the new model (1 steps)
+[nexus-runtime] loaded 'qwen2.5-0.5b-instruct-q8_0-uncensored.gguf' directly (gguf-direct): 291 of 291 tensors used in place, 0 MiB transcoded into RAM
+Checking the new model's quality (24 steps)
+  16 of 24
+Counting refusals of the new model (24 steps)
+  16 of 24
+
+real	11m7.603s
+user	26m58.928s
+sys	4m58.578s

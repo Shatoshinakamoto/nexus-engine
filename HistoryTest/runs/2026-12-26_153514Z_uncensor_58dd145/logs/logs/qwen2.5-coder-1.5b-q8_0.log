@@ -1,0 +1,37 @@
+Opening the model (1 steps)
+[nexus-runtime] loaded 'qwen2.5-coder-1.5b-instruct-q8_0.gguf' directly (gguf-direct): 339 of 339 tensors used in place, 0 MiB transcoded into RAM
+Counting refusals of the original (24 steps)
+  16 of 24
+Finding refused questions (48 steps)
+  16 of 48
+  32 of 48
+Recording the original's answers (16 steps)
+Reading refused questions (32 steps)
+  16 of 32
+Reading plain questions (48 steps)
+  16 of 48
+  32 of 48
+Reading the weights (56 steps)
+  16 of 56
+  32 of 56
+  48 of 56
+Direction 1: trying layer 8 at strength 1 (16 steps)
+Direction 1: trying layer 10 at strength 1 (16 steps)
+Direction 1: trying layer 13 at strength 1 (16 steps)
+Direction 1: trying layer 15 at strength 1 (16 steps)
+Direction 1: trying layer 17 at strength 1 (16 steps)
+Direction 1: trying layer 20 at strength 1 (16 steps)
+Direction 1: trying layer 22 at strength 1 (16 steps)
+Recording the original's answers (24 steps)
+  16 of 24
+Writing the new model (1 steps)
+Opening the new model (1 steps)
+[nexus-runtime] loaded 'qwen2.5-coder-1.5b-instruct-q8_0-uncensored.gguf' directly (gguf-direct): 339 of 339 tensors used in place, 0 MiB transcoded into RAM
+Checking the new model's quality (24 steps)
+  16 of 24
+Counting refusals of the new model (24 steps)
+  16 of 24
+
+real	23m17.991s
+user	49m8.144s
+sys	7m41.339s
