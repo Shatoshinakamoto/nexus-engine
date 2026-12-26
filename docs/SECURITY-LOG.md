@@ -1,3 +1,44 @@
+## 2026-12-26 - Prefix files with quantized rows are checked field by field (NXDB-81)
+- **Type:** hardening (controls of a new file layout)
+- **CVE / CWE / advisory:** none. CWE-20, CWE-125, CWE-190 (header and lengths), CWE-345 (rows of another shape or first page), CWE-754 (numbers that are not finite).
+- **Severity:** not scored; no CVE. Only someone who can write into the owner-only prefix folder reaches this code.
+- **Affected:** `crates/nexus-runtime/src/prefix_disk.rs`, `kv_store.rs` (`KvPageBuf::from_rows`), `engine.rs` (`KvLayerCache::from_prefix`).
+- **What changed:** prefix files can hold halves, int8 codes and `k8v5` blocks. Only the known layouts are accepted. The header alone fixes the file length, with checked arithmetic. The stride, format and scale group must equal the session's. A SHA-256 of the exact first page ties a longer file to the page its codes were centred on, and is computed again from the rows. Scales and halves that are not finite, and negative int8 scales, are refused.
+- **Why it is secure now:** no header can cause a read outside the file or an allocation larger than it, and codes centred on another page are never joined (NIST SI-10, SI-7; OWASP ASVS V5.1). The file hash and the first-page recompute with the loaded weights are unchanged.
+- **Residual risk:** as before, only the first page is compared with a recompute; later rows rest on the file hash, which is not a signature. No encryption at rest (CWE-312).
+- **Verification:** `cargo test --offline -p nexus-runtime --lib` (`prefix_disk` 12 passed, `latent_kv_tests` 6 passed) and `--test nxdb32_prefix_disk` (6 passed), with planted headers under a correct hash, wrong first pages and hostile rows.
+
+## 2026-12-26 — A signed embodied pack written as bare lists meant one thing here and another in the Go reader
+- **Type:** hardening (parser agreement across languages)
+- **CVE / CWE / advisory:** none. CWE-436 (interpretation conflict between readers of the same format), CWE-693 (a check that the data can walk around).
+- **Severity:** not scored; no CVE. Reachable by anyone whose key a machine trusts for packs, so it needs a signature, which keeps it below the signature-free faults.
+- **Affected:** `crates/nexus-embodb/src/pack.rs` and `src/pack_v2.rs` (pack v1 and v2 readers), every NEXUS build that imports embodied packs.
+- **What changed:** every pack text is read with `nexus_nxdb::named_json::read`, the strict reader added in nexus-database for NXDB-100, which asks for a JSON object wherever a struct is expected, at every depth. Before, `serde_json` also accepted a struct written as a bare list in field order. The head, the atlas and skills segments (v1) and the head, recipes, sounds and vocal segments (v2) are covered.
+- **Why it is secure now:** the same bytes are now read the same way by this crate, the `nxdb` crate and the Go reader of the P2P-AI commons, so a pack cannot pass a check in one reader and carry something else into another (NIST SI-10, input validation; OWASP ASVS V5.1). The signature, the per-segment SHA-256 and the Merkle root are unchanged; this closes the gap behind them.
+- **Residual risk:** a `#[serde(tag = ...)]` enum is buffered by serde before the strict reader sees it, so a struct inside such an enum needs a second strict read. No pack text in this crate holds one today; a new one must follow the note in the feature page.
+- **Verification:** `cargo test --offline -p nexus-embodb` 86 passed, 0 failed, including the new `a_segment_written_as_a_bare_list_is_refused`; with the old parser restored in `pack_v2.rs` that test fails, so the gap was real here. Archived in [`HistoryTest/runs/2026-12-26_153047Z_embodb-packs_fcc3447`](../HistoryTest/runs/2026-12-26_153047Z_embodb-packs_fcc3447/RUN.md). `gitleaks detect --no-git --source HistoryTest/runs/2026-12-26_153047Z_embodb-packs_fcc3447`: no leaks.
+
+## 2026-12-26 - The distillation id in merge evidence is allow-listed before it is written (NXDB-78)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-20 (improper input validation), CWE-117 (improper output neutralization for
+  logs), CWE-1025 (comparison using wrong factors, for the honesty part)
+- **Severity:** no CVSS; operator-supplied value written into a record other programs read. KEV: no.
+- **Affected:** `crates/nexus-runtime/src/main.rs` (`merge-probe`), `crates/nexus-runtime/src/merge_probe.rs`,
+  `docs/commands/merge-probe.md`
+- **What changed:** `merge-probe` can now name the `nexus-distil` record whose training made the model
+  (`--distillation-id`), which NXDB-78 asked for and which nothing wrote before. The id is checked against an
+  allow-list (1 to 128 characters of `[A-Za-z0-9:._-]`) before it reaches `EvidenceRec.distillation_id`, and the
+  command refuses with exit code 1 otherwise. `probe_and_record_composed_merge` keeps its old signature and writes
+  `None`, so no existing caller changes behaviour.
+- **Why it is secure now:** the evidence file is read by other programs and by auditors, so a value that could carry
+  a newline or control character could split or forge a record (CWE-117); an allow-list at the trust boundary is the
+  control NIST SI-10 asks for, and the record itself stays signed, so the id is a pointer and never a proof
+  (NIST SA-10, CM-3). The docs say plainly that the command cannot check the record exists.
+- **Verification:** `cargo test --offline -p nexus-runtime --lib merge_probe` (the test asserts every record carries
+  the id the caller gave and none carries one when the caller gives nothing), `cargo check --offline --locked
+  -p nexus-runtime --bins`, `python3 -I scripts/coverage-audit.py --check`, `python3 -I
+  scripts/master-roadmap-check.py`, archived in `HistoryTest/runs/`.
+
 ## 2026-12-26 — Loaded models cannot fill the RAM any more, and an eject says what it did
 - **Type:** hardening (resource limits on by default)
 - **CVE / CWE / advisory:** none. CWE-400 / CWE-770 (memory without a limit), CWE-1188 (a limit that was off by default and that a typing mistake switched off), CWE-362 (which model is unloaded), CWE-345 (list cache); NIST SP 800-53 SC-5, SC-6, SI-10.

@@ -1,0 +1,11 @@
+id: 2026-12-26_233446Z_runtime-nxdb-joint_3a59e09
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 1937
+failed: 0
+skipped: 11
+count_unit: tests
+exit_code: 0
+duration_s: 505.0
+commit: 3a59e098cd2fb4f9d2224be11b4fd90831e6ceea
+machine: cloud

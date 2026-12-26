@@ -1,3 +1,53 @@
+## 2026-12-26 - Prefix files keep every KV page format, 7.2 times smaller for DeepSeek-style models (NXDB-81)
+
+### Added
+- Sessions with `NEXUS_KV_DTYPE=int8c` or `k8v5` now get prefix files ([page](features/prefix-disk-cache.md)); before,
+  none was written. The file holds the cache's own codes and scales and the exact first page, so the cache that comes
+  back is the same cache. Growing chats still add only their new tokens.
+- `KvLayerCache::export_prefix`, `from_prefix` and `is_latent`, `kv_store::RowForm`, `prefix_disk::Side`.
+- `crates/nexus-runtime/tests/nxdb81_prefix_latent.rs` (ignored, a measurement): bytes and times for ten cases, run
+  [`2026-12-26_194759Z_runtime-nxdb81-formats_127a3d0`](../HistoryTest/runs/2026-12-26_194759Z_runtime-nxdb81-formats_127a3d0/RUN.md).
+
+### Changed
+- `f16` prefixes are stored as halves (half the bytes), and the one row per token of a DeepSeek-style model is stored
+  once instead of twice. For such a model an `int8c` prefix takes 639 bytes a token a layer and reads in 25 ms; the
+  `f32` prefix took 4,608 bytes and 166 ms before (1,024 tokens, 27 layers).
+- Older files still load. Older runtimes skip the new files, and still read `f32` files of ordinary models.
+
+### Removed
+- `KvLayerCache::export_rows` and `from_rows`, replaced by the two functions above.
+
+### Notes
+- An earlier run of the same day (`2026-12-26_174204Z_runtime-nxdb81_b642306`) gave 577 bytes for an int8 latent. It
+  used one scale a row, where the cache keeps nine; the real figure is 612, or 639 with the exact first page.
+
+## 2026-12-26 - Embodied pack texts are read from named fields only, and the merge check has a command
+
+### Added
+- `nexus-runtime merge-probe` ([page](commands/merge-probe.md)): runs the NXDB-96 merge check on a model the database
+  built from other models. It measures the held-out loss of the composed model and of every source, checks that the
+  model stops instead of repeating itself, writes the numbers into the model's lineage as NXDB-73 evidence and prints
+  the report as JSON. Exit code 4 when the composed model scored below its best source or fell into a repeat loop, so
+  a script can refuse a bad merge before an hour of benchmarking. `merge_probe::probe_and_record_composed_merge`
+  existed since NXDB-96 was built but nothing called it.
+- `crates/nexus-embodb/tests/pack_v2.rs`: `a_segment_written_as_a_bare_list_is_refused` rewrites a pack's recipes
+  segment as bare JSON lists, re-hashes and re-signs the head, and expects `bad_pack`.
+- `nexus-runtime merge-probe --distillation-id ID` (NXDB-78): writes the content id of the `nexus-distil` record whose
+  training made the model into every evidence record of the run, so the lineage of a built model names the signed
+  record its data came from. The id is allow-listed (1 to 128 of `[A-Za-z0-9:._-]`) before it reaches the evidence
+  file. `merge_probe::probe_and_record_composed_merge_from` is the library call; the old
+  `probe_and_record_composed_merge` keeps its signature and passes `None`. Until now `EvidenceRec.distillation_id`
+  was written by nobody but unit tests.
+
+### Changed
+- `crates/nexus-embodb` reads every pack text with `nexus_nxdb::named_json::read` instead of `serde_json`
+  (NXDB-101): the canonical head, the atlas and skills segments of pack v1, and the head, recipes, sounds and vocal
+  segments of pack v2. `serde` also reads a struct written as a bare list in field order, which the Go and JavaScript
+  readers of the same format refuse, so one signed pack could mean one thing here and another elsewhere (CWE-436).
+  The crate now depends on `nexus-nxdb` (a re-export of the nexus-database crate) for the strict reader.
+- [`docs/features/embodied-databases.md`](features/embodied-databases.md) and
+  [`docs/features/direct-model-loading.md`](features/direct-model-loading.md) say how each is read and checked now.
+
 ## 2026-12-26 - NEXUS Desktop shows and ejects every loaded model, and models give their memory back
 
 ### Added
