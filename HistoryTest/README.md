@@ -169,8 +169,12 @@ runs.
 | 2026-12-26 16:44:34 | claude-rust | `938731b` | pass | [Desktop CI job](runs/2026-12-26_164434Z_claude-rust_938731b/RUN.md) |
 | 2026-12-26 16:43:38 | claude-ui | `938731b` | pass | [Interface: browser test, all four parts](runs/2026-12-26_164338Z_claude-ui_938731b/RUN.md) |
 | 2026-12-26 16:43:12 | claude-ui | `938731b` | pass | [Interface: unit tests](runs/2026-12-26_164312Z_claude-ui_938731b/RUN.md) |
+| 2026-12-26 16:40:41 | site | `1b4a4da` | pass | [Whole engine site at desktop and phone size, final content of the large site pull request](runs/2026-12-26_164041Z_site_1b4a4da/RUN.md) |
+| 2026-12-26 16:39:21 | e2e | `1b4a4da` | pass | [JavaScript job and four end-to-end tiers of the GitHub workflow, run locally before the site pull request](runs/2026-12-26_163921Z_e2e_1b4a4da/RUN.md) |
 | 2026-12-26 16:27:23 | claude-rust | `070f007` | pass | [NEXUS Desktop checks of ci.yml, merged with the IDE chooser](runs/2026-12-26_162723Z_claude-rust_070f007/RUN.md) |
 | 2026-12-26 16:24:28 | e2e | `070f007` | pass | [End-to-end tiers 1 and 2, merged with the IDE chooser](runs/2026-12-26_162428Z_e2e_070f007/RUN.md) |
+| 2026-12-26 16:23:37 | site | `188fe3e` | pass | [Every page and lab of the engine site, desktop and phone](runs/2026-12-26_162337Z_site_188fe3e/RUN.md) |
+| 2026-12-26 16:23:12 | site | `188fe3e` | pass | [Example programs of the public site against a fresh runtime](runs/2026-12-26_162312Z_site_188fe3e/RUN.md) |
 | 2026-12-26 16:15:22 | claude-ui | `070f007` | pass | [NEXUS Desktop in the browser, merged with the IDE chooser](runs/2026-12-26_161522Z_claude-ui_070f007/RUN.md) |
 | 2026-12-26 15:55:09 | claude-ui | `a53affe` | pass | [NEXUS Desktop browser test on the merged tree](runs/2026-12-26_155509Z_claude-ui_a53affe/RUN.md) |
 | 2026-12-26 15:52:32 | e2e | `a53affe` | pass | [End-to-end tiers after the merge](runs/2026-12-26_155232Z_e2e_a53affe/RUN.md) |

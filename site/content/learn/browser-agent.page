@@ -30,7 +30,11 @@ this page is a separate switch, "I'm here". It tells a remote-control program to
 | Memory of routes that worked | Off, terminal only | `--memory FOLDER` |
 | **I'm here** switch | Off until you use it. No archived test in the Windows desktop | **Tools › Toolkits**, card **Remote hands** |
 
-There is no chat tool and no web route that starts the browser agent.
+No chat tool and no web route starts the browser agent. A program can only ask for a run, and only if you started the
+NEXUS proxy by hand with `NEXUS_BROWSER_AGENT=1`. The route `POST /v1/nexus/browser-agent/run` and the tool
+`browser_agent:run` then check the task and the start address, and answer that a person must press **Start** in the
+desktop. The request does not reach the desktop, so you fill in the form there yourself. This has unit tests, but no
+archived run.
 
 ## How the browser agent works
 
@@ -140,6 +144,7 @@ your path. If it finds none, set `NEXUS_CHROMIUM` to the browser's full path.
 :::code Where it lives in the code
 - The agent and its limits: [`browser_agent.rs`](repo:crates/nexus-proxy/src/mcp_nx/browser_agent.rs)
 - The browser, the site filter and the lock on sending: [`browser.rs`](repo:crates/nexus-proxy/src/mcp_nx/browser.rs)
+- The route that only takes requests: [`mcp_nx.rs`](repo:crates/nexus-proxy/src/routes/mcp_nx.rs)
 - The command: [`nexus-browse.rs`](repo:crates/nexus-proxy/src/bin/nexus-browse.rs), the desktop side: [`browse_bridge.rs`](repo:claude-rust/core/src/browse_bridge.rs)
 - The switch: [`hands_presence_routes.rs`](repo:crates/nexus-runtime/src/hands_presence_routes.rs), [`RemoteHands.tsx`](repo:claude-ui/src/components/RemoteHands.tsx)
 :::

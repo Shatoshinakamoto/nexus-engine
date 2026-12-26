@@ -5,8 +5,8 @@
   Trust boundary: this page (browser) -> the NEXUS runtime on this computer (loopback HTTP).
   Security: no inline script or style (works under script-src 'self' / style-src 'self', CWE-79);
   every reply is written with textContent, never innerHTML; the engine address is limited to
-  loopback by app.js. Serve this folder from 127.0.0.1 or localhost: the runtime only answers
-  browser pages from those origins (CORS allow-list, NIST SC-7).
+  loopback by app.js. Serve this folder from 127.0.0.1 or localhost: only for pages from there does
+  the runtime send the CORS header that lets the browser show its answers to the page (NIST SC-7).
 -->
 <html lang="en">
 <head>
