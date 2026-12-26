@@ -141,7 +141,7 @@ CJK and a 190-token pair; identical token ids; same order on all 36 pair compari
 | jina-reranker-v1-tiny-en (F16 GGUF) vs independent NumPy float64 (GGUF graph) | 1e-6 | [`2026-12-12_132945Z_runtime-rerank_f151346`](../../HistoryTest/runs/2026-12-12_132945Z_runtime-rerank_f151346/RUN.md) |
 
 `cargo test -p nexus-runtime --test search_models_real` compares real files with the examples on their model pages
-(2026-12-26, run EVID):
+(2026-12-26, run [`2026-12-26_231906Z_review-faults_1d5d1cf`](../../HistoryTest/runs/2026-12-26_231906Z_review-faults_1d5d1cf/RUN.md)):
 
 | Model | On the model page | NEXUS |
 |---|---|---|

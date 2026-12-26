@@ -155,7 +155,7 @@ The decoder-family path uses the engine's own kernels only.
 
 ## 8. Test evidence
 
-- `cargo test -p nexus-runtime --test search_models_real` against the examples on the model pages (2026-12-26, run EVID):
+- `cargo test -p nexus-runtime --test search_models_real` against the examples on the model pages (2026-12-26, run [`2026-12-26_231906Z_review-faults_1d5d1cf`](../../HistoryTest/runs/2026-12-26_231906Z_review-faults_1d5d1cf/RUN.md)):
 
   | Model | On the model page | NEXUS |
   |---|---|---|
