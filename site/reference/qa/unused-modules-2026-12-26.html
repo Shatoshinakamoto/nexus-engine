@@ -1,0 +1,529 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Engine modules that nothing uses yet (2026-12-26) · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="Engine modules that nothing uses yet (2026-12-26)">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.png" type="image/png">
+<link rel="icon" href="../../favicon.ico" sizes="any">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference" data-notoc>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><img src="../../assets/logo.png" alt="" class="logo-mark" width="28" height="28"><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<nav class="eco" aria-label="NEXUS projects"><div class="eco-in"><span class="eco-h">NEXUS projects</span><a class="eco-link is-here" aria-current="true" href="../../index.html">Engine</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Database</a><a class="eco-link" rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">P2P Network</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">IDE</a></div></nav>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../reference/features/index.html">Features (233)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (27)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (145)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (50)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (10)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (82)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (70)</a>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<details class="side-group" open><summary>Real-run evidence <span class="count">9</span></summary><ul><li><a href="../../reference/qa/index.html">Real-run evidence: overview</a></li><li><a href="../../reference/qa/advisory-scan-log.html">advisory-scan-log</a></li><li><a href="../../reference/qa/unx-sec03-escape-review.html">Converter sandbox escape review</a></li><li><a href="../../reference/qa/unused-modules-2026-12-26.html" aria-current="page">Engine modules that nothing uses yet (2026-12-26)</a></li><li><a href="../../reference/qa/livecodebench-method.html">LiveCodeBench method</a></li><li><a href="../../reference/qa/pc-pass-desktop-p2p-release.html">PC pass list</a></li><li><a href="../../reference/qa/single-pc-pass-2026-12.html">Single full PC pass</a></li><li><a href="../../reference/qa/unx-det03-table-confirmations.html">Table confirmations for the four remaining fingerprint families</a></li><li><a href="../../reference/qa/unx-tagger-accuracy.html">Tagger accuracy on the pinned corpus (page 04 section 12, UNX-Q…</a></li></ul></details>
+<details class="side-group" open><summary>Real-run evidence / real run <span class="count">10</span></summary><ul><li><a href="../../reference/qa/real-run/w8-600b.html">Real run W8</a></li><li><a href="../../reference/qa/real-run/readme.html">Real-run verification</a></li><li><a href="../../reference/qa/real-run/w1-runtime.html">W1 results: runtime with real models</a></li><li><a href="../../reference/qa/real-run/w2-formats.html">W2 results: formats, detection and conversion (real runs)</a></li><li><a href="../../reference/qa/real-run/w3-merge.html">W3 real-run results: merge, fuse, quantize, train</a></li><li><a href="../../reference/qa/real-run/w4-middleware.html">W4 real-run results: proxy, MCP gateway, CLI, end-to-end</a></li><li><a href="../../reference/qa/real-run/w5-production.html">W5 real-run results</a></li><li><a href="../../reference/qa/real-run/w6-desktop-chat.html">W6 — Desktop chat with a real model (2026-11-28)</a></li><li><a href="../../reference/qa/real-run/w6-desktop.html">W6 — Desktop real-desktop and safeguard-friction results (2026-…</a></li><li><a href="../../reference/qa/real-run/w7-windows.html">W7: Windows and hardware results (2026-11-28)</a></li></ul></details>
+<a class="side-link" href="../../reference/security/index.html">Security (4)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/qa/index.html">Real-run evidence</a><span class="sep">/</span><span>Engine modules that nothing uses yet (2026-12-26)</span></p>
+<article class="content prose">
+<h1 id="engine-modules-that-nothing-uses-yet-2026-12-26">Engine modules that nothing uses yet (2026-12-26)</h1>
+<p><strong>What this is:</strong> source modules of the engine that are compiled, but that no program, route, page or other module calls.
+Many of them have good tests. A person who uses NEXUS gets nothing from them until something calls them, so a roadmap
+row that says &quot;built&quot; because of such a module is only half true. Row: PRC-78 in
+<a href="../roadmap/partial-row-closure-2026-12-12.html">the closure page</a>.</p>
+<p><strong>How the list was made:</strong> every <code>mod</code> line in the <code>lib.rs</code> of each crate at commit <code>fcc344719</code>; a module is listed when no Rust
+file outside its own, tests aside, mentions its name. A module can be reached in ways this misses (a macro, a re-export
+under another name), and a module that is used by one listed here is not listed itself. So look before you act on a row.</p>
+<p><strong>What to do with a module:</strong> connect it (a route, a page or a caller, and a test through that way), or write in its header
+and its roadmap row that it is research and not reachable. Do not delete it because of this list: the owner's rule is
+to drop nothing for lack of speed gain.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Crate</th>
+<th>Module</th>
+<th>Lines</th>
+<th>Since</th>
+<th>Test files that use it</th>
+<th>Ids in its header</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>nexus-detect</td>
+<td><code>capability_status</code></td>
+<td>477</td>
+<td>2026-11-26</td>
+<td>1</td>
+<td>UNX-SR-09, UNX-TAX-10</td>
+</tr>
+<tr>
+<td>nexus-runtime</td>
+<td><code>decode_loop</code></td>
+<td>590</td>
+<td>2026-11-26</td>
+<td>0</td>
+<td>CB-01, DL-01, PA-01, PA-02, PKV-01</td>
+</tr>
+<tr>
+<td>nexus-detect</td>
+<td><code>hub_tags</code></td>
+<td>340</td>
+<td>2026-11-26</td>
+<td>0</td>
+<td>UNX-SEC-09, UNX-SR-12, UNX-TAX-08</td>
+</tr>
+<tr>
+<td>nexus-detect</td>
+<td><code>wave2</code></td>
+<td>1,090</td>
+<td>2026-11-27</td>
+<td>0</td>
+<td>UNX-FMT-09, UNX-FMT-10, UNX-SR-01, UNX-SR-03, UNX-SR-04</td>
+</tr>
+<tr>
+<td>nexus-runtime</td>
+<td><code>production_routes</code></td>
+<td>192</td>
+<td>2026-11-28</td>
+<td>0</td>
+<td>UNX-API-06, UNX-API-16, UNX-RUN-20, UNX-RUN-27</td>
+</tr>
+<tr>
+<td>nexus-ollama</td>
+<td><code>nxm_segment_crypto</code></td>
+<td>374</td>
+<td>2026-12-07</td>
+<td>1</td>
+<td>CAP-028</td>
+</tr>
+<tr>
+<td>nexus-p2p-core</td>
+<td><code>master_list</code></td>
+<td>638</td>
+<td>2026-12-07</td>
+<td>1</td>
+<td>ADR-032</td>
+</tr>
+<tr>
+<td>nexus-runtime</td>
+<td><code>fourth_mode_world_docs</code></td>
+<td>1,710</td>
+<td>2026-12-08</td>
+<td>1</td>
+<td>CAP-448, CAP-465, CAP-478, PC-XII-2</td>
+</tr>
+<tr>
+<td>nexus-runtime</td>
+<td><code>fourth_mode_xi_deep</code></td>
+<td>1,232</td>
+<td>2026-12-08</td>
+<td>2</td>
+<td>-</td>
+</tr>
+<tr>
+<td>nexus-runtime</td>
+<td><code>fourth_mode_ix_x_deep</code></td>
+<td>1,433</td>
+<td>2026-12-08</td>
+<td>2</td>
+<td>CAP-125, CAP-321, CAP-324, CAP-325, CAP-327</td>
+</tr>
+<tr>
+<td>nexus-runtime</td>
+<td><code>fourth_mode_iii_v_deep</code></td>
+<td>2,047</td>
+<td>2026-12-08</td>
+<td>2</td>
+<td>-</td>
+</tr>
+<tr>
+<td>nexus-runtime</td>
+<td><code>cognitive_scheduler</code></td>
+<td>239</td>
+<td>2026-12-08</td>
+<td>1</td>
+<td>CAP-428</td>
+</tr>
+<tr>
+<td>nexus-runtime</td>
+<td><code>hier_stream</code></td>
+<td>190</td>
+<td>2026-12-08</td>
+<td>1</td>
+<td>CAP-433</td>
+</tr>
+<tr>
+<td>nexus-runtime</td>
+<td><code>tree_spec</code></td>
+<td>158</td>
+<td>2026-12-08</td>
+<td>1</td>
+<td>CAP-409</td>
+</tr>
+<tr>
+<td>nexus-runtime</td>
+<td><code>context_fold</code></td>
+<td>488</td>
+<td>2026-12-08</td>
+<td>1</td>
+<td>CAP-088, CAP-091, CAP-415, CAP-437</td>
+</tr>
+<tr>
+<td>nexus-runtime</td>
+<td><code>env_register</code></td>
+<td>315</td>
+<td>2026-12-08</td>
+<td>1</td>
+<td>CAP-434</td>
+</tr>
+<tr>
+<td>nexus-runtime</td>
+<td><code>goal_runner</code></td>
+<td>234</td>
+<td>2026-12-08</td>
+<td>1</td>
+<td>CAP-438</td>
+</tr>
+<tr>
+<td>nexus-runtime</td>
+<td><code>shadow_clone</code></td>
+<td>195</td>
+<td>2026-12-08</td>
+<td>1</td>
+<td>CAP-432</td>
+</tr>
+<tr>
+<td>nexus-catdb</td>
+<td><code>cnb_tree</code></td>
+<td>775</td>
+<td>2026-12-09</td>
+<td>0</td>
+<td>DBA-6</td>
+</tr>
+<tr>
+<td>nexus-ollama</td>
+<td><code>dbrt_moe</code></td>
+<td>624</td>
+<td>2026-12-09</td>
+<td>0</td>
+<td>DBA-7</td>
+</tr>
+<tr>
+<td>nexus-ollama</td>
+<td><code>nxm_dbrt_segments</code></td>
+<td>377</td>
+<td>2026-12-09</td>
+<td>0</td>
+<td>DBA-8, EMB-14</td>
+</tr>
+<tr>
+<td>nexus-mesh</td>
+<td><code>zkreceipt</code></td>
+<td>217</td>
+<td>2026-12-12</td>
+<td>1</td>
+<td>CAP-225</td>
+</tr>
+<tr>
+<td>nexus-runtime</td>
+<td><code>swarm_experts</code></td>
+<td>238</td>
+<td>2026-12-12</td>
+<td>1</td>
+<td>PRC-35, SWM-17</td>
+</tr>
+<tr>
+<td>nexus-runtime</td>
+<td><code>swarm_train_agg</code></td>
+<td>348</td>
+<td>2026-12-12</td>
+<td>1</td>
+<td>NT-04, PRC-37, SWM-19</td>
+</tr>
+<tr>
+<td>nexus-runtime</td>
+<td><code>heal_distil</code></td>
+<td>355</td>
+<td>2026-12-16</td>
+<td>0</td>
+<td>MBT-7, MBT-8</td>
+</tr>
+<tr>
+<td>nexus-catdb</td>
+<td><code>security_pack</code></td>
+<td>327</td>
+<td>2026-12-16</td>
+<td>0</td>
+<td>NTI-142</td>
+</tr>
+<tr>
+<td>nexus-runtime</td>
+<td><code>northpole_colibri_v2</code></td>
+<td>108</td>
+<td>2026-12-17</td>
+<td>0</td>
+<td>-</td>
+</tr>
+<tr>
+<td>nexus-runtime</td>
+<td><code>colibri_northpole_scheduler</code></td>
+<td>127</td>
+<td>2026-12-17</td>
+<td>0</td>
+<td>-</td>
+</tr>
+<tr>
+<td>nexus-runtime</td>
+<td><code>universal_matrix</code></td>
+<td>223</td>
+<td>2026-12-17</td>
+<td>0</td>
+<td>-</td>
+</tr>
+<tr>
+<td>nexus-ollama</td>
+<td><code>nfl_formats</code></td>
+<td>901</td>
+<td>2026-12-17</td>
+<td>0</td>
+<td>NFL-1, NFL-15, NXDB-60</td>
+</tr>
+<tr>
+<td>nexus-runtime</td>
+<td><code>dynamic_slicing_and_tokens</code></td>
+<td>410</td>
+<td>2026-12-17</td>
+<td>0</td>
+<td>-</td>
+</tr>
+<tr>
+<td>nexus-runtime</td>
+<td><code>ecosystem_interop_and_mesh</code></td>
+<td>344</td>
+<td>2026-12-17</td>
+<td>0</td>
+<td>-</td>
+</tr>
+<tr>
+<td>nexus-ollama</td>
+<td><code>moe_engram_converter</code></td>
+<td>697</td>
+<td>2026-12-17</td>
+<td>0</td>
+<td>-</td>
+</tr>
+<tr>
+<td>nexus-runtime</td>
+<td><code>inkling2_looped</code></td>
+<td>130</td>
+<td>2026-12-17</td>
+<td>0</td>
+<td>NTI-17</td>
+</tr>
+<tr>
+<td>nexus-runtime</td>
+<td><code>rewind_fork_repair</code></td>
+<td>114</td>
+<td>2026-12-17</td>
+<td>0</td>
+<td>RTM-17</td>
+</tr>
+<tr>
+<td>nexus-runtime</td>
+<td><code>polyglot_p2p_and_dreaming</code></td>
+<td>107</td>
+<td>2026-12-17</td>
+<td>0</td>
+<td>-</td>
+</tr>
+<tr>
+<td>nexus-runtime</td>
+<td><code>evidence_gate</code></td>
+<td>658</td>
+<td>2026-12-20</td>
+<td>0</td>
+<td>CA-2</td>
+</tr>
+<tr>
+<td>nexus-runtime</td>
+<td><code>guard_override_ttl</code></td>
+<td>620</td>
+<td>2026-12-20</td>
+<td>0</td>
+<td>-</td>
+</tr>
+<tr>
+<td>nexus-swarm</td>
+<td><code>mdns_discovery</code></td>
+<td>485</td>
+<td>2026-12-20</td>
+<td>0</td>
+<td>-</td>
+</tr>
+<tr>
+<td>nexus-airlock</td>
+<td><code>execution_boundary</code></td>
+<td>279</td>
+<td>2026-12-24</td>
+<td>1</td>
+<td>CCR-6, SBX-05</td>
+</tr>
+<tr>
+<td>nexus-proxy</td>
+<td><code>workflow_guard</code></td>
+<td>480</td>
+<td>2026-12-24</td>
+<td>0</td>
+<td>WFR-7, WFR-8, WFR-9</td>
+</tr>
+<tr>
+<td>nexus-runtime</td>
+<td><code>farm_placement</code></td>
+<td>397</td>
+<td>2026-12-25</td>
+<td>0</td>
+<td>MDC-15, MDC-SR-7</td>
+</tr>
+<tr>
+<td>nexus-runtime</td>
+<td><code>numa_pools</code></td>
+<td>287</td>
+<td>2026-12-25</td>
+<td>0</td>
+<td>CCR-1, MDC-1, MDC-2, MDC-3, MDC-SR-8</td>
+</tr>
+<tr>
+<td>nexus-runtime</td>
+<td><code>superposed_drafts</code></td>
+<td>236</td>
+<td>2026-12-25</td>
+<td>0</td>
+<td>RTM-13, RTM-6</td>
+</tr>
+<tr>
+<td>nexus-runtime</td>
+<td><code>width_submodel</code></td>
+<td>205</td>
+<td>2026-12-25</td>
+<td>0</td>
+<td>RCR-9</td>
+</tr>
+<tr>
+<td>nexus-runtime</td>
+<td><code>workflow_stations</code></td>
+<td>328</td>
+<td>2026-12-25</td>
+<td>0</td>
+<td>CCR-1, RTM-15</td>
+</tr>
+<tr>
+<td>nexus-runtime</td>
+<td><code>merge_probe</code></td>
+<td>365</td>
+<td>2026-12-25</td>
+<td>0</td>
+<td>NXDB-73, NXDB-96</td>
+</tr>
+<tr>
+<td>nexus-router9</td>
+<td><code>litellm_catalog</code></td>
+<td>153</td>
+<td>2026-12-26</td>
+<td>0</td>
+<td>ECO-REF-03</td>
+</tr>
+<tr>
+<td>nexus-runtime</td>
+<td><code>ablation_adapter</code></td>
+<td>251</td>
+<td>2026-12-26</td>
+<td>0</td>
+<td>ABLT-03, NTI-154</td>
+</tr>
+<tr>
+<td>nexus-bench</td>
+<td><code>hyperbolic_recall</code></td>
+<td>195</td>
+<td>2026-12-26</td>
+<td>0</td>
+<td>MATH-3D-03</td>
+</tr>
+<tr>
+<td>nexus-runtime</td>
+<td><code>ablation_eval</code></td>
+<td>315</td>
+<td>2026-12-26</td>
+<td>0</td>
+<td>ABLT-05, NTI-154</td>
+</tr>
+<tr>
+<td>nexus-runtime</td>
+<td><code>agent_prompt_guards</code></td>
+<td>89</td>
+<td>2026-12-26</td>
+<td>0</td>
+<td>NTI-111, NTI-144</td>
+</tr>
+<tr>
+<td>nexus-runtime</td>
+<td><code>engine_allowlist</code></td>
+<td>187</td>
+<td>2026-12-26</td>
+<td>0</td>
+<td>ALR-3</td>
+</tr>
+</tbody>
+</table></div>
+<p>53 modules, 23,894 lines.</p>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/qa/unused-modules-2026-12-26.md"><code>docs/qa/unused-modules-2026-12-26.md</code></a> in the public repository.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/qa/unx-sec03-escape-review.html"><span>Previous</span>Converter sandbox escape review</a><a class="pager-next" href="../../reference/qa/livecodebench-method.html"><span>Next</span>LiveCodeBench method</a></nav>
+</main>
+
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><img src="../../assets/logo.png" alt="" class="logo-mark" width="28" height="28"> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory archive</a><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../gallery/index.html">Screenshots</a><a href="../../learn/credits.html">Credits &amp; licences</a></div>
+    <div class="foot-col foot-col-eco"><p class="foot-h">NEXUS Ecosystem</p><p class="foot-eco"><b>NEXUS Database</b><a rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Docs</a><a rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/lab/">Visual lab</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-database">GitHub</a></p><p class="foot-eco"><b>NEXUS P2P Network</b><a rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">Docs</a><a rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/lab/">Visual lab</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-network">GitHub</a></p><p class="foot-eco"><b>NEXUS P2P IDE</b><a rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">Docs</a><a rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/visuals/">Visual lab</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-ide">GitHub</a></p></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

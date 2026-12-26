@@ -48,8 +48,8 @@ npm --prefix claude-rust ci --ignore-scripts
 `package.json`, so the root `npm ci` does not install them.
 
 Other needs:
-- Node.js 22.5 or newer for the root (`engines` in `package.json`), and 22.13 or newer for `claude-rust/`
-  (`engines` in `claude-rust/package.json`). CI uses Node.js 22.
+- Node.js 22.13 or newer, in the 23 line 23.4 or newer, for every folder: from these versions on `node:sqlite`, which
+  the MCP gateway needs, works without a flag. CI uses Node.js 22.
 - For `make desktop` only: Rust 1.92 or newer and, on Linux, the WebKitGTK 4.1 development files. The full list is
   under "Build requirements" in [`claude-rust.md`](claude-rust.md).
 - The deprecated Electron tests need only Node.js. They use Node.js built-in modules and the files under

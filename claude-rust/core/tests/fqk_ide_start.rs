@@ -83,6 +83,12 @@ fn main() -> ExitCode {
     let temp = PathBuf::from(temp.to_string_lossy().trim_start_matches(r"\\?\"));
     let folder = Folder(temp.join(format!("nexus-ide-start-{}", std::process::id())));
     let home = folder.0.clone();
+    std::fs::create_dir_all(&home).unwrap();
+    // An installed IDE lies in the person's profile, which other accounts cannot change. The temporary folder of a
+    // test run can lie on a drive where they can, and the checks rightly refuse a program there (PC run W-1,
+    // 2026-12-26). So this folder is closed first, as a profile is.
+    #[cfg(windows)]
+    claude_rust_core::winacl::restrict_dir_to_owner(&home).unwrap();
     std::fs::create_dir_all(home.join("app")).unwrap();
     #[cfg(unix)]
     {

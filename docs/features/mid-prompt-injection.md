@@ -135,17 +135,19 @@ ordinary prompts sent to Ollama through the proxy).
 Runtime, Ollama shape:
 
 ```bash
-curl -N http://127.0.0.1:11436/api/chat -d '{"model":"qwen","stream":true,"nexus_inject":true,
+J='Content-Type: application/json'   # runtime and proxy answer 415 to a JSON body sent without this header
+curl -N http://127.0.0.1:11436/api/chat -H "$J" -d '{"model":"qwen","stream":true,"nexus_inject":true,
   "messages":[{"role":"user","content":"Count from 1 to 40."}]}'
 # first line: {"nexus_session":"<32 hex>","nexus_inject_url":"/v1/nexus/sessions/<id>/inject",...}
-curl http://127.0.0.1:11436/v1/nexus/sessions/<id>/inject -d '{"content":"Stop counting. Say DONE."}'
+curl http://127.0.0.1:11436/v1/nexus/sessions/<id>/inject -H "$J" -d '{"content":"Stop counting. Say DONE."}'
 ```
 
-Through the proxy (any model):
+Through the proxy (any model; `$J` is the header set above):
 
 ```bash
-curl -N http://127.0.0.1:11435/api/chat -d '{"model":"llama3.2","stream":true,"nexus_inject":true,"messages":[...]}'
-curl http://127.0.0.1:11435/api/nexus/sessions/<proxy id>/inject -d '{"content":"Stop. Say DONE."}'
+curl -N http://127.0.0.1:11435/api/chat -H "$J" \
+  -d '{"model":"llama3.2","stream":true,"nexus_inject":true,"messages":[...]}'
+curl http://127.0.0.1:11435/api/nexus/sessions/<proxy id>/inject -H "$J" -d '{"content":"Stop. Say DONE."}'
 # -> 202 {"mode":"restart","queued":true}   (or {"mode":"native","queued_tokens":n} for runtime models)
 ```
 
@@ -167,15 +169,16 @@ cd claude-ui && npm run build && node tests/mpi-desktop-click.mjs --bridge 11500
 Music or speech, with edits:
 
 ```bash
-curl -N http://127.0.0.1:11436/v1/nexus/speech/generate/stream \
+J='Content-Type: application/json'
+curl -N http://127.0.0.1:11436/v1/nexus/speech/generate/stream -H "$J" \
   -d '{"input":"Hello there.","nexus_inject":true}'
 # start line: {"type":"start",...,"nexus_session":"<32 hex>","nexus_inject_url":"/v1/nexus/media/<id>/inject",
 #              "nexus_inject_kinds":["append","describe"]}
-curl http://127.0.0.1:11436/v1/nexus/media/<id>/inject -d '{"kind":"append","content":"One more sentence."}'
+curl http://127.0.0.1:11436/v1/nexus/media/<id>/inject -H "$J" -d '{"kind":"append","content":"One more sentence."}'
 # -> 202 {"queued":true,"kind":"append"}
-curl -N http://127.0.0.1:11436/v1/nexus/audio/generate/stream \
+curl -N http://127.0.0.1:11436/v1/nexus/audio/generate/stream -H "$J" \
   -d '{"task":"text-to-audio","prompt":"calm piano","duration_secs":10,"nexus_inject":true}'
-curl http://127.0.0.1:11436/v1/nexus/media/<id>/inject -d '{"kind":"prompt","content":"upbeat drums"}'
+curl http://127.0.0.1:11436/v1/nexus/media/<id>/inject -H "$J" -d '{"kind":"prompt","content":"upbeat drums"}'
 ```
 
 ## 5. Dependencies

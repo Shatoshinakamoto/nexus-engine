@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""NTI-128 gate: import a real GGUF into a throwaway NEXUS library, then check nexus-runtime lists and loads it.
+"""Gate: import a real GGUF into a throwaway NEXUS library, then check nexus-runtime lists and loads it.
 
 Purpose: the end-to-end check for plan row NTI-128 (docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md, "Import local
 model files"): (1) the ignored Rust test core/tests/nti128_real_import.rs imports the file by copy, hard link and

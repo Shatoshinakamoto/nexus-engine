@@ -30,15 +30,16 @@ this page is a separate switch, "I'm here". It tells a remote-control program to
 | Memory of routes that worked | Off, terminal only | `--memory FOLDER` |
 | **I'm here** switch | Off until you use it. No archived test in the Windows desktop | **Tools › Toolkits**, card **Remote hands** |
 
-No chat tool and no web route starts the browser agent. A program can only ask for a run, and only if you started the
+No chat tool and no web route starts the browser agent. A program can only ask, and only if you started the
 NEXUS proxy by hand with `NEXUS_BROWSER_AGENT=1`. The route `POST /v1/nexus/browser-agent/run` and the tool
-`browser_agent:run` then check the task and the start address, and answer that a person must press **Start** in the
-desktop. The request does not reach the desktop, so you fill in the form there yourself. This has unit tests, but no
-archived run.
+`browser_agent:run` then check the task and the start address, start nothing and pass nothing on. The answer is error 501
+with the code `not_started`. It says that a person has to type the task and the start page into **Tools › Browser
+agent** and press **Start** there. A build from before 26 December 2026 answers as if a request were waiting in the
+desktop, which was never the case.
 
 ## How the browser agent works
 
-1. **You give a task and a list of sites.** Up to 8 sites in the desktop.
+1. **You give a task and a list of sites.** The task may have up to 4,000 characters. Up to 8 sites in the desktop.
 2. **An empty browser starts.** It is Chromium with a fresh profile: no cookies, no saved passwords, none of your tabs.
    Chromium is not part of NEXUS. Install it yourself.
 3. **The model sees the page as text.** Links, buttons and fields are numbered, at most 150 of them (`MAX_ELEMENTS`),
@@ -144,7 +145,7 @@ your path. If it finds none, set `NEXUS_CHROMIUM` to the browser's full path.
 :::code Where it lives in the code
 - The agent and its limits: [`browser_agent.rs`](repo:crates/nexus-proxy/src/mcp_nx/browser_agent.rs)
 - The browser, the site filter and the lock on sending: [`browser.rs`](repo:crates/nexus-proxy/src/mcp_nx/browser.rs)
-- The route that only takes requests: [`mcp_nx.rs`](repo:crates/nexus-proxy/src/routes/mcp_nx.rs)
+- The route that only checks requests and starts nothing: [`mcp_nx.rs`](repo:crates/nexus-proxy/src/routes/mcp_nx.rs)
 - The command: [`nexus-browse.rs`](repo:crates/nexus-proxy/src/bin/nexus-browse.rs), the desktop side: [`browse_bridge.rs`](repo:claude-rust/core/src/browse_bridge.rs)
 - The switch: [`hands_presence_routes.rs`](repo:crates/nexus-runtime/src/hands_presence_routes.rs), [`RemoteHands.tsx`](repo:claude-ui/src/components/RemoteHands.tsx)
 :::

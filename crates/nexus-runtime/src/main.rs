@@ -272,13 +272,14 @@ enum Commands {
         /// Output full generation result and telemetry as JSON.
         #[arg(long, default_value_t = false)]
         json: bool,
-        /// PNG picture to show the model with the prompt (repeatable, at most 8; implies --chat). Needs a model
-        /// converted with its vision encoder (Gemma 3). The file is decoded by the bounded in-tree PNG decoder.
+        /// PNG or JPEG picture to show the model with the prompt (repeatable, at most 8, each file at most 32 MiB;
+        /// implies --chat). Needs a model that was converted or loaded with its vision encoder: Gemma 3, SmolVLM
+        /// (Idefics3), Qwen2-VL, Qwen2.5-VL, Qwen3-VL, Pixtral or Ministral 3. Not together with --audio.
         #[arg(long = "image")]
         images: Vec<PathBuf>,
-        /// WAV audio clip to play to the model with the prompt (repeatable, at most 4, each at most 120 s; implies
-        /// --chat). Needs a model loaded with its audio projector (Voxtral). Decoded by the bounded in-tree WAV
-        /// decoder and resampled to 16 kHz mono.
+        /// WAV audio clip to play to the model with the prompt (repeatable, at most 4, each at most 120 s and
+        /// 64 MiB; implies --chat). Needs a model loaded with its audio encoder: Voxtral, Qwen2-Audio or Gemma 3n
+        /// (Gemma 3n takes at most 30 s per clip). The sound is resampled to 16 kHz mono. Not together with --image.
         #[arg(long = "audio")]
         audios: Vec<PathBuf>,
         /// Signed `.nxu` LoRA update to apply on top of the model (verified against this exact model file first:
@@ -463,8 +464,8 @@ enum Commands {
         growth_limits: Option<PathBuf>,
     },
 
-    /// Train LoRA adapters for other people on this machine (LTS-3): claim signed jobs from an inbox folder, train them
-    /// when their sealed data arrives, and put signed results into an outbox folder. Off unless the configuration says
+    /// Train LoRA adapters for other people on this machine: claim signed jobs from an inbox folder, train them when
+    /// their sealed data arrives, and put signed results into an outbox folder. Off unless the configuration says
     /// `trusted` or `open`; see docs/commands/lora-provider.md.
     LoraProvider {
         /// Configuration file (JSON).
@@ -478,8 +479,8 @@ enum Commands {
         growth_limits: Option<PathBuf>,
     },
 
-    /// Check an adapter that a provider trained for you (LTS-4): measure it on rows the provider never saw, sign the
-    /// verdict and copy it to `--out` only when it helps; see docs/commands/lora-accept.md.
+    /// Check an adapter that a provider trained for you: measure it on rows the provider never saw, sign the verdict
+    /// and copy it to `--out` only when it helps; see docs/commands/lora-accept.md.
     LoraAccept {
         /// Your signed job record (LEDGER/<job cid>.json).
         #[arg(long)]
@@ -523,7 +524,7 @@ enum Commands {
         growth_limits: Option<PathBuf>,
     },
 
-    /// Compare the adapters that two providers trained for the same job (LTS-7) and sign whether they agree. The second
+    /// Compare the adapters that two providers trained for the same job and sign whether they agree. The second
     /// job comes from `nexus-distil repeat`; see docs/commands/lora-compare.md.
     LoraCompare {
         /// Record id of the accepted result that is checked.
@@ -675,7 +676,7 @@ enum Commands {
     },
 
     /// Show which components of a `.nxm` composite a licence set allows the
-    /// runtime to load (D31 runtime licence pools). Read-only.
+    /// runtime to load. Read-only.
     /// See docs/commands/licence-pool.md.
     LicencePool {
         /// The `.nxm` composite.
@@ -1806,8 +1807,8 @@ enum NxnAction {
         #[arg(long)]
         key: Option<PathBuf>,
     },
-    /// NXLLM N1 fidelity report: perplexity and ms per token of a model (`.nexus`, `.nxm` or GGUF) over a text
-    /// file, gate off, token by token on a fresh state. Prints JSON; writes nothing.
+    /// Measure how well a model predicts a text: perplexity and ms per token of a `.nexus`, `.nxm` or GGUF model over
+    /// a text file, gate off, token by token on a fresh state. Prints JSON; writes nothing.
     Perplexity {
         /// The model file.
         #[arg(long)]
@@ -2333,7 +2334,8 @@ enum UpdateAction {
         #[arg(long)]
         max_mib: Option<u64>,
         /// Refuse files without a post-quantum (ML-DSA-65) signature, i.e. format v1 (`pq_required`).
-        /// The key may be any; name the accepted ones with `--trusted-pq-key`.
+        /// The key may be any; name the accepted ones with `--trusted-pq-key`. `NEXUS_REQUIRE_PQ=1` does the same
+        /// for every command.
         #[arg(long)]
         require_pq: bool,
         /// Accept only files signed with this ML-DSA-65 key: its SHA-256, 64 lowercase hex characters, printed as
@@ -2571,7 +2573,8 @@ fn run_update(action: UpdateAction) -> Result<(), String> {
             trusted_pq_keys,
         } => {
             let mut policy = nxu::VerifyPolicy::at(nxu::unix_now());
-            policy.require_pq = require_pq;
+            // SECURITY: the option adds to `NEXUS_REQUIRE_PQ`; leaving it out never switches that off (CWE-757).
+            policy.require_pq |= require_pq;
             if !trusted_pq_keys.is_empty() {
                 // SECURITY: a mistyped digest is named as such; compared as it is, it would only look like a file
                 // from a stranger (CWE-20).
@@ -3720,11 +3723,16 @@ async fn dispatch(cli: Cli) -> nexus_runtime::Result<()> {
             // SECURITY: the operator's licence rule (`NEXUS_LICENCE_ACCEPTED`, off when unset) is asked before the
             // model is opened, as in `serve` (LIC-6, NIST AC-3, CWE-863).
             nexus_runtime::licence_gate::enforce_named(&model)?;
+            // SECURITY: the question passes the content check of the server before the model is loaded, and so does the
+            // answer below. Without it, this command was a way around the locked child-safety rule (CWE-693).
+            let text_gate =
+                nexus_runtime::media_stream_gate::LocalTextGate::for_command(&model, "run-command");
+            text_gate.check_prompt(&prompt)?;
             let engine = configure_gpu(NexusEngine::load(&model, ram_budget_mb)?, gpu)?;
             if let Some(path) = &adapter {
                 install_adapter(&engine, &model, path)?;
             }
-            // SECURITY: each picture is size-capped before it is read and decoded by the bounded PNG decoder
+            // SECURITY: each picture is size-capped before it is read and decoded by the bounded PNG or JPEG decoder
             // (CWE-400, CWE-409); a decode error names no path (CWE-209).
             let mut pictures = Vec::with_capacity(images.len());
             for path in &images {
@@ -3792,18 +3800,33 @@ async fn dispatch(cli: Cli) -> nexus_runtime::Result<()> {
                 );
             }
             let result = if json {
-                if chat {
+                let res = if chat {
                     engine
                         .generate_chat_media(&messages, &pictures, &clips, &params, |_, _| true)?
                 } else {
                     engine.generate(&prompt, &params, |_, _| true)?
-                }
+                };
+                // SECURITY: the whole answer is checked before any of it is printed.
+                text_gate.check_output(&res.text)?;
+                res
             } else {
+                use nexus_runtime::media_stream_gate::Step;
                 let mut stdout = io::stdout();
-                let mut write_piece = |_: u32, piece: &str| {
-                    let _ = write!(stdout, "{piece}");
-                    let _ = stdout.flush();
-                    true
+                // The answer is printed while it is written, a little behind the model, as in the streamed answers of
+                // the server. SECURITY: a refusal stops it there; the part before it was allowed and is already on the
+                // screen. `--json` prints nothing before the whole answer is checked.
+                let mut stream = text_gate.stream();
+                let mut refused = None;
+                let mut write_piece = |_: u32, piece: &str| match stream.push(piece) {
+                    Step::Release(text) => {
+                        let _ = write!(stdout, "{text}");
+                        let _ = stdout.flush();
+                        true
+                    }
+                    Step::Block(reason) => {
+                        refused = Some(reason);
+                        false
+                    }
                 };
                 let res = if chat {
                     engine.generate_chat_media(
@@ -3816,7 +3839,16 @@ async fn dispatch(cli: Cli) -> nexus_runtime::Result<()> {
                 } else {
                     engine.generate(&prompt, &params, &mut write_piece)?
                 };
+                if refused.is_none() {
+                    match stream.finish() {
+                        Step::Release(text) => write!(stdout, "{text}")?,
+                        Step::Block(reason) => refused = Some(reason),
+                    }
+                }
                 writeln!(stdout)?;
+                if let Some(reason) = refused {
+                    return Err(nexus_runtime::RuntimeError::Security(reason));
+                }
                 res
             };
 
@@ -4632,6 +4664,20 @@ async fn dispatch(cli: Cli) -> nexus_runtime::Result<()> {
                 None => Default::default(),
             };
             ex.validate()?;
+            // SECURITY: the same content check as `POST /v1/nexus/sweep/run`, with the same two lists: everything that
+            // reaches the model before it is loaded, every text of the model before it is printed or stored (CWE-693).
+            let text_gate = nexus_runtime::media_stream_gate::LocalTextGate::for_command(
+                &model,
+                "sweep-command",
+            );
+            for text in sx::prompt_texts(&question, &slices, resume.as_ref()) {
+                text_gate.check_prompt(&text)?;
+            }
+            let check_report = |r: &sx::SweepReport| -> nexus_runtime::Result<()> {
+                r.model_texts()
+                    .iter()
+                    .try_for_each(|text| text_gate.check_output(text))
+            };
             let engine = nexus_runtime::NexusEngine::load(&model, None)?;
             // SWP-C3: a composite's own defaults first, then the manifest's.
             let block = nexus_runtime::sweep_plus::composite_retrieval_block(&model)
@@ -4654,6 +4700,9 @@ async fn dispatch(cli: Cli) -> nexus_runtime::Result<()> {
                     &resolved.options,
                     &ex,
                 )?;
+                for shard in &mm.shards {
+                    check_report(&shard.report)?;
+                }
                 println!(
                     "{}",
                     serde_json::to_string_pretty(&serde_json::json!({ "map_merge": mm, "resolved": resolved, "router": router, "folder": folder_report }))
@@ -4694,6 +4743,10 @@ async fn dispatch(cli: Cli) -> nexus_runtime::Result<()> {
                 &mut cache,
                 &mut |_| true,
             )?;
+            check_report(&report)?;
+            if let Some(h) = &extras_report.hypothesis {
+                text_gate.check_output(h)?;
+            }
             if let Some(out) = state_out {
                 // SECURITY: never overwrite an existing file (CWE-73).
                 let mut f = std::fs::OpenOptions::new()
@@ -5191,6 +5244,13 @@ async fn dispatch(cli: Cli) -> nexus_runtime::Result<()> {
             seed,
             json,
         } => {
+            // SECURITY: the report holds the answer as token numbers, which can be turned back into text, so prompt and
+            // answer pass the same check as in `run` (CWE-693).
+            let text_gate = nexus_runtime::media_stream_gate::LocalTextGate::for_command(
+                &model,
+                "bench-command",
+            );
+            text_gate.check_prompt(&prompt)?;
             let engine = configure_gpu(NexusEngine::load(&model, ram_budget_mb)?, gpu)?;
             let params = GenParams {
                 max_tokens: tokens,
@@ -5204,6 +5264,7 @@ async fn dispatch(cli: Cli) -> nexus_runtime::Result<()> {
             // RTM-14: read-only package energy around the generation, where the OS exposes it.
             let energy_before = nexus_runtime::energy::read();
             let res = engine.generate(&prompt, &params, |_, _| true)?;
+            text_gate.check_output(&res.text)?;
             let energy_j = energy_before
                 .zip(nexus_runtime::energy::read())
                 .and_then(|(a, b)| nexus_runtime::energy::joules_between(&a, &b));

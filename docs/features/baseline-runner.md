@@ -54,10 +54,11 @@ node benchmarks/baseline-runner/dist/index.js --mode mock
 
 # Run benchmark and save structured JSON report
 node benchmarks/baseline-runner/dist/index.js --mode mock --output /tmp/nexus_benchmark_report.json
-
-# Live mode is unsupported and exits with an error, without writing a report
-node benchmarks/baseline-runner/dist/index.js --mode live
 ```
+
+`mock` is the only mode that runs. The option also takes the word `live`, but that ends with an error and writes no report,
+because nothing measures a real endpoint here. To measure one, use
+[`scripts/benchmark-http.py`](../commands/benchmark-http.md) or [`scripts/benchmark-native.py`](../commands/benchmark-native.md).
 
 ---
 
@@ -122,6 +123,6 @@ planned tuning workflow or validate quality. See [HTTP benchmark](../commands/be
 
 ## 10. Test evidence
 
-- The runner suite `benchmarks/baseline-runner/tests/baseline-runner.test.ts` (6 cases) pins the comparative-baseline invariants: the vanilla Ollama `/api/chat` measurement, the 20 MCP tool-schema surface, the JSON/MD/HTML report shapes and the deadline/catalog checks (F-02, `M4`/`M9`).
-- `scripts/benchmark-http.py` and `scripts/benchmark-native.py` are the two measurement front ends the runner drives; `scripts/benchmark-native.py` provides the opt-in repeated CPU measurement and target-rate check for a fixed prompt and configuration, and the `nexus-runtime gpu-test` / `gpu-q8-model-test` diagnostics compare small ternary and Q8_0 WGPU fixtures against a CPU reference.
+- The suite `benchmarks/baseline-runner/tests/baseline-runner.test.ts` (6 cases) tests the simulation: the 20 tool schemas, the token estimates, the four thresholds of section 2, the refusal of `--mode live` without touching an existing file, and the writing of the report. It measures no model and no endpoint.
+- Measurements come from other programs, which this runner does not call: `scripts/benchmark-http.py` times a running endpoint; `scripts/benchmark-native.py` provides the opt-in repeated CPU measurement and target-rate check for a fixed prompt and configuration, and the `nexus-runtime gpu-test` / `gpu-q8-model-test` diagnostics compare small ternary and Q8_0 WGPU fixtures against a CPU reference.
 - Real-model comparisons on target GPU hardware and the multi-round hardware trials remain open under `M9`; the analytic device preflight (`evaluate_device_tune`) is implemented and evaluated against host roofline bounds, with the live multi-host sweeps the only open gate.

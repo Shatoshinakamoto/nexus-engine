@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""NTI-22 licence-text fetcher for the tool/MCP catalog import (research helper, not product code).
+"""Licence-text fetcher for the tool/MCP catalog import (research helper, not product code).
 
 Purpose: for every GitHub repository named in a curated Markdown list (for example punkpeye/awesome-mcp-servers),
 download its licence file once into a local cache folder, so the native importer (`nexus-catalog import`) can detect

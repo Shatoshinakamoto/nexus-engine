@@ -10,10 +10,10 @@ It matches every official box to the native box of the same kind with the best I
 
 Inputs / trust boundary: both files are local test captures. They are parsed with json (no eval/pickle, CWE-502),
 size-capped before parsing (CWE-400) and only numbers/strings are read from them.
-Dependencies: Python standard library only.
+Dependencies: Python standard library. Pillow is used only to compare masks; without it the masks are not compared.
 
-Exit codes: 0 every official box and text string has a native match (IoU >= 0.5, |score diff| <= 0.06, same text),
-1 at least one does not, 2 bad input.
+Exit codes: 0 every official box and text string has a native match (IoU >= 0.5, |score diff| <= 0.06, same text, and
+for an object where both sides have a mask also a mask IoU >= 0.75), 1 at least one does not, 2 bad input.
 """
 import json
 import sys

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Accuracy report for the built-in tagger, page 04 section 12 (`UNX-QA-02`).
+"""Accuracy report for the built-in model tagger on the pinned corpus.
 
 Purpose:
     Produces the tagger accuracy report that page 04 section 12 asks for, on

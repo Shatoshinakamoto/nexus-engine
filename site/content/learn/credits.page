@@ -16,8 +16,7 @@ whose ideas we followed, work we wrote again in our own code, and code of others
 :::
 
 Being named here does not mean that a person or company supports, sponsors or checks NEXUS. This page is a summary. A longer
-list, with more links and what exactly was taken, is [CREDITS.md](repo:CREDITS.md) in the source code. LiteLLM, OmniRoute,
-FreeLLMAPI, Decepticon and OpenSandbox are named only here so far. The notices that licences ask for are in [NOTICE](repo:NOTICE) and [third_party/licenses](repo:third_party/licenses).
+list, with more links and what exactly was taken, is [CREDITS.md](repo:CREDITS.md) in the source code. The notices that licences ask for are in [NOTICE](repo:NOTICE) and [third_party/licenses](repo:third_party/licenses).
 
 ## Tools that helped to write it
 
@@ -47,8 +46,8 @@ built yet.
 | [Omasheet](https://github.com/librasteve/omasheet) by Stephen Roe | MIT | Sheets with units and exact numbers |
 | [Sheprd](https://github.com/sheprd-labs/sheprd) by Fabien Penso and contributors | Apache-2.0 | Plans for several agents that work side by side |
 | [LTX Desktop](https://github.com/Lightricks/LTX-Desktop) by Lightricks | Apache-2.0 | The planner that estimates if a picture or video fits into memory |
-| [LiteLLM](https://github.com/BerriAI/litellm) by Berri AI, [OmniRoute](https://github.com/cheaper-inference/omniroute) and [FreeLLMAPI](https://github.com/tashfeenahmed/freellmapi) | MIT, except the `enterprise` folder of LiteLLM | A model that says "too many requests" gets a pause and is asked last. NEXUS also has its own reader for LiteLLM's price list, which no program uses yet |
-| [Decepticon](https://github.com/BitterSecurity/Decepticon) by BitterSecurity | Apache-2.0 | Plans for security tests in fixed steps, with a person's yes before each active step |
+| [LiteLLM](https://github.com/BerriAI/litellm) by Berri AI, [OmniRoute](https://github.com/cheaper-inference/omniroute) and [FreeLLMAPI](https://github.com/tashfeenahmed/freellmapi) | MIT, except the `enterprise` folder of LiteLLM | A model that says "too many requests" gets a pause and is asked last. FreeLLMAPI also gave the idea to offer OpenAI's Responses API in the router. NEXUS has its own reader for LiteLLM's price list, which no program uses yet |
+| [Decepticon](https://github.com/BitterSecurity/Decepticon) by BitterSecurity | Apache-2.0 | Security tests in fixed steps, with helpers that start only when a step needs them and a person's yes before each active step. All of it is written anew. NEXUS can also talk to a Decepticon that you installed yourself. That is off until you switch it on and confirm that you may run the test |
 | [OpenSandbox](https://github.com/opensandbox-group/OpenSandbox) | Apache-2.0 | Read as an example of closed-off rooms for programs. Nothing is built from it yet |
 
 :::note Ideas only
@@ -84,7 +83,7 @@ notice is in [NOTICE](repo:NOTICE).
 - **[fast-anything](https://github.com/EL4CTEO/fast-anything)** by EL4CTEO (MIT or Apache-2.0) lies in
   [third_party/fast-anything](repo:third_party/fast-anything) as a copy with a fixed version.
 - **[models.dev](https://models.dev/)** (MIT) is the source of the names and addresses of online providers that the desktop app
-  offers.
+  offers. This list lies in the repository as [providerCatalog.ts](repo:claude-ui/src/lib/providerCatalog.ts).
 - **[agency-agents](https://github.com/msitarzewski/agency-agents)** by AgentLand Contributors (MIT) lies in
   [third_party/agency-agents](repo:third_party/agency-agents): descriptions of roles for agents, read as text.
 

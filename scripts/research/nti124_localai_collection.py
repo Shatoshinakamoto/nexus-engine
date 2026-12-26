@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build the LocalAI gallery collection shipped with NEXUS Discover (plan NTI-124).
+"""Build the LocalAI gallery collection shipped with NEXUS Discover.
 
 Purpose:
     LocalAI (MIT) keeps a reviewed gallery of local models (`gallery/index.yaml`). NEXUS ships a pinned, checked

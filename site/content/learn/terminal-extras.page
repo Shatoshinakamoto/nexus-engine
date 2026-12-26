@@ -136,7 +136,7 @@ word `sorry` where the proof belongs. A model or a person writes the solution.
 nexus lean check --challenge challenge.lean --solution solution.lean
 ```
 
-NEXUS lets Lean compile both and compares your theorems and definitions with those of the solution. Then Lean's
+NEXUS lets Lean compile both and compares your theorems with those of the solution. Then Lean's
 **kernel**, its small trusted core, checks everything again that the solution adds. Libraries such as Mathlib are trusted
 as they are. Only Lean's three standard basic assumptions are allowed. A solution is refused if it still says `sorry`,
 adds an assumption or proves a theorem that differs from yours. The result is kept with fingerprints of both files. It
@@ -168,7 +168,6 @@ says that a machine checked the proof, not that a person did.
   a Mac is untested.
 - **The list of jobs on Windows.** Other accounts could change it when the data folder lay on a second drive. NEXUS now
   locks the file, but no archived run shows that on Windows yet. Keep the folder where only you can write.
-- **Your own types in a Lean challenge are not compared in detail.** Use types from Lean or its library.
 - **Scheduled runs are plain.** They use no roles, plan files, challenges or tools of other programs, and the desktop has no
   view for them.
 - **Benefit not measured.** No archived run shows that plan files or roles help a real model.
