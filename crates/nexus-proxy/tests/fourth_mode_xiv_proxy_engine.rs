@@ -4,7 +4,7 @@
 //   on the grid endpoints served by nexus-proxy (SQLite-NX db, airlock ingest, artifacts, MCP-NX). Same shared layer code
 //   as the runtime (xiv_engine.rs via #[path]); the proxy's savepoint participant is the SQLite-NX database plus the proxy
 //   store (xiv_proxy_host.rs). Ids on each doc line: 14861 + endpoint_idx * 25 + (column - 1) for the checked endpoints.
-//   Column 19 (canary) needs a model in process and is not claimed on the proxy.
+//   Column 19 (canary) runs the sealed suite on the upstream (xiv_proxy_canary.rs), here a fake one on loopback.
 // Inputs/outputs: in-process proxy routers on 127.0.0.1:0, mock upstream, temp folders; loopback only.
 // Trust boundaries: management token (CWE-306); caller headers (CWE-20); operator env read when each router is built.
 // Security controls verified: CWE-22/59/345 (wire), NIST SI-7 (restore), AU-10 (journal), SC-5/SC-6 (shedding).
@@ -38,6 +38,11 @@ static BUILD: std::sync::Mutex<()> = std::sync::Mutex::new(());
 static GRID: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
 
 async fn server(env: &[(&str, String)]) -> String {
+    server_with(env, None).await
+}
+
+/// `upstream`: a fake Ollama to forward to (the mock upstream is used without one).
+async fn server_with(env: &[(&str, String)], upstream: Option<String>) -> String {
     use nexus_airlock::Airlock;
     use nexus_proxy::{build_router, AppState, FailureMemory, ProxyConfig, ToolCache, Verifier};
     use nexus_store::NexusStore;
@@ -48,6 +53,7 @@ async fn server(env: &[(&str, String)]) -> String {
             "NEXUS_XIV_FAULT_INJECTION",
             "NEXUS_XIV_PROPRIO_ROOT",
             "NEXUS_XIV_BACKPRESSURE_ALWAYS",
+            "NEXUS_XIV_CANARY_SUITE",
         ] {
             std::env::remove_var(k);
         }
@@ -59,7 +65,8 @@ async fn server(env: &[(&str, String)]) -> String {
         }
         let state = AppState {
             config: ProxyConfig {
-                mock_ollama: true,
+                mock_ollama: upstream.is_none(),
+                ollama_url: upstream.unwrap_or_else(|| ProxyConfig::default().ollama_url),
                 ..ProxyConfig::default()
             },
             store: std::sync::Arc::new(NexusStore::open_in_memory().unwrap()),
@@ -704,4 +711,122 @@ async fn xiv_proxy_profile_rollback_db_group() {
     let med = times[times.len() / 2];
     eprintln!("proxy db group restore_us: {times:?}");
     assert!(med < 1000, "median recovery {med} us is not under 1 ms");
+}
+
+/// A fake Ollama `/api/generate` on loopback that answers `answer to <prompt>`; while `regressed` is set, every other
+/// answer differs.
+async fn fake_upstream(regressed: std::sync::Arc<std::sync::atomic::AtomicBool>) -> String {
+    let app = axum::Router::new().route(
+        "/api/generate",
+        axum::routing::post(move |axum::Json(v): axum::Json<serde_json::Value>| {
+            let regressed = regressed.clone();
+            async move {
+                assert_eq!(v["options"]["temperature"], 0);
+                assert_eq!(v["stream"], false);
+                let p = v["prompt"].as_str().unwrap().to_string();
+                let odd = p.ends_with(['1', '3', '5', '7', '9']);
+                let bad = odd && regressed.load(std::sync::atomic::Ordering::SeqCst);
+                axum::Json(serde_json::json!({"response": if bad { "other".to_string() } else { format!("answer to {p}") }}))
+            }
+        }),
+    );
+    let l = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let url = format!("http://{}", l.local_addr().unwrap());
+    tokio::spawn(async move { axum::serve(l, app).await.unwrap() });
+    url
+}
+
+/// CAP-16204 CAP-16229 CAP-16254 CAP-16279 CAP-16304 CAP-16329 CAP-16354 CAP-16379 CAP-16404 CAP-16429 CAP-16454 CAP-16479: Automated canary regression pre-commit check on every proxy grid endpoint: with `x-nexus-canary: 1` the call runs
+/// inside a savepoint, then the operator's sealed 128-prompt suite runs greedily on the upstream model; a passing suite
+/// commits a successful call and reports `pass;rate=1.0000;...;sealed=...`; a regressed upstream rolls every call back
+/// (`409 canary_regression` when the call itself had succeeded); an altered or short suite is not installed (`501`).
+#[tokio::test]
+async fn xiv_proxy_engine_canary_every_endpoint() {
+    use nexus_runtime::fourth_mode_growth::CanarySuite;
+    let _grid = GRID.lock().await;
+    let prompts: Vec<(String, String)> = (0..128)
+        .map(|i| (format!("case {i}"), format!("answer to case {i}")))
+        .collect();
+    // One seal for the runtime and the proxy.
+    let sealed = CanarySuite::seal(prompts.clone(), 1.0)
+        .unwrap()
+        .sealed_sha256;
+    assert_eq!(
+        nexus_proxy::xiv_proxy_canary::seal(&prompts).unwrap(),
+        sealed
+    );
+    let dir = tmp("canary");
+    std::fs::create_dir_all(&dir).unwrap();
+    let write = |name: &str, n: usize, sealed: &str| {
+        let items: Vec<_> = prompts[..n]
+            .iter()
+            .map(|(p, e)| serde_json::json!({"prompt": p, "expect": e}))
+            .collect();
+        let f = dir.join(name);
+        let v = serde_json::json!({"model": "tiny", "baseline_pass_rate": 1.0, "tolerance": 0.0,
+            "max_tokens": 8, "sealed_sha256": sealed, "prompts": items});
+        std::fs::write(&f, v.to_string()).unwrap();
+        f.display().to_string()
+    };
+    let regressed = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
+    let up = fake_upstream(regressed.clone()).await;
+    for (name, n, seal) in [
+        ("short.json", 127, sealed.as_str()),
+        ("altered.json", 128, "00"),
+    ] {
+        let base = server_with(
+            &[("NEXUS_XIV_CANARY_SUITE", write(name, n, seal))],
+            Some(up.clone()),
+        )
+        .await;
+        let r = call(
+            &base,
+            "POST",
+            "/v1/nexus/db/query",
+            b"{}",
+            &[("x-nexus-canary", "1")],
+        )
+        .await;
+        assert_eq!(r.status, 501, "{name}");
+    }
+    let base = server_with(
+        &[("NEXUS_XIV_CANARY_SUITE", write("suite.json", 128, &sealed))],
+        Some(up),
+    )
+    .await;
+    let mut bad = Vec::new();
+    for bad_model in [false, true] {
+        regressed.store(bad_model, std::sync::atomic::Ordering::SeqCst);
+        for (idx, m, p) in ENDPOINTS {
+            let plain = call(&base, m, p, &body_for(m), &[]).await;
+            let r = call(&base, m, p, &body_for(m), &[("x-nexus-canary", "1")]).await;
+            let v = h(&r, "x-nexus-canary").unwrap_or("");
+            let sp = h(&r, "x-nexus-savepoint").unwrap_or("");
+            let ok = if bad_model {
+                v.starts_with("regression;rate=0.5000;baseline=1.0000;prompts=128")
+                    && sp.starts_with("rolled-back")
+                    && r.status
+                        == if plain.status < 400 {
+                            409
+                        } else {
+                            plain.status
+                        }
+            } else {
+                v.starts_with("pass;rate=1.0000;baseline=1.0000;prompts=128;sealed=")
+                    && r.status == plain.status
+                    && sp.starts_with(if plain.status < 400 {
+                        "committed"
+                    } else {
+                        "rolled-back"
+                    })
+            };
+            if !ok {
+                bad.push(format!(
+                    "{bad_model} {idx} {m} {p}: {} (plain {}) {v} {sp}",
+                    r.status, plain.status
+                ));
+            }
+        }
+    }
+    assert!(bad.is_empty(), "{bad:?}");
 }
