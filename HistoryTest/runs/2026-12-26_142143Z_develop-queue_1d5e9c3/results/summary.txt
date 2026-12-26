@@ -1,0 +1,11 @@
+id: 2026-12-26_142143Z_develop-queue_1d5e9c3
+verdict: fail
+verdict_reason: The command ended with exit code 101.
+passed: 723
+failed: 1
+skipped: 7
+count_unit: tests
+exit_code: 101
+duration_s: 176.8
+commit: 1d5e9c3e4d6c7b7d6c9917e840a75729944f9790
+machine: cloud

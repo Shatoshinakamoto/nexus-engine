@@ -21,6 +21,8 @@ nexus-develop [--nexus-data-dir=PATH] coord act ACTION 'JSON'
 nexus-develop [--nexus-data-dir=PATH] --thread=ID coord context
 nexus-develop [--nexus-data-dir=PATH] coord export --project ID --to DIR [--privacy public|private]
 nexus-develop [--nexus-data-dir=PATH] coord import --project ID --from DIR
+nexus-develop [--nexus-data-dir=PATH] events list|wait [--after CURSOR] [--project ID] [--thread ID] [--store S] [--kinds a,b] [--limit N] [--timeout S] [--json]
+nexus-develop [--nexus-data-dir=PATH] queue offer|list|run|land|withdraw ...
 nexus-develop docs check|scaffold|index|changes|summary|changelog|runs|roadmap [--root=DIR] [--docs=NAME] [--history=NAME] [--json] [--write]
 nexus-develop docs changes --base=REV [--write] [--json]
 nexus-develop docs memory-verify DIR
@@ -61,7 +63,7 @@ the board lives in your own data folder.
 | `work --whole-files` | flag | off | DEV-10 comparison switch: show every item file whole and accept only whole-file `FILE:` answers, as before delta repair. Without it, a file longer than 12 KiB is shown as an outline (its top-level `def`/`class`/`fn` lines with line numbers) plus the blocks that mention the item's words, and the worker changes it with `EDIT: <path>` blocks (`<<<<<<< SEARCH` exact lines `=======` new lines `>>>>>>> REPLACE`, at most 16 per answer); a SEARCH that matches zero or several times is refused and the reason goes back to the worker next round. | EDIT paths pass the same checks as `FILE:` writes (safe relative path, item's own files only, check files protected, no links followed, 2 MiB cap; CWE-22, CWE-59). |
 | `work --candidates N` | 1-8 | 1 (off) | ACC-1, accuracy over speed: when a round's check fails, ask up to N-1 more **sampled** answers per worker item (seed per round/item/try), apply each, run the approved check, keep the first that passes and roll the files back otherwise. Report adds `candidateCalls`, `candidateWins`. Measured on 80 LCB easy problems with Qwen2.5-Coder-1.5B: 13.75% → 42.5% pass, about 2.75x time and 3.8x tokens ([feature page](../features/accuracy-modes.md)). | Bounded (8). Each candidate runs only the approved check, same file rules as `FILE:`/`EDIT:` answers; files are snapshotted and restored byte for byte, so a failed candidate leaves nothing behind (CWE-20, CWE-22). |
 | `work --candidate-temperature T` | 0-2 | 0.8 | Sampling temperature for the extra candidates (the first answer keeps 0.2). | Clamped and sent with 3 decimals. |
-| `runner` | `--project ID --threads ID[,ID..] --endpoint URL --model NAME` | – | Background thread runner (`CWF-14`, `crate::coord_runner`): keeps 1-16 coordinator threads alive without a window. It watches the coordinator file and, only when one of its threads has unread mail, runs that thread's next turn on the model (coordination context + trust-labelled new messages). The model acts through ```` ```nexus-coord ```` JSON blocks: `reply {to, text, status?}`, `send`, `statusSet`, `queueJoin`, `queueLeave`, `release`, `renew`, `decisionAsk`, `ruleSuggest`, `memoryWrite`, `relay`. Text outside blocks goes to the coordinator as a note. Threads without a role get a worker role. Prints `{"turns", "modelCalls"}` at the end. | Each block is applied as `Who::Model{thread}`: no speaking for other threads, no person-only actions (rules, directives, resources, settings, decision answers), store send limits apply. Allow-list first (CWE-20); 8 blocks per answer, 6 turns per thread per minute (CWE-400). Runs no commands. Endpoint and key rules as for `work`. |
+| `runner` | `--project ID --threads ID[,ID..] --endpoint URL --model NAME` | – | Background thread runner (`CWF-14`, `crate::coord_runner`): keeps 1-16 coordinator threads alive without a window. It waits for `message` events ([`events`](#events-wait-for-a-change-shp-13)) and, only when one of its threads has unread mail, runs that thread's next turn on the model (coordination context + trust-labelled new messages). The model acts through ```` ```nexus-coord ```` JSON blocks: `reply {to, text, status?}`, `send`, `statusSet`, `queueJoin`, `queueLeave`, `release`, `renew`, `decisionAsk`, `ruleSuggest`, `memoryWrite`, `relay`. Text outside blocks goes to the coordinator as a note. Threads without a role get a worker role. Prints `{"turns", "modelCalls"}` at the end. | Each block is applied as `Who::Model{thread}`: no speaking for other threads, no person-only actions (rules, directives, resources, settings, decision answers), store send limits apply. Allow-list first (CWE-20); 8 blocks per answer, 6 turns per thread per minute (CWE-400). Runs no commands. Endpoint and key rules as for `work`. |
 | `runner --max-turns N` | whole number | 0 (forever) | Stop after N turns in total. | – |
 | `runner --once` | flag | off | One pass over the threads' unread mail, then exit (for scripts and cron-free tests). | – |
 | `runner --max-tokens N` | 64-8192 | 1024 | Answer length per model call. | Bounded. |
@@ -78,6 +80,69 @@ the board lives in your own data folder.
 **Environment variables read:** `HOME`, `XDG_DATA_HOME` (Linux), `APPDATA` (Windows), only to find the default data
 folder. **Exit codes:** `0` ok, `1` refused or failed (message on stderr), `2` usage error.
 **Output:** `show` prints text or JSON; `act` prints `{"ok":true,"value":…,"rev":N}`; `mcp` prints JSON-RPC lines.
+
+## `events`: wait for a change (SHP-13)
+
+Tells scripts and agents that the board, the coordinator or the merge queue changed, so they never poll. No special rights;
+read-only. How it works: [Develop events](../features/develop-events.md).
+
+| Option | Values | Default | What it does |
+|---|---|---|---|
+| `list` | – | – | Prints the events after the cursor at once. |
+| `wait` | – | – | Returns as soon as a matching event exists, or at the timeout. Without `--after` it waits for what happens from now on. |
+| `--after` | `INSTANCE:SEQ` from an earlier answer | start of the file (`list`), now (`wait`) | Only newer events. |
+| `--project` | `pj_` + 16 hex | all | Only this project. |
+| `--thread` | `th_` + 16 hex | all | Only events that touch this thread or were caused by it. |
+| `--store` | `board`, `coord`, `queue` | all | Only this store. |
+| `--kinds` | up to 32 action names, separated by commas | all | For example `message,itemMove,landed`. |
+| `--limit` | 1-500 | 500 | Most events in one answer; `more` says that there are others. |
+| `--timeout` | 0-86400 seconds | 60 | `wait` only. |
+| `--json` | flag | off | `{cursor, reset, more, events[]}`. |
+
+Exit codes: 0 something new (`list`: read), 3 nothing new before the timeout, 4 the cursor is from an older event file (read
+the stores once, go on from the new cursor), 1 failed, 2 wrong usage.
+
+```sh
+C=$(nexus-develop events list --json | python3 -c 'import json,sys; print(json.load(sys.stdin)["cursor"])')
+nexus-develop events wait --after "$C" --kinds landed --timeout 3600 && echo "something landed"
+```
+
+MCP (`mcp --thread=ID` only): `events_wait {after?, kinds?, mine?, timeoutSecs?: 0-50}`, always limited to the thread's own
+project (NIST AC-4, CWE-639). Events hold ids and action names, no texts.
+
+## `queue`: local merge queue (SHP-24)
+
+Tests offered commits together and lands them on a local branch. It never pushes. How it works and how it is secured:
+[merge queue](../features/merge-queue.md). Run it as your normal user. These commands act **as the person**; do not hand
+them to a model, give it the MCP tool instead.
+
+| Command and option | Values | Default | What it does | Security notes |
+|---|---|---|---|---|
+| `offer --project ID --repo DIR --commit REV --title TEXT` | ids, a folder, a commit id, branch or `HEAD`, up to 200 characters | – | Offers one exact commit. | The commit is resolved now; a branch that moves later changes nothing. |
+| `offer --target BRANCH` | a local branch | `main`, else `master` | The branch it is for. | – |
+| `offer --thread ID` | `th_` + 16 hex | the person | Offers for a thread of that project; it gets the messages. | – |
+| `list [--project ID]` | – | all queues | Shows offers, states, reasons and conflict files. | Titles, names and output come from offered code. |
+| `run --repo DIR` | a folder of the repository | – | Tests the waiting offers of one branch. | Runs the approved check on offered code. |
+| `run --target BRANCH` | a local branch | the branch of the first waiting offer | – | – |
+| `run --check ID` | `ck_` + 16 hex | the check of the last run | – | Refused when it is not approved, or changed since. |
+| `run --max-checks N` | 1-64 | 16 | Most check runs in this run. | Bounds time (CWE-400). |
+| `run --sandbox auto\|on` | `auto`, `on` | `auto` | `auto` uses the sandbox when there is one. `on` refuses without one. | **On Windows there is none: with `auto`, offered code runs with your rights.** |
+| `run --allow-net` | flag | off | The check may use the network. | Offered code could send data out. Use it only when the check needs it. |
+| `land --repo DIR [--target BRANCH]` | – | the only ready branch | Moves the local branch to the tested commits and prints the push command. | Refuses when the branch moved or its checkout has changes. |
+| `withdraw OFFER` | `of_` + 16 hex | – | Takes an offer back. | – |
+| `--json` | flag | off | JSON instead of text, for every command. | – |
+
+Exit codes: 0 done, 3 the run ended but offers were returned or still wait, 1 refused or failed, 2 wrong usage. Progress of
+`run` goes to stderr.
+
+```sh
+nexus-develop queue offer --project pj_0123456789abcdef --repo . --commit HEAD --title "Retry limit"
+nexus-develop queue run --repo . --check ck_0123456789abcdef --sandbox on && nexus-develop queue land --repo .
+```
+
+MCP (`mcp --thread=ID` only): `merge_queue {action: offer|list|withdraw, commit?, title?, target?, folder?, offerId?}`. The
+model sees and withdraws only its own offers and can offer only from repositories in the project's folders. It cannot run
+or land (NIST AC-6).
 
 ## `docs`: the documenter and summaries
 
