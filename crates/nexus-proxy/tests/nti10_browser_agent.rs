@@ -2141,6 +2141,45 @@ fn nti157_an_answer_from_a_list_over_several_pages_is_worked_out_again() {
     assert_eq!(seen.len(), 3);
 }
 
+/// NTI-158: a task that asks for the latest one has its answer picked again from a list of all of them (the 7B took the
+/// last line of an unsorted list). The same page with another question: no extra call.
+#[test]
+fn nti158_the_latest_one_is_picked_again_from_the_whole_list() {
+    let (port, _) = site();
+    let run = |task: &str| {
+        let mut planner = Recorder(
+            vec![
+                "{\"action\":\"done\",\"answer\":\"Summer opening\"}",
+                "{\"action\":\"done\",\"list\":[\"3 May\",\"21 August\",\"14 June\"],\"why\":\"August is last\",\
+                 \"answer\":\"Clinic car park closed\"}",
+            ],
+            Vec::new(),
+        );
+        let mut c = cfg(12);
+        c.scout_off = true;
+        let rep = run_task(
+            &mut session(port),
+            &mut planner,
+            &mut approve_all(),
+            task,
+            Some(&url(port, "/clinic/notices")),
+            &c,
+        )
+        .unwrap();
+        (rep, planner.1.len())
+    };
+    let (rep, asked) = run("What is the pet clinic's latest notice about?");
+    assert_eq!(
+        (rep.answer.as_deref(), asked),
+        (Some("Clinic car park closed"), 2)
+    );
+    assert_eq!((rep.stop.as_str(), rep.late_answer), ("done", false));
+    let last = &rep.steps.last().unwrap().outcome;
+    assert!(last.contains("asks for the latest"), "{last}");
+    let (rep, asked) = run("Which notice is from June?");
+    assert_eq!((rep.answer.as_deref(), asked), (Some("Summer opening"), 1));
+}
+
 /// NTI-157: a tick box takes "on" as a click, and a refused repeat on a form that was filled in names its button. The
 /// form still goes out only after the person's yes, once.
 #[test]
@@ -4101,6 +4140,17 @@ const SITE_MAPS: &[SiteMapRow] = &[
     ("renter-number", true, Some("/rentals/renter")),
     ("counter-open", true, Some("/rentals/counter")),
     ("reminders", true, Some("/rentals/reminders")),
+    // The fifth unseen set (NTI-157), used once on 2026-12-26.
+    ("vet-count", true, Some("/clinic/vets?page=1")),
+    ("holm-room", true, Some("/clinic/vets/holm")),
+    ("bird-vet", true, Some("/clinic/vets/moreau")),
+    ("dental-price", true, Some("/clinic/prices")),
+    ("no-food", true, Some("/clinic/advice")),
+    ("latest-notice", true, Some("/clinic/notices")),
+    ("next-visit", true, Some("/clinic/owners")),
+    ("visit-request", true, Some("/clinic/request")),
+    ("saturday-close", true, Some("/clinic/hours")),
+    ("insurers", true, Some("/clinic/insurance")),
 ];
 
 /// The task text of a used task, by id.
@@ -4111,6 +4161,7 @@ fn used_task(id: &str) -> &'static str {
         .chain(held_out_two_tasks())
         .chain(held_out_three_tasks())
         .chain(held_out_four_tasks())
+        .chain(held_out_five_tasks())
         .find(|(i, _, _)| *i == id)
         .map(|(_, t, _)| t)
         .unwrap_or_else(|| panic!("no used task {id}"))
@@ -4166,14 +4217,14 @@ fn nti134_site_maps_for_one_task_of_every_kind() {
     assert!(bad.is_empty(), "{bad:#?}");
 }
 
-/// NTI-134: all 60 used tasks keep their site maps (about 40 s with a local headless Chromium, so not part of the
+/// NTI-134: all 70 used tasks keep their site maps (about 40 s with a local headless Chromium, so not part of the
 /// default run). Run it after any change to `browser_scout.rs` or to the test site:
 /// `cargo test -p nexus-proxy --test nti10_browser_agent nti134_site_maps_for_all_used_tasks -- --ignored`.
 #[test]
 #[ignore = "about 40 s: run after a change to the scout or the test site"]
 fn nti134_site_maps_for_all_used_tasks() {
     let (port, _posts) = site();
-    assert_eq!(SITE_MAPS.len(), 60);
+    assert_eq!(SITE_MAPS.len(), 70);
     let bad = site_map_mismatches(port, SITE_MAPS);
     assert!(bad.is_empty(), "{bad:#?}");
 }

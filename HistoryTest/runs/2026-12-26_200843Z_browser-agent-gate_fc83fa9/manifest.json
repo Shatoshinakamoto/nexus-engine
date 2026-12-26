@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "a9ea5b2c28abe3b5342e07285284ad2aaa7034ca909241c2264b05b515334356",
+   "size": 1746
+  },
+  "command.txt": {
+   "sha256": "27dc369426aa01bfa9ad10bc4fb66062670b05ef7563de00df1af03887d6d483",
+   "size": 162
+  },
+  "environment.md": {
+   "sha256": "2041096b009b78be4c3ee1b3253a28b76928b0b5d378821ec690bedde1dd0bcf",
+   "size": 137
+  },
+  "logs/dev4.log": {
+   "sha256": "08f96841a12d308021fb1be5dafd1be2f5e1758e6804c0dda4e17a00c5d503b8",
+   "size": 1326
+  },
+  "results/dev4.json": {
+   "sha256": "712fff71f96a931e3e646babd0ae514395a60b2306ab33de0cd4013a036361d7",
+   "size": 2411
+  },
+  "results/summary.txt": {
+   "sha256": "0b98e7c56dd211d4f45d4cc8338cd22474bcfa002897e4090f46cffd2e3cdc03",
+   "size": 266
+  }
+ },
+ "previous": {
+  "manifest_sha256": "f5b477fd464fcaeba97bed3a744b8843dc753e9f8e3b4045a4c2bd8afd043a78",
+  "run_id": "2026-12-26_200842Z_browser-agent-gate_fc83fa9"
+ },
+ "run": {
+  "area": "browser-agent-gate",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-26T20:08:43Z",
+  "commit": "fc83fa96be2c3444a97c77e27be107138e7766e5",
+  "count_unit": "",
+  "date_utc": "2026-12-26T20:08:43Z",
+  "dirty": false,
+  "duration_s": 703.0,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-26_200843Z_browser-agent-gate_fc83fa9",
+  "kind": "eval",
+  "machine": "cloud",
+  "passed": 3,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "Claude (NTI thread)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Browser agent, the three misses of the fourth set again with the 7B (NTI-157): 3 of 3 (development run)",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

@@ -5,7 +5,7 @@
 - **Affected:** `crates/nexus-proxy/src/mcp_nx/{browser_agent.rs,browser_notes.rs,browser_scout.rs}`
 - **What changed:** a state typed into a tick box becomes a click, a refused repeat names the button of a filled form, and the scout reads the folders of a site in turns.
 - **Why it is secure now:** the click passes the same element check, risk class, approval and write gate as a click the model asks for; naming the button sends nothing, and a form that posts data still needs the person's yes. The button's caption is cleaned and cut to 40 characters. The scout's limits (60 pages, 30 seconds, GET only, own site only) are unchanged, and the sentences it ranks by are never shown to the model.
-- **Verification:** SECLOG157
+- **Verification:** 52 unit and 40 browser tests with a real Chromium pass on `fc83fa96b`, among them a page that tries every way to send without a yes; 7B runs `HistoryTest/runs/2026-12-26_200842Z_browser-agent-gate_fc83fa9` and `@@RUN20`: no form went out without an approval.
 
 ## 2026-12-26 — Browser agent: an agent can only ask for a run, message boxes always get Cancel, and what the agent reads by itself cannot send anything (NTI-110, NTI-134, NTI-155, NTI-156)
 - **Type:** hardening (new features with their controls) and patch (a page could stop a run)

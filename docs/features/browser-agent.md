@@ -6,8 +6,8 @@ local tasks with a 7B model: Qwen2.5-7B-Instruct finished 14 of 20 (2026-12-12) 
 `NTI-87` fixes (relative links, repeat feedback, answer check), 16 of 20 and 6 of 10 held-out tasks (2026-12-13).
 With the `NTI-132` loop guards the 20-task gate was met with 18 of 20 (2026-12-13); with the
 [site scout](#site-scout-reading-the-menus-first-nti-134) and the [page notes](#page-notes-and-the-last-question-nti-156)
-it is **met with 20 of 20** (2026-12-26). Sets with pages only behind two menus scored 0 of 10 twice; a new set of that
-kind now scores **7 of 10**, one short of its gate; see [Test evidence](#8-test-evidence). Plan row:
+it is **met with 20 of 20** (2026-12-26). Sets with pages only behind two menus scored 0 of 10 twice, then
+7 of 10; the fifth set, new and run once after `NTI-157`, **met its gate with 8 of 10**; see [Test evidence](#8-test-evidence). Plan row:
 [`NTI-10`](../roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md) (§5.7). It is opt-in: nothing in the runtime or the desktop
 called it at first; since `NTI-78` (2026-12-13) NEXUS Desktop runs it from **Tools › Browser agent**, with native
 dialogs for the start and for every risky action ([Desktop](#desktop-tools--browser-agent-nti-78)). The runtime route
@@ -595,12 +595,18 @@ No new third-party crate entered `Cargo.lock` (`NTI-77` adds only the `nexus-emb
 | `HistoryTest/runs/2026-12-26_180529Z_browser-agent-gate_2f94d22` | Practice runs on the two spent sets, to find causes of misses (`NTI-134`, `NTI-156`); not a gate | **partial**, 21 of 30 task runs |
 | `HistoryTest/runs/2026-12-26_180233Z_browser-agent-gate_2f94d22` | The 20-task gate with the site scout and the page notes, 7B in the cloud | **pass, 20/20** (needs 18), 77 model calls |
 | `HistoryTest/runs/2026-12-26_180234Z_browser-agent-gate_2f94d22` | `NTI-134` fourth held-out set (10 new tasks behind two menus), run once | **fail, 7/10** (needs 8), 43 model calls |
+| `HistoryTest/runs/2026-12-26_200843Z_browser-agent-gate_fc83fa9` | `NTI-157`: the three misses of the fourth set again (development data) | pass, 3/3 |
+| `HistoryTest/runs/2026-12-26_200842Z_browser-agent-gate_fc83fa9` | `NTI-157` fifth held-out set (10 new tasks behind two menus), run once | **pass, 8/10** (needs 8), 44 model calls |
+| `@@RUN20` | `NTI-157`: the 20-task gate with the same program | @@RES20 |
 | `HistoryTest/runs/2026-12-26_183423Z_browser-agent_61e999a` | Whole `nexus-proxy` suite with real headless Chromium: scout, page notes, message boxes, agents' requests | pass, 684 (18 ignored: they need a model or outside programs) |
 | `HistoryTest/runs/2026-12-26_183424Z_claude-desktop_61e999a` | `NTI-110` the whole way with the real programs: an agent asks, the person starts, one form allowed, one refused, exactly one POST; whole desktop core and window suites | pass; no click-through in a window |
 
-The 20-task gate is met since `NTI-132` (18/20, 2026-12-13; 20/20 on 2026-12-26). The held-out sets behind two menus are
-not met: 0/10, 0/10 (2026-12-22) and 7/10 (2026-12-26, `gate_held_out_four_ten_tasks_with_a_local_model`). A set is used
-once; the next gate needs a new one.
+The 20-task gate is met since `NTI-132` (18/20, 2026-12-13; 20/20 on 2026-12-26). The held-out sets behind two menus
+gave 0/10, 0/10 (2026-12-22), 7/10 and, after `NTI-157`, **8/10** (both 2026-12-26,
+`gate_held_out_five_ten_tasks_with_a_local_model`): the gate of 8 is met, with no task to spare. A set is used once.
+Ten tasks are a small sample, so expect some misses on other sites. The two misses of the fifth set are row `NTI-158`:
+words of three letters ("vet") do not count for the scout, and the model took the last line of an unsorted list for the
+newest one.
 Earlier: 16/20 and held-out 6/10 after `NTI-87`. `NTI-87` adds the fixes (relative links resolved against the current page and checked against the
 same allow-list, a "nothing changed" note after a repeated action, a fresh look after a navigation before `done`) and
 measures them on these 20 tasks (now in-sample) **and** 10 new held-out tasks (`gate_held_out_ten_tasks_with_a_local_model`,

@@ -1,0 +1,11 @@
+id: 2026-12-26_200842Z_browser-agent-gate_fc83fa9
+verdict: pass
+verdict_reason: not recorded
+passed: 8
+failed: 2
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: fc83fa96be2c3444a97c77e27be107138e7766e5
+machine: cloud

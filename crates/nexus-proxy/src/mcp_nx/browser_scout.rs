@@ -61,6 +61,15 @@ const STOP: &[&str] = &[
     "here", "only", "most", "such", "very", "site", "page", "pages", "link", "links", "click",
 ];
 
+/// Words of three letters that carry no topic. Any other word of three letters counts ("vet", "bus", "tax", `NTI-158`).
+const STOP_SHORT: &[&str] = &[
+    "the", "and", "for", "are", "was", "can", "you", "has", "had", "did", "not", "but", "its",
+    "his", "her", "him", "she", "our", "any", "all", "one", "two", "six", "ten", "per", "via",
+    "use", "let", "see", "say", "set", "put", "yes", "add", "buy", "pay", "get", "got", "out",
+    "off", "how", "who", "why", "may", "now", "new", "old", "own", "too", "way", "day", "end",
+    "ask", "log", "web", "url", "www", "com", "org", "net",
+];
+
 /// Link captions that open more links: such links are read before plain ones. General navigation words only.
 const MENU_WORDS: &[&str] = &[
     "more",
@@ -192,7 +201,7 @@ pub fn stem(word: &str) -> String {
     w.into_iter().collect()
 }
 
-/// The task's topic words as stems: words of at least four letters that are not stop words or numbers, each stem
+/// The task's topic words as stems: words of at least three letters that are not stop words or numbers, each stem
 /// once, at most [`MAX_TOPIC_WORDS`].
 pub fn topic_words(task: &str) -> Vec<String> {
     let mut out: Vec<String> = Vec::new();
@@ -200,8 +209,9 @@ pub fn topic_words(task: &str) -> Vec<String> {
         .split(|c: char| !c.is_alphanumeric())
         .map(str::to_lowercase)
     {
-        if w.chars().count() < 4
+        if w.chars().count() < 3
             || STOP.contains(&w.as_str())
+            || STOP_SHORT.contains(&w.as_str())
             || w.chars().all(|c| c.is_ascii_digit())
         {
             continue;
@@ -839,6 +849,11 @@ mod tests {
         );
         assert_eq!(t, vec!["open", "hour", "porto", "stor", "call"]);
         assert!(topic_words("How many?").is_empty());
+        // NTI-158: a word of three letters counts, unless it is one of the small words every sentence has.
+        assert_eq!(
+            topic_words("Which vet can you see for the new bird?"),
+            vec!["vet", "bird"]
+        );
         let long =
             "alpha beta gamma delta epsilon zeta theta kappa lambda sigma omega tauu xxxx yyyy";
         assert_eq!(topic_words(long).len(), MAX_TOPIC_WORDS);

@@ -4,7 +4,7 @@ description: A local model drives a throw-away browser on sites you list, with a
 group: Agents and tools
 order: 40
 status: partial
-status_note: The browser controls are tested on Linux, but on pages it had never seen a 7B model solved 7 of 10 tasks, and one of the misses was a wrong count; Windows is refused, and no Mac run and no hands-on desktop test is archived.
+status_note: The browser controls are tested on Linux, but on pages it had never seen a 7B model solved 8 of 10 tasks, and one of the misses was a wrong answer; Windows is refused, and no Mac run and no hands-on desktop test is archived.
 ref: docs/features/browser-agent.md, docs/features/remote-hands-presence.md, docs/features/command-risk.md
 ---
 # The browser agent and remote hands
@@ -85,11 +85,14 @@ per task. The first line used a 1.5B model, all others Qwen2.5 7B in a 4-bit fil
 | Third set of 10 new tasks | [0 of 10](repo:HistoryTest/runs/2026-12-22_124242Z_browser-agent-nti134_403a716/RUN.md) |
 | The 20 practice tasks, now that it looks around first | [20 of 20](repo:HistoryTest/runs/2026-12-26_180233Z_browser-agent-gate_2f94d22/RUN.md) |
 | Fourth set of 10 new tasks | [7 of 10](repo:HistoryTest/runs/2026-12-26_180234Z_browser-agent-gate_2f94d22/RUN.md) |
+| The 20 practice tasks after three more fixes | [@@N20 of 20](repo:@@RUN20/RUN.md) |
+| Fifth set of 10 new tasks | [8 of 10](repo:HistoryTest/runs/2026-12-26_200842Z_browser-agent-gate_fc83fa9/RUN.md) |
 
 The 20 of 20 is the best number and the least useful one, because the agent had been improved on those same tasks. The new
-sets show what to expect on a site it does not know. In the last three sets the facts were behind a menu inside a menu. In
+sets show what to expect on a site it does not know. In the last four sets the facts were behind a menu inside a menu. In
 the third set the model never followed that path. In the fourth it reached the right page in 9 of 10 tasks. It
-then counted only the second half of a list, missed one page, and filled in a form without saving it. The goal was 8.
+then counted only the second half of a list, missed one page, and filled in a form without saving it. Those three faults were fixed before the fifth set, which met the
+goal of 8. Its two misses: it never found the page about bird vets, and it named an older notice as the latest one.
 
 The limits held even when the tasks failed. In the third set, a planted link to a site that was not on the list was
 refused every time. A task took about 3 minutes on average in the last run of the 20.

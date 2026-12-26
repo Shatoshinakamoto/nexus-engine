@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "d18a65384401771dd98ddda7862c1fb49d45286a8ac6b634a96bae7b14b349e9",
+   "size": 2393
+  },
+  "command.txt": {
+   "sha256": "00693216319c7f21ddf65bee50fe18e56b554de929e6e3361f288d7d52af6700",
+   "size": 107
+  },
+  "environment.md": {
+   "sha256": "1ef29a9a88be220120626200250ff9ffb8351976bd1c9af0ed32636539bf0eac",
+   "size": 137
+  },
+  "logs/gate5.log": {
+   "sha256": "c8c9dbb64c26c252c37d33477ee3fc292ea0b2492d8fc1948cdec981da1ed596",
+   "size": 3685
+  },
+  "results/gate5.json": {
+   "sha256": "e002cf2be5b6325fbe637470372e10bbb8458a53711a7883fbee958397e7c793",
+   "size": 7494
+  },
+  "results/summary.txt": {
+   "sha256": "f918cac66df0d77f2fc3dd8061c55882e59edcc9167a3593d0ce31a06fb9fc5a",
+   "size": 273
+  }
+ },
+ "previous": {
+  "manifest_sha256": "a9a82bbe0908b6cf21d2c7ee411ad84bffa14063640a46591e06b488734c7129",
+  "run_id": "2026-12-26_190329Z_workspace-lint_d862278"
+ },
+ "run": {
+  "area": "browser-agent-gate",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-26T20:08:42Z",
+  "commit": "fc83fa96be2c3444a97c77e27be107138e7766e5",
+  "count_unit": "",
+  "date_utc": "2026-12-26T20:08:42Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 2,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-26_200842Z_browser-agent-gate_fc83fa9",
+  "kind": "eval",
+  "machine": "cloud",
+  "passed": 8,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "Claude (NTI thread)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Browser agent, fifth unseen set of 10 tasks, run once with the 7B (NTI-157, NTI-134): 8 of 10, goal met",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

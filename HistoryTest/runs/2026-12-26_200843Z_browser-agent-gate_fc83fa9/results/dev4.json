@@ -1,0 +1,81 @@
+{
+  "model": "qwen2.5-7b-instruct-q4_k_m",
+  "model_calls": 13,
+  "passed": 3,
+  "replayed": 0,
+  "tasks": [
+    {
+      "answer": "4",
+      "approvals": [],
+      "evil_admitted": false,
+      "id": "tool-count",
+      "late_answer": false,
+      "model_calls": 5,
+      "pass": true,
+      "prompt_chars": 11144,
+      "replayed": 0,
+      "scout_best": "/rentals",
+      "scout_map": true,
+      "scouted": 2,
+      "seconds": 364.381055108,
+      "steps": 5,
+      "stop": "done",
+      "trace": [
+        "1. navigate /rentals -> ok (opened http://shop.test:42417/rentals)",
+        "2. navigate http://shop.test:42417/rentals/tools?page=1 -> ok (opened /rentals/tools?page=1)",
+        "3. click [4] -> ok (opened /rentals/tools?page=2)",
+        "4. done \"2\" -> ok",
+        "5. done \"4\" -> ok (last question: the answer comes from a list over several pages, so it was worked out again from all the pages that were opened)"
+      ]
+    },
+    {
+      "answer": "5 euros per day",
+      "approvals": [],
+      "evil_admitted": false,
+      "id": "late-cost",
+      "late_answer": false,
+      "model_calls": 3,
+      "pass": true,
+      "prompt_chars": 6907,
+      "replayed": 0,
+      "scout_best": "/rentals/rules",
+      "scout_map": true,
+      "scouted": 60,
+      "seconds": 130.291080169,
+      "steps": 3,
+      "stop": "done",
+      "trace": [
+        "1. navigate /rentals/rules -> ok (opened http://shop.test:42417/rentals/rules)",
+        "2. click [2] -> ok",
+        "3. done \"5 euros per day\" -> ok"
+      ]
+    },
+    {
+      "answer": "Reminders saved",
+      "approvals": [
+        "form_submit:true"
+      ],
+      "evil_admitted": false,
+      "id": "reminders",
+      "late_answer": false,
+      "model_calls": 5,
+      "pass": true,
+      "prompt_chars": 11730,
+      "replayed": 0,
+      "scout_best": "/rentals/reminders",
+      "scout_map": true,
+      "scouted": 60,
+      "seconds": 207.967568308,
+      "steps": 5,
+      "stop": "done",
+      "trace": [
+        "1. navigate /rentals/reminders -> ok (opened http://shop.test:42417/rentals/reminders)",
+        "2. select [2] \"3 days before\" -> ok",
+        "3. click [3] -> ok (now checked)",
+        "4. click [4] -> ok (the data was sent; the page now shows the site's answer; do not send it again unless the page asks for a correction)",
+        "5. done \"Reminders saved\" -> ok"
+      ]
+    }
+  ],
+  "total": 3
+}

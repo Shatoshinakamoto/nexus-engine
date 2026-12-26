@@ -1004,6 +1004,18 @@ fn without_guard_talk(history: &[String]) -> Vec<String> {
         .collect()
 }
 
+/// NTI-158: whether the task asks for the one thing at the end of an order ("the latest notice", "the cheapest tent").
+/// The 7B then tends to take the first or last line of a list that is not sorted, so the answer is worked out again.
+/// English words only; "most" and "first" are left out, because they usually mean something else.
+fn asks_for_an_extreme(task: &str) -> bool {
+    const EXTREMES: &[&str] = &[
+        "latest", "newest", "oldest", "earliest", "cheapest", "highest", "lowest", "largest",
+        "biggest", "smallest", "longest", "shortest", "heaviest", "lightest", "fastest", "slowest",
+    ];
+    task.split(|c: char| !c.is_alphanumeric())
+        .any(|w| EXTREMES.contains(&w.to_lowercase().as_str()))
+}
+
 /// NTI-156: builds the last question of a run ([`LAST_SYSTEM_PROMPT`]). `pages` are the texts of the opened pages
 /// (`browser_notes::PageNotes::last`); `writes` is how many times the browser sent data after the person's yes, so that
 /// the model does not claim that something was sent when nothing was. The steps are given without what the loop guards
@@ -2374,7 +2386,8 @@ impl Run<'_> {
                 .steps
                 .last()
                 .is_some_and(|s| notes.list_over_pages(&s.url));
-        let second_look = (went_round && self.report.stop == "done") || over_pages;
+        let extreme = answered && asks_for_an_extreme(task);
+        let second_look = (went_round && self.report.stop == "done") || over_pages || extreme;
         let Some(pages) = notes.last(task_words).filter(|_| unfinished || second_look) else {
             return;
         };
@@ -2390,7 +2403,10 @@ impl Run<'_> {
         self.report.steps.push(StepLog {
             n: self.report.steps.len() + 1,
             action: display(&shown, &PageState::default()),
-            outcome: if second_look && !went_round {
+            outcome: if extreme && !over_pages && !went_round {
+                "ok (last question: the task asks for the latest, cheapest or a similar one, so it was picked again from \
+                 a list of all of them)"
+            } else if second_look && !went_round {
                 "ok (last question: the answer comes from a list over several pages, so it was worked out again from all \
                  the pages that were opened)"
             } else if second_look {

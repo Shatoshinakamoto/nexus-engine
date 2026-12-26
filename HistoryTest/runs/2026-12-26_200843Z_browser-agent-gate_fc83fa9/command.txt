@@ -1,0 +1,1 @@
+NEXUS_BROWSER_AGENT_ONLY=tool-count,late-cost,reminders bash run_gate.sh gate_held_out_four_ten_tasks_with_a_local_model NEXUS_BROWSER_AGENT_HELDOUT4_REPORT dev4

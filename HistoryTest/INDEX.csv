@@ -2867,3 +2867,5 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-26_183509Z_scan_c10647e,2026-12-26T18:35:09Z,scan,c10647e,,cloud container,fail,,,,Secret scan of the engine batch
 2026-12-26_183610Z_scan_c10647e,2026-12-26T18:36:10Z,scan,c10647e,,cloud container,pass,,,,"Secret scan of the engine batch, public test key ignored"
 2026-12-26_190329Z_workspace-lint_d862278,2026-12-26T19:03:29Z,workspace-lint,d862278,,cloud container,pass,1646,0,,"Lint of every crate, desktop core and window suites on the merged tree before the pull request"
+2026-12-26_200842Z_browser-agent-gate_fc83fa9,2026-12-26T20:08:42Z,browser-agent-gate,fc83fa9,,cloud container,pass,8,2,,"Browser agent, fifth unseen set of 10 tasks, run once with the 7B (NTI-157, NTI-134): 8 of 10, goal met"
+2026-12-26_200843Z_browser-agent-gate_fc83fa9,2026-12-26T20:08:43Z,browser-agent-gate,fc83fa9,,cloud container,pass,3,0,,"Browser agent, the three misses of the fourth set again with the 7B (NTI-157): 3 of 3 (development run)"
