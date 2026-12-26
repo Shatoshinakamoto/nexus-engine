@@ -1,3 +1,13 @@
+## 2026-12-26 - Prefix files with quantized rows are checked field by field (NXDB-81)
+- **Type:** hardening (controls of a new file layout)
+- **CVE / CWE / advisory:** none. CWE-20, CWE-125, CWE-190 (header and lengths), CWE-345 (rows of another shape or first page), CWE-754 (numbers that are not finite).
+- **Severity:** not scored; no CVE. Only someone who can write into the owner-only prefix folder reaches this code.
+- **Affected:** `crates/nexus-runtime/src/prefix_disk.rs`, `kv_store.rs` (`KvPageBuf::from_rows`), `engine.rs` (`KvLayerCache::from_prefix`).
+- **What changed:** prefix files can hold halves, int8 codes and `k8v5` blocks. Only the known layouts are accepted. The header alone fixes the file length, with checked arithmetic. The stride, format and scale group must equal the session's. A SHA-256 of the exact first page ties a longer file to the page its codes were centred on, and is computed again from the rows. Scales and halves that are not finite, and negative int8 scales, are refused.
+- **Why it is secure now:** no header can cause a read outside the file or an allocation larger than it, and codes centred on another page are never joined (NIST SI-10, SI-7; OWASP ASVS V5.1). The file hash and the first-page recompute with the loaded weights are unchanged.
+- **Residual risk:** as before, only the first page is compared with a recompute; later rows rest on the file hash, which is not a signature. No encryption at rest (CWE-312).
+- **Verification:** `cargo test --offline -p nexus-runtime --lib` (`prefix_disk` 12 passed, `latent_kv_tests` 6 passed) and `--test nxdb32_prefix_disk` (6 passed), with planted headers under a correct hash, wrong first pages and hostile rows.
+
 ## 2026-12-26 — A signed embodied pack written as bare lists meant one thing here and another in the Go reader
 - **Type:** hardening (parser agreement across languages)
 - **CVE / CWE / advisory:** none. CWE-436 (interpretation conflict between readers of the same format), CWE-693 (a check that the data can walk around).

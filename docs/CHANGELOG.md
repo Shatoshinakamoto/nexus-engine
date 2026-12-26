@@ -1,22 +1,25 @@
-## 2026-12-26 - Measured what an int8 latent prefix file would cost (NXDB-81)
+## 2026-12-26 - Prefix files keep every KV page format, 7.2 times smaller for DeepSeek-style models (NXDB-81)
 
 ### Added
-- `crates/nexus-runtime/tests/nxdb81_prefix_latent.rs` (ignored, a measurement): writes and reads one prefix of
-  1,024 tokens by 8 layers through `prefix_disk` in three shapes and prints bytes and times. Today's MHA `f32`
-  rows 8,193 bytes a token a layer (read 98 to 99 ms), an `f32` latent of 576 values 2,305 bytes (read 23 to
-  25 ms), and a payload of the size an int8 latent would have 577 bytes (read 3.9 to 4.0 ms, plus 2.3 to 2.8 ms for
-  the dequantisation the read path would add, timed in the same run). It asserts the byte ratios the strides imply,
-  so a broken run fails instead of reporting a number. Run folder
-  [`2026-12-26_174204Z_runtime-nxdb81_b642306`](../HistoryTest/runs/2026-12-26_174204Z_runtime-nxdb81_b642306),
-  with a dated note giving both runs' timings.
+- Sessions with `NEXUS_KV_DTYPE=int8c` or `k8v5` now get prefix files ([page](features/prefix-disk-cache.md)); before,
+  none was written. The file holds the cache's own codes and scales and the exact first page, so the cache that comes
+  back is the same cache. Growing chats still add only their new tokens.
+- `KvLayerCache::export_prefix`, `from_prefix` and `is_latent`, `kv_store::RowForm`, `prefix_disk::Side`.
+- `crates/nexus-runtime/tests/nxdb81_prefix_latent.rs` (ignored, a measurement): bytes and times for ten cases, run
+  [`2026-12-26_194759Z_runtime-nxdb81-formats_127a3d0`](../HistoryTest/runs/2026-12-26_194759Z_runtime-nxdb81-formats_127a3d0/RUN.md).
+
+### Changed
+- `f16` prefixes are stored as halves (half the bytes), and the one row per token of a DeepSeek-style model is stored
+  once instead of twice. For such a model an `int8c` prefix takes 639 bytes a token a layer and reads in 25 ms; the
+  `f32` prefix took 4,608 bytes and 166 ms before (1,024 tokens, 27 layers).
+- Older files still load. Older runtimes skip the new files, and still read `f32` files of ordinary models.
+
+### Removed
+- `KvLayerCache::export_rows` and `from_rows`, replaced by the two functions above.
 
 ### Notes
-- The measurement matters because of what the code does today, not because of the ratio: `KvLayerCache::export_rows`
-  refuses the `int8c` and `k8v5` stores (re-quantising decoded rows would not rebuild the same pages) and
-  `persist_prefix` then writes nothing, so a DeepSeek-style model with a compressed latent cache has no prefix file
-  on disk at all. The verdict and the design it settles are in nexus-database
-  `docs/research/nxdb81-latent-prefix-bytes.md` (plan row NXDB-81): store the cache's own int8 bytes, its scales and
-  its exact first page, never a re-quantisation of decoded rows.
+- An earlier run of the same day (`2026-12-26_174204Z_runtime-nxdb81_b642306`) gave 577 bytes for an int8 latent. It
+  used one scale a row, where the cache keeps nine; the real figure is 612, or 639 with the exact first page.
 
 ## 2026-12-26 - Embodied pack texts are read from named fields only, and the merge check has a command
 

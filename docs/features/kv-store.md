@@ -76,8 +76,9 @@ flowchart LR
     size 48 or 16) get `f16` pages, and so do MLA latents (one row is key and value, see below).
   - **Overflow.** A row whose block scale or minimum does not fit f16, or that has a non-finite value, widens that
     page to `f32` (earlier rows decoded once) instead of storing infinities.
-  - **Not exported.** Like int8c, a k8v5 cache is not written to the prefix disk store (NXDB-32), because
-    re-quantizing decoded rows would not rebuild the same pages.
+  - **On disk (NXDB-81).** Like int8c, a k8v5 prefix is kept by the [prefix disk store](./prefix-disk-cache.md) as its
+    own codes and scales, because quantizing decoded rows again would not rebuild the same pages. A prefix with a
+    widened page is not written.
   - **Fast read (rotated space).** Undoing the rotation for every cached row cost 150-260 ns per head and made
     decoding 0.75x of `f32` on LCB. The decode kernel now works in the rotated space instead: it reads each row as
     `k_r = H (k - c)` / `v_r = H v` (K8V5 rows need no transform at all; page 0 and widened pages are turned when
