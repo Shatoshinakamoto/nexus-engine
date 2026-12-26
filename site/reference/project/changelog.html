@@ -53,7 +53,7 @@
 <h2 id="2026-12-26---public-site-pages-follow-the-texts-switches-and-limits-of-main">2026-12-26 - Public site: pages follow the texts, switches and limits of main</h2>
 <h3 id="changed">Changed</h3>
 <ul>
-<li>60 guides, tutorials, examples and overview pages and 7 labs of the public site were compared with the entry below and
+<li>63 guides, tutorials, examples and overview pages and 13 labs of the public site were compared with the entry below and
 corrected: approval at the proxy, the boxes on Windows, saved runtime settings, sweeps, Strict Offline Mode, sharing in
 the swarm, second signatures, passive training, growth limits, job records and what the desktop shows. A second reader
 tried the changed commands with programs built from main. Where the public download still behaves in the old way, the
@@ -64,8 +64,14 @@ page says so.</li>
 <ul>
 <li>The example page <code>runtime-inspector</code> sends the management token also for <code>GET /v1/nexus/direct-load</code>, which asks for it
 now. The token goes only to the checked address on this computer (CWE-200, CWE-312).</li>
+<li><code>packages/mcp-gateway/tests/workflow-contract.test.ts</code>: its six tests did not run, because the schema was refused while
+they were being listed, and <code>npm test</code> still ended with exit code 0. They run and pass now, and a schema that cannot be
+compiled ends the file with an error (CWE-20).</li>
+<li>The page of the Teams view is linked from the master roadmap, so <code>scripts/master-roadmap-check.py</code> passes again.</li>
 </ul>
-<p>Run: @RUN@</p>
+<p>Runs: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-26_183121Z_site_85fcc6b/RUN.md" rel="noopener noreferrer" class="src-link">whole site at both sizes</a>,
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-26_183606Z_e2e_85fcc6b/RUN.md" rel="noopener noreferrer" class="src-link">workflow steps, stopped at the missing link</a>,
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-26_183803Z_e2e_fdb4fbf/RUN.md" rel="noopener noreferrer" class="src-link">the rest after the two repairs</a></p>
 <h2 id="2026-12-26---texts-switches-and-pages-say-what-the-code-does">2026-12-26 - Texts, switches and pages say what the code does</h2>
 <p>Second pass over the changes of 23 to 26 December: every sentence that promises a protection, a limit, a measurement or
 an effect was compared with the code. Either the code now does it, or the text no longer says it.</p>

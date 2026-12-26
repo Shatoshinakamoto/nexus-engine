@@ -2844,3 +2844,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-26_170050Z_claude-desktop_1b55740,2026-12-26T17:00:50Z,claude-desktop,1b55740,claude/safety-claims-2-179828845032059,cloud container,pass,2085,0,23,"Desktop core, page, packaging and browser checks of the large safety-claims branch"
 2026-12-26_183121Z_site_85fcc6b,2026-12-26T18:31:21Z,site,85fcc6b,,cloud container,pass,68,0,0,"Whole engine site at desktop and phone size, after the comparison with main of 26 December 17:00 UTC"
 2026-12-26_183606Z_e2e_85fcc6b,2026-12-26T18:36:06Z,e2e,85fcc6b,,cloud container,fail,5,0,0,"JavaScript job and four end-to-end tiers of the GitHub workflow, run locally before the site pull request"
+2026-12-26_183803Z_e2e_fdb4fbf,2026-12-26T18:38:03Z,e2e,fdb4fbf,,cloud container,pass,121,0,0,"Rest of the js job and the four end-to-end tiers, after the roadmap link and the contract test were repaired"

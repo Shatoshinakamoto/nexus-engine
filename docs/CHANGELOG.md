@@ -17,7 +17,8 @@
 - The page of the Teams view is linked from the master roadmap, so `scripts/master-roadmap-check.py` passes again.
 
 Runs: [whole site at both sizes](../HistoryTest/runs/2026-12-26_183121Z_site_85fcc6b/RUN.md),
-[workflow steps, stopped at the missing link](../HistoryTest/runs/2026-12-26_183606Z_e2e_85fcc6b/RUN.md), @RUN2@
+[workflow steps, stopped at the missing link](../HistoryTest/runs/2026-12-26_183606Z_e2e_85fcc6b/RUN.md), 
+[the rest after the two repairs](../HistoryTest/runs/2026-12-26_183803Z_e2e_fdb4fbf/RUN.md)
 
 ## 2026-12-26 - Texts, switches and pages say what the code does
 
