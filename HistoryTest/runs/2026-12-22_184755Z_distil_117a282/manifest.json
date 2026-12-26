@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "bc568c1beef6c1bc133a9347fee5488b1bad49ec0768a92ce1045cd9efd0276e",
+   "size": 1704
+  },
+  "command.txt": {
+   "sha256": "52d2e1bf15e0a8a0befbb03ae3afc51db2987179f1e961d8d4c624abd66928ba",
+   "size": 159
+  },
+  "environment.md": {
+   "sha256": "e341015623c418370ecaa3b9e1ec7420658447220b0b6b494d1732628418d3a7",
+   "size": 196
+  },
+  "logs/output.log": {
+   "sha256": "857bd0b27c14783e657826782e324c49e8f908012dbf67a6db37a451679e33d7",
+   "size": 966
+  },
+  "results/summary.txt": {
+   "sha256": "93f312c4568f41ac7cc7e8838869d301b77557f8309cf89fc307b13c0103994e",
+   "size": 286
+  }
+ },
+ "previous": {
+  "manifest_sha256": "8ba8b441f7a6acc7371c20e0fb5f125f6ec005e8e20f7f66c4face045f354f46",
+  "run_id": "2026-12-22_182840Z_runtime-bml_e58dae0"
+ },
+ "run": {
+  "area": "distil",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "117a28271930494415bee5f29afd9d8fad550caf",
+  "count_unit": "",
+  "date_utc": "2026-12-22T18:47:55Z",
+  "dirty": false,
+  "duration_s": 4.5,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-22_184755Z_distil_117a282",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "distillation thread",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "LTS-2: gate of the data hand-over with the real program and the GSM8K training rows",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

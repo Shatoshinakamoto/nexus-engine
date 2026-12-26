@@ -18,8 +18,9 @@
 //!   oversized datagrams, malformed messages and requests with unknown comprehension-required attributes are dropped
 //!   silently (no error answers, which would themselves be reflection material).
 //! - No logging of request bytes; only counters ([`Stats`]) are kept (CWE-117, CWE-532).
+//! - A listen address opens exactly the address family it names ([`listen_socket`], NIST SP 800-53 CM-7).
 //!
-//! Dependencies: std, tokio (socket loop).
+//! Dependencies: std, tokio (socket loop), socket2 (one socket option that std cannot set before binding).
 
 use std::collections::HashMap;
 use std::future::Future;
@@ -247,6 +248,33 @@ impl Responder {
     }
 }
 
+/// Open the UDP socket for one listen address of the server.
+///
+/// An IPv6 address takes IPv6 traffic only, so `0.0.0.0:3478` and `[::]:3478` can be open side by side. By default Linux
+/// opens `[::]:PORT` for IPv4 as well and then refuses the second address; Windows already keeps the two apart.
+///
+/// Must be called inside a tokio runtime (the socket registers with it).
+///
+/// # Errors
+/// The system's error: the port is in use, this machine has no IPv6, it has no such address, or the port needs rights
+/// that the process does not have.
+///
+/// # Security
+/// An address opens what it says and nothing more: `[::]:3478` never serves IPv4 too (NIST SP 800-53 CM-7). An IPv4
+/// client always reaches an IPv4 socket, so the answer names its IPv4 address and not the form `::ffff:a.b.c.d`.
+pub fn listen_socket(addr: SocketAddr) -> std::io::Result<UdpSocket> {
+    use socket2::{Domain, Protocol, Socket, Type};
+    let s = Socket::new(Domain::for_address(addr), Type::DGRAM, Some(Protocol::UDP))?;
+    if addr.is_ipv6() {
+        // SECURITY: must be set before bind; see above.
+        s.set_only_v6(true)?;
+    }
+    // tokio takes over only sockets that never block.
+    s.set_nonblocking(true)?;
+    s.bind(&addr.into())?;
+    UdpSocket::from_std(s.into())
+}
+
 /// Run `responder` on `sock` until `shutdown` completes; returns the final counters.
 ///
 /// # Security
@@ -278,6 +306,30 @@ mod tests {
 
     fn src(s: &str) -> SocketAddr {
         s.parse().unwrap()
+    }
+
+    #[tokio::test]
+    async fn ipv4_and_ipv6_can_listen_on_one_port() {
+        let v4 = listen_socket(src("0.0.0.0:0")).unwrap();
+        let port = v4.local_addr().unwrap().port();
+        // A port that is in use is still an error: nothing here shares a port between two servers.
+        assert!(listen_socket(SocketAddr::from(([0, 0, 0, 0], port))).is_err());
+        if std::net::UdpSocket::bind("[::1]:0").is_err() {
+            eprintln!("SKIP the IPv6 half: this machine has no IPv6");
+            return;
+        }
+        let v6 = listen_socket(SocketAddr::from(([0u16; 8], port))).unwrap();
+        // Each family arrives at its own socket, and an IPv4 sender is seen with its IPv4 address.
+        for (sock, from, to) in [(&v4, "127.0.0.1:0", "127.0.0.1"), (&v6, "[::1]:0", "::1")] {
+            let c = std::net::UdpSocket::bind(from).unwrap();
+            c.send_to(b"x", (to, port)).unwrap();
+            let mut buf = [0u8; 4];
+            let (n, seen) = tokio::time::timeout(Duration::from_secs(5), sock.recv_from(&mut buf))
+                .await
+                .expect("arrives at the socket of its family")
+                .unwrap();
+            assert_eq!((n, seen), (1, c.local_addr().unwrap()));
+        }
     }
 
     #[test]

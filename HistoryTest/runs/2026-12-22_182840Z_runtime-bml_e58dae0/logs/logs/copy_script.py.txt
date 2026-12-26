@@ -1,0 +1,42 @@
+#!/usr/bin/env python3
+"""Throwaway (BML-12): the file just above the limit, as a copy and in place: does it load, how much memory, how fast.
+Usage: copy12.py SERVER_BINARY MODELS_DIR MODEL OUT.jsonl SETTING ...   SETTING: copy | in-place"""
+import hashlib, json, os, subprocess, sys, time, urllib.request
+binary, models_dir, model, out_path = sys.argv[1:5]
+PORT = 11535; URL = f"http://127.0.0.1:{PORT}"
+def post(path, body, timeout=400):
+    req = urllib.request.Request(URL + path, json.dumps(body).encode(), {"Content-Type": "application/json"})
+    with urllib.request.urlopen(req, timeout=timeout) as r:
+        return json.load(r)
+def status(pid, key):
+    with open(f"/proc/{pid}/status") as f:
+        return next(int(l.split()[1]) / 1048576 for l in f if l.startswith(key))
+for setting in sys.argv[5:]:
+    env = {k: v for k, v in os.environ.items() if not k.startswith("NEXUS_")}
+    env["NEXUS_KQUANT_NATIVE"] = "1" if setting == "in-place" else "0"
+    env["NEXUS_BATCHED_FORWARD"] = "0"          # the same way of reading the prompt for both
+    p = subprocess.Popen([binary, "serve", "--models-dir", models_dir, "--host", "127.0.0.1", "--port", str(PORT)],
+                         env=env, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True)
+    row = {"setting": setting}
+    try:
+        for _ in range(240):
+            try:
+                urllib.request.urlopen(URL + "/api/tags", timeout=5).read(); break
+            except OSError:
+                time.sleep(0.25)
+        t = time.monotonic(); post("/api/generate", {"model": model, "stream": False}); row["load_s"] = round(time.monotonic() - t, 1)
+        r = post("/api/generate", {"model": model, "stream": False, "raw": True, "prompt": "The three largest cities of France are",
+                                   "options": {"temperature": 0, "num_predict": 24}})
+        row.update(prompt_tokens=r["prompt_eval_count"], read_s=round(r["prompt_eval_duration"] / 1e9, 1), tokens=r["eval_count"],
+                   write_tok_s=round(r["eval_count"] / (r["eval_duration"] / 1e9), 2),
+                   text=hashlib.sha256(r["response"].encode()).hexdigest()[:12], answer=r["response"][:80],
+                   peak_gib=round(status(p.pid, "VmHWM"), 2), private_gib=round(status(p.pid, "RssAnon"), 2))
+    except Exception as e:                       # the point of this run: a copy that does not fit may end the server
+        row["failed"] = f"{type(e).__name__}: {str(e)[:120]}"
+    finally:
+        p.poll(); row["server_exit"] = p.returncode
+        p.terminate(); err = p.communicate(timeout=30)[1]
+        row["log"] = [l.split("] ", 1)[-1][:200] for l in err.splitlines() if "tensors" in l or "error" in l.lower()][:3]
+    print(json.dumps(row), flush=True)
+    with open(out_path, "a") as f:
+        f.write(json.dumps(row) + "\n")

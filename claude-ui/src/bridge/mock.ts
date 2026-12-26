@@ -21,6 +21,7 @@ import { mapStudioSettings } from "../shared/studio-import";
 import { teachFileProblem } from "../lib/catdb";
 import { SENSITIVE_PROXY_ACTIONS, SENSITIVE_RUNTIME_ACTIONS } from "./types";
 import { createMockHub, readLinkDemo } from "./mockHub";
+import { createCommunityDemo, DEMO_ATLAS_CID, DEMO_LORA_CID, DEMO_SHARE_CID } from "./mockCommunity";
 import RT from "./fixtures/runtime.json";
 import { mockDevelopAct, mockDevelopGet } from "./mockDevelop";
 import { localProblem } from "../lib/localConnectors";
@@ -158,9 +159,16 @@ const demoSkills = {
     ["release-notes/SKILL.md", "---\nname: release-notes\ndescription: Write release notes from merged changes.\n---\n1. List user-visible changes.\n"],
   ]),
 };
-/** The attached demo folder with this id (the project or the skills folder), or null. */
-const demoFolder = (id: string) =>
-  id === DEMO_WS.id && demoWorkspace.attached ? { info: DEMO_WS, state: demoWorkspace } : id === DEMO_SKILLS_WS.id && demoSkills.attached ? { info: DEMO_SKILLS_WS, state: demoSkills } : null;
+/** CSH-46: the folder that the demo "copied" its community skill to; "Attach in Develop" attaches this one folder. */
+const DEMO_SKILL_WS = { id: "ws_00aa11bb22cc33dd", name: "sql-helper", path: "/home/you/.nexus/skills/sql-helper" };
+const demoSkill = {
+  attached: false,
+  files: new Map<string, string>([["SKILL.md", "---\nname: sql-helper\ndescription: Write careful SQL and explain each query.\n---\n1. Ask for the tables first.\n2. Explain every join.\n"]]),
+};
+/** Every folder of the demo; any other path attaches the first one, the project. */
+const DEMO_FOLDERS = [{ info: DEMO_WS, state: demoWorkspace }, { info: DEMO_SKILLS_WS, state: demoSkills }, { info: DEMO_SKILL_WS, state: demoSkill }];
+/** The attached demo folder with this id, or null. */
+const demoFolder = (id: string) => DEMO_FOLDERS.find((f) => f.info.id === id && f.state.attached) ?? null;
 /** Connections of the demo (no network is used in the browser preview). */
 const demoConnections: { enabled: boolean; items: import("./types").ConnectionInfo[] } = { enabled: false, items: [] };
 /** Demo connectors the person "signed in" to (the preview opens no browser and keeps no token). */
@@ -194,9 +202,7 @@ export function demoLineDiff(oldText: string, newText: string): { added: number;
   return { added: added.length, removed: removed.length, diff: `${out.join("\n")}\n` };
 }
 
-const DEMO_SHARE_CID = "bafkreifcf7j3ayrohui6g62ge63t2yoj4jvjoiofsjeqr7f5c27pmauxmq";
-/** Demo adapter listing (CSH-44) and whether its first demo model was "hashed" in this session. */
-const DEMO_LORA_CID = "bafkreigh2akiscaildcqabsyg3dfr6chu3fgpregiymsck7e7aqa4s52zy";
+/** Whether the first demo model was "hashed" for the demo adapter in this session (CSH-44). */
 let demoFitHashed = false;
 
 export function createMockBridge(): Bridge {
@@ -543,6 +549,20 @@ export function createMockBridge(): Bridge {
         return ok({ created: false, demo: true, note: "Demo data: connect a real ARTEX to create engagements." });
       case "artexFindings":
         return ok({ findings: [], demo: true });
+      case "registeredEnginesList":
+        return ok({ engines: [] });
+      case "workflowV1Submit":
+        return ok({ accepted: true, persisted_only: true, job_id: String(b.job_id ?? "wf_demo_job"), tenant_id: String(b.tenant_id ?? "local"), status: "queued" });
+      case "workflowV1Status":
+        return ok({ job_id: String(b.job_id ?? "wf_demo_job"), tenant_id: String(b.tenant_id ?? "local"), status: "queued", tasks: [], leases: [], artifacts: [], approvals: [], verifications: [] });
+      case "workflowV1Events":
+        return ok({ events: [] });
+      case "workflowV1Cancel":
+        return ok({ cancelled: true, job_id: String(b.job_id ?? "wf_demo_job") });
+      case "workflowV1Approve":
+        return ok({ recorded: true, decision: String(b.decision ?? "approved") });
+      case "workflowV1Verify":
+        return ok({ recorded: true, verdict: String(b.verdict ?? "passed") });
       case "r9BenchGet":
         return ok({ running: false, phase: "done", done: 12, total: 12, log: ["qwen3:1.7b tool: could (real tool call)"], error: null, report: {
           models: [
@@ -569,6 +589,8 @@ export function createMockBridge(): Bridge {
   const rt = structuredClone(RT);
   // Media safety rules (child-safety broad screen switch), per bridge like `rt`.
   const media = createMediaRulesDemo();
+  // Installed community items (CSH-46/48), per bridge; a used quorum item shows up in the demo's quorum list.
+  const community = createCommunityDemo(rt.quorums.quorums);
   const peers: Record<string, unknown>[] = [];
   const demoJobs = new Map<string, string>();
   const err = (error: string, code: ErrorCode, status?: number): CallResult => ({ ok: false, error, code, status });
@@ -955,6 +977,17 @@ export function createMockBridge(): Bridge {
         return { ok: false, error: "P2P control runs in the NEXUS runtime; start it with --enable-p2p-control.", status: 404, code: "E_UPSTREAM" };
       case "swarmPeers":
         return ok({ ok: true, running: false, peers: [] });
+      case "openKnowledgeSources":
+        return { ok: false, error: "Live open-knowledge catalog runs in nexus-runtime; using bundled offline catalog.", status: 404, code: "E_UPSTREAM" };
+      case "openKnowledgeSearch":
+        return { ok: false, error: "Live open-knowledge search runs in nexus-runtime; using bundled offline catalog.", status: 404, code: "E_UPSTREAM" };
+      case "openKnowledgeSqlCheck": {
+        const q = String((body as { query?: unknown } | null)?.query ?? "").trim();
+        const safe = /^(select|with)\b/i.test(q) && !/;\s*\S|\b(insert|update|delete|drop|alter|create|attach|detach|pragma|truncate|grant|revoke)\b/i.test(q);
+        return safe
+          ? ok({ ok: true, read_only: true, normalized: q })
+          : ok({ ok: false, read_only: false, error: "demo check: only single read-only SELECT/WITH queries are allowed" });
+      }
       case "benchPick": {
         // NBS-47 demo answer (made up), so the card can be looked at without a runtime: one small model that
         // scored 51 % here, and one larger model without a result from this computer.
@@ -1018,7 +1051,7 @@ export function createMockBridge(): Bridge {
               categories: ["skills"], tags: ["sql", "databases"],
             },
             {
-              cid: "bafkreihdwdcefgh4dqkjv67uzcmw7ojee6xedzdetojuzjevtenxquvyku", publisher: "cd".repeat(32), pq: false, name: "invoice-app-atlas", version: "1.0.0", kind: "embodied-pack",
+              cid: DEMO_ATLAS_CID, publisher: "cd".repeat(32), pq: false, name: "invoice-app-atlas", version: "1.0.0", kind: "embodied-pack",
               title: "Invoice app screen atlas", summary: "Recorded screens and steps for a demo invoice app.", licence: "MIT", bytes: 512000,
               family: null, mature: false, contains_scripts: false, pointer_only: false, created_at: "2026-12-21T09:00:00Z",
               categories: ["packs"], tags: ["embodied"],
@@ -1039,9 +1072,9 @@ export function createMockBridge(): Bridge {
           ok: true,
           adapter: { format: "nxu", rank: 16, targets: 48, base: { name: "demo-small-0.5b", family: "qwen2", architecture: "qwen2", sha256: "12".repeat(32) } },
           models: [
-            { name: "demo-small-0.5b-q4", file: "demo-small-0.5b-q4.gguf", bytes: 491400032, format: "gguf", family: "qwen2", grade: demoFitHashed ? "exact" : "compatible_variant", label: "", reason: demoFitHashed ? "trained on this exact file" : "every changed layer exists with the same sizes; this may be a different fine-tune, so results can differ", one_click: true, hashed: demoFitHashed, hash_helps: !demoFitHashed },
-            { name: "demo-mid-1.5b-q4", file: "demo-mid-1.5b-q4.gguf", bytes: 1117320736, format: "gguf", family: "qwen2", grade: "incompatible", label: "", reason: "layer blk.0.attn_q is 1536x1536 in the model but 896x896 in the adapter", one_click: false, hashed: false, hash_helps: false },
-            { name: "demo-other", file: "demo-other.nexus", bytes: 2147483648, format: "unknown", family: null, grade: "unknown", label: "", reason: "not enough information to tell", one_click: false, hashed: false, hash_helps: true },
+            { name: "demo-small-0.5b-q4", file: "demo-small-0.5b-q4.gguf", shown: "demo-small-0.5b-q4.gguf", bytes: 491400032, format: "gguf", family: "qwen2", grade: demoFitHashed ? "exact" : "compatible_variant", label: "", reason: demoFitHashed ? "trained on this exact file" : "every changed layer exists with the same sizes; this may be a different fine-tune, so results can differ", one_click: true, hashed: demoFitHashed, hash_helps: !demoFitHashed },
+            { name: "demo-mid-1.5b-q4", file: "demo-mid-1.5b-q4.gguf", shown: "demo-mid-1.5b-q4.gguf", bytes: 1117320736, format: "gguf", family: "qwen2", grade: "incompatible", label: "", reason: "layer blk.0.attn_q is 1536x1536 in the model but 896x896 in the adapter", one_click: false, hashed: false, hash_helps: false },
+            { name: "demo-other", file: "demo-other.nexus", shown: "demo-other.nexus", bytes: 2147483648, format: "unknown", family: null, grade: "unknown", label: "", reason: "not enough information to tell", one_click: false, hashed: false, hash_helps: true },
           ],
           more: false,
         });
@@ -1049,12 +1082,21 @@ export function createMockBridge(): Bridge {
         const m = String((body as { model?: unknown } | undefined)?.model ?? "");
         if (m === "demo-small-0.5b-q4.gguf") {
           demoFitHashed = true;
-          return ok({ ok: true, model: { name: "demo-small-0.5b-q4", file: m, bytes: 491400032, format: "gguf", family: "qwen2", grade: "exact", label: "", reason: "trained on this exact file", one_click: true, hashed: true, hash_helps: false } });
+          return ok({ ok: true, model: { name: "demo-small-0.5b-q4", file: m, shown: m, bytes: 491400032, format: "gguf", family: "qwen2", grade: "exact", label: "", reason: "trained on this exact file", one_click: true, hashed: true, hash_helps: false } });
         }
-        return ok({ ok: true, model: { name: "demo-other", file: "demo-other.nexus", bytes: 2147483648, format: "unknown", family: null, grade: "unknown", label: "", reason: "not enough information to tell", one_click: false, hashed: true, hash_helps: false } });
+        return ok({ ok: true, model: { name: "demo-other", file: "demo-other.nexus", shown: "demo-other.nexus", bytes: 2147483648, format: "unknown", family: null, grade: "unknown", label: "", reason: "not enough information to tell", one_click: false, hashed: true, hash_helps: false } });
       }
+      // CSH-46/48 demo: made-up installed items; use, stop and remove really change what the next answer shows.
+      case "shareInstalled":
+        return community.installed();
+      case "shareUse":
+        return community.use(b);
+      case "shareStopUse":
+        return community.stop(b);
+      case "shareRemove":
+        return community.remove(b);
       case "shareManifest":
-        return ok({ ok: true, manifest: "{}", preview: { markdown: "# SQL helper\n\nAsk for a query in plain words.", generated: false, truncated: false } });
+        return ok({ ok: true, manifest: community.manifest(b.cid), preview: { markdown: "# SQL helper\n\nAsk for a query in plain words.", generated: false, truncated: false } });
       case "swarmSettingsGet":
         return ok({
           ok: true,
@@ -1100,6 +1142,8 @@ export function createMockBridge(): Bridge {
       case "sliceFuseStart":
       case "gpuCheckStart":
       case "gpuAdapters":
+      case "gpuInventory":
+      case "gpuPlacement":
       case "gpuTensors":
       case "gpuBenchStart":
       case "nxuSignStart":
@@ -1654,6 +1698,10 @@ export function createMockBridge(): Bridge {
         return { ok: true, pullId };
       },
     },
+    dialog: {
+      pickFile: () => delay({ ok: true as const, cancelled: false, paths: ["~/models/demo-model.gguf"] }, 100),
+      pickFolder: () => delay({ ok: true as const, cancelled: false, paths: ["~/models"] }, 100),
+    },
     catalog: {
       async search(source, query) {
         // DR-28: a search sends the typed words to huggingface.co, so it is refused while Offline Mode is on.
@@ -1820,22 +1868,19 @@ export function createMockBridge(): Bridge {
         return delay({ running: true, version: "0.13.0", port: config.services.ollama.port, models: parseOllamaTags({ models: [...OLLAMA_TAGS.models, ...pulledModels] }), error: null }, 200);
       },
     },
-    // The chat Workspace in the demo: made-up folders held in memory (the project, and another app's skills folder);
-    // "attach" stands in for the native dialog.
+    // The chat Workspace in the demo: made-up folders held in memory (the project, another app's skills folder and the
+    // folder of one community skill); "attach" stands in for the native dialog.
     workspace: {
       async list() {
-        return delay({ ok: true as const, workspaces: [...(demoWorkspace.attached ? [DEMO_WS] : []), ...(demoSkills.attached ? [DEMO_SKILLS_WS] : [])] });
+        return delay({ ok: true as const, workspaces: DEMO_FOLDERS.filter((f) => f.state.attached).map((f) => f.info) });
       },
       async attach(path) {
         if (!path.trim().startsWith("/") && !/^[A-Za-z]:\\/.test(path.trim())) return delay({ ok: false as const, error: "Type the full path of a folder.", code: "E_BAD_REQUEST" as const });
-        if (path.trim().replace(/\/+$/, "") === DEMO_SKILLS_WS.path) {
-          demoSkills.attached = true;
-          addAudit("workspace.attach", DEMO_SKILLS_WS.path, "allowed", "Allowed in the confirmation dialog (demo)");
-          return delay({ ok: true as const, workspace: DEMO_SKILLS_WS }, 200);
-        }
-        demoWorkspace.attached = true;
-        addAudit("workspace.attach", DEMO_WS.path, "allowed", "Allowed in the confirmation dialog (demo)");
-        return delay({ ok: true as const, workspace: DEMO_WS }, 200);
+        const wanted = path.trim().replace(/\/+$/, "");
+        const f = DEMO_FOLDERS.find((x) => x.info.path === wanted) ?? DEMO_FOLDERS[0];
+        f.state.attached = true;
+        addAudit("workspace.attach", f.info.path, "allowed", "Allowed in the confirmation dialog (demo)");
+        return delay({ ok: true as const, workspace: f.info }, 200);
       },
       async detach(id) {
         const f = demoFolder(id);

@@ -62,9 +62,9 @@ Query the runtime's active direct-load policy. The live route is `GET /v1/nexus/
 
 | Field | Default | What it controls |
 |---|---|---|
-| `enabled` | `true` (when `NEXUS_DIRECT_LOAD=1`) | Master switch for loading GGUF, safetensors, Ollama, and LM Studio models directly |
+| `enabled` | `true` (`NEXUS_DIRECT_LOAD=0` makes it `false`) | Master switch for loading GGUF, safetensors, Ollama, and LM Studio models directly |
 | `transcode` | `"q8_0"` | Target quantization (`q8_0`, `q4_0`, or `f16`) for tensor types native kernels do not run directly |
-| `max_transcoded_mb` | `null` | Hard RAM cap in MiB for transcoded tensors; refuses loads that would exceed it |
+| `max_transcoded_mb` | `null` | Hard RAM cap in MiB for transcoded tensors; a file that needs more runs on its packed weights, or is refused if its format has no kernel |
 | `ollama` | `true` | Discover models inside `OLLAMA_MODELS` / `~/.ollama/models` |
 | `lmstudio` | `true` | Discover models inside `LMSTUDIO_MODELS` / `~/.lmstudio/models` |
 | `verify_ollama_digest` | `false` | Hash the entire Ollama blob with SHA-256 against its manifest digest before loading |
@@ -164,8 +164,9 @@ flowchart LR
   RAM (see [Running models bigger than your RAM](../learn/big-models.html)).
 - **Transcoded formats (`Q4_K_M`, K-quants, `IQ4`, `BF16`, `MXFP4`)**: Converted once at load time into owned RAM buffers
   using your `transcode` setting (`q8_0` by default). Nothing is written to disk.
-- **The exception:** a file made mostly of `Q2_K` weights runs without conversion on a processor with AVX2. The `transcode`
-  setting does not matter for it. [Low-bit weights](../learn/low-bit-and-experts.html) explains why, and how to switch it.
+- **Two exceptions:** a file made mostly of `Q2_K` weights runs without conversion on a processor with AVX2, and so does any
+  K-quant, `IQ` or `BF16` GGUF whose converted copy would not fit in the computer's memory. The `transcode`
+  setting does not matter for the first. [Low-bit weights](../learn/low-bit-and-experts.html) explains why, and how to switch it.
 
 :::math Memory footprint of in-RAM transcoding
 For $P$ parameters stored in K-quant tensors that require transcoding, `q8_0` uses 34 bytes per 32 weights and `q4_0`
@@ -174,7 +175,8 @@ uses 18 bytes per 32 weights:
 $$M_{\text{q8\_0}} = P \times \frac{34}{32}\ \text{B} \approx 1.0625\,P\ \text{B}, \qquad M_{\text{q4\_0}} = P \times \frac{18}{32}\ \text{B} = 0.5625\,P\ \text{B}.$$
 
 A 7B `Q4_K_M` model needs roughly $7.4\ \text{GB}$ of RAM transcoded to `q8_0`, or roughly $3.9\ \text{GB}$ transcoded to
-`q4_0`. Setting `max_transcoded_mb` refuses any load whose transcoded total would exceed your ceiling before allocation.
+`q4_0`. With `max_transcoded_mb` set, a model whose transcoded total would exceed your ceiling runs on its packed weights;
+if its format has no kernel, the load is refused before the memory is allocated.
 :::
 ::::
 

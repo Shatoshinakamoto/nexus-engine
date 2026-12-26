@@ -1,0 +1,98 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "f2a33e2d868d385c6075cf68220890c4396904ff76875a716576eb23d3fc3b92",
+   "size": 3625
+  },
+  "command.txt": {
+   "sha256": "9e6ed432b1cd1236b31dab9d54317c910402ef3d3dde2630b5fd7f567218b71e",
+   "size": 273
+  },
+  "environment.md": {
+   "sha256": "fbf663f2f55f0bc598513cd87d2f056b900cc825ed16cae5113ff55f16045aff",
+   "size": 132
+  },
+  "logs/evC/before-the-fix-service-worker.log": {
+   "sha256": "a4512b5b5293e6667cc28955452cc7b7eac33b827bc3b0a5cdfa5adf83f90dff",
+   "size": 757
+  },
+  "logs/evC/headless-shell.log": {
+   "sha256": "2964d79d9fb29dd736651d1f4f76560f817de40a1b1212ca9a76f92393ab63ad",
+   "size": 4006
+  },
+  "logs/evC/proxy-suite/fourth_mode_mcp_nx_caps-f9121af1f336287d.log": {
+   "sha256": "d6e85878ddae400d728df94b8cd2e26890f525ec5f290ea6dd2ba8b3ed3230e9",
+   "size": 1884
+  },
+  "logs/evC/proxy-suite/nexus_browse-930abd34a328499c.log": {
+   "sha256": "f2bd5bd3c10b4fbb6672ac1bd4dbee2ee05612efc8af2777fa61c1a608325fb8",
+   "size": 206
+  },
+  "logs/evC/proxy-suite/nexus_browse_start-26421aadbcf1e4d5.log": {
+   "sha256": "6001d283e7179ab62d093d60733f924484c62915388e8433d801f510b936654e",
+   "size": 225
+  },
+  "logs/evC/proxy-suite/nexus_proxy-45b89bbd71a037a9.log": {
+   "sha256": "234050615cc65e4946c7248a636586428164076cd6b2a2dba3c7e63d1280213f",
+   "size": 13616
+  },
+  "logs/evC/proxy-suite/nexus_proxy-d6b9faf0685c2403.log": {
+   "sha256": "df166913f47ff1f04202cae9b31df67ed272d692d99a0023a8117dc3029100dd",
+   "size": 113
+  },
+  "logs/evC/proxy-suite/nexus_render-06daa1342b16d6e1.log": {
+   "sha256": "793800363f6e46e28931442a1458b615fccc17c6e52c070eb2b7c22abb4fabb7",
+   "size": 175
+  },
+  "logs/evC/proxy-suite/nti10_browser_agent-fba2158c8733519e.log": {
+   "sha256": "1fc6b4d1873906ec459611d268d969b377ce2b1679d5ea189671bfbe8189941c",
+   "size": 2004
+  },
+  "logs/evC/proxy-suite/nti11_render_javascript-82c6db56c7baf945.log": {
+   "sha256": "ca93fb2a3f2785ded41c93030ebc5f7c28622d4e3cadf1f07ce152499cc79b8b",
+   "size": 357
+  },
+  "logs/evC/proxy-suite/summary": {
+   "sha256": "28632e06befcb90b99a52b828527626702aa12df0b13e771e27470cbe922de60",
+   "size": 3793
+  },
+  "results/summary.txt": {
+   "sha256": "c64538c788b8ab021ed7c572d24e1f8f0f9a14a486724d7d87746a85bf3b9386",
+   "size": 314
+  }
+ },
+ "previous": {
+  "manifest_sha256": "7a1e3619c543a85d52aa80f62a8d08627abbe7ed124a0294daa365ecf88a385b",
+  "run_id": "2026-12-22_173320Z_claude-rust_1b2d705"
+ },
+ "run": {
+  "area": "browser-agent",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-22T18:01:41Z",
+  "commit": "32df4c16523725e767970cf1c980a028f52ebc5a",
+  "count_unit": "",
+  "date_utc": "2026-12-22T18:01:41Z",
+  "dirty": true,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-22_180141Z_browser-agent_32df4c1",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 653,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "thread Fix false safety claims in NEXUS",
+  "shortened_logs": [],
+  "skipped": 25,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Browser agent: repeats reach the person, and the write gate holds in more places",
+  "verdict": "pass",
+  "verdict_reason": "The second look at the fixes of 2026-12-22 found these weak spots."
+ },
+ "schema": 1
+}

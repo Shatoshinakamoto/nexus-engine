@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "a19089895da22265df2936fe450e9a17a33712d40757786a4f3150b389f871e4",
+   "size": 1709
+  },
+  "command.txt": {
+   "sha256": "ad86f9cb69cfb7a13e54fde624506a320126df735c63d8a5ef7175e3e41b6562",
+   "size": 113
+  },
+  "environment.md": {
+   "sha256": "1f2fb30d077855f4ba67883d60c3fd4ba3b07623aa55ddfa8673f5a3a2132571",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "ec9368fc86ceeebc34eef6149ab9eb4b6b1965901378cc3652796de09d677121",
+   "size": 60405
+  },
+  "results/summary.txt": {
+   "sha256": "e7f5a7a4a8612a5f8dbab3f792f17633d17d69f56fc044d9461417a09f9f874f",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "3e0ceffec09a5dab669934a99e8935ff36a1e786235b3e5fcdabb235a0978dd8",
+  "run_id": "2026-12-22_180917Z_share_de5ce38"
+ },
+ "run": {
+  "area": "desktop",
+  "branch_or_pr": "main",
+  "collected_utc": "",
+  "commit": "de5ce38c0dca011c63e05fdb2d5778a9e29e21d8",
+  "count_unit": "tests",
+  "date_utc": "2026-12-22T18:10:29Z",
+  "dirty": false,
+  "duration_s": 129.9,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-22_181029Z_desktop_de5ce38",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 723,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "secret": 1
+   }
+  },
+  "requested_by": "Plan decentralized community sharing hub",
+  "shortened_logs": [],
+  "skipped": 19,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Desktop core after joining main again: community items beside the new settings import (CSH-46, CSH-48)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

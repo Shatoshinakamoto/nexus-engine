@@ -1,0 +1,240 @@
+== adapter taiwan
+adapter bafkreicsql2k32b3hhjziasjdlvdhtlixloqyctxjrdp5ercnaqujaouo4
+ok listed real-adapter
+ok listed small-model
+ok listed release-council
+ok listed tidy-pack
+ok listed greeting
+ok five items, used by nothing
+ok each kind says what it can be used as
+ok the merged model answers differently from the plain one
+plain:  "The capital of France is Paris."
+merged: "The capital of France is Paris. Paris is a city with a rich history dating back to the 12th century"
+nexus share: working; an adapter for a large model can take some minutes
+fitting, signing and loading the adapter took 5863 ms
+ok used with one command
+layers 60, rank 8, strongest change to one layer 14.4 percent
+ok the model answers like the merged one
+ok the file of the model was not touched
+ok the list says so
+ok after a restart it waits for the model
+ok after a restart the answers are still those of the merged model
+ok stopped with one command
+ok stopped, the model answers as before
+ok a model is not served before the person says so
+nexus share: working; an adapter for a large model can take some minutes
+ok the model is served under its community name
+ok it answers like the same file elsewhere
+nexus share: working; an adapter for a large model can take some minutes
+ok the adapter is used on it
+ok it answers like the merged model
+ok the person's own model goes on without the adapter
+ok stopped, the model is gone from the list
+ok a stopped model is not served
+ok the adapter says that its model is gone
+nexus share: working; an adapter for a large model can take some minutes
+ok the quorum has a name of its own
+ok it is in the quorum list, marked as a community quorum
+ok stopped, it is gone
+ok and not in the list any more
+nexus share: working; an adapter for a large model can take some minutes
+ok the person changes it
+ok a changed quorum is kept, and the answer says so
+ok with the person's words
+nexus share: working; an adapter for a large model can take some minutes
+ok the skill lies in the skills folder under its own name
+ok its files are exactly those of the package
+ok its script is not executable
+ok a changed copy is moved aside, and the answer says where
+ok with the person's note
+ok no token: use refused
+ok no token: stop refused
+ok no token: remove refused
+ok no token: the list refused
+ok another website cannot remove an item
+ok an adapter needs a model
+ok a path is no model
+ok an unknown model
+ok a prompt has no use of its own
+ok an address that is no address
+ok an item that is not installed
+ok nothing to stop
+ok a job is accepted
+ok a second one is told busy
+ok the first one ends well
+ok and works
+ok a changed file is refused
+ok removed
+ok removed
+ok removed
+ok removed
+ok removed
+ok the list is empty
+ok no installed copy is left
+ok no kept manifest is left
+ok no working folder is left
+ok the person's model answers as at the start
+ok and its file never changed
+ok the record of uses is private
+nexus-share 0.1.0
+PASS
+== adapter arabic
+adapter bafkreiafdbvil7mxjfcseftemb7ddkjcnl22yzfpngnbbfymso6l32cmem
+ok listed real-adapter
+ok listed small-model
+ok listed release-council
+ok listed tidy-pack
+ok listed greeting
+ok five items, used by nothing
+ok each kind says what it can be used as
+ok the merged model answers differently from the plain one
+plain:  "The capital of France is Paris."
+merged: "The capital of France is Paris."
+nexus share: working; an adapter for a large model can take some minutes
+fitting, signing and loading the adapter took 14007 ms
+ok used with one command
+layers 210, rank 64, strongest change to one layer 7.8 percent
+ok the model answers like the merged one
+ok the file of the model was not touched
+ok the list says so
+ok after a restart it waits for the model
+ok after a restart the answers are still those of the merged model
+ok stopped with one command
+ok stopped, the model answers as before
+ok a model is not served before the person says so
+nexus share: working; an adapter for a large model can take some minutes
+ok the model is served under its community name
+ok it answers like the same file elsewhere
+nexus share: working; an adapter for a large model can take some minutes
+ok the adapter is used on it
+ok it answers like the merged model
+ok the person's own model goes on without the adapter
+ok stopped, the model is gone from the list
+ok a stopped model is not served
+ok the adapter says that its model is gone
+nexus share: working; an adapter for a large model can take some minutes
+ok the quorum has a name of its own
+ok it is in the quorum list, marked as a community quorum
+ok stopped, it is gone
+ok and not in the list any more
+nexus share: working; an adapter for a large model can take some minutes
+ok the person changes it
+ok a changed quorum is kept, and the answer says so
+ok with the person's words
+nexus share: working; an adapter for a large model can take some minutes
+ok the skill lies in the skills folder under its own name
+ok its files are exactly those of the package
+ok its script is not executable
+ok a changed copy is moved aside, and the answer says where
+ok with the person's note
+ok no token: use refused
+ok no token: stop refused
+ok no token: remove refused
+ok no token: the list refused
+ok another website cannot remove an item
+ok an adapter needs a model
+ok a path is no model
+ok an unknown model
+ok a prompt has no use of its own
+ok an address that is no address
+ok an item that is not installed
+ok nothing to stop
+ok a job is accepted
+ok a second one is told busy
+ok the first one ends well
+ok and works
+ok a changed file is refused
+ok removed
+ok removed
+ok removed
+ok removed
+ok removed
+ok the list is empty
+ok no installed copy is left
+ok no kept manifest is left
+ok no working folder is left
+ok the person's model answers as at the start
+ok and its file never changed
+ok the record of uses is private
+nexus-share 0.1.0
+PASS
+== adapter bt16
+adapter bafkreid3thdheam2yd3zsgylzgeyh7y6zznghsnckdjwwftdvsixjtzk4e
+ok listed real-adapter
+ok listed small-model
+ok listed release-council
+ok listed tidy-pack
+ok listed greeting
+ok five items, used by nothing
+ok each kind says what it can be used as
+ok the merged model answers differently from the plain one
+plain:  "The capital of France is Paris."
+merged: "The capital of France is Paris."
+nexus share: working; an adapter for a large model can take some minutes
+fitting, signing and loading the adapter took 5871 ms
+ok used with one command
+layers 105, rank 16, strongest change to one layer 1.7 percent
+ok the model answers like the merged one
+ok the file of the model was not touched
+ok the list says so
+ok after a restart it waits for the model
+ok after a restart the answers are still those of the merged model
+ok stopped with one command
+ok stopped, the model answers as before
+ok a model is not served before the person says so
+nexus share: working; an adapter for a large model can take some minutes
+ok the model is served under its community name
+ok it answers like the same file elsewhere
+nexus share: working; an adapter for a large model can take some minutes
+ok the adapter is used on it
+ok it answers like the merged model
+ok the person's own model goes on without the adapter
+ok stopped, the model is gone from the list
+ok a stopped model is not served
+ok the adapter says that its model is gone
+nexus share: working; an adapter for a large model can take some minutes
+ok the quorum has a name of its own
+ok it is in the quorum list, marked as a community quorum
+ok stopped, it is gone
+ok and not in the list any more
+nexus share: working; an adapter for a large model can take some minutes
+ok the person changes it
+ok a changed quorum is kept, and the answer says so
+ok with the person's words
+nexus share: working; an adapter for a large model can take some minutes
+ok the skill lies in the skills folder under its own name
+ok its files are exactly those of the package
+ok its script is not executable
+ok a changed copy is moved aside, and the answer says where
+ok with the person's note
+ok no token: use refused
+ok no token: stop refused
+ok no token: remove refused
+ok no token: the list refused
+ok another website cannot remove an item
+ok an adapter needs a model
+ok a path is no model
+ok an unknown model
+ok a prompt has no use of its own
+ok an address that is no address
+ok an item that is not installed
+ok nothing to stop
+ok a job is accepted
+ok a second one is told busy
+ok the first one ends well
+ok and works
+ok a changed file is refused
+ok removed
+ok removed
+ok removed
+ok removed
+ok removed
+ok the list is empty
+ok no installed copy is left
+ok no kept manifest is left
+ok no working folder is left
+ok the person's model answers as at the start
+ok and its file never changed
+ok the record of uses is private
+nexus-share 0.1.0
+PASS

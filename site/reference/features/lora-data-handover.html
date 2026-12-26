@@ -1,0 +1,520 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Encrypted hand-over of training data (LTS-2) · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="Encrypted hand-over of training data (LTS-2)">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.png" type="image/png">
+<link rel="icon" href="../../favicon.ico" sizes="any">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><img src="../../assets/logo.png" alt="" class="logo-mark" width="28" height="28"><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<nav class="eco" aria-label="NEXUS projects"><div class="eco-in"><span class="eco-h">NEXUS projects</span><a class="eco-link is-here" aria-current="true" href="../../index.html">Engine</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Database</a><a class="eco-link" rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">P2P Network</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">IDE</a></div></nav>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<details class="side-group" open><summary>Features <span class="count">228</span></summary><ul><li><a href="../../reference/features/index.html">Features: overview</a></li><li><a href="../../reference/features/dbrt-container.html">.dbrt model container in the native engine</a></li><li><a href="../../reference/features/nxm-segment-encryption.html">.nxm v2 per-segment encryption (fourth mode CAP-028)</a></li><li><a href="../../reference/features/unx-composite-and-production.html">.nxm v2.1 Composite Containers, Isolated Helper Backends &amp; Mode…</a></li><li><a href="../../reference/features/nxrepro-capsule.html">.nxrepro replay capsule (fourth mode CAP-426, HTTP route CAP-553)</a></li><li><a href="../../reference/features/nxs-sheets.html">.nxs sheets</a></li><li><a href="../../reference/features/nxu-updates.html">.nxu model updates: signed, data-only LoRA deltas</a></li><li><a href="../../reference/features/router9.html">9router routing in NEXUS</a></li><li><a href="../../reference/features/a2a-client.html">A2A client (nexus a2a, plan A2A-2, opt-in)</a></li><li><a href="../../reference/features/a2a-protocol-support.html">A2A protocol support</a></li><li><a href="../../reference/features/accuracy-modes.html">Accuracy modes (ACC rows)</a></li><li><a href="../../reference/features/adapter-generations.html">Adapter generations</a></li><li><a href="../../reference/features/agent-guardrail.html">Agent guardrail (mcp_nx::guardrail) and the ARTEX adapter</a></li><li><a href="../../reference/features/agent-memory.html">Agent memory contract (remember / recall / rollback / search)</a></li><li><a href="../../reference/features/agent-roster.html">Agent roster: specialist roles imported as data</a></li><li><a href="../../reference/features/answer-confidence.html">Answer confidence</a></li><li><a href="../../reference/features/artex-isolated-agpl.html">ARTEX as an isolated AGPL-3.0 dependency</a></li><li><a href="../../reference/features/peer-swarm.html">Automatic peering and model slice swarms</a></li><li><a href="../../reference/features/autonomous-distillation.html">Autonomous distillation and LoRA jobs</a></li><li><a href="../../reference/features/benchmark-archive.html">Benchmark archive (HistoryTest/benchmarks/)</a></li><li><a href="../../reference/features/benchmark-record-swarm.html">Benchmark records between peers</a></li><li><a href="../../reference/features/big-model-slicing.html">Big-model slicing, dynamic slicing and sliced fusing</a></li><li><a href="../../reference/features/browser-agent.html">Browser agent: a local model drives a throw-away browser</a></li><li><a href="../../reference/features/building-from-existing-models.html">Building and Training from Existing Models</a></li><li><a href="../../reference/features/c2pa-content-credentials.html">C2PA Content Credentials on generated media</a></li><li><a href="../../reference/features/branding.html">Canonical Branding &amp; Multi-App Badge Hierarchy</a></li><li><a href="../../reference/features/catdb-context.html">Category database (catdb) for .dbrt and NEXUS models</a></li><li><a href="../../reference/features/chat-template-fidelity.html">ChatML template fidelity</a></li><li><a href="../../reference/features/child-safety-broad-screen.html">Child-safety broad screen switch and the always-on core</a></li><li><a href="../../reference/features/cli-workers.html">CLI workers: hand a board item to a coding CLI</a></li><li><a href="../../reference/features/code-learning.html">Code intelligence</a></li><li><a href="../../reference/features/nexus-cogentic.html">Cogentic-Style Proof-Discovery Harness</a></li><li><a href="../../reference/features/cognitive-workspace.html">Cognitive workspace</a></li><li><a href="../../reference/features/command-risk.html">Command risk tiers</a></li><li><a href="../../reference/features/community-sharing-hub.html">Community sharing hub</a></li><li><a href="../../reference/features/baseline-runner.html">Comparative Benchmark Runner</a></li><li><a href="../../reference/features/compressed-updates.html">Compressed .nxu transport and round deltas</a></li><li><a href="../../reference/features/kv-store.html">Compressed KV pages</a></li><li><a href="../../reference/features/nexus-packer.html">Context Packer, KV-Prefix Stabilizer &amp; Working Memory Scrubber</a></li><li><a href="../../reference/features/coordinator-workflows.html">Coordinator workflows (Experimental)</a></li><li><a href="../../reference/features/cpu-kernel-modes.html">CPU kernel modes</a></li><li><a href="../../reference/features/cpu-topology-and-bandwidth.html">CPU topology and measured memory bandwidth in the hardware profile</a></li><li><a href="../../reference/features/divergence-scoring.html">Cross-slice uncertainty and divergence scoring (fourth mode "di…</a></li><li><a href="../../reference/features/nexus-airlock.html">Data Airlock Interceptor &amp; Query Engine</a></li><li><a href="../../reference/features/expert-tier.html">Decaying hot-expert tier and expert profile</a></li><li><a href="../../reference/features/decision-primitives.html">Decision primitives</a></li><li><a href="../../reference/features/step-clock.html">Decode step clock</a></li><li><a href="../../reference/features/desktop-app.html">Desktop Command Center (deprecated/)</a></li><li><a href="../../reference/features/develop-converge.html">Develop board "Converge"</a></li><li><a href="../../reference/features/develop-tab.html">Develop tab</a></li><li><a href="../../reference/features/nexus-cli.html">Developer CLI</a></li><li><a href="../../reference/features/differential-privacy.html">Differential privacy for training</a></li><li><a href="../../reference/features/direct-model-loading.html">Direct model loading (GGUF, safetensors, Ollama, LM Studio)</a></li><li><a href="../../reference/features/document-conversion.html">Document conversion</a></li><li><a href="../../reference/features/document-embedding.html">Document embedding and re-index</a></li><li><a href="../../reference/features/documenter.html">Documenter and project summaries (Experimental)</a></li><li><a href="../../reference/features/draft-model-speculation.html">Draft-model speculative decoding</a></li><li><a href="../../reference/features/drive-safeguards.html">Drive safeguards for sliced and larger-than-RAM models</a></li><li><a href="../../reference/features/neuro-synaptic-elastic.html">Elastic precision for MoE experts</a></li><li><a href="../../reference/features/embodied-databases.html">Embodied intelligence databases</a></li><li><a href="../../reference/features/lora-data-handover.html" aria-current="page">Encrypted hand-over of training data</a></li><li><a href="../../reference/features/epoch-claim-pool.html">Epoch claim worker pool</a></li><li><a href="../../reference/features/evidence-gate.html">Evidence-Before-Done gate (evidence_gate)</a></li><li><a href="../../reference/features/experience-memory.html">Experience memory: the database learns from failures</a></li><li><a href="../../reference/features/fast-anything.html">fast-anything in NEXUS (pinned upstream fork + nexus fast)</a></li><li><a href="../../reference/features/nexus-agent-cli.html">Feature: nexus terminal coding agent</a></li><li><a href="../../reference/features/federation.html">Federated virtual tables and Arrow/DuckDB analytics</a></li><li><a href="../../reference/features/fit-predictor.html">Fit predictor, recommender and Q8 kernel lab (experimental, RTM…</a></li><li><a href="../../reference/features/fourth-mode-pcie-lan-swarm.html">Fourth mode</a></li><li><a href="../../reference/features/fourth-mode-swarm-sweeps.html">Fourth mode</a></li><li><a href="../../reference/features/fourth-mode-verification.html">Fourth mode capability verification</a></li><li><a href="../../reference/features/fourth-mode-deep-i-ii.html">Fourth mode deep grids, Domains 1-2</a></li><li><a href="../../reference/features/fourth-mode-gpu-column.html">Fourth mode deep-grid column 16</a></li><li><a href="../../reference/features/fourth-mode-deep-grid-harness.html">Fourth mode deep-grid harness</a></li><li><a href="../../reference/features/fourth-mode-domain-xi-base.html">Fourth mode Domain XI base capabilities (2026-12-08 batches)</a></li><li><a href="../../reference/features/fourth-mode-xi-deep.html">Fourth mode Domain XI deep grid</a></li><li><a href="../../reference/features/fourth-mode-domain-xi-profiles.html">Fourth mode Domain XI profile rows</a></li><li><a href="../../reference/features/fourth-mode-gpu-texture-tensor.html">Fourth mode Domain XII: GPU texture-to-tensor ingestion</a></li><li><a href="../../reference/features/fourth-mode-domain-xiv-quality-layer.html">Fourth mode Domain XIV</a></li><li><a href="../../reference/features/fourth-mode-xiv-engine-qualities.html">Fourth mode Domain XIV</a></li><li><a href="../../reference/features/fourth-mode-xiv-pin-linearize.html">Fourth mode Domain XIV</a></li><li><a href="../../reference/features/fourth-mode-domain-xiv-api.html">Fourth mode Domain XIV developer API services (2026-12-08)</a></li><li><a href="../../reference/features/fourth-mode-domain-xiv-endpoints.html">Fourth mode Domain XIV endpoints</a></li><li><a href="../../reference/features/fourth-mode-xiv-api-shape.html">Fourth mode Domain XIV: API-shape columns 1, 13 and 23</a></li><li><a href="../../reference/features/fourth-mode-backbones-growth-assimilation.html">Fourth mode Domains III–V</a></li><li><a href="../../reference/features/fourth-mode-typed-output-provenance.html">Fourth mode Domains IX–X</a></li><li><a href="../../reference/features/fourth-mode-world-state-and-software-agents.html">Fourth mode Domains XII–XIII</a></li><li><a href="../../reference/features/fourth-mode-hw-primitives.html">Fourth mode hardware primitives and remaining Domain I-II rows</a></li><li><a href="../../reference/features/gpu-safety.html">GPU safety</a></li><li><a href="../../reference/features/growth-limits.html">Growth limits (maximum model size)</a></li><li><a href="../../reference/features/proprioception-vector.html">Hardware proprioception vector p_hw (fourth mode CAP-407)</a></li><li><a href="../../reference/features/held-tool-calls.html">Held tool calls: "Ask me first" for MCP gateway tools</a></li><li><a href="../../reference/features/hybrid-signatures.html">Hybrid post-quantum signatures for NEXUS artifacts</a></li><li><a href="../../reference/features/idle-suspension.html">Idle suspension of model weights (fourth mode CAP-421)</a></li><li><a href="../../reference/features/iq-quant-dequant.html">IQ quantization dequantizer (iq_dequant)</a></li><li><a href="../../reference/features/kernel-mount-probe.html">Kernel mount probe (fourth mode CAP-436)</a></li><li><a href="../../reference/features/lan-discovery-wiring.html">LAN discovery wiring (mDNS/DNS-SD + trust-on-first-use)</a></li><li><a href="../../reference/features/lan-tofu-pinning.html">LAN peer key pinning</a></li><li><a href="../../reference/features/latency-fast-paths.html">Latency fast paths</a></li><li><a href="../../reference/features/latent-thought-bus.html">Latent thought bus (fourth mode CAP-543)</a></li><li><a href="../../reference/features/licence-detection-and-pools.html">Licence detection across formats, licence inheritance and runti…</a></li><li><a href="../../reference/features/neural-firing-view.html">Live neural firing view (fourth mode CAP-114)</a></li><li><a href="../../reference/features/telemetry-stream.html">Live telemetry stream (fourth mode "telemetry" quality)</a></li><li><a href="../../reference/features/lmstudio-api.html">LM Studio-compatible REST API and SDK protocol on the native ru…</a></li><li><a href="../../reference/features/lm-studio-model-management.html">LM Studio-style model management in NEXUS Desktop</a></li><li><a href="../../reference/features/local-diagnostics.html">Local diagnostics log</a></li><li><a href="../../reference/features/local-only-http.html">Local-only HTTP: one client for servers on this computer</a></li><li><a href="../../reference/features/stagnation-escape.html">Loop and stagnation escape for tool agents (fourth mode CAP-430)</a></li><li><a href="../../reference/features/mcp-nx.html">MCP-NX: fourth-mode MCP tool layer (Domain VIII)</a></li><li><a href="../../reference/features/mdns-dns-sd.html">mDNS / DNS-SD service discovery codec</a></li><li><a href="../../reference/features/media-job-planner.html">Media job planner</a></li><li><a href="../../reference/features/fourth-mode-ring-ipc.html">Memory-mapped ring IPC: proxy, runtime and mcp-gateway</a></li><li><a href="../../reference/features/mesh-egress.html">Mesh egress check (one secret check for every outbound peer tex…</a></li><li><a href="../../reference/features/mid-prompt-extensions.html">Mid-prompt extensions</a></li><li><a href="../../reference/features/mid-prompt-injection.html">Mid-prompt injection on every runtime</a></li><li><a href="../../reference/features/mirage-vision.html">Mirage vision</a></li><li><a href="../../reference/features/model-growth.html">Model growth</a></li><li><a href="../../reference/features/model-load-singleflight.html">Model-load singleflight</a></li><li><a href="../../reference/features/agent-coordination.html">Multi-agent coordination on the task graph (fourth mode CAP-418…</a></li><li><a href="../../reference/features/tenant-isolation.html">Multi-tenant namespace and key isolation (fourth mode "tenant" …</a></li><li><a href="../../reference/features/nexus-runtime.html">Native .nexus Inference Runtime</a></li><li><a href="../../reference/features/native-audio-input.html">Native audio input</a></li><li><a href="../../reference/features/native-clip-vision.html">Native CLIP vision encoder</a></li><li><a href="../../reference/features/native-deepseek.html">Native DeepSeek</a></li><li><a href="../../reference/features/native-embeddings.html">Native embeddings: real embedding models inside NEXUS</a></li><li><a href="../../reference/features/native-gemma3n.html">Native Gemma 3n (text + audio) — PRC-21b</a></li><li><a href="../../reference/features/native-gemma4.html">Native Gemma 4 E2B/E4B and 26B-A4B</a></li><li><a href="../../reference/features/native-guard-model.html">Native guard model</a></li><li><a href="../../reference/features/native-image-editing-and-adapters.html">Native image editing and LoRA adapters</a></li><li><a href="../../reference/features/native-kquant-kernels.html">Native K-quant and BF16 kernels</a></li><li><a href="../../reference/features/native-lfm2.html">Native LFM2: gated short convolutions</a></li><li><a href="../../reference/features/native-lowbit-kernels.html">Native low-bit GGUF kernels (BML-1) and short verify windows</a></li><li><a href="../../reference/features/native-multistep-diffusion.html">Native multi-step diffusion</a></li><li><a href="../../reference/features/nexus-ollama.html">Native Ollama / GGUF / SafeTensors Ingestion and Compiler</a></li><li><a href="../../reference/features/native-production-backends.html">Native production backends</a></li><li><a href="../../reference/features/native-qwen35.html">Native Qwen3.5 / Qwen3.6: Gated DeltaNet</a></li><li><a href="../../reference/features/native-rerank.html">Native rerank</a></li><li><a href="../../reference/features/native-sdxl.html">Native SDXL text-to-image</a></li><li><a href="../../reference/features/native-ocr.html">Native text recognition for image-only pages (nx:ocr, UNX-RUN-14)</a></li><li><a href="../../reference/features/native-tool-calls.html">Native tool calls per model family</a></li><li><a href="../../reference/features/native-training.html">Native training: LoRA adapters trained inside NEXUS</a></li><li><a href="../../reference/features/native-video-generation.html">Native video generation</a></li><li><a href="../../reference/features/native-vision.html">Native vision: Gemma 3 sees pictures inside NEXUS</a></li><li><a href="../../reference/features/network-benchmark-scoring.html">Network benchmark scoring</a></li><li><a href="../../reference/features/network-training.html">Network training</a></li><li><a href="../../reference/features/neuro-synaptic-nxn.html">Neuro-Synaptic .nxn profiles</a></li><li><a href="../../reference/features/neuro-synaptic-gate.html">Neuro-Synaptic activation gate</a></li><li><a href="../../reference/features/neuro-synaptic-step-cache.html">Neuro-Synaptic diffusion step cache</a></li><li><a href="../../reference/features/neuro-synaptic-reuse-cache.html">Neuro-Synaptic exact reuse caches</a></li><li><a href="../../reference/features/nexus-challenge.html">nexus --challenge</a></li><li><a href="../../reference/features/desktop-command-line-tools.html">NEXUS Desktop</a></li><li><a href="../../reference/features/desktop-model-intake.html">NEXUS Desktop</a></li><li><a href="../../reference/features/p2p-ai-network-workspace.html">NEXUS Desktop "P2P-AI Network" workspace (roadmap E6 and E7)</a></li><li><a href="../../reference/features/claude-desktop.html">NEXUS Desktop (redesign): the Tauri app and its interface</a></li><li><a href="../../reference/features/desktop-native-runtime.html">NEXUS Desktop on the native NEXUS runtime</a></li><li><a href="../../reference/features/explain-outline.html">nexus explain: where to look first in a large diff</a></li><li><a href="../../reference/features/lean-checker.html">nexus lean: Lean 4 proof checker and Cogentic receipts</a></li><li><a href="../../reference/features/nexus-pack.html">nexus pack</a></li><li><a href="../../reference/features/nexus-run-code.html">nexus run-code</a></li><li><a href="../../reference/features/nexus-schedule.html">nexus schedule: scheduled agent tasks, local only</a></li><li><a href="../../reference/features/p2pg-stage-worker.html">NEXUS stage worker for P2P-AI split sessions</a></li><li><a href="../../reference/features/nexus-usage.html">nexus usage: token and cost ledger view</a></li><li><a href="../../reference/features/nexus-detect.html">nexus-detect</a></li><li><a href="../../reference/features/notebook.html">Notebook: answers from picked sources with checked citations</a></li><li><a href="../../reference/features/nxdb-chat-context.html">NXDB store chat context (nexus_nxdb, NXDB-39)</a></li><li><a href="../../reference/features/weightpack.html">NXWP exact weight packing</a></li><li><a href="../../reference/features/ollama-generation-timings.html">Ollama generation timings (prompt_eval_duration / eval_duration)</a></li><li><a href="../../reference/features/nexus-proxy.html">Ollama HTTP/SSE Reverse Proxy &amp; Verifier</a></li><li><a href="../../reference/features/ollama-think-control.html">Ollama think reasoning control (/api/chat)</a></li><li><a href="../../reference/features/omnimodal-generative-cortex.html">Omnimodal generative cortex</a></li><li><a href="../../reference/features/model-residency-budget.html">One memory budget across loaded models</a></li><li><a href="../../reference/features/agent-transcripts.html">Other agents' transcripts in catdb (search, hand-off and lessons)</a></li><li><a href="../../reference/features/p2p-flows-and-tool-calling.html">P2P-AI Flow Core, Multi-Copy Trace Viewer, OpenAI Tool Calling …</a></li><li><a href="../../reference/features/p2p-ai-profile.html">P2P-AI profile of nexus-proxy and nexus-runtime</a></li><li><a href="../../reference/features/passive-training.html">Passive (background) training</a></li><li><a href="../../reference/features/auto-tuning.html">Per-model automatic training settings</a></li><li><a href="../../reference/features/sla-contract-envelope.html">Per-request SLA contract envelope (fourth mode CAP-545)</a></li><li><a href="../../reference/features/prefix-media.html">Picture prompts in the prefix cache</a></li><li><a href="../../reference/features/plan-files.html">Plan files</a></li><li><a href="../../reference/features/nexus-ternary-kernels.html">Portable CPU SIMD &amp; WGPU Ternary Kernels</a></li><li><a href="../../reference/features/post-quantum-tls.html">Post-quantum TLS and hybrid .nxu signatures</a></li><li><a href="../../reference/features/power-budget.html">Power-budget scaling from live hardware headroom (fourth mode "…</a></li><li><a href="../../reference/features/native-prequant-safetensors.html">Pre-quantised safetensors checkpoints</a></li><li><a href="../../reference/features/qos-lanes.html">Priority QoS lanes (fourth mode CAP-424)</a></li><li><a href="../../reference/features/knowledge-mesh.html">Private knowledge mesh (fourth mode, Domain VI)</a></li><li><a href="../../reference/features/project-memory-snapshot.html">Project memory snapshot (docs/project-memory/)</a></li><li><a href="../../reference/features/prompt-cache-telemetry.html">Prompt cache-hit telemetry</a></li><li><a href="../../reference/features/prefix-disk-cache.html">Prompt-prefix KV kept on disk</a></li><li><a href="../../reference/features/quantization-drift-bounds.html">Property-based quantization drift bounds</a></li><li><a href="../../reference/features/public-diagnostics.html">Public diagnostics summaries</a></li><li><a href="../../reference/features/public-website.html">Public website (site/)</a></li><li><a href="../../reference/features/quality-hub.html">Quality hub</a></li><li><a href="../../reference/features/mtp-drafter.html">Qwen3.5 batched prefill, recurrent rollback and MTP self-drafter</a></li><li><a href="../../reference/features/ram-ceiling.html">RAM ceiling for slice plans (fourth mode CAP-423)</a></li><li><a href="../../reference/features/rea-developer-tool.html">REA as a supported developer tool</a></li><li><a href="../../reference/features/real-media-production.html">Real media production, content gate, provenance mark and output…</a></li><li><a href="../../reference/features/realtime-voice.html">Realtime voice channel</a></li><li><a href="../../reference/features/remote-hands-presence.html">Remote hands: the "I'm here" switch</a></li><li><a href="../../reference/features/robust-aggregation.html">Robust local aggregation of .nxu updates</a></li><li><a href="../../reference/features/route-tail-skip.html">Route tail skip for MoE models run from disk</a></li><li><a href="../../reference/features/rubiks-cube-runtime.html">Rubik's Cube runtime: layer-slice lattice</a></li><li><a href="../../reference/features/runbook-team-templates.html">Runbook team templates</a></li><li><a href="../../reference/features/gpu-backends.html">Selectable GPU backends</a></li><li><a href="../../reference/features/serving-runtime.html">Serving runtime</a></li><li><a href="../../reference/features/settings-export-and-share.html">Settings export, import and share codes</a></li><li><a href="../../reference/features/nexus-p2p-core.html">Shared P2P-AI desktop core and owner-local P2P control routes</a></li><li><a href="../../reference/features/signpath-signing.html">SignPath signing of the Windows installer</a></li><li><a href="../../reference/features/site-learning.html">Site learning</a></li><li><a href="../../reference/features/skill-import.html">Skill import</a></li><li><a href="../../reference/features/sleep-cycle-dreaming.html">Sleep-cycle counterfactual dreaming (fourth mode CAP-410)</a></li><li><a href="../../reference/features/sqlite-nx.html">SQLite-NX: fourth-mode embedded database engine (Domain VII)</a></li><li><a href="../../reference/features/structured-output.html">Structured output (response_format)</a></li><li><a href="../../reference/features/suffix-drafter.html">Suffix drafter and draft policy</a></li><li><a href="../../reference/features/swarm-grants.html">Swarm grants (P2P-AI ADR-038 E10 / E9d)</a></li><li><a href="../../reference/features/sweep-modes.html">Sweep modes and configurable retrieval</a></li><li><a href="../../reference/features/unx-tag-routes.html">Tag routes of the runtime</a></li><li><a href="../../reference/features/neuro-synaptic-thalamus.html">ThalamusMux: wake-on-packet intake for live sessions</a></li><li><a href="../../reference/features/tool-share-connector.html">Tool-share connector (desktop Phase 10)</a></li><li><a href="../../reference/features/tool-catalog.html">Tool, MCP-server and app catalog with licences</a></li><li><a href="../../reference/features/guard-override-ttl.html">TTL-expiring safeguard overrides and the override inspector</a></li><li><a href="../../reference/features/mcp-gateway.html">TypeScript MCP Gateway</a></li><li><a href="../../reference/features/unified-container-loader.html">Unified container loader (.nexus v1 and .nxm v2)</a></li><li><a href="../../reference/features/nexus-store.html">Unified State &amp; Hybrid Retrieval Store</a></li><li><a href="../../reference/features/user-interrupt.html">User interrupt that keeps the model state (fourth mode CAP-411)</a></li><li><a href="../../reference/features/video-input.html">Video input for vision models</a></li><li><a href="../../reference/features/site-visual-lab.html">Visual Lab: labs that run a model taken from the code</a></li><li><a href="../../reference/features/nexus-ir.html">Zero-Copy Universal IR Inspector</a></li><li><a href="../../reference/features/zk-audit-disclosure.html">Zero-knowledge audit disclosure (fourth mode CAP-396)</a></li></ul></details>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (23)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (137)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (49)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (10)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (80)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (67)</a>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (17)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (3)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/features/index.html">Features</a><span class="sep">/</span><span>Encrypted hand-over of training data (LTS-2)</span></p>
+<article class="content prose">
+<h1 id="encrypted-hand-over-of-training-data-lts-2">Encrypted hand-over of training data (LTS-2)</h1>
+<blockquote>
+<p>Plan: <a href="../roadmap/autonomous-distillation-and-lora-service-plan.html">AUTONOMOUS-DISTILLATION-AND-LORA-SERVICE-PLAN</a>, section 6
+and row LTS-2. Commands: <a href="../commands/nexus-distil.html#data-hand-over"><code>nexus-distil data-key | data-seal | data-open | data-wipe</code></a>.
+Formats: <a href="../files/distil-record-formats.html#nexus-lora-datakey-v1-a-providers-data-key">distil-record-formats</a>.
+Gate: <a href="../commands/lts-handover-real.html"><code>scripts/real/lts_handover_real.sh</code></a>. Part of
+<a href="autonomous-distillation.html">autonomous distillation and the LoRA training service</a>.
+Code: <code>crates/nexus-distil/src/handover.rs</code>.</p>
+</blockquote>
+<h2 id="1-overview">1. Overview</h2>
+<p>A LoRA training job can run on another machine: one you named (<code>trusted</code>), or any admitted provider (<code>open</code>). That machine
+needs your training data. This feature moves the data there so that:</p>
+<ul>
+<li>only the <strong>one</strong> provider you chose can open it, and only a provider the signed job allows;</li>
+<li>nobody on the way, and no later thief of the package file, can read or change it;</li>
+<li>the provider gets exactly the bytes the job signed, or nothing;</li>
+<li>the provider can remove its copy after the job with one command.</li>
+</ul>
+<p><strong>It does not hide the data from the provider that trains.</strong> The trainer needs the plain text. Encryption protects the
+way there and the file at rest. Deleting the copy afterwards is the provider's promise; nobody else can check it. That is why
+<code>private</code> data is never handed over at all (section 3).</p>
+<h2 id="2-how-it-works">2. How it works</h2>
+<figure class="diagram"><a class="only-dark" href="../../diagrams/45ce18ed395867ee-dark.svg" title="Open the diagram at full size"><img src="../../diagrams/45ce18ed395867ee-dark.svg" alt="Diagram" loading="lazy"></a><a class="only-light" href="../../diagrams/45ce18ed395867ee-light.svg" title="Open the diagram at full size"><img src="../../diagrams/45ce18ed395867ee-light.svg" alt="Diagram" loading="lazy"></a></figure>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Part</th>
+<th>What it is</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Data key</td>
+<td>One X25519 key and one ML-KEM-768 key of the provider, separate from its signing keys. Private half: <code>distil-data-key.bin</code> in the key folder, owner-only</td>
+</tr>
+<tr>
+<td>Statement</td>
+<td><code>distil-data-key.json</code>: the two public keys, a start and an end date (30 days unless you say otherwise, at most 366), signed with the provider's signing key (Ed25519, with <code>--pq</code> also ML-DSA-65). Its content id names the key</td>
+</tr>
+<tr>
+<td>Package</td>
+<td>One file: a signed header (<code>nexus-lora-data-v1</code>) and the data, encrypted in 64 KiB chunks. Layout in <a href="../files/distil-record-formats.html#nexus-lora-data-v1-a-sealed-data-package">distil-record-formats</a></td>
+</tr>
+<tr>
+<td>Job record</td>
+<td>The signed <code>nexus-lora-job-v1</code> of LTS-1. It carries the SHA-256, the size and the class of the data, and who may train. Both sides read their rules from it</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>The key of a package.</strong> The requester makes a one-time X25519 key and one ML-KEM-768 encapsulation for the provider's data
+key. Both shared secrets (ML-KEM first, then X25519) go through HKDF-SHA256 together with the SHA-256 of the signed header.
+The result is an AES-256-GCM key that exists for this one package. The header names the job, the requester, the provider, the
+provider's data key, the one-time key, the ML-KEM ciphertext and the plain size, so a package moved to another job, key or
+sender gets a different key and fails.</p>
+<p><strong>The chunks.</strong> Chunk <code>i</code> is encrypted with nonce <code>000000 || i (8 bytes) || last (1 byte)</code> and the header hash as extra
+authenticated data. A swapped, dropped, repeated or added chunk fails its tag. The last-chunk flag catches a package that
+was cut at a chunk border.</p>
+<p><strong>Opening.</strong> The provider checks, in this order: header size, signatures, sender and job and recipient, the job's own rule
+(<code>may_train</code>), the exact package size and its own data cap. Only then does it decrypt, into <code>&lt;out&gt;.part</code> (owner-only). A
+chunk is written only after its tag verified. The file gets its name only when the whole content has the SHA-256 that the
+signed job names. On any refusal the part file is overwritten with zeros and removed.</p>
+<h2 id="3-how-it-is-secure">3. How it is secure</h2>
+<h3 id="threats-and-controls">Threats and controls</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Threat</th>
+<th>Control</th>
+<th>Standard</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Somebody on the way reads the data</td>
+<td>AES-256-GCM under a key only the provider's data key can rebuild</td>
+<td>NIST SC-8, SC-28; CWE-311, CWE-319</td>
+</tr>
+<tr>
+<td>Recorded packages are opened years later with a quantum computer</td>
+<td>ML-KEM-768 (FIPS 203) next to X25519: the key is safe while either one holds</td>
+<td>FIPS 203; SP 800-56C Rev. 2 section 2</td>
+</tr>
+<tr>
+<td>A package is changed, cut, lengthened or reordered</td>
+<td>Tag per chunk, counter nonce, last-chunk flag, exact size check, final SHA-256 against the signed job</td>
+<td>NIST SI-7; CWE-345, CWE-353</td>
+</tr>
+<tr>
+<td>Data goes to a machine that may not have it</td>
+<td>The provider's signing key must pass the signed job's rule on both sides; <code>private</code> data and <code>local</code> jobs never produce a package</td>
+<td>NIST AC-3, AC-4; CWE-862, CWE-200</td>
+</tr>
+<tr>
+<td>Data leaves without the person noticing</td>
+<td><code>data-seal</code> needs <code>--release-yes</code> for every package; no configuration file can give it</td>
+<td>NIST AC-4</td>
+</tr>
+<tr>
+<td>A package is sent to the wrong provider, or replayed for another job</td>
+<td>Header signed by the requester; job id, both parties and the data key id are part of the key</td>
+<td>CWE-345, CWE-347</td>
+</tr>
+<tr>
+<td>A forged data key statement</td>
+<td>Signature checked; the signer must be a provider the job names; end date checked</td>
+<td>CWE-347</td>
+</tr>
+<tr>
+<td>A hostile package fills the disk or memory</td>
+<td>Header at most 32 KiB, checked before it is read; package size must equal the size the signed job fixes; <code>--max-mb</code> cap (4 GiB unless raised) before any decryption; memory use is one chunk</td>
+<td>CWE-400, CWE-770, CWE-789</td>
+</tr>
+<tr>
+<td>Plain data or the private key readable by other accounts</td>
+<td>New files only, owner-only before the first byte; a private key that others can read is refused</td>
+<td>NIST SC-12; CWE-732</td>
+</tr>
+<tr>
+<td>A link placed where a file is expected</td>
+<td>Links refused for the data file, the package, the key and the file to wipe; nothing is overwritten</td>
+<td>CWE-59</td>
+</tr>
+<tr>
+<td>A refused package leaves plain data behind</td>
+<td>Part file overwritten and removed on every refusal</td>
+<td>CWE-459</td>
+</tr>
+<tr>
+<td>Key or data left in memory</td>
+<td>Buffers that held secrets are wiped (zeroize); aws-lc-rs wipes its own</td>
+<td>CWE-316, CWE-226</td>
+</tr>
+<tr>
+<td>Errors leak data</td>
+<td>Fixed error codes only; no data, no key bytes in output</td>
+<td>CWE-209, CWE-532</td>
+</tr>
+<tr>
+<td><code>data-wipe</code> removes the wrong file</td>
+<td>It only touches a file whose content is exactly the job's data; hash and overwrite use one open handle</td>
+<td>CWE-367</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="what-is-used-and-what-is-not-claimed">What is used, and what is not claimed</h3>
+<ul>
+<li>All ciphers, key exchanges and hashes come from <strong>aws-lc-rs</strong>, the workspace's one crypto provider. No such code is written
+in NEXUS (CWE-327). What NEXUS adds is the way they are joined: two key exchanges into one key, and one file into chunks.
+Both follow published designs (the secret order of NIST SP 800-56C Rev. 2 as used by the TLS group X25519MLKEM768, and the
+STREAM chunking of Hoang, Reyhanitabar, Rogaway and Vizár). <strong>This exact file format has had no outside review yet.</strong></li>
+<li>AES-256-GCM, HKDF-SHA256, SHA-256 and ML-KEM-768 are NIST-approved algorithms. X25519 is not an approved key agreement
+under FIPS 140-3, and the workspace does not build the FIPS-validated module. So this is <strong>not a FIPS 140-3 validated
+configuration</strong>; a deployment that needs one needs a P-256 suite and the FIPS build (open follow-up). Writing code to these
+standards is not a certification; that needs an assessment.</li>
+<li>Signatures are Ed25519, with <code>--pq</code> also ML-DSA-65 (FIPS 204). <code>--require-pq</code> or <code>NEXUS_REQUIRE_PQ=1</code> refuses job records,
+statements and packages without the second signature.</li>
+</ul>
+<h3 id="the-rule-for-who-may-have-the-data">The rule for who may have the data</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Data class of the job</th>
+<th>Placement</th>
+<th>Package</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>private</code> (default)</td>
+<td><code>local</code></td>
+<td><strong>never</strong>: <code>data_may_not_leave</code>, also when sealed to your own key</td>
+</tr>
+<tr>
+<td><code>trusted</code></td>
+<td><code>local</code></td>
+<td>never (a local job has no other machine)</td>
+</tr>
+<tr>
+<td><code>trusted</code></td>
+<td><code>trusted</code></td>
+<td>only for a provider whose signing key the job names</td>
+</tr>
+<tr>
+<td><code>public</code></td>
+<td><code>trusted</code> or <code>open</code></td>
+<td>named providers, or any provider for an open job</td>
+</tr>
+</tbody>
+</table></div>
+<p>The same function runs on the requester before sealing and on the provider before opening.</p>
+<h2 id="4-how-to-use-it">4. How to use it</h2>
+<p>Provider, once (and again to replace the key):</p>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">nexus-distil data-key --key-dir keys            <span class="hljs-comment"># prints the statement&#x27;s path; give that file to requesters</span>
+nexus-distil data-key --key-dir keys --new      <span class="hljs-comment"># replace the key: old packages can then never be opened again</span></code></pre></div>
+<p>Requester:</p>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">nexus-distil job job-spec.json --ledger ledger --key-dir keys        <span class="hljs-comment"># prints job_cid; record: ledger/&lt;job_cid&gt;.json</span>
+nexus-distil data-seal ledger/&lt;job_cid&gt;.json --data train.jsonl --to provider/distil-data-key.json \
+  --out train.nxl --key-dir keys --release-yes</code></pre></div>
+<p>Send <code>ledger/&lt;job_cid&gt;.json</code> and <code>train.nxl</code> to the provider by any channel. Provider:</p>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">nexus-distil data-open &lt;job_cid&gt;.json --package train.nxl --out work/train.jsonl --key-dir keys
+<span class="hljs-comment"># ... training (LTS-3) ...</span>
+nexus-distil data-wipe &lt;job_cid&gt;.json --file work/train.jsonl</code></pre></div>
+<p><code>data-wipe</code> removes any file whose content is exactly the job's data. Run it on the provider's copy, not on your own
+original.</p>
+<h2 id="5-dependencies">5. Dependencies</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Name</th>
+<th>Version</th>
+<th>Purpose</th>
+<th>CVE check</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>aws-lc-rs</td>
+<td>=1.20.0 (workspace pin; newest stable)</td>
+<td>ML-KEM-768, X25519, HKDF-SHA256, AES-256-GCM</td>
+<td>OSV.dev query 2026-12-22: no advisory for aws-lc-rs 1.20.0 or aws-lc-sys 0.48.0</td>
+</tr>
+<tr>
+<td>zeroize</td>
+<td>=1.9.2 (already in the lock through aws-lc-rs; newest stable)</td>
+<td>Wipes buffers that held keys or plain data</td>
+<td>OSV.dev query 2026-12-22: no advisory</td>
+</tr>
+<tr>
+<td>sha2, hex, serde, serde_json, ring</td>
+<td>workspace pins, unchanged</td>
+<td>SHA-256 of the data, hex, records, Ed25519</td>
+<td>unchanged by this feature</td>
+</tr>
+</tbody>
+</table></div>
+<p>No new crate enters the build. Only OSV.dev was asked; no scanner was run over the whole lock file. Verify with <code>cargo audit</code> and
+<code>osv-scanner --lockfile Cargo.lock</code>.</p>
+<h2 id="6-limitations-and-known-risks">6. Limitations and known risks</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Limit</th>
+<th>What to do</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>The provider can read the data</strong></td>
+<td>Mark data <code>private</code> unless you accept that. Use <code>trusted</code> only for machines you chose</td>
+</tr>
+<tr>
+<td>Deleting the copy is a promise. On flash storage, snapshots, backups and compressed or copy-on-write file systems an overwrite may not reach old blocks</td>
+<td>Providers: keep the work folder on an encrypted volume and out of backups</td>
+</tr>
+<tr>
+<td>No outside review of the file format yet</td>
+<td>Do not rely on it alone for data whose leak would be serious (open follow-up)</td>
+</tr>
+<tr>
+<td>Not a FIPS 140-3 validated configuration (X25519, non-FIPS build)</td>
+<td>P-256 suite and FIPS build are an open follow-up</td>
+</tr>
+<tr>
+<td>A <code>data-open</code> that is killed half-way (power cut, task manager) leaves <code>&lt;out&gt;.part</code> with plain data in it, readable by your account only</td>
+<td>The next call for the same <code>--out</code> stops with <code>part_exists</code>; look at the file and remove it</td>
+</tr>
+<tr>
+<td>The header shows who works with whom: job id and both signing keys are readable</td>
+<td>Send the package over a private channel if that matters</td>
+</tr>
+<tr>
+<td>No forward secrecy beyond replacing the data key: whoever later steals the private data key can open recorded packages sealed to it</td>
+<td>Replace the key often (<code>--new</code>); keep <code>--days</code> short</td>
+</tr>
+<tr>
+<td>A provider that replaced its key cannot open packages sealed to the old one</td>
+<td>Seal again to the new statement</td>
+</tr>
+<tr>
+<td>The finished adapter can leak what it learned</td>
+<td>Differential privacy (NT-06); a warning before sharing such an adapter is row LTS-5</td>
+</tr>
+<tr>
+<td>Claiming a job, training under caps, the signed receipt and a signed deletion statement are not part of this row</td>
+<td>LTS-3</td>
+</tr>
+<tr>
+<td>The Go node cannot open packages</td>
+<td>Providers train with nexus-engine; nothing to do</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="7-troubleshooting">7. Troubleshooting</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Code</th>
+<th>Meaning</th>
+<th>Fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>release_needs_yes</code></td>
+<td><code>data-seal</code> without <code>--release-yes</code></td>
+<td>Add it once you mean to release the data to that provider</td>
+</tr>
+<tr>
+<td><code>data_may_not_leave</code></td>
+<td>The job's data is <code>private</code>, or the job is <code>local</code></td>
+<td>Sign a job with class <code>trusted</code> and placement <code>trusted</code>, if you accept that the provider reads the data</td>
+</tr>
+<tr>
+<td><code>not_named</code></td>
+<td>The provider's signing key is not in the job's <code>providers</code></td>
+<td>Name it in a new job</td>
+</tr>
+<tr>
+<td><code>not_your_job</code></td>
+<td>The job was signed by another key than the one in <code>--key-dir</code></td>
+<td>Use the requester's key folder</td>
+</tr>
+<tr>
+<td><code>job_expired</code>, <code>data_key_expired</code></td>
+<td>The job's or the statement's end has passed</td>
+<td>New job; ask the provider for its current statement</td>
+</tr>
+<tr>
+<td><code>data_differs</code></td>
+<td>The data file (or what a package contained) is not what the job signed</td>
+<td>Seal the file the job was signed for</td>
+</tr>
+<tr>
+<td><code>no_data_key</code></td>
+<td><code>data-open</code> on a machine that never ran <code>data-key</code></td>
+<td>Run <code>data-key</code>, send the statement, have the data sealed again</td>
+</tr>
+<tr>
+<td><code>not_for_this_key</code></td>
+<td>The package is for another machine, or for a data key that was replaced</td>
+<td>Have it sealed to your current statement</td>
+</tr>
+<tr>
+<td><code>not_from_requester</code>, <code>wrong_job</code></td>
+<td>Package and job record do not belong together</td>
+<td>Use the job record that came with the package</td>
+</tr>
+<tr>
+<td><code>bad_package</code>, <code>bad_signature</code></td>
+<td>The package was changed, cut or lengthened</td>
+<td>Fetch it again</td>
+</tr>
+<tr>
+<td><code>data_too_big</code></td>
+<td>The data is larger than <code>--max-mb</code></td>
+<td>Raise <code>--max-mb</code> if you want to accept it</td>
+</tr>
+<tr>
+<td><code>data_key_mismatch</code></td>
+<td>Key file and statement in the key folder do not belong together, or were signed by another machine</td>
+<td><code>data-key --new</code></td>
+</tr>
+<tr>
+<td><code>key-file-not-private</code></td>
+<td>Other accounts can read the private key</td>
+<td>Treat the key as leaked: <code>data-key --new</code>, and fix the folder's permissions</td>
+</tr>
+<tr>
+<td><code>out_exists</code></td>
+<td>The output file exists</td>
+<td>Choose another name; an existing file is not overwritten</td>
+</tr>
+<tr>
+<td><code>part_exists</code></td>
+<td><code>&lt;out&gt;.part</code> is left from a run that was killed</td>
+<td>Remove it (it may hold plain data), then try again</td>
+</tr>
+<tr>
+<td><code>not_this_jobs_data</code></td>
+<td><code>data-wipe</code> on a file that is not this job's data</td>
+<td>Point it at the file <code>data-open</code> wrote</td>
+</tr>
+<tr>
+<td><code>pq_required</code></td>
+<td>The policy wants ML-DSA signatures and a file has none</td>
+<td>Sign with <code>--pq</code>, or drop <code>--require-pq</code></td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="measured">Measured</h2>
+<p>Run <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-22_184755Z_distil_117a282/RUN.md" rel="noopener noreferrer" class="src-link">2026-12-22_184755Z_distil_117a282</a> (cloud, 4 vCPU, release build,
+<a href="../commands/lts-handover-real.html">gate</a>):</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Data</th>
+<th>Sealed</th>
+<th>Opened</th>
+<th>Package larger by</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1,970,841 bytes: 3,000 GSM8K training rows</td>
+<td>0.07 s</td>
+<td>0.07 s</td>
+<td>3,437 bytes</td>
+</tr>
+<tr>
+<td>256 MiB of random bytes</td>
+<td>0.55 s</td>
+<td>0.69 s</td>
+<td>68,479 bytes (0.03 %)</td>
+</tr>
+</tbody>
+</table></div>
+<p>Six changes to the package (a bit in a chunk, in a tag, in the header; one byte cut; one byte added; a header length of
+4 GiB) were refused and left no file behind. Another machine, a machine without a data key, a provider the job does not name,
+a missing yes, private data and the old package after a key change were refused.</p>
+<h2 id="test-evidence">Test evidence</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Run</th>
+<th>What</th>
+<th>Verdict</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-22_184755Z_distil_117a282/RUN.md" rel="noopener noreferrer" class="src-link">2026-12-22_184755Z_distil_117a282</a></td>
+<td>The gate above</td>
+<td>pass</td>
+</tr>
+<tr>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-22_184809Z_distil_117a282/RUN.md" rel="noopener noreferrer" class="src-link">2026-12-22_184809Z_distil_117a282</a></td>
+<td>Lock, format, lint, 67 unit tests (13 of them for the hand-over) and 7 tests of the real program, roadmap checks</td>
+<td>pass</td>
+</tr>
+</tbody>
+</table></div>
+<p>Not checked yet: Windows (plan check LTS-PC-1).</p>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/features/lora-data-handover.md"><code>docs/features/lora-data-handover.md</code></a> in the public repository.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/features/embodied-databases.html"><span>Previous</span>Embodied intelligence databases</a><a class="pager-next" href="../../reference/features/epoch-claim-pool.html"><span>Next</span>Epoch claim worker pool</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#1-overview">1. Overview</a></li><li class="toc-l2"><a href="#2-how-it-works">2. How it works</a></li><li class="toc-l2"><a href="#3-how-it-is-secure">3. How it is secure</a></li><li class="toc-l3"><a href="#threats-and-controls">Threats and controls</a></li><li class="toc-l3"><a href="#what-is-used-and-what-is-not-claimed">What is used, and what is not claimed</a></li><li class="toc-l3"><a href="#the-rule-for-who-may-have-the-data">The rule for who may have the data</a></li><li class="toc-l2"><a href="#4-how-to-use-it">4. How to use it</a></li><li class="toc-l2"><a href="#5-dependencies">5. Dependencies</a></li><li class="toc-l2"><a href="#6-limitations-and-known-risks">6. Limitations and known risks</a></li><li class="toc-l2"><a href="#7-troubleshooting">7. Troubleshooting</a></li><li class="toc-l2"><a href="#measured">Measured</a></li><li class="toc-l2"><a href="#test-evidence">Test evidence</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><img src="../../assets/logo.png" alt="" class="logo-mark" width="28" height="28"> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory archive</a><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../gallery/index.html">Screenshots</a><a href="../../learn/credits.html">Credits &amp; licences</a></div>
+    <div class="foot-col foot-col-eco"><p class="foot-h">NEXUS Ecosystem</p><p class="foot-eco"><b>NEXUS Database</b><a rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Docs</a><a rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/lab/">Visual lab</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-database">GitHub</a></p><p class="foot-eco"><b>NEXUS P2P Network</b><a rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">Docs</a><a rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/lab/">Visual lab</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-network">GitHub</a></p><p class="foot-eco"><b>NEXUS P2P IDE</b><a rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">Docs</a><a rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/visuals/">Visual lab</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-ide">GitHub</a></p></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

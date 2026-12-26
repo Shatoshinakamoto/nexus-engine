@@ -1,0 +1,35 @@
+
+running 30 tests
+test a_browser_that_ends_stops_the_run_at_once_and_the_report_stays ... ok
+test a_page_that_is_not_the_remembered_one_hands_back_to_the_model ... ok
+test a_page_scripts_own_post_is_blocked_until_approved ... ok
+test a_websocket_waits_for_the_persons_yes_like_any_other_write ... ok
+test a_service_worker_stays_behind_the_gate_when_the_tab_moves_on ... ok
+test cli_refuses_bad_arguments_before_starting_a_browser ... ok
+test budgets_stop_a_looping_or_broken_model ... ok
+test an_element_swapped_after_reading_is_refused ... ok
+test a_remembered_form_submit_is_never_replayed ... ok
+test downloads_need_approval_and_are_stored_under_an_id ... ok
+test gate_held_out_ten_tasks_with_a_local_model ... ignored
+test gate_held_out_three_ten_tasks_with_a_local_model ... ignored
+test gate_held_out_two_ten_tasks_with_a_local_model ... ignored
+test gate_route_memory_repeat_ten_tasks_with_a_local_model ... ignored
+test gate_twenty_local_tasks_with_a_local_model ... ignored
+test held_out_three_pages_hold_the_asked_facts ... ok
+test extract_reads_the_page_text_including_closed_details ... ok
+test cli_runs_a_task_and_refuses_risky_actions_without_a_person ... ok
+test injected_page_text_cannot_take_the_agent_off_the_allow_list ... ok
+test cli_route_memory_saves_model_calls_on_a_repeat ... ok
+test indexes_the_page_and_never_reads_password_values ... ok
+test relative_links_repeats_and_early_answers_get_feedback ... ok
+test nti132_toggles_guesses_and_no_op_repeats_are_refused ... ok
+test nti132_cycles_missing_pages_and_password_state ... ok
+test repeating_an_action_asks_the_person_even_when_the_page_shows_nothing ... ok
+test tabs_back_and_popups ... ok
+test route_memory_walks_a_known_route_without_the_model ... ok
+test no_page_script_sends_around_the_write_gate ... ok
+test what_the_next_page_tries_is_not_blamed_on_the_link ... ok
+test unapproved_form_post_never_reaches_the_site ... ok
+
+test result: ok. 25 passed; 0 failed; 5 ignored; 0 measured; 0 filtered out; finished in 20.60s
+

@@ -68,6 +68,11 @@ rather than running a broken model.</p>
 <td>none beyond the page cache</td>
 </tr>
 <tr>
+<td>Q2_K to Q6_K, IQ1 to IQ3, IQ4_XS and BF16 in a GGUF file whose translated copy would not fit in the computer's memory</td>
+<td><strong>zero-copy</strong> as well: a slower answer is better than a load that fails</td>
+<td>none beyond the page cache</td>
+</tr>
+<tr>
 <td>Q4_K, Q5_K, Q6_K, Q2_K, Q3_K, Q8_K, Q4_1, Q5_0, Q5_1, IQ1 to IQ4, TQ1_0, TQ2_0, MXFP4, BF16 in other files</td>
 <td><strong>transcoded once</strong> at load to Q8_0 (default), Q4_0 or F16</td>
 <td>weights × bytes per weight of the target</td>

@@ -100,6 +100,8 @@ export interface Generation {
   added_at: number;
   bytes: number;
   source: GenerationSource;
+  /** Set for an adapter that was made from an installed community item (hub plan row CSH-48). */
+  hub?: { manifest: string; strongest_milli: number } | null;
 }
 
 export interface GenerationRow {
@@ -229,7 +231,7 @@ export function shortId(id: string | null | undefined): string {
   return typeof id === "string" && id.length > 12 ? `${id.slice(0, 12)}…` : (id ?? "");
 }
 
-/** Plain label of where a generation came from. */
+/** Plain label of where a generation came from; an adapter made from a community item has its own mark (`g.hub`). */
 export function sourceLabel(s: GenerationSource | string): string {
   return s === "network" ? "Network round" : s === "passive" ? "Passive training" : s === "job" ? "Training job" : s === "file" ? "File" : String(s).slice(0, 32);
 }

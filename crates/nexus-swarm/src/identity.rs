@@ -25,7 +25,10 @@
 use std::io::Write;
 use std::path::Path;
 
-use nexus_pq_sign::key_file;
+use nexus_pq_sign::{hybrid, key_file, mldsa, PqSigningKey};
+
+/// Domain label for hybrid swarm node identity signatures (`NTI-106` part 2).
+pub const IDENTITY_HYBRID_DOMAIN: &str = "nexus-swarm-identity";
 
 use ring::rand::SystemRandom;
 use ring::signature::{Ed25519KeyPair, KeyPair, UnparsedPublicKey, ED25519};
@@ -150,6 +153,73 @@ pub fn verify(public_key: &[u8; 32], msg: &[u8], sig: &[u8; 64]) -> bool {
         .is_ok()
 }
 
+/// Optional hybrid Ed25519 + ML-DSA-65 node identity (`NTI-106` part 2).
+///
+/// Keeps the classical `identity.pk8` untouched while pairing it with a sibling owner-only
+/// `mldsa65.pk8` key file so nodes can sign and verify hybrid identity statements without
+/// breaking classical-only peers.
+pub struct HybridNodeIdentity {
+    ed: NodeIdentity,
+    pq: PqSigningKey,
+}
+
+impl std::fmt::Debug for HybridNodeIdentity {
+    // SECURITY: never print key material (CWE-532).
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("HybridNodeIdentity")
+            .field("node_id", &self.node_id())
+            .field("pq_key_id", &self.pq_key_id())
+            .finish()
+    }
+}
+
+impl HybridNodeIdentity {
+    /// Load or create both `ed_path` and its sibling `mldsa65.pk8` (`key_file` owner-only ACLs).
+    pub fn load_or_create(ed_path: &Path) -> Result<Self, &'static str> {
+        let ed = NodeIdentity::load_or_create(ed_path)?;
+        let pq_path = mldsa::key_path_beside(ed_path);
+        let pq = PqSigningKey::load_or_create_at(&pq_path).map_err(|_| "swarm-pq-key-failed")?;
+        Ok(Self { ed, pq })
+    }
+
+    /// Ephemeral in-memory hybrid identity (tests and lab tools).
+    pub fn ephemeral() -> Result<Self, &'static str> {
+        let ed = NodeIdentity::ephemeral()?;
+        let pq = PqSigningKey::generate().map_err(|_| "swarm-pq-key-failed")?;
+        Ok(Self { ed, pq })
+    }
+
+    /// Classical 32-byte Ed25519 public key.
+    pub fn public_key(&self) -> [u8; 32] {
+        self.ed.public_key()
+    }
+
+    /// Lowercase 64-hex classical node id.
+    pub fn node_id(&self) -> String {
+        self.ed.node_id()
+    }
+
+    /// 16-hex ML-DSA-65 key id (SHA-256 prefix of the raw public key).
+    pub fn pq_key_id(&self) -> String {
+        self.pq.key_id()
+    }
+
+    /// Sign `msg` with both Ed25519 and ML-DSA-65 bound under [`IDENTITY_HYBRID_DOMAIN`].
+    pub fn sign_hybrid(&self, msg: &[u8]) -> Result<hybrid::Signatures, &'static str> {
+        hybrid::sign(IDENTITY_HYBRID_DOMAIN, &self.ed.pair, Some(&self.pq), msg)
+            .map_err(|_| "swarm-hybrid-sign-failed")
+    }
+}
+
+/// Verify a hybrid (or classical v1 when `policy.require_pq` is false) node identity signature.
+pub fn verify_hybrid(
+    presented: hybrid::Presented<'_>,
+    msg: &[u8],
+    policy: hybrid::Policy,
+) -> Result<hybrid::Checked, hybrid::Refusal> {
+    hybrid::verify(IDENTITY_HYBRID_DOMAIN, presented, msg, policy)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -212,5 +282,36 @@ mod tests {
         assert!(verify(&id.public_key(), b"hello", &sig));
         assert!(!verify(&id.public_key(), b"hellp", &sig));
         assert!(!format!("{id:?}").contains("pkcs8"));
+    }
+
+    #[test]
+    fn hybrid_identity_persists_sibling_pq_key_and_verifies() {
+        let dir = std::env::temp_dir().join(format!("nexus-swarm-hybrid-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let ed_path = dir.join("identity.pk8");
+        let a = HybridNodeIdentity::load_or_create(&ed_path).unwrap();
+        let b = HybridNodeIdentity::load_or_create(&ed_path).unwrap();
+        assert_eq!(a.node_id(), b.node_id());
+        assert_eq!(a.pq_key_id(), b.pq_key_id());
+        assert_eq!(a.pq_key_id().len(), 16);
+        assert!(mldsa::key_path_beside(&ed_path).exists());
+        assert!(!format!("{a:?}").contains("pkcs8"));
+
+        let s = a.sign_hybrid(b"node-claim").unwrap();
+        let p = hybrid::Presented {
+            public_key: &s.public_key,
+            signature: &s.signature,
+            pq_alg: s.pq_alg.as_deref(),
+            pq_public_key: s.pq_public_key.as_deref(),
+            pq_signature: s.pq_signature.as_deref(),
+        };
+        let checked = verify_hybrid(p, b"node-claim", hybrid::Policy { require_pq: true }).unwrap();
+        assert_eq!(checked.public_key, a.node_id());
+        assert_eq!(checked.pq_key_id.as_deref(), Some(a.pq_key_id().as_str()));
+        assert_eq!(
+            verify_hybrid(p, b"node-claiM", hybrid::Policy { require_pq: true }),
+            Err(hybrid::Refusal::BadSignature)
+        );
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }

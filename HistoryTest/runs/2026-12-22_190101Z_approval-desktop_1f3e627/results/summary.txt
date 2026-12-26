@@ -1,0 +1,11 @@
+id: 2026-12-22_190101Z_approval-desktop_1f3e627
+verdict: pass
+verdict_reason: All tests passed and each approved call ran exactly once.
+passed: 2082
+failed: 0
+skipped: 38
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 1f3e627a5875d1d2ab65cf74e0a61c316d5b3251
+machine: cloud

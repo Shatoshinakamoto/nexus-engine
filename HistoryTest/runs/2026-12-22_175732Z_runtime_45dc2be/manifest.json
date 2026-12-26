@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "e7cb520ca3e0a9b420bd0604576ccfa61bf0fe5285d65f9def0df3516cafa4a1",
+   "size": 2161
+  },
+  "command.txt": {
+   "sha256": "37adbeef3106f16269139f93b4b8be5617c64b630e262bc0b0ec75d58f9b9463",
+   "size": 228
+  },
+  "environment.md": {
+   "sha256": "da9c225362221782df97b16360acaddd5224a971361646ae62335651c2ab62c0",
+   "size": 232
+  },
+  "logs/output.log": {
+   "sha256": "2ccacfd0cd7885c9f324b2c0e761034ed562cb86feab4670ab9119f77c2a99c8",
+   "size": 9134
+  },
+  "results/summary.txt": {
+   "sha256": "97d155b7f243c2bcf960fcb5b122224716e3bbef7e3989c5be81a9a89957ab62",
+   "size": 249
+  }
+ },
+ "previous": {
+  "manifest_sha256": "4336419ecfe0418f3048eaa1cca266a68a1ae028a780498d7e2c2fbc032d3e90",
+  "run_id": "2026-12-22_175355Z_share_45dc2be"
+ },
+ "run": {
+  "area": "runtime",
+  "branch_or_pr": "main",
+  "collected_utc": "",
+  "commit": "45dc2be56301bb512fa76e70b63453c99fa37cfb",
+  "count_unit": "tests",
+  "date_utc": "2026-12-22T17:57:32Z",
+  "dirty": false,
+  "duration_s": 78.2,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-22_175732Z_runtime_45dc2be",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 97,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Plan decentralized community sharing hub",
+  "shortened_logs": [],
+  "skipped": 3,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "The five runtime test programs that stopped for lack of free disk space, again (CSH-46, CSH-48, CSH-60)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

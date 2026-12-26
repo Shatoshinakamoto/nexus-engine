@@ -11,7 +11,7 @@
 //! Dependencies: none.
 
 /// Every bridge method the window may call, in the TypeScript order.
-pub const BRIDGE_METHODS: [&str; 120] = [
+pub const BRIDGE_METHODS: [&str; 122] = [
     "app.info",
     "app.openExternal",
     "app.diagnostics",
@@ -87,6 +87,9 @@ pub const BRIDGE_METHODS: [&str; 120] = [
     "catdb.teachFile",
     // Model Workshop intake (owner 2026-11-30): native Browse files / Browse folder for Convert, Merge and Fuse.
     "models.pick",
+    // UIX-03 (Section A-9, CCR-3): generic native file/folder picker returning validated local paths only.
+    "dialog.pickFile",
+    "dialog.pickFolder",
     // Settings export, import and share codes (2026-12-07; crate::settings_bridge).
     "settings.bundleExport",
     "settings.bundleShare",
@@ -162,7 +165,7 @@ pub fn is_bridge_method(name: &str) -> bool {
 }
 
 /// nexus-proxy routes the window may ask the shell to call.
-pub const PROXY_ACTIONS: [&str; 54] = [
+pub const PROXY_ACTIONS: [&str; 61] = [
     "health",
     "stateSummary",
     "stateDetails",
@@ -221,10 +224,18 @@ pub const PROXY_ACTIONS: [&str; 54] = [
     "artexHealth",
     "artexCreateEngagement",
     "artexFindings",
+    // ALR-2 external engine registry & WFR-4..9 workflow-v1 control plane.
+    "registeredEnginesList",
+    "workflowV1Submit",
+    "workflowV1Status",
+    "workflowV1Events",
+    "workflowV1Cancel",
+    "workflowV1Approve",
+    "workflowV1Verify",
 ];
 
 /// nexus-runtime routes the window may ask the shell to call.
-pub const RUNTIME_ACTIONS: [&str; 186] = [
+pub const RUNTIME_ACTIONS: [&str; 195] = [
     "health",
     "models",
     "safeguardsGet",
@@ -339,9 +350,17 @@ pub const RUNTIME_ACTIONS: [&str; 186] = [
     "shareManifest",
     "shareFit",
     "shareFitHash",
+    // CSH-46/48: installed community items: list them, use one, stop using it, remove it.
+    "shareInstalled",
+    "shareUse",
+    "shareStopUse",
+    "shareRemove",
     "shareList",
     // NBS-47: read-only pick of the smallest installed model that meets a minimum score here.
     "benchPick",
+    "openKnowledgeSources",
+    "openKnowledgeSearch",
+    "openKnowledgeSqlCheck",
     "sharePack",
     "shareIpfsStatus",
     "shareIpfsFetch",
@@ -390,6 +409,8 @@ pub const RUNTIME_ACTIONS: [&str; 186] = [
     "sliceFuseStart",
     "gpuCheckStart",
     "gpuAdapters",
+    "gpuInventory",
+    "gpuPlacement",
     "gpuTensors",
     "gpuBenchStart",
     "nxuSignStart",
@@ -442,7 +463,7 @@ pub const RUNTIME_ACTIONS: [&str; 186] = [
 ];
 
 /// Proxy actions that change state or run code: confirmed natively and audited.
-pub const SENSITIVE_PROXY_ACTIONS: [&str; 13] = [
+pub const SENSITIVE_PROXY_ACTIONS: [&str; 17] = [
     "statePrune",
     "memoriesDelete",
     "failuresClear",
@@ -458,10 +479,14 @@ pub const SENSITIVE_PROXY_ACTIONS: [&str; 13] = [
     "r9PoolApply",
     "r9PoolRelease",
     "r9BenchStart",
+    "workflowV1Submit",
+    "workflowV1Cancel",
+    "workflowV1Approve",
+    "workflowV1Verify",
 ];
 
 /// Runtime actions that change state: confirmed natively and audited.
-pub const SENSITIVE_RUNTIME_ACTIONS: [&str; 73] = [
+pub const SENSITIVE_RUNTIME_ACTIONS: [&str; 75] = [
     "safeguardsToggle",
     // Switching a media safety rule off or on: confirmed natively and written to the activity log.
     "mediaSafeguardsToggle",
@@ -525,6 +550,10 @@ pub const SENSITIVE_RUNTIME_ACTIONS: [&str; 73] = [
     "sharePack",
     "shareIpfsFetch",
     "shareIpfsPin",
+    // CSH-46/48: using an item changes how a model answers or copies files into place; removing deletes this copy.
+    // `shareStopUse` is not here: it only ends such a use, and one click brings it back.
+    "shareUse",
+    "shareRemove",
     // CSH-10 hub: each of these sends to, or changes, the community hub this computer talks to.
     "shareHubSettings",
     "shareHubSync",

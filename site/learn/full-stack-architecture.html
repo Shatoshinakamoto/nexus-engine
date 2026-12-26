@@ -41,7 +41,7 @@
 <details class="side-group"><summary>Agents and tools <span class="count">7</span></summary><ul><li><a href="../learn/tool-calls.html">How models call tools</a></li><li><a href="../learn/terminal-agent.html">The nexus terminal agent</a></li><li><a href="../learn/develop-and-coordinator.html">The Develop tab and coordinator workflows</a></li><li><a href="../learn/browser-agent.html">The browser agent and remote hands</a></li><li><a href="../learn/documents-and-notebook.html">Reading documents and asking your own sources</a></li><li><a href="../learn/memory-and-learning.html">What NEXUS can remember and learn</a></li><li><a href="../learn/quality-and-docs-hub.html">The quality hub and the documenter</a></li></ul></details>
 <details class="side-group"><summary>The peer network <span class="count">2</span></summary><ul><li><a href="../learn/peer-swarm.html">The peer swarm</a></li><li><a href="../learn/network-training.html">Network training</a></li></ul></details>
 <details class="side-group"><summary>Scores, sharing and licences <span class="count">4</span></summary><ul><li><a href="../learn/benchmark-scores.html">Benchmark scores you can check</a></li><li><a href="../learn/community-hub.html">The community sharing hub</a></li><li><a href="../learn/licences-and-routing.html">Licences and routing with the 9router tab</a></li><li><a href="../learn/settings-share-codes.html">Export, import and share your settings</a></li></ul></details>
-<details class="side-group"><summary>Desktop, security and operations <span class="count">4</span></summary><ul><li><a href="../learn/sandbox-and-mcp-security.html">Sandbox isolation, MCP gateway security, safeguards and supply-chain verification</a></li><li><a href="../learn/configuration-master-guide.html">Configuration master guide: JSON policies, CLI flags and NEXUS_* environment variables</a></li><li><a href="../learn/desktop-cogentic-and-safeguards.html">NEXUS Desktop, token packing, failure memory, Cogentic proof search, quorums, safeguards, and media provenance</a></li><li><a href="../learn/credits.html">Credits, Licences &amp; Acknowledgments</a></li></ul></details></nav>
+<details class="side-group"><summary>Desktop, security and operations <span class="count">4</span></summary><ul><li><a href="../learn/sandbox-and-mcp-security.html">Sandbox isolation, MCP gateway security, safeguards and supply-chain verification</a></li><li><a href="../learn/configuration-master-guide.html">Configuration master guide: JSON policies, CLI flags and NEXUS_* environment variables</a></li><li><a href="../learn/desktop-cogentic-and-safeguards.html">NEXUS Desktop, token packing, failure memory, Cogentic proof search, quorums, safeguards, and media provenance</a></li><li><a href="../learn/credits.html">Credits and licences</a></li></ul></details></nav>
 <main id="main" class="main">
 <button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
 <p class="crumbs"><a href="../learn/index.html">Learn</a><span class="sep">/</span><span>Start here</span><span class="sep">/</span><span>Full-stack architecture across all 11 Rust crates, TypeScript packages and NEXUS Desktop</span></p>
@@ -66,13 +66,13 @@
 <tbody>
 <tr>
 <td><strong>Track 1: Agent Middleware &amp; State Store</strong></td>
-<td>Rust (<code>edition = &quot;2021&quot;</code>, MSRV <code>1.89</code>)</td>
+<td>Rust (<code>edition = &quot;2021&quot;</code>, minimum version <code>1.95</code>)</td>
 <td><code>crates/nexus-store</code>, <code>crates/nexus-airlock</code>, <code>crates/nexus-packer</code>, <code>crates/nexus-proxy</code>, <code>crates/nexus-p2p-profile</code></td>
 <td>Microsecond HTTP/SSE routing (<code>axum</code> + <code>tokio</code>), zero-allocation linear-time <code>regex</code> scanning (<code>CWE-1333</code>), memory-safe bundled SQLite (<code>rusqlite 0.43.0</code> with SQLite <code>3.54.1</code> and FTS5), and single-binary deployment across Windows, Linux, and macOS.</td>
 </tr>
 <tr>
 <td><strong>Track 2: Model Compiler, Native Runtime, Detection &amp; Peering</strong></td>
-<td>Rust (<code>edition = &quot;2021&quot;</code>, MSRV <code>1.89</code>)</td>
+<td>Rust (<code>edition = &quot;2021&quot;</code>, minimum version <code>1.95</code>)</td>
 <td><code>crates/nexus-ir</code>, <code>crates/nexus-ternary-kernels</code>, <code>crates/nexus-ollama</code>, <code>crates/nexus-runtime</code>, <code>crates/nexus-detect</code>, <code>crates/nexus-swarm</code></td>
 <td>Zero-copy <code>memmap2</code> tensor mapping, hand-tuned AVX2/NEON SIMD and <code>wgpu</code> compute kernels, <code>candle</code> 0.11.1 in-process vision/audio/diffusion execution, and RFC 8489 STUN + QUIC/TLS 1.3 (<code>quinn</code> + <code>rustls</code> + <code>ring</code>) peer swarms. Zero dependency on Track 1 crates.</td>
 </tr>

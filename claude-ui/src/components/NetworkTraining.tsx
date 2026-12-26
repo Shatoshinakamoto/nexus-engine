@@ -43,7 +43,8 @@ import {
   type NetTrainingView,
 } from "../lib/networkTraining";
 import { toast, useAsync } from "../lib/store";
-import { Badge, Button, Callout, Card, Field, Input, KeyValues, Skeleton, Switch, fmtBytes } from "./ui";
+import { Badge, Button, Callout, Card, Field, KeyValues, Skeleton, Switch, fmtBytes } from "./ui";
+import { ModelPicker, useLocalModelSpecs } from "./ModelPicker";
 
 /** How often the network card refreshes itself (the runtime's loop ticks every 30 s by default). */
 const REFRESH_MS = 15_000;
@@ -55,6 +56,7 @@ export function NetworkTrainingCard() {
   const swarm = useAsync(() => asLoad(bridge.runtime.call<{ ok: boolean; settings?: { share_nxu?: boolean } }>("swarmSettingsGet")), [], REFRESH_MS);
   const [busy, setBusy] = useState<string | null>(null);
   const [newModel, setNewModel] = useState("");
+  const { specs: localModels } = useLocalModelSpecs();
 
   const toggle = async (model: string, enabled: boolean, publish: boolean) => {
     const body = networkToggleBody(model, enabled, publish);
@@ -117,8 +119,16 @@ export function NetworkTrainingCard() {
         ))}
         {v?.ok ? (
           <div className="stack" style={{ gap: 6 }} aria-label="Add a model to network training">
-            <Field label="Add a model" hint="The name of a .nexus model in your models folder. It starts receive-only; sharing is a separate switch.">
-              <Input aria-label="Network training model name" placeholder="support-assistant" value={newModel} onChange={(e) => setNewModel(e.target.value)} />
+            <Field label="Add a model" hint="Pick a discovered local model or switch to manual entry for a .nexus model name. It starts receive-only; sharing is a separate switch.">
+              <ModelPicker
+                ariaLabel="Network training model name"
+                value={newModel}
+                onChange={setNewModel}
+                specs={localModels}
+                allowEmpty
+                emptyLabel="Select a local model…"
+                placeholder="support-assistant"
+              />
             </Field>
             {addProblem ? <span className="small muted">{addProblem}</span> : null}
             <div className="row">
@@ -221,7 +231,7 @@ export function AdapterGenerations() {
   return (
     <Card
       title="Adapter generations"
-      subtitle="Signed updates stored for each .nexus model: from training jobs, passive training, files and network rounds. The enabled one is applied every time the model loads; the model file is never changed."
+      subtitle="Signed updates stored for each model: from training jobs, passive training, files, network rounds and community adapters. The enabled one is applied every time the model loads; the model file is never changed."
       actions={
         <Button size="sm" icon="refresh" onClick={() => view.refresh()}>
           Refresh
@@ -231,7 +241,7 @@ export function AdapterGenerations() {
       <div className="stack">
         {view.loading && !v ? <Skeleton lines={3} /> : null}
         {!view.loading && !v ? <Callout tone="warn">Start the NEXUS runtime to see stored generations.</Callout> : null}
-        {v && v.models.length === 0 ? <span className="small muted">No generations stored yet. Training jobs, passive training and network rounds add them.</span> : null}
+        {v && v.models.length === 0 ? <span className="small muted">No generations stored yet. Training jobs, passive training, network rounds and community adapters add them.</span> : null}
         {(v?.models ?? []).map((mdl) => (
           <div key={mdl.model} className="stack" style={{ gap: 6 }} aria-label={`Generations of ${mdl.model}`}>
             <div className="row" style={{ gap: 8, alignItems: "center", flexWrap: "wrap" }}>
@@ -257,7 +267,8 @@ export function AdapterGenerations() {
                   <div key={id} className="stack" style={{ gap: 4, borderTop: "1px solid var(--border)", paddingTop: 6 }}>
                     <div className="row" style={{ gap: 8, alignItems: "center", flexWrap: "wrap" }}>
                       <code title={id}>{shortId(id)}</code>
-                      <Badge tone={g.source === "network" ? "info" : "neutral"}>{sourceLabel(g.source)}</Badge>
+                      {/* CSH-48: the file is signed on this computer, so its true origin is said here (CWE-345). */}
+                      <Badge tone={g.hub || g.source === "network" ? "info" : "neutral"}>{g.hub ? "Community adapter" : sourceLabel(g.source)}</Badge>
                       {row.enabled ? <Badge tone="ok">Enabled</Badge> : null}
                       <span className="small muted">{`rank ${g.rank} · ${g.targets} tensors · ${fmtBytes(g.bytes)} · ${dpLabel(g.dp_epsilon_milli)} · added ${fmtWhen(g.added_at)} · valid until ${fmtWhen(g.expires_at)}`}</span>
                     </div>

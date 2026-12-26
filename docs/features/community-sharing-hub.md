@@ -18,7 +18,9 @@ Routing V1, fetches CARs and verifies them locally, and pins on the person's own
 2026-12-22. The nexus-share crate itself has no network code (its `ipfs` module only builds URLs and parses answers).
 Also 2026-12-22 (plan part 2): fit grades in the desktop (CSH-44: "Check against my models" on every adapter
 listing, runtime route `/v1/nexus/swarm/share/fit`) and the full search filters in the desktop (CSH-45: licence,
-size, score, sort, post-quantum only, older versions and "only adapters that fit my models"); see section 4c.
+size, score, sort, post-quantum only, older versions and "only adapters that fit my models"); see section 4c. And the
+card "My community items": use, stop and remove what you installed, with adapters on every model you can load (CSH-46,
+CSH-48, CSH-60); see section 4g.
 
 ## 1. Overview
 
@@ -166,6 +168,16 @@ Format: [share-package-format.md section 7a](../files/share-package-format.md).
 | A confirmation that hides what will happen (S, R) | the desktop's own dialog names every value that decides what is read, signed, sent or downloaded, in plain sentences; a listing is named by its address, computed in the shell from the exact text that is sent; a field the dialog does not know, or a value of the wrong type, still shows the whole request | CWE-451, CWE-345, CWE-150, CWE-636 |
 | A file of another model lending its layers (T) | the files of a split GGUF model are read together only when each states the same count and its own place and no layer repeats; names are built from the file's own name and a number, links are not followed, at most 4,096 files | CWE-345, CWE-22, CWE-59, CWE-400 |
 | One stuck pack blocking every later one (D) | the one-pack lock is held by the job itself and freed when it ends or panics, also when the app that asked has gone away | CWE-667, CWE-400 |
+| A stranger's item used without your decision (E, T) | nothing is used by itself; the routes need the management token and refuse other origins; the desktop shell asks in its own dialog; the request carries the signed listing that you saw, and only this item is used | CWE-862, CWE-352, CWE-306, NIST CM-11, AC-3 |
+| Files changed after the download, or an item withdrawn since (T) | every use checks the signature, the withdrawal list and the hash of each file again; the bytes that are hashed are the bytes that are used, on a private copy | CWE-345, CWE-494, CWE-367, NIST SI-7 |
+| A shared adapter that breaks or drowns the model (T, D) | every layer must exist in the model with the same size, unknown training options refuse the whole adapter, only attention and MLP projections may change; at most 50 percent change to one layer (measured), rank 128, 512 MiB; the update verifier runs again at every load, and a refused adapter means the plain model | CWE-20, CWE-754, CWE-400, OWASP LLM03, LLM04 |
+| This installation's signature on a stranger's adapter (S, R) | the prepared adapter keeps the address of its item, is shown as "Community adapter", and network training never offers it as this node's own training | CWE-345, NIST AU-10 |
+| An item that takes the place of something of yours, or a name that leads elsewhere (T) | quorum ids, skill folders and model names are built from allow-listed words with a prefix of their own; only another version of the same package by the same key may replace what was made before; links are never followed | CWE-22, CWE-59, CWE-73 |
+| A shared quorum whose texts show something else than they say (S) | control and direction characters are taken out of its name, author, description, tags and every seat before it is saved, so what you read is what the model gets; the publisher's key stands behind the claimed author | CWE-451, CWE-150, CWE-290 |
+| A refused request that ends the running one (D) | the guard that gives the lock back exists only for the request that took it | CWE-362, CWE-667 |
+| Scripts in a shared skill (E) | copied without the executable bit, never started; Develop reads the folder only after you attach it | CWE-829, CWE-732 |
+| Losing your own changes when an item is stopped (D) | a quorum or skill folder that changed since is kept, and the answer names it | NIST SI-7, CP-9 |
+| A damaged record of what is in use (T) | an unknown field or a wrong form makes the whole record count as damaged; then nothing is replaced or deleted until you moved it away | CWE-636, CWE-20 |
 
 ## 4. How to use it
 
@@ -214,7 +226,7 @@ Over the swarm through the runtime (CSH-11; `share_community` on in `swarm.json`
 land in `swarm/share/installed/<manifest CID>/`:
 
 ```bash
-nexus-share pack ./my-adapter --out ~/.nexus/swarm/share/packages/my-adapter --kind lora ...   # as above
+nexus-share pack ./my-adapter --out ~/.config/nexus/swarm/share/packages/my-adapter --kind lora ...   # as above
 curl -s -H "Authorization: Bearer $NEXUS_TOKEN" -H 'Content-Type: application/json' \
   -d '{"package":"my-adapter"}' http://127.0.0.1:11435/v1/nexus/swarm/share/seed
 # On another node: hand over the signed manifest text exactly as published.
@@ -498,10 +510,102 @@ before, four of them ended with the request as program text (PC finding CSH-PC-3
 | Add a listing to the search | the same summary; nothing is downloaded |
 | List on the hub | package name, and whether only the listing or also the files are sent |
 | Publish on public IPFS | package name, and that public copies cannot be taken back |
+| Use an installed item | what the use changes for this kind of item, for an adapter the model whose answers change, then what the listing says about itself and its address |
+| Remove an installed item | its address, and that every use stops, the installed copy is deleted, and your own models and other items stay as they are |
+
+"Stop using" asks nothing: it only ends a use that you started, and one click brings it back.
 
 The lines under "What the listing says about itself" are claims of the publisher: the signature is checked by the
-runtime afterwards, before anything is installed. The listing address is computed by the desktop from the text that
+runtime afterwards, before anything is installed or used. The listing address is computed by the desktop from the text that
 is sent, so it always names the listing that will be used.
+
+### 4g. Use, stop and remove what you installed (CSH-46, CSH-48, CSH-60)
+
+The Swarm page has a card "My community items". It lists everything that was installed from the community on this
+computer, what uses each item, and one button that puts it to use. Nothing is used until you choose it, and nothing
+in a package is ever run by this card.
+
+| Kind | Button | What it does | What "Stop using" does |
+|---|---|---|---|
+| LoRA adapter | Use with a model | opens the fit list of section 4c; a model with a proven fit has a "Use" button. That model then answers with the adapter | the model answers as it did before the adapter |
+| Quorum | Add to my quorums | the quorum appears in Runtime › Quorums, marked as a community quorum, with the first 8 characters of the publisher's key in the author line | takes it out again |
+| Skill | Add to my skills | copies the files to your skills folder; "Attach in Develop" then lets your Develop chats read this one folder | deletes the copy |
+| Model | Show in My Models | the model appears in My Models as `hub--<package name>` | takes it off the list |
+| Router setup, settings, MCP toolkit, prompt and the rest | none | the card shows the folder with the files. A router setup or an MCP toolkit changes how NEXUS itself works or names programs to run, so you look at the files and decide | |
+
+"Remove from this computer" stops every use of the item and deletes its installed copy. "Use" and "Remove" open a
+dialog of the operating system first (section 4f). An item that the hub's authority has withdrawn is marked
+"Withdrawn" and can only be stopped and removed; a use that exists goes on until you stop it.
+
+**Your own changes are kept.** A community quorum that you edited stays in your list when you stop it, and a skill
+folder in which you changed or added a file is moved to `skills-kept` instead of being deleted. The answer names
+what was kept.
+
+**What happens to an adapter.** Community adapters come in three file formats (PEFT, GGUF and `.nxu`) and are made for
+a base model, not for your exact file. When you choose a model, the runtime
+
+1. checks the listing's signature, the list of withdrawn items and the hash of every installed file again;
+2. reads the layer sizes of your model and maps every layer of the adapter to it. Every layer has to match in name
+   and size, and keeps the strength its author gave it. An adapter that cannot be carried over exactly is refused
+   with the reason; no layer is ever left out quietly;
+3. writes the result in NEXUS's own update format (`.nxu`), signed with this installation's own key and tied to the
+   SHA-256 of your model file, and marks it with the address of the community item it came from;
+4. runs the same check on it as on every other NEXUS update, and measures how strongly each layer changes. More than
+   50 percent for one layer is refused, because a stronger change usually comes from a damaged or wrongly scaled
+   adapter. Above 20 percent the card says that the adapter changes the model strongly;
+5. brings a loaded model in line at once. A model that is not loaded uses the adapter from its next load on.
+
+The file of your model is never written. A model uses one adapter at a time: when you use another one, the earlier one
+is switched off, and it comes back when you stop the newer one. The same holds for adapters from your own training,
+which stay in Model Workshop › Passive training. When the model file is replaced by another version, the adapter is not
+used any more, the model answers without it, and the card says why.
+
+**Every model you can load can take an adapter (CSH-60).** That is `.nexus` and `.nxm` files, and also GGUF files,
+safetensors folders, Ollama and LM Studio models that NEXUS loads straight from their own file (switch "Direct
+loading" under Runtime › Model formats). NXDB model folders cannot take adapters.
+
+```mermaid
+flowchart LR
+  I[("share/installed/&lt;address&gt;")] -->|"signature, withdrawn?, file hashes"| J{"one job at a time"}
+  J -->|lora| B["fit to one model, sign with this installation's key"] --> G[("adapter generations of that model")]
+  J -->|quorum| Q["quorum list"]
+  J -->|skill| S[("share/skills/&lt;name&gt;")]
+  J -->|model| M["served as hub--&lt;package&gt;"]
+  J --> U[("share/used.json")]
+```
+
+**From the terminal** (all of these talk to the runtime on this computer; `NEXUS_API_KEY` is its management key):
+
+```bash
+# Basic: what do I have, and what uses it?
+nexus share installed
+# Common: use an adapter with one of my models (the file name as in the fit list), and stop it again.
+nexus share use bafkrei... --model qwen2.5-0.5b-q4.gguf
+nexus share stop bafkrei... --model qwen2.5-0.5b-q4
+# Other kinds need no model. Remove deletes the installed copy and leaves what you changed yourself.
+nexus share use bafkrei...
+nexus share remove bafkrei...
+```
+
+**The routes** (management token; the POSTs refuse other origins; they work with community sharing switched off too,
+because they only touch this computer):
+
+| Route | Body | Answer |
+|---|---|---|
+| `GET /v1/nexus/swarm/share/installed` | | `items` (each with `cid`, `kind`, `name`, `version`, `title`, `publisher`, `licence`, `bytes`, `installed_at`, `withdrawn`, `contains_scripts`, `mature`, `use`, `uses`, `folder`), `more`, and `last`: the running or last request with `state` (`running`, `done`, `failed`), `error` and `result` |
+| `POST .../share/use` | `{"manifest": "<signed listing text>", "model": "<file name>"}`; `model` only for adapters | 202 `{"ok":true,"started":true,"cid":...}`; the result comes in `last` |
+| `POST .../share/stop` | `{"cid": "...", "model": "<served name>"}`; without `model` every use stops | `stopped` and `kept` |
+| `POST .../share/remove` | `{"cid": "..."}` | `kept` |
+
+One entry of `uses` has `target` (a served model name, a quorum id or a folder), `label`, `enabled`, `state`
+(`applied`: in use now; `next_load`: from the next load on; `refused`: not used, `reason` says why; `off`: switched
+off under Model Workshop; `ready`: the other kinds) and, for adapters, `strongest_percent`.
+
+```bash
+# The gate that checks this section with real models and a real adapter (docs/commands/csh-use-check.md).
+bash scripts/real/csh_use_check.sh target/release/nexus-runtime target/release/nexus-share claude-rust/target/debug/nexus \
+  MODEL.gguf ADAPTER_DIR MERGED_DIR
+```
 
 ## 5. Dependencies
 
@@ -509,7 +613,7 @@ The hub client adds no dependency (reqwest, axum and ring were already used here
 FTS5; added to this crate for CSH-8, already pinned for nexus-catdb), and the workspace crates
 nexus-pq-sign and nexus-redact (all already pinned in Cargo.lock). Kubo 0.39.0 is used only as a test oracle
 (release tarball, SHA-512 checked) and is not a dependency. CVE status: no change to the dependency set; the
-workspace OSV check of 2026-12-21 applies.
+workspace OSV check of 2026-12-21 applies. Using installed items (section 4g) adds no dependency either.
 
 ## 6. Limitations and known risks
 
@@ -574,6 +678,19 @@ workspace OSV check of 2026-12-21 applies.
 - A split model whose files are not all in one folder is graded "Unknown" even when the adapter would fit, and a
   split model cannot be checked for an exact match. `nexus-share` builds older than 2026-12-22 refuse a `model`
   package that holds a split GGUF model or an encoder beside the model (`several_gguf`).
+- Using an adapter (section 4g) is exact or refused. These are refused today, with the reason: adapters trained with
+  DoRA or another method that changes the model itself first, ranks above 128, adapters that change embeddings,
+  normalisation layers, the output layer or other parts outside attention and MLP, and model families whose row order
+  NEXUS does not know. Of seven public adapters for SmolLM2 135M looked at on 2026-12-22, two use DoRA and one has rank
+  256. The three that were tried work, and so do the twelve that were tried for Qwen2.5 0.5B.
+- The checks say who made an adapter and that it is applied exactly, not what it teaches. A weak change can still make a
+  model give bad answers. Stop the adapter if the answers get worse.
+- A model uses one adapter at a time. Two adapters cannot be added up.
+- NXDB model folders cannot take adapters. A model from the opt-in Hugging Face cache whose files are links is graded
+  "Cannot tell".
+- NEXUS builds before this version do not know the mark of a community adapter. They refuse the whole adapter list of
+  such a model and answer with the plain model.
+- Router setups, settings, MCP toolkits, prompts and packs have no button yet; the card shows their folder.
 - The encoder of a vision model is recognised by the header llama.cpp writes. An encoder saved in another way may
   still be described as a model without the layer.
 
@@ -636,6 +753,15 @@ workspace OSV check of 2026-12-21 applies.
 - "This model is split into 9 files and they are not all in its folder": a file of the set is missing, was renamed, is
   a link, or belongs to another model. Put all files of the set next to each other under their original names.
 - The same skill has two addresses on two computers: the line endings differ (section 4d).
+- "My community items" does not show an item that you fetched: its listing is not on this computer (any more), so
+  nothing about it can be shown as true. Get the listing again with the same item, or delete the files with
+  `nexus share remove <address>`.
+- An adapter says "Not used" with "The file of the model has changed since the adapter was fitted to it": the model file
+  was replaced or converted again. Stop using the adapter, then use it with this model again.
+- An adapter says "Starts at the next load": the model is not loaded right now. Chat with it once.
+- "This model is loaded straight from its own file, and that is switched off": switch on "Direct loading" under
+  Runtime › Model formats.
+- The other refusals, with their codes: [commands/nexus-share-cli.md](../commands/nexus-share-cli.md#exit-codes-and-output).
 
 | Error | Meaning | Fix |
 |---|---|---|
@@ -660,6 +786,35 @@ workspace OSV check of 2026-12-21 applies.
 | merge report `conflict > 0` | a publisher signed two different packages with the same version | treat that publisher with care; the first one is kept |
 
 ## 8. Test evidence
+
+- CSH-46, CSH-48 and CSH-60, items in use and adapters on every served model (commit `45dc2be5`, 2026-12-22):
+  - A real runtime with the final program and three real public adapters, one after another: the model with the adapter
+    in use answers word for word like the model that another program merged the adapter into; use, restart, stop,
+    refusals and removal of all four kinds:
+    [2026-12-22_174522Z_share_45dc2be](../../HistoryTest/runs/2026-12-22_174522Z_share_45dc2be/RUN.md) (pass; 198 checks).
+  - Sixteen real adapter files from fifteen public repositories: twelve for Qwen2.5 0.5B, three for SmolLM2 135M on both
+    forms of that model. Where a merged copy exists, the scores of the next word differ by at most 0.00001 (0.41 to
+    1.19 without the adapter):
+    [2026-12-22_180221Z_runtime_45dc2be](../../HistoryTest/runs/2026-12-22_180221Z_runtime_45dc2be/RUN.md)
+    (16 of 20 pairs; the script had handed over the folder of the GGUF adapter instead of its file) and those four
+    pairs again:
+    [2026-12-22_180608Z_runtime_45dc2be](../../HistoryTest/runs/2026-12-22_180608Z_runtime_45dc2be/RUN.md) (pass).
+  - The whole runtime library and 29 server and program tests:
+    [2026-12-22_175351Z_runtime_45dc2be](../../HistoryTest/runs/2026-12-22_175351Z_runtime_45dc2be/RUN.md)
+    (1,848 passed, 8 failed because the cloud drive had less than the 16 GiB that the runtime keeps free) and the five
+    programs with those tests again, with more free space:
+    [2026-12-22_175732Z_runtime_45dc2be](../../HistoryTest/runs/2026-12-22_175732Z_runtime_45dc2be/RUN.md) (pass).
+  - The share, redact, swarm, bench, distil and ollama crates:
+    [2026-12-22_175355Z_share_45dc2be](../../HistoryTest/runs/2026-12-22_175355Z_share_45dc2be/RUN.md) (pass; 738 passed, 0 failed).
+  - The desktop core:
+    [2026-12-22_174522Z_desktop_45dc2be](../../HistoryTest/runs/2026-12-22_174522Z_desktop_45dc2be/RUN.md) (pass; 720 passed, 0 failed).
+  - The desktop page with parity fixtures, type check, build, texts and unit tests:
+    [2026-12-22_174755Z_desktop_45dc2be](../../HistoryTest/runs/2026-12-22_174755Z_desktop_45dc2be/RUN.md) (pass; 694 passed, 0 failed).
+  - Browser check in light and dark:
+    [2026-12-22_174832Z_desktop_45dc2be](../../HistoryTest/runs/2026-12-22_174832Z_desktop_45dc2be/RUN.md)
+    (333 passed, 2 failed. The 2 are one older step of the Develop page that fails on main too; every step of this
+    change passes in both themes).
+  - Still to be checked on Windows 11: plan steps CSH-PC-4.
 
 - CSH-PC-3b fixes 3 to 5, CSH-59 and the own swarm folder of a desktop copy, SWM-20 (commit `0ad5296b`, 2026-12-22):
   - Rust unit tests of the share, redact, swarm, runtime and desktop crates:

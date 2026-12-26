@@ -32,10 +32,10 @@
 <nav class="eco" aria-label="NEXUS projects"><div class="eco-in"><span class="eco-h">NEXUS projects</span><a class="eco-link is-here" aria-current="true" href="../../index.html">Engine</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Database</a><a class="eco-link" rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">P2P Network</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">IDE</a></div></nav>
 <div class="shell">
 <nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
-<a class="side-link" href="../../reference/features/index.html">Features (226)</a>
-<a class="side-link" href="../../reference/configuration/index.html">Configuration (22)</a>
-<a class="side-link" href="../../reference/commands/index.html">Commands (133)</a>
-<a class="side-link" href="../../reference/files/index.html">Files and formats (48)</a>
+<a class="side-link" href="../../reference/features/index.html">Features (227)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (23)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (137)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (49)</a>
 <a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
 <a class="side-link" href="../../reference/specs/index.html">Specifications (10)</a>
 <a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (80)</a>
@@ -63,8 +63,8 @@
 </thead>
 <tbody>
 <tr>
-<td><strong>Rust</strong> 1.75+</td>
-<td>Install via <a href="https://rustup.rs" rel="noopener noreferrer" class="ext">rustup.rs</a></td>
+<td><strong>Rust</strong> 1.95+</td>
+<td>Install <a href="https://rustup.rs" rel="noopener noreferrer" class="ext">rustup</a>. It installs the release that <code>rust-toolchain.toml</code> pins on the first <code>cargo</code> call</td>
 </tr>
 <tr>
 <td><strong>Node.js</strong> 22.5+</td>
@@ -76,13 +76,14 @@
 </tr>
 <tr>
 <td><strong>Git</strong></td>
-<td>To clone the repository</td>
+<td>To clone two repositories: this one and <a href="https://github.com/Shatoshinakamoto/nexus-database" rel="noopener noreferrer" class="ext">nexus-database</a>, which two crates use by path</td>
 </tr>
 </tbody>
 </table></div>
 <hr>
 <h2 id="2-install--build">2. Install &amp; Build</h2>
-<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-comment"># Clone</span>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-comment"># Clone both, side by side</span>
+git <span class="hljs-built_in">clone</span> https://github.com/Shatoshinakamoto/nexus-database.git
 git <span class="hljs-built_in">clone</span> https://github.com/Shatoshinakamoto/nexus-engine.git
 <span class="hljs-built_in">cd</span> nexus-engine
 
@@ -190,6 +191,16 @@ nexus-cli status</code></pre></div>
 </tr>
 </thead>
 <tbody>
+<tr>
+<td><code>cargo</code> stops with &quot;failed to load manifest for dependency <code>nxdb</code>&quot;</td>
+<td>The folder <code>nexus-database</code> is not beside <code>nexus-engine</code></td>
+<td>Clone it there (section 2)</td>
+</tr>
+<tr>
+<td>A crate stops with &quot;signal: 9, SIGKILL&quot;</td>
+<td>Not enough memory: <code>nexus-runtime</code> alone needs about 7 GB in a release build</td>
+<td>Build with <code>cargo build --release -j 1</code>, or close other programs</td>
+</tr>
 <tr>
 <td><code>cargo build</code> fails</td>
 <td>Missing system libraries</td>

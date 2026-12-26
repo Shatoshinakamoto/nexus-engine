@@ -1,0 +1,11 @@
+id: 2026-12-22_181029Z_desktop_de5ce38
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 723
+failed: 0
+skipped: 19
+count_unit: tests
+exit_code: 0
+duration_s: 129.9
+commit: de5ce38c0dca011c63e05fdb2d5778a9e29e21d8
+machine: cloud

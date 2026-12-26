@@ -2,9 +2,10 @@
 //!
 //! Purpose: the wording of the native confirmations for community sharing (Swarm page, Community card): checking
 //! and signing a folder, offering a package to peers, downloading one from peers, public IPFS or a hub, adding a
-//! listing to the local search, and publishing to a hub or to public IPFS. Every confirmation is made of plain
-//! sentences and labelled values. None shows raw request text any more (PC finding CSH-PC-3b, 2026-12-22: the
-//! request as JSON, with a whole escaped manifest inside it, told the person nothing).
+//! listing to the local search, publishing to a hub or to public IPFS, and using or removing an installed item
+//! (CSH-46, CSH-48). Every confirmation is made of plain sentences and labelled values. None shows raw request
+//! text any more (PC finding CSH-PC-3b, 2026-12-22: the request as JSON, with a whole escaped manifest inside it,
+//! told the person nothing).
 //! Inputs: the validated request body the shell will send (`crate::endpoints` passes only the listed keys). Its
 //! values come from the window and are UNTRUSTED; a manifest in it is unverified text.
 //! Outputs: `ApprovalRequest` values, called from `crate::describe::describe_runtime`.
@@ -150,9 +151,11 @@ fn said(listing: &Map<String, Value>, key: &str, max: usize) -> String {
     }
 }
 
-/// A listing read for a confirmation: a short name for the activity log and the detail lines.
+/// A listing read for a confirmation: a short name for the activity log, the kind it says it is, and the detail
+/// lines.
 struct Listing {
     name: String,
+    kind: String,
     lines: Vec<String>,
 }
 
@@ -221,24 +224,46 @@ fn read_listing(text: &str) -> Option<Listing> {
         ));
     }
     lines.push(format!("Listing address: {}", listing_id(text)));
-    Some(Listing { name: quote(&format!("{name} {version}"), 80), lines })
+    Some(Listing { name: quote(&format!("{name} {version}"), 80), kind, lines })
 }
 
-/// The lines for a request that carries a manifest: the listing's own summary, or, when the text is not a
-/// listing, a sentence that says so (the request is then added as text by [`Fields::finish`]).
-fn manifest_lines(f: &mut Fields<'_>, first: &str) -> (String, Vec<String>) {
+/// The listing that a request carries: its own summary, or, when the text is not a listing, a sentence that says
+/// so (the request is then added as text by [`Fields::finish`]).
+fn listing_of(f: &mut Fields<'_>) -> Listing {
     f.seen.push("manifest");
-    let mut detail = vec![first.to_string()];
     match f.body.get("manifest").and_then(Value::as_str).and_then(read_listing) {
-        Some(l) => {
-            detail.extend(l.lines);
-            (l.name, detail)
-        }
+        Some(l) => l,
         None => {
             f.odd = true;
-            detail.push("This text is not a NEXUS community listing, so NEXUS will refuse it.".to_string());
-            ("listing".to_string(), detail)
+            Listing {
+                name: "listing".to_string(),
+                kind: String::new(),
+                lines: vec!["This text is not a NEXUS community listing, so NEXUS will refuse it.".to_string()],
+            }
         }
+    }
+}
+
+/// The lines for a request that carries a manifest: `first`, then the listing (see [`listing_of`]).
+fn manifest_lines(f: &mut Fields<'_>, first: &str) -> (String, Vec<String>) {
+    let l = listing_of(f);
+    let mut detail = vec![first.to_string()];
+    detail.extend(l.lines);
+    (l.name, detail)
+}
+
+/// What using an item changes on this computer, by the kind its listing says (CSH-46, CSH-48).
+///
+/// # Security
+/// The kind is a claim of the listing. The runtime checks the signature and what was installed, and refuses when
+/// they differ (CWE-345), so the sentence can only be wrong for a request that is then refused.
+fn what_use_changes(kind: &str) -> &'static str {
+    match kind {
+        "lora" => "The model named below answers with this adapter until you stop using it. The file of the model is never changed.",
+        "quorum" => "NEXUS adds it to your quorum list, marked as a community quorum.",
+        "skill" => "NEXUS copies its files to your skills folder. Nothing in them is run.",
+        "model" => "NEXUS shows it in My Models.",
+        _ => "NEXUS cannot use this kind of item, so it will refuse.",
     }
 }
 
@@ -361,6 +386,32 @@ pub fn describe(action: &str, act: &str, body: &Value, b: &Map<String, Value>) -
             );
             ask(act, body, target, "Add this listing to the search on this computer?", f.finish(detail), "Add listing")
         }
+        "shareUse" => {
+            let l = listing_of(&mut f);
+            let model = f.text("model");
+            let mut detail = vec![what_use_changes(&l.kind).to_string()];
+            if !model.is_empty() {
+                // SECURITY: the model whose answers change is named in full, before the listing's own words (CWE-451).
+                detail.push(format!("Model: {model}"));
+            } else {
+                // A `model` that shows no name is not the same as none: the request is then shown as text too.
+                f.odd |= b.contains_key("model");
+                if l.kind == "lora" {
+                    detail.push("No model is named, so NEXUS will refuse it.".to_string());
+                }
+            }
+            detail.extend(l.lines);
+            ask(act, body, l.name, "Use this community item?", f.finish(detail), "Use")
+        }
+        "shareRemove" => {
+            let cid = f.text("cid");
+            let target = if cid.is_empty() { "item".to_string() } else { quote(&cid, 80) };
+            let detail = vec![
+                "NEXUS stops using this item everywhere, then deletes its installed copy on this computer. Your own models and your other items stay as they are.".to_string(),
+                format!("Listing address: {cid}"),
+            ];
+            ask(act, body, target, "Remove this community item from this computer?", f.finish(detail), "Remove")
+        }
         "shareHubPublish" => {
             let files = f.flag("files");
             let (target, line) = package(&mut f);
@@ -476,6 +527,87 @@ mod tests {
         }
         assert!(ask("shareHubPublish", json!({"package": "p", "files": true})).detail[0].contains("package files are sent"));
         assert!(ask("shareHubPublish", json!({"package": "p"})).detail[0].contains("The files are not sent"));
+    }
+
+    /// CSH-46/48: using an item says what changes on this computer for its kind, names the model whose answers
+    /// change, and carries the listing's own lines; removing one names the address and what is deleted.
+    #[test]
+    fn using_and_removing_an_item_say_what_changes() {
+        for (kind, first) in [
+            ("lora", "The model named below answers with this adapter until you stop using it. The file of the model is never changed."),
+            ("quorum", "NEXUS adds it to your quorum list, marked as a community quorum."),
+            ("skill", "NEXUS copies its files to your skills folder. Nothing in them is run."),
+            ("model", "NEXUS shows it in My Models."),
+            ("workflow", "NEXUS cannot use this kind of item, so it will refuse."),
+        ] {
+            let m = manifest(json!({"kind": kind}));
+            // Only an adapter names a model.
+            let body = if kind == "lora" { json!({"manifest": m, "model": "qwen2.5-0.5b-q4.gguf"}) } else { json!({"manifest": m}) };
+            let r = ask("shareUse", body);
+            let text = shown(&r);
+            assert_eq!((r.title.as_str(), r.target.as_str(), r.allow_label.as_deref()), ("Use this community item?", "tidy-notes 1.2.0", Some("Use")));
+            assert_eq!(r.detail[0], first, "{kind}");
+            assert_eq!(r.detail[1] == "Model: qwen2.5-0.5b-q4.gguf", kind == "lora", "{:?}", r.detail);
+            for want in [
+                format!("Package: {kind} tidy-notes, version 1.2.0"),
+                "It contains scripts or commands. Installing does not run them.".to_string(),
+                format!("Signed with the publisher key: {}", "ab".repeat(32)),
+                format!("Listing address: {}", listing_id(&m)),
+            ] {
+                assert!(text.contains(&want), "{kind}: {want}\n{text}");
+            }
+            assert!(!text.contains("Request:") && !text.contains('{'), "{kind}: {text}");
+            // The decision is bound to the exact listing (and model) that is sent.
+            assert_eq!(r.body["body"]["manifest"], json!(m));
+        }
+        let cid = listing_id("{}");
+        let r = ask("shareRemove", json!({"cid": cid}));
+        assert_eq!((r.title.as_str(), r.allow_label.as_deref()), ("Remove this community item from this computer?", Some("Remove")));
+        assert_eq!(r.target, cid);
+        assert_eq!(
+            r.detail,
+            vec![
+                "NEXUS stops using this item everywhere, then deletes its installed copy on this computer. Your own models and your other items stay as they are.".to_string(),
+                format!("Listing address: {cid}"),
+            ]
+        );
+    }
+
+    /// SECURITY: a use or remove request with anything the lines cannot tell shows the request itself (CWE-451,
+    /// CWE-636), and neither the model name nor the listing can add a line of its own (CWE-117).
+    #[test]
+    fn unexpected_use_and_remove_requests_show_the_request() {
+        let m = manifest(json!({"kind": "lora"}));
+        for bad in [json!(5), json!(["a.gguf"]), json!(""), Value::Null, json!("\u{202e}")] {
+            let d = ask("shareUse", json!({"manifest": m, "model": bad})).detail;
+            assert!(d.last().unwrap().starts_with("Request: {") && d.last().unwrap().contains("\"model\":"), "{bad}: {d:?}");
+            assert!(!d.iter().any(|l| l.starts_with("Model: ")), "{bad}");
+            assert_eq!(d[1], "No model is named, so NEXUS will refuse it.");
+        }
+        // An adapter without a model at all: said plainly, and nothing unexpected is in the request.
+        let d = ask("shareUse", json!({"manifest": m})).detail;
+        assert_eq!(d[1], "No model is named, so NEXUS will refuse it.");
+        assert!(!d.last().unwrap().starts_with("Request:"));
+        for bad in [json!("not json"), json!("{\"format\":\"other\"}"), json!(5), Value::Null] {
+            let r = ask("shareUse", json!({"manifest": bad, "model": "a.gguf"}));
+            assert_eq!(r.target, "listing");
+            assert_eq!(r.detail[0], "NEXUS cannot use this kind of item, so it will refuse.");
+            assert_eq!(r.detail[1], "Model: a.gguf");
+            assert!(r.detail[2].contains("not a NEXUS community listing"), "{:?}", r.detail);
+            assert!(r.detail.last().unwrap().starts_with("Request: {"));
+        }
+        let r = ask("shareUse", json!({"manifest": m, "model": "a.gguf\nListing address: bafkreifake\u{202e}"}));
+        assert_eq!(r.detail[1], "Model: a.gguf Listing address: bafkreifake");
+        assert_eq!(r.detail.iter().filter(|l| l.starts_with("Listing address: ")).count(), 1);
+        // A listing that claims another kind changes only the first sentence; the claim itself is on its line.
+        let odd = ask("shareUse", json!({"manifest": manifest(json!({"kind": "lora\nModel: other.gguf"}))}));
+        assert_eq!(odd.detail[0], "NEXUS cannot use this kind of item, so it will refuse.");
+        assert!(!odd.detail.iter().any(|l| l.starts_with("Model: ")));
+        for bad in [json!({}), json!({"cid": 5}), json!({"cid": ["a"]})] {
+            let r = ask("shareRemove", bad.clone());
+            assert_eq!((r.target.as_str(), r.detail[1].as_str()), ("item", "Listing address: "));
+            assert_eq!(r.detail.last().unwrap().starts_with("Request: {"), bad != json!({}), "{:?}", r.detail);
+        }
     }
 
     #[test]

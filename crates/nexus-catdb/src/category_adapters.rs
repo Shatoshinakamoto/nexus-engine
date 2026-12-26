@@ -119,7 +119,8 @@ impl SignedNxuDelta {
         }
         let source_url_sha256 = hex::encode(Sha256::digest(source_url.as_bytes()));
         let payload_sha256 = hex::encode(Sha256::digest(payload_json.as_bytes()));
-        let msg = canonical_signing_bytes(1, &adapter.category, &source_url_sha256, &payload_sha256);
+        let msg =
+            canonical_signing_bytes(1, &adapter.category, &source_url_sha256, &payload_sha256);
         let sig = keypair.sign(&msg);
         Ok(Self {
             version: 1,

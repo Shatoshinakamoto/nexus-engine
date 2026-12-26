@@ -8,6 +8,13 @@
 //! - `gatewayApprovals.decide {id, decision}`: `decline` declines the call; `approve` re-reads the call from the
 //!   gateway and asks in a native dialog that shows server, tool and the whole arguments; only the person's "Run
 //!   once" there sends the approval (`POST /v1/approvals/decide`).
+//! It also finishes the calls that the person starts from this window (`answer_held`, used by `proxy.call` for
+//! `toolsExecute` and `workflowsExecute`). Such a call is held like any other, but nobody would send it again, so the
+//! shell answers the gateway and sends it again itself:
+//! - a single tool call: the native dialog has just shown this tool and its whole arguments and the person pressed
+//!   "Run once". That yes counts when the gateway's own record is the same call; otherwise the dialog asks again;
+//! - a workflow step: the dialog of the workflow names the tools but not their arguments, so every held step gets
+//!   its own dialog. The steps before it have run; the shell then sends the remaining steps.
 //! Inputs: window payloads (untrusted: an id and a decision word); the gateway's answers (local, still checked).
 //! Outputs: checked held-call lists; decisions. Never the approver token.
 //!
@@ -19,6 +26,10 @@
 //!   the window, and the gateway binds the approval to the SHA-256 of server, tool and canonical arguments, used
 //!   once (CWE-345, CWE-294, CWE-451). The arguments are shown whole (crate::describe::FULL); the dialog refuses a
 //!   request too long to page rather than show a cut copy.
+//! - One yes for one call, also for the window's own calls: the arguments of the gateway's record are compared with
+//!   the ones the person saw, value by value, before the shell approves without a second question (CWE-367,
+//!   CWE-863). The window gets no way to say "already confirmed": the comparison uses only what the shell itself
+//!   put in the dialog.
 //! - Separation of duties (NIST AC-5): the approver token is a different CSPRNG secret from the gateway token the
 //!   proxy uses to call tools, so a caller cannot approve its own call; it stays in the shell (CWE-522).
 //! - The gateway's answer is size-capped and checked field by field (id format, name lengths, no control
@@ -104,6 +115,111 @@ pub(crate) fn arguments_text(args: &Value) -> String {
     serde_json::to_string_pretty(args).unwrap_or_else(|_| "{}".to_string())
 }
 
+/// The id of a call that the gateway holds, from one tool result of the proxy; None for every other result.
+/// @param result a `ToolExecuteResponse` (untrusted: a local service, still checked).
+fn held_id(result: &Value) -> Option<String> {
+    let held = result.get("success") == Some(&Value::Bool(false))
+        && result.get("error").and_then(Value::as_str) == Some("approval_required");
+    let id = result.get("approval_id").and_then(Value::as_str)?;
+    (held && is_held_id(id)).then(|| id.to_string())
+}
+
+/// Which service holds a pending call (NTI-86 gateway, NTI-103 proxy MCP-NX gate).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum HeldSource {
+    Gateway,
+    Proxy,
+}
+
+/// Who waits for a held call, and so what the dialog says about it.
+enum HeldFor {
+    /// An agent asked for it; it sends the call again itself.
+    Agent,
+    /// The person's own tool run, whose record at the gateway is not the call the first dialog showed.
+    Changed,
+    /// Step `.0` (from 1) of the workflow the person started.
+    Step(usize),
+}
+
+/// Puts the answer of the last part of a workflow and the results of the parts before it into one answer.
+/// @param answer the proxy's last answer; its step numbers count from the first step of that part.
+/// @param done results of the steps that ran in earlier parts, in order.
+/// @param stopped why the run ends before the next step (a whole sentence); that step has no result then, so the
+/// window shows it as not run.
+fn join_runs(mut answer: Value, done: Vec<Value>, stopped: Option<String>) -> Value {
+    let before = done.len();
+    let data = &mut answer["data"];
+    if let Some(why) = stopped {
+        data["status"] = json!("paused");
+        data["completed_steps"] = json!(before);
+        data["paused_at_step"] = json!(before);
+        data["error"] = json!(why);
+        data["results"] = json!(done);
+        return answer;
+    }
+    if before > 0 {
+        for key in ["completed_steps", "paused_at_step"] {
+            if let Some(n) = data[key].as_u64() {
+                data[key] = json!(n + before as u64);
+            }
+        }
+        let mut all = done;
+        all.extend(data["results"].as_array().cloned().unwrap_or_default());
+        data["results"] = json!(all);
+    }
+    answer
+}
+
+/// The dialog for one held call, built from the gateway's own record of it.
+/// Security: the whole arguments are shown, paged, never cut (NTI-69, CWE-451).
+fn held_question(call: &HeldCall, who: &HeldFor) -> ApprovalRequest {
+    use crate::describe::{quote, FULL};
+    let (tool, server) = (quote(&call.tool, 80), quote(&call.server, 80));
+    let once = "It runs once, with exactly these arguments";
+    let (title, why) = match who {
+        HeldFor::Agent => (
+            format!("Let an agent run {tool} on {server}?"),
+            format!("An agent asked for this call and the MCP gateway is holding it. {once}; any change needs a new yes."),
+        ),
+        HeldFor::Changed => (
+            format!("Run {tool} on {server}?"),
+            format!("The gateway's record of this call is not the same as the one you just confirmed, so please check it again. {once}."),
+        ),
+        HeldFor::Step(n) => (
+            format!("Run step {n}, {tool} on {server}?"),
+            format!("Step {n} of your workflow uses a tool that is set to \"Ask me first\". {once}. If you cancel, the workflow stops here."),
+        ),
+    };
+    ApprovalRequest {
+        action: "gateway.approve".into(),
+        target: held_target(call),
+        title,
+        detail: vec![
+            format!("Server: {server}"),
+            format!("Tool: {tool}"),
+            format!("Arguments: {}", quote(&arguments_text(&call.arguments), FULL)),
+            why,
+        ],
+        body: held_body(call),
+        allow_label: Some("Run once".into()),
+    }
+}
+
+/// `server:tool` for the activity log.
+fn held_target(call: &HeldCall) -> String {
+    utf16_prefix(&format!("{}:{}", call.server, call.tool), 200)
+}
+
+/// The call as the digest of the activity log covers it.
+fn held_body(call: &HeldCall) -> Value {
+    json!({ "id": call.id, "server": call.server, "tool": call.tool, "arguments": call.arguments })
+}
+
+/// Text of an answer for the window that is not `ok`.
+fn error_text(v: &Value) -> String {
+    v.get("error").and_then(Value::as_str).unwrap_or("no answer").to_string()
+}
+
 fn unavailable(msg: &str) -> Value {
     json!({ "ok": false, "error": msg, "code": "E_UNAVAILABLE" })
 }
@@ -178,16 +294,67 @@ impl Bridge {
         })
     }
 
-    /// `gatewayApprovals.list`: the held calls, oldest first, with the arguments as indented JSON text.
+    /// Reads the held calls from `nexus-proxy`'s MCP-NX approvals route (NTI-103).
+    /// Silently returns an empty list when the proxy is stopped, unconfigured, or `NEXUS_MCP_NX_EXEC` is off (`404`).
+    async fn proxy_held(&self) -> Result<Result<Vec<HeldCall>, Value>, BridgeError> {
+        let svc = self.service(ServiceId::Proxy);
+        if !svc.state.is_up() {
+            return Ok(Ok(Vec::new()));
+        }
+        let Some(token) = self.deps.services.proxy_approver_token() else {
+            return Ok(Ok(Vec::new()));
+        };
+        let reply = match self
+            .deps
+            .http
+            .request(self.gateway_request(svc.port, "GET", "/v1/nexus/mcp/approvals", None, &token))
+            .await
+        {
+            Ok(r) => r,
+            Err(e) => return Ok(Err(failure(&e))),
+        };
+        Ok(match reply.status {
+            200 => match parse_held(&reply.text) {
+                Some(list) => Ok(list),
+                None => Err(unavailable("The proxy's list of held MCP-NX calls could not be read.")),
+            },
+            403 | 404 => Ok(Vec::new()),
+            401 => Err(unavailable(
+                "The proxy was started by an earlier session of the app. Restart it (Home) to see its held calls.",
+            )),
+            n => Err(unavailable(&format!(
+                "The proxy did not list its held MCP-NX calls (HTTP {n})."
+            ))),
+        })
+    }
+
+    /// `gatewayApprovals.list`: the held calls from the gateway (NTI-86) and proxy MCP-NX gate (NTI-103),
+    /// oldest first, with the arguments as indented JSON text.
     pub(super) async fn gateway_approvals_list(&self) -> Result<Value, BridgeError> {
-        // Nothing to ask the gateway when no tool is set to "Ask me first".
-        if self.deps.config.get().mcp.approval_tools.is_empty() {
+        let gw_enabled = !self.deps.config.get().mcp.approval_tools.is_empty();
+        let mut list: Vec<HeldCall> = if gw_enabled {
+            match self.gateway_held().await? {
+                Ok(l) => l,
+                Err(v) => return Ok(v),
+            }
+        } else {
+            Vec::new()
+        };
+        let proxy_calls = match self.proxy_held().await? {
+            Ok(l) => l,
+            Err(v) => {
+                if !gw_enabled {
+                    return Ok(v);
+                }
+                return Ok(v);
+            }
+        };
+        let proxy_has_calls = !proxy_calls.is_empty();
+        list.extend(proxy_calls);
+        if !gw_enabled && !proxy_has_calls {
             return Ok(json!({ "ok": true, "enabled": false, "calls": [] }));
         }
-        let list = match self.gateway_held().await? {
-            Ok(l) => l,
-            Err(v) => return Ok(v),
-        };
+        list.sort_by(|a, b| a.created_at.total_cmp(&b.created_at));
         let calls: Vec<Value> = list
             .iter()
             .map(|c| {
@@ -204,20 +371,36 @@ impl Bridge {
         Ok(json!({ "ok": true, "enabled": true, "calls": calls }))
     }
 
-    /// Sends one decision to the gateway. Returns the answer for the window.
-    async fn gateway_send_decision(&self, id: &str, decision: &str) -> Result<Value, BridgeError> {
-        let (port, token) = match self.gateway_access() {
-            Ok(x) => x,
-            Err(v) => return Ok(v),
+    /// Sends one decision to the gateway or proxy MCP-NX approvals route. Returns the answer for the window.
+    /// SECURITY: never forwards a released signed card back to the window (NTI-103, NIST AC-5).
+    async fn gateway_send_decision(&self, source: HeldSource, id: &str, decision: &str) -> Result<Value, BridgeError> {
+        let (port, token, path, label) = match source {
+            HeldSource::Gateway => {
+                let (port, token) = match self.gateway_access() {
+                    Ok(x) => x,
+                    Err(v) => return Ok(v),
+                };
+                (port, token, "/v1/approvals/decide", "gateway")
+            }
+            HeldSource::Proxy => {
+                let svc = self.service(ServiceId::Proxy);
+                if !svc.state.is_up() {
+                    return Ok(unavailable("The proxy is not running."));
+                }
+                let Some(token) = self.deps.services.proxy_approver_token() else {
+                    return Ok(unavailable("This version of NEXUS Desktop cannot answer proxy MCP-NX calls."));
+                };
+                (svc.port, token, "/v1/nexus/mcp/approvals/decide", "proxy")
+            }
         };
         let body = json!({ "id": id, "decision": decision });
-        let req = self.gateway_request(port, "POST", "/v1/approvals/decide", Some(body), &token);
+        let req = self.gateway_request(port, "POST", path, Some(body), &token);
         Ok(match self.deps.http.request(req).await {
             Ok(r) if r.status == 200 => json!({ "ok": true, "decision": decision }),
             Ok(r) if r.status == 404 => {
                 json!({ "ok": false, "error": "This call is no longer waiting (it ran out of time or was answered).", "code": "E_UNAVAILABLE" })
             }
-            Ok(r) => unavailable(&format!("The gateway did not take the decision (HTTP {}).", r.status)),
+            Ok(r) => unavailable(&format!("The {label} did not take the decision (HTTP {}).", r.status)),
             Err(e) => failure(&e),
         })
     }
@@ -237,62 +420,188 @@ impl Bridge {
             Some("decline") => "decline",
             _ => return Ok(json!({ "ok": false, "error": "Choose approve or decline.", "code": "E_BAD_REQUEST" })),
         };
-        // SECURITY: the call is read again from the gateway, so the dialog shows the gateway's own record of it,
-        // never text from the window (CWE-451).
-        let held = match self.gateway_held().await? {
-            Ok(l) => l,
+        let (source, call) = match self.held_call(&id).await? {
+            Ok(x) => x,
             Err(v) => return Ok(v),
         };
-        let Some(call) = held.into_iter().find(|c| c.id == id) else {
-            return Ok(
-                json!({ "ok": false, "error": "This call is no longer waiting (it ran out of time or was answered).", "code": "E_UNAVAILABLE" }),
-            );
-        };
-        let target = utf16_prefix(&format!("{}:{}", call.server, call.tool), 200);
-        let body = json!({ "id": call.id, "server": call.server, "tool": call.tool, "arguments": call.arguments });
         if decision == "decline" {
-            let out = self.gateway_send_decision(&id, "decline").await?;
+            let out = self.gateway_send_decision(source, &id, "decline").await?;
             if out["ok"] == true {
                 self.audit(NewAuditEntry {
                     action: "gateway.decline".into(),
-                    target,
+                    target: held_target(&call),
                     decision: "declined".into(),
                     detail: "Held tool call declined in Activity".into(),
-                    digest: request_digest("gateway.decline", Some(&body)).unwrap_or_else(|_| NO_DIGEST.into()),
+                    digest: request_digest("gateway.decline", Some(&held_body(&call))).unwrap_or_else(|_| NO_DIGEST.into()),
                 })
                 .await;
             }
             return Ok(out);
         }
-        // SECURITY: only the person's answer in the native dialog approves (CWE-862, NIST AC-3); the whole
-        // arguments are shown, paged, never cut (NTI-69, CWE-451).
-        let req = ApprovalRequest {
-            action: "gateway.approve".into(),
-            target,
-            title: format!(
-                "Let an agent run {} on {}?",
-                crate::describe::quote(&call.tool, 80),
-                crate::describe::quote(&call.server, 80)
-            ),
-            detail: vec![
-                format!("Server: {}", crate::describe::quote(&call.server, 80)),
-                format!("Tool: {}", crate::describe::quote(&call.tool, 80)),
-                format!("Arguments: {}", crate::describe::quote(&arguments_text(&call.arguments), crate::describe::FULL)),
-                "An agent asked for this call and the MCP gateway is holding it. It runs once, with exactly these arguments; any change needs a new yes.".into(),
-            ],
-            body,
-            allow_label: Some("Run once".into()),
-        };
-        let answer = self.deps.approvals.request(&req).await?;
+        // SECURITY: only the person's answer in the native dialog approves (CWE-862, NIST AC-3).
+        let answer = self.deps.approvals.request(&held_question(&call, &HeldFor::Agent)).await?;
         match answer.decision {
-            Decision::Allowed => self.gateway_send_decision(&id, "approve").await,
+            Decision::Allowed => self.gateway_send_decision(source, &id, "approve").await,
             Decision::Declined => {
-                // Cancel in the dialog is a no for this call: the gateway drops it, so the caller learns at once.
-                let _ = self.gateway_send_decision(&id, "decline").await?;
+                // Cancel in the dialog is a no for this call: the holder drops it, so the caller learns at once.
+                let _ = self.gateway_send_decision(source, &id, "decline").await?;
                 Ok(declined(Decision::Declined, "The call did not run."))
             }
-            // No answer in time: the call keeps waiting at the gateway until its own expiry.
+            // No answer in time: the call keeps waiting until its own expiry.
             Decision::Expired => Ok(declined(Decision::Expired, "The call is still waiting.")),
+        }
+    }
+
+    /// Reads one held call from the gateway (NTI-86) or proxy MCP-NX gate (NTI-103).
+    /// SECURITY: a dialog shows the holder's own record of the call, never text from the window or caller
+    /// (CWE-451).
+    async fn held_call(&self, id: &str) -> Result<Result<(HeldSource, HeldCall), Value>, BridgeError> {
+        let gw_enabled = !self.deps.config.get().mcp.approval_tools.is_empty();
+        let mut gw_err: Option<Value> = None;
+        if gw_enabled {
+            match self.gateway_held().await? {
+                Ok(list) => {
+                    if let Some(c) = list.into_iter().find(|c| c.id == id) {
+                        return Ok(Ok((HeldSource::Gateway, c)));
+                    }
+                }
+                Err(v) => {
+                    gw_err = Some(v);
+                }
+            }
+        }
+        if let Ok(list) = self.proxy_held().await? {
+            if let Some(c) = list.into_iter().find(|c| c.id == id) {
+                return Ok(Ok((HeldSource::Proxy, c)));
+            }
+        }
+        if let Some(v) = gw_err {
+            return Ok(Err(v));
+        }
+        Ok(Err(json!({ "ok": false, "error": "This call is no longer waiting (it ran out of time or was answered).", "code": "E_UNAVAILABLE" })))
+    }
+
+    /// Asks about a held call of the person's own run and tells its holder the answer.
+    /// @returns Ok(Ok(())) when the call may run once, Ok(Err(answer)) with the reason for the window otherwise.
+    async fn ask_held(&self, source: HeldSource, call: &HeldCall, who: &HeldFor) -> Result<Result<(), Value>, BridgeError> {
+        let decision = self.deps.approvals.request(&held_question(call, who)).await?.decision;
+        if decision != Decision::Allowed {
+            // Nobody sends this call again, so it leaves the pending list also when no answer came in time.
+            let _ = self.gateway_send_decision(source, &call.id, "decline").await?;
+            return Ok(Err(declined(decision, "The call did not run.")));
+        }
+        let sent = self.gateway_send_decision(source, &call.id, "approve").await?;
+        Ok(if sent["ok"] == true { Ok(()) } else { Err(sent) })
+    }
+
+    /// Finishes a call of this window that the gateway held (see the file header).
+    /// @param action the proxy action; every action but `toolsExecute` and `workflowsExecute` is passed through.
+    /// @param call the request that was sent, after the person's yes in the native dialog.
+    /// @param port the proxy's port.
+    /// @param answer the proxy's answer to it, `{ok: true, data, headers}`.
+    /// @returns the final answer, or the text for the activity log with the refusal for the window.
+    pub(super) async fn answer_held(
+        &self,
+        action: &str,
+        call: &crate::endpoints::EndpointCall,
+        port: u16,
+        answer: Value,
+    ) -> Result<Exchange, BridgeError> {
+        let Some(body) = call.body.as_ref().filter(|b| b.is_object()) else {
+            return Ok(Ok(answer));
+        };
+        let send = |body: Value| {
+            let mut req = HttpRequest::new(port, call.method, call.path.clone(), Some(body));
+            req.timeout = Duration::from_millis(LONG_CALL_TIMEOUT_MS);
+            self.exchange("proxy.held", req)
+        };
+        match action {
+            "toolsExecute" => {
+                let Some(id) = held_id(&answer["data"]) else {
+                    return Ok(Ok(answer));
+                };
+                let not_run = |v: Value| {
+                    let message = format!("The MCP gateway held this call, so it did not run. {}", error_text(&v));
+                    let mut v = v;
+                    v["error"] = json!(message);
+                    Ok(Err((message, v)))
+                };
+                let (source, held) = match self.held_call(&id).await? {
+                    Ok(c) => c,
+                    Err(v) => return not_run(v),
+                };
+                // SECURITY: the person's yes in the first dialog covers this call only when the gateway's record is
+                // the same tool with the same arguments; anything else is asked again (CWE-367, CWE-863).
+                let same = body.get("tool_name").and_then(Value::as_str) == Some(format!("{}:{}", held.server, held.tool).as_str())
+                    && body.get("args") == Some(&held.arguments);
+                if same {
+                    let sent = self.gateway_send_decision(source, &id, "approve").await?;
+                    if sent["ok"] != true {
+                        return not_run(sent);
+                    }
+                    self.audit(NewAuditEntry {
+                        action: "gateway.approve".into(),
+                        target: held_target(&held),
+                        decision: "allowed".into(),
+                        detail: "The same call was confirmed in the dialog just before".into(),
+                        digest: request_digest("gateway.approve", Some(&held_body(&held))).unwrap_or_else(|_| NO_DIGEST.into()),
+                    })
+                    .await;
+                } else if let Err(v) = self.ask_held(source, &held, &HeldFor::Changed).await? {
+                    return not_run(v);
+                }
+                let mut again = body.clone();
+                again["approval_id"] = json!(id);
+                Ok(send(again).await)
+            }
+            "workflowsExecute" => {
+                let steps = body.get("steps").and_then(Value::as_array).cloned().unwrap_or_default();
+                let mut answer = answer;
+                // Results of the steps that ran in earlier parts; `done.len()` steps are behind us.
+                let mut done: Vec<Value> = Vec::new();
+                let mut approved = None;
+                loop {
+                    let results = answer["data"]["results"].as_array().cloned().unwrap_or_default();
+                    let held = answer["data"]["paused_at_step"].as_u64().and_then(|at| {
+                        let at = usize::try_from(at).ok()?;
+                        Some((at, held_id(results.get(at)?)?))
+                    });
+                    // Finished, failed, paused for another reason, or an answer that does not fit the steps we sent.
+                    let Some((at, id)) = held.filter(|(at, _)| done.len() + at < steps.len()) else {
+                        return Ok(Ok(join_runs(answer, done, None)));
+                    };
+                    done.extend(results.into_iter().take(at));
+                    let step = done.len();
+                    let why = if approved == Some(step) {
+                        // The approved call was held again: asking on would never end.
+                        Some("The gateway did not accept the approval.".to_string())
+                    } else {
+                        match self.held_call(&id).await? {
+                            Ok((source, call)) => self.ask_held(source, &call, &HeldFor::Step(step + 1)).await?.err().map(|v| error_text(&v)),
+                            Err(v) => Some(error_text(&v)),
+                        }
+                    };
+                    if let Some(why) = why {
+                        let why = format!("Step {} did not run: its tool is set to \"Ask me first\". {why}", step + 1);
+                        return Ok(Ok(join_runs(answer, done, Some(why))));
+                    }
+                    // The steps before this one have run; only the rest is sent, with the approval on its first step.
+                    approved = Some(step);
+                    let mut rest = steps[step..].to_vec();
+                    rest[0]["approval_id"] = json!(id);
+                    let mut again = body.clone();
+                    again["steps"] = json!(rest);
+                    match send(again).await {
+                        Ok(next) => answer = next,
+                        Err((why, _)) => {
+                            // The approved step was sent, so it is not claimed that it did not run (CWE-451).
+                            let why = format!("There is no answer for step {} and later, so step {0} may have run. {why}", step + 1);
+                            return Ok(Ok(join_runs(answer, done, Some(why))));
+                        }
+                    }
+                }
+            }
+            _ => Ok(Ok(answer)),
         }
     }
 }

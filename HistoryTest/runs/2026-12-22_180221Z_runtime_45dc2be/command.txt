@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash /tmp/csh28/art/real-adapters.sh /tmp/csh28

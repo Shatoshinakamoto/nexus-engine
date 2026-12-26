@@ -1,0 +1,338 @@
+TAP version 13
+# Subtest: a diagram that was not drawn fails the site check, and the report is cleaned and bounded
+ok 1 - a diagram that was not drawn fails the site check, and the report is cleaned and bounded
+  ---
+  duration_ms: 527.682357
+  type: 'test'
+  ...
+# Subtest: a drawn diagram (no mark) is not reported, and --links-only skips the diagram check
+ok 2 - a drawn diagram (no mark) is not reported, and --links-only skips the diagram check
+  ---
+  duration_ms: 985.549565
+  type: 'test'
+  ...
+# Subtest: no diagram of the real site is left undrawn
+ok 3 - no diagram of the real site is left undrawn
+  ---
+  duration_ms: 41494.458096
+  type: 'test'
+  ...
+# Subtest: the signs < and > of flowchart labels become entities, and nothing else changes
+ok 4 - the signs < and > of flowchart labels become entities, and nothing else changes
+  ---
+  duration_ms: 0.921762
+  type: 'test'
+  ...
+# Subtest: markup in a label can only become text, never new markup
+ok 5 - markup in a label can only become text, never new markup
+  ---
+  duration_ms: 0.292446
+  type: 'test'
+  ...
+# Subtest: a drawing that lost a sign is refused
+ok 6 - a drawing that lost a sign is refused
+  ---
+  duration_ms: 0.418913
+  type: 'test'
+  ...
+# Subtest: every spelling of a private repository name is replaced
+ok 7 - every spelling of a private repository name is replaced
+  ---
+  duration_ms: 1.192175
+  type: 'test'
+  ...
+# Subtest: a path inside the private repository goes together with the name
+ok 8 - a path inside the private repository goes together with the name
+  ---
+  duration_ms: 0.139337
+  type: 'test'
+  ...
+# Subtest: a heading id and the link to it change in the same way, and a second pass changes nothing
+ok 9 - a heading id and the link to it change in the same way, and a second pass changes nothing
+  ---
+  duration_ms: 0.185884
+  type: 'test'
+  ...
+# Subtest: ordinary words and links to files on the source host stay as they are
+ok 10 - ordinary words and links to files on the source host stay as they are
+  ---
+  duration_ms: 0.094229
+  type: 'test'
+  ...
+# Subtest: a long hostile text is handled in linear time
+ok 11 - a long hostile text is handled in linear time
+  ---
+  duration_ms: 2.897991
+  type: 'test'
+  ...
+# Subtest: the check accepts a clean site
+ok 12 - the check accepts a clean site
+  ---
+  duration_ms: 8.818763
+  type: 'test'
+  ...
+# Subtest: the check refuses a page and a data file that name a private repository, without printing the name
+ok 13 - the check refuses a page and a data file that name a private repository, without printing the name
+  ---
+  duration_ms: 7.661581
+  type: 'test'
+  ...
+# Subtest: the check refuses a link to a repository that is not on the public list, and a page nobody promised
+ok 14 - the check refuses a link to a repository that is not on the public list, and a page nobody promised
+  ---
+  duration_ms: 9.093995
+  type: 'test'
+  ...
+# (node:2870) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///home/user/nexus-engine/site/assets/lab/studio-model.js is not specified and it doesn't parse as CommonJS.
+# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+# To eliminate this warning, add "type": "module" to /home/user/nexus-engine/package.json.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: a lab page holds the spec's title and summary, the kept group and order, and one lab-spec block
+ok 15 - a lab page holds the spec's title and summary, the kept group and order, and one lab-spec block
+  ---
+  duration_ms: 2.735075
+  type: 'test'
+  ...
+# Subtest: a title or summary with a line break or control character is refused, so it cannot add front matter keys (CWE-116)
+ok 16 - a title or summary with a line break or control character is refused, so it cannot add front matter keys (CWE-116)
+  ---
+  duration_ms: 3.621992
+  type: 'test'
+  ...
+# Subtest: markup characters in a title are escaped in the heading and reach the page as plain text (CWE-79, CWE-116)
+ok 17 - markup characters in a title are escaped in the heading and reach the page as plain text (CWE-79, CWE-116)
+  ---
+  duration_ms: 9.200716
+  type: 'test'
+  ...
+# Subtest: only a group and a plain whole-number order are kept from an old page (CWE-20)
+ok 18 - only a group and a plain whole-number order are kept from an old page (CWE-20)
+  ---
+  duration_ms: 6.768945
+  type: 'test'
+  ...
+# Subtest: syncLabPages reports an old page, rewrites it when asked, keeps its group and order, and drops old claims
+ok 19 - syncLabPages reports an old page, rewrites it when asked, keeps its group and order, and drops old claims
+  ---
+  duration_ms: 1.439233
+  type: 'test'
+  ...
+# Subtest: a spec that failed to load, has another id, or fails its shape check gets no page (fail closed)
+ok 20 - a spec that failed to load, has another id, or fails its shape check gets no page (fail closed)
+  ---
+  duration_ms: 1.80407
+  type: 'test'
+  ...
+# Subtest: the page body escapes every value from a spec and links only into the repository (CWE-79)
+ok 21 - the page body escapes every value from a spec and links only into the repository (CWE-79)
+  ---
+  duration_ms: 0.718866
+  type: 'test'
+  ...
+# Subtest: every lab page of this site matches its spec
+ok 22 - every lab page of this site matches its spec
+  ---
+  duration_ms: 1.690257
+  type: 'test'
+  ...
+# (node:2891) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///home/user/nexus-engine/site/assets/lab/studio-model.js is not specified and it doesn't parse as CommonJS.
+# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+# To eliminate this warning, add "type": "module" to /home/user/nexus-engine/package.json.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: every lab of this site passes the checker
+ok 23 - every lab of this site passes the checker
+  ---
+  duration_ms: 36.670524
+  type: 'test'
+  ...
+# Subtest: the command refuses unknown flags and any --only value that is not a plain lab id (CWE-20, CWE-22)
+ok 24 - the command refuses unknown flags and any --only value that is not a plain lab id (CWE-20, CWE-22)
+  ---
+  duration_ms: 757.919593
+  type: 'test'
+  ...
+# Subtest: the example spec is valid and passes on its own
+ok 25 - the example spec is valid and passes on its own
+  ---
+  duration_ms: 11.94142
+  type: 'test'
+  ...
+# Subtest: a cited path that climbs out of the repository is refused (CWE-22)
+ok 26 - a cited path that climbs out of the repository is refused (CWE-22)
+  ---
+  duration_ms: 13.332012
+  type: 'test'
+  ...
+# Subtest: a cited file or name that does not exist is reported
+ok 27 - a cited file or name that does not exist is reported
+  ---
+  duration_ms: 20.422102
+  type: 'test'
+  ...
+# Subtest: a spec that reaches for the page, the network, the clock or random numbers is refused
+ok 28 - a spec that reaches for the page, the network, the clock or random numbers is refused
+  ---
+  duration_ms: 192.316699
+  type: 'test'
+  ...
+# Subtest: a slider the model ignores is reported
+ok 29 - a slider the model ignores is reported
+  ---
+  duration_ms: 29.131841
+  type: 'test'
+  ...
+# Subtest: two cases that always show the same thing are reported
+ok 30 - two cases that always show the same thing are reported
+  ---
+  duration_ms: 22.833365
+  type: 'test'
+  ...
+# Subtest: a wrong worked example is reported, and fewer than two are refused
+ok 31 - a wrong worked example is reported, and fewer than two are refused
+  ---
+  duration_ms: 87.639859
+  type: 'test'
+  ...
+# Subtest: a model that throws or returns a wrong shape fails closed (CWE-754)
+ok 32 - a model that throws or returns a wrong shape fails closed (CWE-754)
+  ---
+  duration_ms: 34.232025
+  type: 'test'
+  ...
+# Subtest: slider values from the reader are forced into range and onto the step (CWE-20)
+ok 33 - slider values from the reader are forced into range and onto the step (CWE-20)
+  ---
+  duration_ms: 0.769659
+  type: 'test'
+  ...
+# Subtest: text that is too long for the page is reported instead of being cut silently (CWE-400)
+ok 34 - text that is too long for the page is reported instead of being cut silently (CWE-400)
+  ---
+  duration_ms: 2.545394
+  type: 'test'
+  ...
+# Subtest: a step row that only repeats the main number is shown once, a different number stays
+ok 35 - a step row that only repeats the main number is shown once, a different number stays
+  ---
+  duration_ms: 16.06337
+  type: 'test'
+  ...
+# Subtest: the chart samples, the panel and the page data come from the spec only
+ok 36 - the chart samples, the panel and the page data come from the spec only
+  ---
+  duration_ms: 1.256652
+  type: 'test'
+  ...
+# Subtest: programs and their options are read from the source
+ok 37 - programs and their options are read from the source
+  ---
+  duration_ms: 125.64265
+  type: 'test'
+  ...
+# Subtest: option names: fields, given names, aliases and usage texts
+ok 38 - option names: fields, given names, aliases and usage texts
+  ---
+  duration_ms: 1.249259
+  type: 'test'
+  ...
+# Subtest: what exists is accepted
+ok 39 - what exists is accepted
+  ---
+  duration_ms: 7.048187
+  type: 'test'
+  ...
+# Subtest: commands, options, routes, scripts and variables that do not exist are refused
+ok 40 - commands, options, routes, scripts and variables that do not exist are refused
+  ---
+  duration_ms: 135.711081
+  type: 'test'
+  ...
+# Subtest: blocks run with the real generators, live panels need a real route
+ok 41 - blocks run with the real generators, live panels need a real route
+  ---
+  duration_ms: 1.635951
+  type: 'test'
+  ...
+# Subtest: header, links and boxes
+ok 42 - header, links and boxes
+  ---
+  duration_ms: 1.139865
+  type: 'test'
+  ...
+# Subtest: wording, private names, addresses and secrets are refused
+ok 43 - wording, private names, addresses and secrets are refused
+  ---
+  duration_ms: 76.444398
+  type: 'test'
+  ...
+# Subtest: a very long hostile page is answered at once
+ok 44 - a very long hostile page is answered at once
+  ---
+  duration_ms: 25.271728
+  type: 'test'
+  ...
+# Subtest: the list of pages still to be rewritten holds only real pages, and no clean one
+ok 45 - the list of pages still to be rewritten holds only real pages, and no clean one
+  ---
+  duration_ms: 18791.890244
+  type: 'test'
+  ...
+# Subtest: the workflow grants write access in one job only and uses no action
+ok 46 - the workflow grants write access in one job only and uses no action
+  ---
+  duration_ms: 2.352364
+  type: 'test'
+  ...
+# Subtest: a missing branch is created at the pushed commit
+ok 47 - a missing branch is created at the pushed commit
+  ---
+  duration_ms: 16.208771
+  type: 'test'
+  ...
+# Subtest: a branch that is behind the pushed commit moves forward without force
+ok 48 - a branch that is behind the pushed commit moves forward without force
+  ---
+  duration_ms: 13.496415
+  type: 'test'
+  ...
+# Subtest: nothing is written when the branch already holds the commit
+ok 49 - nothing is written when the branch already holds the commit
+  ---
+  duration_ms: 39.193479
+  type: 'test'
+  ...
+# Subtest: a diverged branch is refused and nothing is written
+ok 50 - a diverged branch is refused and nothing is written
+  ---
+  duration_ms: 96.266073
+  type: 'test'
+  ...
+# Subtest: a failure other than "not found" never creates the branch
+ok 51 - a failure other than "not found" never creates the branch
+  ---
+  duration_ms: 53.071091
+  type: 'test'
+  ...
+# Subtest: an unexpected answer for the branch is refused
+ok 52 - an unexpected answer for the branch is refused
+  ---
+  duration_ms: 35.368313
+  type: 'test'
+  ...
+# Subtest: a commit id or repository name of the wrong shape is refused before any call
+ok 53 - a commit id or repository name of the wrong shape is refused before any call
+  ---
+  duration_ms: 72.859302
+  type: 'test'
+  ...
+1..53
+# tests 53
+# suites 0
+# pass 53
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 43115.75751
+checked 1546 files, 800 pages, 143431 internal links: no problems
+check-ecosystem: site "engine", 800 pages, 7157 links to other NEXUS sites (15 different pages), 0 problems

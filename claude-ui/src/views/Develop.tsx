@@ -24,11 +24,11 @@
 
 import { Fragment, lazy, Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import type { DevBoard, ThreadKind } from "../bridge/develop-types";
-import type { WorkspaceInfo } from "../bridge/types";
-import { Badge, Button, Callout, Card, EmptyState, Page, Skeleton, Tabs } from "../components/ui";
+import type { ConnectionInfo, ServiceStatus, WorkspaceInfo } from "../bridge/types";
+import { Badge, Button, Callout, Card, CodeBlock, EmptyState, Field, KeyValues, Page, Select, Skeleton, Tabs } from "../components/ui";
 import { useBridge } from "../lib/bridge-context";
 import { newThreadKind, type DevSection } from "../lib/develop";
-import { toast, useApp } from "../lib/store";
+import { navigate, toast, useApp } from "../lib/store";
 import DevelopRail from "../components/develop/DevelopRail";
 import { SubPanelHub } from "../components/SubPanelHub";
 import { ensureConversation } from "./developConversation";
@@ -39,6 +39,7 @@ const DevelopQueue = lazy(() => import("../components/develop/DevelopQueue"));
 const DevelopRouting = lazy(() => import("../components/develop/DevelopRouting"));
 // Coordinator workflows (plan CWF-9, 2026-12-07); remove this line and its tab/route to drop the panel.
 const DevelopCoordinator = lazy(() => import("../components/develop/DevelopCoordinator"));
+const DevelopTeams = lazy(() => import("../components/develop/DevelopTeams"));
 // Quality hub (plan QAH-5, 2026-12-07): Security / Optimization / Latency auditors with Docs, Checks and Credits as
 // sub-panels. The old sections stay reachable (rail, links) and open the hub on their own sub-panel.
 const DevelopQuality = lazy(() => import("../components/develop/DevelopQuality"));
@@ -247,14 +248,14 @@ export function DevelopView() {
     : null;
   const modeTabs: { value: DevSection; label: string; count?: number }[] = [
     { value: "chats", label: "Chat", count: counts?.chats },
-    { value: "plan", label: "Work · Plan · Ideas · Agents · Coordinator", count: counts?.plan },
+    { value: "plan", label: "Work · Teams · Plan · Ideas · Agents · Coordinator", count: counts?.plan },
     { value: "quality", label: "Quality · Security · Speed", count: counts?.checks },
     ...(routingVisible ? [{ value: "routing" as const, label: "Routing" }] : []),
   ];
   // Checks, Credits and Docs are sub-panels of the Quality hub now; their sections still work and light up its tab.
   const QUALITY_PARTS: readonly DevSection[] = ["checks", "credits", "docs"];
-  // Plan, Brainstorm & Research, Agents & swarm and Coordinator are sub-panels of the Work hub (plan QAH-12).
-  const WORK_PARTS: readonly DevSection[] = ["plan", "ideas", "agents", "coordinator"];
+  // Plan, Teams, Brainstorm & Research, Agents & swarm and Coordinator are sub-panels of the Work hub (plan QAH-12, DEV-ORCH-01).
+  const WORK_PARTS: readonly DevSection[] = ["teams", "plan", "ideas", "agents", "coordinator"];
   const modeValue: DevSection = QUALITY_PARTS.includes(section) ? "quality" : WORK_PARTS.includes(section) ? "plan" : section;
   const inMode = modeTabs.some((t) => t.value === modeValue);
 
@@ -314,14 +315,15 @@ export function DevelopView() {
             )
           ) : section === "artifacts" ? (
             <ArtifactsView {...panel} />
-          ) : section === "plan" || section === "ideas" || section === "agents" || section === "coordinator" ? (
-            // Work hub (plan QAH-12): the sub-panel follows the section, so the rail keeps showing that kind of chats.
+          ) : section === "teams" || section === "plan" || section === "ideas" || section === "agents" || section === "coordinator" ? (
+            // Work hub (plan QAH-12, DEV-ORCH-01): the sub-panel follows the section, so the rail keeps showing that kind of chats.
             <SubPanelHub<DevSection>
               label="Work sections"
               value={section}
               onChange={openSection}
               storageKey="nexus.develop.work"
               panels={[
+                { id: "teams", label: "Teams · Mission Control", count: counts?.agents, render: () => <Suspense fallback={<Skeleton lines={4} />}><DevelopTeams {...panel} /></Suspense> },
                 { id: "plan", label: "Plan · Todos · Goals · Roadmap", count: counts?.plan, render: () => <Suspense fallback={<Skeleton lines={4} />}><DevelopQueue {...panel} /></Suspense> },
                 { id: "ideas", label: "Brainstorm & Research", count: counts?.ideas, render: () => <Suspense fallback={<Skeleton lines={4} />}><DevelopNotes {...panel} /></Suspense> },
                 { id: "agents", label: "Agents & swarm", count: counts?.agents, render: () => <Suspense fallback={<Skeleton lines={4} />}><DevelopAgents {...panel} /></Suspense> },
@@ -360,17 +362,130 @@ const SHORTCUTS: [string, string][] = [
   ["/", "Slash commands: /context /compact /clear /mode /model /style /think /panels /export /rename /help"],
 ];
 
-/** The IDE / ADE placeholder tab (owner 2026-12-05): a slot for the P2P-AI-IDE once it can be bundled. */
+/** The IDE / ADE companion tab (`DEV-9` / `HX-20` Way A): connects external IDEs/ADEs (`nexus-p2p-ide`, Kairos, TandemForge) to NEXUS workspaces, gateway/local connections, workflows and runtime. */
 export function IdePlaceholderView() {
+  const bridge = useBridge();
+  const services = useApp((s) => s.services);
+  const [workspaces, setWorkspaces] = useState<WorkspaceInfo[]>([]);
+  const [connections, setConnections] = useState<ConnectionInfo[]>([]);
+  const [selectedWs, setSelectedWs] = useState("");
+  const [selectedConn, setSelectedConn] = useState("local-proxy");
+  const [loading, setLoading] = useState(true);
+
+  const loadCompanionState = useCallback(async () => {
+    setLoading(true);
+    try {
+      const [wsRes, connRes] = await Promise.all([bridge.workspace.list(), bridge.connections.list()]);
+      if (wsRes.ok) {
+        setWorkspaces(wsRes.workspaces);
+        setSelectedWs((prev) =>
+          prev && wsRes.workspaces.some((w) => w.id === prev) ? prev : (wsRes.workspaces[0]?.id ?? ""),
+        );
+      }
+      if (connRes.ok && connRes.enabled) {
+        const eligible = connRes.items.filter(
+          (c) => c.kind === "p2p-ai" || c.kind === "local" || c.kind === "openai" || c.kind === "mcp",
+        );
+        setConnections(eligible);
+        setSelectedConn((prev) =>
+          prev === "local-proxy" || eligible.some((c) => c.id === prev) ? prev : "local-proxy",
+        );
+      }
+    } finally {
+      setLoading(false);
+    }
+  }, [bridge]);
+
+  useEffect(() => {
+    void loadCompanionState();
+  }, [loadCompanionState]);
+
+  const proxySvc: ServiceStatus | undefined = services.find((s) => s.id === "proxy");
+  const runtimeSvc: ServiceStatus | undefined = services.find((s) => s.id === "runtime");
+  const activeWs = workspaces.find((w) => w.id === selectedWs) ?? workspaces[0];
+  const activeConn = connections.find((c) => c.id === selectedConn);
+  const localProxyUrl = proxySvc?.url || "http://127.0.0.1:4000";
+  const endpointUrl = activeConn?.baseUrl || localProxyUrl;
+  const companionCmd = activeWs
+    ? `nexus --endpoint "${endpointUrl}" --model <model> --root "${activeWs.path}" --mode ask`
+    : `nexus --endpoint "${endpointUrl}" --model <model> --mode ask`;
+
+  const workspaceOptions = workspaces.length
+    ? workspaces.map((w) => ({ value: w.id, label: `${w.name} (${w.path})` }))
+    : [{ value: "", label: "No workspace attached yet" }];
+  const connectionOptions = [
+    { value: "local-proxy", label: `Local NEXUS proxy (${localProxyUrl})` },
+    ...connections.map((c) => ({ value: c.id, label: `${c.name} [${c.kind}] — ${c.baseUrl}` })),
+  ];
+
   return (
-    <Page title="IDE / ADE" description="An integrated development and agent development environment will live here.">
-      <EmptyState icon="terminal" title="Coming later">
-        <p className="muted">
-          This tab is reserved for the IDE &amp; ADE from the P2P-AI-IDE project. When it is ready it drops in here and reuses the Develop board (threads, goals, checks and credits), the chat, the
-          workspace folders and the runtime, so the IDE does not need its own copies of them.
-        </p>
-        <p className="muted small">Plan: DEV-9 in docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md.</p>
-      </EmptyState>
+    <Page
+      title="IDE / ADE"
+      description="Way A companion bridge linking P2P-AI-IDE, Kairos IDE and TandemForge to NEXUS workspaces, workflows, gateways and local runtime."
+      actions={
+        <Button size="sm" icon="refresh" busy={loading} onClick={() => void loadCompanionState()}>
+          Refresh state
+        </Button>
+      }
+    >
+      <Callout tone="info" title="Companion architecture (DEV-9 / HX-20 Way A)">
+        IDE &amp; ADE stays decoupled from the desktop webview: pick a registered workspace and backend endpoint below, then launch or connect an external IDE against NEXUS proxy, durable workflow ingress and Develop board state.
+      </Callout>
+
+      {loading ? (
+        <Skeleton lines={4} />
+      ) : (
+        <div className="grid cols-2">
+          <Card
+            title="Companion target picker"
+            subtitle="Pick a workspace and inference/gateway endpoint before connecting an IDE session"
+            actions={<Badge tone={proxySvc?.state === "running" || proxySvc?.state === "external" ? "ok" : "warn"}>{proxySvc?.state ?? "stopped"}</Badge>}
+          >
+            <Field label="Workspace folder" htmlFor="ide-workspace-select" hint={`${workspaces.length} attached`}>
+              <Select
+                id="ide-workspace-select"
+                value={selectedWs}
+                onChange={(e) => setSelectedWs(e.target.value)}
+                options={workspaceOptions}
+              />
+            </Field>
+            <Field label="IDE / model gateway endpoint" htmlFor="ide-endpoint-select" hint={activeConn ? activeConn.kind : "loopback"}>
+              <Select
+                id="ide-endpoint-select"
+                value={selectedConn}
+                onChange={(e) => setSelectedConn(e.target.value)}
+                options={connectionOptions}
+              />
+            </Field>
+            <div className="actions">
+              <Button size="sm" variant="primary" icon="layers" onClick={() => navigate("develop")}>
+                Open Develop board
+              </Button>
+              <Button size="sm" icon="flow" onClick={() => navigate("workflows")}>
+                Inspect Workflows
+              </Button>
+              <Button size="sm" icon="link" onClick={() => navigate("connections")}>
+                Manage Connections
+              </Button>
+              <Button size="sm" icon="cpu" onClick={() => navigate("runtime")}>
+                Runtime
+              </Button>
+            </div>
+          </Card>
+
+          <Card title="Bridge status & attach command" subtitle="Shared desktop services exposed to external IDEs">
+            <KeyValues
+              items={[
+                ["NEXUS Proxy", proxySvc ? `${proxySvc.state} (${proxySvc.url})` : "not loaded"],
+                ["Native Runtime", runtimeSvc ? `${runtimeSvc.state} (${runtimeSvc.url})` : "not loaded"],
+                ["Selected Workspace", activeWs ? `${activeWs.name} — ${activeWs.path}` : "None attached (attach on Develop or Settings)"],
+                ["Selected Endpoint", endpointUrl],
+              ]}
+            />
+            <CodeBlock label="Companion CLI / IDE bridge command" code={companionCmd} />
+          </Card>
+        </div>
+      )}
     </Page>
   );
 }

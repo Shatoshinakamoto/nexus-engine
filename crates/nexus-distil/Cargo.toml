@@ -1,11 +1,12 @@
 # =============================================================================
 # File: crates/nexus-distil/Cargo.toml
 # Purpose: autonomous distillation core (plan docs/roadmap/AUTONOMOUS-DISTILLATION-AND-LORA-SERVICE-PLAN.md, rows
-#          DST-1..4, DST-6, LTS-1): picks teacher and student from signed benchmark evidence, decides the licence
+#          DST-1..4, DST-6, LTS-1, LTS-2): picks teacher and student from signed benchmark evidence, decides the licence
 #          question, and keeps signed records in one hash chain per peer.
 # Security: CWE-345/347 (signed canonical records, chain and fork checks), CWE-20/400 (strict size and shape limits
 #          before any work), CWE-636 (unknown licence = refused). NIST SI-7 / SI-10 / AU-10. No network code. No new
-#          third-party crate: every dependency is already pinned in the workspace lock.
+#          third-party crate: every dependency is already pinned in the workspace lock. The data hand-over (LTS-2,
+#          src/handover.rs) adds SC-8 / SC-13 / SC-28: encryption to one provider key with aws-lc-rs.
 # =============================================================================
 [package]
 name = "nexus-distil"
@@ -30,6 +31,13 @@ nexus-pq-sign.workspace = true
 nexus-share.workspace = true
 # Signed benchmark results, the registry and the item agreement rule.
 nexus-bench.workspace = true
+# LTS-2 data hand-over (src/handover.rs): ML-KEM-768 (FIPS 203), X25519, HKDF-SHA256 and AES-256-GCM, all from the
+# workspace's one crypto provider (pinned =1.20.0, the newest stable release; OSV checked 2026-12-22: no advisory for
+# aws-lc-rs 1.20.0 or aws-lc-sys 0.48.0). SECURITY: vetted library only, no cipher code in this crate (CWE-327).
+aws-lc-rs.workspace = true
+# Wipes buffers that held key or plain training data (CWE-316, CWE-226). Exact pin of the version the lock already
+# holds through aws-lc-rs, the newest stable release; OSV checked 2026-12-22: no advisory.
+zeroize = "=1.9.2"
 
 [[bin]]
 name = "nexus-distil"

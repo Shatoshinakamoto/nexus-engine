@@ -465,6 +465,9 @@ pub struct Supervisor {
     /// NTI-86: one approver token per app session for the gateway's owner approvals; only the gateway and this
     /// shell hold it (never the proxy, the window or a file).
     approver_token: String,
+    /// NTI-103: separate approver token per app session for `nexus-proxy`'s MCP-NX approval routes; only the
+    /// proxy and this shell hold it (never the gateway, the runtime, the window or a file; NIST AC-5).
+    proxy_approver_token: String,
     versions: Mutex<HashMap<String, Option<String>>>,
     pids: Mutex<Vec<(ServiceKind, PidRecord)>>,
     pid_writes: tokio::sync::Mutex<()>,
@@ -490,6 +493,8 @@ impl Supervisor {
         let gateway_token = random_hex(32)?;
         // SECURITY: a separate secret for approvals, so the token that calls tools cannot approve them (NIST AC-5).
         let approver_token = random_hex(32)?;
+        // SECURITY: a third independent secret for nexus-proxy's MCP-NX approval routes (NTI-103, NIST AC-5).
+        let proxy_approver_token = random_hex(32)?;
         let cfg = host.config();
         let slots = ServiceId::ALL
             .iter()
@@ -522,6 +527,7 @@ impl Supervisor {
             ollama: Mutex::new(None),
             gateway_token,
             approver_token,
+            proxy_approver_token,
             versions: Mutex::new(HashMap::new()),
             pids: Mutex::new(vec![]),
             pid_writes: tokio::sync::Mutex::new(()),
@@ -533,6 +539,12 @@ impl Supervisor {
     /// `gatewayApprovals.*`). Never sent to the window.
     pub fn approver_token(&self) -> &str {
         &self.approver_token
+    }
+
+    /// NTI-103: the separate approver token for `nexus-proxy`'s `/v1/nexus/mcp/approvals*` routes.
+    /// Never sent to the window, the gateway, or the runtime.
+    pub fn proxy_approver_token(&self) -> &str {
+        &self.proxy_approver_token
     }
 
     fn lock(&self) -> MutexGuard<'_, Vec<Slot>> {
@@ -976,6 +988,8 @@ impl Supervisor {
                 gateway_token: Some(self.gateway_token.clone()),
                 resolve_secret: Some(&resolve),
                 approver_token: Some(self.approver_token.clone()),
+                proxy_approver_token: (kind == ServiceKind::Proxy)
+                    .then(|| self.proxy_approver_token.clone()),
             };
             build_launch_plan(&cfg, kind, &paths, &secret_values, false)
         };

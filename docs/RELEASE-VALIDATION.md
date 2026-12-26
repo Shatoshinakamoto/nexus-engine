@@ -14,7 +14,7 @@ to "public release ready". Every step is designed to be copy-pasteable.
 
 | Tool | Minimum | Notes |
 |---|---|---|
-| Rust | 1.89 (stable; raised from 1.75 on 2026-11-24 for rusqlite 0.43) | `cargo`, `rustfmt`, `clippy` |
+| Rust | 1.95 (`rust-version` in `Cargo.toml`) | Install [rustup](https://rustup.rs); it installs the release pinned in `rust-toolchain.toml` with `rustfmt` and `clippy` |
 | Node.js | **22.5** | native `node:sqlite` is used by the gateway and CLI |
 | Python | 3.10 | E2E runner + Track 2 compiler |
 | Disk | ~4 GB | Rust debug/release target dir plus fixtures |
@@ -22,6 +22,8 @@ to "public release ready". Every step is designed to be copy-pasteable.
 Bootstrap everything:
 
 ```bash
+# nexus-database must lie beside nexus-engine: two crates use it by path
+git clone https://github.com/Shatoshinakamoto/nexus-database.git
 git clone https://github.com/Shatoshinakamoto/nexus-engine.git
 cd nexus-engine
 bash scripts/setup-dev.sh
@@ -204,7 +206,7 @@ desktop apps are not packaged.
 
 ```bash
 ./scripts/gen-container-token.sh
-docker build -t nexus-engine:local .
+docker build --build-context nexus-database=../nexus-database -t nexus-engine:local .   # nexus-database lies beside this folder
 docker run -d --rm --name nexus-engine-ci -p 127.0.0.1:11435:11435 \
   -e NEXUS_MOCK_OLLAMA=1 \
   -v "$PWD/secrets/nexus_p2p_token:/run/secrets/nexus_p2p_token:ro" \

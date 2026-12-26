@@ -32,10 +32,10 @@
 <nav class="eco" aria-label="NEXUS projects"><div class="eco-in"><span class="eco-h">NEXUS projects</span><a class="eco-link is-here" aria-current="true" href="../../index.html">Engine</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Database</a><a class="eco-link" rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">P2P Network</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">IDE</a></div></nav>
 <div class="shell">
 <nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
-<a class="side-link" href="../../reference/features/index.html">Features (226)</a>
-<a class="side-link" href="../../reference/configuration/index.html">Configuration (22)</a>
-<a class="side-link" href="../../reference/commands/index.html">Commands (133)</a>
-<a class="side-link" href="../../reference/files/index.html">Files and formats (48)</a>
+<a class="side-link" href="../../reference/features/index.html">Features (227)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (23)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (137)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (49)</a>
 <a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
 <a class="side-link" href="../../reference/specs/index.html">Specifications (10)</a>
 <a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (80)</a>
@@ -136,7 +136,7 @@ that requires checks would also block the owner's 2026-12-05 rule to commit dire
 owner's call at release time.</p>
 <hr>
 <h2 id="gate-5--container">Gate 5 — Container</h2>
-<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">docker build -t nexus-engine:<span class="hljs-built_in">local</span> .
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">docker build --build-context nexus-database=../nexus-database -t nexus-engine:<span class="hljs-built_in">local</span> .   <span class="hljs-comment"># nexus-database lies beside this folder</span>
 scripts/gen-container-token.sh   <span class="hljs-comment"># the container refuses to start without a bearer token (p2p-ai profile)</span>
 docker run --<span class="hljs-built_in">rm</span> -p 127.0.0.1:11435:11435 -e NEXUS_MOCK_OLLAMA=1 \
   -v <span class="hljs-string">&quot;<span class="hljs-variable">$PWD</span>/secrets/nexus_p2p_token:/run/secrets/nexus_p2p_token:ro&quot;</span> nexus-engine:<span class="hljs-built_in">local</span>

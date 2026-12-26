@@ -73,7 +73,7 @@ Two records at the same place in a chain prove that a signer rewrote history; th
 | A swapped model file | `distil-auto` compares the content id with the benchmarked one | CWE-345 |
 | Forbidden teachers | Unknown licences and closed API models never teach | fail closed, CWE-636 |
 | Hostile files | Size caps, exact fields, links refused, errors without file content | CWE-20, CWE-400, CWE-59, CWE-209 |
-| Using up the machine | Off by default; mains power, daily minutes and a free-space floor (10 GiB unless you change it); parameter and storage limits apply only when you set them ([growth limits](growth-limits.md)); no GPU use. The daily minutes count every lesson from its start, also one that was stopped, failed or killed ([details](../commands/distil-auto.md#limits)) | NIST SC-5, AC-3 |
+| Using up the machine | Off by default; mains power, daily minutes and a free-space floor (10 GiB unless you change it); parameter and storage limits apply only when you set them ([growth limits](growth-limits.md)); no GPU use. The daily minutes count every lesson from its start, model loading included, also one that was stopped, failed or killed ([details](../commands/distil-auto.md#limits)) | NIST SC-5, AC-3 |
 | Leaking training data | A LoRA job with `private` data is only valid for the own machine | CWE-200, NIST AC-4 |
 
 Formal compliance with a named standard needs an assessment.
@@ -165,7 +165,9 @@ No new third-party package. `ring` 0.17 (signatures), `sha2`, `serde`, `serde_js
 
 ## Limitations
 
-- Runs on one machine. Exchanging records over the network (DST-9) and letting other machines train (LTS-2..6) are open.
+- Runs on one machine. Exchanging records over the network (DST-9) and letting other machines train (LTS-3..6) are open.
+  The training data of a job can already be handed to one provider in encrypted form
+  ([lora-data-handover](lora-data-handover.md), LTS-2).
 - **A machine that trains for you can read your training data.** The plan (section 6.2) says what each placement protects.
 - **Kept is not proven better.** The answer check drops a lesson only on a clear loss. With 20 checked answers no lesson
   can be proven better (the rule needs 100), and showing a gain of 5 points takes about 500 to 1,100 held-out questions
@@ -177,8 +179,9 @@ No new third-party package. `ring` 0.17 (signatures), `sha2`, `serde`, `serde_js
 - Records without `wins` and `losses` are judged by the older strict rule, a lower total fails.
 - A 0.5B student with a 1.5B teacher needs 9 to 13 GB of memory from the start of the training on (peak 12.1 GiB in the
   300-step run).
-- An adapter for a model that is loaded straight from a GGUF file works with `run --adapter` and inside `distil`.
-  `update verify`, the adapter library of `serve` and `generations` need a `.nexus` model.
+- An adapter for a model that is loaded straight from a GGUF file works with `run --adapter`, inside `distil` and, since
+  2026-12-22 (CSH-60), with the adapter library of `serve` and with `generations`. `update verify` still reads only a
+  `.nexus` model or a single `.safetensors` file as the base.
 - The held-out loss is measured against the rows' own answers. In `answers` mode a student can become more accurate in the
   teacher's style and still be dropped; `--check-answers` shows it but does not override the loss rule.
 - A result names the SHA-256 of the model files, the plan their content ids. `distil-auto` checks both; a report handed in
@@ -224,3 +227,4 @@ No new third-party package. `ring` 0.17 (signatures), `sha2`, `serde`, `serde_js
 | [2026-12-22_104458Z_distil_f327219](../../HistoryTest/runs/2026-12-22_104458Z_distil_f327219/RUN.md) | The 5 training tests 200 times side by side after the lock fix: no failure |
 | [2026-12-22_102700Z_distil_b815739](../../HistoryTest/runs/2026-12-22_102700Z_distil_b815739/RUN.md) | 9 unit tests in the runtime on the merge of main |
 | [2026-12-22_164448Z_runtime_2b99292](../../HistoryTest/runs/2026-12-22_164448Z_runtime_2b99292/RUN.md) | The minutes of a day: an unfinished lesson counts, the file survives a killed program, a damaged file stops the step |
+| [2026-12-22_184833Z_runtime_9126202](../../HistoryTest/runs/2026-12-22_184833Z_runtime_9126202/RUN.md) | The minutes again: counted while a model loads, kept for eight days, a damaged file uses up one day only |

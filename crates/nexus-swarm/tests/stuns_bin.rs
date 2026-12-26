@@ -141,6 +141,38 @@ fn stun_answers_and_survives_abuse() {
 }
 
 #[test]
+fn one_port_serves_ipv4_and_ipv6() {
+    if UdpSocket::bind("[::1]:0").is_err() {
+        eprintln!("SKIP: this machine has no IPv6");
+        return;
+    }
+    // A port that was free a moment ago; both addresses must name the same one.
+    let port = UdpSocket::bind("0.0.0.0:0")
+        .unwrap()
+        .local_addr()
+        .unwrap()
+        .port();
+    let (v4, v6) = (format!("0.0.0.0:{port}"), format!("[::]:{port}"));
+    // The command of docs/commands/nexus-stuns.md; `--lab` because this test asks from the loopback addresses.
+    let (child, err, v) = start(&["--lab", "--listen", &v4, "--listen", &v6]);
+    assert_eq!(v["stun"], serde_json::json!([v4, v6]));
+    for (from, to) in [("127.0.0.1:0", "127.0.0.1"), ("[::1]:0", "::1")] {
+        let c = UdpSocket::bind(from).unwrap();
+        c.set_read_timeout(Some(Duration::from_secs(5))).unwrap();
+        c.send_to(&stun::build_binding_request(&[4; 12]), (to, port))
+            .unwrap();
+        let ans = answered(&c).expect("answer");
+        // The client's own address in its own family, never `::ffff:127.0.0.1`.
+        assert_eq!(
+            stun::parse(&ans).unwrap().xor_mapped,
+            Some(c.local_addr().unwrap())
+        );
+    }
+    // One `stopped` line for each address, in their order; `stop` returns the first, so it counts IPv4 only.
+    assert_eq!(stop(child, err)["answered"], 1);
+}
+
+#[test]
 fn public_mode_ignores_private_sources() {
     let (child, err, v) = start(&["--listen", "127.0.0.1:0"]);
     assert_eq!(v["lab"], false);

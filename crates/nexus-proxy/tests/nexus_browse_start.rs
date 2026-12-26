@@ -46,12 +46,34 @@ fn a_browser_that_does_not_start_is_explained() {
     }
 }
 
+/// Elsewhere missing flags are an ordinary usage error, and the help is no error.
+#[cfg(unix)]
+#[test]
+fn missing_flags_and_help_are_answered_as_usual() {
+    for (args, code, text) in [
+        (&[][..], 2, "--task"),
+        (&["--help"][..], 0, "Usage: nexus-browse"),
+    ] {
+        let out = Command::new(env!("CARGO_BIN_EXE_nexus-browse"))
+            .args(args)
+            .output()
+            .unwrap();
+        let all = [out.stdout, out.stderr].concat();
+        let all = String::from_utf8(all).unwrap();
+        assert_eq!(out.status.code(), Some(code), "{all}");
+        assert!(all.contains(text), "{all}");
+    }
+}
+
 /// Windows: the reason comes before anything is checked, so nobody goes looking for another Chromium.
 #[cfg(windows)]
 #[test]
 fn windows_is_refused_with_the_reason() {
-    let out = browse("relative.exe");
-    let err = String::from_utf8(out.stderr).unwrap();
-    assert_eq!(out.status.code(), Some(4), "{err}");
-    assert!(err.contains("Windows") && err.contains("WSL"), "{err}");
+    // With flags, and without any: nobody should first look up flags for a program that cannot run here.
+    let bare = Command::new(env!("CARGO_BIN_EXE_nexus-browse")).output();
+    for out in [browse("relative.exe"), bare.unwrap()] {
+        let err = String::from_utf8(out.stderr).unwrap();
+        assert_eq!(out.status.code(), Some(4), "{err}");
+        assert!(err.contains("Windows") && err.contains("WSL"), "{err}");
+    }
 }

@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Files of items in use (share/used.json, share/manifests/, share/skills/, share/skills-kept/) · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="Files of items in use (share/used.json, share/manifests/, share/skills/, share/skills-kept/)">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.png" type="image/png">
+<link rel="icon" href="../../favicon.ico" sizes="any">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><img src="../../assets/logo.png" alt="" class="logo-mark" width="28" height="28"><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<nav class="eco" aria-label="NEXUS projects"><div class="eco-in"><span class="eco-h">NEXUS projects</span><a class="eco-link is-here" aria-current="true" href="../../index.html">Engine</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Database</a><a class="eco-link" rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">P2P Network</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">IDE</a></div></nav>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../reference/features/index.html">Features (227)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (23)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (137)</a>
+<details class="side-group" open><summary>Files and formats <span class="count">50</span></summary><ul><li><a href="../../reference/files/index.html">Files and formats: overview</a></li><li><a href="../../reference/files/nxn-format.html">.nxn file format (v1)</a></li><li><a href="../../reference/files/nxs-sheet-format.html">.nxs sheet format</a></li><li><a href="../../reference/files/nxu-format.html">.nxu file format (v1 and v2)</a></li><li><a href="../../reference/files/nxz-format.html">.nxz compressed update format (v1, magic NXZ1)</a></li><li><a href="../../reference/files/adapter-generations-store.html">Adapter generations store (.nexus-generations/)</a></li><li><a href="../../reference/files/bench-record-formats.html">Benchmark record formats and data files</a></li><li><a href="../../reference/files/claude-rust-capabilities.html">claude-rust window capability (capabilities/main.json)</a></li><li><a href="../../reference/files/share-hub-files.html">Community hub files (share/hub.json, hub-state.json, revocation…</a></li><li><a href="../../reference/files/credits-and-citations.html">Credits, notices and citations (CREDITS.md, NOTICE, third_party…</a></li><li><a href="../../reference/files/distil-record-formats.html">Distillation and LoRA job records</a></li><li><a href="../../reference/files/docs-settings-store.html">Documenter settings store (develop/docs.json)</a></li><li><a href="../../reference/files/e2e-tracked-file-exceptions.html">E2E static-scan exceptions (tracked files, SQL markers, languag…</a></li><li><a href="../../reference/files/external-ide-contract.html">External IDE contract</a></li><li><a href="../../reference/files/coord-store.html">File reference: the coordinator store (develop/coord.json)</a></li><li><a href="../../reference/files/develop-board.html">File reference: the Develop board (develop/board.json)</a></li><li><a href="../../reference/files/share-use-files.html" aria-current="page">Files of items in use (share/used.json, share/manifests/, share…</a></li><li><a href="../../reference/files/fit-cards.html">Fit cards</a></li><li><a href="../../reference/files/share-fit-files.html">Fit check files (share/model-hashes.json, share/lineage.json)</a></li><li><a href="../../reference/files/gitattributes.html">Line-ending rules (.gitattributes)</a></li><li><a href="../../reference/files/localai-collection.html">LocalAI gallery collection (claude-rust/core/model-shelf/locala…</a></li><li><a href="../../reference/files/claude-desktop-entitlements.html">macOS entitlements of NEXUS Desktop</a></li><li><a href="../../reference/files/model-shelf.html">Model shelf (claude-rust/core/model-shelf/model-shelf.json, NTI…</a></li><li><a href="../../reference/files/egress-allowlist.html">Network-I/O surface allowlist</a></li><li><a href="../../reference/files/claude-desktop-allowlists.html">NEXUS Desktop (redesign): allow-lists and deny-lists</a></li><li><a href="../../reference/files/claude-desktop-data-folder.html">NEXUS Desktop (redesign): the data folder</a></li><li><a href="../../reference/files/nexus-stun-servers.html">NEXUS STUN server list</a></li><li><a href="../../reference/files/registry-manifest.html">Public Registry Attestation Manifest (registry/REGISTRY_MANIFES…</a></li><li><a href="../../reference/files/tool-catalog.html">registry/catalog/</a></li><li><a href="../../reference/files/router9-providers.html">registry/router9-providers.json</a></li><li><a href="../../reference/files/unx-registries-and-corpora.html">registry/unx-.json</a></li><li><a href="../../reference/files/unx-taxonomy-and-format-registries.html">registry/unx-.json &amp; registry/schemas/.schema.json</a></li><li><a href="../../reference/files/replay-receipt.html">Replay receipt (.nxr) format</a></li><li><a href="../../reference/files/bench-review-trust.html">Reviewer trust file</a></li><li><a href="../../reference/files/local-http-reviewed.html">scripts/local_http_reviewed.txt</a></li><li><a href="../../reference/files/gitleaks-ignore.html">Secret-scan ignore list (.gitleaksignore)</a></li><li><a href="../../reference/files/settings-bundle-format.html">Settings bundle, code, envelope and share-store formats</a></li><li><a href="../../reference/files/settings-dictionary.html">Settings dictionaries v1 and v2 (claude-rust/core/src/settings_…</a></li><li><a href="../../reference/files/share-package-format.html">Share package format</a></li><li><a href="../../reference/files/signpath-artifact-configuration.html">SignPath artifact configuration (claude-rust/signpath/artifact-…</a></li><li><a href="../../reference/files/site-publication-rules.html">Site publication rules (site/tools/lib/docs.mjs, site/.vercelig…</a></li><li><a href="../../reference/files/site-lab-specs.html">site/assets/lab/specs/&lt;id&gt;.js: the Visual Lab spec files</a></li><li><a href="../../reference/files/site-ecosystem.html">site/tools/ecosystem.json: the list of public NEXUS sites</a></li><li><a href="../../reference/files/sqlite-schema.html">Supporting File Specification</a></li><li><a href="../../reference/files/nexus-ir-manifest.html">Supporting File Specification: .nexus-ir Manifest Schema</a></li><li><a href="../../reference/files/tool-card-schema.html">Supporting File Specification: ToolCard Schema</a></li><li><a href="../../reference/files/helper-sandbox-calls.html">System calls of the helper sandboxes</a></li><li><a href="../../reference/files/unx-header-fixtures.html">tests/fixtures/unx-headers/ - real-file header fixtures</a></li><li><a href="../../reference/files/unx-license-flag-table.html">The licence flag table and the licence summary</a></li><li><a href="../../reference/files/basalt-upstream-pin.html">third_party/basalt.UPSTREAM.json - Basalt upstream pin</a></li></ul></details>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (10)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (80)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (67)</a>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (17)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (3)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/files/index.html">Files and formats</a><span class="sep">/</span><span>Files of items in use (share/used.json, share/manifests/, share/skills/, share/skills-kept/)</span></p>
+<article class="content prose">
+<h1 id="files-of-items-in-use-shareusedjson-sharemanifests-shareskills-shareskills-kept">Files of items in use (<code>share/used.json</code>, <code>share/manifests/</code>, <code>share/skills/</code>, <code>share/skills-kept/</code>)</h1>
+<p>Written and read by <code>crates/nexus-runtime/src/share_installed.rs</code> and <code>share_use.rs</code> (community sharing hub plan rows
+CSH-46 and CSH-48). They live in <code>&lt;swarm folder&gt;/share/</code>, next to <code>installed/</code>. Feature page:
+<a href="../features/community-sharing-hub.html">features/community-sharing-hub.md</a>, section 4g. Security references: CWE-20,
+CWE-22, CWE-59, CWE-345, CWE-367, CWE-377, CWE-400, CWE-636, CWE-732, NIST AC-3, NIST CM-11, NIST SI-7.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Path</th>
+<th>What it holds</th>
+<th>Written by</th>
+<th>Read by</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>installed/&lt;address&gt;/</code></td>
+<td>the files of one installed item, exactly as the publisher signed them</td>
+<td>the fetch routes and the hub download</td>
+<td>the list, <code>share/use</code>, seeding</td>
+</tr>
+<tr>
+<td><code>manifests/&lt;address&gt;.json</code></td>
+<td>the signed listing of an installed item, byte for byte as it was published. With it an item can still be checked when it is no longer in the local search</td>
+<td>every download that installs an item (from peers, public IPFS or a hub), and <code>share/use</code> for an item that was installed before 2026-12-22</td>
+<td>the list and <code>share/use</code>; the signature and the address are checked on every read</td>
+</tr>
+<tr>
+<td><code>used.json</code></td>
+<td>which quorum, skill folder or model was made from which item</td>
+<td><code>share/use</code>, <code>share/stop</code>, <code>share/remove</code></td>
+<td>the same routes and the list</td>
+</tr>
+<tr>
+<td><code>skills/&lt;name&gt;/</code></td>
+<td>the copy of a skill that is in use</td>
+<td><code>share/use</code></td>
+<td>your Develop chats, once you attach the folder</td>
+</tr>
+<tr>
+<td><code>skills-kept/&lt;name&gt;-&lt;time&gt;/</code></td>
+<td>a copy in which you had changed or added a file when the skill was stopped or replaced by another version</td>
+<td><code>share/stop</code>, <code>share/remove</code>, <code>share/use</code></td>
+<td>nothing in NEXUS. It is yours</td>
+</tr>
+<tr>
+<td><code>.use-&lt;random&gt;/</code></td>
+<td>a private working folder of a running request</td>
+<td><code>share/use</code></td>
+<td>the same request; it is deleted at the end, and a left-over one after 24 hours</td>
+</tr>
+</tbody>
+</table></div>
+<p>Two uses are kept elsewhere, because the parts of NEXUS that already own them keep their own record:</p>
+<ul>
+<li>An adapter in use is an adapter generation of its model, in <code>&lt;models folder&gt;/.nexus-generations/</code>. Its entry in
+<code>index.json</code> has a field <code>hub</code> with the address of the item, the strength limit it was checked with, the strongest
+change that was measured, and the generation that was in use before it.</li>
+<li>A quorum in use is in the quorum list of the runtime (<code>&lt;models folder&gt;/.nexus-fourth-mode-state.json</code>), and a
+<code>.nexus</code> or <code>.nxm</code> model lies in the models folder as <code>hub--&lt;package name&gt;.&lt;ending&gt;</code>.</li>
+</ul>
+<h2 id="format-of-usedjson">Format of <code>used.json</code></h2>
+<div class="code" data-lang="json" data-title="json"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-punctuation">{</span><span class="hljs-attr">&quot;format&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;nexus-share-used-v1&quot;</span><span class="hljs-punctuation">,</span>
+ <span class="hljs-attr">&quot;uses&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span>
+  <span class="hljs-punctuation">{</span><span class="hljs-attr">&quot;cid&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;bafkrei&lt;52 characters&gt;&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;kind&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;quorum&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;publisher&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;&lt;64 hex characters&gt;&quot;</span><span class="hljs-punctuation">,</span>
+   <span class="hljs-attr">&quot;package&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;release-council&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;name&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;hub-release-council-0a1b2c3d&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;sha256&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;&lt;64 hex characters&gt;&quot;</span><span class="hljs-punctuation">}</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-punctuation">{</span><span class="hljs-attr">&quot;cid&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;bafkrei&lt;52 characters&gt;&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;kind&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;skill&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;publisher&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;&lt;64 hex characters&gt;&quot;</span><span class="hljs-punctuation">,</span>
+   <span class="hljs-attr">&quot;package&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;tidy-pack&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;name&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;tidy-names&quot;</span><span class="hljs-punctuation">}</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-punctuation">{</span><span class="hljs-attr">&quot;cid&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;bafkrei&lt;52 characters&gt;&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;kind&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;model&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;publisher&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;&lt;64 hex characters&gt;&quot;</span><span class="hljs-punctuation">,</span>
+   <span class="hljs-attr">&quot;package&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;small-model&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;name&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;hub--small-model&quot;</span><span class="hljs-punctuation">,</span>
+   <span class="hljs-attr">&quot;files&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-punctuation">{</span><span class="hljs-attr">&quot;file&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;hub--small-model.nexus&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;bytes&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">123456</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;changed_ms&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">1797936000000</span><span class="hljs-punctuation">}</span><span class="hljs-punctuation">]</span><span class="hljs-punctuation">}</span><span class="hljs-punctuation">]</span><span class="hljs-punctuation">}</span></code></pre></div>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Type</th>
+<th>Allowed</th>
+<th>What it is for</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>format</code></td>
+<td>text</td>
+<td><code>nexus-share-used-v1</code></td>
+<td>anything else counts as damaged</td>
+</tr>
+<tr>
+<td><code>cid</code></td>
+<td>text</td>
+<td>an item address</td>
+<td>the item this was made from</td>
+</tr>
+<tr>
+<td><code>kind</code></td>
+<td>text</td>
+<td><code>quorum</code>, <code>skill</code>, <code>model</code></td>
+<td>what was made</td>
+</tr>
+<tr>
+<td><code>publisher</code>, <code>package</code></td>
+<td>text</td>
+<td>64 hex characters; a package name</td>
+<td>only another version of this package by the same publisher may take the place of what was made</td>
+</tr>
+<tr>
+<td><code>name</code></td>
+<td>text</td>
+<td>small letters, digits and single <code>-</code>, at most 64 characters; a model name starts with <code>hub--</code></td>
+<td>the quorum's id, the skill folder, or the start of the model names</td>
+</tr>
+<tr>
+<td><code>sha256</code></td>
+<td>text, quorums only</td>
+<td>64 hex characters</td>
+<td>tells whether you changed the quorum since</td>
+</tr>
+<tr>
+<td><code>files</code></td>
+<td>list, <code>.nexus</code> and <code>.nxm</code> models only</td>
+<td>file names that start with <code>hub--</code>, size and change time</td>
+<td>which files in the models folder were put there. A file with another size or change time is not deleted</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="limits-and-checks">Limits and checks</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Rule</th>
+<th>Value</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>used.json</code> size and records</td>
+<td>1 MiB, 600 records</td>
+<td>bounded read and growth (CWE-400)</td>
+</tr>
+<tr>
+<td>Unknown field, wrong form, unknown <code>format</code></td>
+<td>the whole file counts as damaged: the list shows no quorum, skill or model as used, and use, stop and remove answer <code>used_unreadable</code></td>
+<td>the file says what may be replaced and deleted, so a doubtful one must not be acted on (CWE-636)</td>
+</tr>
+<tr>
+<td>Permissions</td>
+<td>every file and folder here is created for your account only, and no copied file is executable</td>
+<td>CWE-732</td>
+</tr>
+<tr>
+<td>Links</td>
+<td>never followed, neither for a folder nor for a file in it</td>
+<td>CWE-59</td>
+</tr>
+<tr>
+<td>A file of an item counts</td>
+<td>only with the signed size and SHA-256, taken from the same bytes that are used</td>
+<td>CWE-345, CWE-367</td>
+</tr>
+<tr>
+<td>Items listed</td>
+<td>the 200 newest of at most 2,000 folders</td>
+<td>CWE-400</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="entries">Entries</h2>
+<p>These files have no fixed entries and nothing ships in them. An entry is added when the owner uses an item (by the
+runtime, at the owner's request) and leaves when the owner stops or removes it. The formats were added 2026-12-22 for
+CSH-46 and CSH-48.</p>
+<h2 id="changing-them-safely">Changing them safely</h2>
+<ul>
+<li>Use the card &quot;My community items&quot; or <code>nexus share stop</code> and <code>remove</code>. They keep the record and the files in step.</li>
+<li>You may edit the files in <code>skills/&lt;name&gt;/</code>: they are your copy. When you stop the skill, a changed copy is moved to
+<code>skills-kept/</code> and stays there until you delete it.</li>
+<li>To start over with a damaged <code>used.json</code>, move it out of the folder. Quorums, skill folders and models that were
+made before then count as yours: they stay until you delete them yourself.</li>
+<li>Do not edit files in <code>installed/</code>. A changed file is refused at the next use (<code>files_changed</code>).</li>
+<li>The owner of the computer decides what is used; nobody else approves it.</li>
+</ul>
+<h2 id="risks-of-a-wrong-value">Risks of a wrong value</h2>
+<ul>
+<li>A forged record in <code>used.json</code> could make &quot;Stop using&quot; take away a quorum, a skill folder or a <code>hub--</code> file that was
+not made from the item. The names are limited to the community's own forms, a changed quorum or folder is kept, and
+the file can only be written by your account.</li>
+<li>Without <code>manifests/&lt;address&gt;.json</code>, an item that is no longer in the local search is not listed any more, because
+nothing about it could be shown as true. Its files are still there; <code>nexus share remove &lt;address&gt;</code> deletes them.</li>
+</ul>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/files/share-use-files.md"><code>docs/files/share-use-files.md</code></a> in the public repository.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/files/develop-board.html"><span>Previous</span>File reference: the Develop board (develop/board.json)</a><a class="pager-next" href="../../reference/files/fit-cards.html"><span>Next</span>Fit cards</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#format-of-usedjson">Format of used.json</a></li><li class="toc-l2"><a href="#limits-and-checks">Limits and checks</a></li><li class="toc-l2"><a href="#entries">Entries</a></li><li class="toc-l2"><a href="#changing-them-safely">Changing them safely</a></li><li class="toc-l2"><a href="#risks-of-a-wrong-value">Risks of a wrong value</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><img src="../../assets/logo.png" alt="" class="logo-mark" width="28" height="28"> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory archive</a><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../gallery/index.html">Screenshots</a><a href="../../learn/credits.html">Credits &amp; licences</a></div>
+    <div class="foot-col foot-col-eco"><p class="foot-h">NEXUS Ecosystem</p><p class="foot-eco"><b>NEXUS Database</b><a rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Docs</a><a rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/lab/">Visual lab</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-database">GitHub</a></p><p class="foot-eco"><b>NEXUS P2P Network</b><a rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">Docs</a><a rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/lab/">Visual lab</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-network">GitHub</a></p><p class="foot-eco"><b>NEXUS P2P IDE</b><a rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">Docs</a><a rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/visuals/">Visual lab</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-ide">GitHub</a></p></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

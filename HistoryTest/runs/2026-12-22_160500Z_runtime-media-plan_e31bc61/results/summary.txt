@@ -1,0 +1,11 @@
+id: 2026-12-22_160500Z_runtime-media-plan_e31bc61
+verdict: pass
+verdict_reason: Every bar of the step list is met: kept memory within 10 %, loader peak at least 2 GiB lower, working memory at 768 pixels within 15 % (3.35 against 3.50 GiB), max_abs 1, hook 0.
+passed: 31
+failed: 0
+skipped: 0
+count_unit: not recorded
+exit_code: not recorded
+duration_s: 1200.0
+commit: e31bc6121841f663127a30fc51710c54163bc508
+machine: pc

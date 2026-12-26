@@ -1,0 +1,1058 @@
+warning: unused workspace dependency `nexus-ir`
+  --> Cargo.toml:96:1
+   |
+96 | nexus-ir = { path = "crates/nexus-ir" }
+   | ^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_dependencies` is set to `warn` by default
+help: consider removing the workspace dependency `nexus-ir`
+warning: unused workspace dependency `nexus-proxy`
+  --> Cargo.toml:95:1
+   |
+95 | nexus-proxy = { path = "crates/nexus-proxy" }
+   | ^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `nexus-proxy`
+warning: unused field `authors` in `workspace.package`
+  --> Cargo.toml:88:1
+   |
+88 | authors = ["NEXUS Engine Contributors"]
+   | ^^^^^^^
+   |
+   = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
+help: consider removing the field `workspace.package.authors`
+warning: workspace (manifest) generated 3 warnings
+    Finished `test` profile [unoptimized] target(s) in 0.35s
+     Running unittests src/lib.rs (/home/user/wt-target/debug/build/nexus-bench/67c66be37d333948/out/nexus_bench-67c66be37d333948)
+
+running 129 tests
+test cli::tests::a_refusal_shows_the_help_of_that_command ... ok
+test aliases::tests::builtin_table_is_valid_and_joins_real_names ... ok
+test aliases::tests::bad_tables_are_refused ... ok
+test cli::tests::help_text_and_table_agree ... ok
+test cli::tests::options_that_may_repeat ... ok
+test csv::tests::hostile_input_is_refused ... ok
+test csv::tests::quoted_multiline_and_escapes ... ok
+test decentral::tests::agreement_rule ... ok
+test decentral::tests::claims_are_shape_checked ... ok
+test decentral::tests::job_round_trip_cid_and_tamper ... ok
+test decentral::tests::claim_winner_is_lowest_rank_live_admitted_and_self_signed ... ok
+test decentral::tests::unix_secs_matches_known_times ... ok
+test decentral::tests::order_needs_k_witnesses_and_ignores_the_submitter ... ok
+test decentral::tests::utc_text_is_the_inverse_of_unix_secs ... ok
+test evidence::tests::a_verified_result_gives_its_line ... ok
+test cli::tests::every_command_takes_its_own_options_and_no_other ... ok
+test evidence::tests::the_longest_line_this_writer_can_make_fits ... ok
+test evidence::tests::an_error_metric_is_marked_lower ... ok
+test evidence::tests::the_model_hash_is_printed_only_for_the_records_own_model ... ok
+test evidence::tests::the_reader_refuses_what_is_not_a_good_line ... ok
+test evidence::tests::unknown_fields_are_ignored_and_long_lines_refused ... ok
+test evidence::tests::the_settings_hash_follows_the_confirmation_rule ... ok
+test evidence::tests::what_does_not_verify_gets_no_line ... ok
+test export::tests::export_round_trips_and_separates_views ... ok
+test evidence::tests::a_large_model_is_read_once_for_both_ids ... ok
+test hardware::tests::bad_rules_are_refused ... ok
+test hardware::tests::admitted_keys_and_cards ... ok
+test hardware::tests::one_voice_per_key_and_the_newest_decides ... ok
+test hardware::tests::small_runs_count_for_nobody ... ok
+test hardware::tests::classes_speed_and_memory ... ok
+test hardware::tests::the_middle_host_decides_and_of_two_the_worse ... ok
+test hardware::tests::stale_future_other_version_and_unknown_results_do_not_count ... ok
+test hardware::tests::the_same_records_in_any_order_give_the_same_file ... ok
+test hardware::tests::the_reader_refuses_what_it_can_not_trust ... ok
+test host::tests::a_stated_value_above_its_items_does_not_pass_the_interval ... ok
+test hfexport::tests::exports_newest_mapped_network_results_only ... ok
+test host::tests::a_worse_newer_run_cannot_be_hidden ... ok
+test hardware::tests::only_the_classes_with_the_most_hosts_are_kept ... ok
+test host::tests::error_metrics_are_lower_is_better ... ok
+test host::tests::confirmation_needs_admitted_peers_with_the_same_test ... ok
+test host::tests::minimum_is_inclusive_and_the_interval_is_stricter ... ok
+test host::tests::hostile_cards_are_refused ... ok
+test host::tests::old_future_and_expired_evidence_is_refused ... ok
+test host::tests::own_score_needs_no_card_and_ignores_other_signers ... ok
+test importers::tests::clean_text ... ok
+test host::tests::scores_belong_to_one_node_model_and_hardware ... ok
+test host::tests::the_smallest_model_that_meets_the_floor_is_picked ... ok
+test importers::tests::epoch_refuses_paths_from_metadata ... ok
+test importers::tests::epoch_internal_and_external_rows ... ok
+test importers::tests::huggingface_eval_results ... ok
+test importers::tests::source_map_points_at_registry_entries ... ok
+test importers::tests::huggingface_card_model_index ... ok
+test importers::tests::lmarena_pages ... ok
+test irt::tests::degenerate_data_stays_finite_and_bounded ... ok
+test irt::tests::hostile_files_are_refused ... ok
+test irt::tests::anchors_map_low_to_zero_and_high_to_one ... ok
+test judge::tests::calibration_and_agreement ... ok
+test judge::tests::commit_reveal_checks ... ok
+test judge::tests::rubrics_prompt_and_score_parsing ... ok
+test markdown::tests::escaping ... ok
+test markdown::tests::hostile_names_and_citations_are_inert ... ok
+test markdown::tests::markers_are_filled_and_nothing_else_changes ... ok
+test markdown::tests::nearest_shares_the_strongest_type ... ok
+test markdown::tests::usage_is_shown_beside_scores_and_never_changes_them ... ok
+test markdown::tests::versus_base_compares_only_shared_benchmarks ... ok
+test normalize::tests::accuracy_uses_the_chance_floor ... ok
+test normalize::tests::elo_and_winrate ... ok
+test normalize::tests::error_metrics_are_log_scaled ... ok
+test pack::tests::builtin_licences_load ... ok
+test pack::tests::hostile_items_are_refused ... ok
+test pack::tests::licence_gate ... ok
+test pack::tests::registry_binding ... ok
+test pack::tests::sign_verify_and_tamper ... ok
+test pack::tests::split_normalises_and_seals_deterministically_per_salt ... ok
+test profile::tests::bad_profiles_are_refused ... ok
+test profile::tests::builtin_profiles_cover_every_signature ... ok
+test quality::tests::dated_window_splits_items_by_the_models_date ... ok
+test quality::tests::hostile_inputs ... ok
+test quality::tests::run_order_matches_the_python_adapter ... ok
+test quality::tests::saturation_lowers_q_and_marks_legacy ... ok
+test quality::tests::sealed_gap_is_flagged_only_when_large_and_clear ... ok
+test record::tests::import_round_trip_and_citation ... ok
+test record::tests::result_checks ... ok
+test record::tests::result_round_trip_and_tamper ... ok
+test record::tests::usage_facts_are_signed_and_checked ... ok
+test registry::tests::bad_entries_are_refused ... ok
+test registry::tests::builtin_loads_and_covers_every_signature ... ok
+test review::tests::master_vector_verifies ... ok
+test review::tests::verifies_and_decides ... ok
+test review_trust::tests::hostile_trust_files_are_refused ... ok
+test review_trust::tests::one_reviewer_counts_once_and_the_newest_list_wins ... ok
+test review_trust::tests::one_trusted_key_with_quorum_one_equals_the_single_key_reader ... ok
+test review_trust::tests::quorum_edges_and_conflicts ... ok
+test review_trust::tests::summary_counts_the_quorum_result_and_shows_missing_reviewers ... ok
+test review_trust::tests::two_lists_for_one_instant_merge_fail_closed_in_any_order ... ok
+test review_trust::tests::unknown_tampered_and_malformed_lists_are_never_counted ... ok
+test score::tests::full_report_for_a_text_model ... ok
+test score::tests::imports_count_in_default_view_only_and_i3_never ... ok
+test score::tests::items_drive_the_interval ... ok
+test score::tests::name_keys_join_spelling_not_versions ... ok
+test score::tests::network_wins_and_disagreement_is_flagged ... ok
+test score::tests::non_finite_and_unknown_values_are_ignored ... ok
+test score::tests::provenance_order_and_trust ... ok
+test score::tests::same_family_counts_once_in_breadth ... ok
+test score::tests::thin_evidence_is_provisional_and_gives_no_universal ... ok
+test score::tests::worked_examples_from_the_plan ... ok
+test swarm::tests::a_changed_file_is_not_served_and_not_kept ... ok
+test swarm::tests::a_linked_folder_is_refused ... ok
+test swarm::tests::a_restarted_peer_is_read_from_the_start_again ... ok
+test swarm::tests::bad_peers_are_named_and_store_nothing_wrong ... ok
+test irt::tests::quick_selection_estimates_full_score_better_than_random_items ... ok
+test swarm::tests::odd_requests_get_a_short_answer ... ok
+test swarm::tests::old_and_future_records_do_not_stay ... ok
+test decentral::tests::draws_are_unforgeable_checkable_and_near_the_rate ... ok
+test irt::tests::recovers_abilities_and_difficulties ... ok
+test swarm::tests::unknown_signers_cannot_fill_the_store ... ok
+test tally::tests::a_producer_the_peer_does_not_admit_is_no_voice_for_itself ... ok
+test swarm::tests::records_travel_and_a_third_node_gets_them_without_the_first ... ok
+test tally::tests::a_rejection_needs_reruns_that_agree_with_each_other ... ok
+test tally::tests::tiebreak_decides_and_strikes_the_losing_side ... ok
+test tally::tests::unchecked_confirmed_and_tolerance ... ok
+test tally::tests::same_records_in_any_order_give_the_same_tally ... ok
+test vendor::tests::cells_parse_strictly ... ok
+test vendor::tests::changed_page_and_bad_maps_are_refused ... ok
+test vendor::tests::imports_mapped_cells_and_queues_the_rest ... ok
+test tally::tests::votes_that_must_not_count ... ok
+test vendor::tests::tables_are_bounded_and_html_is_read ... ok
+test tally::tests::claims_that_cannot_be_paired_or_come_too_many ... ok
+test swarm::tests::long_lists_come_in_pages ... ok
+
+test result: ok. 129 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.85s
+
+     Running unittests src/bin/nexus-bench.rs (/home/user/wt-target/debug/build/nexus-bench/c6340d52b7801fc5/out/nexus_bench-c6340d52b7801fc5)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/cli_options.rs (/home/user/wt-target/debug/build/nexus-bench/5c8da14bd78dd9a7/out/cli_options-5c8da14bd78dd9a7)
+
+running 3 tests
+test docs_page_shows_the_help_text ... ok
+test nothing_is_signed_or_written ... ok
+test every_command_stops_at_a_mistyped_option ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.23s
+
+     Running tests/evidence_vectors.rs (/home/user/wt-target/debug/build/nexus-bench/e56650743c2bdbba/out/evidence_vectors-e56650743c2bdbba)
+
+running 2 tests
+test the_writer_refuses_what_the_vectors_must_never_contain ... ok
+test evidence_vectors_match_the_committed_file ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/hardware_export.rs (/home/user/wt-target/debug/build/nexus-bench/33c7a2119921d3ad/out/hardware_export-33c7a2119921d3ad)
+
+running 2 tests
+test the_committed_example_passes_the_reader_and_comes_back_byte_for_byte ... ok
+test a_reader_must_refuse_an_example_with_one_more_field ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/host_vectors.rs (/home/user/wt-target/debug/build/nexus-bench/bba6b1e79948c61f/out/host_vectors-bba6b1e79948c61f)
+
+running 1 test
+test vectors_are_current ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.14s
+
+     Running unittests src/lib.rs (/home/user/wt-target/debug/build/nexus-distil/5918c738060fadd0/out/nexus_distil-5918c738060fadd0)
+
+running 54 tests
+test answers::tests::one_answer_of_twenty_decides_nothing ... ok
+test answers::tests::better_needs_the_proof_a_teacher_needs ... ok
+test answers::tests::the_integer_rule_is_the_wilson_bound ... ok
+test answers::tests::rows_for_a_gain_follow_the_paired_test ... ok
+test auto::tests::demand_moves_the_order_between_axes ... ok
+test auto::tests::the_largest_saving_comes_first_and_the_mode_follows_the_vocabulary ... ok
+test answers::tests::a_simulation_agrees_with_the_row_counts ... ok
+test ledger::tests::a_gap_waits_and_does_not_count ... ok
+test auto::tests::licences_block_and_never_reorder_silently ... ok
+test auto::tests::finished_lessons_are_not_repeated_unless_a_stranger_claims_them ... ok
+test ledger::tests::a_wrong_predecessor_or_backdated_record_breaks_the_chain ... ok
+test ledger::tests::lineage_counts_generations_and_ends_on_circles ... ok
+test ledger::tests::only_other_admitted_keys_confirm_a_result ... ok
+test ledger::tests::edited_or_renamed_files_are_skipped_and_stop_signing ... ok
+test ledger::tests::rewriting_history_is_proven_the_same_way_everywhere ... ok
+test ledger::tests::records_merge_in_any_order ... ok
+test licence::tests::gemma_terms_travel_and_need_a_yes ... ok
+test licence::tests::llama_and_qwen_keep_their_naming_rule ... ok
+test licence::tests::open_licences_share_and_keep_notices ... ok
+test licence::tests::restricted_weights_stay_local ... ok
+test ledger::tests::a_lock_held_for_an_instant_does_not_fail_the_open ... ok
+test licence::tests::unknown_or_hosted_teachers_are_refused ... ok
+test overlap::tests::copies_are_found_despite_case_punctuation_and_wrapping ... ok
+test overlap::tests::languages_without_spaces_are_checked ... ok
+test overlap::tests::questions_come_from_the_usual_shapes_or_the_file_is_refused ... ok
+test overlap::tests::similar_topics_are_not_copies ... ok
+test overlap::tests::rows_are_reported_by_number_and_size_is_capped ... ok
+test overlap::tests::word_borders_count ... ok
+test licence::tests::every_listed_licence_gets_a_decision ... ok
+test priority::tests::bad_numbers_are_refused ... ok
+test priority::tests::cost_matches_a_hand_calculation ... ok
+test priority::tests::small_models_and_busy_task_classes_come_first ... ok
+test priority::tests::the_best_student_wins_not_the_best_teacher ... ok
+test record::tests::a_check_cannot_contradict_its_numbers ... ok
+test record::tests::a_plan_must_be_proven_by_its_own_numbers ... ok
+test record::tests::an_audit_recomputes_the_choice ... ok
+test record::tests::kept_needs_a_passed_gate ... ok
+test record::tests::chain_fields_are_checked ... ok
+test record::tests::row_by_row_answers_decide_the_gate ... ok
+test record::tests::records_round_trip_and_carry_their_kind_in_the_signature ... ok
+test select::tests::a_small_lead_or_an_even_split_is_too_close ... ok
+test select::tests::different_setups_or_data_are_not_compared ... ok
+test record::tests::vectors_for_the_go_reader ... ok
+test select::tests::few_items_never_choose_a_teacher ... ok
+test select::tests::each_axis_has_its_own_teacher ... ok
+test select::tests::proof_rule_edges ... ok
+test select::tests::tampered_records_never_load ... ok
+test select::tests::network_decisions_need_a_second_agreeing_producer ... ok
+test service::tests::bad_fields_are_refused ... ok
+test select::tests::the_better_model_teaches_whatever_order_records_arrive_in ... ok
+test service::tests::only_the_right_machine_may_train ... ok
+test service::tests::the_data_class_decides_where_a_job_may_go ... ok
+test record::tests::every_edited_byte_is_refused ... ok
+test ledger::tests::the_store_survives_a_restart_and_a_clock_set_back ... ok
+
+test result: ok. 54 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.63s
+
+     Running unittests src/bin/nexus-distil.rs (/home/user/wt-target/debug/build/nexus-distil/b9cadbbac4ad2777/out/nexus_distil-b9cadbbac4ad2777)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/cli.rs (/home/user/wt-target/debug/build/nexus-distil/018e31968ec09752/out/cli-018e31968ec09752)
+
+running 6 tests
+test hostile_input_and_wrong_usage_are_refused ... ok
+test the_rows_for_a_gain_are_named_before_the_lesson ... ok
+test training_text_that_repeats_the_benchmark_is_found ... ok
+test a_teacher_whose_terms_forbid_it_never_teaches ... ok
+test too_few_wins_plan_nothing ... ok
+test a_pair_goes_from_scores_to_a_confirmed_result_on_two_machines ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s
+
+     Running unittests src/lib.rs (/home/user/wt-target/debug/build/nexus-ollama/e9bb56fcc63fc2b1/out/nexus_ollama-e9bb56fcc63fc2b1)
+
+running 201 tests
+test arch::packed_expert_tests::bitnet_sub_norms_are_refused_not_dropped ... ok
+test arch::packed_expert_tests::altup_spec_bounds ... ok
+test arch::packed_expert_tests::gemma4_kv_sharing_reads_the_last_layer_of_the_same_kind ... ok
+test arch::packed_expert_tests::fused_tensors_split_by_declared_rows_or_are_refused ... ok
+test arch::packed_expert_tests::gpt_oss_expert_biases_and_sinks_are_mapped ... ok
+test arch::packed_expert_tests::packed_expert_names_are_checked_and_mapped_without_guessing ... ok
+test arch::packed_expert_tests::qwen3_uses_head_norm_roles_and_split_half_rope ... ok
+test arch::packed_expert_tests::sliding_layer_pattern_matches_llama_cpp ... ok
+test arch::packed_expert_tests::vision_towers_are_left_out_but_text_layers_stay_checked ... ok
+test arch::packed_expert_tests::unmapped_layer_tensors_are_detected_but_known_ones_are_not ... ok
+test arch::packed_expert_tests::yarn_attention_factor_follows_hf_mscale_rules ... ok
+test arch::packed_expert_tests::per_layer_kv_heads_and_patterns_are_read_or_refused ... ok
+test auto_throttle::tests::a_cached_start_does_not_set_the_peak ... ok
+test auto_throttle::tests::a_long_constant_run_throttles_then_bursts_at_full_speed ... ok
+test auto_throttle::tests::a_tiring_drive_steps_the_level_down_to_the_floor ... ok
+test auto_throttle::tests::a_healthy_drive_climbs_back_up ... ok
+test auto_throttle::tests::bad_settings_are_refused ... ok
+test auto_throttle::tests::bucket_waits_under_a_cap_and_not_without_one ... ok
+test auto_throttle::tests::resolved_shows_the_defaults_the_throttle_uses ... ok
+test auto_throttle::tests::short_runs_are_never_throttled ... ok
+test auto_throttle::tests::a_compute_bound_writer_is_not_throttled ... ok
+test auto_throttle::tests::the_throttle_lets_go_when_the_run_stops_being_constant ... ok
+test arch::packed_expert_tests::gguf_without_architecture_is_refused_as_unknown ... ok
+test bench_metrics::tests::rows_are_checked_and_capped ... ok
+test big_model::tests::chop_and_split_keep_row_alignment ... ok
+test bench_metrics::tests::slice_run_rows ... ok
+test big_model::tests::full_precision_tensors_keep_full_precision ... ok
+test bench_metrics::tests::written_once_and_never_overwritten ... ok
+test auto_throttle::tests::timeline_and_events_are_bounded ... ok
+test big_model::tests::fuse_write_guard_reports_and_stops_at_the_floor ... ok
+test big_model::tests::mem_probe_reports_ram ... ok
+test big_model::tests::fuse_with_itself_reproduces_the_parent_and_reloads ... ok
+test big_model::tests::mismatched_ranges_are_reread_and_classified ... ok
+test big_model::tests::mla_split_layout_is_rebuilt_exactly ... ok
+test big_model::tests::plan_covers_every_byte_and_groups_experts ... ok
+test big_model::tests::fuse_resume_rewrites_only_a_cut_short_shard ... ok
+test big_model::tests::split_name_parsing ... ok
+test compile_nxm_v2::tests::test_ext_is_nxm_accepts_nxm ... ok
+test compile_nxm_v2::tests::test_ext_rejects_non_nxm ... ok
+test compile_nxm_v2::tests::test_f32_to_f16_round_trip_finite ... ok
+test compiler::encoding_tests::packed_expert_slices_require_complete_source_blocks ... ok
+test compiler::encoding_tests::preserves_declared_ollama_stops_and_rejects_invalid_values ... ok
+test compiler::encoding_tests::quantized_policy_respects_block_alignment_and_sensitive_weights ... ok
+test composite_sbom::tests::a_consistent_export_verifies_empty ... ok
+test big_model::tests::run_loads_everything_deterministically ... ok
+test composite_sbom::tests::a_hostile_licence_string_never_becomes_an_expression ... ok
+test composite_sbom::tests::a_missing_component_is_refused_by_name ... ok
+test composite_sbom::tests::a_non_spdx_licence_exports_as_noassertion_with_the_family_recorded ... ok
+test composite_sbom::tests::a_wrong_digest_is_refused_by_name ... ok
+test composite_sbom::tests::bindings_ride_both_forms_and_lineage_and_backends_are_recorded ... ok
+test composite_sbom::tests::build_is_deterministic_and_both_forms_are_valid ... ok
+test composite_v21::runtime_license_manifest_tests::merged_restricted_unit_laundering_prevented ... ok
+test composite_v21::runtime_license_manifest_tests::manifest_records_scope_and_declared_licence ... ok
+test composite_v21::runtime_license_manifest_tests::replacement_without_licence_becomes_unknown_not_laundered ... ok
+test composite_v21::runtime_license_manifest_tests::restrictive_added_component_blocks_aggregate ... ok
+test composite_v21::runtime_license_manifest_tests::oversize_manifest_fails_closed ... ok
+test big_model::tests::run_and_fuse_stop_when_asked_and_count_progress ... ok
+test composite_v21::runtime_license_manifest_tests::unknown_unit_fails_closed ... ok
+test composite_v21::tests::cmp10_a_composite_offers_exactly_the_prompt_help_it_can_serve ... ok
+test composite_v21::tests::component_role_findings_name_every_unknown_role_without_failing ... ok
+test composite_v21::tests::component_role_write_validation_accepts_only_the_vocabulary ... ok
+test container::tests::nonzero_mask_round_trips_in_v2_and_is_always_warned ... ok
+test container::tests::open_refuses_oversized_nxm_unknown_files_and_directories ... ok
+test container::tests::sniff_refuses_unknown_short_and_other_versions ... ok
+test container::tests::sniff_accepts_both_magics ... ok
+test container::tests::truncated_nxm_with_valid_magic_is_refused_by_the_parser ... ok
+test container::tests::open_reads_nxm_and_refuses_extension_mismatch ... ok
+test crypto_p256_jcs::tests::jcs_sorts_keys_and_rejects_duplicates_or_whitespace ... ok
+test dbrt::tests::hostile_headers_are_refused ... ok
+test crypto_p256_jcs::tests::rfc6962_merkle_tree_and_single_chunk_proof_verify ... ok
+test dbrt::tests::short_or_foreign_files_are_refused ... ok
+test dbrt_moe::tests::moe_f32_and_q8_parity_touches_strictly_topk_of_e ... ok
+test drive_health::tests::linux_reads_nvme_and_drivetemp_layouts_from_sysfs ... ok
+test drive_health::tests::nvme_health_log_is_parsed_and_checked ... ok
+test drive_health::tests::read_never_fails_and_serializes ... ok
+test drive_health::tests::temperature_descriptor_is_parsed_and_checked ... ok
+test drive_health::tests::watcher_limits_and_config_checks ... ok
+test drive_health::tests::watcher_pauses_while_hot_and_resumes_when_cool ... ok
+test encoder::tests::expected_tensors_cover_both_families ... ok
+test encoder::tests::geometry_bounds_fail_closed ... ok
+test encoder::tests::nomic_moe_spec_and_tensors ... ok
+test energy::tests::missing_or_bad_counters_say_why ... ok
+test energy::tests::report_serializes_with_missing_reason ... ok
+test energy::tests::root_only_counter_is_not_permitted ... ok
+test energy::tests::sums_packages_skips_subzones_and_handles_wrap ... ok
+test gemma3n_audio::tests::expected_list_is_complete_and_unique ... ok
+test gemma3n_audio::tests::spec_validates_for_gemma3n ... ok
+test ggml_ternary_bridge::tests::distinct_128_subgroup_scales_refused_in_strict_mode_and_measured_in_relaxed_mode ... ok
+test ggml_ternary_bridge::tests::encoding_registry_maps_all_size_classes_and_passthrough_foreign ... ok
+test ggml_ternary_bridge::tests::tq1_0_and_tq2_0_roundtrip_through_nexus_grouped_matrix_bit_exact ... ok
+test ggml_ternary_bridge::tests::tq2_0_rejects_reserved_trit_code_0b11 ... ok
+test gpu_telemetry::tests::merge_keeps_first_values_and_records_sources ... ok
+test gpu_telemetry::tests::nvidia_smi_lines_are_parsed_and_checked ... ok
+test gpu_telemetry::tests::read_never_panics_here ... ok
+test gpu_telemetry::tests::sysfs_takes_busiest_card_and_sums_power ... ok
+test gpu_telemetry::tests::typeperf_sums_engines_and_drops_the_header ... ok
+test hot_cache::tests::budget_is_never_exceeded_even_from_many_threads ... ok
+test hot_cache::tests::copies_after_min_hits_and_serves_identical_bytes ... ok
+test hot_cache::tests::lru_hot_cache_evicts_unpinned_and_respects_active_handouts ... ok
+test hot_cache::tests::min_hits_has_a_floor_and_env_parse_is_allow_listed ... ok
+test integrity_watch::tests::baseline_fresh_unchanged_modified_changed ... ok
+test big_model::tests::dynamic_slicing_splits_under_pressure ... ok
+test integrity_watch::tests::baseline_is_confirmed_by_a_second_read ... ok
+test integrity_watch::tests::non_files_and_stops_are_refused ... ok
+test iq_dequant::tests::all_formats_implemented_with_known_sizes ... ok
+test integrity_watch::tests::ledger_round_trip_and_bad_ledgers_refused ... ok
+test iq_dequant::tests::f16_decode_matches_the_definition_for_every_input ... ok
+test iq_dequant::tests::decode_f16_known_values ... ok
+test iq_dequant::tests::iq4_nl_matches_reference_vectors ... ok
+test iq_dequant::tests::wrong_size_fails_closed ... ok
+test iq_dequant::tests::iq4_xs_matches_reference_vectors ... ok
+test licence_pool::tests::everything_fits ... ok
+test licence_pool::tests::bad_policies_are_refused_not_widened ... ok
+test licence_pool::tests::optional_nc_expert_is_left_out ... ok
+test licence_pool::tests::merged_expression_needs_every_part_accepted ... ok
+test licence_pool::tests::required_unknown_component_denies_the_whole_pool ... ok
+test licence_pool::tests::training_is_refused_for_use_restricted_parts ... ok
+test licence_pool::tests::unknown_fields_in_policy_json_are_rejected ... ok
+test llamafile::tests::refuses_compressed_missing_and_damaged_archives ... ok
+test llamafile::tests::finds_the_member_with_absolute_relative_and_zip64_offsets ... ok
+test moe_engram_converter::tests::converts_70b_dense_and_763b_moe_into_12gb_vram_three_tier_layout_with_engram ... ok
+test moe_engram_converter::tests::converts_real_f32_matrix_to_3tier_q4_ternary_and_4kib_nxengm_on_disk ... ok
+test native_weights::tests::each_group_holds_exactly_its_types ... ok
+test native_weights::tests::main_type_is_the_clear_winner_by_weights ... ok
+test native_weights::tests::switch_values_are_an_allow_list ... ok
+test lmstudio::tests::finds_gguf_projectors_and_safetensors_folders ... ok
+test nexus_format::header_tests::payload_alignment_and_manifest_boundaries_are_validated ... ok
+test native_weights::tests::switches_win_over_the_rule_and_one_switch_goes_back ... ok
+test nfl_formats::tests::locates_stored_gguf_inside_llamafile_ape_archive ... ok
+test nfl_formats::tests::probes_gguf_mamba_tool_and_ternary_metadata ... ok
+test nexus_format::header_tests::publish_no_replace_keeps_an_existing_output_and_its_bytes ... ok
+test nfl_formats::tests::probes_nxdb60_catalog_and_refuses_pickle ... ok
+test nfl_formats::tests::probes_onnx_protobuf_model ... ok
+test nfl_formats::tests::probes_spatial_graph_and_any_to_any_omni_dirs ... ok
+test ollama::cloud_tests::cloud_and_missing_weight_models_are_reported_not_listed ... ok
+test paging_guard::tests::decide_keeps_headroom_and_respects_the_commit_limit ... ok
+test paging_guard::tests::mapped_file_pages_do_not_count_as_used_ram ... ok
+test paging_guard::tests::small_copies_are_allowed_on_a_normal_machine ... ok
+test prequant::tests::fp8_e4m3_decodes_known_values ... ok
+test quant::mxfp4_tests::mxfp4_block_matches_reference_values ... ok
+test quant::mxfp4_tests::simd_avx2_dequant_matches_scalar_within_1e6 ... ok
+test quant::tests::block_lengths_and_quantizer_alignment_boundaries ... ok
+test quant::tests::f16_dequantization_preserves_values_and_checks_length ... ok
+test quant::tests::f16_roundtrip_and_specials ... ok
+test quant::tests::iq_types_decode_through_oracle_checked_module ... ok
+test quant::tests::q4_0_roundtrip_is_close ... ok
+test quant::tests::q4_k_hand_built_block ... ok
+test quant::tests::q5_0_uses_fifth_bit ... ok
+test quant::tests::q6_k_hand_built_block ... ok
+test quant::tests::q8_0_roundtrip_is_close ... ok
+test quant::tests::short_data_is_rejected ... ok
+test quant::tests::tq1_0_and_tq2_0_match_llama_cpp_c_reference_vectors ... ok
+test quant::tests::type_table_matches_ggml_block_sizes ... ok
+test resource_monitor::tests::a_short_dip_or_plenty_of_ram_does_nothing ... ok
+test resource_monitor::tests::bad_settings_are_refused ... ok
+test resource_monitor::tests::off_only_reports ... ok
+test resource_monitor::tests::pauses_timeline_and_events_are_bounded ... ok
+test resource_monitor::tests::proc_stat_parses_and_rejects_junk ... ok
+test resource_monitor::tests::sustained_cpu_load_pauses_and_100_percent_means_never ... ok
+test resource_monitor::tests::sustained_gpu_load_pauses_only_with_a_ceiling_and_fresh_readings ... ok
+test resource_monitor::tests::sustained_low_ram_asks_for_a_bounded_pause ... ok
+test resource_monitor::tests::unknown_readings_never_pause ... ok
+test safetensors_nx::tests::test_cell_major_compilation_merkle_routing_mitosis_and_surgical_unlearning ... ok
+test safetensors_nx::tests::test_expert_mitosis_within_user_growth_caps ... ok
+test safetensors_nx::tests::test_nxm_v2_8_segment_container_zbs_fwht_raid_and_waterfall ... ok
+test safetensors_nx::tests::test_safetensors_nx_4096_page_alignment_and_polyglot_compatibility ... ok
+test spm::tests::malformed_input_is_refused ... ok
+test spm::tests::out_of_range_special_ids_are_dropped ... ok
+test spm::tests::reads_pieces_scores_ids_and_prefix ... ok
+test stall_probe::tests::bad_settings_are_refused ... ok
+test stall_probe::tests::comparison_splits_wrong_blocks_by_stall ... ok
+test nxm_dbrt_segments::tests::nxm_v2_carries_core_dbrt_and_embodb_pack_with_merkle_verification ... ok
+test stall_probe::tests::previous_report_is_checked ... ok
+test stall_probe::tests::probe_times_hashes_and_names_files_without_paths ... ok
+test storage_guard::tests::a_cached_start_does_not_inflate_the_baseline ... ok
+test storage_guard::tests::bad_values_fail_closed ... ok
+test storage_guard::tests::cooldowns_stop_after_the_cap_and_say_so ... ok
+test storage_guard::tests::default_is_off_and_never_waits ... ok
+test storage_guard::tests::diskutil_plist_is_parsed_by_allow_list ... ok
+test storage_guard::tests::drive_health_heat_pause_is_applied_and_reported ... ok
+test storage_guard::tests::drive_kind_never_panics ... ok
+test storage_guard::tests::guard_pauses_are_not_counted_as_slow_drive_time ... ok
+test storage_guard::tests::hdd_single_reader_only_on_rotational_drives ... ok
+test storage_guard::tests::rate_cap_asks_for_the_right_wait_and_bounds_it ... ok
+test storage_guard::tests::sleep_returns_early_when_stopped ... ok
+test storage_guard::tests::slowdown_triggers_a_bounded_cooldown_after_two_slow_windows ... ok
+test storage_guard::tests::slowdown_without_the_switch_only_reports ... ok
+test storage_guard::tests::volume_budget_warns_once ... ok
+test write_guard::tests::bad_settings_are_refused ... ok
+test write_guard::tests::counters_saturate ... ok
+test write_guard::tests::floor_off_checks_nothing ... ok
+test write_guard::tests::floor_stops_before_the_disk_fills ... ok
+test dbrt::tests::mutated_real_headers_never_panic ... ok
+test write_guard::tests::free_space_of_this_folder_is_readable ... ok
+test write_guard::tests::report_only_mode_never_pauses ... ok
+test write_guard::tests::pauses_are_bounded ... ok
+test write_guard::tests::resource_guard_is_reported_only_when_on_and_validated ... ok
+test write_guard::tests::unknown_free_space_does_not_stop_and_is_noted_once ... ok
+test write_guard::tests::write_collapse_is_reported_and_paused ... ok
+test crypto_p256_jcs::tests::fips186_5_ecdsa_p256_signs_verifies_and_rejects_tamper ... ok
+test stall_probe::tests::pattern_check_finds_a_planted_flip_and_soak_runs_clean ... ok
+
+test result: ok. 201 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.74s
+
+     Running unittests src/main.rs (/home/user/wt-target/debug/build/nexus-ollama/d3920829d34ebb9f/out/nexus_ollama-d3920829d34ebb9f)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/compiler_integration.rs (/home/user/wt-target/debug/build/nexus-ollama/f89fb16925f01f3e/out/compiler_integration-f89fb16925f01f3e)
+
+running 11 tests
+test legacy_tokenizer_metadata_deserializes_without_new_fields ... ok
+test duplicate_tensor_names_and_canonical_collisions_fail_closed ... ok
+test packed_gguf_rejects_inconsistent_expert_counts_and_duplicate_roles ... ok
+test ollama_inspection_includes_source_shapes_and_mapped_layer_roles ... ok
+test ollama_config_renderer_is_preserved_in_compiled_manifest ... ok
+test payload_digest_detects_flipped_weights_and_trailing_bytes_are_refused ... ok
+test packed_gguf_experts_compile_as_independent_expert_matrices ... ok
+test test_ollama_store_compile_with_digest_verification_and_roundtrip ... ok
+test test_security_path_traversal_and_manifest_tamper_rejected ... ok
+test test_all_quant_policies_on_gguf ... ok
+test test_moe_mamba_and_hybrid_architectures_compile_and_roundtrip ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.28s
+
+     Running tests/convert_write_guard.rs (/home/user/wt-target/debug/build/nexus-ollama/ad57988aa67a7ba8/out/convert_write_guard-ad57988aa67a7ba8)
+
+running 5 tests
+test scopes_nest_and_end_and_other_threads_are_not_guarded ... ok
+test the_free_space_floor_stops_a_conversion_before_it_writes ... ok
+test composite_store_copies_are_guarded ... ok
+test an_nxm_conversion_is_guarded_too ... ok
+test a_guarded_conversion_writes_the_same_model_and_is_measured ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
+
+     Running tests/fourth_mode_cap_contracts.rs (/home/user/wt-target/debug/build/nexus-ollama/4ac41d951c51d184/out/fourth_mode_cap_contracts-4ac41d951c51d184)
+
+running 14 tests
+test cap004_014_048_routing_and_carving ... ok
+test cap001_reserved_padding_prefix_refused ... ok
+test cap001_029_every_tensor_page_aligned_and_polyglot ... ok
+test cap005_cell_merkle_leaves_and_root ... ok
+test cap002_003_009_cell_major_equals_dense_ffn ... ok
+test cap027_full_cell_neural_raid_recovery ... ok
+test cap007_028_nxm_v2_container_roundtrip_and_root ... ok
+test cap100_101_fwht_matches_hadamard_matrix ... ok
+test cap016_matryoshka_prefix_equals_dense_prefix ... ok
+test cap017_038_waterfall_tiers_follow_activation_rank ... ok
+test cap121_122_123_134_368_cat_growth_rollback_unlearn ... ok
+test cap102_zbs_sparse_ternary_roundtrip_and_size ... ok
+test cap164_181_super_weight_outliers_preserved ... ok
+test cap028_selective_segment_encryption_page_random_access ... ok
+
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/ggml_ternary_bridge_integration.rs (/home/user/wt-target/debug/build/nexus-ollama/c95bd4ad5b58870a/out/ggml_ternary_bridge_integration-c95bd4ad5b58870a)
+
+running 2 tests
+test encoding_size_classes_cover_ggml_nexus_and_foreign_codecs ... ok
+test tq1_0_and_tq2_0_bridge_executes_identical_matvec_as_dequantized_ggml ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/golden_container_corpus.rs (/home/user/wt-target/debug/build/nexus-ollama/e9837a6c1ca4a38e/out/golden_container_corpus-e9837a6c1ca4a38e)
+
+running 1 test
+test golden_container_corpus_matches_byte_for_byte ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.18s
+
+     Running tests/iq_oracle.rs (/home/user/wt-target/debug/build/nexus-ollama/7feb0138ff7ecb3a/out/iq_oracle-7feb0138ff7ecb3a)
+
+running 1 test
+test iq_decoder_matches_ggml_oracle ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/nxdb_written_nxm.rs (/home/user/wt-target/debug/build/nexus-ollama/3fa7c2a8f476d1f8/out/nxdb_written_nxm-3fa7c2a8f476d1f8)
+
+running 1 test
+test an_nxdb_written_nxm_opens_and_verifies_in_the_engine ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/nxm_cmp_batch_integration.rs (/home/user/wt-target/debug/build/nexus-ollama/ebc42339884439a6/out/nxm_cmp_batch_integration-ebc42339884439a6)
+
+running 17 tests
+test directory_superblock_is_versioned_and_forward_compatible ... ok
+test changed_linked_file_blocks_until_accepted ... ok
+test every_ledger_entry_carries_the_licence_aggregate ... ok
+test folder_import_becomes_components_and_bindings_and_refuses_custom_code ... ok
+test file_set_components_work_in_both_storage_modes ... ok
+test integrity_state_reports_covered_and_not_covered ... ok
+test invalid_bindings_and_pipelines_are_refused_with_a_reason ... ok
+test interrupted_download_resumes_and_a_wrong_byte_is_caught ... ok
+test every_composite_change_records_a_capability_diff ... ok
+test ollama_import_keeps_projector_and_licence_and_verifies_digests ... ok
+test replace_component_is_one_generation_and_refuses_breaking_replacements ... ok
+test pipelines_export_and_import_between_composites ... ok
+test unpack_writes_packed_components_back_out_with_original_digests ... ok
+test store_deduplicates_and_prune_keeps_shared_blobs ... ok
+test views_honest_removals_v1_passthrough_and_registry ... ok
+test ranged_verification_hashes_only_its_range_and_names_bad_chunks ... ok
+test parity_section_repairs_a_damaged_extent ... ok
+
+test result: ok. 17 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.67s
+
+     Running tests/nxm_compile_integration.rs (/home/user/wt-target/debug/build/nexus-ollama/f43896989ae5d173/out/nxm_compile_integration-f43896989ae5d173)
+
+running 3 tests
+test compile_nxm_output_is_loadable_and_its_executable_segment_is_covered ... ok
+test compile_gguf_to_nxm_v2_round_trip_with_fidelity_report ... ok
+test compile_gguf_and_safetensors_to_nxm_v2_caps_compliance_within_64_mib ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.25s
+
+     Running tests/nxm_composite_v21_integration.rs (/home/user/wt-target/debug/build/nexus-ollama/af2f1a5c70e80bb0/out/nxm_composite_v21_integration-af2f1a5c70e80bb0)
+
+running 2 tests
+test forged_and_altered_files_are_refused_unx_sec05 ... ok
+test composite_v21_lifecycle_signatures_relink_compact_rollback_and_guards ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.13s
+
+     Running tests/nxm_con02_con03_integration.rs (/home/user/wt-target/debug/build/nexus-ollama/9fb61ddb0bdc553d/out/nxm_con02_con03_integration-9fb61ddb0bdc553d)
+
+running 2 tests
+test inspection_reads_page0_and_directory_only_within_a_fixed_bound ... ok
+test crash_injection_at_every_commit_step_leaves_readable_or_refused_files ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.76s
+
+     Running tests/nxm_v21_universal_open.rs (/home/user/wt-target/debug/build/nexus-ollama/6863bb4c8a7c9bd6/out/nxm_v21_universal_open-6863bb4c8a7c9bd6)
+
+running 2 tests
+test v21_composite_with_absent_legacy_segments_opens ... ok
+test bad_extents_are_still_refused ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/prequant_formats.rs (/home/user/wt-target/debug/build/nexus-ollama/49a06f6df682f332/out/prequant_formats-49a06f6df682f332)
+
+running 7 tests
+test awq_gemm_decodes_exactly ... ok
+test gptq_2_4_8_bit_and_act_order_decode_exactly ... ok
+test ordinary_checkpoints_are_unchanged ... ok
+test mlx_affine_2_4_8_bit_decode_exactly ... ok
+test real_prequant_matches_bf16_original ... ignored, needs a downloaded pre-quantised checkpoint and a reference slice file
+test hostile_or_unsupported_layouts_are_refused ... ok
+test fp8_block_and_per_row_scales_decode_exactly ... ok
+
+test result: ok. 6 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/real_tq_bridge.rs (/home/user/wt-target/debug/build/nexus-ollama/425b222d176ad8c1/out/real_tq_bridge-425b222d176ad8c1)
+
+running 2 tests
+test real_upstream_tq2_0_tensors_bridge_exactly ... ok
+test real_upstream_tq1_0_tensor_bridges_exactly ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/universal_container_integration.rs (/home/user/wt-target/debug/build/nexus-ollama/065ca77e005481fa/out/universal_container_integration-065ca77e005481fa)
+
+running 4 tests
+test universal_container_sniffs_safetensors_nx_and_extension_mismatches ... ok
+test universal_container_refuses_unsafe_unknown_and_tampered_inputs ... ok
+test cli_help_compile_and_inspect_nxm_v2 ... ok
+test compile_and_open_nxm_v2_across_all_four_architectures ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.34s
+
+     Running unittests src/lib.rs (/home/user/wt-target/debug/build/nexus-redact/52bf734e001279cd/out/nexus_redact-52bf734e001279cd)
+
+running 5 tests
+test tests::masks_known_secrets ... ok
+test tests::pack_rules_count_what_they_replace ... ok
+test tests::further_token_shapes_are_removed_and_located ... ok
+test tests::scan_keeps_original_line_numbers_and_never_the_text ... ok
+test tests::windows_line_endings_are_cleaned_the_same_way ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+
+     Running unittests src/lib.rs (/home/user/wt-target/debug/build/nexus-share/d0fbc2e01f90c44d/out/nexus_share-d0fbc2e01f90c44d)
+
+running 98 tests
+test canonical::tests::refuses_floats_deep_and_non_ascii_keys ... ok
+test canonical::tests::sorts_and_escapes ... ok
+test cid::tests::refuses_other_forms ... ok
+test cid::tests::hello_matches_kubo ... ok
+test cid::tests::varint_rejects_non_minimal_and_long ... ok
+test cid::tests::verify_block_detects_change ... ok
+test blocks::tests::disk_store_verifies_caps_and_drops_tampered ... ok
+test dataset::tests::pii_screen ... ok
+test dataset::tests::dataset_files ... ok
+test exchange::tests::a_wrong_block_bans_the_peer_and_requeues ... ok
+test car::tests::round_trip_and_tamper ... ok
+test exchange::tests::wire_round_trip_and_bounds ... ok
+test exchange::tests::resume_only_fetches_what_is_missing ... ok
+test fit::tests::a_complete_split_model_is_one_model_from_any_of_its_files ... ok
+test fit::tests::a_folder_holds_one_model_and_maybe_its_encoder ... ok
+test fit::tests::a_part_without_the_others_is_unknown_not_a_smaller_model ... ok
+test fit::tests::an_encoder_and_an_adapter_file_are_named_as_what_they_are ... ok
+test exchange::tests::fetch_from_two_peers_bans_the_liar_and_matches ... ok
+test fit::tests::a_single_file_is_gguf_by_its_magic ... ok
+test exchange::tests::limits_and_no_peers ... ok
+test fit::tests::grade_table ... ok
+test fit::tests::fused_layers_are_the_same_layer_under_every_name ... ok
+test fit::tests::split_file_names_are_parsed_strictly ... ok
+test fit::tests::missing_layer_reasons_name_the_case ... ok
+test fit::tests::wilson_needs_volume ... ok
+test fit::tests::files_that_do_not_belong_together_are_not_read_as_one_model ... ok
+test hub::tests::commons_scores_are_checked_field_by_field ... ok
+test hub::tests::debug_hides_the_access_key_and_urls_reparse_cids ... ok
+test fit::tests::safetensors_shards_are_one_model ... ok
+test hub::tests::settings_accept_only_safe_addresses_and_keys ... ok
+test hub::tests::revocation_vector_verifies_and_tampering_fails ... ok
+test hub::tests::pages_move_forward_and_are_bounded ... ok
+test index::tests::equivocation_and_bad_manifests ... ok
+test index::tests::a_model_with_its_licence_text_shows_its_score ... ok
+test index::tests::add_search_filters ... ok
+test index::tests::benchmark_scores_filter_and_sort ... ok
+test index::tests::hostile_search_text_is_inert ... ok
+test index::tests::remove_and_block_publisher ... ok
+test index::tests::smallest_first_sort_orders_by_signed_size ... ok
+test ipfs::tests::multipart_wraps_car ... ok
+test ipfs::tests::routing_answer_keeps_only_tls_dns_gateways ... ok
+test ipfs::tests::settings_default_off_and_validated ... ok
+test ipfs::tests::urls_reparse_cids ... ok
+test kinds::tests::a_skill_names_its_own_folder_only_with_a_plain_name ... ok
+test kinds::tests::json_kinds_accept_windows_line_endings_but_no_byte_order_mark ... ok
+test index::tests::file_index_is_owner_only ... ok
+test kinds::tests::quorum_package ... ok
+test kinds::tests::settings_must_be_redacted ... ok
+test kinds::tests::refuses_code_and_pickles ... ok
+test kinds::tests::skill_labels_scripts ... ok
+test kinds::tests::unbuilt_kinds_fail_closed ... ok
+test lease::tests::availability_counts_distinct_keys ... ok
+test kinds::tests::skill_with_windows_line_endings_or_a_byte_order_mark_is_accepted ... ok
+test lease::tests::sign_verify_and_refusals ... ok
+test kinds::tests::skill_front_matter_rules_hold_with_windows_line_endings ... ok
+test licence::tests::full_copy_checks ... ok
+test lineage::tests::cycles_terminate ... ok
+test lineage::tests::reads_model_card ... ok
+test lineage::tests::reads_model_card_with_windows_line_endings ... ok
+test lineage::tests::same_weights_follows_only_weight_edges ... ok
+test licence::tests::registry_rules ... ok
+test lora::tests::nxu_reads_base_hash ... ok
+test lora::tests::peft_and_gguf_give_same_fingerprint ... ok
+test lora::tests::refuses_non_lora_and_tampered_compat ... ok
+test index::tests::snapshot_merge_reverifies_entries ... ok
+test manifest::tests::field_checks ... ok
+test manifest::tests::unknown_fields_refused ... ok
+test manifest::tests::sign_verify_and_tamper ... ok
+test packs::tests::tampered_pack_refused ... ok
+test preview::tests::generated_when_missing_and_escaped ... ok
+test packs::tests::real_vectors_verify_with_both_verifiers ... ok
+test preview::tests::readme_comes_from_held_blocks_and_must_match_the_signed_hash ... ok
+test preview::tests::publisher_cannot_fill_the_results_section ... ok
+test preview::tests::symlinked_readme_refused ... ok
+test preview::tests::readme_is_read_cleaned_and_capped ... ok
+test publish::tests::model_licence_gate_csh22 ... ok
+test lease::tests::hybrid_lease_verifies ... ok
+test manifest::tests::hybrid_signature_verifies ... ok
+test publish::tests::now_utc_shape ... ok
+test publish::tests::skill_with_windows_line_endings_is_signed_and_installed_byte_for_byte ... ok
+test publish::tests::publish_then_install_round_trip_and_tamper ... ok
+test recruit::tests::away_round_trip_and_checks ... ok
+test publish::tests::secrets_stop_publish_unless_applied ... ok
+test recruit::tests::picks_follow_rules_and_budget ... ok
+test snapshot::tests::shape_refusals ... ok
+test publish::tests::listing_text_file_names_and_unusual_files_are_checked ... ok
+test snapshot::tests::export_verify_round_trip_and_tamper ... ok
+test tensors::tests::normalizes_hf_names ... ok
+test tensors::tests::gguf_header_and_caps ... ok
+test tensors::tests::safetensors_header_caps ... ok
+test unixfs::tests::names ... ok
+test vote::tests::hybrid_vote_verifies ... ok
+test vote::tests::sign_verify_and_refusals ... ok
+test vote::tests::tally_one_per_key_target_newest_wins_publisher_left_out ... ok
+test vote::tests::wilson_bound ... ok
+test unixfs::tests::files_match_kubo ... ok
+test snapshot::tests::pages_split_by_budget ... ok
+test unixfs::tests::two_level_tree_matches_kubo ... ok
+
+test result: ok. 98 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.99s
+
+     Running unittests src/bin/nexus-share.rs (/home/user/wt-target/debug/build/nexus-share/e9103fc1ba2cdf4c/out/nexus_share-e9103fc1ba2cdf4c)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/kubo_vectors.rs (/home/user/wt-target/debug/build/nexus-share/1dc5fedd75801640/out/kubo_vectors-1dc5fedd75801640)
+
+running 1 test
+test package_folder_and_car_match_kubo ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running unittests src/lib.rs (/home/user/wt-target/debug/build/nexus-swarm/553d33b5ec23b905/out/nexus_swarm-553d33b5ec23b905)
+
+running 120 tests
+test addr::tests::classifies_reserved_and_public ... ok
+test addr::tests::buckets_by_prefix ... ok
+test addr::tests::redaction_keeps_no_address_bits ... ok
+test advert::tests::time_rules ... ok
+test advert::tests::build_verify_and_filter_by_switches ... ok
+test advert::tests::foreign_network_and_mismatched_node_are_refused ... ok
+test capability::tests::names_round_trip_and_unknowns_are_refused ... ok
+test capability::tests::default_denies_everything ... ok
+test community::tests::community_swarm_id_is_fixed ... ok
+test capability::tests::scopes_and_switches ... ok
+test community::tests::switch_decides_and_bounds_hold ... ok
+test advert::tests::book_refuses_replays_and_caps_size ... ok
+test discovery::tests::a_work_requirement_drops_unstamped_adverts ... ok
+test discovery::tests::wire_helpers_are_strict ... ok
+test envelope::tests::canonical_form_is_sorted_and_strict ... ok
+test envelope::tests::seal_and_open_round_trip_and_tamper ... ok
+test advert::tests::work_stamp_is_optional_counted_and_signed ... ok
+test discovery::tests::table_verifies_replays_and_caps ... ok
+test envelope::tests::signatures_from_other_domains_never_verify ... ok
+test exchange::tests::requests_round_trip_and_bad_ones_are_refused ... ok
+test exchange::tests::pieces_map_slice_offsets_to_files ... ok
+test fit_route::tests::bad_fit_is_refused_when_building_and_reading ... ok
+test discovery::tests::seq_counter_only_goes_up ... ok
+test fit_route::tests::fit_round_trips_through_a_signed_advert ... ok
+test fit_route::tests::summary_file_loads_and_narrows_to_listed_swarms ... ok
+test fit_route::tests::heavy_goes_fastest_light_goes_cheapest_unknown_last ... ok
+test grant::tests::hostile_inputs_never_panic ... ok
+test grant::tests::member_rules ... ok
+test frame::tests::round_trips_and_compresses_only_when_smaller ... ok
+test grant::tests::shared_vector_matches_go_issuer ... ok
+test grant::tests::single_use_ends_and_training_topic_rule ... ok
+test grant::tests::valid_grant_verifies_and_round_trips ... ok
+test grant::tests::refusals ... ok
+test identity::tests::signs_and_verifies ... ok
+test manager::tests::lan_ip_is_private_or_none ... ok
+test grant::tests::store_rules_replay_and_revoke ... ok
+test manager::tests::needs_consent ... ok
+test manager::tests::stun_server_address_matches_the_socket_family ... ok
+test manifest::tests::covers_every_byte_and_round_trips ... ok
+test manifest::tests::build_refuses_bad_ranges ... ok
+test manifest::tests::decode_refuses_malformed ... ok
+test manifest::tests::have_maps_and_rarest_first ... ok
+test mdns::tests::announcement_roundtrips_and_extracts ... ok
+test manifest::tests::swarm_id_is_stable_and_content_bound ... ok
+test mdns::tests::browse_query_roundtrips ... ok
+test mdns::tests::compression_pointer_loop_is_rejected ... ok
+test mdns::tests::forward_pointer_is_rejected ... ok
+test mdns::tests::name_text_roundtrip_and_limits ... ok
+test mdns::tests::bad_rdata_length_rejected ... ok
+test mdns::tests::rdlength_past_buffer_is_truncated ... ok
+test mdns::tests::record_types_roundtrip ... ok
+test mdns::tests::too_many_records_rejected ... ok
+test mdns::tests::truncated_and_oversized_rejected ... ok
+test mdns::tests::txt_roundtrip_and_bool_attr ... ok
+test mdns::tests::unknown_type_preserved_as_raw ... ok
+test mdns::tests::valid_backward_pointer_is_followed ... ok
+test mdns_discovery::tests::browse_query_encodes_for_the_nexus_type ... ok
+test mdns_discovery::tests::announcement_round_trips_to_a_pinnable_peer ... ok
+test mdns_discovery::tests::changed_key_under_same_name_conflicts_and_does_not_repin ... ok
+test mdns_discovery::tests::garbage_datagram_is_a_parse_error_not_a_panic ... ok
+test mdns_discovery::tests::instance_without_node_key_is_dropped ... ok
+test mdns_discovery::tests::malformed_node_key_is_rejected ... ok
+test mdns_discovery::tests::oversized_datagram_is_rejected ... ok
+test mdns_discovery::tests::public_source_is_rejected ... ok
+test mdns_discovery::tests::same_key_re_announcement_is_a_match ... ok
+test mdns_discovery::tests::two_peers_in_one_message_both_pin ... ok
+test relay::tests::quota_slots_are_released ... ok
+test relay::tests::records_round_trip_layout ... ok
+test relay::tests::status_codes_map_to_errors ... ok
+test responder::tests::drops_reserved_sources_in_public_mode_only ... ok
+test responder::tests::answers_a_binding_request_with_the_source ... ok
+test responder::tests::drops_responses_indications_garbage_and_oversize ... ok
+test responder::tests::global_limit_and_table_cap_fail_closed ... ok
+test responder::tests::minimal_request_gets_a_bounded_answer ... ok
+test responder::tests::rate_limits_per_prefix_and_refills ... ok
+test ring::tests::bad_settings_are_refused ... ok
+test identity::tests::creates_once_and_reloads_the_same_key ... ok
+test ring::tests::oversized_tiles_and_full_tables_are_refused ... ok
+test servers::tests::bad_lists_are_not_signed_or_accepted ... ok
+test servers::tests::signed_lists_verify_only_from_pinned_keys_in_their_window ... ok
+test settings::tests::defaults_are_off_and_missing_file_is_default ... ok
+test settings::tests::enabling_needs_current_consent ... ok
+test settings::tests::kill_switch_overrides_everything ... ok
+test settings::tests::own_peering_needs_grants_on_and_an_issuer ... ok
+test settings::tests::validation_rules ... ok
+test stage::tests::gate_settings_are_checked_and_refused_by_backends_without_gates ... ok
+test stage::tests::grant_decides_alone_for_its_swarm_and_single_use_ends_on_close ... ok
+test settings::tests::save_load_round_trip_and_fail_closed ... ok
+test stage::tests::stage_lifecycle_scope_and_refusals ... ok
+test stun::tests::build_and_parse_round_trip ... ok
+test stun::tests::crc32_check_value ... ok
+test stun::tests::decodes_error_code ... ok
+test stun::tests::refuses_malformed_input ... ok
+test stun::tests::rfc5769_request_vector ... ok
+test stun::tests::rfc5769_response_vectors ... ok
+test tofu::tests::bad_ref_is_rejected ... ok
+test tofu::tests::changed_key_is_a_conflict_and_store_is_unchanged ... ok
+test tofu::tests::first_use_pins_then_matches ... ok
+test tofu::tests::forget_and_refs ... ok
+test tofu::tests::from_json_rejects_wrong_schema_and_bad_key ... ok
+test tofu::tests::last_seen_updates_but_first_seen_is_stable ... ok
+test tofu::tests::load_missing_file_is_empty ... ok
+test tofu::tests::persistence_roundtrip_through_disk ... ok
+test tofu::tests::repin_is_the_only_way_to_change_a_key ... ok
+test topic::tests::caps_hold ... ok
+test topic::tests::denied_without_share_nxu ... ok
+test stage::tests::stages_per_peer_are_capped_and_audit_fires_once ... ok
+test topic::tests::diag_topic_has_its_own_switch_cap_and_domain ... ok
+test topic::tests::have_and_get_answer_within_bounds ... ok
+test topic::tests::lessons_topic_has_its_own_switch_cap_domain_and_remove ... ok
+test topic::tests::profile_topics_have_their_own_switch_cap_and_domain ... ok
+test topic::tests::sites_topic_has_its_own_switch_cap_domain_and_remove ... ok
+test topic::tests::skills_topic_has_its_own_switch_cap_and_domain ... ok
+test topic::tests::topics_are_domain_separated ... ok
+test topic::tests::training_grant_limits_its_topic_to_members ... ok
+test transport::tests::spki_round_trip_and_strict_parse ... ok
+test work::tests::limits_are_enforced ... ok
+test work::tests::a_minted_stamp_checks_and_is_bound_to_its_key ... ok
+test frame::tests::refuses_bombs_and_bad_frames ... ok
+test ring::tests::sessions_interleave_round_the_ring ... ok
+
+test result: ok. 120 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.63s
+
+     Running unittests src/bin/nexus-stuns.rs (/home/user/wt-target/debug/build/nexus-swarm/b69a7f1614802e29/out/nexus_stuns-b69a7f1614802e29)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/discovery_lab.rs (/home/user/wt-target/debug/build/nexus-swarm/b6c08dc2547b25a3/out/discovery_lab-b6c08dc2547b25a3)
+
+running 4 tests
+test a_directory_cannot_invent_or_alter_peers ... ok
+test rendezvous_introduces_two_nodes_and_refuses_forgeries ... ok
+test nodes_find_each_other_on_the_lan_and_connect ... ok
+test no_announcing_without_consent ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.22s
+
+     Running tests/exchange_lab.rs (/home/user/wt-target/debug/build/nexus-swarm/b9df024f0dd48aa4/out/exchange_lab-b9df024f0dd48aa4)
+
+running 5 tests
+test download_options_are_checked ... ok
+test the_server_refuses_bad_unauthorized_and_over_cap_requests ... ok
+test completes_from_two_peers_one_partial ... ok
+test a_lying_peer_is_caught_banned_and_its_slices_refetched ... ok
+test a_download_resumes_and_fetches_only_what_is_missing ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.15s
+
+     Running tests/manager_kill.rs (/home/user/wt-target/debug/build/nexus-swarm/a834aeef206ea3b4/out/manager_kill-a834aeef206ea3b4)
+
+running 1 test
+test kill_stops_the_manager_and_blocks_a_restart ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.28s
+
+     Running tests/manager_lab.rs (/home/user/wt-target/debug/build/nexus-swarm/517a4ff15ddf5442/out/manager_lab-517a4ff15ddf5442)
+
+running 4 tests
+test a_manager_without_peers_says_so ... ok
+test advert_carries_fit_facts_only_when_switched_on ... ok
+test rendezvous_introduces_managers_and_the_disk_cap_holds ... ok
+test three_managers_share_over_the_lan_and_leave ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.73s
+
+     Running tests/private_servers.rs (/home/user/wt-target/debug/build/nexus-swarm/d134d9fc97a482a1/out/private_servers-d134d9fc97a482a1)
+
+running 1 test
+test private_server_switch_admits_lan_but_never_loopback ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.81s
+
+     Running tests/relay_lab.rs (/home/user/wt-target/debug/build/nexus-swarm/ecf6bd06662a5e40/out/relay_lab-ecf6bd06662a5e40)
+
+running 5 tests
+test relay_forwards_ciphertext_only ... ok
+test unknown_targets_and_untrusted_callers_are_refused ... ok
+test managers_fetch_a_model_through_the_relay ... ok
+test training_updates_travel_through_the_relay ... ok
+test relay_quotas_hold ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.10s
+
+     Running tests/stun_loopback.rs (/home/user/wt-target/debug/build/nexus-swarm/6956a6fd476b0860/out/stun_loopback-6956a6fd476b0860)
+
+running 6 tests
+test client_learns_its_address_from_the_nexus_responder ... ok
+test private_servers_are_refused_outside_lab_mode ... ok
+test two_responders_classify_the_mapping ... ok
+test retransmits_after_a_lost_request ... ok
+test public_mode_responder_ignores_loopback_clients ... ok
+test forged_answers_are_ignored_and_the_query_times_out ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.71s
+
+     Running tests/stuns_bin.rs (/home/user/wt-target/debug/build/nexus-swarm/86eb3a22eb1788fd/out/stuns_bin-86eb3a22eb1788fd)
+
+running 6 tests
+test bad_flags_are_refused ... ok
+test server_lists_are_signed_and_verified_with_a_pinned_key ... ok
+test public_mode_ignores_private_sources ... ok
+test relay_mode_splices_two_nodes ... ok
+test rendezvous_mode_introduces_two_managers ... ok
+test stun_answers_and_survives_abuse ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.84s
+
+     Running tests/topic_lab.rs (/home/user/wt-target/debug/build/nexus-swarm/e29d77ecd40f3ab7/out/topic_lab-e29d77ecd40f3ab7)
+
+running 3 tests
+test nothing_flows_without_share_nxu ... ok
+test a_peer_serving_bad_bytes_is_struck_out ... ok
+test a_published_update_reaches_every_subscriber_once_verified ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.87s
+
+     Running tests/transport_kill.rs (/home/user/wt-target/debug/build/nexus-swarm/4ea71718eeda1712/out/transport_kill-4ea71718eeda1712)
+
+running 1 test
+test kill_switch_closes_sessions_and_blocks_new_endpoints ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+
+     Running tests/transport_lab.rs (/home/user/wt-target/debug/build/nexus-swarm/302bb2ace11bbc64/out/transport_lab-302bb2ace11bbc64)
+
+running 5 tests
+test simultaneous_punch_through_nats_connects_both_ways ... ok
+test no_endpoint_without_consent_and_message_caps_hold ... ok
+test wrong_key_untrusted_caller_and_private_addresses_are_refused ... ok
+test mutual_auth_and_compressed_round_trip ... ok
+test one_sided_dial_through_nats_times_out ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.05s
+
+   Doc-tests nexus_bench
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests nexus_distil
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests nexus_ollama
+
+running 2 tests
+test crates/nexus-ollama/src/container.rs - container (line 34) - compile ... ok
+test crates/nexus-ollama/src/dbrt.rs - dbrt (line 41) - compile ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s
+
+   Doc-tests nexus_redact
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests nexus_share
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests nexus_swarm
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

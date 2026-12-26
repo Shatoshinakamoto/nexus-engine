@@ -664,6 +664,59 @@ fn missing_reason(model: &ModelProfile, name: &str) -> String {
     plain
 }
 
+/// The sizes (inputs, outputs) of the model's layer or layers that the adapter calls `name`, when both keep the same
+/// weights under different names.
+///
+/// Phi-3, Phi-4 and GLM-4 fuse query, key and value into one matrix, and the two halves of the feed-forward input into
+/// another. Hugging Face calls them `self_attn.qkv_proj` and `mlp.gate_up_proj`, llama.cpp `attn_qkv` and `ffn_up`, and
+/// a file made by NEXUS keeps the parts apart. The runtime splits such an adapter at the model's own sizes
+/// (`adapter_bind.rs`), which is exact because the rows of the fused matrix are the rows of its parts, one after the
+/// other. This is only the naming side of it: `normalize_target` stays as it is, because the names it gives are part of
+/// every signed `compat` block.
+///
+/// `None` when the name is no fused layer or the model has nothing for it.
+fn fused_sizes(model: &ModelProfile, name: &str) -> Option<(u64, u64)> {
+    let get = |n: &str| model.layers.get(n).copied();
+    let numbered = |i: &str| !i.is_empty() && i.bytes().all(|b| b.is_ascii_digit());
+    // `blk.N.<part>` (llama.cpp) or `<...>layers.N.<part>` (Hugging Face).
+    let (block, part) = match name.strip_prefix("blk.") {
+        Some(rest) => rest.split_once('.')?,
+        None => name.split_once("layers.")?.1.split_once('.')?,
+    };
+    if !numbered(block) {
+        return None;
+    }
+    // Several layers stand for the fused one when they have the same inputs; their outputs add up.
+    let sum = |parts: &[&str]| -> Option<(u64, u64)> {
+        let mut all = parts.iter().map(|p| get(&format!("blk.{block}.{p}")));
+        let (inputs, mut outputs) = all.next()??;
+        for next in all {
+            let (i, o) = next?;
+            if i != inputs {
+                return None;
+            }
+            outputs = outputs.checked_add(o)?;
+        }
+        Some((inputs, outputs))
+    };
+    let gate = format!("blk.{block}.ffn_gate");
+    match part {
+        "self_attn.qkv_proj" | "attn_qkv" => get(&format!("blk.{block}.attn_qkv"))
+            .or_else(|| get(&format!("model.layers.{block}.self_attn.qkv_proj")))
+            .or_else(|| sum(&["attn_q", "attn_k", "attn_v"])),
+        // llama.cpp calls the fused matrix `ffn_up`; a model that also has `ffn_gate` keeps the parts apart.
+        "mlp.gate_up_proj" if get(&gate).is_none() => get(&format!("blk.{block}.ffn_up")),
+        "mlp.gate_up_proj" => sum(&["ffn_gate", "ffn_up"]),
+        "ffn_up" => get(&format!("model.layers.{block}.mlp.gate_up_proj")).or_else(|| {
+            // Only these families fuse the two, so a wide `ffn_up` for any other model stays a mismatch.
+            matches!(model.family.as_deref(), Some("phi3" | "glm4"))
+                .then(|| sum(&["ffn_gate", "ffn_up"]))
+                .flatten()
+        }),
+        _ => None,
+    }
+}
+
 /// Grades `adapter` against `model`.
 ///
 /// `trusted` decides which lineage sources count for "same weights" (e.g. only NEXUS's own conversions and model
@@ -689,6 +742,9 @@ pub fn grade(
     let shapes_known = !model.layers.is_empty();
     if shapes_known {
         for t in &adapter.targets {
+            if fused_sizes(model, &t.name) == Some((t.input, t.output)) {
+                continue;
+            }
             match model.layers.get(&t.name) {
                 // The layer may be in one of the files that are not here.
                 None if matches!(model.role, ModelRole::Part { .. }) => {}
@@ -859,6 +915,91 @@ mod tests {
         assert_eq!(grade(&ad, &m, &g, None, all).grade, Grade::Unknown);
         assert!(grade(&ad, &model(&a, 64), &g, None, all).one_click);
         assert!(!grade(&ad, &m, &g, Some(Reports { ok: 9, fail: 0 }), all).one_click);
+    }
+
+    /// CSH-60: the same fused layer has three names. Real sizes of Phi-3-mini: 3,072 wide, 3 x 3,072 for q, k and v,
+    /// 2 x 8,192 for gate and up.
+    #[test]
+    fn fused_layers_are_the_same_layer_under_every_name() {
+        let model = |family: &str, layers: &[(&str, u64, u64)]| ModelProfile {
+            format: "gguf".into(),
+            family: Some(family.into()),
+            layers: layers
+                .iter()
+                .map(|(n, i, o)| (n.to_string(), (*i, *o)))
+                .collect(),
+            ..Default::default()
+        };
+        let one_layer = |name: &str, input: u64, output: u64| {
+            let mut a = adapter(None);
+            a.targets = vec![Target {
+                name: name.into(),
+                input,
+                output,
+            }];
+            a
+        };
+        let hf = model(
+            "phi3",
+            &[
+                ("model.layers.0.self_attn.qkv_proj", 3072, 9216),
+                ("model.layers.0.mlp.gate_up_proj", 3072, 16384),
+            ],
+        );
+        let llama_cpp = model(
+            "phi3",
+            &[
+                ("blk.0.attn_qkv", 3072, 9216),
+                ("blk.0.ffn_up", 3072, 16384),
+            ],
+        );
+        let parts = [
+            ("blk.0.attn_q", 3072, 3072),
+            ("blk.0.attn_k", 3072, 3072),
+            ("blk.0.attn_v", 3072, 3072),
+            ("blk.0.ffn_gate", 3072, 8192),
+            ("blk.0.ffn_up", 3072, 8192),
+        ];
+        let split = model("phi3", &parts);
+        let g = |a: &LoraCompat, m: &ModelProfile| {
+            grade(a, m, &Lineage::default(), None, |_| true).grade
+        };
+        for (name, input, output) in [
+            ("model.layers.0.self_attn.qkv_proj", 3072, 9216),
+            ("model.layers.0.mlp.gate_up_proj", 3072, 16384),
+            ("blk.0.attn_qkv", 3072, 9216),
+            ("blk.0.ffn_up", 3072, 16384),
+        ] {
+            for (m, is) in [(&hf, "hf"), (&llama_cpp, "llama.cpp"), (&split, "split")] {
+                let ok = one_layer(name, input, output);
+                assert_eq!(g(&ok, m), Grade::CompatibleVariant, "{name} on {is}");
+                // SECURITY: the names alone never fit; one row or input more is another layer.
+                for bad in [
+                    one_layer(name, input, output + 1),
+                    one_layer(name, input + 1, output),
+                    one_layer(&name.replace('0', "1"), input, output),
+                ] {
+                    assert_eq!(g(&bad, m), Grade::Incompatible, "{name} on {is}");
+                }
+            }
+        }
+        // A family that never fuses the two halves: a twice as wide `ffn_up` is a mistake, not a fused layer.
+        let llama = model("llama", &parts);
+        assert_eq!(
+            g(&one_layer("blk.0.ffn_up", 3072, 16384), &llama),
+            Grade::Incompatible
+        );
+        assert_eq!(
+            g(&one_layer("blk.0.ffn_up", 3072, 8192), &llama),
+            Grade::CompatibleVariant
+        );
+        // Parts with different inputs are not one matrix.
+        let mut odd = split.clone();
+        odd.layers.insert("blk.0.attn_k".into(), (1024, 3072));
+        assert_eq!(
+            g(&one_layer("blk.0.attn_qkv", 3072, 9216), &odd),
+            Grade::Incompatible
+        );
     }
 
     #[test]

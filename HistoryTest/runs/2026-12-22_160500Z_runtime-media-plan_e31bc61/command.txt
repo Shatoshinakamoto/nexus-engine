@@ -1,0 +1,79 @@
+## 2. LTX-PC-2: the planner's memory law and time factors on this PC
+
+**2a. The model.** SD-Turbo and the tiny decoder TAESD, in folders named `sd-turbo` and `taesd` side by side. Look on
+the PC first (earlier picture runs used them). If SD-Turbo is not there, stop here and report "model missing": do not
+download it. If only `taesd` is missing, fetch it as shown below (9.8 MB). If that is not possible, leave the **four**
+`tiny` cells out (three with the role `fit`, one with `check`).
+
+```powershell
+$sd = '<folder that holds unet, vae, text_encoder, tokenizer>'     # for example A:\...\sd-turbo
+(Get-Item "$sd\unet\diffusion_pytorch_model.safetensors").Length   # expected: 3463726504
+```
+
+**TAESD, pinned source.** The repository's own downloader knows it: one fixed commit, size and SHA-256 checked, HTTPS
+only. It makes one new folder `taesd` beside the SD-Turbo folder, which is where the engine looks.
+
+```powershell
+Set-Location "$root\wt"
+python -I scripts\real\fetch_models.py fetch taesd --dest (Split-Path $sd -Parent)
+Get-FileHash -Algorithm SHA256 (Join-Path (Split-Path $sd -Parent) 'taesd\taesd_decoder.safetensors')
+```
+
+| What | Value |
+|---|---|
+| Repository and licence | `madebyollin/taesd` on Hugging Face, MIT |
+| Commit | `614f76814bbe30edbe2e627ace1c2234c81a2c0e` |
+| File the engine reads | `https://huggingface.co/madebyollin/taesd/resolve/614f76814bbe30edbe2e627ace1c2234c81a2c0e/taesd_decoder.safetensors` |
+| Size | 4,895,612 bytes |
+| SHA-256 | `f0fb51dd10d41c26612c070fa0b52ea0215a5ff90792134b4971109dd713c019` |
+
+The downloader also fetches `config.json` (597 bytes) and `taesd_encoder.safetensors` (4,895,600 bytes, SHA-256
+`160d90c61c3a5ce50fe2cbe6404b3429f5763772d61b38523cc37e1525b4e19f`). If a hash differs, delete the new folder, leave the
+four `tiny` cells out and report it.
+
+**2b. Build** (about 15 minutes the first time):
+
+```powershell
+Set-Location "$root\wt"
+$env:CARGO_TARGET_DIR = "$root\target"
+$env:RUSTUP_TOOLCHAIN = '1.100.1-x86_64-pc-windows-msvc'   # the pinned release with the Microsoft linker
+cargo build --release --locked -p nexus-runtime --example media_plan_probe --example sd_turbo_paths
+$probe = "$root\target\release\examples\media_plan_probe.exe"
+$paths = "$root\target\release\examples\sd_turbo_paths.exe"
+```
+
+**2c. The grid** (25 pictures, each in its own process):
+
+```powershell
+Remove-Item Env:NEXUS_SD_DECODE, Env:NEXUS_SD_ATTENTION, Env:NEXUS_SD_LOAD -ErrorAction SilentlyContinue
+$cells = @(
+  '128,128,2,banded,fit', '256,256,2,banded,fit', '384,384,2,banded,fit', '512,512,2,banded,fit',
+  '640,640,2,banded,fit', '768,768,2,banded,fit', '256,256,1,full,fit', '512,512,1,full,fit',
+  '768,768,1,full,fit', '256,256,1,tiny,fit', '512,512,1,tiny,fit', '768,768,1,tiny,fit',
+  '512,768,2,banded,check', '384,384,4,banded,check', '576,704,1,full,check', '704,576,1,tiny,check',
+  '128,128,2,banded,fit,sliced', '256,256,2,banded,fit,sliced', '384,384,2,banded,fit,sliced', '512,512,2,banded,fit,sliced',
+  '640,640,2,banded,fit,sliced', '768,768,2,banded,fit,sliced', '512,768,2,banded,check,sliced', '384,384,4,banded,check,sliced',
+  '768,768,1,full,check,sliced'
+)
+$args2c = @('-I', 'scripts\real\media_plan_cells.py', 'run', '--probe', $probe, '--sd-dir', $sd, '--out', "$root\pc2-cells.jsonl")
+foreach ($c in $cells) { $args2c += @('--cell', $c) }
+python @args2c 2>&1 | Tee-Object "$root\pc2-grid.log"
+```
+
+**2d. Old loader against new loader** (LTX-E28), one picture each:
+
+```powershell
+& $probe $sd 512 512 1 | Tee-Object "$root\pc2-loader.jsonl"
+$env:NEXUS_SD_LOAD = 'buffered'; & $probe $sd 512 512 1 | Tee-Object -Append "$root\pc2-loader.jsonl"; Remove-Item Env:NEXUS_SD_LOAD
+```
+
+**2e. The two attention kernels and the planner hook** (LTX-E29, LTX-E30):
+
+```powershell
+& $paths attention $sd '512,512,1,4' '512,768,2,6' | Tee-Object "$root\pc2-paths.jsonl"
+& $paths hook $sd '256,256,2,1' '512,512,1,4' | Tee-Object -Append "$root\pc2-paths.jsonl"
+```
+
+Keep the quotes: in PowerShell a bare `512,512,1,4` is a list.
+
+### What to look at

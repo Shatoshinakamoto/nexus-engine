@@ -959,21 +959,14 @@ impl RuntimeAppState {
         clean: String,
     ) -> Result<Arc<NexusEngine>> {
         let budget = self.ram_budget_mb;
-        // NT-05: the `.nexus` file a model loaded from, for applying its enabled adapter generation.
-        let mut generation_base: Option<PathBuf> = None;
+        // NT-05, CSH-60: what the model was loaded from, for applying its enabled adapter generation.
+        let generation_base: crate::served_model::ServedModel;
         // NXDB-32: the file the model came from, to pick its persistent prefix folder.
         let source_path: Option<PathBuf>;
         let engine = match resolve_model_path(&self.models_dir, model_name) {
             Ok(path) => {
                 source_path = Some(path.clone());
-                if path
-                    .extension()
-                    .and_then(|e| e.to_str())
-                    .map(|e| e.eq_ignore_ascii_case("nexus"))
-                    == Some(true)
-                {
-                    generation_base = Some(path.clone());
-                }
+                generation_base = crate::served_model::ServedModel::Container(path.clone());
                 // SECURITY: Verify container magic and extension agreement (`UNX-FMT-02`, `CWE-436`)
                 // before loading `.nexus` v1 or compiled `.nxm` v2 (`UNX-CON-13`).
                 let _ = container_kind(&path)?;
@@ -1005,6 +998,7 @@ impl RuntimeAppState {
                 .ok_or(RuntimeError::ModelNotFound(msg))?;
                 let estimate = std::fs::metadata(&m.path).map(|md| md.len()).unwrap_or(1);
                 source_path = Some(m.path.clone());
+                generation_base = crate::served_model::ServedModel::Direct(m.clone());
                 self.arbiter_precheck(&clean, estimate).await?;
                 tokio::task::spawn_blocking(move || -> Result<NexusEngine> {
                     // LIC-6 (opt-in): same licence gate for direct models; Ollama models by their licence layer.
@@ -1111,9 +1105,8 @@ impl RuntimeAppState {
         guard.insert(clean.clone(), Arc::clone(&arc));
         drop(guard);
         self.residency.touch(&clean);
-        if let Some(p) = generation_base {
-            self.apply_enabled_generation(&clean, p, &arc).await;
-        }
+        self.apply_enabled_generation(&clean, generation_base, &arc)
+            .await;
         Ok(arc)
     }
 
@@ -1129,20 +1122,23 @@ impl RuntimeAppState {
     pub(crate) async fn apply_enabled_generation(
         &self,
         model: &str,
-        base_path: PathBuf,
+        base: crate::served_model::ServedModel,
         engine: &Arc<NexusEngine>,
     ) {
         let store = crate::adapter_generations::Store::for_models_dir(&self.models_dir);
+        let models_dir = self.models_dir.clone();
         let name = model.to_string();
         let eng = Arc::clone(engine);
         let outcome =
             tokio::task::spawn_blocking(move || -> std::result::Result<Option<String>, String> {
-                use crate::lora_overlay::{file_sha256, LoraOverlay, NexusBase};
+                use crate::lora_overlay::{LoraOverlay, NexusBase};
                 match store.load(&name)? {
                     Some(i) if i.active.is_some() => {}
                     _ => return Ok(None),
                 }
-                let sha = file_sha256(&base_path).map_err(|_| "base_unreadable".to_string())?;
+                let sha = base
+                    .identity(&models_dir)
+                    .map_err(|_| "base_unreadable".to_string())?;
                 let Some((g, bytes)) = store.active_bytes(&name, &sha)? else {
                     return Ok(None);
                 };
@@ -1172,6 +1168,32 @@ impl RuntimeAppState {
             }
         };
         self.set_generation_status(model, Some(status));
+    }
+
+    /// Brings a model in line with its store after the enabled generation changed from `was`: a loaded engine loses
+    /// that adapter and gets the one that is enabled now, if any. A model that is not loaded needs nothing, because
+    /// loading it applies the enabled generation.
+    ///
+    /// Answers whether the model is loaded.
+    ///
+    /// Security: only the adapter that `was` put on is taken off, never one a person installed with
+    /// `POST /v1/nexus/adapters`; the new one goes through the full check again (CWE-345).
+    pub(crate) async fn sync_generation(
+        &self,
+        model: &str,
+        base: crate::served_model::ServedModel,
+        was: Option<&str>,
+    ) -> bool {
+        let engine = self.engines.read().await.get(model).cloned();
+        let Some(engine) = engine else {
+            self.set_generation_status(model, None);
+            return false;
+        };
+        if was.is_some() && engine.adapter_id().as_deref() == was {
+            engine.set_adapter(None);
+        }
+        self.apply_enabled_generation(model, base, &engine).await;
+        true
     }
 
     fn set_generation_status(&self, model: &str, status: Option<String>) {
@@ -1548,6 +1570,8 @@ const MANAGEMENT_READ_EXACT: &[&str] = &[
     "/v1/nexus/swarm/share/manifest",
     // SECURITY: CSH-44 fit grades name the models installed here (CWE-200).
     "/v1/nexus/swarm/share/fit",
+    // SECURITY: CSH-46 the installed items, where their files are and which models use them (CWE-200).
+    "/v1/nexus/swarm/share/installed",
     // SECURITY: CSH-20/21 IPFS status shows the person's gateways, Kubo and pinning service (CWE-200).
     "/v1/nexus/swarm/share/ipfs/status",
     // SECURITY: CSH-10 hub status shows which hub and master this node uses (CWE-200); never the access key.
@@ -1558,6 +1582,8 @@ const MANAGEMENT_READ_EXACT: &[&str] = &[
     "/v1/nexus/swarm/bench/record",
     // SECURITY: NBS-47 the pick shows which models are installed and what they scored here (CWE-200).
     "/v1/nexus/bench/pick",
+    // KNOW-04 (Section A-8): read-only bundled open-knowledge catalog metadata.
+    "/v1/nexus/open-knowledge/sources",
 ];
 
 /// The POST management route families (`UNX-API-06`).
@@ -1683,6 +1709,8 @@ const MANAGEMENT_PREFIXES: &[&str] = &[
     "/v1/nexus/safeguards/",
     // SECURITY: exporting or deleting the local diagnostics log (DIAG-4, CWE-306).
     "/v1/nexus/diagnostics/",
+    // KNOW-04 (Section A-8): management-gated open-knowledge search/plan preview and read-only SQL check.
+    "/v1/nexus/open-knowledge/",
     "/v1/nexus/speculative/preview",
     "/v1/nexus/state/",
     // SECURITY: state-patch streams write a SQLite store, the debugger pauses/edits generations and the tuner
@@ -2875,6 +2903,19 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
             "/v1/nexus/jobs/grow",
             post(desktop_routes::handle_jobs_grow_post),
         )
+        // KNOW-04 (Section A-8): bundled 35-source OpenKnowledge catalog, licence-gated search, and SQL check.
+        .route(
+            "/v1/nexus/open-knowledge/sources",
+            get(crate::open_knowledge_routes::handle_sources),
+        )
+        .route(
+            "/v1/nexus/open-knowledge/search",
+            post(crate::open_knowledge_routes::handle_search),
+        )
+        .route(
+            "/v1/nexus/open-knowledge/sql-check",
+            post(crate::open_knowledge_routes::handle_sql_check),
+        )
         // Desktop parity part 2 (2026-12-01, desktop_task_routes.rs): command-line-only tools as polled tasks.
         .route(
             "/v1/nexus/slices/plan",
@@ -3785,6 +3826,23 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         .route(
             "/v1/nexus/swarm/share/fit",
             get(crate::share_fit::handle_fit_get).post(crate::share_fit::handle_fit_post),
+        )
+        // CSH-46, CSH-48: the installed items; put one to use, stop using it, remove it from this computer.
+        .route(
+            "/v1/nexus/swarm/share/installed",
+            get(crate::share_use::handle_installed),
+        )
+        .route(
+            "/v1/nexus/swarm/share/use",
+            post(crate::share_use::handle_use),
+        )
+        .route(
+            "/v1/nexus/swarm/share/stop",
+            post(crate::share_use::handle_stop),
+        )
+        .route(
+            "/v1/nexus/swarm/share/remove",
+            post(crate::share_use::handle_remove),
         )
         .route(
             "/v1/nexus/swarm/share/list",
@@ -4724,6 +4782,10 @@ pub(crate) struct OpenAiChatRequest {
     /// is off, the name is unknown or the store cannot be read; the response then carries `nexus_nxdb`.
     #[serde(default)]
     nexus_nxdb: Option<String>,
+    /// `false`: add nothing from databases this request does not name (`auto_bound`). The P2P-AI profile sets it for
+    /// remote callers (`nexus_p2p_profile::AUTO_CONTEXT_FIELD`).
+    #[serde(default)]
+    nexus_auto_context: Option<bool>,
     /// UNX-RUN-05 (2026-12-08): OpenAI `response_format` (`text`, `json_object`, `json_schema`): the answer is
     /// decoded under the constraint (`json_constraint.rs`); unsupported schema keywords are refused by name.
     #[serde(default)]
@@ -4783,14 +4845,20 @@ pub(crate) async fn gate_chat_text(
 /// like the prompt (OWASP LLM01). Shared by `/v1/chat/completions` and `/api/chat` (the desktop chat goes through
 /// the proxy's `/api/chat`: before 2026-12-21 it got no store context at all, PC check NXDB-PC-20 finding 2).
 ///
+/// `automatic` is the request's `nexus_auto_context`: with `false` only a store named by `explicit` is used.
+///
 /// # Errors
 /// As [`crate::nxdb_routes::chat_context`] (fixed codes, prefixed `nxdb:`), and content-gate refusals.
 pub(crate) async fn add_nxdb_chat_context(
     state: &Arc<RuntimeAppState>,
     messages: &mut Vec<ChatMessageInput>,
     explicit: Option<String>,
+    automatic: Option<bool>,
     model_name: String,
 ) -> std::result::Result<Option<serde_json::Value>, ApiError> {
+    if explicit.is_none() && automatic == Some(false) {
+        return Ok(None);
+    }
     let last_user = messages
         .iter()
         .rev()
@@ -4809,8 +4877,8 @@ pub(crate) async fn add_nxdb_chat_context(
     };
     // NXDB-PC-26: an automatic store that was skipped adds nothing; its report (`skipped`) goes back to the caller.
     if c.passages.is_empty() {
-        tracing::warn!(
-            "nxdb context: automatic store skipped ({})",
+        eprintln!(
+            "[nexus-runtime] nxdb context: automatic store skipped ({})",
             c.report["skipped"].as_str().unwrap_or("unknown")
         );
         return Ok(Some(c.report));
@@ -4932,6 +5000,7 @@ pub(crate) async fn gate_catdb_context(
 /// is found for the last user message and goes in as its own system message after the caller's system prompt.
 /// Shared by `/v1/chat/completions` and `/api/chat`: before 2026-12-22 only the first had it, so the desktop's own
 /// Chat view (which goes through the proxy's `/api/chat`) ignored "Use with bound models automatically".
+/// `automatic` is the request's `nexus_auto_context`: with `false` only a database named by `explicit` is used.
 ///
 /// # Errors
 /// With `explicit`: any refusal of [`crate::catdb_routes::chat_context_parts`] (fixed codes, prefixed `catdb:`),
@@ -4947,8 +5016,12 @@ pub(crate) async fn add_catdb_chat_context(
     state: &Arc<RuntimeAppState>,
     messages: &mut Vec<ChatMessageInput>,
     explicit: Option<String>,
+    automatic: Option<bool>,
     model_name: String,
 ) -> std::result::Result<(), ApiError> {
+    if explicit.is_none() && automatic == Some(false) {
+        return Ok(());
+    }
     let last_user = messages
         .iter()
         .rev()
@@ -4978,7 +5051,10 @@ pub(crate) async fn add_catdb_chat_context(
             ))))
         }
         Err(e) => {
-            tracing::warn!("catdb context: automatic database skipped ({})", e.0);
+            eprintln!(
+                "[nexus-runtime] catdb context: automatic database skipped ({})",
+                e.0
+            );
             return Ok(());
         }
     };
@@ -5053,7 +5129,7 @@ pub(crate) async fn handle_v1_chat_completions(
     let (mut messages, vision, data_urls, audio_parts, video_parts) =
         crate::embed_rerank::flatten_chat_messages_with_media(req.messages)?;
     let mut vision_json = vision.response_json();
-    let clean_model = validate_model_name(&req.model)?;
+    let clean_model = crate::direct_load::resolve_model_request(&state.models_dir, &req.model)?;
     // W5-F6: the prompt passes the content gate before an engine is loaded.
     for m in &messages {
         gate_chat_text(&state, &m.content, crate::media_content_gate::Stage::Prompt).await?;
@@ -5064,6 +5140,7 @@ pub(crate) async fn handle_v1_chat_completions(
         &state,
         &mut messages,
         req.nexus_catdb.clone(),
+        req.nexus_auto_context,
         clean_model.clone(),
     )
     .await?;
@@ -5073,6 +5150,7 @@ pub(crate) async fn handle_v1_chat_completions(
         &state,
         &mut messages,
         req.nexus_nxdb.clone(),
+        req.nexus_auto_context,
         clean_model.clone(),
     )
     .await?;
@@ -5725,7 +5803,7 @@ async fn handle_v1_embeddings(
             ))))
         }
     };
-    let clean_model = validate_model_name(&req.model)?;
+    let clean_model = crate::direct_load::resolve_model_request(&state.models_dir, &req.model)?;
     let engine = state.get_or_load_engine(&clean_model).await?;
     let space = crate::embed_rerank::embedding_space(&engine, variant);
     let owned: Vec<String> = texts;
@@ -5782,7 +5860,7 @@ async fn handle_api_embed(
             "input must not be empty".into(),
         )));
     }
-    let clean_model = validate_model_name(&req.model)?;
+    let clean_model = crate::direct_load::resolve_model_request(&state.models_dir, &req.model)?;
     let load_started = std::time::Instant::now();
     let engine = state.get_or_load_engine(&clean_model).await?;
     let load_ns = load_started.elapsed().as_nanos() as u64;
@@ -5871,7 +5949,7 @@ async fn handle_v1_rerank(
             crate::embed_rerank::MAX_BATCH_TEXTS - 1
         ))));
     }
-    let clean_model = validate_model_name(&req.model)?;
+    let clean_model = crate::direct_load::resolve_model_request(&state.models_dir, &req.model)?;
     let engine = state.get_or_load_engine(&clean_model).await?;
     // PRC-14 (2026-12-12): a cross-encoder reranker scores each query/document pair natively; every other
     // embedding model keeps the bi-encoder cosine path below.
@@ -6001,7 +6079,7 @@ async fn handle_v1_completions(
     crate::generation_schema::validate_openai_extras(&req.extras)
         .map_err(RuntimeError::InvalidInput)
         .map_err(ApiError)?;
-    let clean_model = validate_model_name(&req.model)?;
+    let clean_model = crate::direct_load::resolve_model_request(&state.models_dir, &req.model)?;
     // W5-F6: the prompt passes the content gate before an engine is loaded.
     gate_chat_text(
         &state,
@@ -6357,6 +6435,10 @@ struct OllamaChatRequest {
     /// The final frame carries `nexus_nxdb` (store, sources, path, costs).
     #[serde(default)]
     nexus_nxdb: Option<String>,
+    /// `false`: add nothing from databases this request does not name (`auto_bound`). The P2P-AI profile sets it for
+    /// remote callers (`nexus_p2p_profile::AUTO_CONTEXT_FIELD`).
+    #[serde(default)]
+    nexus_auto_context: Option<bool>,
     /// NR-8 (2026-12-20): Ollama-/OpenAI-shaped function tool declarations
     /// (`[{"type":"function","function":{"name","description","parameters"}}]`). Previously ABSENT, so any `tools`
     /// a client sent to `/api/chat` were dropped silently (serde ignored the unknown field) and never reached the
@@ -6830,7 +6912,7 @@ async fn handle_api_chat(
     }
     // BML-11: a gateway's thinking budget; SECURITY: checked before the request does any work (CWE-20).
     let think_budget = think_budget_header(&headers)?;
-    let clean_model = validate_model_name(&req.model)?;
+    let clean_model = crate::direct_load::resolve_model_request(&state.models_dir, &req.model)?;
     // W5-F6: the prompt passes the content gate before an engine is loaded.
     for m in &req.messages {
         gate_chat_text(&state, &m.content, crate::media_content_gate::Stage::Prompt).await?;
@@ -6914,6 +6996,7 @@ async fn handle_api_chat(
         &state,
         &mut messages,
         req.nexus_catdb.clone(),
+        req.nexus_auto_context,
         clean_model.clone(),
     )
     .await?;
@@ -6921,6 +7004,7 @@ async fn handle_api_chat(
         &state,
         &mut messages,
         req.nexus_nxdb.clone(),
+        req.nexus_auto_context,
         clean_model.clone(),
     )
     .await?;
@@ -7337,7 +7421,7 @@ async fn handle_api_generate(
     State(state): State<Arc<RuntimeAppState>>,
     Json(req): Json<OllamaGenerateRequest>,
 ) -> std::result::Result<Response, ApiError> {
-    let clean_model = validate_model_name(&req.model)?;
+    let clean_model = crate::direct_load::resolve_model_request(&state.models_dir, &req.model)?;
     // Ollama load / unload requests: no prompt (or an empty one) means "load the model" and, with `keep_alive: 0`,
     // "unload it". Nothing is generated, matching Ollama, so clients that pre-load models do not start a generation.
     if req.prompt.is_empty() {
@@ -14801,6 +14885,9 @@ mod tests {
             "/v1/nexus/swarm/share/list",
             "/v1/nexus/swarm/share/pack",
             "/v1/nexus/swarm/share/fit",
+            "/v1/nexus/swarm/share/use",
+            "/v1/nexus/swarm/share/stop",
+            "/v1/nexus/swarm/share/remove",
             "/v1/nexus/swarm/share/ipfs/fetch",
             "/v1/nexus/swarm/share/ipfs/pin",
             "/v1/nexus/swarm/share/hub/settings",
@@ -14833,6 +14920,9 @@ mod tests {
             "/v1/nexus/datasets/ledger",
             // Consent records name real people (2026-12-13).
             "/v1/nexus/media/consent",
+            // The fit grades and the installed items show what is on this computer (CSH-44, CSH-46).
+            "/v1/nexus/swarm/share/fit",
+            "/v1/nexus/swarm/share/installed",
         ] {
             assert!(is_management_request(&get, path), "{path} is management");
         }
@@ -21282,7 +21372,7 @@ async fn prepare_sweep(
     state: &RuntimeAppState,
     req: SweepRunRequest,
 ) -> std::result::Result<PreparedSweep, ApiError> {
-    let clean_model = validate_model_name(&req.model)?;
+    let clean_model = crate::direct_load::resolve_model_request(&state.models_dir, &req.model)?;
     req.extras.validate()?;
     let mut folder_report = None;
     let slices = match (req.slices, req.text, req.source) {

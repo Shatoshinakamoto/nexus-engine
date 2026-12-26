@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+cargo test --locked --no-fail-fast -p nexus-runtime --lib --test share_use_http --test adapter_bind --test adapter_generations_http --test desktop_routes --test direct_load --test ollama_tools_stream_http --test runtime_integration

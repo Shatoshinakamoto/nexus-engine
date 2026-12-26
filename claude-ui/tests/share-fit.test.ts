@@ -94,6 +94,9 @@ describe("fit answer", () => {
     const dirty = parseFitRow({ name: "a\u202eb\u0007", file: "f.gguf", grade: "exact", reason: "ok\u0000\u001b[31m", one_click: true, bytes: -5 });
     assert.equal(dirty?.name, "ab");
     assert.equal(dirty?.reason.includes("\u001b"), false);
+    // An older runtime sends no `shown`; a newer one says what the person calls the model.
+    assert.equal(dirty?.shown, "ab");
+    assert.equal(parseFitRow({ name: "ollama--qwen2.5--0.5b", shown: "qwen2.5:0.5b\u202e (Ollama)", file: "ollama--qwen2.5--0.5b", grade: "exact" })?.shown, "qwen2.5:0.5b (Ollama)");
     assert.equal(dirty?.bytes, 0);
     assert.equal(parseFit({ ok: false, models: [] }), null);
     assert.equal(parseFit({ ok: true }), null);

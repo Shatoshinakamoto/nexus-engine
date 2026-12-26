@@ -1,0 +1,24 @@
+running 1 test
+test a_service_worker_stays_behind_the_gate_when_the_tab_moves_on ... FAILED
+
+failures:
+
+---- a_service_worker_stays_behind_the_gate_when_the_tab_moves_on stdout ----
+
+thread 'a_service_worker_stays_behind_the_gate_when_the_tab_moves_on' (7196) panicked at crates/nexus-proxy/tests/nti10_browser_agent.rs:950:5:
+left the browser: 3 requests
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    a_service_worker_stays_behind_the_gate_when_the_tab_moves_on
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 26 filtered out; finished in 4.68s
+
+error: test failed, to rerun pass `-p nexus-proxy --test nti10_browser_agent`
+
+real	2m50.901s
+user	4m18.022s
+sys	0m13.252s
+
+[exited with code 0]

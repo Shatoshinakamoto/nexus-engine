@@ -328,3 +328,36 @@ The cross-repository map of the 30 goals in the 2026-12-05 request, with the rep
 each one (this repository owns G-03, G-05, G-06 and shares G-01, G-02, G-04, G-18 to G-22 and G-25), is public P2P-AI
 `docs/roadmap/OWNER-GOALS-2026-12-05.md`. The security and source audit of the same day is
 [security/audit-2026-12-05.md](security/audit-2026-12-05.md) here, with sibling pages in each repository.
+
+
+## 2026-12-23 cross-project integration addendum
+
+The index above predates several repositories now in the active source set. Repository boundaries remain separate; each project owns its implementation and acceptance tests.
+
+| Repository | Role in the wider ecosystem | Current integration reference |
+|---|---|---|
+| nexus-database | Optional partitioned storage/retrieval backend; not yet linked into NEXUS Engine | [NXDB storage adapter evaluation](https://github.com/Shatoshinakamoto/nexus-database/blob/main/docs/integration/nexus-workflow-storage-adapter.md) |
+| nexus-p2p-network | Authenticated Go gateway/node execution fabric | [P2P workflow integration](https://github.com/Shatoshinakamoto/nexus-p2p-network/blob/main/docs/features/nexus-agent-workflow-integration.md) |
+| nexus-p2p-ide | Existing P2P developer client | Existing project roadmap; no new implementation changes in this workstream |
+| TandemForge | Developer-facing workflow and patch-review workspace | [TandemForge workflow integration](https://github.com/Shatoshinakamoto/TandemForge/blob/main/docs/architecture/nexus-workflow-integration.md) |
+| claude-9router | Optional provider/model delegation adapter | [9router adapter plan](https://github.com/Shatoshinakamoto/claude-9router/blob/main/docs/nexus-model-router-adapter.md) |
+| 9router-nexus | Separate 9router source/fork reference | Reference only; no changes made |
+| ARTEX | Independent security-testing platform and evidence workflow | [ARTEX bridge proposal](https://github.com/Shatoshinakamoto/ARTEX/blob/main/docs/integrations/nexus-workflow-bridge.md) |
+| hermes-lancedb | Optional retrieval-pattern reference, not a Nexus component | No dependency introduced |
+| hermes-ollama-pm-autopilot | Optional automation design reference | No dependency introduced |
+| Kairos-IDE | Excluded from direct changes | Nexus Engine may expose stable APIs for future consumption only |
+
+The shared proposal is [Cross-Project Agent Workflows, World Models, and Research Directions](research/cross-project-agent-workflows-and-world-models.md), with a [2026-12-23 runtime audit](research/cross-project-workflow-runtime-audit-2026-12-23.md). Its first machine-readable contract is [workflow-v1.schema.json](../registry/schemas/workflow-v1.schema.json), with a [read-only fixture](../registry/examples/workflow-v1/job.read-only.example.json) and Ajv 2020 contract tests in `packages/mcp-gateway/tests/workflow-contract.test.ts`. The tests are committed but their CI run is still pending; these documents do not imply a completed scheduler or live integration.
+
+
+### Additional repository adapters added 2026-12-23
+
+| Repository | Role | New reference |
+|---|---|---|
+| arena-nexus-engine | Research companion; experimental world-model and connectome chapter | [Chapter 54](https://github.com/Shatoshinakamoto/arena-nexus-engine/blob/main/nexus-engine/54-jepa-world-models-and-connectome-experiments.md) |
+| nexus-p2p-ide | P2P developer client; read-only workflow discovery before remote execution | [Shared workflow client plan](https://github.com/Shatoshinakamoto/nexus-p2p-ide/blob/main/docs/features/nexus-shared-workflow-client.md) |
+| nexus-p2p-private | Private signed federation registry/discovery; not workflow execution authority | [NEXUS federation boundary](https://github.com/Shatoshinakamoto/nexus-p2p-private/blob/main/docs/nexus-workflow-federation-boundary.md) |
+| AI-Agent-Bootstrapper-v1 | Optional workstation bootstrap and secure client configuration | [NEXUS workflow integration](https://github.com/Shatoshinakamoto/AI-Agent-Bootstrapper-v1/blob/main/Docs/NEXUS-WORKFLOW-INTEGRATION.md) |
+
+These are documentation-level proposals. No direct changes were made to Kairos-IDE, Hermes LanceDB, Hermes PM Autopilot, or the 9router-nexus reference fork.
+

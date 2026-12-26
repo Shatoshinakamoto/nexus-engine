@@ -216,6 +216,16 @@ describe("paletteFrom (other apps' skills)", () => {
     assert.equal(skillNameIn(".claude/skills/review/SKILL.md", "shop"), "review");
   });
 
+  it("takes an attached folder with SKILL.md at its top as that one skill (CSH-46)", () => {
+    assert.equal(skillNameIn("SKILL.md", "sql-helper"), "sql-helper");
+    // The folder's name must be a skill name; other files and deeper folders are no skill.
+    for (const name of ["Bad Name", "-dash", "", "a".repeat(65), "x/y"]) assert.equal(skillNameIn("SKILL.md", name), null, name);
+    assert.equal(skillNameIn("README.md", "sql-helper"), null);
+    assert.equal(skillNameIn("docs/SKILL.md", "sql-helper"), null);
+    const items = paletteFrom([project, { ws: "ws_c", name: "sql-helper", skillsOnly: true, files: [{ path: "SKILL.md" }, { path: "notes.md" }] }], "sql");
+    assert.deepEqual(items.map((i) => [i.kind, i.label, i.path, i.ws]), [["skill", "sql-helper", "SKILL.md", "ws_c"]]);
+  });
+
   it("lists other folders' skills (never their other files), after the project's own", () => {
     const items = paletteFrom([project, claude], "re");
     assert.deepEqual(

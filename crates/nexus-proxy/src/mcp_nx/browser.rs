@@ -49,13 +49,13 @@
 
 use super::{McpNxError, Result};
 use serde_json::{json, Value};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::io::{BufRead, BufReader, Read, Write};
 use std::net::{IpAddr, Ipv4Addr, Shutdown, SocketAddr, TcpListener, TcpStream, ToSocketAddrs};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{mpsc, Arc, Mutex};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 /// Longest proxy request head.
 pub const MAX_HEAD: usize = 64 * 1024;
@@ -244,6 +244,8 @@ pub struct EgressProxy {
 /// A WebSocket carries data both ways for as long as it lives, so closing the gate also cuts the connections that an
 /// approved action opened: one yes covers that action, not everything the page sends afterwards (OWASP LLM06, NIST
 /// AC-3, AC-6). The port sits below the page, so every way to open a WebSocket (page, frame, worker) is covered.
+/// After an approved action no new connection is let in, and the ones it opened get a short time to do their work
+/// ([`WS_QUIET`], [`WS_GRACE`]): a connection over a slow network is not even open when the click has settled.
 struct WsGate {
     /// True while WebSocket connections may be opened (no write gate, or an approved action is running).
     open: bool,
@@ -251,40 +253,121 @@ struct WsGate {
     next: u64,
     /// Both ends of every living connection, so they can be cut.
     live: BTreeMap<u64, (TcpStream, TcpStream)>,
-    /// Refused and passed connections since the last `take_write_log` ("WebSocket host:port", each once).
-    refused: Vec<String>,
+    /// Connections that were let in and are still being made to the site.
+    connecting: usize,
+    /// Living connections on which the site has not answered yet.
+    unanswered: BTreeSet<u64>,
+    /// How often everything was cut. A connection that was let in before a cut is refused after it.
+    cuts: u64,
+    /// When data last moved on any connection.
+    moved: Instant,
+    /// Refused (with the time) and passed connections since the last `take_write_log` ("WebSocket host:port").
+    refused: Vec<(Instant, String)>,
     passed: Vec<String>,
 }
+
+/// After an approved action: a connection where the site has answered and nothing moved for this long has done its work
+/// and is cut.
+const WS_QUIET: Duration = Duration::from_secs(1);
+/// After an approved action: every connection is cut after this time, whatever still moves (CWE-400).
+const WS_GRACE: Duration = Duration::from_secs(5);
 
 type SharedWsGate = Arc<Mutex<WsGate>>;
 
 impl WsGate {
-    /// Adds `line` once; bounded, because a refused page may retry for ever (CWE-400).
-    fn note(log: &mut Vec<String>, line: String) {
-        if log.len() < MAX_WRITE_LOG && !log.contains(&line) {
-            log.push(line);
+    fn new() -> Self {
+        Self {
+            open: true,
+            next: 0,
+            live: BTreeMap::new(),
+            connecting: 0,
+            unanswered: BTreeSet::new(),
+            cuts: 0,
+            moved: Instant::now(),
+            refused: Vec::new(),
+            passed: Vec::new(),
         }
     }
 
-    /// Registers a new connection, or refuses it and returns None. The check and the registration happen under one
-    /// lock, so a gate that closes at the same moment either refuses the connection or cuts it (CWE-362).
-    fn admit(&mut self, host: &str, port: u16, a: &TcpStream, b: &TcpStream) -> Option<u64> {
-        let line = format!("WebSocket {host}:{port}");
+    /// Notes a refused connection; bounded, because a refused page may retry for ever (CWE-400).
+    fn refuse(&mut self, host: &str, port: u16) {
+        if self.refused.len() < MAX_WRITE_LOG {
+            self.refused
+                .push((Instant::now(), format!("WebSocket {host}:{port}")));
+        }
+    }
+
+    /// Lets a connection in before it is made to the site, or refuses it (None). The caller ends it with
+    /// [`Self::admit`] or [`Self::give_up`].
+    fn reserve(&mut self, host: &str, port: u16) -> Option<u64> {
+        if !self.open {
+            self.refuse(host, port);
+            return None;
+        }
+        self.connecting += 1;
+        Some(self.cuts)
+    }
+
+    /// The site could not be reached.
+    fn give_up(&mut self) {
+        self.connecting -= 1;
+    }
+
+    /// Registers a connection that was let in with `ticket`, or refuses it and returns None. The check and the
+    /// registration happen under one lock, so a cut at the same moment either refuses the connection or cuts it
+    /// (CWE-362).
+    fn admit(
+        &mut self,
+        ticket: u64,
+        (host, port): (&str, u16),
+        a: &TcpStream,
+        b: &TcpStream,
+    ) -> Option<u64> {
+        self.connecting -= 1;
         let ends = (a.try_clone().ok(), b.try_clone().ok());
-        let (true, (Some(a), Some(b))) = (self.open, ends) else {
-            Self::note(&mut self.refused, line);
+        let (true, (Some(a), Some(b))) = (ticket == self.cuts, ends) else {
+            self.refuse(host, port);
             return None;
         };
         self.next += 1;
+        self.moved = Instant::now();
         self.live.insert(self.next, (a, b));
-        Self::note(&mut self.passed, line);
+        self.unanswered.insert(self.next);
+        let line = format!("WebSocket {host}:{port}");
+        if self.passed.len() < MAX_WRITE_LOG && !self.passed.contains(&line) {
+            self.passed.push(line);
+        }
         Some(self.next)
+    }
+
+    /// Data came on connection `n`, from the site or from the page.
+    fn moved(&mut self, n: u64, from_site: bool) {
+        self.moved = Instant::now();
+        if from_site {
+            self.unanswered.remove(&n);
+        }
+    }
+
+    /// Connection `n` has ended.
+    fn ended(&mut self, n: u64) {
+        self.live.remove(&n);
+        self.unanswered.remove(&n);
+    }
+
+    /// True while a connection that was let in is being made, waits for the site's first answer, or was used a moment
+    /// ago.
+    fn busy(&self) -> bool {
+        self.connecting > 0
+            || !self.unanswered.is_empty()
+            || (!self.live.is_empty() && self.moved.elapsed() < WS_QUIET)
     }
 
     /// Opens or closes the gate; closing cuts every living connection.
     fn set_open(&mut self, open: bool) {
         self.open = open;
         if !open {
+            self.cuts += 1;
+            self.unanswered.clear();
             for (a, b) in std::mem::take(&mut self.live).into_values() {
                 let _ = a.shutdown(Shutdown::Both);
                 let _ = b.shutdown(Shutdown::Both);
@@ -308,18 +391,40 @@ fn split_host_port(s: &str, default_port: u16) -> Option<(String, u16)> {
     }
 }
 
-fn pump(mut a: TcpStream, mut b: TcpStream) {
-    let (mut a2, mut b2) = match (a.try_clone(), b.try_clone()) {
-        (Ok(x), Ok(y)) => (x, y),
-        _ => return,
+/// Copies one direction until it ends. `ws`: the WebSocket gate, the connection's number and whether `from` is the
+/// site; the gate learns when data moved.
+fn copy_way(mut from: TcpStream, mut to: TcpStream, ws: Option<(&Mutex<WsGate>, u64, bool)>) {
+    match ws {
+        None => {
+            let _ = std::io::copy(&mut from, &mut to);
+        }
+        Some((g, id, from_site)) => {
+            let mut buf = [0u8; 16 * 1024];
+            loop {
+                let n = match from.read(&mut buf) {
+                    Err(e) if e.kind() == std::io::ErrorKind::Interrupted => continue,
+                    Ok(0) | Err(_) => break,
+                    Ok(n) => n,
+                };
+                lock_ws(g).moved(id, from_site);
+                if to.write_all(&buf[..n]).is_err() {
+                    break;
+                }
+            }
+        }
+    }
+    let _ = to.shutdown(Shutdown::Write);
+}
+
+/// Moves data both ways between the browser and the site until both directions ended.
+fn pump(client: TcpStream, site: TcpStream, ws: Option<(&Mutex<WsGate>, u64)>) {
+    let (Ok(client2), Ok(site2)) = (client.try_clone(), site.try_clone()) else {
+        return;
     };
-    let t = std::thread::spawn(move || {
-        let _ = std::io::copy(&mut a2, &mut b2);
-        let _ = b2.shutdown(Shutdown::Write);
+    std::thread::scope(|t| {
+        t.spawn(move || copy_way(client2, site2, ws.map(|(g, n)| (g, n, false))));
+        copy_way(site, client, ws.map(|(g, n)| (g, n, true)));
     });
-    let _ = std::io::copy(&mut b, &mut a);
-    let _ = a.shutdown(Shutdown::Write);
-    let _ = t.join();
 }
 
 fn handle(
@@ -388,13 +493,24 @@ fn handle(
         match policy.admit(resolver, &host, port) {
             Err(r) => deny(&client, host, port, r),
             Ok(addr) => {
-                let Ok(up) = TcpStream::connect_timeout(&addr, Duration::from_secs(10)) else {
-                    return deny(&client, host, port, "no_address");
-                };
-                // SECURITY: on the WebSocket port the write gate decides after the allow-list did (NIST AC-3).
+                // SECURITY: on the WebSocket port the write gate decides after the allow-list did (NIST AC-3), and
+                // before the site is contacted.
                 let ticket = match ws {
                     None => None,
-                    Some(g) => match lock_ws(g).admit(&host, port, &client, &up) {
+                    Some(g) => match lock_ws(g).reserve(&host, port) {
+                        Some(t) => Some((g, t)),
+                        None => return deny(&client, host, port, "websocket_gate"),
+                    },
+                };
+                let Ok(up) = TcpStream::connect_timeout(&addr, Duration::from_secs(10)) else {
+                    if let Some((g, _)) = ticket {
+                        lock_ws(g).give_up();
+                    }
+                    return deny(&client, host, port, "no_address");
+                };
+                let ticket = match ticket {
+                    None => None,
+                    Some((g, t)) => match lock_ws(g).admit(t, (&host, port), &client, &up) {
                         Some(n) => Some((g, n)),
                         None => return deny(&client, host, port, "websocket_gate"),
                     },
@@ -404,10 +520,10 @@ fn handle(
                 let _ = c.write_all(b"HTTP/1.1 200 Connection Established\r\n\r\n");
                 let _ = client.set_read_timeout(None);
                 if let Ok(c2) = client.try_clone() {
-                    pump(c2, up);
+                    pump(c2, up, ticket);
                 }
                 if let Some((g, n)) = ticket {
-                    lock_ws(g).live.remove(&n);
+                    lock_ws(g).ended(n);
                 }
             }
         }
@@ -470,7 +586,7 @@ fn handle(
             }
             let _ = client.set_read_timeout(None);
             if let Ok(c2) = client.try_clone() {
-                pump(c2, up);
+                pump(c2, up, None);
             }
         }
     }
@@ -486,14 +602,7 @@ impl EgressProxy {
     // Called only from the `#[cfg(unix)]` block of `BrowserSession::launch`.
     #[cfg_attr(not(unix), allow(dead_code))]
     fn start_ws(policy: EgressPolicy, resolver: Arc<dyn Resolver>) -> Result<Self> {
-        let gate = WsGate {
-            open: true,
-            next: 0,
-            live: BTreeMap::new(),
-            refused: Vec::new(),
-            passed: Vec::new(),
-        };
-        Self::start_port(policy, resolver, Some(Arc::new(Mutex::new(gate))))
+        Self::start_port(policy, resolver, Some(Arc::new(Mutex::new(WsGate::new()))))
     }
 
     fn start_port(
@@ -553,8 +662,21 @@ impl EgressProxy {
         }
     }
 
-    /// Returns and clears the WebSocket gate's log: (refused, passed).
-    fn take_ws_log(&self) -> (Vec<String>, Vec<String>) {
+    /// Lets no new WebSocket connection in; the living ones stay. Returns false on the port for normal requests.
+    fn stop_new_ws(&self) -> bool {
+        self.ws.as_ref().is_some_and(|g| {
+            lock_ws(g).open = false;
+            true
+        })
+    }
+
+    /// True while a WebSocket connection is being made or was used a moment ago.
+    fn ws_busy(&self) -> bool {
+        self.ws.as_ref().is_some_and(|g| lock_ws(g).busy())
+    }
+
+    /// Returns and clears the WebSocket gate's log: (refused with the time, passed).
+    fn take_ws_log(&self) -> (Vec<(Instant, String)>, Vec<String>) {
         self.ws.as_ref().map_or_else(Default::default, |g| {
             let mut g = lock_ws(g);
             (
@@ -593,7 +715,8 @@ pub struct BrowserConfig {
 
 struct Cdp {
     writer: std::fs::File,
-    rx: mpsc::Receiver<Value>,
+    /// Messages from the browser, each with the time it came out of the pipe.
+    rx: mpsc::Receiver<(Instant, Value)>,
     next_id: u64,
     events: Vec<Value>,
     /// Write gate (NTI-10): when on, every request is paused in the browser and only GET/HEAD/OPTIONS go on,
@@ -601,8 +724,10 @@ struct Cdp {
     write_gate: bool,
     /// True only while an action a person approved is running.
     writes_allowed: bool,
-    /// Writes refused by the gate since the last `take_write_log` ("METHOD url").
-    blocked: Vec<String>,
+    /// Writes refused by the gate since the last `take_write_log` (time, "METHOD url").
+    blocked: Vec<(Instant, String)>,
+    /// When each tab (by its DevTools session) last opened another page.
+    page_since: BTreeMap<String, Instant>,
     /// Writes let through (approved) since the last `take_write_log`.
     passed: Vec<String>,
     /// Pop-up windows closed before they could run.
@@ -611,6 +736,42 @@ struct Cdp {
 
 /// Most write-log lines kept between two reads (CWE-400).
 const MAX_WRITE_LOG: usize = 256;
+/// Longest address kept in the write log. A report shows [`MAX_WRITE_LINE`] characters of a line, but cuts only after
+/// a typed password was blanked: the first half of a password would no longer be recognised (CWE-532).
+const MAX_LOG_URL: usize = 4096;
+/// Longest line of the write log that is shown.
+const MAX_WRITE_LINE: usize = 300;
+
+/// Shortens a line of the write log for a report.
+pub(crate) fn cut_line(line: &str) -> String {
+    line.chars().take(MAX_WRITE_LINE).collect()
+}
+
+/// The gate's log, for the browser agent.
+pub(crate) struct WriteLog {
+    /// Refused writes: when the browser asked, and "METHOD url" (address up to [`MAX_LOG_URL`]) or "WebSocket host:port".
+    pub refused: Vec<(Instant, String)>,
+    /// When the current tab last opened another page.
+    pub page_since: Option<Instant>,
+    /// Writes let through.
+    pub passed: Vec<String>,
+    /// Pop-ups closed.
+    pub popups: usize,
+}
+
+/// `Target.setAutoAttach` for a tab or frame: what it opens is attached while still paused. Without service workers,
+/// which the browser session attaches ([`BrowserSession::enable_write_gate`]); the first two entries are the browser's
+/// own default filter.
+fn tab_auto_attach() -> Value {
+    json!({"autoAttach": true, "waitForDebuggerOnStart": true, "flatten": true, "filter": [
+        {"type": "browser", "exclude": true}, {"type": "tab", "exclude": true},
+        {"type": "service_worker", "exclude": true}, {}]})
+}
+
+/// The error for a browser whose pipe has closed: it ended or crashed, which is not a timeout.
+fn browser_ended() -> McpNxError {
+    McpNxError::Io("the browser ended".into())
+}
 
 impl Cdp {
     /// Writes one fire-and-forget command (its reply is ignored).
@@ -627,15 +788,15 @@ impl Cdp {
     }
 
     /// Handles browser events that must be answered at once, wherever they arrive. Returns true when `v`
-    /// was consumed.
+    /// was consumed. `at`: when it came out of the pipe.
     ///
     /// - `Fetch.requestPaused` (write gate on): GET/HEAD/OPTIONS continue; any other method continues only
     ///   while `writes_allowed` is set, otherwise it fails with `BlockedByClient` and is logged.
     /// - `Target.attachedToTarget` from a tab's auto-attach (sent on the tab's or frame's session, a new target
-    ///   still paused): a pop-up page is closed before it runs a single line; a cross-site frame and a service
-    ///   worker get the same write gate (a frame also the same auto-attach, for the frames inside it) and are then
-    ///   resumed; anything else is resumed. Attach events for tabs the session opened itself arrive on the
-    ///   browser session and are not touched.
+    ///   still paused): a pop-up page is closed before it runs a single line; a cross-site frame gets the same write
+    ///   gate and the same auto-attach (for the frames inside it) and is then resumed; anything else is resumed.
+    /// - `Target.attachedToTarget` on the browser session: a service worker gets the write gate and is resumed. Attach
+    ///   events for tabs the session opened itself arrive there too and are not touched.
     ///
     /// # Security
     /// The gate sits in the browser, below page JavaScript, so a page script that submits a form or calls
@@ -643,9 +804,18 @@ impl Cdp {
     /// NIST AC-3). A dedicated worker's requests are paused on its page's session. WebSocket connections never get
     /// here; [`WsGate`] stops them. Pop-ups are refused at launch (`--block-new-web-contents`); one that is
     /// attached all the same is closed while paused (CWE-1021).
-    fn intercept(&mut self, v: &Value) -> bool {
+    fn intercept(&mut self, at: Instant, v: &Value) -> bool {
         let session = v["sessionId"].as_str().map(str::to_string);
         match v["method"].as_str() {
+            // The main frame shows another document. The browser's own error page does not count: that is how a page
+            // looks after its form was refused.
+            Some("Page.frameNavigated") => {
+                let f = &v["params"]["frame"];
+                if f["parentId"].is_null() && f["unreachableUrl"].is_null() {
+                    self.page_since.extend(session.map(|s| (s, at)));
+                }
+                true
+            }
             Some("Fetch.requestPaused") => {
                 let id = v["params"]["requestId"].as_str().unwrap_or("").to_string();
                 let method = v["params"]["request"]["method"]
@@ -656,7 +826,7 @@ impl Cdp {
                     .as_str()
                     .unwrap_or("")
                     .chars()
-                    .take(300)
+                    .take(MAX_LOG_URL)
                     .collect();
                 let safe = matches!(method.as_str(), "GET" | "HEAD" | "OPTIONS");
                 if safe || self.writes_allowed {
@@ -670,7 +840,7 @@ impl Cdp {
                     );
                 } else {
                     if self.blocked.len() < MAX_WRITE_LOG {
-                        self.blocked.push(format!("{method} {url}"));
+                        self.blocked.push((at, format!("{method} {url}")));
                     }
                     // SECURITY: an unapproved state-changing request never leaves the browser.
                     self.post(
@@ -684,7 +854,9 @@ impl Cdp {
             // Only targets attached by a tab's own auto-attach (event sent on that tab's session). They are paused,
             // except those that were running when the gate was turned on: they get the gate as well.
             // Our own attachToTarget calls for tabs we open arrive on the browser session and are left alone.
-            Some("Target.attachedToTarget") if session.is_some() => {
+            Some("Target.attachedToTarget")
+                if session.is_some() || v["params"]["targetInfo"]["type"] == "service_worker" =>
+            {
                 let child = v["params"]["sessionId"].as_str().unwrap_or("").to_string();
                 let kind = v["params"]["targetInfo"]["type"].as_str().unwrap_or("");
                 let target = v["params"]["targetInfo"]["targetId"]
@@ -707,11 +879,7 @@ impl Cdp {
                                 json!({"patterns": [{"urlPattern": "*", "requestStage": "Request"}]}),
                             );
                             if kind == "iframe" {
-                                self.post(
-                                    Some(&child),
-                                    "Target.setAutoAttach",
-                                    json!({"autoAttach": true, "waitForDebuggerOnStart": true, "flatten": true}),
-                                );
+                                self.post(Some(&child), "Target.setAutoAttach", tab_auto_attach());
                             }
                         }
                         self.post(Some(&child), "Runtime.runIfWaitingForDebugger", json!({}));
@@ -739,37 +907,25 @@ impl Cdp {
         }
         let mut bytes = serde_json::to_vec(&msg).map_err(|_| McpNxError::Invalid("cdp".into()))?;
         bytes.push(0);
-        self.writer
-            .write_all(&bytes)
-            .map_err(|_| McpNxError::Io("the browser ended".into()))?;
-        let deadline = std::time::Instant::now() + timeout;
+        self.writer.write_all(&bytes).map_err(|_| browser_ended())?;
+        let deadline = Instant::now() + timeout;
         loop {
-            let left = deadline.saturating_duration_since(std::time::Instant::now());
+            let left = deadline.saturating_duration_since(Instant::now());
             if left.is_zero() {
                 return Err(McpNxError::Limit(format!(
                     "browser command {method} timed out"
                 )));
             }
             match self.rx.recv_timeout(left) {
-                Ok(v) if v.get("id").and_then(Value::as_u64) == Some(id) => {
+                Ok((_, v)) if v.get("id").and_then(Value::as_u64) == Some(id) => {
                     if v.get("error").is_some() {
                         return Err(McpNxError::Refused(format!("browser refused {method}")));
                     }
                     return Ok(v.get("result").cloned().unwrap_or(Value::Null));
                 }
-                Ok(v) => {
-                    // Replies to fire-and-forget commands carry an id and no method: not events.
-                    if !self.intercept(&v)
-                        && v.get("method").is_some()
-                        && self.events.len() < 10_000
-                    {
-                        self.events.push(v);
-                    }
-                }
+                Ok((at, v)) => self.keep(at, v),
                 // The reader thread ends with the browser's pipe: the browser is gone, which is not a timeout.
-                Err(mpsc::RecvTimeoutError::Disconnected) => {
-                    return Err(McpNxError::Io("the browser ended".into()))
-                }
+                Err(mpsc::RecvTimeoutError::Disconnected) => return Err(browser_ended()),
                 Err(mpsc::RecvTimeoutError::Timeout) => {
                     return Err(McpNxError::Limit(format!(
                         "browser command {method} timed out"
@@ -779,33 +935,62 @@ impl Cdp {
         }
     }
 
-    /// Waits for event `method` (from `session` when given). Unrelated events are kept (bounded) for later
-    /// waits instead of being dropped, so one tab's event is never consumed by another tab's wait.
-    fn wait_event(&mut self, session: Option<&str>, method: &str, timeout: Duration) -> bool {
+    /// Answers one message or keeps it for a later wait.
+    fn keep(&mut self, at: Instant, v: Value) {
+        // Replies to fire-and-forget commands carry an id and no method: not events.
+        // SECURITY: bounded buffer (CWE-400).
+        if !self.intercept(at, &v) && v.get("method").is_some() && self.events.len() < 10_000 {
+            self.events.push(v);
+        }
+    }
+
+    /// The next message before `deadline`; None when there is none in time.
+    /// # Errors
+    /// `Io` when the browser ended.
+    fn next_before(&mut self, deadline: Instant) -> Result<Option<(Instant, Value)>> {
+        match self
+            .rx
+            .recv_timeout(deadline.saturating_duration_since(Instant::now()))
+        {
+            Ok(m) => Ok(Some(m)),
+            Err(mpsc::RecvTimeoutError::Timeout) => Ok(None),
+            Err(mpsc::RecvTimeoutError::Disconnected) => Err(browser_ended()),
+        }
+    }
+
+    /// Answers the browser's messages for `time`.
+    fn answer_for(&mut self, time: Duration) -> Result<()> {
+        let deadline = Instant::now() + time;
+        while let Some((at, v)) = self.next_before(deadline)? {
+            self.keep(at, v);
+        }
+        Ok(())
+    }
+
+    /// Waits for event `method` (from `session` when given); false when it did not come in time. Unrelated events
+    /// are kept (bounded) for later waits instead of being dropped, so one tab's event is never consumed by another
+    /// tab's wait.
+    fn wait_event(
+        &mut self,
+        session: Option<&str>,
+        method: &str,
+        timeout: Duration,
+    ) -> Result<bool> {
         let matches = |e: &Value| {
             e["method"] == method && session.is_none_or(|s| e["sessionId"].as_str() == Some(s))
         };
         if let Some(i) = self.events.iter().position(matches) {
             self.events.remove(i);
-            return true;
+            return Ok(true);
         }
-        let deadline = std::time::Instant::now() + timeout;
-        while let Ok(v) = self
-            .rx
-            .recv_timeout(deadline.saturating_duration_since(std::time::Instant::now()))
-        {
-            if self.intercept(&v) {
-                continue;
-            }
+        let deadline = Instant::now() + timeout;
+        while let Some((at, v)) = self.next_before(deadline)? {
             if matches(&v) {
-                return true;
+                return Ok(true);
             }
-            // SECURITY: bounded buffer (CWE-400).
-            if v.get("method").is_some() && self.events.len() < 10_000 {
-                self.events.push(v);
-            }
+            self.keep(at, v);
         }
-        false
+        Ok(false)
     }
 
     /// Drops queued events named `method` (stale load events from an earlier navigation).
@@ -814,27 +999,19 @@ impl Cdp {
     }
 
     /// Receives events for up to `timeout` and returns (and removes) those named `method`.
-    fn take_events(&mut self, method: &str, timeout: Duration) -> Vec<Value> {
-        let deadline = std::time::Instant::now() + timeout;
-        while let Ok(v) = self
-            .rx
-            .recv_timeout(deadline.saturating_duration_since(std::time::Instant::now()))
-        {
-            if self.intercept(&v) {
-                continue;
-            }
-            if v.get("method").is_some() && self.events.len() < 10_000 {
-                self.events.push(v);
-            }
-            if self.events.iter().any(|e| e["method"] == method) {
-                break;
+    fn take_events(&mut self, method: &str, timeout: Duration) -> Result<Vec<Value>> {
+        let deadline = Instant::now() + timeout;
+        while !self.events.iter().any(|e| e["method"] == method) {
+            match self.next_before(deadline)? {
+                Some((at, v)) => self.keep(at, v),
+                None => break,
             }
         }
         let (hit, rest): (Vec<Value>, Vec<Value>) = std::mem::take(&mut self.events)
             .into_iter()
             .partition(|e| e["method"] == method);
         self.events = rest;
-        hit
+        Ok(hit)
     }
 }
 
@@ -961,7 +1138,7 @@ impl BrowserSession {
                         buf.pop();
                     }
                     if let Ok(v) = serde_json::from_slice::<Value>(&buf) {
-                        if tx.send(v).is_err() {
+                        if tx.send((Instant::now(), v)).is_err() {
                             break;
                         }
                     }
@@ -976,6 +1153,7 @@ impl BrowserSession {
                     write_gate: false,
                     writes_allowed: false,
                     blocked: Vec::new(),
+                    page_since: BTreeMap::new(),
                     passed: Vec::new(),
                     popups_closed: 0,
                 },
@@ -1042,7 +1220,7 @@ impl BrowserSession {
         }
         let t = self.cfg.timeout;
         let s = self.session.clone();
-        if !self.cdp.wait_event(Some(&s), "Page.loadEventFired", t) {
+        if !self.cdp.wait_event(Some(&s), "Page.loadEventFired", t)? {
             return Err(McpNxError::Limit("page load timed out".into()));
         }
         Ok(())
@@ -1128,21 +1306,25 @@ impl BrowserSession {
     /// DOM is shared with the agent's isolated world); a new document does not have the mark, which tells a
     /// navigation apart from an in-page change. A page that fakes the mark changes only how long this waits.
     pub fn wait_settled(&mut self) -> Result<()> {
-        let deadline = std::time::Instant::now() + self.cfg.timeout;
-        let quiet = std::time::Instant::now() + Duration::from_millis(400);
+        let deadline = Instant::now() + self.cfg.timeout;
+        let quiet = Instant::now() + Duration::from_millis(400);
         loop {
             std::thread::sleep(Duration::from_millis(80));
-            // A destroyed execution context (navigation in progress) is an error here: keep polling.
-            if let Ok(v) = self.eval(
+            match self.eval(
                 "[document.documentElement.getAttribute('data-nexus-mark') === '1', document.readyState]",
             ) {
-                let marked = v[0] == json!(true);
-                let complete = v[1] == json!("complete");
-                if complete && (!marked || std::time::Instant::now() >= quiet) {
-                    return Ok(());
+                Ok(v) => {
+                    let marked = v[0] == json!(true);
+                    let complete = v[1] == json!("complete");
+                    if complete && (!marked || Instant::now() >= quiet) {
+                        return Ok(());
+                    }
                 }
+                Err(e @ McpNxError::Io(_)) => return Err(e),
+                // A destroyed execution context (navigation in progress): keep polling.
+                Err(_) => {}
             }
-            if std::time::Instant::now() >= deadline {
+            if Instant::now() >= deadline {
                 return Err(McpNxError::Limit("page did not settle".into()));
             }
         }
@@ -1237,6 +1419,15 @@ impl BrowserSession {
     pub fn enable_write_gate(&mut self) -> Result<()> {
         self.cdp.write_gate = true;
         self.ws_proxy.set_ws_open(self.cdp.writes_allowed);
+        // SECURITY: a service worker belongs to its site, not to a tab: it goes on working when the tab shows another
+        // site. Attached through the tab it would lose the gate at that moment, so the browser session holds it.
+        self.cdp.send(
+            None,
+            "Target.setAutoAttach",
+            json!({"autoAttach": true, "waitForDebuggerOnStart": true, "flatten": true,
+                   "filter": [{"type": "service_worker"}]}),
+            self.cfg.timeout,
+        )?;
         let sessions: Vec<String> = self.tabs.iter().map(|(_, s)| s.clone()).collect();
         for s in sessions {
             self.guard_session(&s)?;
@@ -1253,23 +1444,31 @@ impl BrowserSession {
             json!({"patterns": [{"urlPattern": "*", "requestStage": "Request"}]}),
             t,
         )?;
-        self.cdp.send(
-            Some(sid),
-            "Target.setAutoAttach",
-            json!({"autoAttach": true, "waitForDebuggerOnStart": true, "flatten": true}),
-            t,
-        )?;
+        self.cdp
+            .send(Some(sid), "Target.setAutoAttach", tab_auto_attach(), t)?;
         Ok(())
     }
 
-    /// Lets state-changing requests and WebSocket connections through (true) or refuses them again (false),
-    /// cutting WebSocket connections that are still open. Only meaningful with the write gate on; the agent sets
-    /// it around one action a person approved.
+    /// Lets state-changing requests and WebSocket connections through (true) or refuses them again (false).
+    /// Only meaningful with the write gate on; the agent sets it around one action a person approved.
+    ///
+    /// Turning it off refuses new writes and new connections at once. WebSocket connections that the action opened
+    /// may finish: they are cut when the site has answered and nothing moved for [`WS_QUIET`], and after [`WS_GRACE`]
+    /// in any case.
     pub fn set_writes_allowed(&mut self, on: bool) {
-        self.cdp.writes_allowed = on;
-        if self.cdp.write_gate {
-            self.ws_proxy.set_ws_open(on);
+        let was = std::mem::replace(&mut self.cdp.writes_allowed, on);
+        if !self.cdp.write_gate {
+            return;
         }
+        if was && !on && self.ws_proxy.stop_new_ws() {
+            let end = Instant::now() + WS_GRACE;
+            // Meanwhile the browser's other requests are answered: reads go on, writes are refused.
+            while self.ws_proxy.ws_busy()
+                && Instant::now() < end
+                && self.cdp.answer_for(Duration::from_millis(25)).is_ok()
+            {}
+        }
+        self.ws_proxy.set_ws_open(on);
     }
 
     /// Closes every page in this session's browser context that the session did not open itself (a pop-up
@@ -1303,6 +1502,25 @@ impl BrowserSession {
     /// Returns and clears the gate's log: (refused writes, approved writes, pop-ups closed). A write is
     /// `METHOD url` or `WebSocket host:port`.
     pub fn take_write_log(&mut self) -> (Vec<String>, Vec<String>, usize) {
+        let log = self.write_log();
+        let mut refused: Vec<String> = Vec::new();
+        for (_, line) in log.refused {
+            let line = cut_line(&line);
+            // A page may try the same connection again and again.
+            if !(line.starts_with("WebSocket ") && refused.contains(&line)) {
+                refused.push(line);
+            }
+        }
+        let passed = log.passed.iter().map(|l| cut_line(l)).collect();
+        (refused, passed, log.popups)
+    }
+
+    /// [`Self::take_write_log`] with addresses that are not shortened yet and with the times that tell which page made a
+    /// refused write: one that was tried after the tab opened another page belongs to that page.
+    ///
+    /// The page event and the write can reach this process on two ways, so a write of the first few milliseconds can
+    /// still count for the page before; the person is then asked once too often.
+    pub(crate) fn write_log(&mut self) -> WriteLog {
         let mut blocked = std::mem::take(&mut self.cdp.blocked);
         let mut passed = std::mem::take(&mut self.cdp.passed);
         let (ws_refused, ws_passed) = self.ws_proxy.take_ws_log();
@@ -1311,7 +1529,12 @@ impl BrowserSession {
         if self.cdp.write_gate {
             passed.extend(ws_passed);
         }
-        (blocked, passed, std::mem::take(&mut self.cdp.popups_closed))
+        WriteLog {
+            refused: blocked,
+            page_since: self.cdp.page_since.get(&self.session).copied(),
+            passed,
+            popups: std::mem::take(&mut self.cdp.popups_closed),
+        }
     }
 
     /// Sets what happens to downloads in this session's context: `None` refuses them (what the browser agent
@@ -1338,7 +1561,7 @@ impl BrowserSession {
     pub fn wait_download(&mut self, dir: &Path, timeout: Duration) -> Result<Option<DownloadInfo>> {
         let begin = self
             .cdp
-            .take_events("Browser.downloadWillBegin", Duration::from_millis(1500));
+            .take_events("Browser.downloadWillBegin", Duration::from_millis(1500))?;
         let Some(b) = begin.first() else {
             return Ok(None);
         };
@@ -1357,16 +1580,16 @@ impl BrowserSession {
             .filter(|c| !c.is_control())
             .take(200)
             .collect();
-        let deadline = std::time::Instant::now() + timeout;
+        let deadline = Instant::now() + timeout;
         loop {
-            let left = deadline.saturating_duration_since(std::time::Instant::now());
+            let left = deadline.saturating_duration_since(Instant::now());
             if left.is_zero() {
                 return Err(McpNxError::Limit("download timed out".into()));
             }
             for e in self.cdp.take_events(
                 "Browser.downloadProgress",
                 left.min(Duration::from_millis(500)),
-            ) {
+            )? {
                 if e["params"]["guid"].as_str() != Some(guid.as_str()) {
                     continue;
                 }
@@ -1473,13 +1696,17 @@ impl BrowserSession {
     /// The check runs in the isolated world (compile-time constant, no arguments from the page), so page scripts
     /// cannot patch the built-ins it reads (CWE-94). The wait is bounded (CWE-400).
     pub fn wait_rendered(&mut self, quiet: Duration, max: Duration) -> Result<()> {
-        let deadline = std::time::Instant::now() + max;
+        let deadline = Instant::now() + max;
         let mut last: Option<Value> = None;
-        let mut stable_since = std::time::Instant::now();
+        let mut stable_since = Instant::now();
         loop {
-            // A navigation in progress destroys the world: treat it as "still changing".
-            let now_v = self.call_fn(RENDER_SIZE_FN, &json!({})).ok();
-            let now = std::time::Instant::now();
+            let now_v = match self.call_fn(RENDER_SIZE_FN, &json!({})) {
+                Ok(v) => Some(v),
+                Err(e @ McpNxError::Io(_)) => return Err(e),
+                // A navigation in progress destroys the world: treat it as "still changing".
+                Err(_) => None,
+            };
+            let now = Instant::now();
             let complete = now_v.as_ref().is_some_and(|v| v[2] == json!("complete"));
             if !complete || now_v != last {
                 last = now_v;
@@ -1703,7 +1930,7 @@ mod tests {
         let to = site.local_addr().unwrap();
         std::thread::spawn(move || {
             for c in site.incoming().flatten() {
-                std::thread::spawn(move || pump(c.try_clone().unwrap(), c));
+                std::thread::spawn(move || copy_way(c.try_clone().unwrap(), c, None));
             }
         });
         let policy = EgressPolicy {
@@ -1734,15 +1961,47 @@ mod tests {
         let other = format!("other.test:{}", to.port());
         assert_eq!(connect(p.addr, &other).1, "403");
         let line = format!("WebSocket {target}");
-        assert_eq!(p.take_ws_log(), (vec![line.clone()], vec![line]));
+        let (refused, passed) = p.take_ws_log();
+        let refused: Vec<String> = refused.into_iter().map(|(_, l)| l).collect();
+        assert_eq!(passed, vec![line.clone()]);
+        assert!(
+            !refused.is_empty() && refused.iter().all(|l| *l == line),
+            "{refused:?}"
+        );
         assert_eq!(p.take_ws_log(), (vec![], vec![]));
         let why: Vec<_> = p.decisions().iter().map(|d| d.reason).collect();
         assert_eq!(
             why,
             ["ok", "websocket_gate", "websocket_gate", "not_allow_listed"]
         );
-        // Opened again for an approved action.
+        // Opened again for an approved action. When the action ends, no new connection is let in, and the living one
+        // still works until it has been quiet for a second.
         p.set_ws_open(true);
-        assert_eq!(connect(p.addr, &target).1, "200");
+        let (mut live, code) = connect(p.addr, &target);
+        assert_eq!(code, "200");
+        assert!(p.stop_new_ws());
+        assert_eq!(connect(p.addr, &target).1, "403");
+        assert!(p.ws_busy());
+        live.write_all(b"last").unwrap();
+        live.read_exact(&mut b).unwrap();
+        assert_eq!(&b, b"last");
+        let start = Instant::now();
+        while p.ws_busy() {
+            assert!(
+                start.elapsed() < WS_GRACE,
+                "a quiet connection counts as busy"
+            );
+            std::thread::sleep(Duration::from_millis(20));
+        }
+        assert!(start.elapsed() >= WS_QUIET / 2);
+        p.set_ws_open(false);
+        assert_eq!(live.read(&mut b).unwrap_or(0), 0, "the connection was cut");
+        // A connection that was let in before the cut and reaches the site after it is refused.
+        let mut g = WsGate::new();
+        let ticket = g.reserve("shop.test", 1).unwrap();
+        assert!(g.busy());
+        g.set_open(false);
+        assert_eq!(g.admit(ticket, ("shop.test", 1), &live, &live), None);
+        assert!(!g.busy() && g.live.is_empty());
     }
 }

@@ -414,7 +414,7 @@ out.validateConfig = configInputs.map((input) => {
   return r.ok ? { input, ok: true, config: r.config } : { input, ok: false, error: r.error };
 });
 // NTI-86 "Ask me first" (after the Electron freeze; literal inputs only, so the seeded cases above are unchanged):
-// names not allowed or in another case are dropped, the list keeps allowedTools order, an empty list is left out.
+// names not allowed are dropped, another case counts, the list keeps allowedTools order, an empty list is left out.
 const ASK_MCP = {
   servers: [{ name: "fs", type: "sse", url: "http://127.0.0.1:1/sse" }],
   allowedTools: ["fs:read", "fs:write_file", "fs:rm"],
@@ -600,6 +600,10 @@ const POST_FREEZE_ACTIONS: ReadonlySet<string> = new Set([
   "shareManifest",
   "shareFit",
   "shareFitHash",
+  "shareInstalled",
+  "shareUse",
+  "shareStopUse",
+  "shareRemove",
   "shareList",
   "benchPick",
   "sharePack",
@@ -646,6 +650,8 @@ const POST_FREEZE_ACTIONS: ReadonlySet<string> = new Set([
   "sliceFuseStart",
   "gpuCheckStart",
   "gpuAdapters",
+  "gpuInventory",
+  "gpuPlacement",
   "gpuTensors",
   "gpuBenchStart",
   "nxuSignStart",
@@ -688,6 +694,17 @@ const POST_FREEZE_ACTIONS: ReadonlySet<string> = new Set([
   // wording of the sensitive mediaSafeguardsToggle.
   "mediaSafeguardsGet",
   "mediaSafeguardsToggle",
+  "registeredEnginesList",
+  "workflowV1Submit",
+  "workflowV1Status",
+  "workflowV1Events",
+  "workflowV1Cancel",
+  "workflowV1Approve",
+  "workflowV1Verify",
+  // KNOW-04 (Section A-8): management-gated open-knowledge catalog, search/plan preview, and read-only SQL check.
+  "openKnowledgeSources",
+  "openKnowledgeSearch",
+  "openKnowledgeSqlCheck",
 ]);
 // SECURITY: hostile bodies for the new actions too: a path-like session id, a non-string root, extra keys that must be dropped.
 const POST_FREEZE_BODIES: unknown[] = [
@@ -735,6 +752,17 @@ const POST_FREEZE_BODIES: unknown[] = [
   { auto_bound: false }, { stores: [] }, { stores: "wiki" }, { stores: [1] }, { stores: [["wiki"]] }, { stores: [null] },
   { stores: Array.from({ length: 65 }, (_, i) => ({ name: `s${i}`, path: "/s" })) },
   { store: "wiki", question: "Who is Edwin Towler?", path: "/etc/passwd" },
+  // Community item bodies (CSH-46/48): every route keeps its own keys only (use: manifest and model, stop: cid and
+  // model, remove: cid); values of the wrong type pass here and are refused by the runtime.
+  { manifest: "{}", cid: `bafkrei${"a".repeat(52)}`, model: "a.gguf", path: "/etc/passwd" }, { manifest: ["x"], cid: 5, model: null },
+  // WFR-4..9 workflow-v1 control-plane bodies: valid job_id & tenant_id, traversal rejection, extra keys dropped on approvals/verify.
+  { job_id: "job_demo_01", tenant_id: "tenant_a", after_sequence: 4, limit: 25, path: "/etc/passwd" },
+  { job_id: "../escape", tenant_id: "tenant_a" },
+  { job_id: "job_demo_01", tenant_id: "tenant_a", task_id: "t1", approval_id: "a1", approver_id: "owner", decision: "approved", approved_digest: "deadbeef", expires_at_ms: 9999999, extra: "drop" },
+  { job_id: "job_demo_01", tenant_id: "tenant_a", task_id: "t1", verdict: "passed", evidence_digest: "deadbeef", checks_passed: true, extra: "drop" },
+  // KNOW-04 open-knowledge bodies: extra keys dropped, read-only SQL check payload.
+  { query: "rust", category: "programming", destination: "index_knowledge_db", allow_non_commercial: false, require_verified_license: true, selected_ids: ["openstax-calculus-bundle"], extra: "drop" },
+  { query: "SELECT gene_id FROM genes LIMIT 10", extra: "drop" },
 ];
 const resolve = (table: "proxy" | "runtime", action: unknown, body: unknown) => {
   try {

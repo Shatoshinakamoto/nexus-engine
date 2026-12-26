@@ -1,44 +1,100 @@
 ---
-title: Credits, Licences & Acknowledgments
-description: Full credits, research citations, open-source notices, and ecosystem attributions for NEXUS Engine and its companion repositories.
+title: Credits and licences
+description: Whose work NEXUS engine builds on: the tools that helped to write it, the research and programs it follows, the code it includes, and under which licences.
 group: Desktop, security and operations
 order: 95
 ---
-# Credits, Licences & Acknowledgments
+# Credits and licences
 
-NEXUS Engine is dual-licensed under **MIT OR Apache-2.0** (`Copyright NEXUS Engine Contributors`). It builds on open research, community standards, and ideas from projects across the local-AI and systems ecosystem.
+NEXUS engine is free software. You may use it under the **MIT licence** or the **Apache licence 2.0**, as you like
+([LICENSE-MIT](repo:LICENSE-MIT), [LICENSE-APACHE](repo:LICENSE-APACHE)).
 
 :::plain In plain English
-Unless a row explicitly says code or a dependency is bundled, **only ideas, specifications, or published algorithms were followed**—every NEXUS crate is written natively in Rust and TypeScript. Bundled third-party dependencies keep their own licences in `NOTICE`, `third_party/`, and Cargo/npm lockfiles.
+Nobody builds something like this alone. This page thanks the people and projects whose tools, ideas, file formats and
+code are part of the story. It has four groups, because they are not the same thing: tools that helped to write NEXUS, work
+whose ideas we followed, work we wrote again in our own code, and code of others that is inside.
 :::
 
-## 1. AI Development Tools
+Being named here does not mean that a person or company supports, sponsors or checks NEXUS. This page is a summary. The full
+list, with every link and what exactly was taken, is [CREDITS.md](repo:CREDITS.md) in the source code. The notices that
+licences ask for are in [NOTICE](repo:NOTICE) and [third_party/licenses](repo:third_party/licenses).
 
-| Tool | Maker | Role in NEXUS Engine | Link |
-|---|---|---|---|
-| **Claude** (Claude Code, Opus & Sonnet) | Anthropic | Primary coding assistant across crates, tests, documentation, and `HistoryTest/` evidence, directed and reviewed by the project owner. | [claude.com/claude-code](https://claude.com/claude-code) |
-| **Google Antigravity** | Google | Agentic development platform used for end-to-end verification, cloud builds, visualizers, and documentation updates. | [antigravity.google](https://antigravity.google/) |
-| **Arena** (arena.ai) | Arena | Model comparison and validation diagnostics; proposed singleflight loading (`AR-01`), late prefix-cache lookup (`AR-02`), and field-split + rANS exact weight compression (`AR-C2`). | [arena.ai](https://arena.ai/) |
+## Tools that helped to write it
 
-## 2. Research Papers & Systems Designs Followed
+Much of the code was written with AI assistants. The project owner directed and reviewed their work.
 
-| Project / Paper | Licence | What Informed NEXUS Engine | Link |
-|---|---|---|---|
-| **Cogentic** (Google Research, arXiv:2609.40324) | Apache-2.0 (papers) | Multi-agent proof discovery harness (`crates/nexus-runtime/src/cogentic.rs`): directions, rounds, prove/verify consensus, and verified ledgers. | [arxiv.org/abs/2609.40324](https://arxiv.org/abs/2609.40324) |
-| **OpenAI Codex** (`codex-rs`) | Apache-2.0 | Process isolation and Linux `PR_SET_NO_NEW_PRIVS` + seccomp-BPF sandbox architecture (`isolation.rs`, `sandboxed_converter.rs`), plus diff-review task cards. | [github.com/openai/codex](https://github.com/openai/codex) |
-| **OpenCode** | MIT | Terminal coding-agent workflow and tool permission model. | [github.com/anomalyco/opencode](https://github.com/anomalyco/opencode) |
-| **Model Context Protocol (MCP)** | MIT / Apache-2.0 | Standardized tool/resource/prompt gateway (`2025-06-18` revision) and OAuth 2.1 remote connector authorization. | [modelcontextprotocol.io](https://modelcontextprotocol.io/) |
-| **BitNet b1.58 / Absmean Ternary** | Research | Ternary weight quantization (`-1, 0, +1`) and packed SIMD kernels (`crates/nexus-ternary-kernels`). | [arxiv.org/abs/2402.17764](https://arxiv.org/abs/2402.17764) |
-| **llama.cpp / GGUF & SafeTensors** | MIT / Apache-2.0 | Interoperable direct-loading readers and format inspection (`crates/nexus-detect`, `crates/nexus-ollama`). | [github.com/ggml-org/llama.cpp](https://github.com/ggml-org/llama.cpp) |
-| **Hermes Agent Kanban** (Nous Research) | MIT | Model-driven board states and evidence-before-done workflow (`develop_read` / `develop_act`). | [hermes-agent.nousresearch.com](https://hermes-agent.nousresearch.com/docs/user-guide/features/kanban) |
-| **FocusQueue** (haelyra) | No licence published | Ideas only: the "Today's focus" list and one ordered queue in the Develop tab. No code was copied, linked or bundled. | [github.com/haelyra/FocusQueue](https://github.com/haelyra/FocusQueue) |
-| **models.dev**, **9router**, **bubblewrap** | MIT / LGPL-2.0 | Provider catalog metadata, multi-provider routing presets, and system Linux sandboxing. | [models.dev](https://models.dev/) |
+| Tool | Made by | What it did |
+|---|---|---|
+| [Claude](https://claude.com/claude-code) (Claude Code) | Anthropic | The main coding assistant: code, tests, documents and test records |
+| [Antigravity](https://antigravity.google/) | Google | Earlier development and end-to-end test runs |
+| [Arena](https://arena.ai/) | Arena | Comparing models and reviewing test runs. It also suggested three parts that were built later: loading a model only once when several requests ask for it, a later look into the prompt memory, and a compression of model files without loss |
 
-## 3. Core Open-Source Rust & Web Stack
+## Work whose ideas we followed
 
-NEXUS Engine builds on mature open-source libraries including **Rust** (`tokio`, `axum`, `candle`, `rusqlite`, `ring`, `ed25519-dalek`, `zstd`, `memmap2`, `wgpu`, `quinn`), **React + Vite + TypeScript**, **Tauri**, and **Three.js** (for the Visual Lab). Full dependency inventories and licences are recorded in `CREDITS.md`, `NOTICE`, `CITATION.cff`, and `docs/references/references.bib`.
+From these projects NEXUS took ideas or published methods, and no source code.
 
-## 4. NEXUS Ecosystem Repositories & Credits
+| Work | Licence | What it inspired |
+|---|---|---|
+| [Cogentic](https://arxiv.org/abs/2609.40324), a paper from Google Research | see the paper | Proof sessions, in which several agents work in rounds and check each other |
+| [OpenAI Codex](https://github.com/openai/codex) | Apache-2.0 | The box around helper programs, and the cards that show changed files before you keep them |
+| [OpenCode](https://github.com/anomalyco/opencode) | MIT | The way a coding agent works in the terminal, and its permissions for tools |
+| Claude desktop and Claude Code | proprietary | The layout of the Develop tab and the permission modes of the terminal agent |
+| [Hermes Agent](https://hermes-agent.nousresearch.com/docs/user-guide/features/kanban) by Nous Research | MIT | The task board that a model can use |
+| [FocusQueue](https://github.com/haelyra/FocusQueue) by haelyra | none published | The "Today's focus" list and one ordered queue in the Develop tab |
+| [Repomix](https://github.com/yamadashy/repomix) by Kazuki Yamada and contributors | MIT | `nexus pack`: one file that holds a whole repository for a model |
+| [Omasheet](https://github.com/librasteve/omasheet) by Stephen Roe | MIT | Sheets with units and exact numbers |
+| [Sheprd](https://github.com/sheprd-labs/sheprd) by Fabien Penso and contributors | Apache-2.0 | Plans for several agents that work side by side |
+| [LTX Desktop](https://github.com/Lightricks/LTX-Desktop) by Lightricks | Apache-2.0 | The planner that estimates if a picture or video fits into memory |
+
+:::note No licence means no copying
+FocusQueue publishes no licence, so all rights stay with its author. Only the ideas in the table were used. No code was
+copied, linked or included.
+:::
+
+## Work we wrote again in our own code
+
+Here NEXUS follows another project's program or method closely, but in its own Rust code. Where a licence asks for it, the
+notice is in [NOTICE](repo:NOTICE).
+
+| Work | Licence | What NEXUS wrote again |
+|---|---|---|
+| [llama.cpp and ggml](https://github.com/ggml-org/llama.cpp) | MIT | Reading the GGUF file format and its number formats |
+| [9router](https://github.com/decolua/9router) by decolua and contributors | MIT | Routing between providers, and the list of providers |
+| [Basalt](https://github.com/jesdga95/basalt) by Jesús Gulfo and contributors | MIT | Guessing the next words from earlier text, and how the worker threads share their jobs |
+| [Mirage](https://huggingface.co/Cactus-Compute/mirage) by Cactus Compute | Apache-2.0 | Reading text and finding objects in pictures, from the published description |
+| [ryg_rans](https://github.com/rygorous/ryg_rans) by Fabian Giesen, after Jarek Duda | CC0 1.0 | Compression of model files |
+| Winnowing by Schleimer, Wilkerson and Aiken (2003) | published method | Finding copied code, so that credits can be given |
+
+## Code of others that is inside
+
+- **Libraries.** NEXUS uses many open-source packages, among them [Candle](https://github.com/huggingface/candle) and
+  [Tokenizers](https://github.com/huggingface/tokenizers) by Hugging Face, Tokio, axum, SQLite, wgpu, Tauri, React and, on
+  this site, three.js. Each keeps its own licence. The exact versions are in [Cargo.lock](repo:Cargo.lock) and
+  [package-lock.json](repo:package-lock.json).
+- **[anydoc](https://github.com/firecrawl/anydoc) and [pdf-inspector](https://github.com/firecrawl/pdf-inspector)** by
+  Firecrawl (MIT) turn office files, books and PDF files into text.
+- **[fast-anything](https://github.com/EL4CTEO/fast-anything)** by EL4CTEO (MIT or Apache-2.0) lies in
+  [third_party/fast-anything](repo:third_party/fast-anything) as a copy with a fixed version.
+- **[agency-agents](https://github.com/msitarzewski/agency-agents)** by AgentLand Contributors (MIT) lies in
+  [third_party/agency-agents](repo:third_party/agency-agents): descriptions of roles for agents, read as text.
+
+## Programs and formats it works with
+
+NEXUS reads the files of, or talks to, [Ollama](https://github.com/ollama/ollama), [LM Studio](https://lmstudio.ai/),
+[safetensors](https://github.com/huggingface/safetensors), [PyTorch](https://github.com/pytorch/pytorch),
+[ONNX](https://github.com/onnx/onnx), [Whisper](https://github.com/openai/whisper) and the
+[Model Context Protocol](https://modelcontextprotocol.io/). Ternary models follow
+[BitNet b1.58](https://arxiv.org/abs/2402.17764) from Microsoft Research.
+
+**Models are not part of NEXUS.** Whoever publishes a model decides its licence. Read it before you use the model for work;
+[licences and routing](licences-and-routing.html) explains how NEXUS shows it.
+
+## The NEXUS projects
 
 ```gen ecosystem-credits
 ```
+
+## Something missing?
+
+Please open an issue or a pull request that changes [CREDITS.md](repo:CREDITS.md). To cite NEXUS in a paper, use
+[CITATION.cff](repo:CITATION.cff).

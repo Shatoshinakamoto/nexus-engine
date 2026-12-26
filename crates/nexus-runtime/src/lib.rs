@@ -32,9 +32,15 @@
     clippy::large_enum_variant
 )]
 
+/// ABLT-03 (Section A-5): format-agnostic model-variant adapter specs, re-quantization warnings, and activation capture.
+pub mod ablation_adapter;
+/// ABLT-05 (Section A-5): fail-closed promotion gate comparing base vs variant logits (KL, top-1, ppl drift).
+pub mod ablation_eval;
 pub mod adapter_library;
 pub mod adapter_lifecycle;
 pub mod adapters;
+/// NTI-111 & NTI-144: placeholder-echo detection and post-compaction resume prompt framing.
+pub mod agent_prompt_guards;
 pub mod api_surface;
 pub mod audio_musicgen_candle;
 pub mod audio_produce;
@@ -52,25 +58,39 @@ pub mod classical_quantum_math;
 pub mod cogentic;
 pub mod colibri_northpole_scheduler;
 pub mod connector_native;
+/// ABLT-01 (Section A-5a): closed-form orthogonal direction projection math core (immutable NTI-154 core untouched).
+pub mod direction_ablate;
 pub mod dynamic_slicing_and_tokens;
 pub mod ecosystem_interop_and_mesh;
+/// ALR-3: fail-closed external engine launch-spec allow-list validator.
+pub mod engine_allowlist;
 /// Evidence-Before-Done gate (roadmap D08): fail-closed verifier that a "done" claim is backed by
 /// real, freshness-bounded, hash-verified evidence before it may be reported as done.
 pub mod evidence_gate;
+/// MDC-15 / MDC-SR-7: link-latency/bandwidth farm pipeline placement, spot-check verifier, and local failover.
+pub mod farm_placement;
 /// Full-stack Axum HTTP endpoints & atomic disk persistence for UACL, decentralized diagnostics,
 /// JARVIS/OpenSky, bandwidth physics, privacy broker opt-out, and OpenBot/NuboBot staff.
 pub mod fullstack_ecosystem_routes;
 pub mod inkling2_looped;
 pub mod jarvis_opensky_assistant;
 pub mod northpole_colibri_v2;
+/// MDC-3 / CCR-1: opt-in NUMA-aware worker-pool planner and P/E-core foreground isolation policy.
+pub mod numa_pools;
 /// UNX-RUN-14 `nx:ocr`: native text recognition for image-only document pages (TrOCR).
 pub mod ocr;
 pub(crate) mod ocr_trocr_model;
+/// KNOW-02 (Section A-8): license-gated open-knowledge catalog search and ingestion planning.
+pub mod open_knowledge;
+/// KNOW-04 (Section A-8): management-token-gated HTTP routes for bundled OpenKnowledge catalog and SQL checks.
+pub mod open_knowledge_routes;
 pub mod openbot_nubobot_staff;
 pub mod polyglot_p2p_and_dreaming;
 pub mod privacy_broker_optout;
 pub mod rewind_fork_repair;
 pub mod speculative_branch;
+/// RTM-13: opt-in superposed drafts cost gate and KV-budget planner (gated by RTM-6 width cost).
+pub mod superposed_drafts;
 pub mod uacl_opt_in;
 /// Native 622,200-goal Universal Expansion Matrix contract verifier (10K + 100K + 500K).
 pub mod universal_matrix;
@@ -78,9 +98,15 @@ pub mod universal_matrix;
 pub mod video_frames;
 pub mod video_produce;
 pub mod video_zero;
+/// RCR-9 (opt-in): draft-only width sub-model head/FFN mask planner with dynamic promotion.
+pub mod width_submodel;
+/// RTM-15: opt-in assembly-line workflow stations with Little's Law WIP sizing.
+pub mod workflow_stations;
 // Rubik's Cube runtime: layer-slice lattice and tiles (RCR-1, docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md).
 pub mod cube;
 // Cube scheduler: ring (mode A) and work-stealing (mode B) over layer slices (RCR-2).
+/// Fits a shared LoRA adapter (three formats) to one model file (CSH-48).
+pub mod adapter_bind;
 pub mod adapter_generations;
 pub mod aggregate;
 /// Shared verify-combine-sign path of `update aggregate` and the aggregate job (NT-04, desktop 2026-11-30).
@@ -478,6 +504,8 @@ pub mod sampler;
 pub mod sandbox_windows;
 pub mod sandboxed_converter;
 pub mod security_events;
+/// Which file a server model name stands for, its identity and how to open it (CSH-60).
+pub mod served_model;
 pub mod server;
 pub mod serving;
 mod shard_buffer;
@@ -544,6 +572,8 @@ pub mod hands_presence_routes;
 pub mod heal_distil;
 /// LRN-9b: swarm experience-memory lesson sharing worker (`share.lessons`).
 pub mod lessons_share;
+/// NXDB-96: held-out NLL + stop check sanity probe recorded as lineage evidence (`NXDB-73`).
+pub mod merge_probe;
 pub mod mesh_routes;
 /// NXDB-39: opt-in NXDB store chat context (`/v1/nexus/nxdb/*`, `nexus_nxdb`), through the `nxdb` binary.
 pub mod nxdb_routes;
@@ -551,12 +581,16 @@ pub mod nxdb_routes;
 pub mod share_fit;
 /// Community hub client: listings, mirrored packages, publishing and revocations (CSH-10, CSH-18).
 pub mod share_hub;
+/// The files behind the community items installed here: signed manifests, checked copies, the record of uses (CSH-46).
+pub mod share_installed;
 /// Optional public IPFS for community packages (CSH-20/21).
 pub mod share_ipfs;
 /// Community package seeding and fetching over swarm sessions (community sharing hub, CSH-12b).
 pub mod share_node;
 /// HTTP routes for community package seeding and fetching (community sharing hub, CSH-11).
 pub mod share_routes;
+/// Uses, stops and removes installed community items: adapters, quorums, skills and models (CSH-46, CSH-48).
+pub mod share_use;
 /// Opt-in site learning routes (`/v1/nexus/catdb/sites*`) and background updater (crate nexus-sitelearn).
 pub mod sitelearn_routes;
 pub mod sitelearn_share;

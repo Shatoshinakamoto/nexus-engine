@@ -33,7 +33,8 @@ rule and the handshake. Each service lists the routes it serves in the profile.
 | C5 Bearer token | Required on every route except `/health`, read from a file; a non-loopback `--host` is allowed only with the profile and its token. | yes | yes |
 | C6 Handshake | `GET /nexus/p2p/profile` → `{"profile":"p2p-ai","profile_version":1,"engine_version":"0.1.0","service":"nexus-proxy","features":[...]}`; 404 when the profile is off. | yes | yes |
 | C7 Conformance test | `crates/nexus-proxy/tests/p2p_profile.rs`, `crates/nexus-proxy/tests/p2p_sandbox_stage_and_tools.rs`, `crates/nexus-runtime/tests/p2p_profile.rs` | yes | yes |
-| C8 Limits | Body cap (413), `max_tokens` / `max_completion_tokens` / `options.num_predict` cap (400), concurrent-request cap (503). | yes | yes |
+| C8 Limits | Body cap (413), `max_tokens` / `max_completion_tokens` / `options.num_predict` cap (400), concurrent-request cap (503). A reply limit that is not a whole number from 0 to the cap, such as `-1` (Ollama's "no limit"), is refused too. | yes | yes (the reply cap since 2026-12-22) |
+| The owner's databases | Chats get nothing from this computer's category databases and NXDB stores: `nexus_catdb` and `nexus_nxdb` answer 400, and automatic use (`auto_bound`) is off. The proxy adds `"nexus_auto_context": false`, so this also holds for a runtime behind it that runs without the profile. | yes | yes (both since 2026-12-22) |
 
 ### Gateway adverts (`node_core.rs`, updated 2026-12-01)
 
@@ -58,8 +59,9 @@ shared vectors (`tests/vectors/p2p-ai-advert-fields.json`, copied unchanged and 
 | Exposing an unauthenticated proxy beyond the machine | **Changed for everyone:** a non-loopback `--host` is refused unless the profile with its token is on | NIST SC-7, CWE-668 |
 | One caller reads another's memories, artifacts, tools or graph | Deny-by-default route list; caller-chosen session ids replaced by server-made random ones; request `tools` compiled in memory only and never written to SQLite | CWE-639, CWE-330, NIST AC-3 |
 | Rewritten tool name routes a call to the wrong OS copy | Bijective `<copy>.<toolkit>.<tool>` ↔ `<copy>.<toolkit>:<tool>` mapping; unknown prefixes passed through byte-identical; `p2p.stage` validated strictly | CWE-706, CWE-20 |
+| A remote caller reads the owner's databases through a chat | Named databases refused, automatic ones off, whatever the caller sends | CWE-200, NIST AC-3 |
 | The backend runs tools for a remote caller | Tool and workflow execution routes do not exist in the profile | NIST AC-6 |
-| Resource exhaustion | Body, token, request-tool (`<= 256`) and concurrency caps | CWE-400, CWE-770 |
+| Resource exhaustion | Body, reply-length, request-tool (`<= 256`) and concurrency caps | CWE-400, CWE-770 |
 | Pulls without TLS checks | `insecure: true` refused; only a checked model name and `stream` are forwarded | CWE-295 |
 
 ## 4. How to use it
@@ -102,6 +104,8 @@ No new third-party crate. `nexus-p2p-profile` uses the workspace's pinned `axum`
   prune it, or a temporary file.
 - The conformance cases are written from the design's table; the P2P-AI-Gateways conformance suite itself is not
   in this workspace and has not been run against these servers.
+- A request without a reply limit gets the model server's own default, not `--p2p-max-tokens`. P2P-AI gateways always
+  send one.
 - No TLS in the services themselves.
 
 ## 7. Troubleshooting
@@ -114,9 +118,11 @@ No new third-party crate. `nexus-p2p-profile` uses the workspace's pinned `axum`
 | HTTP 401 | missing or wrong `Authorization: Bearer` |
 | HTTP 404 `not available in the p2p-ai profile` | the route is not one a node uses |
 | HTTP 413 / 400 / 503 | body, `max_tokens` or concurrency limit; raise the flag if the node needs more |
+| HTTP 400 `databases of this computer are not available in the p2p-ai profile` | leave out `nexus_catdb` and `nexus_nxdb` |
 
 ## 8. Test evidence
 
+- 2026-12-22 reply limit in the runtime and the owner's databases, on real binaries: [`2026-12-22_184833Z_runtime_9126202`](../../HistoryTest/runs/2026-12-22_184833Z_runtime_9126202/RUN.md)
 - 2026-12-01 advert fields `offers` / `tls_pin_sha256`: [`2026-12-01_053313Z_p2p-profile_e697b99`](../../HistoryTest/runs/2026-12-01_053313Z_p2p-profile_e697b99/RUN.md)
 
 | Check | Runs |

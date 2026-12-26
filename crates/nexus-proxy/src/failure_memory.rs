@@ -356,3 +356,112 @@ impl Default for FailureMemory {
         Self::new()
     }
 }
+
+/// LRN-10: A cluster of near-duplicate failure records grouped by normalized error signature.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ErrorCluster {
+    pub signature: String,
+    pub tool_name: String,
+    pub total_failures: usize,
+    pub member_count: usize,
+}
+
+/// Normalizes an error string by stripping hex addresses, UUID-like tokens, and numbers
+/// so near-duplicate errors from different runs/lines cluster together (LRN-10).
+pub fn normalize_error_signature(err: &str) -> Vec<String> {
+    let mut tokens: Vec<String> = err
+        .split(|c: char| !c.is_ascii_alphanumeric() && c != '_')
+        .filter(|t| !t.is_empty())
+        .map(|t| {
+            let low = t.to_ascii_lowercase();
+            if low.starts_with("0x") || low.bytes().all(|b| b.is_ascii_digit()) {
+                "<num>".to_string()
+            } else {
+                low
+            }
+        })
+        .collect();
+    tokens.sort();
+    tokens.dedup();
+    tokens
+}
+
+fn jaccard_similarity(a: &[String], b: &[String]) -> f64 {
+    if a.is_empty() && b.is_empty() {
+        return 1.0;
+    }
+    let (mut i, mut j, mut inter) = (0usize, 0usize, 0usize);
+    while i < a.len() && j < b.len() {
+        match a[i].cmp(&b[j]) {
+            std::cmp::Ordering::Equal => {
+                inter += 1;
+                i += 1;
+                j += 1;
+            }
+            std::cmp::Ordering::Less => i += 1,
+            std::cmp::Ordering::Greater => j += 1,
+        }
+    }
+    let union = a.len() + b.len() - inter;
+    if union == 0 {
+        1.0
+    } else {
+        inter as f64 / union as f64
+    }
+}
+
+/// LRN-10: Groups near-duplicate failure records of the same tool using normalized Jaccard >= 0.75.
+pub fn cluster_near_duplicate_errors(records: &[FailureRecord]) -> Vec<ErrorCluster> {
+    let mut clusters: Vec<(Vec<String>, ErrorCluster)> = Vec::new();
+    for rec in records {
+        let sig_tokens = normalize_error_signature(&rec.last_error);
+        let found = clusters.iter_mut().find(|(toks, c)| {
+            c.tool_name == rec.tool_name && jaccard_similarity(toks, &sig_tokens) >= 0.75
+        });
+        if let Some((_, c)) = found {
+            c.total_failures += rec.failure_count;
+            c.member_count += 1;
+        } else {
+            clusters.push((
+                sig_tokens.clone(),
+                ErrorCluster {
+                    signature: sig_tokens.join(" "),
+                    tool_name: rec.tool_name.clone(),
+                    total_failures: rec.failure_count,
+                    member_count: 1,
+                },
+            ));
+        }
+    }
+    clusters.into_iter().map(|(_, c)| c).collect()
+}
+
+#[cfg(test)]
+mod lrn10_tests {
+    use super::*;
+
+    #[test]
+    fn lrn10_clusters_near_duplicate_errors_ignoring_line_and_hex_noise() {
+        let make = |err: &str, count: usize| FailureRecord {
+            session_id: "s1".into(),
+            tool_name: "read_file".into(),
+            args_hash: "h".into(),
+            failure_count: count,
+            last_error: err.into(),
+            failed_at_ms: 0,
+            lesson_signature: None,
+            known_fix: None,
+            fix_confidence: 0.0,
+        };
+        let recs = vec![
+            make("permission denied at line 42 addr 0xdeadbeef", 2),
+            make("permission denied at line 99 addr 0x1234abcd", 3),
+            make("timeout waiting for upstream socket", 1),
+        ];
+        let clusters = cluster_near_duplicate_errors(&recs);
+        assert_eq!(clusters.len(), 2);
+        assert_eq!(clusters[0].member_count, 2);
+        assert_eq!(clusters[0].total_failures, 5);
+        assert_eq!(clusters[1].member_count, 1);
+    }
+}

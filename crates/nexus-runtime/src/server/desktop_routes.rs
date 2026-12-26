@@ -95,11 +95,30 @@ fn resolve_nexus_model(models_dir: &Path, raw: &str) -> std::result::Result<Path
         .map(|e| e.eq_ignore_ascii_case("nexus"))
         != Some(true)
     {
-        return Err(
-            "LoRA training and adapters need a .nexus model (convert it to .nexus first)".into(),
-        );
+        return Err("LoRA training needs a .nexus model (convert it to .nexus first)".into());
     }
     Ok(p)
+}
+
+/// Finds the model that an adapter request names: any model the server can load (CSH-60), so a `.nexus`, `.nxm` or
+/// `.dbrt` file as well as a GGUF, safetensors, Ollama or LM Studio model.
+///
+/// Runs on a blocking thread, because the list of directly loadable models reads folders.
+///
+/// Security: a name only (CWE-22). `ServedModel::find` checks it against the runtime's own list and never joins it
+/// into a path; an absolute path is refused.
+async fn adapter_model(
+    models_dir: &Path,
+    raw: &str,
+) -> std::result::Result<crate::served_model::ServedModel, String> {
+    if Path::new(raw.trim()).is_absolute() {
+        return Err("name a model in the models folder".into());
+    }
+    let (dir, name) = (models_dir.to_path_buf(), raw.trim().to_string());
+    tokio::task::spawn_blocking(move || crate::served_model::ServedModel::find(&dir, &name))
+        .await
+        .map_err(|_| "the list of models could not be read".to_string())?
+        .map_err(|_| "that model is not in the models folder".to_string())
 }
 
 /// `POST /v1/nexus/jobs/lora-train`: resolve the inputs, digest them, size the caps and submit a native
@@ -284,7 +303,7 @@ fn job_update_file(models_dir: &Path, job_id: &str) -> std::result::Result<PathB
     found.ok_or_else(|| "that job has no .nxu output (did it finish?)".into())
 }
 
-/// `POST /v1/nexus/adapters`: install or remove the adapter of a loaded `.nexus` model. Management route.
+/// `POST /v1/nexus/adapters`: install or remove the adapter of a loaded model. Management route.
 ///
 /// The adapter applies to every chat with that model until it is removed or the runtime restarts (the runtime
 /// holds one adapter per loaded model, as `run --adapter` does).
@@ -299,13 +318,10 @@ pub(super) async fn handle_adapters_post(
         )
             .into_response()
     };
-    let model_path = match resolve_nexus_model(&state.models_dir, &req.model) {
-        Ok(p) => p,
+    let served = match adapter_model(&state.models_dir, &req.model).await {
+        Ok(m) => m,
         Err(e) => return refuse(e),
     };
-    if Path::new(req.model.trim()).is_absolute() {
-        return refuse("name a model in the models folder".into());
-    }
     let engine = match state.get_or_load_engine(&req.model).await {
         Ok(e) => e,
         Err(_) => return refuse("the model could not be loaded".into()),
@@ -331,17 +347,15 @@ pub(super) async fn handle_adapters_post(
         },
     };
     let eng = Arc::clone(&engine);
+    let models_dir = state.models_dir.clone();
     let installed =
         tokio::task::spawn_blocking(move || -> std::result::Result<serde_json::Value, String> {
-            use crate::lora_overlay::{file_sha256, LoraOverlay, NexusBase};
+            use crate::lora_overlay::{LoraOverlay, NexusBase};
             use crate::nxu;
             let policy = nxu::VerifyPolicy::at(nxu::unix_now());
             let bytes = nxu::read_update_file(&update, policy.max_update_bytes)
                 .map_err(|r| r.code().to_string())?;
-            let base = NexusBase::new(
-                eng.file(),
-                file_sha256(&model_path).map_err(|_| "the model could not be read".to_string())?,
-            );
+            let base = NexusBase::new(eng.file(), served.identity(&models_dir)?);
             // SECURITY: full verification against this exact base before the adapter can change any answer (CWE-345).
             let overlay =
                 LoraOverlay::from_nxu(&bytes, &base, &policy).map_err(|e| e.to_string())?;
@@ -382,10 +396,7 @@ async fn verified_update_overlay(
     job_id: Option<&str>,
     path: Option<&str>,
 ) -> std::result::Result<(Arc<NexusEngine>, crate::lora_overlay::LoraOverlay), String> {
-    let model_path = resolve_nexus_model(&state.models_dir, model)?;
-    if Path::new(model.trim()).is_absolute() {
-        return Err("name a model in the models folder".into());
-    }
+    let served = adapter_model(&state.models_dir, model).await?;
     let update = match (job_id, path) {
         (Some(id), None) => job_update_file(&state.models_dir, id.trim())?,
         (None, Some(p)) => {
@@ -398,16 +409,14 @@ async fn verified_update_overlay(
         .await
         .map_err(|_| "the model could not be loaded".to_string())?;
     let eng = Arc::clone(&engine);
+    let models_dir = state.models_dir.clone();
     let overlay = tokio::task::spawn_blocking(move || -> std::result::Result<_, String> {
-        use crate::lora_overlay::{file_sha256, LoraOverlay, NexusBase};
+        use crate::lora_overlay::{LoraOverlay, NexusBase};
         use crate::nxu;
         let policy = nxu::VerifyPolicy::at(nxu::unix_now());
         let bytes = nxu::read_update_file(&update, policy.max_update_bytes)
             .map_err(|r| r.code().to_string())?;
-        let base = NexusBase::new(
-            eng.file(),
-            file_sha256(&model_path).map_err(|_| "the model could not be read".to_string())?,
-        );
+        let base = NexusBase::new(eng.file(), served.identity(&models_dir)?);
         LoraOverlay::from_nxu(&bytes, &base, &policy).map_err(|e| e.to_string())
     })
     .await
@@ -508,7 +517,7 @@ pub(super) async fn handle_adapter_library_get(
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub(super) struct GenerationsRequest {
-    /// A `.nexus` model name in the models folder.
+    /// The name of a model the server can load.
     pub model: String,
     pub action: String,
     #[serde(default)]
@@ -544,19 +553,24 @@ pub(super) async fn handle_generations_post(
     if Path::new(req.model.trim()).is_absolute() {
         return refuse("name a model in the models folder".into());
     }
-    let model_path = match resolve_nexus_model(&state.models_dir, &req.model) {
-        Ok(p) => p,
-        Err(e) => return refuse(e),
-    };
     let name = match crate::server::validate_model_name(&req.model) {
         Ok(n) => n,
         Err(e) => return refuse(e.to_string()),
     };
+    // Adding and enabling need the model itself. The other actions only change the store, so they also work for a
+    // model that was removed since (its stored adapters could not be deleted otherwise).
+    let served = match req.action.as_str() {
+        "add" | "enable" => match adapter_model(&state.models_dir, &name).await {
+            Ok(m) => Some(m),
+            Err(e) => return refuse(e),
+        },
+        _ => None,
+    };
     let store = Store::for_models_dir(&state.models_dir);
     let id = req.update_id.clone();
     let need_id = || id.clone().ok_or_else(|| "give update_id".to_string());
-    match req.action.as_str() {
-        "add" => {
+    match (req.action.as_str(), served) {
+        ("add", Some(served)) => {
             let update = match (req.job_id.as_deref(), req.path.as_deref()) {
                 (Some(j), None) => {
                     job_update_file(&state.models_dir, j.trim()).map(|p| (p, Source::Job))
@@ -581,21 +595,20 @@ pub(super) async fn handle_generations_post(
                 Ok(e) => e,
                 Err(_) => return refuse("the model could not be loaded".into()),
             };
-            let (eng, n2, mp, enable) = (
+            let (eng, n2, base_model, enable) = (
                 Arc::clone(&engine),
                 name.clone(),
-                model_path.clone(),
+                served.clone(),
                 req.enable,
             );
+            let models_dir = state.models_dir.clone();
             let added = tokio::task::spawn_blocking(move || -> std::result::Result<_, String> {
-                use crate::lora_overlay::{file_sha256, NexusBase};
+                use crate::lora_overlay::NexusBase;
                 let now = crate::nxu::unix_now();
                 let bytes =
                     crate::nxu::read_update_file(&update, crate::nxu::DEFAULT_MAX_UPDATE_BYTES)
                         .map_err(|r| r.code().to_string())?;
-                let sha =
-                    file_sha256(&mp).map_err(|_| "the model could not be read".to_string())?;
-                let base = NexusBase::new(eng.file(), sha);
+                let base = NexusBase::new(eng.file(), base_model.identity(&models_dir)?);
                 store.add(&n2, &base, &bytes, source, enable, &limits, now)
             })
             .await
@@ -603,9 +616,7 @@ pub(super) async fn handle_generations_post(
             match added {
                 Ok(g) => {
                     if req.enable {
-                        state
-                            .apply_enabled_generation(&name, model_path, &engine)
-                            .await;
+                        state.apply_enabled_generation(&name, served, &engine).await;
                     }
                     Json(serde_json::json!({ "ok": true, "model": name, "generation": g, "status": generation_status(&state, &name) }))
                         .into_response()
@@ -613,7 +624,7 @@ pub(super) async fn handle_generations_post(
                 Err(e) => refuse(e),
             }
         }
-        "enable" => {
+        ("enable", Some(served)) => {
             let raw = match need_id() {
                 Ok(i) => i,
                 Err(e) => return refuse(e),
@@ -626,12 +637,10 @@ pub(super) async fn handle_generations_post(
                 Ok(e) => e,
                 Err(_) => return refuse("the model could not be loaded".into()),
             };
-            state
-                .apply_enabled_generation(&name, model_path, &engine)
-                .await;
+            state.apply_enabled_generation(&name, served, &engine).await;
             Json(serde_json::json!({ "ok": true, "model": name, "status": generation_status(&state, &name) })).into_response()
         }
-        "disable" => {
+        ("disable", _) => {
             let was = store.load(&name).ok().flatten().and_then(|i| i.active);
             if let Err(e) = store.set_active(&name, None) {
                 return refuse(e);
@@ -647,12 +656,12 @@ pub(super) async fn handle_generations_post(
             }
             Json(serde_json::json!({ "ok": true, "model": name })).into_response()
         }
-        "delete" => match need_id().and_then(|i| store.delete(&name, &i)) {
+        ("delete", _) => match need_id().and_then(|i| store.delete(&name, &i)) {
             Ok(full) => Json(serde_json::json!({ "ok": true, "model": name, "deleted": full }))
                 .into_response(),
             Err(e) => refuse(e),
         },
-        "chain" => match need_id().and_then(|i| store.chain(&name, &i)) {
+        ("chain", _) => match need_id().and_then(|i| store.chain(&name, &i)) {
             Ok(c) => {
                 Json(serde_json::json!({ "ok": true, "model": name, "chain": c })).into_response()
             }

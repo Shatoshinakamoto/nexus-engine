@@ -1,0 +1,219 @@
+== 1: csh28/base05 + a1
+    8.06 s  model opened
+    8.50 s  numbers of the plain model
+    8.91 s  adapter fitted
+    9.50 s  signed
+   11.01 s  verified
+   11.53 s  numbers with the adapter
+rank 16, 168 layers, 0 reordered, 0 split, F32, 33 MiB, changes the numbers by 0.3906
+.
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 8 filtered out; finished in 11.64s
+== 2: csh28/base05 + a3
+    7.71 s  model opened
+    8.15 s  numbers of the plain model
+    8.28 s  adapter fitted
+    8.76 s  signed
+   10.01 s  verified
+   10.49 s  numbers with the adapter
+rank 16, 168 layers, 0 reordered, 0 split, F32, 33 MiB, changes the numbers by 0.2665
+.
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 8 filtered out; finished in 10.57s
+== 3: csh28/base05 + a4
+    9.61 s  model opened
+   10.05 s  numbers of the plain model
+   10.06 s  adapter fitted
+   10.13 s  signed
+   10.22 s  verified
+   10.69 s  numbers with the adapter
+rank 8, 48 layers, 0 reordered, 0 split, F32, 2 MiB, changes the numbers by 0.0059
+.
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 8 filtered out; finished in 10.82s
+== 4: csh28/base05 + a5
+    6.74 s  model opened
+    7.20 s  numbers of the plain model
+    7.39 s  adapter fitted
+    7.90 s  signed
+    9.17 s  verified
+    9.66 s  numbers with the adapter
+rank 16, 168 layers, 0 reordered, 0 split, F32, 33 MiB, changes the numbers by 0.9624
+.
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 8 filtered out; finished in 9.73s
+== 5: csh28/base05 + a7
+    7.69 s  model opened
+    8.14 s  numbers of the plain model
+    8.27 s  adapter fitted
+    8.84 s  signed
+   10.19 s  verified
+   10.63 s  numbers with the adapter
+rank 16, 168 layers, 0 reordered, 0 split, F32, 33 MiB, changes the numbers by 0.8344
+.
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 8 filtered out; finished in 10.71s
+== 6: csh28/base05 + a8
+    6.64 s  model opened
+    7.08 s  numbers of the plain model
+    7.25 s  adapter fitted
+    7.75 s  signed
+    9.02 s  verified
+    9.51 s  numbers with the adapter
+rank 16, 168 layers, 0 reordered, 0 split, F32, 33 MiB, changes the numbers by 1.0953
+.
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 8 filtered out; finished in 9.61s
+== 7: csh28/base05 + a9
+    6.56 s  model opened
+    7.00 s  numbers of the plain model
+    7.15 s  adapter fitted
+    7.64 s  signed
+    8.80 s  verified
+    9.23 s  numbers with the adapter
+rank 16, 168 layers, 0 reordered, 0 split, F32, 33 MiB, changes the numbers by 0.8887
+.
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 8 filtered out; finished in 9.30s
+== 8: csh28/base05 + a12
+    6.48 s  model opened
+    6.89 s  numbers of the plain model
+    7.07 s  adapter fitted
+    7.56 s  signed
+    9.03 s  verified
+    9.53 s  numbers with the adapter
+rank 16, 168 layers, 0 reordered, 0 split, F32, 33 MiB, changes the numbers by 0.3496
+.
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 8 filtered out; finished in 9.63s
+== 9: csh28/base05 + a13
+    9.74 s  model opened
+   10.15 s  numbers of the plain model
+   10.17 s  adapter fitted
+   10.26 s  signed
+   10.39 s  verified
+   10.82 s  numbers with the adapter
+rank 16, 48 layers, 0 reordered, 0 split, F32, 4 MiB, changes the numbers by 0.3672
+.
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 8 filtered out; finished in 10.93s
+== 10: csh28/base05 + a14
+    8.94 s  model opened
+    9.36 s  numbers of the plain model
+    9.43 s  adapter fitted
+    9.69 s  signed
+   10.57 s  verified
+   11.02 s  numbers with the adapter
+rank 16, 168 layers, 0 reordered, 0 split, Bf16, 16 MiB, changes the numbers by 0.0000
+.
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 8 filtered out; finished in 11.17s
+== 11: csh28/base05 + a2 against a2
+    9.76 s  model opened
+   10.23 s  numbers of the plain model
+   10.29 s  adapter fitted
+   10.82 s  signed
+   12.08 s  verified
+   12.56 s  numbers with the adapter
+rank 16, 168 layers, 0 reordered, 0 split, F32, 33 MiB, changes the numbers by 1.2424
+from the merged model: 0.00000 with the adapter, 0.83972 without it
+.
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 8 filtered out; finished in 16.04s
+== 12: csh28/base05 + a15 against a15
+    8.35 s  model opened
+    8.78 s  numbers of the plain model
+    8.85 s  adapter fitted
+    9.38 s  signed
+   10.58 s  verified
+   11.05 s  numbers with the adapter
+rank 16, 168 layers, 0 reordered, 0 split, F32, 33 MiB, changes the numbers by 1.0477
+from the merged model: 0.00001 with the adapter, 0.99755 without it
+.
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 8 filtered out; finished in 14.28s
+== 13: smol/base + taiwan against merged-taiwan
+    2.96 s  model opened
+    3.09 s  numbers of the plain model
+    3.09 s  adapter fitted
+    3.16 s  signed
+    3.22 s  verified
+    3.34 s  numbers with the adapter
+rank 8, 60 layers, 0 reordered, 0 split, F32, 1 MiB, changes the numbers by 1.1031
+from the merged model: 0.00000 with the adapter, 1.18527 without it
+.
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 8 filtered out; finished in 4.11s
+== 14: smol/base + arabic against merged-arabic
+    1.67 s  model opened
+    1.80 s  numbers of the plain model
+    1.98 s  adapter fitted
+    3.03 s  signed
+    5.24 s  verified
+    5.45 s  numbers with the adapter
+rank 64, 210 layers, 0 reordered, 0 split, F32, 74 MiB, changes the numbers by 0.7519
+from the merged model: 0.00001 with the adapter, 0.86021 without it
+.
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 8 filtered out; finished in 6.26s
+== 15: smol/base + bt against merged-bt
+    1.69 s  model opened
+    1.81 s  numbers of the plain model
+thread 'real_adapter_equals_its_merged_model' (5583) panicked at crates/nexus-runtime/tests/adapter_bind.rs:745:76:
+refused: bad_adapter_config:json
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+real_adapter_equals_its_merged_model --- FAILED
+failures:
+failures:
+    real_adapter_equals_its_merged_model
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 8 filtered out; finished in 1.83s
+error: test failed, to rerun pass `-p nexus-runtime --test adapter_bind`
+FAILED
+== 16: smol/base + bt16 against merged-bt
+    2.43 s  model opened
+    2.57 s  numbers of the plain model
+thread 'real_adapter_equals_its_merged_model' (5672) panicked at crates/nexus-runtime/tests/adapter_bind.rs:745:76:
+refused: bad_adapter_config:json
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+real_adapter_equals_its_merged_model --- FAILED
+failures:
+failures:
+    real_adapter_equals_its_merged_model
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 8 filtered out; finished in 2.59s
+error: test failed, to rerun pass `-p nexus-runtime --test adapter_bind`
+FAILED
+== 17: smol/base-f16.gguf + taiwan against merged-taiwan
+    0.10 s  model opened
+    0.46 s  numbers of the plain model
+    0.46 s  adapter fitted
+    0.52 s  signed
+    0.58 s  verified
+    0.72 s  numbers with the adapter
+rank 8, 60 layers, 30 reordered, 0 split, F32, 1 MiB, changes the numbers by 1.1031
+from the merged model: 0.00000 with the adapter, 1.18527 without it
+.
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 8 filtered out; finished in 1.10s
+== 18: smol/base-f16.gguf + arabic against merged-arabic
+    0.08 s  model opened
+    0.22 s  numbers of the plain model
+    0.30 s  adapter fitted
+    1.42 s  signed
+    3.78 s  verified
+    4.02 s  numbers with the adapter
+rank 64, 210 layers, 60 reordered, 0 split, F32, 74 MiB, changes the numbers by 0.7519
+from the merged model: 0.00001 with the adapter, 0.86021 without it
+.
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 8 filtered out; finished in 4.44s
+== 19: smol/base-f16.gguf + bt against merged-bt
+    0.08 s  model opened
+    0.22 s  numbers of the plain model
+thread 'real_adapter_equals_its_merged_model' (5737) panicked at crates/nexus-runtime/tests/adapter_bind.rs:745:76:
+refused: bad_adapter_config:json
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+real_adapter_equals_its_merged_model --- FAILED
+failures:
+failures:
+    real_adapter_equals_its_merged_model
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 8 filtered out; finished in 0.24s
+error: test failed, to rerun pass `-p nexus-runtime --test adapter_bind`
+FAILED
+== 20: smol/base-f16.gguf + bt16 against merged-bt
+    0.08 s  model opened
+    0.20 s  numbers of the plain model
+thread 'real_adapter_equals_its_merged_model' (5756) panicked at crates/nexus-runtime/tests/adapter_bind.rs:745:76:
+refused: bad_adapter_config:json
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+real_adapter_equals_its_merged_model --- FAILED
+failures:
+failures:
+    real_adapter_equals_its_merged_model
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 8 filtered out; finished in 0.22s
+error: test failed, to rerun pass `-p nexus-runtime --test adapter_bind`
+FAILED
+pairs 20, failed 4

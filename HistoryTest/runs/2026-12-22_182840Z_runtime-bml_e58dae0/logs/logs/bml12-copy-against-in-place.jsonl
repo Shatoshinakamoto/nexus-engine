@@ -1,0 +1,2 @@
+{"setting": "in-place", "load_s": 25.0, "prompt_tokens": 8, "read_s": 1.7, "tokens": 24, "write_tok_s": 5.6, "text": "75306d467d3c", "answer": " Paris, Marseille, and Lyon. The city of Paris is the capital of France and is l", "peak_gib": 9.11, "private_gib": 2.82, "server_exit": null, "log": ["loaded 'DeepSeek-Coder-V2-Lite-Instruct-Q4_K_M.gguf' directly (gguf-direct): 4395 of 5291 tensors used in place, 2618 MiB transcoded into RAM"]}
+{"setting": "copy", "failed": "RemoteDisconnected: Remote end closed connection without response", "server_exit": -9, "log": []}

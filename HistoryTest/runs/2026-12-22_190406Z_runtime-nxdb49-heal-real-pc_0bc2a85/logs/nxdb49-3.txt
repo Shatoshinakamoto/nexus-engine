@@ -1,0 +1,11 @@
+
+running 1 test
+test quick_model_heal_vs_best_source_and_scratch has been running for over 60 seconds
+source: Arm { held_before: 2.7107991725206375, held_after: 2.2442734638849893, train_first: 2.8995546996593475, train_last: 2.0484804958105087, seconds: 1301.3638736 }
+quick (35 layers): Arm { held_before: 5.071619361639023, held_after: 2.429455896218618, train_first: 4.323769271373749, train_last: 2.39518903195858, seconds: 1924.1329936 }
+scratch: Arm { held_before: 12.208913087844849, held_after: 11.154019236564636, train_first: 12.252598524093628, train_last: 11.045764327049255, seconds: 1743.2826412 }
+NXDB49_REPORT {"held_out_rows":24,"lora_rank":8,"lr":0.0003,"metric":"mean held-out next-token loss, nats/token (lower is better)","quick":{"after":2.429455896218618,"before":5.071619361639023,"layers":35,"seconds":1924.1329936,"tensor_bytes_written":0},"quick_healed_minus_best_source":0.18518243233362863,"quick_healed_minus_scratch":-8.724563340346018,"rows_per_step":4,"scratch":{"after":11.154019236564636,"before":12.208913087844849,"seconds":1743.2826412},"scratch_note":"same LoRA steps, rows and rank on a seeded random model of the same shape: the engine has no full-parameter LLM trainer","source":{"after":2.2442734638849893,"before":2.7107991725206375,"seconds":1301.3638736},"steps":40,"tokens_per_row":96}
+test quick_model_heal_vs_best_source_and_scratch ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5447.91s
+

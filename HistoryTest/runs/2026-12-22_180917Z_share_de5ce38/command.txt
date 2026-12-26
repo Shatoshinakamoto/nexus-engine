@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash -c set -euo pipefail; export CARGO_TARGET_DIR=/home/user/clippy-target; cargo fmt -- --check; cargo test --locked -p nexus-redact -p nexus-share; python3 -I scripts/coverage-audit.py --check; python3 -I scripts/master-roadmap-check.py; python3 -I scripts/docs-tests.py; python3 scripts/verify-fourth-mode-checklist.py

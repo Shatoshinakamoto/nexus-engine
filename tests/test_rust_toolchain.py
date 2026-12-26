@@ -4,9 +4,11 @@ Purpose:
     The CI job "E2E suite validation" runs every `tests/test_*.py` file with `unittest discover`, so these
     tests are the gate that keeps the pin a pin: `PinInThisRepository` fails as soon as someone writes a
     moving channel name (`stable`) back into `rust-toolchain.toml`, drops a component the lint steps need,
-    or raises the workspace's minimum Rust above the pinned release. The other classes test the script's
-    parsing and its freshness rule with made-up files, without network and without starting `rustc`.
-Inputs: the repository's `rust-toolchain.toml` and `Cargo.toml`; temporary folders; hostile sample text.
+    raises the workspace's minimum Rust above the pinned release, or lets a container file build with another
+    release. The other classes test the script's parsing and its rules with made-up files, without network
+    and without starting `rustc`.
+Inputs: the repository's `rust-toolchain.toml`, `Cargo.toml` and container files; temporary folders; hostile
+    sample text.
 Outputs: unittest results.
 Security: test-only code, never shipped (NIST SP 800-218 PW.8). The hostile inputs check that only exact
     version numbers pass (CWE-20) and that an unreadable manifest is "unknown", never "current" (fail closed).
@@ -20,7 +22,9 @@ import importlib.util
 import io
 import os
 import pathlib
+import re
 import shutil
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -50,13 +54,19 @@ version = "1.101.0 (0123456789ab 2026-12-21)"
 version = "ignored"
 """
 
+# A made-up image digest; the script checks its form, not its value.
+DIGEST = "sha256:" + "0123456789abcdef" * 4
+# The image a container file has to start from while the pin is 1.100.1.
+GOOD_IMAGE = f"docker.io/library/rust:1.100.1-bookworm@{DIGEST}"
 
-def repo_with(toolchain_text: str, msrv: str = "1.95") -> pathlib.Path:
+
+def repo_with(toolchain_text: str, msrv: str = "1.95", image: str = GOOD_IMAGE) -> pathlib.Path:
     """Make a temporary folder that looks like a repository root for the script.
 
     Args:
         toolchain_text: full content of `rust-toolchain.toml`.
         msrv: value of `[workspace.package] rust-version` in `Cargo.toml`.
+        image: the image that every container file of the script's list starts from.
     Returns:
         The folder; the caller's test case removes it through `addCleanup`.
     Security: writes only inside a fresh private temporary folder (CWE-377).
@@ -64,6 +74,10 @@ def repo_with(toolchain_text: str, msrv: str = "1.95") -> pathlib.Path:
     folder = pathlib.Path(tempfile.mkdtemp(prefix="rust-toolchain-test-"))
     (folder / "rust-toolchain.toml").write_text(toolchain_text, encoding="utf-8")
     (folder / "Cargo.toml").write_text(f'[workspace.package]\nrust-version = "{msrv}"\n', encoding="utf-8")
+    for name in rust_toolchain.CONTAINER_FILES:
+        path = folder / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(f"FROM {image} AS build\nRUN cargo build --locked\n", encoding="utf-8")
     return folder
 
 
@@ -83,9 +97,9 @@ def run_cli(*argv: str) -> tuple[int, str, str]:
 class TemporaryRepoCase(unittest.TestCase):
     """Base class: builds throw-away repository folders and removes them after each test."""
 
-    def make_repo(self, toolchain_text: str, msrv: str = "1.95") -> pathlib.Path:
-        """Create a folder with the two files and register its removal."""
-        folder = repo_with(toolchain_text, msrv)
+    def make_repo(self, toolchain_text: str, msrv: str = "1.95", image: str = GOOD_IMAGE) -> pathlib.Path:
+        """Create a folder with the files that the script reads and register its removal."""
+        folder = repo_with(toolchain_text, msrv, image)
         # The folder was made by this test a moment ago; nothing else lives in it.
         self.addCleanup(shutil.rmtree, folder, ignore_errors=True)
         return folder
@@ -381,6 +395,150 @@ class Freshness(TemporaryRepoCase):
                     rust_toolchain.iso_date(value)
 
 
+class ContainerFiles(TemporaryRepoCase):
+    """A container file has to build with the official Rust image of the pinned release, named by digest."""
+
+    PIN = '[toolchain]\nchannel = "1.100.1"\ncomponents = ["rustfmt", "clippy"]\n'
+
+    def test_the_image_of_the_pinned_release_is_accepted(self):
+        for image in [
+            f"rust:1.100.1@{DIGEST}",
+            f"rust:1.100.1-bookworm@{DIGEST}",
+            f"rust:1.100.1-slim-bookworm@{DIGEST}",
+            f"rust:1.100.1-alpine3.23@{DIGEST}",
+            GOOD_IMAGE,
+        ]:
+            with self.subTest(image=image):
+                self.assertIsNone(rust_toolchain.judge_rust_image(image, "1.100.1"))
+
+    def test_every_other_image_is_refused(self):
+        # SECURITY: a tag without a digest can be moved to other code (CWE-829); a name outside the official
+        # image, a variable or a cut digest cannot be judged at all. None of them may pass.
+        for image in [
+            "rust",
+            "rust:latest",
+            "rust:1",
+            "rust:1-bookworm",
+            "rust:1.100.1-bookworm",
+            f"rust:1.100@{DIGEST}",
+            f"rust:1-bookworm@{DIGEST}",
+            f"rust:nightly@{DIGEST}",
+            f"rust@{DIGEST}",
+            f"rustlang/rust:nightly-2026-12-01@{DIGEST}",
+            f"docker.io/example/rust:1.100.1@{DIGEST}",
+            f"registry.example.invalid/library/rust:1.100.1@{DIGEST}",
+            f"example/rust-musl:1.100.1@{DIGEST}",
+            "rust:1.100.1-bookworm@sha256:0123456789abcdef",
+            f"rust:1.100.1-bookworm@{DIGEST}0",
+            f"rust:1.100.1-bookworm@{DIGEST.upper()}",
+            f"rust:1.100.1-bookworm;id@{DIGEST}",
+            f"rust:1.100.10-bookworm@{DIGEST}",
+            f"rust:1.90.0-bookworm@{DIGEST}",
+            f"rust:1.101.0-bookworm@{DIGEST}",
+            "${BASE}",
+            f"rust:${{VERSION}}-bookworm@{DIGEST}",
+        ]:
+            with self.subTest(image=image):
+                self.assertIsInstance(rust_toolchain.judge_rust_image(image, "1.100.1"), str)
+        # A wrong release gets its own sentence, because the digest has to change together with the tag.
+        self.assertIn(
+            "brings Rust 1.90.0, but rust-toolchain.toml pins 1.100.1; change the tag and the digest",
+            rust_toolchain.judge_rust_image(f"rust:1.90.0-bookworm@{DIGEST}", "1.100.1"),
+        )
+
+    def test_lines_are_read_the_way_the_image_build_reads_them(self):
+        text = f"""# syntax=docker/dockerfile:1.7
+# FROM rust:1 in a comment is not an instruction
+FROM node:22-bookworm-slim AS js
+from \\
+    # a comment inside a joined line
+    --platform=$BUILDPLATFORM \\
+    {GOOD_IMAGE} \\
+    as Rust
+RUN echo FROM rust:1
+FROM rust AS second
+COPY --from=rust /a /b
+FROM ${{OTHER}}
+FROM example/RUST-tools
+"""
+        self.assertEqual(
+            rust_toolchain.rust_images(text), [(4, GOOD_IMAGE), (12, "${OTHER}"), (13, "example/RUST-tools")]
+        )
+        # `rust` above is the earlier stage; without that stage the same word is the image.
+        self.assertEqual(rust_toolchain.rust_images("FROM rust AS second\n"), [(1, "rust")])
+        # A file that ends in the middle of a joined line is still looked at.
+        self.assertEqual(rust_toolchain.rust_images("FROM \\\n  rust:1 \\\n"), [(1, "rust:1")])
+        self.assertEqual(rust_toolchain.rust_images(""), [])
+
+    def test_a_from_line_that_is_not_understood_stops_the_check(self):
+        for line in ["FROM", "FROM rust:1 AS", "FROM rust:1 rust:2", "FROM --platform rust:1 AS x y"]:
+            with self.subTest(line=line):
+                repo = self.make_repo(self.PIN)
+                (repo / rust_toolchain.CONTAINER_FILES[0]).write_text(line + "\n", encoding="utf-8")
+                code, out, err = run_cli("check", "--no-rustc", "--repo", str(repo))
+                self.assertEqual(code, rust_toolchain.EXIT_USAGE)
+                self.assertNotIn("PASS", out)
+                self.assertIn(f"{rust_toolchain.CONTAINER_FILES[0]}, line 1: a FROM line", err)
+
+    def test_a_missing_or_unreadable_file_is_an_error_and_not_nothing_to_check(self):
+        # The weekly workflow downloads single files. One that it forgot must not look like a pass.
+        manifest = pathlib.Path("manifest.toml")
+        for name in rust_toolchain.CONTAINER_FILES:
+            for change in ("missing", "huge", "binary"):
+                with self.subTest(name=name, change=change):
+                    repo = self.make_repo(self.PIN)
+                    path = repo / name
+                    if change == "missing":
+                        path.unlink()
+                    elif change == "huge":
+                        path.write_text("#" * (1024 * 1024 + 1), encoding="utf-8")
+                    else:
+                        path.write_bytes(b"FROM \xff\xfe\n")
+                    (repo / manifest).write_text(MANIFEST.replace("1.101.0", "1.100.1"), encoding="utf-8")
+                    for command in (("check", "--no-rustc"), ("freshness", "--manifest-file", str(repo / manifest))):
+                        code, out, err = run_cli(*command, "--repo", str(repo))
+                        self.assertEqual(code, rust_toolchain.EXIT_USAGE)
+                        self.assertNotIn("PASS", out)
+                        self.assertIn(name, err)
+
+    def test_a_listed_file_without_a_rust_image_is_a_problem(self):
+        repo = self.make_repo(self.PIN, image="debian:bookworm")
+        code, out, _err = run_cli("check", "--no-rustc", "--repo", str(repo))
+        self.assertEqual(code, rust_toolchain.EXIT_FAILED)
+        self.assertEqual(out.count("no Rust image found"), len(rust_toolchain.CONTAINER_FILES))
+
+    def test_both_commands_fail_when_a_container_file_is_behind(self):
+        repo = self.make_repo(self.PIN)
+        manifest = repo / "manifest.toml"
+        manifest.write_text(MANIFEST.replace("1.101.0", "1.100.1"), encoding="utf-8")
+        fresh = ("freshness", "--manifest-file", str(manifest), "--repo", str(repo))
+        code, out, _err = run_cli(*fresh)
+        self.assertEqual(code, rust_toolchain.EXIT_OK)
+        self.assertIn("containers     " + ", ".join(rust_toolchain.CONTAINER_FILES), out)
+        # One file is left behind; the pin itself is the newest release.
+        name = rust_toolchain.CONTAINER_FILES[-1]
+        (repo / name).write_text(f"# builder\nFROM rust:1.90.0-bookworm@{DIGEST} AS build\n", encoding="utf-8")
+        code, out, _err = run_cli(*fresh)
+        self.assertEqual(code, rust_toolchain.EXIT_FAILED)
+        self.assertIn(f"STALE {name}, line 2: the image rust:1.90.0-bookworm@", out)
+        self.assertNotIn("PASS", out)
+        code, out, _err = run_cli("check", "--no-rustc", "--repo", str(repo))
+        self.assertEqual(code, rust_toolchain.EXIT_FAILED)
+        self.assertIn(f"FAIL  {name}, line 2:", out)
+        # A stale pin and a stale container file are reported in the same run.
+        manifest.write_text(MANIFEST, encoding="utf-8")
+        code, out, _err = run_cli(*fresh, "--today", "2027-01-20")
+        self.assertEqual((code, out.count("STALE ")), (rust_toolchain.EXIT_FAILED, 2))
+
+    def test_text_from_a_container_file_is_printed_as_one_safe_line(self):
+        # SECURITY: an escape sequence or a very long name must not reach a terminal or a log (CWE-150, CWE-117).
+        repo = self.make_repo(self.PIN, image="rust:\x1b[31m" + "x" * 5000)
+        code, out, _err = run_cli("check", "--no-rustc", "--repo", str(repo))
+        self.assertEqual(code, rust_toolchain.EXIT_FAILED)
+        self.assertNotIn("\x1b", out)
+        self.assertLess(max(len(line) for line in out.splitlines()), 700)
+
+
 class PinInThisRepository(unittest.TestCase):
     """The repository's own files: this is the CI gate that keeps `rust-toolchain.toml` a real pin."""
 
@@ -409,6 +567,64 @@ class PinInThisRepository(unittest.TestCase):
                 if name in ("rust-toolchain.toml", "rust-toolchain"):
                     found.append(pathlib.Path(folder, name).relative_to(ROOT).as_posix())
         self.assertEqual(sorted(found), sorted({"rust-toolchain.toml"} | ALLOWED_EXTRA_TOOLCHAIN_FILES))
+
+    def test_every_container_file_builds_with_the_pinned_release(self):
+        version, _components = rust_toolchain.read_pin(ROOT)
+        self.assertEqual(rust_toolchain.container_problems(ROOT, version), [])
+
+    def test_no_container_file_with_rust_is_missing_from_the_list(self):
+        # The script checks a fixed list, so a new container file has to be added there (and to the download list of
+        # the weekly workflow, see tests/test_rust_pin_age_workflow.py).
+        found = []
+        for folder, folders, files in os.walk(ROOT):
+            folders[:] = [name for name in folders if name not in FOLDERS_NOT_SEARCHED]
+            for name in files:
+                if re.search(r"(^|\.)(dockerfile|containerfile)(\.|$)", name.lower()) is None:
+                    continue
+                path = pathlib.Path(folder, name)
+                text = path.read_text(encoding="utf-8", errors="replace")
+                # `cargo` or `rustup` in the text: Rust that was installed in another way than with the image.
+                if rust_toolchain.rust_images(text) or re.search(r"\b(cargo|rustup)\b", text):
+                    found.append(path.relative_to(ROOT).as_posix())
+        self.assertEqual(sorted(found), sorted(rust_toolchain.CONTAINER_FILES))
+
+    @unittest.skipUnless(os.name == "posix" and shutil.which("sh"), "needs a POSIX shell")
+    def test_the_image_build_stops_when_the_image_brings_another_compiler(self):
+        # The digest decides which image is used and the tag is only a label, so the text check above cannot see a digest
+        # of another release. Each container file therefore compares the compiler in the image with the pin while it
+        # builds. Here that very line runs with a stand-in for `rustc`.
+        version, _components = rust_toolchain.read_pin(ROOT)
+        for name in rust_toolchain.CONTAINER_FILES:
+            lines = [line for _number, line in rust_toolchain.container_lines((ROOT / name).read_text(encoding="utf-8"))]
+            image = next(i for i, line in enumerate(lines) if line.startswith("FROM docker.io/library/rust:"))
+            # Directly after the FROM line, before anything is compiled or downloaded.
+            self.assertEqual(lines[image + 1], "COPY rust-toolchain.toml /tmp/rust-pin.toml", name)
+            guard = lines[image + 2]
+            self.assertTrue(guard.startswith("RUN tr -d '\\r' < /tmp/rust-pin.toml | grep -Fxq "), f"{name}: {guard}")
+            with tempfile.TemporaryDirectory() as folder:
+                pin = pathlib.Path(folder) / "rust-pin.toml"
+                script = guard.removeprefix("RUN ").replace("/tmp/rust-pin.toml", str(pin))
+                fake = pathlib.Path(folder) / "rustc"
+                for printed, line_end, expected in [
+                    (f"rustc {version} (0123456789 2026-11-25)", b"\n", 0),
+                    # A checkout on Windows can end every line with a carriage return as well.
+                    (f"rustc {version} (0123456789 2026-11-25)", b"\r\n", 0),
+                    ("rustc 1.90.0 (0123456789 2025-09-14)", b"\n", 1),
+                    (f"rustc {version}0 (0123456789 2026-11-25)", b"\n", 1),
+                    (f"rustc {version}-nightly (0123456789 2026-11-25)", b"\n", 1),
+                    ("", b"\n", 1),
+                ]:
+                    with self.subTest(name=name, printed=printed, line_end=line_end):
+                        pin.write_bytes((ROOT / "rust-toolchain.toml").read_bytes().replace(b"\r\n", b"\n").replace(b"\n", line_end))
+                        fake.write_text(f"#!/bin/sh\necho '{printed}'\n", encoding="utf-8")
+                        fake.chmod(0o755)
+                        # SECURITY: the text comes from a reviewed file of this repository, and only the temporary
+                        # folder and the system folders are searched for programs (CWE-78, CWE-427).
+                        done = subprocess.run(
+                            ["sh", "-c", script], env={"PATH": f"{folder}{os.pathsep}/usr/bin{os.pathsep}/bin"},
+                            capture_output=True, text=True, timeout=30, check=False,
+                        )
+                        self.assertEqual(done.returncode, expected, done.stderr)
 
 
 if __name__ == "__main__":

@@ -1,0 +1,16 @@
+$ python3 -I scripts/rust_toolchain.py check --no-rustc   (container files as they were on main, c19457e8a)
+ok    rust-toolchain.toml pins Rust 1.100.1
+ok    components include rustfmt, clippy
+ok    minimum Rust in Cargo.toml (1.95) is not newer than the pin
+FAIL  Dockerfile, line 22: the image rust:1-bookworm is not the official image in the form rust:1.100.1-VARIANT@sha256:DIGEST
+FAIL  deploy/nexus-stuns/Containerfile, line 21: the image docker.io/library/rust:1.90-bookworm@sha256:3914072ca0c3b8aad871db9169a651ccfce30cf58303e5d6f2db16d1d8a7e58f is not the official image in the form rust:1.100.1-VARIANT@sha256:DIGEST
+note  the installed compiler was not checked (--no-rustc)
+FAILED
+exit 1
+
+$ python3 -I scripts/rust_toolchain.py freshness
+pinned         Rust 1.100.1 (rust-toolchain.toml)
+newest stable  Rust 1.100.1, published 2026-11-27, 25 day(s) ago (static.rust-lang.org)
+STALE Dockerfile, line 22: the image rust:1-bookworm is not the official image in the form rust:1.100.1-VARIANT@sha256:DIGEST
+STALE deploy/nexus-stuns/Containerfile, line 21: the image docker.io/library/rust:1.90-bookworm@sha256:3914072ca0c3b8aad871db9169a651ccfce30cf58303e5d6f2db16d1d8a7e58f is not the official image in the form rust:1.100.1-VARIANT@sha256:DIGEST
+exit 1

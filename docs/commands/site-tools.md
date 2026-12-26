@@ -3,7 +3,7 @@
 *Added 2026-12-01. Code: `site/tools/`. Feature page: [`features/public-website.md`](../features/public-website.md).
 Publication rules: [`files/site-publication-rules.md`](../files/site-publication-rules.md).*
 
-The public NEXUS website is a static site built from this repository by six Node scripts. None of them needs root,
+The public NEXUS website is a static site built from this repository by eight Node scripts. None of them needs root,
 none listens beyond loopback, and only `vendor.mjs` touches a dependency at run time (the pinned three.js copy).
 
 | Script | Purpose | Network | Writes |
@@ -11,6 +11,8 @@ none listens beyond loopback, and only `vendor.mjs` touches a dependency at run 
 | `build.mjs` | Builds every page into `site/` | none (a local headless browser renders new Mermaid diagrams) | `site/**.html`, `site/diagrams/`, `site/assets/search-index.json`, `site/sitemap.xml`, `site/.generated.json` |
 | `check.mjs` | Checks links, CSP policy, privacy patterns, page structure, headers, the links to the other NEXUS sites, and that every diagram was drawn | none | nothing |
 | `check-ecosystem.mjs` | The sister-site link check alone, and with `--live` over HTTPS ([its own page](site-check-ecosystem.md)) | none; with `--live` HTTPS to the other NEXUS sites only | nothing |
+| `check-pages.mjs` | The guides, tutorials and examples alone, or one of them ([its own page](site-check-pages.md)) | none | nothing |
+| `check-labs.mjs` | The Visual Labs alone, or one of them ([its own page](site-check-labs.md)) | none | with `--write` the two scene files of a lab |
 | `serve.mjs` | Serves `site/` on loopback with the production headers | listens on `127.0.0.1` / `localhost` only | nothing |
 | `vendor.mjs` | Copies the pinned three.js build into `site/vendor/three/` with SHA-256 sums | none | `site/vendor/three/` |
 | `capture.mjs` | Records real transcripts from a loopback NEXUS runtime / proxy | loopback HTTP to `:11436` and `:11435` only | `site/content/transcripts/*.json` |
@@ -51,6 +53,9 @@ Since 2026-12-22 `check.mjs` also runs the four offline rules of `check-ecosyste
 this site promises in `site/tools/ecosystem.json` exist, links to another NEXUS site go only to pages that site
 promises, no link goes to a repository of the project account outside the public allow-list, and no page or data file
 names a private repository ([`files/site-ecosystem.md`](../files/site-ecosystem.md)).
+
+Since 2026-12-22 it also runs the rules of `check-pages.mjs` (kind `pages`) for every hand-written page that is not on
+the list of old pages.
 
 Since 2026-12-22 `check.mjs` also fails on a diagram that could not be drawn (kind `diagram`). When the build cannot
 draw a Mermaid block it leaves `site/diagrams/<hash>.failed`, and the page shows the block's source text instead of

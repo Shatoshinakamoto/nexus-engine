@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "525fdbdd0ea5582bd459a8d3113fbcc46228504dd0fca70d33841fc4e0f52889",
+   "size": 1863
+  },
+  "command.txt": {
+   "sha256": "bc834526c2030242e782516f5bc7053b324e77872ec5fb16cc4f2000b8309187",
+   "size": 386
+  },
+  "environment.md": {
+   "sha256": "f042df7e609d4c233a0bb76f0775a9df942234a602aceca873760f65450842d8",
+   "size": 195
+  },
+  "logs/output.log": {
+   "sha256": "58183cf8db4c50cb8b2576a4a7dd99e401790724f7d36af1ac378cf99071d55e",
+   "size": 9101
+  },
+  "results/summary.txt": {
+   "sha256": "43a0b7df39bfdeee9771c4c7683e2c1f3693e3a029472ee7c4f81c0e92d038cf",
+   "size": 248
+  }
+ },
+ "previous": {
+  "manifest_sha256": "397962b558e98a03fa423b233c3458871fde5a8d5faeeafa2ecc1775f6c3c2b8",
+  "run_id": "2026-12-22_180608Z_runtime_45dc2be"
+ },
+ "run": {
+  "area": "share",
+  "branch_or_pr": "main",
+  "collected_utc": "",
+  "commit": "de5ce38c0dca011c63e05fdb2d5778a9e29e21d8",
+  "count_unit": "tests",
+  "date_utc": "2026-12-22T18:09:17Z",
+  "dirty": false,
+  "duration_s": 57.2,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-22_180917Z_share_de5ce38",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 105,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Plan decentralized community sharing hub",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Share and redaction crates, format check and documentation checks after joining main again (CSH-46, CSH-48, CSH-60)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

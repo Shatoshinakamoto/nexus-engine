@@ -41,7 +41,7 @@
 <details class="side-group"><summary>Agents and tools <span class="count">7</span></summary><ul><li><a href="../learn/tool-calls.html">How models call tools</a></li><li><a href="../learn/terminal-agent.html">The nexus terminal agent</a></li><li><a href="../learn/develop-and-coordinator.html">The Develop tab and coordinator workflows</a></li><li><a href="../learn/browser-agent.html">The browser agent and remote hands</a></li><li><a href="../learn/documents-and-notebook.html">Reading documents and asking your own sources</a></li><li><a href="../learn/memory-and-learning.html">What NEXUS can remember and learn</a></li><li><a href="../learn/quality-and-docs-hub.html">The quality hub and the documenter</a></li></ul></details>
 <details class="side-group"><summary>The peer network <span class="count">2</span></summary><ul><li><a href="../learn/peer-swarm.html">The peer swarm</a></li><li><a href="../learn/network-training.html">Network training</a></li></ul></details>
 <details class="side-group"><summary>Scores, sharing and licences <span class="count">4</span></summary><ul><li><a href="../learn/benchmark-scores.html">Benchmark scores you can check</a></li><li><a href="../learn/community-hub.html">The community sharing hub</a></li><li><a href="../learn/licences-and-routing.html">Licences and routing with the 9router tab</a></li><li><a href="../learn/settings-share-codes.html">Export, import and share your settings</a></li></ul></details>
-<details class="side-group"><summary>Desktop, security and operations <span class="count">4</span></summary><ul><li><a href="../learn/sandbox-and-mcp-security.html">Sandbox isolation, MCP gateway security, safeguards and supply-chain verification</a></li><li><a href="../learn/configuration-master-guide.html">Configuration master guide: JSON policies, CLI flags and NEXUS_* environment variables</a></li><li><a href="../learn/desktop-cogentic-and-safeguards.html">NEXUS Desktop, token packing, failure memory, Cogentic proof search, quorums, safeguards, and media provenance</a></li><li><a href="../learn/credits.html">Credits, Licences &amp; Acknowledgments</a></li></ul></details></nav>
+<details class="side-group"><summary>Desktop, security and operations <span class="count">4</span></summary><ul><li><a href="../learn/sandbox-and-mcp-security.html">Sandbox isolation, MCP gateway security, safeguards and supply-chain verification</a></li><li><a href="../learn/configuration-master-guide.html">Configuration master guide: JSON policies, CLI flags and NEXUS_* environment variables</a></li><li><a href="../learn/desktop-cogentic-and-safeguards.html">NEXUS Desktop, token packing, failure memory, Cogentic proof search, quorums, safeguards, and media provenance</a></li><li><a href="../learn/credits.html">Credits and licences</a></li></ul></details></nav>
 <main id="main" class="main">
 <button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
 <p class="crumbs"><a href="../learn/index.html">Learn</a><span class="sep">/</span><span>Model files and formats</span><span class="sep">/</span><span>Running GGUF, safetensors, Ollama and LM Studio models directly</span></p>
@@ -119,7 +119,7 @@ straight from the file; otherwise NEXUS converts those parts once, in memory, wh
   <span class="hljs-attr">&quot;provider_declared_hidden_offline&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">0</span>
 <span class="hljs-punctuation">}</span></code></pre></div>
 <h2 id="what-happens-to-each-tensor">What happens to each tensor</h2>
-<figure class="diagram"><a class="only-dark" href="../diagrams/6fbc274efb09d9f7-dark.svg" title="Open the diagram at full size"><img src="../diagrams/6fbc274efb09d9f7-dark.svg" alt="Direct loading decision per tensor" loading="lazy"></a><a class="only-light" href="../diagrams/6fbc274efb09d9f7-light.svg" title="Open the diagram at full size"><img src="../diagrams/6fbc274efb09d9f7-light.svg" alt="Direct loading decision per tensor" loading="lazy"></a></figure>
+<figure class="diagram"><a class="only-dark" href="../diagrams/f27d33b32b7aa31d-dark.svg" title="Open the diagram at full size"><img src="../diagrams/f27d33b32b7aa31d-dark.svg" alt="Direct loading decision per tensor" loading="lazy"></a><a class="only-light" href="../diagrams/f27d33b32b7aa31d-light.svg" title="Open the diagram at full size"><img src="../diagrams/f27d33b32b7aa31d-light.svg" alt="Direct loading decision per tensor" loading="lazy"></a></figure>
 <p>The direct loader reuses the converter's loop (<code>compiler::emit_gguf</code>, <code>emit_safetensors</code>) with a different sink, so a
 directly loaded model has the same tensor names, layer graph, tokenizer, chat template and refusals as a converted
 file.</p>
@@ -128,9 +128,10 @@ file.</p>
 parameters in K-quant tensors the RAM cost is about</p>
 <div class="math-block" role="math"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mi>P</mi><mo>×</mo><mfrac><mn>34</mn><mn>32</mn></mfrac><mtext> bytes</mtext><mo>≈</mo><mn>1.06</mn><mtext> </mtext><mi>P</mi><mtext> bytes</mtext><mo separator="true">,</mo></mrow><annotation encoding="application/x-tex">P \times \frac{34}{32}\ \text{bytes} \approx 1.06\,P\ \text{bytes},</annotation></semantics></math></span></div>
 <p>so a 0.5B model costs about 0.5 GB and a 671B model about 710 GB (about 380 GB with <code>transcode: &quot;q4_0&quot;</code>, at
-18 bytes per 32 weights). Neither fits a 96 GB machine, which is why the 671B model runs from a Q4_0 or Q8_0 set
-(zero-copy). Choose <code>transcode: &quot;q4_0&quot;</code> to halve the cost at some loss of precision, and
-set <code>max_transcoded_mb</code> to refuse a load that would exceed your RAM.</p>
+18 bytes per 32 weights). Neither fits a 96 GB machine. Since December 2026 NEXUS checks this first: a K-quant file whose
+copy would not fit is not transcoded but runs on its packed weights, zero-copy. The limit is the installed memory less one
+eighth less 2 GiB. Choose <code>transcode: &quot;q4_0&quot;</code> to halve the cost of a copy at some loss of precision, and
+set <code>max_transcoded_mb</code> for a lower limit of your own.</p>
 </div></aside>
 <h2 id="settings">Settings</h2>
 <div class="transcript"><p class="transcript-head"><span class="verb verb-get">GET</span> <code>/v1/nexus/direct-load</code> <span class="chip chip-real">recorded from a real run</span></p><p class="live-meta">Response: HTTP 200 in 3 ms · recorded 2026-12-01T15:21:11Z at commit <code>0b7c3a04</code></p><pre><code class="hljs"><span class="hljs-punctuation">{</span>
@@ -155,7 +156,7 @@ set <code>max_transcoded_mb</code> to refuse a load that would exceed your RAM.<
 <tbody>
 <tr>
 <td><code>enabled</code></td>
-<td>off (on with <code>NEXUS_DIRECT_LOAD=1</code>)</td>
+<td>on (<code>NEXUS_DIRECT_LOAD=0</code> turns it off)</td>
 <td>Serve foreign-format files at all</td>
 </tr>
 <tr>
@@ -166,7 +167,7 @@ set <code>max_transcoded_mb</code> to refuse a load that would exceed your RAM.<
 <tr>
 <td><code>max_transcoded_mb</code></td>
 <td>none</td>
-<td>Refuse a load whose transcoded bytes would exceed this</td>
+<td>Most memory the transcoded tensors may take. A file that needs more runs on its packed weights, or is refused if its format has no kernel</td>
 </tr>
 <tr>
 <td><code>ollama</code>, <code>lmstudio</code></td>
@@ -214,7 +215,7 @@ set <code>max_transcoded_mb</code> to refuse a load that would exceed your RAM.<
 </tr>
 <tr>
 <td>A load needs more RAM than the machine has</td>
-<td>Optional cap on transcoded bytes, checked before each allocation</td>
+<td>A copy that does not fit is not made if the weights can run as stored; optional cap on transcoded bytes, checked before each allocation</td>
 <td>CWE-400</td>
 </tr>
 </tbody>

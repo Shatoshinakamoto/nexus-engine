@@ -33,12 +33,14 @@ the header and a "NEXUS projects" row in the footer; the home page has a card an
 credits page lists the repositories; the Visual Lab index links the labs of the other sites. All of it is written
 from one list, `site/tools/ecosystem.json`, that is identical in the four repositories
 ([`files/site-ecosystem.md`](../files/site-ecosystem.md)). `check.mjs` fails when a link goes to a page a sister
-site does not promise ([`commands/site-check-ecosystem.md`](../commands/site-check-ecosystem.md)).
+site does not promise ([`commands/site-check-ecosystem.md`](../commands/site-check-ecosystem.md)). It also fails
+on a guide, tutorial or example that names a command, option, route or variable the code does not have
+([`commands/site-check-pages.md`](../commands/site-check-pages.md)).
 
 ### Deployment
 
-Vercel serves `site/` from `main`. Work branches are not deployed, and a push that changes nothing under `site/`
-makes no deployment ([`configuration/site-vercel.md`](../configuration/site-vercel.md)).
+Vercel deploys `site/` from the branch `site-live`. A workflow moves that branch to `main` when a push to `main`
+changed something under `site/`. Work branches and other pushes make no deployment ([`configuration/site-vercel.md`](../configuration/site-vercel.md)).
 
 ## 2. How it works
 

@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# Throwaway: run only the first steps (FROM, COPY of the pin, guard) of both container files, taken from the files as
+# they are, with the right pin, another release, Windows line ends and no pin at all. No network is needed or given.
+set -uo pipefail
+export DOCKER_HOST=unix:///tmp/cont/dock/d.sock
+cd <checkout>
+one() { # FILE NAME WANT MAKE-PIN-COMMAND
+  local dir; dir=$(mktemp -d /tmp/cont/guard.XXXX)
+  # from the FROM line of the Rust stage to the guard line, both included
+  sed -n '/^FROM docker.io\/library\/rust:/,/grep -Fxq/p' "$1" > "$dir/Containerfile"
+  eval "$4" > /dev/null
+  docker buildx build --progress plain --no-cache --network none -f "$dir/Containerfile" "$dir" > "$dir/out" 2>&1
+  local code=$? got=stopped; [ "$code" = 0 ] && got=passed
+  printf '%-34s %-22s want %-8s got %-8s %s\n' "$1" "$2" "$3" "$got" "$([ "$got" = "$3" ] && echo ok || echo WRONG)"
+  grep -m1 -E "^ERROR|did not complete" "$dir/out" | cut -c1-230
+  rm -r "$dir"
+}
+for f in Dockerfile deploy/nexus-stuns/Containerfile; do
+  one "$f" "the pin as committed" passed 'cp rust-toolchain.toml "$dir/"'
+  one "$f" "Windows line ends"    passed 'sed "s/$/\r/" rust-toolchain.toml > "$dir/rust-toolchain.toml"'
+  one "$f" "another release"      stopped 'sed "s/^channel = .*/channel = \"1.101.0\"/" rust-toolchain.toml > "$dir/rust-toolchain.toml"'
+  one "$f" "a moving channel"     stopped 'sed "s/^channel = .*/channel = \"stable\"/" rust-toolchain.toml > "$dir/rust-toolchain.toml"'
+  one "$f" "no pin file"          stopped ':'
+done

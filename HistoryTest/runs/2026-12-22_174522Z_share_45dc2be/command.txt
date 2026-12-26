@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash -c set -e; for x in taiwan arabic bt16; do m=${x%16}; echo "== adapter $x"; bash scripts/real/csh_use_check.sh /tmp/csh28/bin/nexus-runtime-2 /tmp/csh28/bin/nexus-share /tmp/csh28/bin/nexus /tmp/csh28/smol/base-f16.gguf /tmp/csh28/smol/$x /tmp/csh28/smol/merged-$m; done

@@ -138,7 +138,16 @@ fn main() -> ExitCode {
     // SECURITY (NTI-92): install the workspace aws-lc-rs TLS provider before any HTTPS/TLS client exists, so every
     // connection offers the hybrid X25519MLKEM768 group first (FIPS 203); reqwest has no ring fallback any more.
     nexus_tls::install_default_provider();
-    let cli = Cli::parse();
+    // On a system where the agent cannot run, that is the answer also when flags are missing or wrong:
+    // nobody should correct flags for it. `--help` and `--version` still work.
+    let cli = match (Cli::try_parse(), platform_problem(cfg!(unix))) {
+        (Ok(cli), _) => cli,
+        (Err(e), Some(why)) if e.use_stderr() => {
+            eprintln!("nexus-browse: {why}");
+            return ExitCode::from(EXIT_BACKEND);
+        }
+        (Err(e), _) => e.exit(),
+    };
     match run(cli) {
         Ok(code) => ExitCode::from(code),
         Err((code, msg)) => {

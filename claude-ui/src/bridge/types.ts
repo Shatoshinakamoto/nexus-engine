@@ -139,6 +139,14 @@ export const PROXY_ACTIONS = [
   "artexHealth",
   "artexCreateEngagement",
   "artexFindings",
+  // ALR-2 external engine registry & WFR-4..9 workflow-v1 control plane.
+  "registeredEnginesList",
+  "workflowV1Submit",
+  "workflowV1Status",
+  "workflowV1Events",
+  "workflowV1Cancel",
+  "workflowV1Approve",
+  "workflowV1Verify",
 ] as const;
 export type ProxyAction = (typeof PROXY_ACTIONS)[number];
 
@@ -261,8 +269,16 @@ export const RUNTIME_ACTIONS = [
   "shareManifest",
   "shareFit",
   "shareFitHash",
+  // CSH-46/48: installed community items: list them, use one, stop using it, remove it.
+  "shareInstalled",
+  "shareUse",
+  "shareStopUse",
+  "shareRemove",
   "shareList",
   "benchPick",
+  "openKnowledgeSources",
+  "openKnowledgeSearch",
+  "openKnowledgeSqlCheck",
   "sharePack",
   "shareIpfsStatus",
   "shareIpfsFetch",
@@ -308,6 +324,8 @@ export const RUNTIME_ACTIONS = [
   "sliceFuseStart",
   "gpuCheckStart",
   "gpuAdapters",
+  "gpuInventory",
+  "gpuPlacement",
   "gpuTensors",
   "gpuBenchStart",
   "nxuSignStart",
@@ -387,6 +405,10 @@ export const SENSITIVE_PROXY_ACTIONS: readonly ProxyAction[] = [
   "r9PoolApply",
   "r9PoolRelease",
   "r9BenchStart",
+  "workflowV1Submit",
+  "workflowV1Cancel",
+  "workflowV1Approve",
+  "workflowV1Verify",
 ];
 export const SENSITIVE_RUNTIME_ACTIONS: readonly RuntimeAction[] = [
   "safeguardsToggle",
@@ -457,6 +479,10 @@ export const SENSITIVE_RUNTIME_ACTIONS: readonly RuntimeAction[] = [
   "sharePack",
   "shareIpfsFetch",
   "shareIpfsPin",
+  // CSH-46/48: using an item changes how a model answers or copies files into place; removing deletes this copy.
+  // `shareStopUse` is not here: it only ends such a use, and one click brings it back.
+  "shareUse",
+  "shareRemove",
   // CSH-10 hub: each of these sends to, or changes, the community hub this computer talks to.
   "shareHubSettings",
   "shareHubSync",
@@ -1003,6 +1029,11 @@ export interface Bridge extends HubBridgeParts {
     pull(model: string): Promise<{ ok: true; pullId: string } | { ok: false; error: string; declined?: boolean }>;
     /** Opens the native "Browse files" (several model files) or "Browse folder" (recursive) dialog. */
     pick(mode: "files" | "folder"): Promise<IntakeResult>;
+  };
+  /** UIX-03 (CCR-3): generic OS file/folder pickers returning non-symlink local paths. */
+  dialog: {
+    pickFile(): Promise<{ ok: true; cancelled: boolean; paths: string[] }>;
+    pickFolder(): Promise<{ ok: true; cancelled: boolean; paths: string[] }>;
   };
   catalog: {
     search(source: CatalogSource, query: string): Promise<{ ok: boolean; items: CatalogItem[]; error?: string }>;

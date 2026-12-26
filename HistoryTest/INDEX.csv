@@ -2731,6 +2731,7 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-22_140326Z_ci-rust-toolchain_c0a1c1c,2026-12-22T14:03:26Z,ci-rust-toolchain,c0a1c1c,claude/project-thread-37a4f5 / PR 533,cloud container,pass,942,0,25,"Rust pin 1.100.1: a GitHub runner installs it by itself, and the checks again after merging main 2c61ee32"
 2026-12-22_140601Z_site_fdb81da,2026-12-22T14:06:01Z,site,fdb81da,claude/project-thread-y2fgpw,cloud container,pass,19,0,0,"Site: goal totals removed, private repository name kept off every page (19 tests) plus site checks"
 2026-12-22_141026Z_distil_19c040e,2026-12-22T14:10:26Z,distil,19c040e,,cloud container,pass,11,0,0,"Docs and records change of the distillation work (pilot, fixed PC settings, doubled roadmap row): lock, format, crate te"
+2026-12-22_142056Z_ci-rust-pin-age_83721bf,2026-12-22T14:20:56Z,ci-rust-pin-age,83721bf,claude/project-thread-37a4f5,cloud container,pass,565,0,12,"Weekly read-only check of the Rust pin's age: the workflow, its 13 tests, and 19 forbidden changes that the tests refuse"
 2026-12-22_142259Z_share_0ad5296,2026-12-22T14:22:59Z,share,0ad5296,main,cloud container,fail,982,0,19,"Hub PC fixes 3 to 5, split models (CSH-59) and an own swarm folder for a desktop copy (SWM-20): Rust unit tests, Tauri c"
 2026-12-22_142427Z_bench_87f2796,2026-12-22T14:24:27Z,bench,87f2796,,cloud container,pass,55,0,0,Benchmark scripts write the same bytes on Windows and Linux: unit tests
 2026-12-22_142431Z_bench_87f2796,2026-12-22T14:24:31Z,bench,87f2796,,cloud container,pass,6,0,0,"Line-end fault: the new tests find it in the old scripts, and the real GSM8K set gets one digest"
@@ -2766,6 +2767,7 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-22_155948Z_bench_c8d56c6,2026-12-22T15:59:48Z,bench,c8d56c6,,cloud container,pass,234,0,0,"nexus-bench and nexus-share: tests, format, clippy and the F-20 static scans on the merged tree"
 2026-12-22_160033Z_site_4fa9230,2026-12-22T16:00:33Z,site,4fa9230,,cloud container,pass,22,0,0,Engine site: guides after the sandbox and Ask me first fixes
 2026-12-22_160350Z_browser-agent_e504d1d,2026-12-22T16:03:50Z,browser-agent,e504d1d,,cloud container,pass,220,0,10,"Browser write gate covers WebSockets, workers, nested frames, pop-ups and WebRTC; the run report masks typed secrets"
+2026-12-22_160500Z_runtime-media-plan_e31bc61,2026-12-22T16:05:00Z,runtime-media-plan,e31bc61,,user PC (Windows),pass,31,0,0,LTX-PC-2: the media planner's cloud law against 25 real SD-Turbo pictures on the owner's Windows PC
 2026-12-22_161156Z_bench_9d09f01,2026-12-22T16:11:56Z,bench,9d09f01,,cloud container,fail,,,,"Escalation in nexus-runtime decide: built binaries, tiny models, and two real models (Qwen2.5 0.5B and 1.5B) with timing"
 2026-12-22_161330Z_bench_9d09f01,2026-12-22T16:13:30Z,bench,9d09f01,,cloud container,fail,,,,"Escalation in nexus-runtime decide: built binaries, tiny models, and two real models (Qwen2.5 0.5B and 1.5B) with timing"
 2026-12-22_161604Z_site_bd93670,2026-12-22T16:16:04Z,site,bd93670,,cloud container,pass,22,0,0,Public site after the browser guide update
@@ -2785,7 +2787,31 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-22_172609Z_site_312f5a5,2026-12-22T17:26:09Z,site,312f5a5,,cloud container,fail,42,2,0,"Engine site: start pages, five guides and the checked lab format"
 2026-12-22_172703Z_site_312f5a5,2026-12-22T17:27:03Z,site,312f5a5,,cloud container,pass,44,0,0,"Engine site: start pages, five guides and the checked lab format (after the test fix)"
 2026-12-22_173320Z_claude-rust_1b2d705,2026-12-22T17:33:20Z,claude-rust,1b2d705,,cloud container,pass,721,0,19,Settings import: what you allow is what is saved
+2026-12-22_174522Z_desktop_45dc2be,2026-12-22T17:45:22Z,desktop,45dc2be,main,cloud container,pass,720,0,19,"Desktop core with community items: bridge, questions, command line (CSH-46, CSH-48)"
+2026-12-22_174522Z_share_45dc2be,2026-12-22T17:45:22Z,share,45dc2be,main,cloud container,pass,198,0,0,"Community items in use on a real runtime, with three real public adapters (CSH-46, CSH-48, CSH-60)"
+2026-12-22_174755Z_desktop_45dc2be,2026-12-22T17:47:55Z,desktop,45dc2be,main,cloud container,pass,694,0,2,"Desktop page with My community items: types, build, texts, unit tests (CSH-46, CSH-48)"
+2026-12-22_174832Z_desktop_45dc2be,2026-12-22T17:48:32Z,desktop,45dc2be,main,cloud container,fail,333,2,0,"Desktop page in a real browser, with My community items (CSH-46, CSH-48)"
 2026-12-22_174935Z_front-matter-nti152-unit_7ba3a3e,2026-12-22T17:49:35Z,front-matter-nti152-unit,7ba3a3e,,cloud container,pass,50,0,0,front-matter-nti152-unit
 2026-12-22_175010Z_runtime_7aae4f0,2026-12-22T17:50:10Z,runtime,7aae4f0,,cloud container,pass,23,0,0,Streamed /api/chat with tools answers with tool calls (NBS-57)
 2026-12-22_175220Z_child-safety-nti154-before_bddc814,2026-12-22T17:52:20Z,child-safety-nti154-before,bddc814,,cloud container,pass,101,0,1,child-safety-nti154-before
+2026-12-22_175351Z_runtime_45dc2be,2026-12-22T17:53:51Z,runtime,45dc2be,main,cloud container,fail,1848,8,15,"Runtime with community items in use: the whole library and 29 server and program tests (CSH-46, CSH-48, CSH-60)"
+2026-12-22_175355Z_share_45dc2be,2026-12-22T17:53:55Z,share,45dc2be,main,cloud container,pass,738,0,1,"Community sharing crates on the joined tree: share, redact, swarm, bench, distil, ollama (CSH-46, CSH-48, CSH-60)"
+2026-12-22_175701Z_site_ff01dab,2026-12-22T17:57:01Z,site,ff01dab,,cloud container,pass,53,0,0,"Public site: checker for commands, options, routes and variables on pages"
+2026-12-22_175732Z_runtime_45dc2be,2026-12-22T17:57:32Z,runtime,45dc2be,main,cloud container,pass,97,0,3,"The five runtime test programs that stopped for lack of free disk space, again (CSH-46, CSH-48, CSH-60)"
 2026-12-22_175913Z_child-safety-nti154_bddc814,2026-12-22T17:59:13Z,child-safety-nti154,bddc814,,cloud container,pass,105,0,1,child-safety-nti154
+2026-12-22_180141Z_browser-agent_32df4c1,2026-12-22T18:01:41Z,browser-agent,32df4c1,,cloud container,pass,653,0,25,"Browser agent: repeats reach the person, and the write gate holds in more places"
+2026-12-22_180221Z_runtime_45dc2be,2026-12-22T18:02:21Z,runtime,45dc2be,main,cloud container,fail,16,4,0,"Real public adapters equal their merged models: 12 for Qwen2.5 0.5B, 3 for SmolLM2 135M (CSH-60)"
+2026-12-22_180608Z_runtime_45dc2be,2026-12-22T18:06:08Z,runtime,45dc2be,main,cloud container,pass,4,0,0,"The real GGUF adapter equals its merged model: SmolLM2 135M, 32 and 16 bit file, on both forms of the base (CSH-60)"
+2026-12-22_180917Z_share_de5ce38,2026-12-22T18:09:17Z,share,de5ce38,main,cloud container,pass,105,0,0,"Share and redaction crates, format check and documentation checks after joining main again (CSH-46, CSH-48, CSH-60)"
+2026-12-22_181029Z_desktop_de5ce38,2026-12-22T18:10:29Z,desktop,de5ce38,main,cloud container,pass,723,0,19,"Desktop core after joining main again: community items beside the new settings import (CSH-46, CSH-48)"
+2026-12-22_181029Z_runtime_de5ce38,2026-12-22T18:10:29Z,runtime,de5ce38,main,cloud container,pass,1788,0,14,"Runtime after joining main again: library, community items, adapters, desktop routes, streamed tool calls (CSH-46, CSH-4"
+2026-12-22_181206Z_site_69c13e9,2026-12-22T18:12:06Z,site,69c13e9,,cloud container,pass,53,0,0,Public site and compose file after the build instructions were corrected
+2026-12-22_182555Z_runtime-media-plan_66a80cc,2026-12-22T18:25:55Z,runtime-media-plan,66a80cc,,cloud container,partial,3525,5,120,"LTX-E32: fast SD-Turbo kernels against the default, pictures, times and memory"
+2026-12-22_182840Z_runtime-bml_e58dae0,2026-12-22T18:28:40Z,runtime-bml,e58dae0,main,cloud container,pass,2745,0,17,"Big models whose memory copy does not fit run from the file (BML-12); IQ4_XS, Q3_K_M and IQ2_M measured"
+2026-12-22_184630Z_docs_58681df,2026-12-22T18:46:30Z,docs,58681df,,cloud container,pass,,,,Docs and site checks after the letter and plan update for the fork's Windows test build (FQK)
+2026-12-22_184755Z_distil_117a282,2026-12-22T18:47:55Z,distil,117a282,,cloud container,pass,,,,LTS-2: gate of the data hand-over with the real program and the GSM8K training rows
+2026-12-22_184809Z_distil_117a282,2026-12-22T18:48:09Z,distil,117a282,,cloud container,pass,5,0,0,"LTS-2: lock, format, tests and lint of nexus-distil, roadmap checks"
+2026-12-22_184833Z_runtime_9126202,2026-12-22T18:48:33Z,runtime,9126202,,cloud container,pass,2066,0,13,P2P-AI profile keeps the owner's databases and its reply limit; daily minutes hold while a model loads
+2026-12-22_185833Z_ci-rust-toolchain_4bbd624,2026-12-22T18:58:33Z,ci-rust-toolchain,4bbd624,main,cloud container,pass,833,0,12,"Container files on the pinned Rust release: the check, two image builds, the STUN server image run as documented, IPv4 a"
+2026-12-22_190101Z_approval-desktop_1f3e627,2026-12-22T19:01:01Z,approval-desktop,1f3e627,,cloud container,pass,2082,0,38,"Ask me first for tools you run yourself, with the real gateway and proxy; sandbox labels"
+2026-12-22_190406Z_runtime-nxdb49-heal-real-pc_0bc2a85,2026-12-22T19:04:06Z,runtime-nxdb49-heal-real-pc,0bc2a85,,user PC (Windows),pass,1,0,0,"PC-NXDB-49-3: a grown 1.5B model after one short training round, against its source and against a model from scratch, on"

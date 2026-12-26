@@ -11,7 +11,7 @@
  * Outputs: `shareSeed`, `shareFetch` and `shareList` runtime calls (both SENSITIVE_RUNTIME_ACTIONS: the shell asks with a native
  *          confirmation first, NIST AC-3 / AU-2); `shareIpfsFetch` and `shareIpfsPin` when public IPFS is on. The publish
  *          wizard is CommunityPublish.tsx, the hub settings are CommunityHub.tsx; `shareHubFetch` and `shareHubPublish`
- *          (also confirmed by the shell) when a hub is set.
+ *          (also confirmed by the shell) when a hub is set. What was installed, and using it, is CommunityItems.tsx.
  * Security:
  *  - Seeding offers a package to the network and a fetch downloads one, so both are confirmed by the shell.
  *  - The summary is a preview only; the runtime verifies the signature and every block (CWE-345) and installs into
@@ -29,6 +29,7 @@ import { parseIpfs, publishRefusal } from "../lib/communityPublish";
 import { formatBytes, SHARE_KINDS, type Listing } from "../lib/sharePreview";
 import { activeFilterCount, NO_FILTERS, searchArgs, SIZE_CAPS, SORTS, type SearchFilters, type SortChoice } from "../lib/shareFit";
 import { CommunityHub } from "./CommunityHub";
+import { CommunityItems } from "./CommunityItems";
 import { CommunityPublish } from "./CommunityPublish";
 import { ShareFit } from "./ShareFit";
 import { SharePreview } from "./SharePreview";
@@ -349,6 +350,8 @@ export function CommunityShare() {
       ) : null}
       {status.error && !s ? <Callout tone="danger">{status.error}</Callout> : null}
     </Card>
+    {/* CSH-46/48: read again as soon as the status above shows another installed package. */}
+    <CommunityItems installed={s?.installed.join(" ") ?? ""} />
     <CommunityHub status={hub} refresh={hubLoad.refresh} />
     <CommunityPublish seedReady={s?.running === true} onDone={status.refresh} />
     </>

@@ -220,6 +220,7 @@
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/features/lmstudio-api</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/features/local-diagnostics</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/features/local-only-http</loc></url>
+  <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/features/lora-data-handover</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/features/mcp-gateway</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/features/mcp-nx</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/features/mdns-dns-sd</loc></url>
@@ -362,6 +363,7 @@
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/configuration/passive-training</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/configuration/retrieval-settings</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/configuration/router9-json</loc></url>
+  <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/configuration/rust-pin-age-workflow</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/configuration/rust-toolchain</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/configuration/site-live-workflow</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/configuration/site-vercel</loc></url>
@@ -388,6 +390,7 @@
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/commands/csh-fit-check</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/commands/csh-hub-check</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/commands/csh-keys-check</loc></url>
+  <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/commands/csh-use-check</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/commands/cube-bench-report</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/commands/dbrt-store-bench</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/commands/decide</loc></url>
@@ -414,6 +417,7 @@
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/commands/latency-lab</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/commands/licence-detect</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/commands/licence-pool</loc></url>
+  <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/commands/lts-handover-real</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/commands/ltx-e31-sana-step0</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/commands/media-plan-cells</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/commands/mend-conflicts</loc></url>
@@ -466,6 +470,7 @@
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/commands/nti124-localai-collection</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/commands/nti128-import-gate</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/commands/nti33-shelf-build</loc></url>
+  <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/commands/nti86-held-checks</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/commands/nxdb-chat-eval</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/commands/nxn</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/commands/ogec-sd-decode-check</loc></url>
@@ -480,6 +485,7 @@
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/commands/script-sweep</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/commands/site-check-ecosystem</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/commands/site-check-labs</loc></url>
+  <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/commands/site-check-pages</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/commands/site-tools</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/commands/stage</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/commands/swarm</loc></url>
@@ -537,6 +543,7 @@
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/files/share-fit-files</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/files/share-hub-files</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/files/share-package-format</loc></url>
+  <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/files/share-use-files</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/files/signpath-artifact-configuration</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/files/site-ecosystem</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/files/site-lab-specs</loc></url>

@@ -23,7 +23,7 @@ merge-able.
 
 | Tool | Version |
 |---|---|
-| Rust | stable ≥ 1.89 |
+| Rust | through [rustup](https://rustup.rs), which installs the release pinned in `rust-toolchain.toml`; the workspace needs 1.95 or newer |
 | Node.js | ≥ 22.5 (native `node:sqlite`) |
 | Python | ≥ 3.10 |
 

@@ -115,7 +115,9 @@ export function activeFilterCount(f: SearchFilters): number {
 export interface FitRow {
   /** The name the runtime serves the model under. */
   name: string;
-  /** The model's file name; the id for "check for an exact match". */
+  /** The name a person knows the model by: a file name, or its name in Ollama or LM Studio. */
+  shown: string;
+  /** The id of the model in this list: a file name, or the served name of a model from another app's folder. */
   file: string;
   bytes: number;
   format: string;
@@ -168,6 +170,8 @@ export function parseFitRow(v: unknown): FitRow | null {
   const label = gradeLabel(o.grade);
   return {
     name,
+    // A runtime from before 2026-12-22 sends no such name.
+    shown: cleanText(o.shown, 300) || name,
     file,
     bytes,
     format: cleanText(o.format, 32) ?? "unknown",

@@ -98,6 +98,7 @@ tests already exist).
 | `BML-9` | **Tensor-parallel split** of heads / expert columns across devices (one PC GPU + CPU, or swarm peers on a fast LAN) | Bandwidth adds up across devices; this is the TPU's real trick | Belongs to MDC-9 executor and swarm; needs owner GPU consent (gpu_safety rules) |
 | `BML-10` | **Parallel multi-file load + threaded repack** for sharded GGUF / safetensors | Shorter time to first token on 100+ GB models | Load time on A: before/after |
 | `BML-11` | **Serving**: keep-alive pings during long tool-call generation and a thinking budget that forces an answer, on `/v1/messages` and `/v1/chat/completions` (check what nexus-proxy / router9 already do first) | Fewer dropped agent calls behind tunnels | Check existing code; test through a Cloudflare tunnel |
+| `BML-12` | **No copy that does not fit**: when the Q8_0 copy of a K-quant or low-bit GGUF is larger than the computer can hold, run the file in place instead of failing (found while doing `BML-1`) | A 100-billion-weight `Q4_K_M` file loads on a 96 GB PC without a switch; it needs its own size in page cache instead of a 106 GB copy | A real model whose copy does not fit in the test computer |
 
 ## 5. Cross-repo notes
 
@@ -136,6 +137,9 @@ inflated to 8.5 bits, and speculative verification of MoE models reads too many 
 - `BML-1b` **built**: AVX2 kernels for all ten kinds, bit-identical to decode-then-dot. One thread, before -> after in
   Gweights/s: Q2_K 0.95 -> 6.58, Q3_K 0.83 -> 6.40, IQ4_XS 1.27 -> 7.17, IQ1_S 0.96 -> 4.79, IQ1_M 0.72 -> 3.89. Real Q2_K
   decode is 6x faster and now 0.78-0.91x of Q8_0 on a quiet cloud box (was 0.12-0.21x). On the PC it is 2.1x of Q8_0.
+- `BML-12` **built, on by default** (2026-12-22): a GGUF whose copy would take more than the installed memory less one eighth
+  less 2 GiB (82 GiB on a 96 GiB PC) stays in place, whatever its main type. Before, such a load failed or paged unless
+  the user knew the two switches. See [the feature page](../features/native-lowbit-kernels.md#1-overview).
 - `BML-2` (planar repack) **not started**, and now lower on the list. An estimate from the PC's decode speed and the bytes
   each token reads: the Q8_0 copy moves about 22 GB/s through memory, `Q2_K` in place already 19 to 20 GB/s, so a faster
   kernel could win about 15 % there at most. `IQ3_XS` in place moves only 9 to 12 GB/s, so its decoder is still the limit: a
@@ -156,7 +160,7 @@ inflated to 8.5 bits, and speculative verification of MoE models reads too many 
 | `BML-PC-1` | In-place low-bit decode on the 5900X | Qwen2.5-Coder-1.5B `IQ3_XS` and `Q2_K`, 128 greedy tokens, two rounds, default vs `NEXUS_LOWBIT_NATIVE=1 NEXUS_KQUANT_NATIVE=1`; record decode tok/s, peak memory, time to first token | Native decode at least 1.0x of default on both files (then propose default-on); memory about a third. **Passed 2026-12-22**, see [the result](#bml-pc-1-result) |
 | `BML-PC-2` | Batched short verify | A MoE larger than half the RAM with speculative decoding, `NEXUS_BATCHED_VERIFY=1` vs off; tok/s and `expert_passes` (`NEXUS_LAYER_PROFILE=1`) | Same tokens; tok/s not below off. Blocked until such a model is on the PC |
 | `BML-PC-3` | Compressed latent KV on an MLA model: does `NEXUS_KV_DTYPE=f16` or `int8c` lose facts or code quality against `f32`? | DeepSeek-Coder-V2-Lite-Instruct `Q4_K_M`, three settings, needle check (9 cases each) and LiveCodeBench v6 smoke set. Exact commands: [BML-PC-3 steps](#bml-pc-3-steps) | Needle: `f16` and `int8c` find every needle that `f32` finds. LCB: no more than one problem below `f32`, and not below it on a rerun. KV bytes about 50 % (`f16`) and about 27 % (`int8c`) of `f32` |
-| `BML-PC-4` | Which other low-bit formats are faster in place on the PC? | Files `Q3_K_M`, `IQ4_XS`, `IQ2_M` and again `IQ3_XS` and `Q2_K` of the model of `BML-PC-1` ([list](#bml-pc-4-files)); the copy (`NEXUS_LOWBIT_NATIVE=0`) against in place (both switches at `1`); a short prompt and one of about 1,000 tokens; 128 greedy tokens; two rounds. Record load time, first token, decode tok/s, peak memory and the hash of each output | A format becomes a default when, in both rounds, decode is at least 1.10x of the copy, an answer of 256 tokens to the long prompt is complete no later than from the copy, and peak memory is below half |
+| `BML-PC-4` | Which other low-bit formats are faster in place on the PC? (In the cloud `IQ4_XS` and `Q3_K_M` are, `IQ2_M` is not: [numbers](#bml-pc-4-files)) | Files `Q3_K_M`, `IQ4_XS`, `IQ2_M` and again `IQ3_XS` and `Q2_K` of the model of `BML-PC-1` ([list](#bml-pc-4-files)); the copy (`NEXUS_LOWBIT_NATIVE=0`) against in place (both switches at `1`); a short prompt and one of about 1,000 tokens; 128 greedy tokens; two rounds. Record load time, first token, decode tok/s, peak memory and the hash of each output. Then once, for `BML-12`: any `Q4_K_M` file with `NEXUS_DIRECT_MAX_RAM_MB=1024` and no switch | A format becomes a default when, in both rounds, decode is at least 1.10x of the copy, an answer of 256 tokens to the long prompt is complete no later than from the copy, and peak memory is below half. `BML-12`: the log says that every tensor that can run as it is stored stays in the file, and the model answers |
 
 ### BML-PC-1 result
 
@@ -194,6 +198,15 @@ SHA-256 are from the Hugging Face record, read on 2026-12-22. The first two file
 | `IQ2_M.gguf` | 601,055,008 | `2b00b44724cb877ee442a190bec473eb7c50c5837ecf19fdd9fc3f0f48d94c39` |
 
 The long prompt must be a new text in every run, because the server keeps the prefix of earlier prompts.
+
+What the cloud measured on 2026-12-22 with these files (4 vCPU, two rounds, a prompt of 1,236 tokens; copy / in place, all
+numbers in [the feature page](../features/native-lowbit-kernels.md#three-more-formats)):
+
+| File | Decode against the copy | Reading time against the copy | Peak memory | On this evidence |
+|---|---|---|---|---|
+| `IQ4_XS` | 1.35x / 1.27x | 1.00x / 1.02x | 40 % | passes the bar in the cloud; first candidate |
+| `Q3_K_M` | 1.54x / 1.41x | 1.16x / 1.26x | 38 % | passes the bar in the cloud; ahead after 120 to 230 written tokens |
+| `IQ2_M` | 0.96x / 0.94x | 1.31x / 1.29x | 32 % | does not pass; memory only |
 
 ### BML-PC-3 steps
 

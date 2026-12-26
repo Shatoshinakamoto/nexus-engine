@@ -25,7 +25,10 @@ Local-first by design: no telemetry, loopback-only defaults, SQLite state.
 
 ### Option A — container (fastest)
 
+The image is built from two repositories that lie side by side (Docker Compose 2.17 or newer):
+
 ```bash
+git clone https://github.com/Shatoshinakamoto/nexus-database.git
 git clone https://github.com/Shatoshinakamoto/nexus-engine.git
 cd nexus-engine
 

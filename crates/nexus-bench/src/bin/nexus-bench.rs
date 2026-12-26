@@ -31,6 +31,10 @@ use ring::rand::SystemRandom;
 use ring::signature::{Ed25519KeyPair, KeyPair};
 
 use nexus_bench::cli::{self, USAGE};
+use nexus_bench::connectome_jepa::{
+    benchmark_sparse_connectome_graph, import_malecns_subgraph, MaleCNSNeuronRecord, SynapseEdge,
+    MAX_CONNECTOME_NEURONS, MAX_SIMULATION_TICKS,
+};
 use nexus_bench::decentral;
 use nexus_bench::importers::{import_epoch, import_huggingface, import_lmarena, SourceMap};
 use nexus_bench::irt::{self, Anchors, FitOptions, IrtFile, ItemSet, Selection};
@@ -48,6 +52,7 @@ use nexus_bench::record::{
 use nexus_bench::registry::Registry;
 use nexus_bench::review::{Reviews, Verdict, MAX_REVIEWS_FILE};
 use nexus_bench::review_trust::{TrustSet, TrustedReviews, MAX_LISTS, MAX_TRUST_FILE};
+use nexus_bench::router_comparison::{balanced_randomized_schedule, RouterCandidate};
 use nexus_bench::score::{collect, score_model, Note, Report, View, DEFAULT_ROUNDS};
 use nexus_bench::tally;
 use nexus_pq_sign::hybrid::Policy;
@@ -382,6 +387,8 @@ fn main() {
         "host" => cmd_host(&a), // NBS-43/44: per-hardware host cards, minimum-score peer filter (host.rs)
         "evidence" => cmd_evidence(&a), // NBS-48: one line per verified result for records kept elsewhere
         "evidence-check" => cmd_evidence_check(&a), // NBS-48: the reference reader of those lines
+        "connectome" => cmd_connectome(&a),
+        "router-compare" => cmd_router_compare(&a),
         "queue" => cmd_queue(&a), // NBS-32/33: decentralized queue records and rules (decentral.rs)
         "reviews" => {
             let (src, _) = REVIEWS.get().unwrap_or_else(|| usage());
@@ -1366,29 +1373,44 @@ fn int_flag(a: &Args, flag: &str, def: i64, lo: i64, hi: i64) -> i64 {
     v
 }
 
-/// The weight files directly in `dir` as pick candidates: name = file name, CID = the file's content id (the same
-/// value `ipfs add --cid-version=1` and `p2pbench own` give), bytes = file size.
+/// The weight files and NXDB model folders directly in `dir` as pick candidates:
+/// - plain `.gguf` / `.safetensors` files: name = file name, CID = UnixFS content id (`ipfs add --cid-version=1`),
+///   bytes = file size;
+/// - verified NXDB model folders (`<dir>/<sub >/model.nxdbp`): name = folder name, CID = raw CIDv1 derived from the
+///   verified `model.root` catalog digest (`nexus_bench::host::nxdb_root_cid`), bytes = `schema.source.bytes`. Nothing
+///   in the NXDB folder's layers is hashed again (NXDB-75 / NBS-47).
 ///
-/// Only plain `.gguf` and `.safetensors` files count; sub-folders are not entered.
-///
-/// Security: links and special files are skipped (lstat, CWE-59); at most 1,000 files are read (CWE-400); every
-/// file is hashed here, so a name alone never stands for a model (CWE-345). Reading is streamed: a large model
-/// costs time, not memory.
+/// Security: links and special files are skipped (`symlink_metadata`, CWE-59); at most 1,000 candidates are read
+/// (CWE-400); every flat file is streamed and every NXDB folder verifies `model.nxdbp` via `Model::open` (CWE-345).
 fn installed_models(dir: &Path) -> Vec<nexus_bench::host::Candidate> {
-    let mut files: Vec<PathBuf> = std::fs::read_dir(dir)
+    let entries: Vec<PathBuf> = std::fs::read_dir(dir)
         .unwrap_or_else(|_| fail("unreadable"))
         .filter_map(|e| Some(e.ok()?.path()))
+        .collect();
+    let mut files: Vec<PathBuf> = entries
+        .iter()
         .filter(|p| {
             let ext = p.extension().and_then(|e| e.to_str()).unwrap_or("");
             matches!(ext, "gguf" | "safetensors")
                 && std::fs::symlink_metadata(p).is_ok_and(|m| m.is_file())
         })
+        .cloned()
+        .collect();
+    let mut folders: Vec<PathBuf> = entries
+        .iter()
+        .filter(|p| {
+            std::fs::symlink_metadata(p).is_ok_and(|m| m.is_dir())
+                && std::fs::symlink_metadata(p.join(nexus_nxdb::model::MODEL_FILE))
+                    .is_ok_and(|m| m.is_file())
+        })
+        .cloned()
         .collect();
     files.sort();
-    if files.len() > 1000 {
+    folders.sort();
+    if files.len() + folders.len() > 1000 {
         fail("too_many_candidates");
     }
-    files
+    let mut out: Vec<nexus_bench::host::Candidate> = files
         .iter()
         .filter_map(|p| {
             let name = p.file_name()?.to_str()?.to_string();
@@ -1403,7 +1425,21 @@ fn installed_models(dir: &Path) -> Vec<nexus_bench::host::Candidate> {
                 bytes: built.filesize,
             })
         })
-        .collect()
+        .collect();
+    for p in &folders {
+        let Some(name) = p.file_name().and_then(|n| n.to_str()).map(str::to_string) else {
+            continue;
+        };
+        let opened = nexus_nxdb::model::Model::open(p).unwrap_or_else(|_| fail("unreadable"));
+        let model_cid =
+            nexus_bench::host::nxdb_root_cid(&opened.root).unwrap_or_else(|_| fail("unreadable"));
+        out.push(nexus_bench::host::Candidate {
+            name,
+            model_cid,
+            bytes: opened.schema.source.bytes,
+        });
+    }
+    out
 }
 
 /// `nexus-bench host ...` (plan section 8.9, rows NBS-43/44): sign a card from this node's own results, verify
@@ -1837,6 +1873,80 @@ fn cmd_evidence_check(a: &Args) {
     );
 }
 
+fn cmd_connectome(a: &Args) {
+    let neurons: usize = a
+        .one("--neurons")
+        .map(|v| v.parse().unwrap_or_else(|_| usage()))
+        .unwrap_or(64);
+    let ticks: usize = a
+        .one("--ticks")
+        .map(|v| v.parse().unwrap_or_else(|_| usage()))
+        .unwrap_or(32);
+    if neurons == 0
+        || neurons > MAX_CONNECTOME_NEURONS
+        || ticks == 0
+        || ticks > MAX_SIMULATION_TICKS
+    {
+        fail("connectome_bounds");
+    }
+    let records: Vec<MaleCNSNeuronRecord> = (0..neurons)
+        .map(|i| MaleCNSNeuronRecord {
+            body_id: 10_000 + i as u64,
+            cell_type: format!("DN{:02}", i % 16),
+            neuropil: "GNG".into(),
+            pre_synapses: 4,
+            post_synapses: 4,
+            attribution: "MaleCNS (HHMI Janelia / Google Research, CC-BY-4.0)".into(),
+        })
+        .collect();
+    let edges: Vec<SynapseEdge> = (0..neurons)
+        .map(|i| SynapseEdge {
+            pre: i,
+            post: (i + 1) % neurons,
+            weight: 1.25,
+        })
+        .collect();
+    let mut net =
+        import_malecns_subgraph(&records, edges, 0.5, 1.0).unwrap_or_else(|_| fail("bad_subgraph"));
+    let mut drive = vec![0.0f32; neurons];
+    drive[0] = 1.5;
+    let res = benchmark_sparse_connectome_graph(&mut net, &drive, ticks)
+        .unwrap_or_else(|_| fail("sim_failed"));
+    print_json(&res);
+}
+
+fn cmd_router_compare(a: &Args) {
+    let repetitions: usize = a
+        .one("--repetitions")
+        .map(|v| v.parse().unwrap_or_else(|_| usage()))
+        .unwrap_or(30);
+    let seed: u64 = a
+        .one("--seed")
+        .map(|v| v.parse().unwrap_or_else(|_| usage()))
+        .unwrap_or(42);
+    let schedule =
+        balanced_randomized_schedule(repetitions, seed).unwrap_or_else(|_| fail("bad_repetitions"));
+    let names: Vec<Vec<&'static str>> = schedule
+        .iter()
+        .map(|row| {
+            row.iter()
+                .map(|c| match c {
+                    RouterCandidate::NexusNative => "nexus_native",
+                    RouterCandidate::NineRouter => "nine_router",
+                    RouterCandidate::OmniRoute => "omni_route",
+                })
+                .collect()
+        })
+        .collect();
+    print_json(&serde_json::json!({
+        "ok": true,
+        "repetitions": repetitions,
+        "seed": seed,
+        "schedule_sample": names.iter().take(6).collect::<Vec<_>>(),
+        "total_trials": names.len()
+    }));
+}
+
 /// `nexus-bench queue ...` (plan section 8.7, rows NBS-32/33): sign and verify decentralized queue records and
 /// compute the shared rules. Every input file is untrusted and verified before use (CWE-345, CWE-347).
 fn cmd_queue(a: &Args) {
@@ -2034,5 +2144,55 @@ fn cmd_queue(a: &Args) {
             );
         }
         _ => usage(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn nxdb75_installed_models_reads_nxdb_folder_catalog_without_hashing_weights() {
+        let base = std::env::temp_dir().join(format!("nxdb75-cli-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&base);
+        let src_dir = base.join("src");
+        let models_dir = base.join("models");
+        std::fs::create_dir_all(&src_dir).unwrap();
+        std::fs::create_dir_all(&models_dir).unwrap();
+
+        // Build a minimal 1-tensor GGUF v3 file and import it into NXDB (`Model::open` requires >=1 tensor).
+        let src = src_dir.join("tiny.gguf");
+        let name = b"output.weight";
+        let mut gguf = Vec::new();
+        gguf.extend_from_slice(b"GGUF");
+        gguf.extend_from_slice(&3u32.to_le_bytes());
+        gguf.extend_from_slice(&1u64.to_le_bytes()); // tensor_count
+        gguf.extend_from_slice(&0u64.to_le_bytes()); // kv_count
+        gguf.extend_from_slice(&(name.len() as u64).to_le_bytes());
+        gguf.extend_from_slice(name);
+        gguf.extend_from_slice(&1u32.to_le_bytes()); // n_dims
+        gguf.extend_from_slice(&1u64.to_le_bytes()); // dim0
+        gguf.extend_from_slice(&0u32.to_le_bytes()); // GGML_TYPE_F32
+        gguf.extend_from_slice(&0u64.to_le_bytes()); // offset
+        let aligned_hdr = (gguf.len() + 31) & !31;
+        gguf.resize(aligned_hdr + 4, 0); // 1 f32 tensor element
+        let expected_len = gguf.len() as u64;
+        std::fs::write(&src, &gguf).unwrap();
+
+        let nxdb_dir = models_dir.join("tiny-nxdb");
+        let report = nexus_nxdb::model::import_gguf(&src, &nxdb_dir).unwrap();
+
+        // Plain empty folder must be ignored (no model.nxdbp).
+        std::fs::create_dir_all(models_dir.join("not-a-model.gguf")).unwrap();
+
+        let cands = installed_models(&models_dir);
+        assert_eq!(cands.len(), 1);
+        assert_eq!(cands[0].name, "tiny-nxdb");
+        assert_eq!(cands[0].bytes, expected_len);
+        assert_eq!(
+            cands[0].model_cid,
+            nexus_bench::host::nxdb_root_cid(&report.model_root).unwrap()
+        );
+        let _ = std::fs::remove_dir_all(&base);
     }
 }

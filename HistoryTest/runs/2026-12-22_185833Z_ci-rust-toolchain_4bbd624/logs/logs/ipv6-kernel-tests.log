@@ -1,0 +1,35 @@
+SeaBIOS (version 1.16.3-debian-1.16.3-2)
+Booting from ROM...
+=== Linux 6.8.0-163-generic, bindv6only=0,     inet6 ::1/128 scope host 
+=== the documented command, new program
+{"event":"listening","lab":false,"relay":null,"rendezvous":null,"stun":["0.0.0.0:3478","[::]:3478"]}
+{"answered":0,"dropped_malformed":0,"dropped_not_request":0,"dropped_oversize":0,"dropped_rate_limited":0,"dropped_reserved_source":0,"dropped_table_full":0,"event":"stopped","relay":null}
+{"answered":0,"dropped_malformed":0,"dropped_not_request":0,"dropped_oversize":0,"dropped_rate_limited":0,"dropped_reserved_source":0,"dropped_table_full":0,"event":"stopped","relay":null}
+exit 0
+=== the port is taken: the message names the address
+nexus-stuns: cannot bind --listen 0.0.0.0:3478
+exit 1
+=== unit test
+
+running 1 test
+test responder::tests::ipv4_and_ipv6_can_listen_on_one_port ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 120 filtered out; finished in 0.10s
+
+exit 0
+=== tests of the program
+
+running 4 tests
+test one_port_serves_ipv4_and_ipv6 ... ok
+test bad_flags_are_refused ... ok
+test public_mode_ignores_private_sources ... ok
+test stun_answers_and_survives_abuse ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 1.63s
+
+exit 0
+[    8.770371] reboot: Power down
+
+real	0m10.555s
+user	0m7.657s
+sys	0m0.303s

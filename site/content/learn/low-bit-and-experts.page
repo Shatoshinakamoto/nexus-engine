@@ -28,8 +28,9 @@ For the basics of models that don't fit in memory, read [running models bigger t
 |---|---|---|
 | Using `Q4_0`, `Q8_0` and `F16` weights in place | On | Nothing to do |
 | Using a `Q2_K` file in place, with everything in it | On, if the processor has AVX2 | Nothing to do. `NEXUS_LOWBIT_NATIVE=0` switches it off |
-| Using `Q3_K`, `IQ1`, `IQ2`, `IQ3` and `IQ4_XS` files in place | Off | `NEXUS_LOWBIT_NATIVE=1` and `NEXUS_KQUANT_NATIVE=1` |
-| Using `Q4_K`, `Q5_K`, `Q6_K` and `BF16` files in place | Off | `NEXUS_KQUANT_NATIVE=1` |
+| Using any of the files below in place because a converted copy would not fit in memory | On | Nothing to do. Both switches at `0` make the copy anyway |
+| Using smaller `Q3_K`, `IQ1`, `IQ2`, `IQ3` and `IQ4_XS` files in place | Off | `NEXUS_LOWBIT_NATIVE=1` and `NEXUS_KQUANT_NATIVE=1` |
+| Using smaller `Q4_K`, `Q5_K`, `Q6_K` and `BF16` files in place | Off | `NEXUS_KQUANT_NATIVE=1` |
 | Expert tier | Off | `NEXUS_EXPERT_TIER=1` |
 | Reading each expert once when checking guessed words (speculative decoding) | Off | `NEXUS_BATCHED_VERIFY=1` |
 | Latent cache of DeepSeek-style models, stored once | On for those models | Nothing to do |
@@ -38,8 +39,8 @@ For the basics of models that don't fit in memory, read [running models bigger t
 | RAM ceiling for plans with several slices at once | On | Nothing to do |
 | Planning and checking a model in slices | A command you run | `nexus-ollama slice-plan`, `nexus-ollama slice-run` |
 
-The names in capitals are environment variables of `nexus-runtime`. Set them before you start it. To switch one of the
-first three rows or `NEXUS_BATCHED_VERIFY` on, the value must be exactly `1`.
+The names in capitals are environment variables of `nexus-runtime`. Set them before you start it. To switch in-place use or
+`NEXUS_BATCHED_VERIFY` on, the value must be exactly `1`.
 
 ## Low-bit weights in place
 
@@ -48,8 +49,9 @@ about one byte per weight. Or it uses them in place: the file is mapped into mem
 block at a time, uses it and forgets it.
 
 Many files mix several formats, so NEXUS decides once for the whole file, by the format that holds the most weights. If that
-is `Q2_K`, the file is used in place, because the Windows PC wrote twice as fast that way. For all other files the two
-switches decide, and it is best to set both.
+is `Q2_K`, the file is used in place, because the Windows PC wrote twice as fast that way. A file whose converted copy would
+not fit in the computer's memory is used in place too, whatever its format: slow is better than not at all. For all other
+files the two switches decide, and it is best to set both.
 
 This has a second benefit. The conversion to `Q8_0` rounds the numbers once more. The in-place path uses the file's own
 numbers, so its answers are closer to what the file really says.
@@ -126,7 +128,8 @@ The first 16 words of a chat stay in the exact format.
 - The PC measurement used one small model. `IQ3_XS` was faster there too, but by a changing amount, and on the cloud machine it
   read a long question 1.2 to 1.5 times slower than the copy. So it stays a switch.
 - The fast version needs a processor with AVX2. Others use a slower path. Of the smallest formats, only `Q2_K` and `IQ3_XS` files
-  were tried as real models. `IQ1`, `IQ2` and `IQ4_XS` were tested with made-up numbers only.
+  were tried as real models on the PC. On the cloud machine `IQ4_XS` and `Q3_K_M` wrote 1.3 to 1.5 times faster in place, and
+  `IQ2_M` no faster. They stay switches until the PC has measured them. `IQ1` was tested with made-up numbers only.
 - The expert tier was not measured on Windows, where memory is handed back in another way. It switches itself off beside some
   other memory switches.
 - `int8c` loses a little accuracy. It was not tested on very long chats or on a task score for DeepSeek-style models.

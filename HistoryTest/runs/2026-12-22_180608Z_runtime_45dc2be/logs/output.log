@@ -1,0 +1,45 @@
+== 1: smol/base + bt/f32.gguf against merged-bt
+    1.77 s  model opened
+    1.90 s  numbers of the plain model
+    1.95 s  adapter fitted
+    2.11 s  signed
+    2.42 s  verified
+    2.56 s  numbers with the adapter
+rank 16, 105 layers, 30 reordered, 0 split, F32, 9 MiB, changes the numbers by 0.5311
+from the merged model: 0.00001 with the adapter, 0.40870 without it
+.
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 8 filtered out; finished in 3.40s
+== 2: smol/base + bt/f16.gguf against merged-bt
+    1.64 s  model opened
+    1.77 s  numbers of the plain model
+    1.79 s  adapter fitted
+    1.90 s  signed
+    2.08 s  verified
+    2.21 s  numbers with the adapter
+rank 16, 105 layers, 30 reordered, 0 split, F16, 4 MiB, changes the numbers by 0.5311
+from the merged model: 0.00001 with the adapter, 0.40870 without it
+.
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 8 filtered out; finished in 2.58s
+== 3: smol/base-f16.gguf + bt/f32.gguf against merged-bt
+    0.09 s  model opened
+    0.23 s  numbers of the plain model
+    0.24 s  adapter fitted
+    0.41 s  signed
+    0.72 s  verified
+    0.86 s  numbers with the adapter
+rank 16, 105 layers, 0 reordered, 0 split, F32, 9 MiB, changes the numbers by 0.5311
+from the merged model: 0.00000 with the adapter, 0.40870 without it
+.
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 8 filtered out; finished in 1.20s
+== 4: smol/base-f16.gguf + bt/f16.gguf against merged-bt
+    0.09 s  model opened
+    0.23 s  numbers of the plain model
+    0.26 s  adapter fitted
+    0.38 s  signed
+    0.59 s  verified
+    0.73 s  numbers with the adapter
+rank 16, 105 layers, 0 reordered, 0 split, F16, 4 MiB, changes the numbers by 0.5311
+from the merged model: 0.00001 with the adapter, 0.40870 without it
+.
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 8 filtered out; finished in 1.15s
+pairs 4, failed 0

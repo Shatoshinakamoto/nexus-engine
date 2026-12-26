@@ -82,6 +82,10 @@ export function createBridge(transport: Transport, kind: Bridge["kind"]): Bridge
       pull: (model) => c("models.pull", { model }),
       pick: (mode) => c("models.pick", { mode }),
     },
+    dialog: {
+      pickFile: () => c("dialog.pickFile", {}),
+      pickFolder: () => c("dialog.pickFolder", {}),
+    },
     catalog: { search: (source, query) => c("catalog.search", { source, query }) },
     updates: {
       check: () => c("updates.check"),

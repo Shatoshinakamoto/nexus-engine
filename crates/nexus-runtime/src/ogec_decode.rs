@@ -36,7 +36,10 @@
 use std::path::Path;
 
 use candle_core::{DType, Device, Module, Tensor};
-use candle_nn::{conv2d, conv2d_no_bias, Conv2d, Conv2dConfig, VarBuilder};
+use candle_nn::{Conv2dConfig, VarBuilder};
+
+use crate::sd_blocks::fast::{conv2d, conv2d_no_bias, FastConv2d};
+use crate::sd_blocks::par;
 
 /// SECURITY: CWE-400 cap on the TAESD decoder file (the real file is 4.9 MB).
 pub const MAX_TINY_DECODER_BYTES: u64 = 64 * 1024 * 1024;
@@ -70,9 +73,9 @@ fn read_capped(path: &Path, cap: u64) -> Result<Vec<u8>, String> {
 /// One TAESD residual block: `relu(conv(relu(conv(relu(conv(x))))) + x)`.
 /// All TAESD decoder blocks are 64 -> 64, so the skip is the identity.
 struct TinyBlock {
-    c0: Conv2d,
-    c2: Conv2d,
-    c4: Conv2d,
+    c0: FastConv2d,
+    c2: FastConv2d,
+    c4: FastConv2d,
 }
 
 impl TinyBlock {
@@ -102,9 +105,9 @@ impl TinyBlock {
 /// 8-10 blocks, 11 upsample, 12 conv, 13-15 blocks, 16 upsample, 17 conv,
 /// 18 block, 19 output conv.
 pub struct TinyDecoder {
-    conv_in: Conv2d,
-    stages: Vec<(Vec<TinyBlock>, Option<Conv2d>)>,
-    conv_out: Conv2d,
+    conv_in: FastConv2d,
+    stages: Vec<(Vec<TinyBlock>, Option<FastConv2d>)>,
+    conv_out: FastConv2d,
     device: Device,
 }
 
@@ -114,6 +117,9 @@ impl TinyDecoder {
     /// Errors: `weights-missing`, `weights-too-large`, `weights-invalid`,
     /// `tiny-decoder-load-failed:<reason>` (a tensor is missing or has the
     /// wrong shape).
+    ///
+    /// Loaded inside `sd_blocks::fast::build_fast_shared`, its convolutions
+    /// run on NEXUS's kernels (LTX-E32); otherwise on candle's.
     ///
     /// Security: CWE-502 / CWE-400 - size-capped read, safetensors from a
     /// buffer, shapes checked by candle against the fixed architecture.
@@ -175,9 +181,7 @@ impl TinyDecoder {
                     x = b.forward(&x)?;
                 }
                 if let Some(c) = conv {
-                    let (_, _, h, w) = x.dims4()?;
-                    x = x.upsample_nearest2d(h * 2, w * 2)?;
-                    x = c.forward(&x)?;
+                    x = c.forward(&par::upsample_2x(&x)?)?;
                 }
             }
             self.conv_out.forward(&x)

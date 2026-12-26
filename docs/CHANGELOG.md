@@ -1,3 +1,282 @@
+## 2026-12-22 - Both container files build with the pinned Rust release, and the STUN server image can be built again
+
+### Added
+- `scripts/rust_toolchain.py` ([page](commands/rust-toolchain.md)): `check` and `freshness` also judge the container files.
+  `Dockerfile` and `deploy/nexus-stuns/Containerfile` must start from the official `rust` image of the pinned release, by
+  digest. The weekly workflow ["Rust pin age"](configuration/rust-pin-age-workflow.md) downloads both files, so a raise of
+  the pin that forgets one turns it red.
+- A step at the start of both container builds that stops the build when the compiler in the image is not the pinned one.
+- `tests/test_image_build_commands.py`: every command of this repository that builds one of its images passes the
+  nexus-database folder.
+
+### Changed
+- `Dockerfile`: the Rust stage starts from `rust:1.100.1-bookworm` by digest (was the moving tag `rust:1-bookworm`).
+- `deploy/nexus-stuns/Containerfile`: the same Rust image (was 1.90, older than the workspace allows), and the
+  UBI 9 micro build of 2026-12-16 to run in, which has the glibc fixes of RHSA-2026:110819.
+- `nexus-stuns serve --listen [::]:PORT` takes IPv6 traffic only, on every system. Before, on Linux, it took IPv4 as well.
+  Give IPv4 its own `--listen`. The error for an address that cannot be opened now names that address.
+- [Steps for raising the pin](configuration/rust-toolchain.md): a new step for the two container files.
+
+### Fixed
+- The `nexus-stuns` image could not be built: its Rust was too old, and Cargo could not read the manifest of the
+  nexus-database repository. Build it with `--build-context nexus-database=../nexus-database`
+  ([page](commands/nexus-stuns.md#container-image)). The same option was missing in `make docker-build`,
+  `scripts/release-check.sh --with-docker` and two release pages, so those builds stopped too.
+- `nexus-stuns serve --listen 0.0.0.0:3478 --listen [::]:3478`, a command from its page, did not start on Linux.
+- Pages: UBI 9 micro does contain `bash` and coreutils (they said it has no shell), and the limits of `--rate` and
+  `--global-rate` count for each `--listen` address, not for the whole server.
+
+Run: [`2026-12-22_185833Z_ci-rust-toolchain_4bbd624`](../HistoryTest/runs/2026-12-22_185833Z_ci-rust-toolchain_4bbd624/RUN.md) (pass).
+
+## 2026-12-22 - A weekly, read-only check that the pinned Rust release is not out of date
+
+### Added
+- `.github/workflows/rust-pin-age.yml` ([page](configuration/rust-pin-age-workflow.md)): every Friday one short job
+  runs `scripts/rust_toolchain.py freshness` and turns red when the release in `rust-toolchain.toml` has been behind
+  the newest stable release for more than 14 days, or is two or more feature releases behind. It also turns red when
+  it cannot find out. It only reports: it never changes the pin, never pushes and never opens a pull request or an
+  issue. It can be started by hand, and it runs on pull requests that change the pin, the script or the workflow.
+  `ci.yml` is unchanged.
+- `tests/test_rust_pin_age_workflow.py` (13 tests): fails when the workflow gets more rights, a secret, another
+  trigger, an action that is not pinned to a commit, a second command or a looser limit, and runs the step's own shell
+  text for every kind of result.
+- Run: [`2026-12-22_142056Z_ci-rust-pin-age_83721bf`](../HistoryTest/runs/2026-12-22_142056Z_ci-rust-pin-age_83721bf/RUN.md) (pass).
+
+### Changed
+- [`docs/configuration/rust-toolchain.md`](configuration/rust-toolchain.md): the weekly check is part of "How to see
+  that it is time". New note: the Speed up card in NEXUS Desktop (NTI-147) is not affected by the pin, because the card
+  sets `RUSTUP_TOOLCHAIN` for its own run.
+
+## 2026-12-22 - NXDB-49 on the PC: a grown model after one training round is close to its source, not better (49-3)
+
+### Added
+- The last open PC result of the NXDB-49 checks, in [direct-model-loading.md](features/direct-model-loading.md). With
+  Qwen2.5-1.5B-Instruct the store-grown model (28 to 35 layers, no tensor bytes written) reaches a held-out loss of 2.43
+  after one short training round. Its source reaches 2.24 with the same round, a model from random numbers 11.15.
+  Run: [`2026-12-22_190406Z_runtime-nxdb49-heal-real-pc_0bc2a85`](../HistoryTest/runs/2026-12-22_190406Z_runtime-nxdb49-heal-real-pc_0bc2a85/RUN.md) (pass).
+- Notes on the two earlier PC runs of 2026-12-22 (49-1 and 49-2) with the exact builds and the question file they used.
+
+## 2026-12-22 - LoRA training service: training data sealed for one provider (LTS-2)
+
+### Added
+- `nexus-distil data-key`, `data-seal`, `data-open` and `data-wipe` ([commands](commands/nexus-distil.md#data-hand-over),
+  [feature page](features/lora-data-handover.md)): the requester of a signed LoRA job encrypts the job's training data for
+  one provider's data key; the provider opens it into a file only its account can read, and removes that copy after the
+  job. Nothing is sealed without `--release-yes`, `private` data and local jobs are never sealed, and both sides check
+  that the signed job allows this provider. **The provider that trains can read the data**; encryption protects the way
+  there and the package file. Deletion on the provider's machine is a promise.
+- Formats `nexus-lora-datakey-v1` (a provider's signed data key) and `nexus-lora-data-v1` (the package), described in
+  [distil-record-formats](files/distil-record-formats.md). ML-KEM-768 and X25519 together, HKDF-SHA256, AES-256-GCM in
+  64 KiB chunks, all from `aws-lc-rs`. The exact file format has had no outside review yet.
+- Gate [`scripts/real/lts_handover_real.sh`](commands/lts-handover-real.md): the real program on a real training file,
+  with attacks on the package.
+
+### Changed
+- `crates/nexus-distil` depends on `aws-lc-rs` (workspace pin 1.20.0) and `zeroize` 1.9.2. Both were already in
+  `Cargo.lock`; no new package enters the build.
+- Plan row LTS-2 is done; the master roadmap row counts 25 rows: 10 done, 2 partial, 13 open.
+
+## 2026-12-22 - P2P-AI profile keeps your databases and its reply limit; daily minutes hold while a model loads
+
+### Fixed
+- `nexus-runtime --profile p2p-ai` did not apply `--p2p-max-tokens`. It does now, and in the proxy too values such as
+  `-1` no longer get around the limit ([profile](features/p2p-ai-profile.md)).
+- Remote callers of the profile no longer get text from the category databases and NXDB stores of this computer, neither
+  by name nor through "Use with bound models automatically".
+- Automatic distillation counts its daily minutes also while a model is loaded or checked. A wrong clock no longer erases
+  the minutes of another day, and a damaged `.minutes` file stops training for one day instead of for good
+  ([details](commands/distil-auto.md#limits)).
+- A category database or NXDB store that cannot be used automatically now leaves a line in the runtime's messages. Before,
+  nothing was printed ([category databases](features/catdb-context.md)).
+- Notebook answers rest on the picked sources only, also with automatic databases on.
+
+### Changed
+- Passages of a category database are numbered `[K1]`, `[K2]`, ... in the prompt, so an answer that cites `[1]` always
+  means a source of the NXDB store.
+
+### Added
+- `"nexus_auto_context": false` on `/api/chat` and `/v1/chat/completions` turns automatic databases off for one request.
+- Run: [`2026-12-22_184833Z_runtime_9126202`](../HistoryTest/runs/2026-12-22_184833Z_runtime_9126202/RUN.md).
+
+## 2026-12-22 - FocusQueue and Kairos plan: a Windows test installer of the fork comes first, and the letter says so (FQK)
+
+### Changed
+- [Plan](roadmap/FOCUSQUEUE-KAIROS-CONCEPTS-PLAN.md): the owner chose to build a Windows test installer in the separate
+  AGPL-3.0 fork first (8.1 item 9). The later parts, the contract page and the final names stay open (8.2 item 13).
+- The letter to the author (plan 9.3, ready and not sent; only the owner sends it) says that this work has started on a
+  branch with a draft pull request in the fork, and that nothing has been released.
+- [External IDE contract](files/external-ide-contract.md): status line and the note about the fork's name. No product
+  code changed in this repository.
+
+## 2026-12-22 - SD-Turbo makes a 512-pixel picture in about 10 seconds instead of 40 (LTX-E32, opt-in), and the planner checked on the owner's PC
+
+### Added
+- `NEXUS_SD_KERNELS=fast`: NEXUS's own convolution, attention and activation kernels for SD-Turbo. On four cloud cores with
+  the full decoder a picture of 512 pixels takes 10.5 s instead of 40, one of 768 pixels 24.7 s instead of 83.5 with 1.7 GiB
+  less memory at the peak. The engine keeps no extra memory for it. No colour value differs by more than 1 of 255 from
+  the default picture. Off by default.
+- `crates/nexus-runtime/src/sd_blocks/conv.rs` (3x3 and 1x1 convolutions over the model's own weights, in cache-sized bands
+  or with Winograd's F(2x2, 3x3)) and `sd_blocks/par.rs` (normalisation, activations, additions and upsampling on all cores).
+- `sd_turbo_paths kernels` compares default and fast pictures; `media_plan_probe` prints which kernels ran;
+  `sdxl_unet_profile turbo=1` profiles SD-Turbo.
+- Planner check on the owner's Windows PC (LTX-PC-2, 25 pictures): the memory law fitted in the cloud is within 2.5 % in 24
+  of 25 pictures; one time factor per stage is 8.3 % off on average, one for everything 20.4 %.
+
+### Changed
+- SD-Turbo's default kernels run their element-wise layers on all cores. The default picture is the same, bit for bit.
+- SDXL's convolutions work in cache-sized bands. A unit test holds the bits equal; SDXL's times were not measured again.
+- The media job planner keeps the proofs of the two kernel sets apart (`state.json`, `state-fast.json`).
+
+Page: [media job planner](features/media-job-planner.md) sections 2f, 2g and 2k. Plan: LTX-E2, E3, E4, E32 and LTX-PC-2 done. Runs:
+`HistoryTest/runs/2026-12-22_182555Z_runtime-media-plan_66a80cc` and `HistoryTest/runs/2026-12-22_160500Z_runtime-media-plan_e31bc61`.
+
+## 2026-12-22 - A big model whose memory copy does not fit runs from its file instead of failing (BML-12)
+
+### Added
+- **Memory rule.** Most K-quant, `IQ` and BF16 files are copied to Q8_0 when they are loaded. When that copy is larger than the
+  computer can hold (the installed memory less one eighth less 2 GiB: 82 GiB on a 96 GiB PC, 12 GiB on a 16 GiB one), or
+  larger than `max_transcoded_mb`, the model now runs on its stored weights, read from the file. Before, such a load was
+  refused at the cap or ran out of memory, unless two switches were known. A log line names both sizes.
+  `NEXUS_KQUANT_NATIVE=0` and `NEXUS_LOWBIT_NATIVE=0` make the copy anyway
+  ([native low-bit kernels](features/native-lowbit-kernels.md#1-overview)).
+- Checked with a real model of that kind: DeepSeek-Coder-V2-Lite `Q4_K_M` (15.7 billion weights, copy 13.3 GiB) on a cloud
+  machine with 15.7 GiB. With the copy the server was killed for lack of memory. Now it loads in 25 s, holds 2.8 GiB of
+  private memory and writes 5.6 tokens per second. 2.6 GiB of the file are still copied: `Q5_0`, a type without a kernel.
+- Three more formats measured in the cloud with Qwen2.5-Coder-1.5B, all against the Q8_0 copy: from the file `IQ4_XS` writes
+  1.27x to 1.35x as fast and `Q3_K_M` 1.41x to 1.54x, both with about 40 % of the memory and answers closer to the
+  file's exact weights; `IQ2_M` is no faster. The default does not change for them before the PC check `BML-PC-4`
+  ([numbers](features/native-lowbit-kernels.md#three-more-formats)).
+
+### Changed
+- `nexus-fit` and `/v1/nexus/fit` follow the memory rule too, because they ask the loader's own code.
+- When the GPU offload refuses a tensor that is not Q8_0, the message names the switch that applies to its type.
+
+### Fixed
+- Three public pages gave the wrong default for direct loading. It is on; `NEXUS_DIRECT_LOAD=0` turns it off.
+
+Run: [`2026-12-22_182840Z_runtime-bml_e58dae0`](../HistoryTest/runs/2026-12-22_182840Z_runtime-bml_e58dae0/RUN.md). Security log: [2026-12-22](SECURITY-LOG.md).
+
+## 2026-12-22 - "Ask me first" also works for tools you run yourself; sandbox labels say what really confines a run
+
+### Fixed
+- A tool set to "Ask me first" that you run from Tools, a macro or a workflow is now held and then really run after your
+  yes. Before, the window said it had finished although nothing had run, and a macro recorded it
+  ([held tool calls](features/held-tool-calls.md)).
+- A tool that failed is shown as failed, is not recorded into a macro, and ends a running macro.
+- "Ask me first" entries in the settings count whatever their upper and lower case. An entry that fits no allowed tool is
+  named when the app starts and in the settings import, instead of being left out without a word.
+- MCP studio › Test it in my gateway keeps the `requires_approval` marks of the draft.
+- `nexus --check` and `--challenge` say before the run and in each result whether a sandbox confined the command; the
+  Local connectors and "Hand to a CLI worker" texts say what stays readable and when nothing blocks the network.
+
+### Added
+- The proxy names a held call in the new field `approval_id` of a tool result and takes `approval_id` on a workflow step
+  ([nexus-proxy](features/nexus-proxy.md)).
+- `scripts/research/nti86_held_runs_check.mjs`: the desktop's own code against the real gateway and proxy.
+- Run: [`2026-12-22_190101Z_approval-desktop_1f3e627`](../HistoryTest/runs/2026-12-22_190101Z_approval-desktop_1f3e627/RUN.md).
+
+## 2026-12-22 - Community hub: use what you installed in one step, and community adapters on every model you can load (CSH-46, CSH-48, CSH-60)
+
+### Added
+- Card **"My community items"** on the Swarm page: everything that was installed from the community, what uses it, one
+  button to use it, "Stop using" and "Remove from this computer". Until now a fetched item ended as a folder, and you had
+  to know where its files belong.
+  - A **LoRA adapter** is fitted to a model that you choose in the fit list. PEFT, GGUF and `.nxu` adapters work. The
+    model file is never written, and stopping the adapter brings back what the model used before.
+  - A **quorum** goes to Runtime › Quorums, a **skill** to your skills folder, a **model** to My Models as `hub--<name>`.
+  - Anything you changed yourself since is kept when you stop or remove an item, and the answer says so.
+- `nexus share installed`, `use`, `stop` and `remove` do the same from the terminal
+  ([command page](commands/nexus-share-cli.md)).
+- Routes `GET /v1/nexus/swarm/share/installed` and `POST .../share/use`, `.../share/stop`, `.../share/remove`.
+- **Adapters on every model you can load** (CSH-60): GGUF files, safetensors folders, Ollama and LM Studio models that
+  NEXUS loads straight from their own file can use an adapter now, not only `.nexus` and `.nxm` files. This also holds
+  for the adapters from your own training.
+- **Attach in Develop**: a community skill can be attached to a chat on its own. The `@` palette lists a folder with a
+  `SKILL.md` at its top as one skill with the folder's name.
+- Gate `scripts/real/csh_use_check.sh` ([page](commands/csh-use-check.md)): a real model with a real public adapter in use
+  has to answer word for word like the same model with that adapter merged by another program.
+
+### Changed
+- The fit check recognises the fused layers of Phi-3, Phi-4 and GLM-4 under every name they are saved with, so adapters
+  for these models no longer say "does not fit" without reason.
+- A shared quorum is checked by exactly the rules that the runtime uses for its own quorums, when it is packed and when
+  it is installed. Some quorums that were packed before and never worked are now refused with `bad_quorum`.
+- The name, author, tags and instructions of a shared quorum lose control and text-direction characters before they are
+  saved, so they read the same in every list.
+- Model Workshop › Passive training marks an adapter that came from the community.
+- `nexus share --runtime` refuses an address that is not on this computer before anything else. Such an address had
+  stopped working already when the terminal programs moved to the local-only client.
+
+### Fixed
+- When the file of a model was replaced, an adapter that belonged to the old file is not used any more and says why.
+- **Community hub: a request that was turned away as `busy` also freed the lock of the one that was running** (get new
+  listings, get from the hub, list on the hub), so a third one could start beside it. The running one keeps its lock now.
+  Found by the new gate, in the same few lines of the new code.
+- Generations of a model that was removed since can be listed, turned off and deleted.
+- [Command page of `nexus share`](commands/nexus-share-cli.md): the community folder is in `~/.config/nexus/swarm`, not
+  in `~/.nexus/swarm`.
+
+### Known limits
+- A build older than this one refuses the whole adapter list of a model that has a community adapter, and answers with
+  the plain model.
+- Router setups, settings, MCP toolkits, prompts and packs still have no button: the card shows their folder.
+
+Feature page: [community sharing hub, section 4g](features/community-sharing-hub.md). Security log:
+[2026-12-22](SECURITY-LOG.md).
+
+## 2026-12-22 - Build instructions that can be followed, and a clearer credits page
+
+### Fixed
+- [Getting started](user-guide/getting-started.md), the site tutorial "Start the NEXUS runtime",
+  [RELEASE-VALIDATION.md](RELEASE-VALIDATION.md), [CONTRIBUTING.md](../CONTRIBUTING.md) and the site guide about the
+  architecture named Rust 1.75 or 1.89 and cloned only this repository. They now say that the workspace needs Rust 1.95 or
+  newer (`rust-version` in `Cargo.toml`), that rustup installs the pinned release, and that `nexus-database` must lie beside
+  `nexus-engine`. Two lines for the usual errors are new: a missing `nxdb` and a build that runs out of memory.
+- `docker-compose.yml` hands the `nexus-database` folder to the build. The Dockerfile copies the crate `nxdb` from it, so
+  `docker compose up --build` had nothing to copy it from. `docker compose config` shows the folder now; the image was not
+  built for this change. The [deployment guide](user-guide/deployment-and-security.md) names the folder and sends the
+  token with the request that lists the models.
+- Run: [`2026-12-22_181206Z_site_69c13e9`](../HistoryTest/runs/2026-12-22_181206Z_site_69c13e9/RUN.md).
+
+### Changed
+- The credits page of the site says in plain words which projects gave ideas, which were written again in our own code and
+  whose code is inside, and leads to [CREDITS.md](../CREDITS.md) for the details.
+
+## 2026-12-22 - Public site: a page may only name commands, options, routes and settings that exist
+
+### Added
+- `site/tools/check-pages.mjs` ([page](commands/site-check-pages.md)): compares the guides, tutorials and examples of the
+  site with the source and refuses a program, option, route, script, crate or `NEXUS_...` variable that does not exist, a
+  broken generator block, a guide without its boxes for plain words and for limits, and wording that promises too much.
+  `check.mjs` runs the same rules. In the old pages it found 214 problems, among them `GET /ready`, five options of
+  `nexus-embodb` and the variable `NEXUS_MGMT_TOKEN`, none of which exist. 52 old pages are on a list until they are
+  rewritten; a new page can't be.
+
+### Changed
+- [features/public-website.md](features/public-website.md) says that the site is deployed from the branch `site-live`.
+
+### Fixed
+- The formula of a lab breaks into lines on a narrow screen.
+- Run: [`2026-12-22_175701Z_site_ff01dab`](../HistoryTest/runs/2026-12-22_175701Z_site_ff01dab/RUN.md).
+
+## 2026-12-22 - Browser agent: repeated clicks reach you, and the gate holds in more places
+
+### Fixed
+- "Repeat the same action to ask the person" did not work on a page that shows nothing when its write is refused: the
+  loop guard refused the repeat. It now asks, also for a choice in a list and a typed text.
+- What the next page tries by itself is no longer offered as if the link had caused it, and after an approved action the
+  agent no longer suggests to repeat it.
+- An approved WebSocket was cut before a slow site had answered. It now has until the site has answered and nothing moved
+  for a second, five seconds at most; new connections are refused as soon as the action has settled.
+- A service worker stays behind the write gate when its tab opens another site.
+- A password typed into a password field is found in an address whatever way the page escaped it, before long texts are
+  shortened, and it is hidden in approval questions too.
+- A browser that ends during a run was reported after 30 seconds as a timeout, and the report was lost. The run now stops
+  at once with `browser_error` and prints the report.
+- On Windows `nexus-browse` gives the reason also when flags are missing
+  ([how the gate works](features/browser-agent.md), [exit codes](commands/nexus-browse.md)).
+- Run: [`2026-12-22_180141Z_browser-agent_32df4c1`](../HistoryTest/runs/2026-12-22_180141Z_browser-agent_32df4c1/RUN.md).
+
 ## 2026-12-22 - Ordinary words such as "Sexta", "nuevo" and "Nudeln" no longer trip the broad child-safety screen (NTI-154)
 
 ### Fixed
@@ -5,6 +284,7 @@
   word. Whole ordinary words in English, Spanish, French, German, Italian, Portuguese and Dutch are now left out. Real
   forms, unlisted compounds and disguised spellings are still caught. The always-on core matches whole words and is
   unchanged. [How it works and what is still flagged](features/child-safety-broad-screen.md#6-limitations-and-known-risks).
+
 ## 2026-12-22 - Agent steps work on a P2P-AI node with a NEXUS runtime (NBS-57)
 
 ### Fixed

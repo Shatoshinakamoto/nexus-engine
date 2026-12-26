@@ -37,7 +37,7 @@ use std::process::ExitCode;
 #[derive(Debug, Parser)]
 #[command(
     name = "nexus-runtime",
-    version,
+    version = concat!(env!("CARGO_PKG_VERSION"), " (", env!("NEXUS_BUILD_ID"), ")"),
     about = "NEXUS Engine native zero-copy .nexus v1 inference runtime and OpenAI/Ollama HTTP/SSE server"
 )]
 struct Cli {
@@ -753,7 +753,7 @@ enum Commands {
         action: ElasticAction,
     },
 
-    /// Stored adapter generations of `.nexus` models (roadmap NT-05): add a
+    /// Stored adapter generations of the models `serve` can load, in any format (roadmap NT-05, CSH-60): add a
     /// verified `.nxu`, enable one (`serve` applies it whenever the model
     /// loads), disable, delete, trace the provenance chain. The model file is
     /// never written. See docs/commands/generations.md.
@@ -1599,11 +1599,29 @@ fn run_swarm(settings: Option<PathBuf>, action: SwarmAction) -> Result<(), Strin
                     s.grants.own_peering = false;
                     "swarm-grants-own-peering-off"
                 }
-                _ => return Err("use: grants on | off | add <key> | remove <key> | own-peering-on | own-peering-off".into()),
+                ("pq-on", None) => {
+                    s.grants.require_pq = true;
+                    "swarm-grants-require-pq-on"
+                }
+                ("pq-off", None) => {
+                    s.grants.require_pq = false;
+                    "swarm-grants-require-pq-off"
+                }
+                ("add-pq", Some(k)) => {
+                    if !s.grants.pq_issuers.contains(&k) {
+                        s.grants.pq_issuers.push(k);
+                    }
+                    "swarm-grant-pq-issuer-added"
+                }
+                ("remove-pq", Some(k)) => {
+                    s.grants.pq_issuers.retain(|p| p != &k);
+                    "swarm-grant-pq-issuer-removed"
+                }
+                _ => return Err("use: grants on | off | add <key> | remove <key> | own-peering-on | own-peering-off | pq-on | pq-off | add-pq <key_id> | remove-pq <key_id>".into()),
             };
             sa::save_settings(&path, &s)?;
             sa::record_events(&[ev]);
-            serde_json::json!({"saved": true, "grants": {"accept": s.grants.accept, "issuers": s.grants.issuers, "own_peering": s.grants.own_peering}})
+            serde_json::json!({"saved": true, "grants": {"accept": s.grants.accept, "issuers": s.grants.issuers, "own_peering": s.grants.own_peering, "require_pq": s.grants.require_pq, "pq_issuers": s.grants.pq_issuers}})
         }
         SwarmAction::Stun { servers } => {
             let mut s = ss::load(&path)?;
@@ -2089,7 +2107,8 @@ enum GenerationsAction {
     List,
     /// Verify a `.nxu` against the model and store it as a generation.
     Add {
-        /// Model name in the models folder (a `.nexus` file).
+        /// Name of a model that `serve` can load: a file in the models folder, or a GGUF, safetensors, Ollama or
+        /// LM Studio model that loads directly.
         model: String,
         /// The `.nxu` update file.
         file: PathBuf,
@@ -2747,7 +2766,7 @@ fn run_network_training(
     Ok(())
 }
 
-/// `nexus-runtime generations`: the stored adapter generations of `.nexus` models (NT-05).
+/// `nexus-runtime generations`: the stored adapter generations of the models `serve` can load (NT-05, CSH-60).
 ///
 /// Security: model names go through the server's name check and its folder containment (CWE-22); an update is
 /// fully verified against the exact model file before it is stored (CWE-345); the growth limits apply (CWE-400).
@@ -2766,28 +2785,18 @@ fn run_generations(models_dir: &std::path::Path, action: GenerationsAction) -> R
             file,
             enable,
         } => {
-            use nexus_runtime::lora_overlay::{file_sha256, NexusBase};
+            use nexus_runtime::lora_overlay::NexusBase;
             use nexus_runtime::nxu;
             let clean =
                 nexus_runtime::server::validate_model_name(&model).map_err(|e| e.to_string())?;
-            let path = nexus_runtime::server::resolve_model_path(models_dir, &clean)
+            // Any model `serve` can load, also a GGUF or Ollama model (CSH-60).
+            let served = nexus_runtime::served_model::ServedModel::find(models_dir, &clean)
                 .map_err(|e| e.to_string())?;
-            if path
-                .extension()
-                .and_then(|e| e.to_str())
-                .map(|e| e.eq_ignore_ascii_case("nexus"))
-                != Some(true)
-            {
-                return Err("generations need a .nexus model".into());
-            }
             let (limits, _) = nexus_runtime::growth_limits::resolve(None, &Default::default())?;
             let bytes = nxu::read_update_file(&file, nxu::DEFAULT_MAX_UPDATE_BYTES)
                 .map_err(|r| r.code().to_string())?;
-            let engine = NexusEngine::load(&path, None).map_err(|e| e.to_string())?;
-            let base = NexusBase::new(
-                engine.file(),
-                file_sha256(&path).map_err(|e| e.to_string())?,
-            );
+            let file = served.open(models_dir).map_err(|e| e.to_string())?;
+            let base = NexusBase::new(&file, served.identity(models_dir)?);
             let g = store.add(
                 &clean,
                 &base,

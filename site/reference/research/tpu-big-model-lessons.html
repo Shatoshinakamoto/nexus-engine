@@ -32,10 +32,10 @@
 <nav class="eco" aria-label="NEXUS projects"><div class="eco-in"><span class="eco-h">NEXUS projects</span><a class="eco-link is-here" aria-current="true" href="../../index.html">Engine</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Database</a><a class="eco-link" rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">P2P Network</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">IDE</a></div></nav>
 <div class="shell">
 <nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
-<a class="side-link" href="../../reference/features/index.html">Features (226)</a>
-<a class="side-link" href="../../reference/configuration/index.html">Configuration (22)</a>
-<a class="side-link" href="../../reference/commands/index.html">Commands (133)</a>
-<a class="side-link" href="../../reference/files/index.html">Files and formats (48)</a>
+<a class="side-link" href="../../reference/features/index.html">Features (227)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (23)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (137)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (49)</a>
 <a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
 <a class="side-link" href="../../reference/specs/index.html">Specifications (10)</a>
 <a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (80)</a>
@@ -284,6 +284,12 @@ tests already exist).</p>
 <td>Fewer dropped agent calls behind tunnels</td>
 <td>Check existing code; test through a Cloudflare tunnel</td>
 </tr>
+<tr>
+<td><code>BML-12</code></td>
+<td><strong>No copy that does not fit</strong>: when the Q8_0 copy of a K-quant or low-bit GGUF is larger than the computer can hold, run the file in place instead of failing (found while doing <code>BML-1</code>)</td>
+<td>A 100-billion-weight <code>Q4_K_M</code> file loads on a 96 GB PC without a switch; it needs its own size in page cache instead of a 106 GB copy</td>
+<td>A real model whose copy does not fit in the test computer</td>
+</tr>
 </tbody>
 </table></div>
 <h2 id="5-cross-repo-notes">5. Cross-repo notes</h2>
@@ -321,6 +327,9 @@ same speed within noise. See <a href="../features/kv-store.html">the feature pag
 <li><code>BML-1b</code> <strong>built</strong>: AVX2 kernels for all ten kinds, bit-identical to decode-then-dot. One thread, before -&gt; after in
 Gweights/s: Q2_K 0.95 -&gt; 6.58, Q3_K 0.83 -&gt; 6.40, IQ4_XS 1.27 -&gt; 7.17, IQ1_S 0.96 -&gt; 4.79, IQ1_M 0.72 -&gt; 3.89. Real Q2_K
 decode is 6x faster and now 0.78-0.91x of Q8_0 on a quiet cloud box (was 0.12-0.21x). On the PC it is 2.1x of Q8_0.</li>
+<li><code>BML-12</code> <strong>built, on by default</strong> (2026-12-22): a GGUF whose copy would take more than the installed memory less one eighth
+less 2 GiB (82 GiB on a 96 GiB PC) stays in place, whatever its main type. Before, such a load failed or paged unless
+the user knew the two switches. See <a href="../features/native-lowbit-kernels.html#1-overview">the feature page</a>.</li>
 <li><code>BML-2</code> (planar repack) <strong>not started</strong>, and now lower on the list. An estimate from the PC's decode speed and the bytes
 each token reads: the Q8_0 copy moves about 22 GB/s through memory, <code>Q2_K</code> in place already 19 to 20 GB/s, so a faster
 kernel could win about 15 % there at most. <code>IQ3_XS</code> in place moves only 9 to 12 GB/s, so its decoder is still the limit: a
@@ -365,9 +374,9 @@ check through a real Cloudflare tunnel.</li>
 </tr>
 <tr>
 <td><code>BML-PC-4</code></td>
-<td>Which other low-bit formats are faster in place on the PC?</td>
-<td>Files <code>Q3_K_M</code>, <code>IQ4_XS</code>, <code>IQ2_M</code> and again <code>IQ3_XS</code> and <code>Q2_K</code> of the model of <code>BML-PC-1</code> (<a href="#bml-pc-4-files">list</a>); the copy (<code>NEXUS_LOWBIT_NATIVE=0</code>) against in place (both switches at <code>1</code>); a short prompt and one of about 1,000 tokens; 128 greedy tokens; two rounds. Record load time, first token, decode tok/s, peak memory and the hash of each output</td>
-<td>A format becomes a default when, in both rounds, decode is at least 1.10x of the copy, an answer of 256 tokens to the long prompt is complete no later than from the copy, and peak memory is below half</td>
+<td>Which other low-bit formats are faster in place on the PC? (In the cloud <code>IQ4_XS</code> and <code>Q3_K_M</code> are, <code>IQ2_M</code> is not: <a href="#bml-pc-4-files">numbers</a>)</td>
+<td>Files <code>Q3_K_M</code>, <code>IQ4_XS</code>, <code>IQ2_M</code> and again <code>IQ3_XS</code> and <code>Q2_K</code> of the model of <code>BML-PC-1</code> (<a href="#bml-pc-4-files">list</a>); the copy (<code>NEXUS_LOWBIT_NATIVE=0</code>) against in place (both switches at <code>1</code>); a short prompt and one of about 1,000 tokens; 128 greedy tokens; two rounds. Record load time, first token, decode tok/s, peak memory and the hash of each output. Then once, for <code>BML-12</code>: any <code>Q4_K_M</code> file with <code>NEXUS_DIRECT_MAX_RAM_MB=1024</code> and no switch</td>
+<td>A format becomes a default when, in both rounds, decode is at least 1.10x of the copy, an answer of 256 tokens to the long prompt is complete no later than from the copy, and peak memory is below half. <code>BML-12</code>: the log says that every tensor that can run as it is stored stays in the file, and the model answers</td>
 </tr>
 </tbody>
 </table></div>
@@ -449,6 +458,42 @@ SHA-256 are from the Hugging Face record, read on 2026-12-22. The first two file
 </tbody>
 </table></div>
 <p>The long prompt must be a new text in every run, because the server keeps the prefix of earlier prompts.</p>
+<p>What the cloud measured on 2026-12-22 with these files (4 vCPU, two rounds, a prompt of 1,236 tokens; copy / in place, all
+numbers in <a href="../features/native-lowbit-kernels.html#three-more-formats">the feature page</a>):</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>File</th>
+<th>Decode against the copy</th>
+<th>Reading time against the copy</th>
+<th>Peak memory</th>
+<th>On this evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>IQ4_XS</code></td>
+<td>1.35x / 1.27x</td>
+<td>1.00x / 1.02x</td>
+<td>40 %</td>
+<td>passes the bar in the cloud; first candidate</td>
+</tr>
+<tr>
+<td><code>Q3_K_M</code></td>
+<td>1.54x / 1.41x</td>
+<td>1.16x / 1.26x</td>
+<td>38 %</td>
+<td>passes the bar in the cloud; ahead after 120 to 230 written tokens</td>
+</tr>
+<tr>
+<td><code>IQ2_M</code></td>
+<td>0.96x / 0.94x</td>
+<td>1.31x / 1.29x</td>
+<td>32 %</td>
+<td>does not pass; memory only</td>
+</tr>
+</tbody>
+</table></div>
 <h3 id="bml-pc-3-steps">BML-PC-3 steps</h3>
 <p>CPU only: no step uses the GPU. Everything stays on the A: drive. The commands are PowerShell, one window, from top to
 bottom. <code>needle_check.py</code> is described in <a href="../commands/needle-check.html">its command page</a>, the LiveCodeBench harness in
