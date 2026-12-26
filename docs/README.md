@@ -557,6 +557,7 @@ Plan dated 2026-11-23 for model formats, automatic tagging, and combined `.nxm` 
 | [`docs/commands/nexus.md`](./commands/nexus.md) | `nexus`: terminal coding agent on local models (read, search, edit, approved commands; ask / auto-edit / plan modes; `--check`) (CLI-2, 2026-12-07). |
 | [`docs/commands/nexus-develop.md`](./commands/nexus-develop.md) | `nexus-develop`: read and change the Develop board from a terminal (`show`, `act`, `actions`) and serve it to MCP clients (`mcp`). |
 | [`docs/commands/nexus-cli.md`](./commands/nexus-cli.md) | Command-line guide for `nexus-cli` (`status`, `tools register`, `tools route`, `graph inspect`, `airlock query`, `benchmark`). |
+| [`docs/commands/nexus-teleport.md`](./commands/nexus-teleport.md) | `nexus teleport`: move a checkout to another of your machines, and ask which machine fits a job (SHP-18). |
 | [`docs/commands/baseline-runner.md`](./commands/baseline-runner.md) | Execution guide for the synthetic `baseline-runner` demonstration. |
 | [`docs/commands/benchmark-http.md`](./commands/benchmark-http.md) | Opt-in repeated local HTTP chat measurements, failure handling and interpretation limits. |
 | [`docs/commands/nxdb-chat-eval.md`](./commands/nxdb-chat-eval.md) | `tests/real/runtime/nxdb_chat_eval.py`: fact-eval questions through the runtime with no context, catdb and NXDB; accuracy, citations, gold document in context (NXDB-39). |

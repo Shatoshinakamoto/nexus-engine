@@ -77,6 +77,8 @@ fn usage() -> &'static str {
      \x20                         every question is answered no and listed (nexus schedule --help)\n\
      \x20 nexus rail run [options] -- COMMAND ARGS... | rail list | rail show [ID]   run a test command unchanged and see\n\
      \x20                         its tests live, here and in the desktop's Test rail panel (nexus rail --help)\n\
+     \x20 nexus teleport pack|send|accept|unpack|confirm|status|where   move a git checkout to another of your machines\n\
+     \x20                         (nexus teleport --help)\n\
      \x20 nexus checkpoint list|take|show|diff|restore|auto   save and bring back the files of a git checkout, by hand or\n\
      \x20                         around every agent turn (nexus checkpoint --help)\n\
      \x20 nexus worktree new|list|finish|remove   a checkout of its own for an agent; run one there with --worktree ID\n\
@@ -1501,6 +1503,10 @@ fn main() -> ExitCode {
     // that command (its --help too), so it is dispatched before the agent's help check. The exit code is the command's.
     if args.first().map(String::as_str) == Some("rail") {
         std::process::exit(claude_rust_core::rail::cli_main(&args[1..], default_data_dir()));
+    }
+    // SHP-18: `nexus teleport ...` (move a checkout to another of the person's machines); it handles its own --help.
+    if args.first().map(String::as_str) == Some("teleport") {
+        return ExitCode::from(claude_rust_core::teleport_cli::cli_main(&args[1..]));
     }
     // SHP-2, SHP-3: `nexus checkpoint ...` and `nexus worktree ...`; they handle their own --help.
     if let Some(cmd) = args.first().map(String::as_str).filter(|a| matches!(*a, "checkpoint" | "worktree" | "memory" | "notes" | "traces")) {

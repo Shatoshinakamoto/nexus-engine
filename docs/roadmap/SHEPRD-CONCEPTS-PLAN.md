@@ -101,7 +101,7 @@ Develop, `nexus` CLI), **I** nexus-p2p-ide, **T** TandemForge, **N** nexus-p2p-n
 | Id | Rank | Repo | Row | Status |
 |---|---|---|---|---|
 | SHP-17 | A | E, N | **Person-first machine lease queue.** Exclusive driver lease on a machine (the owner's PC, a browser broker session, a VM) with priority Human > Agent > Automation, immediate human take-over, emergency disconnect, read-only watchers. This is the PC run queue the coordinator does by hand today | [~] N built 2026-12-22 (SHP-N5, gateway coordinator queues); E built 2026-12-26 (`coord.rs` classes, take-over, emergency stop, `nexus-develop coord queue`, Coordinator panel); open: PC check SHP-PC-E17, leases across machines |
-| SHP-18 | B | E, I, N | **Teleport a worktree** (unpushed commits + uncommitted changes, secret-scanned) to another machine over `nexus-swarm`; **smart dispatch** picks the machine from free capacity (dev-orchestrator slots) | [ ] |
+| SHP-18 | B | E, I, N | **Teleport a worktree** (unpushed commits + uncommitted changes, secret-scanned) to another machine over `nexus-swarm`; **smart dispatch** picks the machine from free capacity (dev-orchestrator slots) | [~] E built 2026-12-26 (`nexus teleport`, over the node program's tunnel or relays, not `nexus-swarm`); network half on SHP-N7; open: a button in IDE, Windows (SHP-PC-E18) |
 | SHP-19 | C | E | **Needs-you overview across machines**: agents waiting first, then running, then done; answer from the row; snooze a busy chat until it asks a question; generic notifications by default (no text on lock screens) | [~] E built 2026-12-26 for this computer (`needs_you.rs`, `nexus-develop needs-you`, first card of Agents & swarm, status bar); open: C, rows of other machines, notifications of the system, PC check SHP-PC-E19 |
 
 ### 4.6 Programmable and inspectable
@@ -422,3 +422,4 @@ relay blind and stateless; never add a relay path that bypasses the existing nod
   screen, stopping the proxy leaves the real one running, the journal lists it; leave: the real chats and settings are
   as before.
 - **SHP-PC-E7** (Linux or macOS with Chromium): in a Develop chat press Point at a web page, open a page served on this computer and an https site, answer Open, click an element, drag an area, use the arrow keys and Enter, write a note, press Put into the message box, check text and pictures, then close the card and check that no browser process is left.
+- **SHP-PC-E18** (two machines, or Windows): put `p2p-node` next to `nexus`, run `nexus teleport where`, then pack a checkout with an uncommitted file and unpack it on the other side; in a Develop chat ask the agent to run `nexus teleport status` and see it refused.

@@ -196,6 +196,7 @@ pub mod service_logs;
 pub mod setup_host;
 /// CSH-11: `nexus share` (community packages from the main CLI).
 pub mod share_cli;
+pub mod teleport_cli; // SHP-18: `nexus teleport`, the node program's workspace teleport
 pub mod source_civitai;
 pub mod source_docker;
 pub mod source_kaggle;

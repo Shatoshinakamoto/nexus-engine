@@ -2345,7 +2345,7 @@ pub fn bypass_refusal(argv: &[String]) -> Option<&'static str> {
 pub fn program_refusal(argv: &[String]) -> Option<&'static str> {
     let first = argv.first()?;
     // SHP-8: `nexus rail run -- sh -c ...` would hide the shell from the rules below.
-    if let Some(e) = crate::rail::agent_refusal(argv) {
+    if let Some(e) = crate::rail::agent_refusal(argv).or_else(|| crate::teleport_cli::agent_refusal_for(argv)) {
         return Some(e);
     }
     let base = first

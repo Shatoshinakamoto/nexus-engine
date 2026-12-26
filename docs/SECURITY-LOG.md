@@ -1,3 +1,13 @@
+## 2026-12-26 — `nexus teleport` starts one known program with chosen arguments (SHP-18)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-78, CWE-88, CWE-426, CWE-427; OWASP LLM06; NIST SP 800-53 AC-6, CM-7
+- **Severity:** not scored; a new feature.
+- **Affected:** `claude-rust/core/src/{teleport_cli.rs,develop.rs,bin/nexus.rs}`. No new dependency.
+- **What changed:** the command starts `p2p-node` for moving a checkout to another machine.
+- **Why it is secure now:** argument list without a shell; only teleport, fleet, relay and config arguments; the program from one folder others cannot write; refused for agents' commands; secret scan and typed yes are the node's.
+- **Residual risk:** on Windows the folder's access list is not checked; `--teleport-yes` given by the person skips the question.
+- **Verification:** unit tests `teleport_cli` (3 passed) and the workflow replay recorded with this batch.
+
 ## 2026-12-26 — Pointing at a web page only looks (SHP-7)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-20, CWE-78, CWE-79, CWE-88, CWE-150, CWE-200, CWE-319, CWE-526, CWE-862, CWE-918; OWASP LLM01; NIST SP 800-53 AC-3, SC-7

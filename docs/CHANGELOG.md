@@ -1,6 +1,8 @@
 ## 2026-12-26 - What NEXUS remembers about work
 
 ### Added
+- **Move a workspace** (SHP-18): `nexus teleport` packs, sends and unpacks a git checkout between your machines and asks
+  which machine fits a job, through the P2P-AI node program. Page: [nexus teleport](commands/nexus-teleport.md).
 - **Point at a web page** (SHP-7): in a Develop chat open a page, click an element or mark an area, write a note, and put it
   into your message. `nexus-browse --pick-pipe` does the looking. Page: [browser agent](features/browser-agent.md).
 - **Repository notes** (SHP-5): `nexus memory` and the card Repository notes in Develop, Plan. Markdown notes that all worktrees
