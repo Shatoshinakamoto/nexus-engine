@@ -1539,6 +1539,8 @@ const MANAGEMENT_READ_EXACT: &[&str] = &[
     // SECURITY: the consent records name real people and the purpose they agreed to (UNX-SR-22, CWE-200, CWE-359);
     // found unguarded while adding the child-safety broad-screen switch (2026-12-13).
     "/v1/nexus/media/consent",
+    // SECURITY: the recipe list says which media models and adapters are installed here (LTX-E12, CWE-200).
+    "/v1/nexus/media/recipes",
     // SECURITY: the local diagnostics log describes this computer's runs (DIAG-4, CWE-200).
     "/v1/nexus/diagnostics",
     // SECURITY: the last drive reports and the models drive's temperature describe this computer (DRV-11, CWE-200).
@@ -1588,6 +1590,10 @@ const MANAGEMENT_READ_EXACT: &[&str] = &[
 
 /// The POST management route families (`UNX-API-06`).
 const MANAGEMENT_PREFIXES: &[&str] = &[
+    // SECURITY: resolving a recipe reads and hashes adapter files; asking for prompt details loads a chat model of the
+    // caller's choice (LTX-E12, LTX-E13, CWE-306, CWE-400).
+    "/v1/nexus/media/recipes/",
+    "/v1/nexus/media/prompt/",
     // SECURITY: LM Studio-compatible load, unload and download (NTI-14) change which models sit in memory or
     // on disk (CWE-306, CWE-400). `/api/v1/chat` is inference and stays outside this list, like /v1/chat/completions.
     "/api/v1/models/",
@@ -2729,6 +2735,24 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         .route("/v1/nexus/taxonomy", get(handle_v1_nexus_taxonomy))
         // Read-only fit prediction for one listed model; 404 unless NEXUS_FIT_ROUTE=1 (fit_route_http.rs).
         .route("/v1/nexus/fit", get(crate::fit_route_http::handle_fit_get))
+        // LTX-E12..E14: recipes, details for a short prompt, an assistant's numbered jobs; 404 unless
+        // NEXUS_MEDIA_STUDIO=1 (media_recipes.rs, media_prompt.rs, media_turn.rs).
+        .route(
+            "/v1/nexus/media/recipes",
+            get(crate::media_recipes::handle_recipes_get),
+        )
+        .route(
+            "/v1/nexus/media/recipes/resolve",
+            post(crate::media_recipes::handle_recipe_resolve_post),
+        )
+        .route(
+            "/v1/nexus/media/prompt/details",
+            post(crate::media_prompt::handle_details_post),
+        )
+        .route(
+            "/v1/nexus/jobs/media-turn",
+            get(crate::media_turn::handle_turn_get).post(crate::media_turn::handle_turn_post),
+        )
         // Read-only media job plan (will it run, how long); 404 unless NEXUS_MEDIA_PLAN_ROUTE=1 (media_plan_route.rs).
         .route(
             "/v1/nexus/media/plan",
@@ -8326,7 +8350,7 @@ async fn handle_nexus_models_convert(
 
 /// Spawns the right runner for a queued/resumed job. The registry owns the
 /// record; the runner only ever moves it forward to a terminal state.
-fn spawn_job_runner(state: &Arc<RuntimeAppState>, id: &str) {
+pub(crate) fn spawn_job_runner(state: &Arc<RuntimeAppState>, id: &str) {
     let Some((spec, _cancel)) = state.jobs.runner_handle(id) else {
         return;
     };
@@ -11246,6 +11270,9 @@ struct ImageJobStartRequest {
     /// The device lease (`cpu` or `gpu:<n>`); default `cpu`.
     #[serde(default)]
     device: Option<String>,
+    /// LTX-E14: the stored picture (`out_...`) an edit starts from.
+    #[serde(default)]
+    init_output_id: Option<String>,
 }
 
 /// `POST /v1/nexus/jobs/image` (`UNX-API-08`): start an image
@@ -11303,6 +11330,13 @@ async fn handle_jobs_image_post(
                 denoising_strength: req.denoising_strength,
                 model: req.model.clone(),
                 device: device.clone(),
+                adapters: Vec::new(),
+                source: req
+                    .init_output_id
+                    .clone()
+                    .map(crate::jobs::PictureSource::Output),
+                image_cfg_scale: None,
+                engine: None,
             }),
         )
         .map_err(job_registry_error)?;

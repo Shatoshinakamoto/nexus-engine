@@ -164,6 +164,15 @@ pub fn policy_from_env() -> Option<&'static GatePolicy> {
         .as_ref()
 }
 
+/// Whether the operator's list has this registry id: `None` when the gate is off. For lists and forms only; a model
+/// loads or not by what [`enforce`] and [`enforce_media`] find in its files.
+pub fn accepts(id: &str) -> Option<bool> {
+    match policy_from_env()? {
+        GatePolicy::Enforce { accepted, .. } => Some(accepted.iter().any(|a| a == id)),
+        GatePolicy::Invalid(_) => Some(false),
+    }
+}
+
 fn is_nxm(path: &Path) -> bool {
     path.extension()
         .and_then(|e| e.to_str())

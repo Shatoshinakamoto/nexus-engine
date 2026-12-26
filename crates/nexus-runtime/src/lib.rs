@@ -382,6 +382,11 @@ pub mod fit_route_http;
 pub mod media_plan;
 // Read-only `POST /v1/nexus/media/plan`; 404 unless NEXUS_MEDIA_PLAN_ROUTE=1.
 pub mod media_plan_route;
+// LTX-E12..E14 (opt-in, NEXUS_MEDIA_STUDIO=1, 2026-12-26): recipes as data, details for a short prompt, and numbered
+// jobs for an assistant. Remove these lines, the three files and their routes to drop them.
+pub mod media_prompt;
+pub mod media_recipes;
+pub mod media_turn;
 // LTX-E30 (opt-in, 2026-12-22): the planner around a real SD-Turbo job; off unless NEXUS_MEDIA_PLAN_HOOK is set.
 // Remove this line, media_plan_hook.rs and its one branch in image_produce.rs to drop it.
 pub mod media_plan_hook;

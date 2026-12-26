@@ -92,6 +92,55 @@ pub enum Backend {
 }
 
 impl Backend {
+    /// The engine's name in media recipes and queued jobs (LTX-E12, LTX-E14).
+    pub fn name(&self) -> &'static str {
+        match self {
+            Self::Turbo(_) => "sd-turbo",
+            Self::MultiStep(_) => "sd2",
+            Self::Instruct(_) => "instruct-pix2pix",
+            Self::Sdxl(_) => "sdxl",
+            Self::Sana(_) => "sana",
+        }
+    }
+
+    /// The backend's own limits for `req`, as a named refusal or `None`; nothing is loaded (CWE-20, CWE-400).
+    pub fn limits(&self, req: &ImageRequest) -> Option<String> {
+        match self {
+            Self::Turbo(_) => {
+                check_limits(&req.prompt, req.width, req.height, req.steps.unwrap_or(1))
+            }
+            Self::MultiStep(_) => check_limits_multistep(req),
+            Self::Sdxl(_) => check_limits_sdxl(req),
+            Self::Sana(_) => check_limits_sana(req),
+            Self::Instruct(_) => check_limits_multistep(req).or_else(|| {
+                if req.init.is_none() {
+                    Some("instruction-editing-needs-a-picture".into())
+                } else if req
+                    .steps
+                    .is_some_and(|s| s > crate::image_instruct_edit::MAX_STEPS)
+                {
+                    Some(format!(
+                        "steps-out-of-range:1..={}",
+                        crate::image_instruct_edit::MAX_STEPS
+                    ))
+                } else {
+                    let g = req
+                        .instruct
+                        .unwrap_or(crate::image_instruct_edit::DEFAULT_IMAGE_GUIDANCE);
+                    // SECURITY: NaN/inf fail the range check (CWE-20).
+                    (!(1.0..=crate::image_instruct_edit::MAX_IMAGE_GUIDANCE).contains(&g)).then(
+                        || {
+                            format!(
+                                "image-guidance-out-of-range:1.0..={}",
+                                crate::image_instruct_edit::MAX_IMAGE_GUIDANCE
+                            )
+                        },
+                    )
+                }
+            }),
+        }
+    }
+
     /// The licence gate for one picture job (LTX-E34): the model folder and every adapter the job names, checked
     /// before the engine, the planner or an adapter reads a weight. With the gate off (the default) nothing is read.
     ///
@@ -481,39 +530,7 @@ async fn run(
         .map(|(n, w)| crate::image_lora::resolve(&state.models_dir, n, *w))
         .collect::<Result<_, _>>()
         .map_err(|e| (StatusCode::BAD_REQUEST, e))?;
-    let limits = match &backend {
-        Backend::Turbo(_) => {
-            check_limits(&req.prompt, req.width, req.height, req.steps.unwrap_or(1))
-        }
-        Backend::MultiStep(_) => check_limits_multistep(&req),
-        Backend::Sdxl(_) => check_limits_sdxl(&req),
-        Backend::Sana(_) => check_limits_sana(&req),
-        Backend::Instruct(_) => check_limits_multistep(&req).or_else(|| {
-            if req.init.is_none() {
-                Some("instruction-editing-needs-a-picture".into())
-            } else if req
-                .steps
-                .is_some_and(|s| s > crate::image_instruct_edit::MAX_STEPS)
-            {
-                Some(format!(
-                    "steps-out-of-range:1..={}",
-                    crate::image_instruct_edit::MAX_STEPS
-                ))
-            } else {
-                let g = req
-                    .instruct
-                    .unwrap_or(crate::image_instruct_edit::DEFAULT_IMAGE_GUIDANCE);
-                // SECURITY: NaN/inf fail the range check (CWE-20).
-                (!(1.0..=crate::image_instruct_edit::MAX_IMAGE_GUIDANCE).contains(&g)).then(|| {
-                    format!(
-                        "image-guidance-out-of-range:1.0..={}",
-                        crate::image_instruct_edit::MAX_IMAGE_GUIDANCE
-                    )
-                })
-            }
-        }),
-    };
-    if let Some(r) = limits {
+    if let Some(r) = backend.limits(&req) {
         return Err((StatusCode::BAD_REQUEST, r));
     }
     // Consent: an image from text needs none, but an offered id must be valid.
