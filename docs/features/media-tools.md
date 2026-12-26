@@ -209,7 +209,7 @@ Both are safetensors files, so no Python pickle is read. They are written in Rus
 
 ## 8. Test evidence
 
-`HistoryTest/runs/`: MEDIA_RUNS
+`HistoryTest/runs/`: [`2026-12-26_205813Z`](../../HistoryTest/runs/2026-12-26_205813Z_media-tools_d7255f7/RUN.md) (library and code audit), [`2026-12-26_210743Z`](../../HistoryTest/runs/2026-12-26_210743Z_media-tools-real_d7255f7/RUN.md) (real models), [`2026-12-26_212432Z`](../../HistoryTest/runs/2026-12-26_212432Z_media-tools_d31b180/RUN.md) (with the provider switch)
 
 By hand: `cargo test -p nexus-runtime --lib media_ image_tools consent_proof speech_word_times`. The tests with the real
 models are `real_flows_work_from_end_to_end`, `real_word_times_match_the_reference` and

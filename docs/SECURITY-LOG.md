@@ -18,7 +18,7 @@
   files and keep nothing (403 otherwise). A list entry that ends in `/` allows exactly one more path segment. Picture,
   speech and music results are still stored on the provider's computer (accepted: the folder is the operator's own).
 - **Dependencies:** no crate added or raised. Two model files, pinned by SHA-256, safetensors only.
-- **Verification:** MEDIA_RUNS
+- **Verification:** [`2026-12-26_205813Z`](../HistoryTest/runs/2026-12-26_205813Z_media-tools_d7255f7/RUN.md) (library and code audit), [`2026-12-26_210743Z`](../HistoryTest/runs/2026-12-26_210743Z_media-tools-real_d7255f7/RUN.md) (real models), [`2026-12-26_212432Z`](../HistoryTest/runs/2026-12-26_212432Z_media-tools_d31b180/RUN.md) (with the provider switch)
 
 ## 2026-12-26 — p521 in the C2PA checker, Vite in the retired frontend
 - **Type:** CVE remediation

@@ -2876,3 +2876,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-26_204106Z_media-tools_4b9fc7d,2026-12-26T20:41:06Z,media-tools,4b9fc7d,claude/project-thread-teq3go,cloud container,fail,1917,1,16,Runtime library and route tests with the media tools
 2026-12-26_205813Z_media-tools_d7255f7,2026-12-26T20:58:13Z,media-tools,d7255f7,claude/project-thread-teq3go,cloud container,pass,1833,0,13,Runtime library and route tests with the media tools
 2026-12-26_210743Z_media-tools-real_d7255f7,2026-12-26T21:07:43Z,media-tools-real,d7255f7,claude/project-thread-teq3go,cloud container,pass,3,0,0,Media tools with the real models
+2026-12-26_212432Z_media-tools_d31b180,2026-12-26T21:24:32Z,media-tools,d31b180,claude/project-thread-teq3go,cloud container,pass,1858,0,13,Runtime and P2P profile tests with the media switch
