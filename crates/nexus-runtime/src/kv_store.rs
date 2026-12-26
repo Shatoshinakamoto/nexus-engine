@@ -1,6 +1,6 @@
 //! Compressed KV-cache page storage (opt-in): FP16 and int8 with centered keys.
 //!
-//! Security references in this file: CWE-125, CWE-117, CWE-682 (cited in the comments below).
+//! Security references in this file: CWE-20, CWE-125, CWE-117, CWE-190, CWE-682 (cited in the comments below).
 //!
 //! Purpose: `KvLayerCache` (engine.rs) keeps keys and values in fixed pages of `KV_PAGE_TOKENS` tokens. By default a
 //! page holds `f32` (exact, unchanged). This module adds two opt-in page formats chosen per engine with
@@ -32,10 +32,16 @@
 //! Reads (`dequant_into`) rebuild an `f32` page for the unchanged attention kernel, so attention arithmetic and
 //! order are exactly the default path's; only the stored values differ.
 //!
-//! Inputs/trust: values come from the model's own projections (trusted, in-process). Security: every slice access
-//! is bounds-checked (CWE-125/787); sizes derive from the validated `kv_stride` and head size; no `unsafe`; the
-//! format never leaves the process (no parsing of untrusted bytes). Attribution: idea from the Arena (arena.ai)
-//! arena-nexus-engine research (NX-08, NX-18 softmax gauge); measured in `scripts/real/arena_idea_lab.py`.
+//! Prefix files (NXDB-81, 2026-12-26): [`RowForm`] says how each format's rows are laid out when
+//! [`crate::prefix_disk`] keeps a prompt prefix on disk. The stored codes, scales and halves go out and come back as
+//! they are; nothing is decoded and quantized again, because a second rounding would not rebuild the same page.
+//!
+//! Inputs/trust: values come from the model's own projections (trusted, in-process), except in
+//! [`KvPageBuf::from_rows`], whose bytes come from a prefix file: it checks every length against the page geometry and
+//! refuses a scale or half that is not a finite number, which no page this module writes can hold (CWE-20). Security:
+//! every slice access is bounds-checked (CWE-125/787); sizes derive from the validated `kv_stride` and head size; no
+//! `unsafe`. Attribution: idea from the Arena (arena.ai) arena-nexus-engine research (NX-08, NX-18 softmax gauge);
+//! measured in `scripts/real/arena_idea_lab.py`.
 
 use crate::engine::KV_PAGE_TOKENS;
 use nexus_ollama::quant::{f16_to_f32, f32_to_f16};
@@ -130,6 +136,78 @@ impl KvStore {
             _ => Self::F32,
         }
     }
+}
+
+/// NXDB-81: how a page's rows are laid out in a prefix file ([`crate::prefix_disk`]), one form per page format.
+///
+/// A form is a list of *columns*, and every token has the same number of bytes in each. So a file can hold any run of
+/// tokens (a chained file holds only those past its parent), and two runs are joined by joining their columns.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum RowForm {
+    /// `f32` values. Also how `f16` pages were written until 2026-12-26, and still are when one page was widened.
+    F32,
+    /// IEEE halves, as an `f16` page holds them.
+    Half,
+    /// `int8c`: the int8 codes, then one `f32` scale per token and scale group.
+    Int8,
+    /// `k8v5` keys (ggml Q8_0 on rotated heads): the int8 codes, then one half scale per 32 values.
+    K8,
+    /// `k8v5` values (ggml Q5_1 on rotated heads): low four bits, fifth bits (`u32`), half scales, half minimums.
+    V5,
+}
+
+impl RowForm {
+    /// Bytes per token of each column, for rows of `stride` values with `group` values per scale (or head).
+    ///
+    /// Returns `None` when this form cannot hold such rows or a size would overflow (CWE-190). `prefix_disk` calls
+    /// this with numbers from a file header, so nothing is allocated before it has answered.
+    pub fn widths(self, stride: usize, group: usize) -> Option<Vec<usize>> {
+        let blocks = stride / K8V5_BLOCK;
+        match self {
+            _ if stride == 0 => None,
+            Self::F32 => Some(vec![stride.checked_mul(4)?]),
+            Self::Half => Some(vec![stride.checked_mul(2)?]),
+            Self::Int8 if group > 0 && stride.is_multiple_of(group) => {
+                Some(vec![stride, (stride / group).checked_mul(4)?])
+            }
+            Self::K8 if k8v5_supported(stride, group) => Some(vec![stride, blocks * 2]),
+            Self::V5 if k8v5_supported(stride, group) => {
+                Some(vec![stride / 2, blocks * 4, blocks * 2, blocks * 2])
+            }
+            Self::Int8 | Self::K8 | Self::V5 => None,
+        }
+    }
+}
+
+/// Appends `v` to `out` as little-endian bytes (`f` is the type's `to_le_bytes`). Sized once and filled by chunk, so
+/// the compiler turns it into a copy on little-endian machines.
+pub(crate) fn push_le<const N: usize, T: Copy>(
+    out: &mut Vec<u8>,
+    v: &[T],
+    f: impl Fn(T) -> [u8; N],
+) {
+    let at = out.len();
+    out.resize(at + v.len() * N, 0);
+    for (d, &x) in out[at..].as_chunks_mut::<N>().0.iter_mut().zip(v) {
+        *d = f(x);
+    }
+}
+
+/// The inverse of [`push_le`]: `len` values, the first ones from `b` and the rest zero (an unfilled page tail).
+fn read_le<const N: usize, T: Copy + Default>(
+    b: &[u8],
+    len: usize,
+    f: impl Fn([u8; N]) -> T,
+) -> Vec<T> {
+    let mut out = Vec::with_capacity(len);
+    out.extend(b.as_chunks::<N>().0.iter().take(len).map(|c| f(*c)));
+    out.resize(len, T::default());
+    out
+}
+
+/// True when every half is a finite number (exponent below 31).
+fn finite_halves(v: &[u16]) -> bool {
+    v.iter().all(|h| h & 0x7c00 != 0x7c00)
 }
 
 /// Branch-free IEEE half -> f32, exact for every input (zero, subnormal, normal, infinity, NaN payloads).
@@ -465,6 +543,156 @@ impl KvPageBuf {
         match self {
             Self::F32(v) => Some(v),
             _ => None,
+        }
+    }
+
+    /// NXDB-81: the form in which this page's rows leave for a prefix file and come back unchanged.
+    pub(crate) fn form(&self) -> RowForm {
+        match self {
+            Self::F32(_) => RowForm::F32,
+            Self::F16(_) => RowForm::Half,
+            Self::I8 { .. } => RowForm::Int8,
+            Self::Q8R { .. } => RowForm::K8,
+            Self::Q5R { .. } => RowForm::V5,
+        }
+    }
+
+    /// NXDB-81: appends the first `tokens` rows to `cols`, the columns of `form` for `stride` and `group`.
+    ///
+    /// Returns `false` (the columns are then useless) when `form` could not give this page back: the page's own form
+    /// is the only choice, except that an `f16` page may also go out as `f32` rows, because halves decode exactly.
+    ///
+    /// # Security
+    /// The page's buffers are checked against the geometry once, so every slice below is in bounds (CWE-125).
+    pub(crate) fn push_rows(
+        &self,
+        form: RowForm,
+        tokens: usize,
+        stride: usize,
+        group: usize,
+        cols: &mut [Vec<u8>],
+    ) -> bool {
+        if tokens > KV_PAGE_TOKENS || !self.holds(stride, group) {
+            return false;
+        }
+        let n = tokens * stride;
+        let blocks = n / K8V5_BLOCK;
+        match (self, form, cols) {
+            (Self::F32(v), RowForm::F32, [c]) => push_le(c, &v[..n], f32::to_le_bytes),
+            (Self::F16(h), RowForm::F32, [c]) => {
+                push_le(c, &h[..n], |x| half_to_f32(x).to_le_bytes());
+            }
+            (Self::F16(h), RowForm::Half, [c]) => push_le(c, &h[..n], u16::to_le_bytes),
+            (Self::I8 { q, scale }, RowForm::Int8, [codes, scales]) => {
+                push_le(codes, &q[..n], i8::to_le_bytes);
+                push_le(scales, &scale[..n / group], f32::to_le_bytes);
+            }
+            (Self::Q8R { q, d }, RowForm::K8, [codes, scales]) => {
+                push_le(codes, &q[..n], i8::to_le_bytes);
+                push_le(scales, &d[..blocks], u16::to_le_bytes);
+            }
+            (Self::Q5R { qs, qh, d, m }, RowForm::V5, [low, fifth, scales, mins]) => {
+                low.extend_from_slice(&qs[..n / 2]);
+                push_le(fifth, &qh[..blocks], u32::to_le_bytes);
+                push_le(scales, &d[..blocks], u16::to_le_bytes);
+                push_le(mins, &m[..blocks], u16::to_le_bytes);
+            }
+            _ => return false,
+        }
+        true
+    }
+
+    /// NXDB-81: the inverse of [`Self::push_rows`]: a page whose first `tokens` rows are `cols` and whose other rows
+    /// are zero, as in a page that is still being filled.
+    ///
+    /// Returns `None` for more tokens than a page has, a column count or length that does not match `form`, or a
+    /// scale, minimum or half that is not a finite number.
+    ///
+    /// # Security
+    /// The bytes come from a file. Lengths are checked before anything is allocated (CWE-20, CWE-131), and a value
+    /// this module can never have written is refused instead of spreading NaN into the attention scores (CWE-754).
+    pub(crate) fn from_rows(
+        form: RowForm,
+        tokens: usize,
+        stride: usize,
+        group: usize,
+        cols: &[&[u8]],
+    ) -> Option<Self> {
+        let widths = form.widths(stride, group)?;
+        if tokens > KV_PAGE_TOKENS
+            || cols.len() != widths.len()
+            || cols
+                .iter()
+                .zip(&widths)
+                .any(|(c, w)| Some(c.len()) != w.checked_mul(tokens))
+        {
+            return None;
+        }
+        let n = KV_PAGE_TOKENS.checked_mul(stride)?;
+        let blocks = n / K8V5_BLOCK;
+        let page = match (form, cols) {
+            (RowForm::F32, [c]) => Self::F32(read_le(c, n, f32::from_le_bytes)),
+            (RowForm::Half, [c]) => Self::F16(read_le(c, n, u16::from_le_bytes)),
+            (RowForm::Int8, [codes, scales]) => Self::I8 {
+                q: read_le(codes, n, i8::from_le_bytes),
+                scale: read_le(scales, n / group, f32::from_le_bytes),
+            },
+            (RowForm::K8, [codes, scales]) => Self::Q8R {
+                q: read_le(codes, n, i8::from_le_bytes),
+                d: read_le(scales, blocks, u16::from_le_bytes),
+            },
+            (RowForm::V5, [low, fifth, scales, mins]) => Self::Q5R {
+                qs: read_le(low, n / 2, u8::from_le_bytes),
+                qh: read_le(fifth, blocks, u32::from_le_bytes),
+                d: read_le(scales, blocks, u16::from_le_bytes),
+                m: read_le(mins, blocks, u16::from_le_bytes),
+            },
+            _ => return None,
+        };
+        let sound = match &page {
+            Self::F32(_) => true,
+            Self::F16(h) => finite_halves(h),
+            // A scale is the row's largest magnitude over 127, so it is never negative either.
+            Self::I8 { scale, .. } => scale.iter().all(|s| s.is_finite() && *s >= 0.0),
+            Self::Q8R { d, .. } => finite_halves(d),
+            Self::Q5R { d, m, .. } => finite_halves(d) && finite_halves(m),
+        };
+        sound.then_some(page)
+    }
+
+    /// NXDB-81: an `f32` page as an `f16` page when every value is exactly a finite half; any other page as it is.
+    ///
+    /// For `f32` rows read back into an `f16` cache: prefix files from before 2026-12-26 hold decoded halves, and a
+    /// page that was widened (see [`Self::write_row`]) holds values a half cannot. No value changes either way.
+    pub(crate) fn narrowed(self) -> Self {
+        let Self::F32(v) = &self else {
+            return self;
+        };
+        let mut halves = Vec::with_capacity(v.len());
+        for x in v {
+            let h = f32_to_f16(*x);
+            if !finite_halves(&[h]) || half_to_f32(h).to_bits() != x.to_bits() {
+                return self;
+            }
+            halves.push(h);
+        }
+        Self::F16(halves)
+    }
+
+    /// True when every buffer of this page has the length its format needs for `stride` and `group`.
+    fn holds(&self, stride: usize, group: usize) -> bool {
+        let n = KV_PAGE_TOKENS * stride;
+        let blocks = n / K8V5_BLOCK;
+        match self {
+            Self::Q8R { q, d } => {
+                k8v5_supported(stride, group) && q.len() == n && d.len() == blocks
+            }
+            Self::Q5R { qs, qh, d, m } => {
+                k8v5_supported(stride, group)
+                    && qs.len() == n / 2
+                    && [qh.len(), d.len(), m.len()] == [blocks; 3]
+            }
+            Self::F32(_) | Self::F16(_) | Self::I8 { .. } => self.fits(stride, group),
         }
     }
 
