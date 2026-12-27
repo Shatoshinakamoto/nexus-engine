@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+cargo test -j 1 --locked --no-fail-fast -p nexus-runtime --lib --test share_use_http --test egress_surface_audit --test request_gate --test runtime_integration --test share_hub_lab --test swarm_routes

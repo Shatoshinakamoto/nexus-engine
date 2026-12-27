@@ -1,0 +1,42 @@
+[
+ {
+  "cycle": 0,
+  "generated_tokens": 2,
+  "ms": 13533.143005,
+  "outcome": "not_found",
+  "prompt_tokens": 279,
+  "raw": "NOT FOUND",
+  "slice_ids": [
+   "s00",
+   "s01",
+   "s02"
+  ]
+ },
+ {
+  "cycle": 1,
+  "generated_tokens": 2,
+  "ms": 7224.246869,
+  "outcome": "not_found",
+  "prompt_tokens": 140,
+  "raw": "NOT FOUND",
+  "slice_ids": [
+   "s03",
+   "s04",
+   "s05"
+  ]
+ },
+ {
+  "answer": "1905",
+  "cycle": 2,
+  "generated_tokens": 68,
+  "ms": 15415.626822,
+  "outcome": "grounded",
+  "prompt_tokens": 142,
+  "raw": "ANSWER: 1905\nEVIDENCE: \"In March, the botanical garden opened. In May, the mountain trail received new funding.\"\n\nNOTE: The bridge over the Elm river was built in 1905, as evidenced by the botanical garden opening in March and the mountain trail receiving new funding in May.",
+  "slice_ids": [
+   "s06",
+   "s07",
+   "s08"
+  ]
+ }
+]

@@ -127,8 +127,33 @@ impl Args {
     }
 }
 
+/// Writes to stdout. A reader that has gone (`nexus-bench ... | head`) ends the tool quietly with exit code 0, as other
+/// command-line tools do; `println!` would panic. Any other write error (a full disk behind `>`) is told and is exit
+/// code 1, so a cut-off report is never taken for a whole one (CWE-252).
+fn write_out(text: std::fmt::Arguments) {
+    use std::io::Write;
+    let mut out = std::io::stdout().lock();
+    if let Err(e) = out.write_fmt(text).and_then(|()| out.flush()) {
+        if e.kind() == std::io::ErrorKind::BrokenPipe {
+            std::process::exit(0);
+        }
+        eprintln!("cannot write the output: {e}");
+        std::process::exit(1);
+    }
+}
+
+/// `print!` through [`write_out`].
+macro_rules! out {
+    ($($t:tt)*) => { write_out(format_args!($($t)*)) };
+}
+
+/// `println!` through [`write_out`].
+macro_rules! outln {
+    ($($t:tt)*) => { write_out(format_args!("{}\n", format_args!($($t)*))) };
+}
+
 fn print_json<T: serde::Serialize>(v: &T) {
-    println!("{}", serde_json::to_string_pretty(v).unwrap_or_default());
+    outln!("{}", serde_json::to_string_pretty(v).unwrap_or_default());
 }
 
 fn policy(a: &Args) -> Policy {
@@ -531,7 +556,7 @@ fn main() {
                     write_new(Path::new(&out), filled.as_bytes());
                     print_json(&serde_json::json!({"written": out}));
                 }
-                (None, None) => print!("{md}"),
+                (None, None) => out!("{md}"),
                 _ => usage(),
             }
         }
@@ -565,7 +590,7 @@ fn main() {
         "cite" => {
             let f = a.pos.first().cloned().unwrap_or_else(|| usage());
             match load_record(Path::new(&f), policy(&a)).unwrap_or_else(|e| fail(&e)) {
-                Loaded::Import(v) => println!("{}", v.record.citation()),
+                Loaded::Import(v) => outln!("{}", v.record.citation()),
                 Loaded::Result(_) => fail("not_an_import"),
             }
         }
@@ -1194,7 +1219,7 @@ fn judge_prompt(a: &Args) {
         reference.as_deref(),
     )
     .unwrap_or_else(|e| fail(&e));
-    println!("{p}");
+    outln!("{p}");
 }
 
 /// The judge's private half of a commit: kept owner-only until the reveal.

@@ -22,9 +22,10 @@ import { splitThinking } from "../lib/develop";
 import { keepWarmEnabled } from "../lib/layoutPrefs";
 import { nxdbChoices, nxdbPickerOptions, activeStream, appendDocumentAnswer, canUndo, conversationMarkdown, deleteConversation, initialChatModel, injectMessage, KEEP_GOING_TOKENS, keepGoing, newConversation, queuedFollowUps, renameConversation, retryLast, sendMessage, setConversationModel, undoLastMessage, warmModel, type AddKind } from "../lib/chat";
 import { findLoaded, parseLoaded } from "../lib/loadedModels";
+import { chatSettings, DEFAULT_TOP_P, savedFor, settingsChips } from "../lib/hubModels";
 import { Markdown } from "../lib/markdown";
 import { coverage, HIGHLIGHT_TEXT, segments, type EpiSpan } from "../lib/confidence";
-import { setState, toast, useApp, useAsync, type ChatTurn } from "../lib/store";
+import { getState, setState, toast, useApp, useAsync, type ChatTurn } from "../lib/store";
 import { MAX_IMAGES_PER_MESSAGE, toPngAttachment, type AttachedImage } from "../lib/images";
 import { WorkspacePanel } from "../components/WorkspacePanel";
 import { DirectLoadQuick, isDirectFormat } from "../components/DirectLoad";
@@ -375,8 +376,9 @@ export function ChatView() {
   const [workspaceOpen, setWorkspaceOpen] = useState(false);
   const [documentOpen, setDocumentOpen] = useState(false);
   const [paramsOpen, setParamsOpen] = useState(false);
-  const [systemPrompt, setSystemPrompt] = useState("");
-  const [topP, setTopP] = useState("0.92");
+  // `null` = nothing typed in this window: the settings saved for the model in My Models count (lib/hubModels).
+  const [typedPrompt, setSystemPrompt] = useState<string | null>(null);
+  const [typedTopP, setTopP] = useState<string | null>(null);
   // NTI-35: per-chat temperature (starts from Settings; a preset can change it for this window).
   const [tempOverride, setTempOverride] = useState<string | null>(null);
   const [editing, setEditing] = useState<{ turnId: string; text: string; assistant: boolean } | null>(null);
@@ -389,6 +391,16 @@ export function ChatView() {
   // a store bound to the model when its auto_bound switch is on).
   const [nxdbStore, setNxdbStore] = useState("");
   const [attachedImages, setAttachedImages] = useState<AttachedImage[]>([]);
+  // LTX-D2: pictures handed over by Studio's "Ask about this". They only wait beside the message box, like picked files.
+  const handedOver = useApp((s) => s.chatPictures);
+  useEffect(() => {
+    // Read from the store, not from this render, so a second run of the effect finds nothing left to take.
+    const waiting = getState().chatPictures;
+    if (!waiting.length) return;
+    setAttachedImages((cur) => [...cur, ...waiting].slice(-MAX_IMAGES_PER_MESSAGE));
+    setState({ chatPictures: [] });
+    textRef.current?.focus();
+  }, [handedOver]);
   const [quickMode, setQuickMode] = useState(activeMode);
   const [quickTier, setQuickTier] = useState(activeTier);
   const imageInputRef = useRef<HTMLInputElement>(null);
@@ -396,8 +408,6 @@ export function ChatView() {
   const textRef = useRef<HTMLTextAreaElement>(null);
 
   const conv = conversations.find((c) => c.id === activeId) ?? null;
-  const parsedTemp = tempOverride === null ? NaN : Number(tempOverride);
-  const temperature = Number.isFinite(parsedTemp) && parsedTemp >= 0 && parsedTemp <= 2 ? parsedTemp : configTemperature;
   const streaming = conv ? conv.turns.some((t) => t.streaming) : false;
   // MPI-12: while a reply streams and accepts added messages, the composer adds to it instead of waiting.
   const injectMode = conv?.turns.find((t) => t.streaming)?.injectMode ?? null;
@@ -406,6 +416,14 @@ export function ChatView() {
   const [addKind, setAddKind] = useState<AddKind>("now");
   const selectedModel = conv?.model ?? defaultModel;
   const visionCapable = VISION_RE.test(selectedModel);
+  // The settings saved per model in My Models. Read again when the model changes, so an edit there counts here.
+  const savedPrefs = useAsync(async () => {
+    const r = await bridge.modelPrefs.get();
+    return { ok: true as const, data: r.ok ? r.models : {} };
+  }, [selectedModel]);
+  const saved = savedFor(savedPrefs.data ?? {}, selectedModel);
+  const { temperature, topP, systemPrompt } = chatSettings({ temperature: tempOverride, topP: typedTopP, systemPrompt: typedPrompt }, saved, configTemperature);
+  const savedChips = settingsChips({ temperature: saved?.temperature, topP: saved?.topP, systemPrompt: saved?.systemPrompt });
 
   const [modelsVersion, setModelsVersion] = useState(0);
   // Names of models the runtime loads directly (GGUF / safetensors / Ollama / LM Studio, NFL-1), for the picker badge.
@@ -525,13 +543,12 @@ export function ChatView() {
     const id = conv?.id ?? newConversation(startModel);
     // The note keeps the chat history readable; the pictures themselves are sent as PNG (lib/images.ts).
     const imgPrefix = attachedImages.length > 0 ? `[Attached images: ${attachedImages.map((x) => `${x.name} (${Math.round(x.bytes / 1024)} KiB)`).join(", ")}]\n` : "";
-    const parsedTopP = Number(topP);
     const images = attachedImages.map((x) => x.png);
     setDraft("");
     setAttachedImages([]);
     void sendMessage(bridge, id, `${imgPrefix}${text}`, {
       temperature,
-      top_p: Number.isFinite(parsedTopP) && parsedTopP > 0 && parsedTopP <= 1 ? parsedTopP : undefined,
+      top_p: topP,
       systemPrompt: systemPrompt.trim() || undefined,
       images: images.length ? images : undefined,
       confidence: confidenceOn && directNames.has(conv?.model ?? modelOptions[0]?.value ?? defaultModel),
@@ -687,17 +704,18 @@ export function ChatView() {
 
         <Drawer open={paramsOpen} title="Generation parameters" onClose={() => setParamsOpen(false)}>
           <div className="stack">
+            {savedChips.length ? <p className="small muted">Saved for {selectedModel} in My Models: {savedChips.join(", ")}. What you type here wins in this window.</p> : null}
             <Field label="Per-chat system prompt" htmlFor="chat-sys-prompt" hint="Sent as the first system message for this session.">
               <TextArea id="chat-sys-prompt" rows={4} maxLength={8000} placeholder="You are a concise engineering assistant." value={systemPrompt} onChange={(e) => setSystemPrompt(e.target.value)} />
             </Field>
             <Field label="top_p sampling" htmlFor="chat-top-p" hint="0.05 to 1.00">
-              <Input id="chat-top-p" type="number" min={0.05} max={1} step={0.05} value={topP} onChange={(e) => setTopP(e.target.value)} />
+              <Input id="chat-top-p" type="number" min={0.05} max={1} step={0.05} value={typedTopP ?? String(topP)} onChange={(e) => setTopP(e.target.value)} />
             </Field>
-            <Field label="Temperature" htmlFor="chat-temp" hint="0 to 2, for this window (Settings holds the default).">
-              <Input id="chat-temp" type="number" min={0} max={2} step={0.05} value={tempOverride ?? String(configTemperature)} onChange={(e) => setTempOverride(e.target.value)} />
+            <Field label="Temperature" htmlFor="chat-temp" hint="0 to 2, for this window. The default is the model's saved value, then Settings.">
+              <Input id="chat-temp" type="number" min={0} max={2} step={0.05} value={tempOverride ?? String(temperature)} onChange={(e) => setTempOverride(e.target.value)} />
             </Field>
             <PresetsPanel
-              current={{ systemPrompt, temperature, topP: Number.isFinite(Number(topP)) ? Number(topP) : 0.92 }}
+              current={{ systemPrompt, temperature, topP: topP ?? DEFAULT_TOP_P }}
               onApply={(p) => {
                 setSystemPrompt(p.systemPrompt);
                 setTempOverride(String(p.temperature));
@@ -734,9 +752,9 @@ export function ChatView() {
         </Drawer>
 
         {blindOpen ? (
-          <BlindCompare bridge={bridge} models={(models.data ?? []).filter(isLocalModel)} options={{ temperature, top_p: Number.isFinite(Number(topP)) && Number(topP) > 0 && Number(topP) <= 1 ? Number(topP) : undefined, systemPrompt: systemPrompt.trim() || undefined }} onClose={() => setBlindOpen(false)} />
+          <BlindCompare bridge={bridge} models={(models.data ?? []).filter(isLocalModel)} options={{ temperature, top_p: topP, systemPrompt: systemPrompt.trim() || undefined }} onClose={() => setBlindOpen(false)} />
         ) : splitRight && conv ? (
-          <SplitChat bridge={bridge} leftId={conv.id} rightId={splitRight} options={{ temperature, top_p: Number.isFinite(Number(topP)) && Number(topP) > 0 && Number(topP) <= 1 ? Number(topP) : undefined, systemPrompt: systemPrompt.trim() || undefined }} onClose={() => setSplitRight(null)} />
+          <SplitChat bridge={bridge} leftId={conv.id} rightId={splitRight} options={{ temperature, top_p: topP, systemPrompt: systemPrompt.trim() || undefined }} onClose={() => setSplitRight(null)} />
         ) : (
         <>
         <div className="chat-scroll" ref={scrollRef}>
@@ -752,8 +770,8 @@ export function ChatView() {
                   turn={t}
                   isLatestAssistant={t.id === latestAssistantId}
                   onInspect={() => setInspect(t)}
-                  onRetry={() => void retryLast(bridge, conv.id)}
-                  onRegenerate={() => void retryLast(bridge, conv.id)}
+                  onRetry={() => void retryLast(bridge, conv.id, { temperature, top_p: topP, systemPrompt: systemPrompt.trim() || undefined })}
+                  onRegenerate={() => void retryLast(bridge, conv.id, { temperature, top_p: topP, systemPrompt: systemPrompt.trim() || undefined })}
                   onBranch={() => void branchConversation(bridge, conv.id, t.id)}
                   onEdit={streaming || t.error ? undefined : () => setEditing({ turnId: t.id, text: t.content, assistant: t.role === "assistant" })}
                 />
@@ -951,7 +969,7 @@ export function ChatView() {
                 if (!conv || !editing) return;
                 const e = editing;
                 setEditing(null);
-                void editAndContinue(bridge, conv.id, e.turnId, e.text, { temperature, top_p: Number.isFinite(Number(topP)) && Number(topP) > 0 && Number(topP) <= 1 ? Number(topP) : undefined, systemPrompt: systemPrompt.trim() || undefined }).then((r) => {
+                void editAndContinue(bridge, conv.id, e.turnId, e.text, { temperature, top_p: topP, systemPrompt: systemPrompt.trim() || undefined }).then((r) => {
                   if (!r.ok) toast("danger", "Edit not applied", r.error);
                 });
               }}

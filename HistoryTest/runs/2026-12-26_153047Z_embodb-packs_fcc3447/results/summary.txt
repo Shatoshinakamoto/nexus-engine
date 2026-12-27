@@ -1,0 +1,11 @@
+id: 2026-12-26_153047Z_embodb-packs_fcc3447
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 87
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 0.0
+commit: fcc344719a384633c68b3558120b80908aaf37a6
+machine: cloud

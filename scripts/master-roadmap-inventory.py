@@ -32,7 +32,11 @@ CAP = Path('docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md')
 CAP_TEXT = CAP.with_suffix('.txt')
 PRUNE = {'HistoryTest', '.git', 'node_modules', 'target', 'build', 'dist', '.venv', '__pycache__'}
 LINK = re.compile(r'\[[^\]]+\]\(([^)\s]+)(?:\s+[^)]*)?\)')
+PR_FORM = Path('.github/PULL_REQUEST_TEMPLATE.md')
 CHECK = re.compile(r'^\s*(?:[-*+]\s+|\d+[.)]\s+)\[([ xX])\]\s+(.+)$')
+# The CAP catalogue also has `[~]`: verified by tests, but not (fully) reached by a shipped program (2026-12-26).
+CAP_CHECK = re.compile(r'^\s*\d+[.)]\s+\[([ xX~])\]\s+(.+)$')
+CAP_STATE = {'x': 'source-checked', '~': 'source-partial', ' ': 'source-unchecked'}
 BULLET = re.compile(r'^\s*(?:[-*+]\s+|\d+[.)]\s+)(?!\[([ xX])\]\s)(.+)$')
 UNX_ROW = re.compile(r'^\|\s*`(UNX-[A-Z]+-\d+)`\s*\|\s*(.*?)\s*\|\s*(.*?)\s*\|\s*(.*?)\s*\|\s*(.*)\|\s*$')
 PAR_ROW = re.compile(r'^\|\s*`((?:PAR-[A-Z]\d+|BR-\d+|DR-\d+))`\s*\|\s*(.*?)\s*\|')
@@ -59,10 +63,13 @@ REVIEWED_ROWS = {
 # committed checklist: how many there are, and a SHA-256 over their full text. Until
 # 2026-12-26 the file listed all of them: 63 MB, over the 50 MB at which GitHub warns
 # and on the way to the 100 MB at which it refuses a push. Rows that are not checked are
-# never folded, so open work stays visible whatever the size of its document.
+# never folded, so open work stays visible whatever the size of its document. One
+# exception since 2026-12-26: the 14,000 partial rows of the CAP catalogue get a line of
+# their own, because they all wait for the same thing (a shipped program that uses them).
 # SECURITY: the digest keeps --check exact (NIST SI-7): any change of a folded row,
 # its line number included, makes the committed file stale.
 FOLD_OVER = 1000
+CAP_KIND = 'Fourth Mode CAP catalog'
 
 # Other non-checkbox plans need explicit section boundaries; prose is not a
 # reliable task language. Headings are included in the output for context.
@@ -133,6 +140,22 @@ FEATURE_PLANS = {
  'docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md': r'NTI-\d+[a-z]?',
  # 2026-12-26: open library (thread "Build a public book and dataset library"); KNOW-01..12 live in the monorepo plan.
  'docs/roadmap/OPEN-LIBRARY-PLAN.md': r'KNOW-\d+[a-z]?',
+ # 2026-12-26 (thread "Audit and finish all roadmaps"): plans that the totals left out until then. Decision rows (for
+ # example DST-D1, CSH-D1) have another form of id and are not tasks. Left out on purpose: KALI-PENTEST-BUNDLE-PLAN.md
+ # (its NTI rows are counted in the native tools plan), BASALT-OPTIMIZATIONS-PLAN.md and LATENCY-IDEAS.md (idea lists: an
+ # idea becomes a task only when its measurement shows a gain).
+ 'docs/roadmap/CONNECTOME-JEPA-IMPLEMENTATION-PLAN.md': r'CWM-\d+[a-z]?',
+ 'docs/roadmap/DECEPTICON-INTEGRATION-PLAN.md': r'DCP-\d+[a-z]?',
+ 'docs/roadmap/RUSTYFILES-LOOP-CRYPTO-NETWORK-PLAN.md': r'RLC-\d+[a-z]?',
+ 'docs/roadmap/MODEL-BUILDING-TERMS-PLAN.md': r'MBT-\d+[a-z]?',
+ 'docs/roadmap/AUTONOMOUS-DISTILLATION-AND-LORA-SERVICE-PLAN.md': r'(?:DST|LTS)-\d+[a-z]?',
+ 'docs/roadmap/FOCUSQUEUE-KAIROS-CONCEPTS-PLAN.md': r'FQK-\d+[a-z]?',
+ 'docs/roadmap/LTX-CONCEPTS-PLAN.md': r'LTX-(?:[A-Z]+-?)?\d+[a-z]?',
+ 'docs/roadmap/OMASHEET-CONCEPTS-PLAN.md': r'OMS-(?:[A-Z]+-?)?\d+[a-z]?',
+ 'docs/roadmap/SHEPRD-CONCEPTS-PLAN.md': r'SHP-(?:[A-Z]+-?)?\d+[a-z]?',
+ 'docs/roadmap/UNIVERSAL-ECOSYSTEM-AND-GUI-EXPANSION-PLAN.md': r'(?:UEG|GUI-EXP)-\d+[a-z]?',
+ 'docs/roadmap/COMMUNITY-SHARING-HUB-PLAN.md': r'CSH-\d+[a-z]?',
+ 'docs/roadmap/NETWORK-BENCHMARK-SCORING-PLAN.md': r'NBS-\d+[a-z]?',
 }
 FEATURE_ROW = {path: re.compile(r'^\|\s*`?(' + ident + r')`?(?=[\s|])([^|]*)\|(.*)\|\s*$')
                for path, ident in FEATURE_PLANS.items()}
@@ -146,7 +169,8 @@ def feature_state(status: str) -> str:
     done. A status word is read conservatively: "done" that also names
     something open, pending, awaited or still to do counts as partial (the rule
     `unx_state` applies to the universal backlog), and so does a cell that only
-    mentions "done" for one part ("fixtures done; real run open").
+    mentions "done" for one part ("fixtures done; real run open"). "Built" alone
+    is partial: it does not say that the result was tested or used.
     Returns one of the five known states; an empty cell is `source-unmarked`.
     """
     text = re.sub(r'[*`]', '', status).strip()
@@ -155,17 +179,28 @@ def feature_state(status: str) -> str:
     mark = re.match(r'^\[([ xX~])\]', text)
     if mark:
         return {'x': 'source-claims-done', '~': 'source-partial', ' ': 'source-unchecked'}[mark.group(1).lower()]
-    if re.match(r'^(?:part\b|partly\b|partial\b)', text, re.I):
+    if re.match(r'^(?:part\b|partly\b|partial\b|built\b)', text, re.I):
         return 'source-partial'
-    if re.match(r'^(?:done\b|in this PR\b)', text, re.I):
+    if re.match(r'^(?:done\b|passed\b|in this PR\b)', text, re.I):
         if re.search(r'\b(?:open|pending|await\w*|provisional|not yet|still (?:to|todo|open))\b', text, re.I):
             return 'source-partial'
         return 'source-claims-done'
-    if re.match(r'^(?:todo\b|planned\b|research\b|next\b|blocked\b|not started\b)', text, re.I):
+    if re.match(r'^(?:todo\b|planned\b|research\b|next\b|blocked\b|not started\b|open\b|waiting\b)', text, re.I):
         return 'source-unchecked'
     if re.search(r'\bdone\b', text, re.I):
         return 'source-partial'
     return 'source-unmarked'
+
+
+def task_label(cell: str) -> str:
+    """Return the bold mark at the start of a task cell, or '' when there is none.
+
+    Two plans (CSH, NBS) have tables without a Status column and write the state in
+    front of the task: "**Done 2026-12-21** (...)", "**Partial 2026-12-22, engine side
+    done** ...". Only the bold text counts; the description after it is not read.
+    """
+    m = re.match(r'^\*\*((?:done|partial)\b[^*]*)\*\*', cell.strip(), re.I)
+    return m.group(1) if m else ''
 
 
 @dataclass(frozen=True)
@@ -229,12 +264,12 @@ def source_kind(path: Path) -> str:
     name = path.as_posix()
     if name.startswith('OldDeprecated_') or name.startswith('deprecated/'):
         return 'Historical/deprecated checkboxes'
-    if name in {'.github/PULL_REQUEST_TEMPLATE.md', 'CONTRIBUTING.md'}:
+    if name == 'CONTRIBUTING.md':
         return 'Contributor template checkboxes'
     if name in {'RELEASE_CHECKLIST.md', 'docs/RELEASE-VALIDATION.md'}:
         return 'Release checkboxes'
     if path == CAP:
-        return 'Fourth Mode CAP catalog'
+        return CAP_KIND
     return 'Other linked document checkboxes'
 
 
@@ -268,10 +303,14 @@ def unx_state(detail: str) -> tuple[str, str]:
 def extract(root: Path, paths: list[Path]) -> list[Item]:
     items = []
     for p in paths:
+        # The boxes of the pull request form are ticked in each pull request, never in this file: not work.
+        if p == PR_FORM:
+            continue
         text = (root / p).read_text(encoding='utf-8', errors='replace')
         heading = ''
         in_section = False
         status_col = None
+        task_col = None
         plan_status_col = None
         cfg = PLAN_SECTIONS.get(p.as_posix())
         for number, line in visible_lines(text):
@@ -299,12 +338,14 @@ def extract(root: Path, paths: list[Path]) -> list[Item]:
             frow = FEATURE_ROW.get(p.as_posix())
             if frow is not None:
                 if not line.startswith('|'):
-                    status_col = None          # a table ended; forget its header
+                    status_col = task_col = None          # a table ended; forget its header
                 elif status_col is None and not frow.match(line):
                     # A header row names the status column, wherever it sits.
                     head = [c.strip().lower() for c in line.strip().strip('|').split('|')]
                     if 'status' in head:
                         status_col = head.index('status')
+                    elif task_col is None and 'task' in head:
+                        task_col = head.index('task')   # state may stand in front of the task
                 m = frow.match(line)
                 if m:
                     ident, lead, rest = m.groups()
@@ -316,12 +357,14 @@ def extract(root: Path, paths: list[Path]) -> list[Item]:
                     status = ''
                     if status_col is not None and 1 <= status_col <= len(cells):
                         status = cells[status_col - 1]
+                    elif status_col is None and task_col is not None and 1 <= task_col <= len(cells):
+                        status = task_label(cells[task_col - 1])
                     state = feature_state(status)
                     items.append(Item(FEATURE_PLAN_KIND, p.as_posix(), number, ident,
                                       title, state, False,
                                       'status=' + (re.sub(r'\s+', ' ', status)[:160] or 'none')))
                     continue
-            m = CHECK.match(line)
+            m = (CAP_CHECK if p == CAP else CHECK).match(line)
             if m:
                 mark, title = m.groups()
                 match = CAP_ID.search(title) if p == CAP else None
@@ -329,7 +372,7 @@ def extract(root: Path, paths: list[Path]) -> list[Item]:
                 if p == CAP and not match:
                     raise ValueError(f'CAP checkbox missing identifier: {p}:{number}')
                 items.append(Item(source_kind(p), p.as_posix(), number, key, title,
-                                  'source-checked' if mark.lower() == 'x' else 'source-unchecked',
+                                  CAP_STATE[mark.lower()],
                                   note=f'section={heading}'))
                 continue
             if not cfg or not in_section:
@@ -379,21 +422,21 @@ def validate(items: list[Item], root: Path) -> None:
     if len(feature) != len(set(feature)):
         dup = sorted({k for k in feature if feature.count(k) > 1})
         raise ValueError(f'Feature-plan task id listed twice in one plan: {dup}')
-    caps = [x for x in items if x.kind == 'Fourth Mode CAP catalog']
+    caps = [x for x in items if x.kind == CAP_KIND]
     if len(caps) != len({x.key for x in caps}) or not caps:
         raise ValueError('CAP entries missing or duplicated')
     # The plain text encyclopedia is a mirror, not another set of work.
     mirror = {}
     for _, line in visible_lines((root / CAP_TEXT).read_text(encoding='utf-8')):
-        m = CHECK.match(line)
+        m = CAP_CHECK.match(line)
         if m:
             cap_id = CAP_ID.search(m.group(2))
             if cap_id:
                 key = f'CAP-{int(cap_id.group(1)):03}'
                 if key in mirror:
                     raise ValueError(f'duplicate CAP mirror entry: {key}')
-                mirror[key] = m.group(1).lower() == 'x'
-    if mirror != {x.key: x.state == 'source-checked' for x in caps}:
+                mirror[key] = CAP_STATE[m.group(1).lower()]
+    if mirror != {x.key: x.state for x in caps}:
         raise ValueError('CAP Markdown and text mirror IDs/statuses disagree')
 
 
@@ -423,24 +466,26 @@ def section_rows(rows: list[Item], full: bool) -> list[str]:
 
     rows: the section's items. full: list every row. Otherwise the checked rows of a
     document with more than FOLD_OVER rows in this section become one "[folded]" line at
-    the place of the first of them. Rows in any other state, and independently verified
-    rows, are always listed.
+    the place of the first of them, and so do the partial rows of the CAP catalogue. Rows
+    in any other state, and independently verified rows, are always listed.
     """
     size = Counter(x.source for x in rows)
     folded = defaultdict(list)
     out = []
     for x in rows:
-        if full or size[x.source] <= FOLD_OVER or x.audit or x.state != 'source-checked':
+        foldable = x.state == 'source-checked' or (x.kind == CAP_KIND and x.state == 'source-partial')
+        if full or size[x.source] <= FOLD_OVER or x.audit or not foldable:
             out.append(checklist_row(x))
             continue
-        if x.source not in folded:
-            out.append(x.source)   # placeholder, replaced below when the count is known
-        folded[x.source].append(checklist_row(x))
+        key = (x.source, x.state)
+        if key not in folded:
+            out.append(key)   # placeholder, replaced below when the count is known
+        folded[key].append(checklist_row(x))
     for i, line in enumerate(out):
         if line in folded:
             text = folded[line]
             digest = hashlib.sha256(''.join(text).encode('utf-8')).hexdigest()
-            out[i] = f'[folded] {line} | {len(text)} source-checked rows not listed here | sha256={digest}\n'
+            out[i] = f'[folded] {line[0]} | {len(text)} {line[1]} rows not listed here | sha256={digest}\n'
     return out
 
 
@@ -460,9 +505,10 @@ SCOPE AND COUNTING
 {len(paths)} reachable local Markdown documents traced recursively from
 {MASTER.as_posix()}; HistoryTest, external URLs and generated/dependency
 folders are excluded. Every Markdown checklist item outside fenced code is
-included, including release, contributor and historical lists (labeled).
+included, including release, contributor and historical lists (labeled),
+except the form for pull requests, whose boxes are ticked in each pull request.
 Also included: all UNX section-3 task rows, the task rows of the registered
-feature plans (NRT, NFL, RCR, NNS, OGEC, MPI, MPX, SWM, NT, SWP, DEV, CLI, MDC, ALR, WFR; see FEATURE_PLANS
+feature plans (NRT, NFL, RCR, NNS, OGEC, MPI, MPX, SWM, NT, SWP, DEV, CLI, MDC, ALR, WFR, CSH, NBS and others; see FEATURE_PLANS
 in the generator), PAR/BR/DR requirement rows, and selected explicitly
 registered non-checkbox action/milestone sections. See PLAN_SECTIONS in the
 generator for exact section boundaries. Source lines are
@@ -492,10 +538,12 @@ not independently verified. "Needs review" includes partial, unchecked and
 unmarked entries; it is not a
 count of proven unfinished work. The source-claimed complete count is not an
 independent completion count. Section entries can overlap across plans. Do not
-interpret CAP receipt checks as 16,860 independent feature validations.
+interpret CAP receipt checks as 16,860 independent feature validations. Since
+2026-12-26 the CAP total is under review: many ticked rows may rest on modules
+that only tests call, so a person cannot use them.
 A line "[folded]" stands for the checked rows of one long document (more than
-{FOLD_OVER} rows): their number and a SHA-256 over their text. All other rows are
-listed. The list with every row is made on demand:
+{FOLD_OVER} rows), or for the partial rows of the CAP catalogue: their number and a
+SHA-256 over their text. All other rows are listed. The list with every row is made on demand:
 python3 -I scripts/master-roadmap-inventory.py --full FILE
 Run with --check to detect source/checklist drift; change the source or the
 explicit extraction rules, then regenerate. Moving lines changes line IDs.
@@ -520,7 +568,7 @@ explicit extraction rules, then regenerate. Moving lines changes line IDs.
     order = ['UNX task backlog', FEATURE_PLAN_KIND, 'Unmarked plan actions and milestones',
              'UNX parity/backend/desktop requirements', 'Other linked document checkboxes',
              'Release checkboxes', 'Historical/deprecated checkboxes',
-             'Contributor template checkboxes', 'Fourth Mode CAP catalog']
+             'Contributor template checkboxes', CAP_KIND]
     for kind in [name for name in order if name in groups] + sorted(set(groups) - set(order)):
         rows = groups[kind]
         total, completed, needs_review, independently_verified = entry_counts(rows)
@@ -565,7 +613,7 @@ BY CATEGORY (states sum to the category total)
 ''' + '\n'.join(by_group) + '\n\nBY SOURCE DOCUMENT (source entries, not deduplicated)\n' + '\n'.join(source_rows) + '''
 
 Scope: all reachable Markdown checkbox items, 191-style UNX backlog rows,
-feature-plan task rows (NRT, NFL, RCR, NNS, OGEC, MPI, MPX, SWM, NT, SWP, MDC, ALR, WFR),
+feature-plan task rows (NRT, NFL, RCR, NNS, OGEC, MPI, MPX, SWM, NT, SWP, MDC, ALR, WFR, CSH, NBS and others),
 PAR/BR/DR parity rows and registered action/phase sections; no HistoryTest,
 external links, fenced examples or second copy of the CAP encyclopedia.
 Unstructured prose and unregistered tables are not automatically counted.

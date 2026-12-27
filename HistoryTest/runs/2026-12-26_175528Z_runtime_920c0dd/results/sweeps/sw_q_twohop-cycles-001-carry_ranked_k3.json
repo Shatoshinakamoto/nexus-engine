@@ -1,0 +1,58 @@
+[
+ {
+  "answer": "The birthplace of the lighthouse keeper famous for is the village of Kestrel Bay.",
+  "cycle": 0,
+  "generated_tokens": 105,
+  "ms": 35539.082823000004,
+  "outcome": "confirm_failed",
+  "prompt_tokens": 532,
+  "raw": "ANSWER: The birthplace of the lighthouse keeper famous for is the village of Kestrel Bay.\nEVIDENCE: In November, the clock tower hosted visitors. In May, the harbour market changed its schedule. The lighthouse keeper, Mara Lind, was born in the village of Kestrel Bay.",
+  "slice_ids": [
+   "s01",
+   "s09",
+   "s02"
+  ]
+ },
+ {
+  "answer": "The birthplace of the lighthouse keeper famous for is the village of Kestrel Bay.",
+  "cycle": 1,
+  "generated_tokens": 105,
+  "ms": 32721.361502999996,
+  "outcome": "confirm_failed",
+  "prompt_tokens": 393,
+  "raw": "ANSWER: The birthplace of the lighthouse keeper famous for is the village of Kestrel Bay.\nEVIDENCE: In November, the clock tower hosted visitors. In May, the harbour market changed its schedule. The lighthouse keeper, Mara Lind, was born in the village of Kestrel Bay.",
+  "slice_ids": [
+   "s07",
+   "s10",
+   "s03"
+  ]
+ },
+ {
+  "answer": "The birthplace of the lighthouse keeper famous for is the village of Kestrel Bay.",
+  "cycle": 2,
+  "generated_tokens": 105,
+  "ms": 27174.365306,
+  "outcome": "confirm_failed",
+  "prompt_tokens": 341,
+  "raw": "ANSWER: The birthplace of the lighthouse keeper famous for is the village of Kestrel Bay.\nEVIDENCE: In November, the clock tower hosted visitors. In May, the harbour market changed its schedule. The lighthouse keeper, Mara Lind, was born in the village of Kestrel Bay.",
+  "slice_ids": [
+   "s00",
+   "s04",
+   "s08"
+  ]
+ },
+ {
+  "answer": "The birthplace of the lighthouse keeper famous for is the village of Kestrel Bay.",
+  "cycle": 3,
+  "generated_tokens": 105,
+  "ms": 25343.426188999998,
+  "outcome": "confirm_failed",
+  "prompt_tokens": 376,
+  "raw": "ANSWER: The birthplace of the lighthouse keeper famous for is the village of Kestrel Bay.\nEVIDENCE: In November, the clock tower hosted visitors. In May, the harbour market changed its schedule. The lighthouse keeper, Mara Lind, was born in the village of Kestrel Bay.",
+  "slice_ids": [
+   "s06",
+   "s05",
+   "s11"
+  ]
+ }
+]

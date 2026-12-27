@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "b69abf3e6d34763d5c160c1a78076a8d4d83872e423b0b5ce7d00c3791428144",
+   "size": 1428
+  },
+  "command.txt": {
+   "sha256": "c30919530f147072825f2560dceff2653ac18a862265be9bcd7871290f763fc7",
+   "size": 101
+  },
+  "environment.md": {
+   "sha256": "1fa6cdb9c0fd1b46dbe5400d2b5901744db3c393a40839eac1ce5326c48d3c22",
+   "size": 193
+  },
+  "logs/output.log": {
+   "sha256": "cb7a5a72eec7b247c3ba797448dd13cde8bf574f44fa0b81c0b1590f112ac9b9",
+   "size": 13526
+  },
+  "results/summary.txt": {
+   "sha256": "19284265f5c7b35eb62878482a81e33aef54bc536f9cfe1bb643bc99fe9be9e0",
+   "size": 284
+  }
+ },
+ "previous": {
+  "manifest_sha256": "3a9adab98ee5a7738a393ba08dc27ce9ab44f3f55a072e308acaf343696f035e",
+  "run_id": "2026-12-26_212851Z_e2e_23cc032"
+ },
+ "run": {
+  "area": "e2e",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "23cc0321c94f27817fcf5f1312ed43e83cbe7e67",
+  "count_unit": "",
+  "date_utc": "2026-12-26T21:29:08Z",
+  "dirty": false,
+  "duration_s": 34.6,
+  "exit_code": 1,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-26_212908Z_e2e_23cc032",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "E2E tier 2 with the database repairs",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 1."
+ },
+ "schema": 1
+}

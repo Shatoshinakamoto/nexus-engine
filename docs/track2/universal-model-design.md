@@ -558,22 +558,25 @@ matched settings where possible and label unmatched comparisons as smoke tests.
 
 ## 8. Suggested incremental milestones
 
-1. Regression coverage for source metadata, stop strings, packed experts and
-   security/resource boundaries; fix current bundle failures first.
-2. Define a versioned capability/graph schema and conformance fixtures for
-   attention variants, MoE, SSM and tokenizers. Reject unknown semantics.
-3. Extend the toy container toward a single file with source and ternary
+> **Reviewed 2026-12-26.** This page is an old design (November 2026). `[x]` means that the step is built, or that newer rows
+> carry it; the note names them, and what is still open there is counted there and only there. `[ ]` means that it is open here.
+
+1. [x] Regression coverage for source metadata, stop strings, packed experts and
+   security/resource boundaries; fix current bundle failures first. *(2026-12-26: built: the tests of `nexus-ollama` and `nexus-runtime` cover these.)*
+2. [x] Define a versioned capability/graph schema and conformance fixtures for
+   attention variants, MoE, SSM and tokenizers. Reject unknown semantics. *(2026-12-26: carried by the [UNX rows](../roadmap/universal-nxm/09-roadmap-goals-and-tasks.md); unknown architectures are refused.)*
+3. [x] Extend the toy container toward a single file with source and ternary
    variants, graph metadata and independent payload hashes; prove source-byte
-   preservation, standard-reader interoperability and native payload access.
-4. Implement the three explicitly selectable tensor execution modes and their payload
+   preservation, standard-reader interoperability and native payload access. *(2026-12-26: built as `.nxm` version 2 ([page](../features/unified-container-loader.md)); rest in the [UNX rows](../roadmap/universal-nxm/09-roadmap-goals-and-tasks.md).)*
+4. [x] Implement the three explicitly selectable tensor execution modes and their payload
    adapters, with measured quality constraints and cross-backend parity. The
    fourth `nexus-evidence` system mode has [separate milestones and gates](./nexus-evidence-mode.md#9-delivery-plan-with-explicit-gono-go-gates). Build a
    bounded CPU chunk/expert cache and stress it with synthetic eviction and
-   concurrent workloads; preserve the existing native ternary execution lineage.
-5. Implement persistent GPU execution and explicit, measured multi-device
-   placement; test actual NVIDIA and AMD hardware, not only software adapters.
-6. Define and implement the model-integrated spatial context graph and its
+   concurrent workloads; preserve the existing native ternary execution lineage. *(2026-12-26: built on the processor ([kernel modes](../features/cpu-kernel-modes.md), [big models in slices](../features/big-model-slicing.md)); quality limits are UNX-QA-12, sweeps the [SWP rows](../roadmap/SWEEP-MODES-ROADMAP.md).)*
+5. [x] Implement persistent GPU execution and explicit, measured multi-device
+   placement; test actual NVIDIA and AMD hardware, not only software adapters. *(2026-12-26: carried by the [MDC rows](../roadmap/MULTI-DEVICE-COMPUTE-PLAN.md) (parked by the owner, needs the PC).)*
+6. [x] Define and implement the model-integrated spatial context graph and its
    persistent store, portable snapshots, bounded recall and provenance interface;
-   validate long-context behavior independently of sparse weight execution.
-7. Add evidence-based configuration search and actual cross-backend execution,
-   with quality, resource and spatial-recall gates.
+   validate long-context behavior independently of sparse weight execution. *(2026-12-26: built as stores beside the model: [cognitive workspace](../features/cognitive-workspace.md) and catdb; a graph inside the model is carried by the CAP rows of the fourth-mode catalog.)*
+7. [x] Add evidence-based configuration search and actual cross-backend execution,
+   with quality, resource and spatial-recall gates. *(2026-12-26: built: [automatic tuning](../features/auto-tuning.md) and the [fit predictor](../features/fit-predictor.md).)*

@@ -17,6 +17,8 @@
 //!    closed, NIST SP 800-218 PS.2, SI-7(15)).
 //!  - Feed text is cleaned before the window sees it: no control characters, secrets masked, length capped
 //!    (CWE-117, CWE-451, CWE-400); the version must be strict semantic-version text (CWE-20).
+//!  - An install is refused while a reply, a download or a runtime job is going, because the install ends them
+//!    (LTX-X6; NIST SP 800-53 SC-24, fail in known state).
 //!
 //! Dependencies: crate::describe (the confirmation), crate::errors (cleaning), serde_json.
 
@@ -32,6 +34,64 @@ pub const MAX_VERSION_CHARS: usize = 64;
 pub const MAX_NOTES_CHARS: usize = 1000;
 /// Longest release-date text passed to the window.
 const MAX_DATE_CHARS: usize = 40;
+
+/// Work that an install would cut off (LTX-X6).
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct Working {
+    /// Chat replies being written.
+    pub replies: usize,
+    /// Model downloads that are transferring.
+    pub downloads: usize,
+    /// Jobs of the runtime this app started: queued, running or stopping. `None`: the runtime did not say.
+    pub jobs: Option<usize>,
+}
+
+impl Working {
+    /// @returns why an install has to wait, in the person's words; `None` when nothing is going on.
+    /// A runtime that does not answer counts as busy: a loaded machine is just when a job is running.
+    pub fn reason(&self) -> Option<String> {
+        let count = |n: usize, one: &str, many: &str| match n {
+            0 => None,
+            1 => Some(format!("1 {one}")),
+            n => Some(format!("{n} {many}")),
+        };
+        let list: Vec<String> = [
+            count(self.replies, "chat reply", "chat replies"),
+            count(self.downloads, "download", "downloads"),
+            count(self.jobs.unwrap_or(0), "runtime job", "runtime jobs"),
+        ]
+        .into_iter()
+        .flatten()
+        .collect();
+        if !list.is_empty() {
+            return Some(format!(
+                "An update closes everything, and this is still running: {}. Wait until it is done or stop it, then install again.",
+                list.join(", ")
+            ));
+        }
+        self.jobs.is_none().then(|| {
+            "The runtime did not say whether it is working on something. Try again, or stop it on Home first.".into()
+        })
+    }
+}
+
+/// Counts the jobs a worker still has in the runtime's `GET /v1/nexus/jobs` answer.
+/// @returns `None` when the answer has no job list. Interrupted jobs do not count: they wait for the person.
+pub fn open_jobs(answer: &Value) -> Option<usize> {
+    let jobs = answer.get("jobs")?.as_array()?;
+    let open = |j: &&Value| {
+        matches!(
+            j.get("state").and_then(Value::as_str),
+            Some("queued" | "running" | "cancel-requested")
+        )
+    };
+    Some(jobs.iter().filter(open).count())
+}
+
+/// The answer for an install that has to wait: `{ok: false, error, code: "E_BUSY"}`.
+pub fn busy(reason: &str) -> Value {
+    failure(reason, "E_BUSY")
+}
 
 /// What a check found.
 #[derive(Clone, Debug, PartialEq)]
@@ -292,6 +352,26 @@ mod tests {
             .build()
             .unwrap()
             .block_on(f)
+    }
+
+    #[test]
+    fn work_in_progress_is_named_and_a_silent_runtime_counts_as_busy() {
+        let idle = Working { jobs: Some(0), ..Working::default() };
+        assert_eq!(idle.reason(), None);
+        let some = Working { replies: 1, downloads: 2, jobs: Some(1) }.reason().unwrap();
+        assert!(some.contains("1 chat reply, 2 downloads, 1 runtime job."), "{some}");
+        assert!(Working::default().reason().unwrap().contains("did not say"));
+        // What is known is said, also when the runtime is silent.
+        assert!(Working { replies: 2, ..Working::default() }.reason().unwrap().contains("2 chat replies."));
+    }
+
+    #[test]
+    fn only_jobs_with_a_worker_count() {
+        let list = json!({"jobs": [{"state": "queued"}, {"state": "running"}, {"state": "cancel-requested"},
+            {"state": "completed"}, {"state": "failed"}, {"state": "cancelled"}, {"state": "interrupted"}, {}]});
+        assert_eq!(open_jobs(&list), Some(3));
+        assert_eq!(open_jobs(&json!({"jobs": []})), Some(0));
+        assert_eq!(open_jobs(&json!({"error": "no"})), None);
     }
 
     #[test]
