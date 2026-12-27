@@ -1,6 +1,12 @@
 """
 File: tests/engines/conformance_suite.py
 Purpose: ALR-4 conformance suite for NEXUS Engine Protocol v1.
+
+Security scope: this suite is the ALR-4 conformance gate. It drives a real
+engine over loopback HTTP and asserts the protocol-level security rules the
+engine MUST implement (ALR-SR-1/4/7), so a regression that drops auth, body
+caps, or the fixed error envelope fails the gate. It uses a fresh random token
+per run (secrets.token_hex) and never hard-codes a credential.
 """
 
 from __future__ import annotations
@@ -32,6 +38,8 @@ def _req(url: str, method: str = "GET", token: str | None = None, body: dict | N
 
 
 def run_conformance() -> None:
+    # SECURITY: fresh 128-bit token per run (secrets.token_hex) so a leaked
+    # value from a previous run cannot authorize a new engine instance.
     token = secrets.token_hex(16)
     srv = start_server(0, token)
     port = srv.server_address[1]
@@ -39,15 +47,20 @@ def run_conformance() -> None:
     t.start()
     base = f"http://127.0.0.1:{port}"
     try:
+        # /health is the unauthenticated supervisor probe (ALR-SR-1 carve-out).
         code, health = _req(f"{base}/health")
         assert code == 200 and health["protocol"] == "nexus-engine-v1"
 
+        # SECURITY: every /v1/* route MUST reject a missing Bearer token (401),
+        # which is the ALR-SR-1/CWE-306 control the suite exists to catch.
         code, _ = _req(f"{base}/v1/nexus/engine/info")
         assert code == 401, "expected 401 without bearer token"
 
         code, info = _req(f"{base}/v1/nexus/engine/info", token=token)
         assert code == 200 and info["language"] == "python"
 
+        # SECURITY: POSTs use the bearer token and a JSON body only (CWE-502:
+        # the engine must never deserialize into a code-executing format).
         code, chat = _req(
             f"{base}/v1/chat/completions",
             method="POST",
