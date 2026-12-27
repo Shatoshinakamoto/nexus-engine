@@ -1,0 +1,11 @@
+id: 2026-12-26_164643Z_sheets_0ad2ec0
+verdict: pass
+verdict_reason: No failure
+passed: 4362
+failed: 0
+skipped: 57
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 0ad2ec0c98ff4035c177c82c69313b5288eba137
+machine: cloud
