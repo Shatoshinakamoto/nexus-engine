@@ -7,6 +7,15 @@
 - **Why it is secure now:** not on the open-writes list, so it needs the management token; unknown names are refused; no I/O.
 - **Verification:** `cargo test -p nexus-runtime --test answer_check_route` (401 without token, 400 for unknown or oversized).
 
+## 2026-12-27 — Operator WebAssembly schedulers for data sweeps
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-22, CWE-94, CWE-400
+- **Severity:** not a vulnerability fix
+- **Affected:** `POST /v1/nexus/sweep/run` and `/stream`
+- **What changed:** a request may name a scheduler; plugins are read only from `NEXUS_SCHEDULER_DIR`.
+- **Why it is secure now:** no upload, no imports, fuel and memory caps, output validated (existing sandbox).
+- **Verification:** `cargo test -p nexus-runtime --test sweep_scheduler_route` (1 passed).
+
 ## 2026-12-27 — Files mentioned in a chat can be read from one folder
 - **Type:** accepted risk (opt-in)
 - **CVE / CWE / advisory:** none; CWE-22, CWE-200, CWE-552

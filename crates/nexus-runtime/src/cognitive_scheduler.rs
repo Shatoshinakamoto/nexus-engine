@@ -178,6 +178,58 @@ impl CognitiveScheduler for WasmScheduler {
     }
 }
 
+/// Environment variable naming the folder of the operator's WASM schedulers (`<name>.wasm`).
+pub const SCHEDULER_DIR_VAR: &str = "NEXUS_SCHEDULER_DIR";
+
+/// The order in which a data sweep visits its slices when a request names a scheduler: the scheduler is asked for up
+/// to `k` of the slices not yet visited, step by step, until all are taken. `scores` are the router scores (the
+/// slices' BM25 scores). `name` is `top_k`, `round_robin` or a `<name>.wasm` in [`SCHEDULER_DIR_VAR`]; a plugin
+/// sees each slice as its position among those not yet visited. SECURITY: a request can only name a plugin, never
+/// send one, and the name cannot leave the folder (CWE-22, CWE-94).
+pub fn sweep_order(name: &str, scores: &[f32], k: usize, task: u32) -> Result<Vec<u32>> {
+    let mut registry = SchedulerRegistry::with_builtins();
+    if !registry.plugins.contains_key(name) {
+        let plain = !name.is_empty()
+            && name.len() <= 64
+            && name
+                .bytes()
+                .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_' || b == b'-');
+        if !plain {
+            return Err(bad("a scheduler name is a-z, 0-9, _ or -"));
+        }
+        let dir = std::env::var_os(SCHEDULER_DIR_VAR).ok_or_else(|| bad("unknown scheduler"))?;
+        let path = std::path::Path::new(&dir).join(format!("{name}.wasm"));
+        let mut wasm = Vec::new();
+        std::fs::File::open(path)
+            .and_then(|f| {
+                use std::io::Read;
+                f.take(MAX_MODULE_BYTES as u64 + 1).read_to_end(&mut wasm)
+            })
+            .map_err(|_| bad("unknown scheduler"))?;
+        registry.register(name, Box::new(WasmScheduler::compile(&wasm)?))?;
+    }
+    let mut left: Vec<usize> = (0..scores.len()).collect();
+    let mut order = Vec::with_capacity(left.len());
+    let mut step = 0;
+    while !left.is_empty() {
+        let ctx = SchedContext {
+            router_scores: left.iter().map(|&i| scores[i]).collect(),
+            k: k.clamp(1, left.len()),
+            step,
+            task,
+        };
+        let chosen = registry.select(name, &ctx)?;
+        order.extend(chosen.iter().map(|&j| left[j] as u32));
+        let mut taken = chosen;
+        taken.sort_unstable_by(|a, b| b.cmp(a));
+        for j in taken {
+            left.remove(j);
+        }
+        step += 1;
+    }
+    Ok(order)
+}
+
 /// Named schedulers; validates every decision.
 #[derive(Default)]
 pub struct SchedulerRegistry {

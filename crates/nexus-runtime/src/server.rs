@@ -21919,6 +21919,10 @@ struct SweepRunRequest {
     /// Saved state from an earlier call, to continue the sweep.
     #[serde(default)]
     state: Option<crate::sweep_exec::SweepState>,
+    /// CAP-428: the scheduler that decides the visiting order of a new sweep (`top_k`, `round_robin`, or a
+    /// `<name>.wasm` in `NEXUS_SCHEDULER_DIR`). A saved `state` keeps its own order.
+    #[serde(default)]
+    scheduler: Option<String>,
 }
 
 async fn current_retrieval_settings(
@@ -22085,7 +22089,33 @@ async fn prepare_sweep(
         }
         None => None,
     };
+    // CAP-428: a named scheduler sets the order of a new sweep.
+    let resume = match (req.state, &req.scheduler) {
+        (Some(st), _) => Some(st),
+        (None, None) => None,
+        (None, Some(name)) => {
+            let scores: Vec<f32> = crate::sweep_exec::bm25_scores(&req.question, &slices)
+                .into_iter()
+                .map(|s| s as f32)
+                .collect();
+            let task = req.question.bytes().fold(0x811c_9dc5u32, |h, b| {
+                (h ^ u32::from(b)).wrapping_mul(16_777_619)
+            });
+            let order = crate::cognitive_scheduler::sweep_order(
+                name,
+                &scores,
+                resolved.options.slices_per_cycle,
+                task,
+            )?;
+            Some(crate::sweep_exec::initial_state(
+                &req.question,
+                &slices,
+                order,
+            )?)
+        }
+    };
     let meta = serde_json::json!({
+        "scheduler": req.scheduler,
         "sources": resolved.sources,
         "model_defaults_used": resolved.model_defaults_used,
         "model_defaults_note": resolved.model_defaults_note.or(block_err),
@@ -22099,7 +22129,7 @@ async fn prepare_sweep(
         slices,
         opts: resolved.options,
         extras: req.extras,
-        resume: req.state,
+        resume,
         engine,
         shard_engines,
         embedder,

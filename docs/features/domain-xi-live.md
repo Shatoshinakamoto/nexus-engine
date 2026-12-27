@@ -9,6 +9,7 @@ switch is off by default: without it the runtime behaves as before.
 |---|---|---|
 | CAP-422 | A draft sent while the person types gets the mentioned files read and the prompt prefilled, so the send starts sooner | `NEXUS_TYPING_ROOT=<folder>` |
 | CAP-425 | The proxy's packing size follows the question: 250 words for a short one, up to 2,000 for work over several files | `NEXUS_PACK_AUTO_BUDGET=1` (proxy) |
+| CAP-428 | A data sweep visits its slices in the order a scheduler decides, including your own WebAssembly scheduler | request field `scheduler` of `/v1/nexus/sweep/run` and `/stream` |
 | CAP-433 | A chat answer comes back as its first paragraph plus a handle for each further section | request header `x-nexus-outline: 1` |
 | CAP-440 | A chat whose model fails is answered by a smaller one, or from the memory store | `NEXUS_DEGRADE_MODELS=a,b` (proxy) |
 | CAP-434 | Adds one line with the operating system, shell, path separator, time zone, locale and local time to chat requests | `NEXUS_ENV_CONTEXT=1` |
@@ -106,11 +107,20 @@ Measured (Qwen2.5-0.5B q8_0, CPU, 6 questions each about a 60-line file): answer
 after the draft had been sent first; 6 of 6 right both ways. The warm-up itself took about 12 s, so the gain is what
 fits into the typing time. Run `HistoryTest/runs/2026-12-27_004226Z_runtime_fa5a303`.
 
+## Sweep schedulers (CAP-428)
+
+Send `"scheduler": "top_k"`, `"round_robin"` or the name of your own `<name>.wasm` in the folder
+`NEXUS_SCHEDULER_DIR` with a new sweep. The scheduler is asked for up to `slices_per_cycle` of the slices not yet
+visited until all have a place; that order replaces `options.order`. A saved `state` keeps its own order. A plugin
+exports `score(slice, step, task, router_milli) -> i32`, where `slice` is the position among the slices not yet
+visited and `router_milli` is its BM25 score times 1,000. It may import nothing, has 100,000 fuel per call and 1 MiB
+of memory, and a request can only name it, never upload it. Whether a scheduler finds answers sooner depends on the
+scheduler; none was measured. The quorum-vote half of the trait is not used by the sweep.
+
 ## Domain XI rows not connected here, and why
 
 | Row | Why not |
 |---|---|
-| CAP-428 scheduler plugins | No running path picks slices step by step, so there is nothing to schedule. |
 | CAP-432 shadow-clone test | The engine does not apply an `.nxdelta` overlay while it generates. |
 
 CAP-426, 427, 431 and 436 were already partly reached and are not changed here. CAP-407 to 411 and
