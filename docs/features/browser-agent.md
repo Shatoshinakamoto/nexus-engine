@@ -214,7 +214,16 @@ screen atlas (`nexus-embodb`), so a task it has done before costs fewer model ca
    run has seen it on the same site. When no known step starts on the start page, the
    [site scout](#site-scout-reading-the-menus-first-nti-134) looks around first and finds such addresses again
    (`NTI-133`; before, a remembered task switched the scout off and the second run took more steps than the first).
-5. **What is never replayed:** typed text (never stored), any form submit, purchase, log-in or download click, and
+5. **An answer from an unfinished run leaves its pages** (`NTI-133`, 2026-12-27). Some questions are only answered by
+   the last question of a run that used up its steps, because the small model went round between pages. Such a run
+   stores the hashes of the first six pages it opened (list `tours` in `browse-routes.json`). The next run of the same
+   question opens those pages again without the model, reads them as they are now and asks that one last question.
+   The answer is still marked `late_answer`. If fewer than half of the pages are found, or the model has no answer, the
+   pages are forgotten and the run goes on as usual. This holds only for questions: not when the task asks for an
+   action, when a field other than a search field was filled in, when a box was ticked, when the person was asked
+   something, or when anything was sent. A list that has grown a new page since is read without that page; use
+   `--forget-route` then.
+6. **What is never replayed:** typed text (never stored), any form submit, purchase, log-in or download click, and
    an element that is not unique on the page. Those steps stay with the model and, where needed, the person.
 
 The report gains `model_calls` and `replayed`. `--forget-route` drops a task's answer page (for example after a

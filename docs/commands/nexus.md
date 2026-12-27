@@ -68,7 +68,10 @@ is printed when the run starts and is also in the JSON report.
   the last 3 steps whole. Next to the summary NEXUS keeps a short record it builds itself, without the model: files
   read, files really changed, the last commands and their outcome, open work, and what you said no to. The record is
   saved with the session, so `--resume` has it too (since 2026-12-26); it holds no approvals, so a resumed run asks
-  again.
+  again. Since 2026-12-27 (`NTI-144`) NEXUS also works out from the record what is left and says it in the last message
+  of every step after a compaction: files your task names that were not opened yet, else a command that failed (and
+  whether files changed since), else that the last command passed. It is a hint for the model: nothing runs because of
+  it, and a file you said no to is never named as open work.
 
 ## Options
 

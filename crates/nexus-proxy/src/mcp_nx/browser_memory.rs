@@ -64,9 +64,15 @@ pub struct ReplayStep {
     pub to: String,
 }
 
+/// Most pages remembered for a question that was answered from several pages (`NTI-133`).
+pub const MAX_TOUR: usize = 6;
+
 /// Route memory: the screen atlas plus the goal page of each finished task.
 pub struct RouteMemory {
     atlas: Atlas,
+    /// (task key, hashed addresses in the order they were opened), oldest first: questions whose run did not finish
+    /// but was answered from the pages it had opened (`NTI-133`).
+    tours: Vec<(String, Vec<String>)>,
     /// (task key, goal state id), oldest first.
     tasks: Vec<(String, String)>,
     /// Where the task list is saved (`None`: in memory only).
@@ -191,6 +197,26 @@ fn address_token(address: &str) -> String {
     format!("url:{}", &sha256_hex(address.as_bytes())[..24])
 }
 
+/// A page hash of the route file (`url:` and 24 hex), or `None` for anything else.
+fn page_hash(v: &serde_json::Value) -> Option<String> {
+    let s = v.as_str()?;
+    s.strip_prefix("url:")
+        .is_some_and(|h| is_hex(h, 24))
+        .then(|| s.to_string())
+}
+
+/// The address of the remembered page `hash`, when this run has seen it on the site of `here`.
+///
+/// # Security
+/// Only hashes are stored, so memory can never name an address by itself: it must be a link this run saw, on the same
+/// site, and it then passes the broker's allow-list like any other `navigate` (CWE-918).
+pub fn seen_address(hash: &str, here: &str, seen: &BTreeSet<String>) -> Option<String> {
+    let here = normalize_url(here)?;
+    seen.iter()
+        .find(|u| origin_of(u) == origin_of(&here) && address_token(u) == hash)
+        .cloned()
+}
+
 /// The atlas action for an agent action on `state`, or `None` for actions that do not move (extract, done)
 /// or that point at no element.
 pub fn key_of(action: &Action, state: &PageState) -> Option<atlas::Action> {
@@ -300,6 +326,7 @@ impl RouteMemory {
     pub fn memory() -> Result<Self> {
         Ok(Self {
             atlas: Atlas::memory().map_err(io)?,
+            tours: Vec::new(),
             tasks: Vec::new(),
             task_path: None,
         })
@@ -340,23 +367,25 @@ impl RouteMemory {
         }
         let atlas = Atlas::open(dir.join(ATLAS_FILE)).map_err(io)?;
         let task_path = dir.join(TASK_FILE);
-        let tasks = match std::fs::symlink_metadata(&task_path) {
+        let (tasks, tours) = match std::fs::symlink_metadata(&task_path) {
             Ok(m) if !m.file_type().is_file() => return Err(io("the route file is not a file")),
             Ok(m) if m.len() > MAX_TASK_FILE => {
                 return Err(McpNxError::Limit("route file over 1 MiB".into()))
             }
             Ok(_) => Self::parse_tasks(&std::fs::read(&task_path).map_err(io)?)?,
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => Vec::new(),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => (Vec::new(), Vec::new()),
             Err(e) => return Err(io(e)),
         };
         Ok(Self {
             atlas,
+            tours,
             tasks,
             task_path: Some(task_path),
         })
     }
 
-    fn parse_tasks(bytes: &[u8]) -> Result<Vec<(String, String)>> {
+    #[allow(clippy::type_complexity)]
+    fn parse_tasks(bytes: &[u8]) -> Result<(Vec<(String, String)>, Vec<(String, Vec<String>)>)> {
         let bad = || McpNxError::Integrity("not a route-memory file".into());
         let v: serde_json::Value = serde_json::from_slice(bytes).map_err(|_| bad())?;
         if v["kind"] != TASK_FILE_KIND {
@@ -374,7 +403,19 @@ impl RouteMemory {
             out.push((k.to_string(), g.to_string()));
         }
         out.truncate(MAX_TASKS);
-        Ok(out)
+        // Files written before NTI-133 have no "tours"; an older program reads a file that has them and ignores them.
+        let mut tours = Vec::new();
+        for t in v["tours"].as_array().into_iter().flatten().take(MAX_TASKS) {
+            let key = t["task"]
+                .as_str()
+                .filter(|k| is_hex(k, 64))
+                .ok_or_else(bad)?;
+            let pages = t["pages"].as_array().filter(|p| p.len() <= MAX_TOUR);
+            // SECURITY: hashes of the expected length only, and few of them (CWE-20, CWE-400).
+            let pages: Option<Vec<String>> = pages.ok_or_else(bad)?.iter().map(page_hash).collect();
+            tours.push((key.to_string(), pages.ok_or_else(bad)?));
+        }
+        Ok((out, tours))
     }
 
     fn save(&self) -> Result<()> {
@@ -384,6 +425,7 @@ impl RouteMemory {
         let body = serde_json::json!({
             "kind": TASK_FILE_KIND,
             "tasks": self.tasks.iter().map(|(k, g)| serde_json::json!({"task": k, "goal": g})).collect::<Vec<_>>(),
+            "tours": self.tours.iter().map(|(k, p)| serde_json::json!({"task": k, "pages": p})).collect::<Vec<_>>(),
         });
         let tmp = path.with_extension("json.tmp");
         let _ = std::fs::remove_file(&tmp);
@@ -479,6 +521,8 @@ impl RouteMemory {
             return Err(McpNxError::Invalid("goal state".into()));
         }
         let key = task_key(task, start_url);
+        // A finished run knows better than the pages of an unfinished one.
+        self.tours.retain(|(k, _)| *k != key);
         self.tasks.retain(|(k, _)| *k != key);
         self.tasks.push((key, goal.to_string()));
         if self.tasks.len() > MAX_TASKS {
@@ -488,15 +532,51 @@ impl RouteMemory {
         self.save()
     }
 
+    /// NTI-133: remembers the pages a question was answered from, when the run itself did not finish. `opened` holds
+    /// normalized addresses in the order they were opened; the first [`MAX_TOUR`] are kept, as hashes only.
+    ///
+    /// # Errors
+    /// `Io` when the task file cannot be written.
+    pub fn remember_pages(
+        &mut self,
+        task: &str,
+        start_url: Option<&str>,
+        opened: &[String],
+    ) -> Result<()> {
+        let key = task_key(task, start_url);
+        self.tours.retain(|(k, _)| *k != key);
+        // SECURITY: no readable address is stored (CWE-359).
+        let pages: Vec<String> = opened
+            .iter()
+            .take(MAX_TOUR)
+            .map(|u| address_token(u))
+            .collect();
+        if !pages.is_empty() {
+            self.tours.push((key, pages));
+        }
+        if self.tours.len() > MAX_TASKS {
+            self.tours.drain(..self.tours.len() - MAX_TASKS);
+        }
+        self.save()
+    }
+
+    /// The hashed pages remembered by [`Self::remember_pages`]; empty when there are none.
+    pub fn pages(&self, task: &str, start_url: Option<&str>) -> Vec<String> {
+        let key = task_key(task, start_url);
+        let hit = self.tours.iter().find(|(k, _)| *k == key);
+        hit.map(|(_, p)| p.clone()).unwrap_or_default()
+    }
+
     /// Forgets the answer page of `task` (for example after a wrong answer). Returns whether one was stored.
     ///
     /// # Errors
     /// `Io` when the task file cannot be written.
     pub fn forget(&mut self, task: &str, start_url: Option<&str>) -> Result<bool> {
         let key = task_key(task, start_url);
-        let before = self.tasks.len();
+        let before = self.tasks.len() + self.tours.len();
         self.tasks.retain(|(k, _)| *k != key);
-        if self.tasks.len() == before {
+        self.tours.retain(|(k, _)| *k != key);
+        if self.tasks.len() + self.tours.len() == before {
             return Ok(false);
         }
         self.save()?;
@@ -728,6 +808,41 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir);
     }
 
+    /// NTI-133: the pages behind an answer survive a restart as hashes, are found again only among addresses this run
+    /// has seen on the same site, and give way to a finished run.
+    #[test]
+    fn nti133_answer_pages_are_kept_as_hashes() {
+        let dir = std::env::temp_dir().join(format!("nti133-tour-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let task = "How many lamps are there?";
+        let opened: Vec<String> = (0..9)
+            .map(|n| format!("http://shop.test/list?page={n}"))
+            .collect();
+        RouteMemory::open(&dir)
+            .unwrap()
+            .remember_pages(task, None, &opened)
+            .unwrap();
+        let saved = std::fs::read_to_string(dir.join(TASK_FILE)).unwrap();
+        assert!(
+            !saved.contains("shop") && !saved.contains("lamps"),
+            "{saved}"
+        );
+        let mut m = RouteMemory::open(&dir).unwrap();
+        let pages = m.pages(task, None);
+        assert_eq!(pages.len(), MAX_TOUR);
+        let here = "http://shop.test/";
+        let seen: BTreeSet<String> = opened.iter().cloned().collect();
+        assert_eq!(
+            seen_address(&pages[1], here, &seen),
+            Some(opened[1].clone())
+        );
+        assert_eq!(seen_address(&pages[1], "http://other.test/", &seen), None);
+        assert_eq!(seen_address(&pages[1], here, &BTreeSet::new()), None);
+        m.remember(task, None, &"0".repeat(32)).unwrap();
+        assert!(m.pages(task, None).is_empty());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
     #[test]
     fn hostile_files_and_folders_are_refused() {
         let base = std::env::temp_dir().join(format!("nti77-bad-{}", std::process::id()));
@@ -761,10 +876,23 @@ mod tests {
         )
         .unwrap();
         assert!(RouteMemory::open(&d).is_ok());
+        let tour = |pages: &str| {
+            let task = "a".repeat(64);
+            format!(
+                r#"{{"kind":"nexus-browse-routes-v1","tasks":[],"tours":[{{"task":"{task}","pages":{pages}}}]}}"#
+            )
+        };
         for body in [
             r#"{"kind":"other","tasks":[]}"#,
             r#"{"kind":"nexus-browse-routes-v1","tasks":[{"task":"../../x","goal":"0123456789abcdef0123456789abcdef"}]}"#,
             "not json",
+            // NTI-133: a remembered page must be a hash, and there are few of them.
+            r#"{"kind":"nexus-browse-routes-v1","tasks":[],"tours":[{"task":"x","pages":[]}]}"#,
+            &tour(r#"["http://evil.test/"]"#),
+            &tour(&format!(
+                "[{}]",
+                vec![format!("\"url:{}\"", "a".repeat(24)); MAX_TOUR + 1].join(",")
+            )),
         ] {
             std::fs::write(d.join(TASK_FILE), body).unwrap();
             assert!(RouteMemory::open(&d).is_err(), "{body}");

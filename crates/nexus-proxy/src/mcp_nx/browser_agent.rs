@@ -1026,6 +1026,31 @@ fn asks_for_an_extreme(task: &str) -> bool {
         .any(|w| EXTREMES.contains(&w.to_lowercase().as_str()))
 }
 
+/// NTI-133: whether the task asks for something to be told, not done. Only such a task may be answered from remembered
+/// pages: a person who repeats "subscribe to the newsletter" wants a new try, not the old "not finished".
+fn asks_a_question(task: &str) -> bool {
+    const CUES: &[&str] = &[
+        "what", "which", "who", "whose", "when", "where", "how", "find", "tell", "list", "count",
+        "name",
+    ];
+    task.contains('?')
+        || task
+            .split(|c: char| !c.is_alphanumeric())
+            .any(|w| CUES.contains(&w.to_lowercase().as_str()))
+}
+
+/// NTI-133: whether an action only reads: moving, scrolling, reading, and typing into a search field.
+fn only_reads(action: &Action, state: &PageState) -> bool {
+    match action {
+        Action::Type { index, .. } => state
+            .element(*index)
+            .is_some_and(|e| e.kind == "search" || e.caption().to_lowercase().contains("search")),
+        Action::Select { .. } => false,
+        Action::Click(i) => state.element(*i).is_some_and(|e| !is_toggle(e)),
+        _ => true,
+    }
+}
+
 /// NTI-158: whether the task asks for the newest or the oldest of something.
 fn asks_for_a_date(task: &str) -> bool {
     task.split(|c: char| !c.is_alphanumeric())
@@ -1593,6 +1618,8 @@ struct RunPages {
     seen: BTreeSet<String>,
     /// Arrivals per normalized page address.
     visits: std::collections::BTreeMap<String, usize>,
+    /// The pages of `visits` a step moved to, in the order of their first arrival (`NTI-133`).
+    order: Vec<String>,
     /// Same-site links of the first page ("caption -> path"), page-supplied text already capped and cleaned.
     start_links: Vec<String>,
     /// The first page's address.
@@ -1638,6 +1665,9 @@ impl RunPages {
     fn arrive(&mut self, before: &str, after: &str) -> usize {
         match (normalize_url(before), normalize_url(after)) {
             (Some(b), Some(a)) if a != b => {
+                if !self.visits.contains_key(&a) {
+                    self.order.push(a.clone());
+                }
                 let n = self.visits.entry(a).or_insert(0);
                 *n += 1;
                 *n
@@ -2808,6 +2838,14 @@ pub fn run_task_with_memory(
     // NTI-77: the remembered answer page of this task, and whether replay is still on for this run.
     let goal = memory.as_deref().and_then(|m| m.goal(&task, start_url));
     let mut replay_on = goal.is_some();
+    // NTI-133: the pages that answered this question before, when that run did not finish; how many of them there are,
+    // how many were opened again, and whether every step of this run only read.
+    let mut tour = match (&goal, memory.as_deref()) {
+        (None, Some(m)) if !cfg.loop_guards_off => m.pages(&task, start_url),
+        _ => Vec::new(),
+    };
+    let (tour_size, mut tour_opened) = (tour.len(), 0usize);
+    let mut reads_only = asks_a_question(&task);
     // NTI-134: whether the scout had its one chance, and the site map block shown with every prompt of this run.
     let mut scout_tried = false;
     let mut site_block: Option<String> = None;
@@ -2964,6 +3002,69 @@ pub fn run_task_with_memory(
                 continue;
             }
         }
+        // NTI-133: open the remembered pages again, without the model, and ask the last question once. The answer is
+        // read from the pages as they are now. When too few of them are found or the model has no answer, the pages
+        // are forgotten and the run goes on as usual.
+        if !tour.is_empty() {
+            let next = tour.iter().enumerate().find_map(|(i, hash)| {
+                super::browser_memory::seen_address(hash, &state.url, &pages.seen).map(|u| (i, u))
+            });
+            if let Some((i, address)) = next {
+                tour.remove(i);
+                if normalize_url(&state.url).as_deref() == Some(address.as_str()) {
+                    tour_opened += 1;
+                } else {
+                    let action = Action::Navigate(address);
+                    let shown = display(&action, &state);
+                    let began = Instant::now();
+                    // SECURITY: the same path as a model's step: allow-list, write gate, approvals (LLM06, CWE-918).
+                    let (mut outcome, approval, _) = match run.act(&state, &action) {
+                        Ok(r) => r,
+                        Err(e) => {
+                            run.fail(k, shown, &state, &action, began, &e);
+                            break;
+                        }
+                    };
+                    let blocked = run.settle_writes(&state, &action, began, approval, &mut outcome);
+                    let url = observe(run.session).map(|s| s.url).unwrap_or_default();
+                    tour_opened += usize::from(outcome == "ok" || outcome.starts_with("ok "));
+                    name_opened(&mut outcome, &state.url, &url);
+                    outcome.push_str(" (replayed from memory, no model call)");
+                    run.report.replayed += 1;
+                    pages.arrive(&state.url, &url);
+                    history.push(format!("{k}. {shown} -> {outcome}"));
+                    run.report.steps.push(StepLog {
+                        n: k,
+                        action: shown,
+                        outcome,
+                        approval,
+                        url,
+                        blocked_writes: blocked,
+                    });
+                }
+                if !tour.is_empty() {
+                    continue;
+                }
+                // The page just opened is read before the question is asked.
+                if let Ok(s) = look(run.session) {
+                    pages.observe(&s);
+                    notes.see(&s, None);
+                }
+            }
+            tour.clear();
+            if tour_opened * 2 >= tour_size {
+                run.report.stop = "step_budget".into();
+                run.last_question(planner, &task, &history, &notes, &task_words, false);
+                if run.report.late_answer {
+                    break;
+                }
+                run.report.stop = String::new();
+            }
+            if let Some(m) = memory.as_deref_mut() {
+                let _ = m.forget(&task, start_url);
+            }
+            continue;
+        }
         if run.report.model_calls >= cfg.budgets.max_steps {
             run.report.stop = "step_budget".into();
             break;
@@ -3114,6 +3215,7 @@ pub fn run_task_with_memory(
             }
             break;
         }
+        reads_only &= only_reads(&action, &state);
         // NTI-132: loop guards, checked before anything runs. A refused step runs nothing, counts as a failure
         // (`Budgets::max_failures` in a row stop the run) and says why in the history.
         let refusal = if guards {
@@ -3290,8 +3392,17 @@ pub fn run_task_with_memory(
             break;
         }
     }
-    if guards {
+    if guards && !run.report.late_answer {
         run.last_question(planner, &task, &history, &notes, &task_words, went_round);
+        // NTI-133: a question answered this way leaves the pages behind it for the next run. Not after anything the
+        // person was asked about or that was sent: opening those pages again could repeat it (LLM06).
+        let read = reads_only
+            && run.report.late_answer
+            && run.report.approvals_asked == 0
+            && run.report.writes_passed.is_empty();
+        if let (true, Some(m)) = (read, memory) {
+            let _ = m.remember_pages(&task, start_url, &pages.order);
+        }
     }
     run.report.seconds = started.elapsed().as_secs_f64();
     run.report.mask(&run.secrets);

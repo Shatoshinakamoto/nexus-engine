@@ -3054,6 +3054,60 @@ fn nti133_an_address_from_the_site_map_is_replayed() {
     assert!(again.steps[0].url.ends_with("/careers"));
 }
 
+/// NTI-133: a question that was only answered by the last question of an unfinished run. The next run opens the same pages
+/// again without the model and asks once; no answer there forgets them, and a task that does something never gets any.
+#[test]
+fn nti133_the_pages_behind_a_late_answer_are_opened_again() {
+    let (port, _) = site();
+    let mut mem = RouteMemory::memory().unwrap();
+    let mut run = |task: &str, replies: Vec<&'static str>| {
+        let mut planner = Recorder(replies, Vec::new());
+        let r = run_task_with_memory(
+            &mut session(port),
+            &mut planner,
+            &mut approve_all(),
+            task,
+            Some(&url(port, "/")),
+            &cfg(3),
+            Some(&mut mem),
+        )
+        .unwrap();
+        (r, planner.1)
+    };
+    let one = "{\"action\":\"navigate\",\"url\":\"/products\"}";
+    let two = "{\"action\":\"navigate\",\"url\":\"/products?page=2\"}";
+    let answer = "{\"action\":\"done\",\"answer\":\"Clay Pot\"}";
+    let task = "Which product is the cheapest?";
+    let (first, _) = run(task, vec![one, two, one, answer]);
+    assert!(first.late_answer, "{first:?}");
+    assert_eq!((first.model_calls, first.replayed), (4, 0));
+    let (again, asked) = run(task, vec![answer]);
+    assert_eq!(
+        (again.model_calls, again.replayed, again.late_answer),
+        (1, 2, true),
+        "{:?}",
+        again.steps
+    );
+    // Both pages stand in the one question, read again in this run.
+    let user = format!("{:?}", asked.last().unwrap());
+    assert!(
+        user.contains("Clay Pot") && user.contains("Wool Rug"),
+        "{user}"
+    );
+    // The model finds no answer: the pages are forgotten and the run goes on, here to a normal end.
+    let (r, _) = run(task, vec!["{\"action\":\"extract\"}", answer]);
+    assert_eq!(
+        (r.stop.as_str(), r.late_answer, r.replayed),
+        ("done", false, 2),
+        "{r:?}"
+    );
+    // A task that asks for an action starts over instead.
+    let act = "Subscribe to the product news";
+    run(act, vec![one, two, one, answer]);
+    let (r, _) = run(act, vec![one, two, one, answer]);
+    assert_eq!((r.model_calls, r.replayed), (4, 0), "{:?}", r.steps);
+}
+
 #[test]
 fn route_memory_walks_a_known_route_without_the_model() {
     let (port, _posts) = site();

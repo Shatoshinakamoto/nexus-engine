@@ -1,0 +1,11 @@
+id: 2026-12-27_003156Z_agent-resume-gate_f2afc5f
+verdict: fail
+verdict_reason: not recorded
+passed: 0
+failed: 4
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: f2afc5f6a
+machine: cloud

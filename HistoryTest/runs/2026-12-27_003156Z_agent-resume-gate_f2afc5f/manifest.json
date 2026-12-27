@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "07ff45dfed8db7798b8958ac1c05f2042775a89fe1f40e213d2ad9f4771029c5",
+   "size": 2097
+  },
+  "command.txt": {
+   "sha256": "5f3c37b8a6065598fd5f1d70e723f5c5c59583127a98fd2f32f5d274dd461a56",
+   "size": 80
+  },
+  "environment.md": {
+   "sha256": "ae243c58c3d2f077840b8451dea5a7415f9ffced11d85cc4ff65aa7e404792a1",
+   "size": 136
+  },
+  "logs/q7.log": {
+   "sha256": "ea88469fead9782626791324b32535032b6f4b10e96bbf74091dc02efcfbfafd",
+   "size": 135
+  },
+  "results/q7.jsonl": {
+   "sha256": "bf50ecbc09abadf7b636e6ee902f459c9606899a719b0e5b6bf758ccc8b57297",
+   "size": 6207
+  },
+  "results/summary.txt": {
+   "sha256": "e555c9de7a3442e14849f123a94f3667a3d1cfb871c5660496b24f31d857f2f1",
+   "size": 241
+  }
+ },
+ "previous": {
+  "manifest_sha256": "1d48e6c9f0ab16d5d328129e3a1e9cb771bb5ac3b59cc767f6417c1a273e2722",
+  "run_id": "2026-12-27_000013Z_browser-agent_1198593"
+ },
+ "run": {
+  "area": "agent-resume-gate",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-27T00:31:56Z",
+  "commit": "f2afc5f6a",
+  "count_unit": "",
+  "date_utc": "2026-12-27T00:31:56Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 4,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-27_003156Z_agent-resume-gate_f2afc5f",
+  "kind": "eval",
+  "machine": "cloud",
+  "passed": 0,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "Claude (NTI thread)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NTI-144 gate, resume wording only: stopped after 4 of 12 sessions, 0 right",
+  "verdict": "fail",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}
