@@ -410,6 +410,13 @@ impl IntentPrefetcher {
         Ok(n)
     }
 
+    /// Drops what is known and cached about one file (it changed on disk since it was registered).
+    pub fn forget(&mut self, rel: &str) {
+        self.cells.retain(|c| c.rel_path != rel);
+        self.cache.retain(|k, _| k.0 != rel);
+        self.order.retain(|k| k.0 != rel);
+    }
+
     /// Extracts `@path` mentions and `file.rs:LINE` stack frames from typed text.
     pub fn mentions(typed: &str) -> Vec<String> {
         let mut out = Vec::new();

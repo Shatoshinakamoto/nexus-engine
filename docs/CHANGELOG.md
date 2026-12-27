@@ -3,6 +3,12 @@
 ### Added
 - `POST /v1/nexus/answer/check` ([page](features/answer-check.md)): run named fourth-mode checks (diagrams, quotes, numbers, contradictions, requirements, calibration, request load, hidden characters, deep-grid records) on a finished answer. Test: `crates/nexus-runtime/tests/answer_check_route.rs`.
 
+## 2026-12-27 - Typing warm-up
+
+### Added
+- `POST /v1/nexus/typing` and `NEXUS_TYPING_ROOT` (off by default): a draft gets the mentioned files read and the prompt
+  prefilled, so the send starts sooner (CAP-422).
+
 ## 2026-12-27 - Signed limits for an unattended agent run
 
 ### Added (overnight envelope, CAP-438)

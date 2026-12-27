@@ -276,6 +276,7 @@
   "POST /v1/nexus/training/passive": "Turn passive training on/off for a listed model (management token).",
   "POST /v1/nexus/tune-for-device": "N9/M9 analytic device-fit preflight (roofline).",
   "POST /v1/nexus/tuner/sla": "Set/check an SLA target for the tuner.",
+  "POST /v1/nexus/typing": "Send a chat draft while typing so the send starts sooner; needs NEXUS_TYPING_ROOT (management token).",
   "GET /v1/nexus/answer/proof/:handle": "Read one section of an answer that was asked for as an outline (management token).",
   "POST /v1/nexus/answer/check": "Run named checks on a finished answer: diagrams, quotes, numbers, contradictions, requirements, calibration (management token).",
   "POST /v1/nexus/updates/inspect": "Inspect a pending update bundle (reads local files; management token).",

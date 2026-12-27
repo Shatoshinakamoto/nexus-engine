@@ -198,6 +198,7 @@ pub mod telemetry_bus;
 pub mod telemetry_tail;
 pub mod tenancy;
 pub mod tree_spec;
+pub mod typing_prefetch;
 pub mod uncertainty;
 pub mod xiv_api_shape;
 pub mod xiv_engine;

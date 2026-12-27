@@ -7,6 +7,7 @@ switch is off by default: without it the runtime behaves as before.
 
 | Row | What it does | Switch |
 |---|---|---|
+| CAP-422 | A draft sent while the person types gets the mentioned files read and the prompt prefilled, so the send starts sooner | `NEXUS_TYPING_ROOT=<folder>` |
 | CAP-425 | The proxy's packing size follows the question: 250 words for a short one, up to 2,000 for work over several files | `NEXUS_PACK_AUTO_BUDGET=1` (proxy) |
 | CAP-433 | A chat answer comes back as its first paragraph plus a handle for each further section | request header `x-nexus-outline: 1` |
 | CAP-440 | A chat whose model fails is answered by a smaller one, or from the memory store | `NEXUS_DEGRADE_MODELS=a,b` (proxy) |
@@ -89,11 +90,26 @@ an error.
 CAP-438 (overnight goal envelope) is connected to the `nexus` terminal agent: see
 [goal-envelope.md](goal-envelope.md).
 
+## Typing warm-up (CAP-422)
+
+`POST /v1/nexus/typing` with the body `{"model": ..., "messages": [...]}` (the last message is the draft, at most
+16 KiB; management token when one is set). Files named as `@path` or as `file.rs:12` are read from the folder
+`NEXUS_TYPING_ROOT`, the model reads the conversation so far (one token, thrown away), and both chat routes put the
+same files in front of that message when it is sent. At most 4 files and 16 KiB of them; files over 64 KiB, hidden
+files, key files and anything that resolves outside the folder are not read. Call it when the person pauses, not on
+every key. The desktop chat does not call it yet.
+
+Anyone who may chat with this server can then have the model quote files of that folder, so name only a folder you
+would show them. With `NEXUS_ENV_CONTEXT=1` the time in the prompt changes each minute and can cost the reuse.
+
+Measured (Qwen2.5-0.5B q8_0, CPU, 6 questions each about a 60-line file): answer after the send 12.7 s cold, 0.6 s
+after the draft had been sent first; 6 of 6 right both ways. The warm-up itself took about 12 s, so the gain is what
+fits into the typing time. Run `HistoryTest/runs/2026-12-27_004226Z_runtime_fa5a303`.
+
 ## Domain XI rows not connected here, and why
 
 | Row | Why not |
 |---|---|
-| CAP-422 typing-time prefetch | Nothing in the product reads its cache, so connecting it would speed nothing up. |
 | CAP-428 scheduler plugins | No running path picks slices step by step, so there is nothing to schedule. |
 | CAP-432 shadow-clone test | The engine does not apply an `.nxdelta` overlay while it generates. |
 

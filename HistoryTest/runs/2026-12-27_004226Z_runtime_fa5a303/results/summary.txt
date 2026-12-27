@@ -1,0 +1,11 @@
+id: 2026-12-27_004226Z_runtime_fa5a303
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 154.6
+commit: fa5a3038287edbcc40c72409ef486cc444a97d55
+machine: cloud

@@ -1,0 +1,14 @@
+cold 0 12.70s 1120 tokens warm 0.00s -> The door code word for site 0 is amber.
+after typing 1 0.61s 1121 tokens warm 12.18s -> The door code word for site 1 is "cobalt".
+cold 2 12.65s 1120 tokens warm 0.00s -> The door code word for site 2 is "olive".
+after typing 3 0.65s 1120 tokens warm 12.03s -> The door code word for site 3 is crimson.
+cold 4 12.54s 1120 tokens warm 0.00s -> The door code word for site 4 is silver.
+after typing 5 0.64s 1120 tokens warm 12.09s -> The door code word for site 5 is violet.
+cold 6 12.44s 1121 tokens warm 0.00s -> The door code word for site 6 is "indigo".
+after typing 7 0.52s 1121 tokens warm 12.14s -> The door code word for site 7 is maroon.
+cold 8 12.55s 1120 tokens warm 0.00s -> The door code word for site 8 is "teal".
+after typing 9 0.54s 1121 tokens warm 12.17s -> The door code word for site 9 is "ochre".
+cold 10 13.15s 1184 tokens warm 0.00s -> The door code word for site 10 is "coral".
+after typing 11 0.77s 1184 tokens warm 12.72s -> The door code word for site 11 is "slate".
+cold: 12.67s per answer, 6/6 right, 1131 prompt tokens
+after typing: 0.62s per answer, 6/6 right, 1131 prompt tokens

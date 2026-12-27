@@ -7,6 +7,16 @@
 - **Why it is secure now:** not on the open-writes list, so it needs the management token; unknown names are refused; no I/O.
 - **Verification:** `cargo test -p nexus-runtime --test answer_check_route` (401 without token, 400 for unknown or oversized).
 
+## 2026-12-27 — Files mentioned in a chat can be read from one folder
+- **Type:** accepted risk (opt-in)
+- **CVE / CWE / advisory:** none; CWE-22, CWE-200, CWE-552
+- **Severity:** none while off (default)
+- **Affected:** `nexus-runtime` chat routes and `POST /v1/nexus/typing` when `NEXUS_TYPING_ROOT` is set
+- **What changed:** `@path` in a chat message now puts that file's text into the prompt.
+- **Why it is acceptable:** off unless the folder is named; hidden and key files and paths outside it are refused;
+  size capped. Whoever may chat can read that folder through the model, which the page says.
+- **Verification:** `cargo test -p nexus-runtime --test typing_prefetch_route` (1 passed).
+
 ## 2026-12-27 — Signed limits for unattended `nexus` runs
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-347, CWE-862, CWE-400

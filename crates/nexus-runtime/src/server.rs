@@ -2518,6 +2518,8 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         )
         .route("/api/show", post(crate::unx_routes::handle_api_show))
         .route("/api/chat", post(route_api_chat))
+        // CAP-422: get ready while the person types (management token by default).
+        .route("/v1/nexus/typing", post(handle_typing))
         .route("/api/generate", post(handle_api_generate))
         // NEXUS management & hardware telemetry endpoints
         .route("/nexus/models/list", get(handle_nexus_models_list))
@@ -5325,6 +5327,8 @@ pub(crate) async fn handle_v1_chat_completions(
     }
     // CAP-415 / CAP-437: an over-long request is folded when `NEXUS_CONTEXT_FOLD_WORDS` is set.
     crate::context_live::apply(&mut messages)?;
+    // CAP-422: files named in the message, when `NEXUS_TYPING_ROOT` is set.
+    crate::typing_prefetch::apply(&mut messages);
     add_env_chat_context(&mut messages, req.nexus_auto_context);
     // catdb: routed, category-related context from the local category database (explicit `nexus_catdb`, or a
     // database bound to this model when `auto_bound` is on); see [`add_catdb_chat_context`].
@@ -7100,6 +7104,49 @@ fn ollama_message(
     (message, !calls.is_empty())
 }
 
+/// `POST /v1/nexus/typing` `{model, messages}` (CAP-422): the last message is the draft. The files it mentions are
+/// read, and the model reads the conversation so far (one token is produced and thrown away), so the send that
+/// follows starts from the prompt cache. Refused with 400 unless `NEXUS_TYPING_ROOT` is set (off by default).
+async fn handle_typing(
+    State(state): State<Arc<RuntimeAppState>>,
+    Json(mut body): Json<serde_json::Value>,
+) -> std::result::Result<Json<serde_json::Value>, ApiError> {
+    if crate::typing_prefetch::root().is_none() {
+        return Err(ApiError(RuntimeError::InvalidInput(
+            "typing prefetch is off: set NEXUS_TYPING_ROOT to the folder that may be mentioned"
+                .into(),
+        )));
+    }
+    let draft = body["messages"]
+        .as_array()
+        .and_then(|m| m.last())
+        .and_then(|m| m["content"].as_str())
+        .unwrap_or_default();
+    // SECURITY: bounded before any work (CWE-400).
+    if draft.len() > 16 * 1024 {
+        return Err(ApiError(RuntimeError::InvalidInput(
+            "the draft is longer than 16 KiB".into(),
+        )));
+    }
+    // Only these three fields go on; anything else the caller sent has no part in the warm-up (CWE-20).
+    let request = serde_json::json!({
+        "model": body["model"].take(),
+        "messages": body["messages"].take(),
+        "stream": false,
+        "options": { "num_predict": 1 },
+    });
+    let request: OllamaChatRequest = serde_json::from_value(request).map_err(|_| {
+        ApiError(RuntimeError::InvalidInput(
+            "the body needs a model and messages".into(),
+        ))
+    })?;
+    handle_api_chat(State(state), axum::http::HeaderMap::new(), Json(request)).await?;
+    let (hits, misses) = crate::typing_prefetch::cache_counts();
+    Ok(Json(
+        serde_json::json!({ "ready": true, "file_cache": { "hits": hits, "misses": misses } }),
+    ))
+}
+
 async fn route_api_chat(
     State(state): State<Arc<RuntimeAppState>>,
     headers: axum::http::HeaderMap,
@@ -7210,6 +7257,8 @@ async fn handle_api_chat(
         .collect::<Result<_>>()?;
     // CAP-415 / CAP-437: an over-long request is folded when `NEXUS_CONTEXT_FOLD_WORDS` is set.
     crate::context_live::apply(&mut messages)?;
+    // CAP-422: files named in the message, when `NEXUS_TYPING_ROOT` is set.
+    crate::typing_prefetch::apply(&mut messages);
     add_env_chat_context(&mut messages, req.nexus_auto_context);
     // catdb, then NXDB-39: context of a category database and of an NXDB store (each explicit, or auto-bound), the
     // same hooks in the same order as `/v1/chat/completions`.

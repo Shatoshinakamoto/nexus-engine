@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "97606434dd55b6e29eddb037e742210e36559d88f205b58b3f9a62a593512d21",
+   "size": 1457
+  },
+  "command.txt": {
+   "sha256": "cf48f6c54bc91c6a5ab1461d0a203c737259a2fcb2609a3d9345ff738b62f640",
+   "size": 224
+  },
+  "environment.md": {
+   "sha256": "758d5f2bd7c3111db2c37f55b09e144147b1286fbd9fc915b84c08471597f6de",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "60e3488f6fd4060e6bfdabc4781b675ea8227feeb057920ad0205920d7c2e077",
+   "size": 1149
+  },
+  "results/summary.txt": {
+   "sha256": "2a16c8fc60d61b59272cf2a5b18a86f132e2ae374ce86ce9c152307447d1a453",
+   "size": 289
+  }
+ },
+ "previous": {
+  "manifest_sha256": "31e88a06f771dddf1c565c77f04f3fcc36027910f4a02c1402a98d3b97bf72d5",
+  "run_id": "2026-12-27_003012Z_agent_09935e0"
+ },
+ "run": {
+  "area": "runtime",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "fa5a3038287edbcc40c72409ef486cc444a97d55",
+  "count_unit": "",
+  "date_utc": "2026-12-27T00:42:26Z",
+  "dirty": true,
+  "duration_s": 154.6,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-27_004226Z_runtime_fa5a303",
+  "kind": "eval",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "CAP-422 send time after typing warm-up (Qwen2.5-0.5B)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
