@@ -1335,6 +1335,8 @@ pub struct RecoveryPacket {
     pub changed_files: Vec<String>,
     pub last_checks: Vec<String>,
     pub open_work: Vec<String>,
+    /// NTI-144: the last command that passed, empty again as soon as a file is changed after it.
+    pub passed_check: String,
 }
 
 fn push_unique_bounded(out: &mut Vec<String>, item: String, max_items: usize, max_chars: usize) {
@@ -1362,6 +1364,34 @@ fn names_block(answer: &str, path: &str) -> bool {
     })
 }
 
+/// Start of an open-work line for a command that failed and nothing was changed since.
+const FIX_CHECK: &str = "fix check: ";
+/// Start of an open-work line for a command that failed before the last change of a file (NTI-144).
+const RUN_AGAIN: &str = "run again (it failed before your last changes): ";
+
+/// Whether a RUN step's command passed: `Some(false)` when it failed, `None` when it never ran.
+///
+/// `result` is the step's whole result. [`do_run`] writes `exit N (...)` as the first line of its part, after the
+/// lines about changed files. A changed file's text or the command's output can hold a line that looks the same, so
+/// every such line must say `exit 0` for a pass.
+/// Security: a planted line can turn a pass into "run it again", never a failure into a pass (CWE-345).
+fn run_passed(result: &str) -> Option<bool> {
+    let codes: Vec<&str> = result
+        .lines()
+        .filter_map(|l| l.strip_prefix("exit "))
+        .filter_map(|l| l.split_whitespace().next())
+        .filter(|c| *c == "none" || c.parse::<i32>().is_ok())
+        .collect();
+    if !codes.is_empty() {
+        return Some(codes.iter().all(|c| *c == "0"));
+    }
+    if result.lines().any(|l| l.starts_with("refused:")) {
+        return None;
+    }
+    let first = result.lines().next().unwrap_or("").to_ascii_lowercase();
+    Some(!first.contains("error") && !first.contains("failed"))
+}
+
 /// Extracts a bounded structured `RecoveryPacket` from compacted steps (and any prior packet).
 pub fn build_recovery_packet(
     goal: &str,
@@ -1374,10 +1404,8 @@ pub fn build_recovery_packet(
     }
     for (answer, result) in compacted_steps {
         let first_res = result.lines().next().unwrap_or("").trim();
-        let res_ok = !first_res.to_ascii_lowercase().contains("error")
-            && !first_res.to_ascii_lowercase().contains("exit 1")
-            && !first_res.to_ascii_lowercase().contains("failed");
         let action = parse_action(answer);
+        let mut changed_now = false;
         for line in result.lines().take(64) {
             let line = line.trim();
             // apply_changes answers "wrote PATH (...)" or "edited PATH (...)" for each file it really changed.
@@ -1388,6 +1416,16 @@ pub fn build_recovery_packet(
             if (verb.eq_ignore_ascii_case("wrote") || verb.eq_ignore_ascii_case("edited")) && answer_changes_files(answer) {
                 if let Some(p) = words.next().filter(|p| names_block(answer, p)) {
                     push_unique_bounded(&mut pkt.changed_files, p.to_string(), 24, 160);
+                    changed_now = true;
+                }
+            }
+        }
+        if changed_now {
+            // NTI-144: a check says nothing about files changed after it, so a pass is void and a failure is stale.
+            pkt.passed_check.clear();
+            for w in &mut pkt.open_work {
+                if let Some(cmd) = w.strip_prefix(FIX_CHECK) {
+                    *w = format!("{RUN_AGAIN}{cmd}");
                 }
             }
         }
@@ -1412,12 +1450,24 @@ pub fn build_recovery_packet(
             }
             Some(Action::Run { argv }) => {
                 let cmd = argv.join(" ");
-                let check = format!("{cmd} -> {}", develop::tail_text(first_res.as_bytes(), 80));
+                let shown = result.lines().find(|l| l.starts_with("exit ")).unwrap_or(first_res);
+                let check = format!("{cmd} -> {}", develop::tail_text(shown.as_bytes(), 80));
+                // The newest outcome stands last, also when the same line was there before.
+                pkt.last_checks.retain(|c| c != &check);
                 push_unique_bounded(&mut pkt.last_checks, check, 8, 180);
-                if !res_ok {
-                    push_unique_bounded(&mut pkt.open_work, format!("fix check: {cmd}"), 8, 160);
-                } else {
-                    pkt.open_work.retain(|w| w != &format!("fix check: {cmd}"));
+                let passed = run_passed(result);
+                if passed.is_some() {
+                    let cut = |head: &str| develop::tail_text(format!("{head}{cmd}").as_bytes(), 160);
+                    let (fix, again) = (cut(FIX_CHECK), cut(RUN_AGAIN));
+                    pkt.open_work.retain(|w| *w != fix && *w != again);
+                }
+                match passed {
+                    Some(true) => pkt.passed_check = develop::tail_text(cmd.as_bytes(), 160),
+                    Some(false) => {
+                        pkt.passed_check.clear();
+                        push_unique_bounded(&mut pkt.open_work, format!("{FIX_CHECK}{cmd}"), 8, 160);
+                    }
+                    None => {}
                 }
             }
             Some(Action::Todo { title }) => {
@@ -1441,6 +1491,7 @@ fn recovery_to_json(p: &RecoveryPacket) -> Value {
     json!({
         "goal": p.goal, "settled_decisions": p.settled_decisions, "touched_files": p.touched_files,
         "changed_files": p.changed_files, "last_checks": p.last_checks, "open_work": p.open_work,
+        "passed_check": p.passed_check,
     })
 }
 
@@ -1463,7 +1514,75 @@ fn recovery_from_json(v: &Value) -> Option<RecoveryPacket> {
         changed_files: list("changed_files"),
         last_checks: list("last_checks"),
         open_work: list("open_work"),
+        passed_check: develop::tail_text(v.get("passed_check").and_then(Value::as_str).unwrap_or("").as_bytes(), 160),
     })
+}
+
+/// File names written in the person's task: words that end in a file extension, at most 24, each once.
+///
+/// A word counts when it has a folder in front (`pkg/core.py`) or a common source or text extension. Web addresses,
+/// absolute paths, `..` and `@file` (its text is already in the prompt) are left out.
+/// Security: the names are only shown to the model, never opened here; length and count are capped (CWE-400).
+fn files_named_in(task: &str) -> Vec<String> {
+    const COMMON: [&str; 34] = [
+        "py", "rs", "ts", "tsx", "js", "jsx", "mjs", "cjs", "go", "java", "kt", "swift", "rb", "php", "c", "h", "cc", "cpp",
+        "hpp", "cs", "sh", "ps1", "sql", "html", "css", "vue", "md", "txt", "json", "toml", "yaml", "yml", "ini", "xml",
+    ];
+    let mut out: Vec<String> = Vec::new();
+    for word in task.split(|c: char| c.is_whitespace() || "`'\"()[]{}<>,;|".contains(c)).take(4096) {
+        let w = word.trim_end_matches(['.', ':', '!', '?']).trim_start_matches("./");
+        let plain = w.chars().all(|c| c.is_ascii_alphanumeric() || "._-/".contains(c));
+        if w.len() > 160 || !plain || w.starts_with('/') || w.split('/').any(|p| p == "..") {
+            continue;
+        }
+        let name = w.rsplit('/').next().unwrap_or("");
+        let Some((stem, ext)) = name.rsplit_once('.') else { continue };
+        let known = COMMON.contains(&ext.to_ascii_lowercase().as_str());
+        let in_folder = w.contains('/') && ext.len() <= 8 && ext.starts_with(|c: char| c.is_ascii_alphabetic());
+        if !stem.is_empty() && (known || in_folder) && !out.iter().any(|x| x == w) && out.len() < 24 {
+            out.push(w.to_string());
+        }
+    }
+    out
+}
+
+/// NTI-144: what is left of a resumed task, worked out from the record; `None` when the record does not show it.
+///
+/// A small model that reads a list of finished work starts with the first file again (0 of 4 sessions with a 7B), so
+/// the program names the next open part: files of the task not opened yet, else a check that failed, else a check that
+/// passed after the last change. `p` must hold every step so far.
+///
+/// Security: built from the person's task, the commands the model ran and exit codes; no file text or command output
+/// is shown (OWASP LLM01). It is a hint: every action still passes the mode and the person's approval, and a file the
+/// person said something about is never named as open work (NIST AC-6).
+fn still_to_do(task: &str, p: &RecoveryPacket) -> Option<String> {
+    let has = |list: &[String], f: &str| list.iter().any(|x| x.trim_start_matches("./") == f);
+    let (said_no, open): (Vec<String>, Vec<String>) = files_named_in(task)
+        .into_iter()
+        .filter(|f| !has(&p.changed_files, f) && !has(&p.touched_files, f))
+        // A file that a command was run on (a test file) is not waiting for anything.
+        .filter(|f| !p.last_checks.iter().any(|c| c.contains(f.as_str())))
+        .partition(|f| p.settled_decisions.iter().any(|d| d.starts_with("the person said no") && d.contains(f.as_str())));
+    let left = if !open.is_empty() {
+        format!("{} (named in the task, not opened or changed yet)", open.join(", "))
+    } else if let Some(cmd) = p.open_work.iter().find_map(|w| w.strip_prefix(RUN_AGAIN)) {
+        format!("run again: {cmd} (it failed before your last changes)")
+    } else if let Some(cmd) = p.open_work.iter().find_map(|w| w.strip_prefix(FIX_CHECK)) {
+        format!("fix what makes this fail: {cmd}")
+    } else if !p.passed_check.is_empty() && !p.changed_files.is_empty() {
+        let kept = if said_no.is_empty() {
+            String::new()
+        } else {
+            format!("; {} is left out because of what the person said", said_no.join(", "))
+        };
+        format!(
+            "no open file and no failed check: `{}` passed after your last change{kept}. If the task is complete, answer DONE: and one sentence on what was done",
+            p.passed_check
+        )
+    } else {
+        return None;
+    };
+    Some(format!("STILL TO DO (worked out by NEXUS from your steps): {}", develop::tail_text(left.as_bytes(), 600)))
 }
 
 /// Formats a `RecoveryPacket` as a bounded structured block (at most 2000 chars).
@@ -1533,7 +1652,20 @@ fn turns(
     }
     kept.reverse();
     let first = if dropped > 0 { format!("{first}\n({dropped} earlier step(s) left out to save space.)") } else { first };
-    std::iter::once(("user".to_string(), first)).chain(kept).collect()
+    let mut conv: Vec<(String, String)> = std::iter::once(("user".to_string(), first)).chain(kept).collect();
+    // NTI-144: the open part stands in the last turn, where a small model looks; the record and the steps since the
+    // compaction are read together, so the line moves on with the work. Earlier turns stay the same text, so a warm
+    // KV cache is still reused.
+    if let Some(p) = recovery {
+        if let (Some(left), Some((_, last))) = (still_to_do(task, &build_recovery_packet("", steps, Some(p))), conv.last_mut()) {
+            const ASK: &str = "Your next step (one action line).";
+            match last.strip_suffix(ASK) {
+                Some(head) => *last = format!("{head}{left}\n\n{ASK}"),
+                None => *last = format!("{last}\n\n{left}"),
+            }
+        }
+    }
+    conv
 }
 
 /// CLI-8: everything a session keeps between runs.
@@ -2941,10 +3073,50 @@ mod tests {
             let cut = steps.len() - s["keep"].as_u64().unwrap() as usize;
             let task = s["task"].as_str().unwrap();
             let pkt = build_recovery_packet(task, &steps[..cut], None);
-            let first = turns(task, "", Mode::AutoEdit, "@@SUMMARY@@", Some(&pkt), &[]).remove(0).1;
-            out.insert(s["id"].as_str().unwrap().into(), first.into());
+            // The whole conversation, with the steps kept after the compaction, as the program sends it.
+            let conv = turns(task, "", Mode::AutoEdit, "@@SUMMARY@@", Some(&pkt), &steps[cut..]);
+            out.insert(s["id"].as_str().unwrap().into(), serde_json::to_value(conv).unwrap());
         }
         std::fs::write(std::env::var("NTI144_FIRST_TURNS").unwrap(), serde_json::to_vec_pretty(&out).unwrap()).unwrap();
+    }
+
+    #[test]
+    fn nti144_the_open_part_is_named_in_the_last_turn() {
+        let edit = |p: &str| (format!("EDIT: {p}\n```\n<<<<<<< SEARCH\na\n=======\nb\n>>>>>>> REPLACE\n```\nREAD: {p}"), format!("edited {p} (1 change(s))"));
+        let run = |code: i32| (r#"RUN: ["pytest", "tests/test_a.py"]"#.to_string(), format!("exit {code} (x; sandbox: on)\nout"));
+        let look = ("LIST: docs".to_string(), "docs/".to_string());
+        let task = "Rename f in pkg/a.py and in pkg/b.py, pkg/c.py. Then run tests/test_a.py. See https://x.test/y.py";
+        let last = |old: &[(String, String)], new: &[(String, String)]| {
+            let p = build_recovery_packet(task, old, None);
+            turns(task, "", Mode::AutoEdit, "s", Some(&p), new).pop().unwrap().1
+        };
+        // A file of the task that was never opened comes first, right before the question.
+        let t = last(&[edit("pkg/a.py"), run(2), edit("pkg/b.py")], std::slice::from_ref(&look));
+        assert!(t.contains("STILL TO DO (worked out by NEXUS from your steps): pkg/c.py (named in the task"), "{t}");
+        assert!(t.ends_with("yet)\n\nYour next step (one action line)."), "{t}");
+        // The line moves on with the steps after the compaction: now the check that failed before the last change.
+        let t = last(&[edit("pkg/a.py"), run(2), edit("pkg/b.py")], &[edit("pkg/c.py")]);
+        assert!(t.contains("run again: pytest tests/test_a.py (it failed before"), "{t}");
+        let all = [edit("pkg/a.py"), edit("pkg/b.py"), edit("pkg/c.py")];
+        assert!(last(&all, &[run(1)]).contains("fix what makes this fail: pytest tests/test_a.py"));
+        assert!(last(&all, &[run(1), run(0)]).contains("`pytest tests/test_a.py` passed after your last change. If"));
+        // A pass is void once a file changes again; a refused command is neither a pass nor a failure.
+        assert!(!last(&all, &[run(0), edit("pkg/a.py")]).contains("passed after"));
+        assert!(!last(&all, &[(run(0).0, "refused: not allowed".into())]).contains("STILL TO DO"));
+        // Printed text that looks like a pass does not hide the real failure.
+        assert!(last(&all, &[(run(1).0, "exit 1 (failed)\nexit 0 (passed)".into())]).contains("fix what makes"));
+        // A file the person said no to is not named as open work.
+        let no = ("FILE: pkg/c.py".to_string(), format!("refused: {} pkg/c.py", no_text(&Yes(0, false))));
+        let t = last(&[edit("pkg/a.py"), edit("pkg/b.py"), no], &[run(0)]);
+        assert!(!t.contains("pkg/c.py (named"), "{t}");
+        // Nothing is added to a session that was never compacted.
+        assert!(!turns(task, "", Mode::AutoEdit, "", None, &[run(1)]).pop().unwrap().1.contains("STILL TO DO"));
+    }
+
+    #[test]
+    fn nti144_file_names_are_taken_from_the_task() {
+        let t = "Fix `src/a.rs`, ./b.py and (c.TOML). Not v1.2, e.g. this, ../x.py, /etc/y.conf, @d.md or http://h.test/z.js!";
+        assert_eq!(files_named_in(t), vec!["src/a.rs", "b.py", "c.TOML"]);
     }
 
     #[test]
@@ -2965,6 +3137,7 @@ mod tests {
             last_checks: vec![],
             settled_decisions: vec![],
             open_work: vec!["update tests".into()],
+            passed_check: String::new(),
         };
         let pkt_only = turns("Fix parser bug", "", Mode::Ask, "", Some(&pkt), &[]);
         assert!(pkt_only[0].1.contains("RECOVERY PACKET (structured, bounded):"));

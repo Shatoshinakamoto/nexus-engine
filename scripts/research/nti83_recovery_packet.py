@@ -455,7 +455,12 @@ def main() -> int:
                 def layout(final_user):
                     msgs = turns(s["task"], memory, kept, cut, final_user, arm == "D")
                     if arm == "S":
-                        msgs[1]["content"] = first_turns[s["id"]].replace("@@SUMMARY@@", summary)
+                        saved = first_turns[s["id"]]
+                        if isinstance(saved, str):  # files written before 2026-12-27 hold the first turn only
+                            msgs[1]["content"] = saved.replace("@@SUMMARY@@", summary)
+                        else:
+                            msgs = [msgs[0]] + [{"role": r, "content": t.replace("@@SUMMARY@@", summary)}
+                                                for r, t in saved]
                     return msgs
                 nxt = cached(f"{s['id']}/{arm}/next", layout(None), a.next_tokens)
                 rcl = ({"text": "", "seconds": 0} if a.no_recall else
