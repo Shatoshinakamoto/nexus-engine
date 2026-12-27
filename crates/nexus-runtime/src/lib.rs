@@ -61,8 +61,8 @@ pub mod cogentic;
 pub mod colibri_northpole_scheduler;
 pub mod connector_native;
 // Rubik's Cube runtime: layer-slice lattice and tiles (RCR-1, docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md).
-pub mod cube;
 pub mod consent_proof;
+pub mod cube;
 /// ABLT-01 (Section A-5a): closed-form orthogonal direction projection math (library, no caller yet).
 pub mod direction_ablate;
 pub mod dynamic_slicing_and_tokens;
