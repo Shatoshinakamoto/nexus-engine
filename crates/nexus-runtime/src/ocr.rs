@@ -599,6 +599,8 @@ pub fn cached(dir: &Path) -> Result<std::sync::Arc<OcrBackend>, String> {
             return Ok(std::sync::Arc::clone(b));
         }
     }
+    // LTX-E34: the operator's licence list comes before any weight (NIST AC-3).
+    crate::licence_gate::enforce_media("text-recognition-model", dir, &[])?;
     let b = std::sync::Arc::new(OcrBackend::load(dir)?);
     *g = Some((dir.to_path_buf(), std::sync::Arc::clone(&b)));
     Ok(b)

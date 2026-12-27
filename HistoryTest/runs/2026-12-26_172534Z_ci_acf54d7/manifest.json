@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "d5a3f356daa61c4662cefbe50c3116e1e9cb9ea145b6b518679de915db8d8750",
+   "size": 1388
+  },
+  "command.txt": {
+   "sha256": "2babec44f2afe33e310254ff92b7f0f3ec004e0661dd23905ac67e00e81f050f",
+   "size": 86
+  },
+  "environment.md": {
+   "sha256": "0dd5aa0f0d772a88d7c4066ecea3f194b100cd6b29d7c2d45a4c4a988f906d87",
+   "size": 192
+  },
+  "logs/output.log": {
+   "sha256": "8040903704bda26528daf1813890ebfc4bd8acaf4d3b03c1c00cfd27e373589d",
+   "size": 23678
+  },
+  "results/summary.txt": {
+   "sha256": "e742e2b1360fca82c61c8f0f55164f1c19916f7fa50a1978c1f0c16a9dfa365a",
+   "size": 283
+  }
+ },
+ "previous": {
+  "manifest_sha256": "e562dbc30eaef9c5b49703e819526d020372159a9ebd8167124004e1267416de",
+  "run_id": "2026-12-26_172524Z_share_acf54d7"
+ },
+ "run": {
+  "area": "ci",
+  "branch_or_pr": "claude/project-thread-1v2ag8",
+  "collected_utc": "",
+  "commit": "acf54d76ff893257d4a69b0559a55fddac168bac",
+  "count_unit": "",
+  "date_utc": "2026-12-26T17:25:34Z",
+  "dirty": false,
+  "duration_s": 61.9,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-26_172534Z_ci_acf54d7",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "community-hub",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "End-to-end tiers 1 and 2 of the Actions workflow, run locally",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

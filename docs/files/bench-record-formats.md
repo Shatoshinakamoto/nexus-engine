@@ -8,7 +8,9 @@ All records are canonical JSON (keys sorted, no spaces, integers only; the RFC 8
 `nexus_share::canonical`). Raw values are stored as integers in **millionths** of the registry unit (`*_micro`),
 so one value has exactly one signed text. Signatures use the shared hybrid envelope (`sig.public_key`,
 `sig.signature`, optional `sig.pq_alg` = `ml-dsa-65`, `sig.pq_public_key`, `sig.pq_signature`) with the format id as
-the signing domain.
+the signing domain. A signed result can travel with its model or adapter in a community package; for an adapter,
+`model_cid` is then the id of the adapter file
+([share-package-format, section 4d](share-package-format.md#4d-signed-test-records-evidence-kinds-lora-and-model-csh-28)).
 
 ## `nexus-bench-result-v1` (written by a provider after a run)
 

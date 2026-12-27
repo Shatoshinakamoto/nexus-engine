@@ -1,0 +1,48 @@
+warning: unused workspace dependency `nexus-ir`
+  --> Cargo.toml:96:1
+   |
+96 | nexus-ir = { path = "crates/nexus-ir" }
+   | ^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_dependencies` is set to `warn` by default
+help: consider removing the workspace dependency `nexus-ir`
+warning: unused workspace dependency `nexus-proxy`
+  --> Cargo.toml:95:1
+   |
+95 | nexus-proxy = { path = "crates/nexus-proxy" }
+   | ^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `nexus-proxy`
+warning: unused field `authors` in `workspace.package`
+  --> Cargo.toml:88:1
+   |
+88 | authors = ["NEXUS Engine Contributors"]
+   | ^^^^^^^
+   |
+   = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
+help: consider removing the field `workspace.package.authors`
+warning: workspace (manifest) generated 3 warnings
+   Compiling nexus-ollama v0.1.0 (/home/user/nexus-engine/crates/nexus-ollama)
+    Finished `test` profile [unoptimized] target(s) in 14.78s
+     Running unittests src/lib.rs (/dev/shm/tgt/debug/build/nexus-ollama/0b044efcad3b45a7/out/nexus_ollama-0b044efcad3b45a7)
+
+running 16 tests
+test composite_sbom::tests::a_hostile_licence_string_never_becomes_an_expression ... ok
+test composite_sbom::tests::a_consistent_export_verifies_empty ... ok
+test composite_sbom::tests::a_non_spdx_licence_exports_as_noassertion_with_the_family_recorded ... ok
+test composite_sbom::tests::a_missing_component_is_refused_by_name ... ok
+test composite_sbom::tests::a_wrong_digest_is_refused_by_name ... ok
+test composite_v21::runtime_license_manifest_tests::manifest_records_scope_and_declared_licence ... ok
+test composite_v21::runtime_license_manifest_tests::merged_restricted_unit_laundering_prevented ... ok
+test composite_sbom::tests::bindings_ride_both_forms_and_lineage_and_backends_are_recorded ... ok
+test composite_sbom::tests::build_is_deterministic_and_both_forms_are_valid ... ok
+test composite_v21::runtime_license_manifest_tests::oversize_manifest_fails_closed ... ok
+test composite_v21::runtime_license_manifest_tests::replacement_without_licence_becomes_unknown_not_laundered ... ok
+test composite_v21::runtime_license_manifest_tests::restrictive_added_component_blocks_aggregate ... ok
+test composite_v21::runtime_license_manifest_tests::unknown_unit_fails_closed ... ok
+test composite_v21::tests::cmp10_a_composite_offers_exactly_the_prompt_help_it_can_serve ... ok
+test composite_v21::tests::component_role_findings_name_every_unknown_role_without_failing ... ok
+test composite_v21::tests::component_role_write_validation_accepts_only_the_vocabulary ... ok
+
+test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 190 filtered out; finished in 0.00s
+

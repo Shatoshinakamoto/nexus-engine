@@ -794,3 +794,61 @@ fn update_replay_accepts_only_the_same_training() {
     assert!(!dp.status.success(), "a DP update must never replay");
     assert!(String::from_utf8_lossy(&dp.stderr).contains("differential privacy"));
 }
+
+/// A learning rate that is far too high ends `train-lora` after a few steps with a rate to try, not after the last step
+/// with an update that is thrown away; and `decide` names the bad item of a list before it answers the first one.
+#[test]
+fn a_run_that_cannot_succeed_stops_early_and_says_why() {
+    let (_engine, model) = synthetic("early-stop", false);
+    let dir = model.parent().unwrap().to_path_buf();
+    let data = dir.join("data.jsonl");
+    std::fs::write(
+        &data,
+        "{\"prompt\":\"say 1\",\"answer\":\"ok 1\"}\n{\"prompt\":\"say 2\",\"answer\":\"ok 2\"}\n",
+    )
+    .unwrap();
+    let bin = env!("CARGO_BIN_EXE_nexus-runtime");
+    let out = dir.join("too-high.nxu");
+    let r = std::process::Command::new(bin)
+        .args(["train-lora"])
+        .arg(&model)
+        .arg("--data")
+        .arg(&data)
+        .arg("--out")
+        .arg(&out)
+        .arg("--key")
+        .arg(dir.join("key.pk8"))
+        .args([
+            "--steps", "64", "--batch", "2", "--rank", "4", "--lr", "0.5",
+        ])
+        .output()
+        .unwrap();
+    let text = String::from_utf8_lossy(&r.stderr).into_owned();
+    assert!(!r.status.success(), "{text}");
+    assert!(text.contains("norm_too_large after"), "{text}");
+    assert!(
+        text.contains("of 64 steps") && text.contains("--lr"),
+        "{text}"
+    );
+    assert!(!out.exists(), "nothing is written");
+
+    let list = dir.join("decide.jsonl");
+    std::fs::write(
+        &list,
+        "{\"id\":\"good\",\"kind\":\"choice\",\"question\":\"a or b?\",\"options\":[\"a\",\"b\"]}\n{\"id\":\"bad-one\",\"kind\":\"choice\",\"question\":\"a?\",\"options\":[]}\n",
+    )
+    .unwrap();
+    let r = std::process::Command::new(bin)
+        .arg("decide")
+        .arg(&model)
+        .arg("--items")
+        .arg(&list)
+        .output()
+        .unwrap();
+    let text = String::from_utf8_lossy(&r.stderr).into_owned();
+    assert!(!r.status.success() && text.contains("bad-one"), "{text}");
+    assert!(
+        r.stdout.is_empty(),
+        "no answer before the list is known to be good"
+    );
+}

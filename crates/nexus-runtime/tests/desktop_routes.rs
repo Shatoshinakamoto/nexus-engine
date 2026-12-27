@@ -474,6 +474,7 @@ fn update_aggregate_on_the_command_line_accepts_a_nexus_base() {
             .arg("--out")
             .arg(d.join(out))
             .env("NEXUS_UPDATE_KEY", d.join("keys").join("ed25519.pk8"))
+            .env("NEXUS_GROWTH_MIN_FREE_GIB", "0")
             .output()
             .unwrap();
         (

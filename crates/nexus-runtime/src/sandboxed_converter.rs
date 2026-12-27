@@ -173,6 +173,9 @@ mod linux {
             if prctl(PR_SET_PDEATHSIG, SIGKILL as u64, 0, 0, 0) != 0 {
                 return Err(std::io::Error::last_os_error());
             }
+            // SECURITY: until it installs its own filter the converter could signal other programs; this keeps its signals
+            // inside from the start (PRC-75, CWE-284). A kernel before Linux 6.12 does not know the rule.
+            crate::isolation::keep_signals_inside()?;
             let limits = [
                 (RLIMIT_CPU, RLIMIT_CPU_SECONDS, RLIMIT_CPU_SECONDS),
                 (RLIMIT_FSIZE, RLIMIT_FSIZE_BYTES, RLIMIT_FSIZE_BYTES),
@@ -386,6 +389,21 @@ impl SandboxedConverter {
         models_dir: &Path,
         scratch_dir: &Path,
     ) -> Result<SandboxOutcome, SandboxRefusal> {
+        self.run_between(source, models_dir, output, models_dir, format, scratch_dir)
+    }
+
+    /// [`Self::run`] with one approved folder for the source and another for the output. A conversion job reads a
+    /// checkpoint that the person chose anywhere on the disk and writes into its own staging folder
+    /// (torch_source.rs). Every other check is the same.
+    pub fn run_between(
+        &self,
+        source: &Path,
+        source_root: &Path,
+        output: &Path,
+        output_root: &Path,
+        format: &str,
+        scratch_dir: &Path,
+    ) -> Result<SandboxOutcome, SandboxRefusal> {
         // Platform: fail closed where the profile cannot be applied.
         if let PlatformProfile::Unsupported { platform } = platform_profile() {
             return Err(SandboxRefusal {
@@ -422,15 +440,15 @@ impl SandboxedConverter {
                 ),
             });
         }
-        // Paths stay inside models_dir (defence in depth; the route already
+        // Paths stay inside their approved folder (defence in depth; the route already
         // confines them with `UNX-SR-04`).
-        if !Self::confine(source, models_dir) {
+        if !Self::confine(source, source_root) {
             return Err(SandboxRefusal {
                 outcome: "source-outside-models-dir",
                 reason: "the source is not inside the approved models folder".to_string(),
             });
         }
-        if !Self::confine(output, models_dir) {
+        if !Self::confine(output, output_root) {
             return Err(SandboxRefusal {
                 outcome: "output-outside-models-dir",
                 reason: "the output is not inside the approved models folder".to_string(),
@@ -476,7 +494,7 @@ impl SandboxedConverter {
         let output_dir = output
             .parent()
             .map(|p| p.to_path_buf())
-            .unwrap_or_else(|| models_dir.to_path_buf());
+            .unwrap_or_else(|| output_root.to_path_buf());
         if let Err(e) = std::fs::create_dir_all(&output_dir) {
             return Err(SandboxRefusal {
                 outcome: "output-outside-models-dir",
@@ -549,6 +567,9 @@ impl SandboxedConverter {
         // removed after the run whatever the outcome (`RunDir` drop).
         #[cfg(windows)]
         let _run_dir;
+        // The identity of this run: declared before the child, so it is deleted after the child has ended.
+        #[cfg(windows)]
+        let profile;
         #[cfg(windows)]
         let mut child = {
             let fail = |what: &str, e: std::io::Error| SandboxRefusal {
@@ -564,7 +585,8 @@ impl SandboxedConverter {
             let dir = scratch.join(format!("run-{}-{nanos}", std::process::id()));
             std::fs::create_dir(&dir).map_err(|e| fail("run folder", e))?;
             _run_dir = RunDir(dir.clone());
-            crate::sandbox_windows::prepare_run_dir(&dir).map_err(|e| fail("appcontainer", e))?;
+            profile = crate::sandbox_windows::prepare_run_dir(&dir)
+                .map_err(|e| fail("appcontainer", e))?;
             let staged = crate::sandbox_windows::stage_converter(&converter, &dir)
                 .map_err(|e| fail("stage", e))?;
             let limits = crate::sandbox_windows::Limits {
@@ -573,6 +595,7 @@ impl SandboxedConverter {
             };
             Spawned::Win(
                 crate::sandbox_windows::spawn(
+                    &profile,
                     &staged,
                     CONVERTER_PROTOCOL_FLAG,
                     &input_file,

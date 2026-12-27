@@ -41,10 +41,6 @@ use crate::{DetectError, Result};
 
 /// Maximum `.npy` header dict size (64 KiB, `CWE-400`).
 pub const MAX_NPY_HEADER_BYTES: u64 = 64 * 1024;
-/// Maximum declared hyperparameter count in a legacy GGML header.
-pub const MAX_GGML_HPARAMS: u32 = 4096;
-/// Maximum retained hyperparameter values.
-pub const MAX_GGML_RETAINED_HPARAMS: usize = 64;
 /// Maximum `.npz` member count recorded (`CWE-400`).
 pub const MAX_NPZ_MEMBERS: usize = 4096;
 /// Maximum OpenVINO XML prefix scanned for the `<net>` tag (64 KiB).
@@ -75,58 +71,80 @@ pub fn check_external_reference(
     root.open(joined, limits)
 }
 
-/// The legacy GGML magics (`ggml`, `ggmf`, `ggjt` - the pre-GGUF speech
-/// files whisper.cpp shipped).
-pub const GGML_LEGACY_MAGICS: [[u8; 4]; 3] = [*b"ggml", *b"ggmf", *b"ggjt"];
+/// The legacy GGML magics as they stand in the file. ggml wrote them as a
+/// little-endian `u32` (`0x67676d6c` is "ggml"), so the letters are reversed on
+/// disk: `lmgg`, `fmgg`, `tjgg`. The format registry has the same bytes.
+const GGML_LEGACY_MAGICS: [([u8; 4], &str); 3] =
+    [(*b"lmgg", "ggml"), (*b"fmgg", "ggmf"), (*b"tjgg", "ggjt")];
 
-/// A bounded legacy GGML speech-file header.
+/// How many sizes a whisper.cpp file has after its magic.
+const WHISPER_SIZES: usize = 11;
+/// How many sizes a `ggmf` / `ggjt` text model has after its version.
+const LEGACY_LLAMA_SIZES: usize = 7;
+
+/// A bounded legacy GGML header. Neither layout has a count field: the number
+/// of sizes is fixed by the magic, so nothing in the file sets a buffer size
+/// (`CWE-400`, `CWE-789`).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct GgmlLegacyHeader {
-    /// The magic as display-safe text (`ggml`, `ggmf` or `ggjt`).
+    /// The magic as ggml names it (`ggml`, `ggmf` or `ggjt`).
     pub magic: String,
-    /// The u32 version field.
-    pub version: u32,
-    /// The declared hyperparameter count (refused over the cap).
-    pub declared_hparams: u32,
-    /// The retained hyperparameter values (bounded).
-    pub hparams: Vec<u32>,
+    /// The version field; the plain `ggml` files have none.
+    pub version: Option<u32>,
+    /// The sizes in file order.
+    pub sizes: Vec<u32>,
 }
 
-/// Reads a legacy GGML header: magic, version, declared hyperparameter
-/// count (refused above [`MAX_GGML_HPARAMS`]) and the retained values.
+impl GgmlLegacyHeader {
+    /// True when the sizes can only be those of a Whisper speech model. The
+    /// plain `ggml` magic was used by other programs too, so the magic alone
+    /// proves nothing: vocabulary, window lengths and mel bins must all match.
+    pub fn is_whisper(&self) -> bool {
+        self.magic == "ggml"
+            && self.sizes.len() == WHISPER_SIZES
+            && (51_864..=51_866).contains(&self.sizes[0])
+            && self.sizes[1] == 1500
+            && self.sizes[5] == 448
+            && matches!(self.sizes[9], 80 | 128)
+    }
+}
+
+/// Reads a legacy GGML header: the magic, the version where the layout has
+/// one, and the fixed list of sizes.
+///
+/// # Errors
+/// A wrong magic, a version outside 1..=3, or a file that ends too early.
 pub fn parse_ggml_legacy<R: Read + Seek>(r: &mut R) -> Result<GgmlLegacyHeader> {
+    fn word<R: Read>(r: &mut R) -> Result<u32> {
+        let mut b = [0u8; 4];
+        r.read_exact(&mut b)?;
+        Ok(u32::from_le_bytes(b))
+    }
     r.seek(SeekFrom::Start(0))?;
-    let mut head = [0u8; 12];
+    let mut head = [0u8; 4];
     r.read_exact(&mut head)?;
     let magic = GGML_LEGACY_MAGICS
         .iter()
-        .position(|m| *m == head[0..4])
-        .ok_or_else(|| {
-            DetectError::Record("not a legacy GGML speech file (magic mismatch)".into())
-        })?;
-    let magic = GGML_LEGACY_MAGICS[magic]
-        .iter()
-        .map(|b| *b as char)
-        .collect::<String>();
-    let version = u32::from_le_bytes(head[4..8].try_into().expect("4"));
-    let declared = u32::from_le_bytes(head[8..12].try_into().expect("4"));
-    if declared > MAX_GGML_HPARAMS {
-        return Err(DetectError::Limit(format!(
-            "the legacy GGML header declares {declared} hyperparameters, over the {MAX_GGML_HPARAMS} cap"
-        )));
-    }
-    let retained = (declared as usize).min(MAX_GGML_RETAINED_HPARAMS);
-    let mut hparams = Vec::with_capacity(retained);
-    for _ in 0..retained {
-        let mut b = [0u8; 4];
-        r.read_exact(&mut b)?;
-        hparams.push(u32::from_le_bytes(b));
-    }
+        .find(|(bytes, _)| *bytes == head)
+        .map(|(_, name)| *name)
+        .ok_or_else(|| DetectError::Record("not a legacy GGML file (magic mismatch)".into()))?;
+    let (version, count) = if magic == "ggml" {
+        (None, WHISPER_SIZES)
+    } else {
+        let v = word(r)?;
+        // SECURITY: an unknown version has an unknown layout; refuse it (CWE-20).
+        if !(1..=3).contains(&v) {
+            return Err(DetectError::Record(format!(
+                "the legacy GGML version {v} is outside the known set 1..=3"
+            )));
+        }
+        (Some(v), LEGACY_LLAMA_SIZES)
+    };
+    let sizes = (0..count).map(|_| word(r)).collect::<Result<Vec<_>>>()?;
     Ok(GgmlLegacyHeader {
-        magic,
+        magic: magic.to_string(),
         version,
-        declared_hparams: declared,
-        hparams,
+        sizes,
     })
 }
 
@@ -542,86 +560,217 @@ pub fn read_openvino(
     })
 }
 
-/// A bounded TFLite header: the FlatBuffers root offset, the `TFL3`
-/// identifier and the version field of the root table.
+/// A bounded TFLite header: the schema version, the number of subgraphs and
+/// the description of the root table.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct TfliteHeader {
+    /// The FlatBuffers file identifier, always `TFL3`.
     pub identifier: String,
+    /// The schema version (field 0); 0 when the file leaves it out, which is
+    /// the FlatBuffers default.
     pub version: u32,
-    /// The subgraph count field (offset 0x58 in practice is the buffer
-    /// list; the subgraphs vector length lives in the root table, field
-    /// 1). Reported when the bounded walk reaches it, else `None`.
+    /// How many subgraphs the model has (field 2), when declared.
     pub subgraph_count: Option<u32>,
+    /// The writer's description (field 3), display-safe and at most
+    /// [`MAX_WAVE2_STRING`] bytes.
+    pub description: Option<String>,
 }
 
-/// Reads a TFLite header with a bounded FlatBuffers walk: root offset
-/// (u32 LE at 0), `TFL3` identifier at `root+4`, the root table's
-/// vtable and its first two fields. Every offset is bounds-checked
-/// against the file length (`CWE-190`).
+/// Reads a TFLite header with a bounded FlatBuffers walk: the root offset at
+/// 0, the `TFL3` identifier at 4, then the root table's vtable. The fields are
+/// those of `table Model` in the TFLite schema: 0 version, 1 operator codes,
+/// 2 subgraphs, 3 description.
+///
+/// # Security
+/// Every offset comes from the file. Each one is added with a check and must
+/// lie inside the file before it is read (`CWE-190`, `CWE-125`). Lengths are
+/// reported, never used to allocate, except the description, which is capped.
 pub fn parse_tflite<R: Read + Seek>(r: &mut R) -> Result<TfliteHeader> {
-    r.seek(SeekFrom::Start(0))?;
     let len = r.seek(SeekFrom::End(0))?;
-    r.seek(SeekFrom::Start(0))?;
-    let mut head8 = [0u8; 8];
-    r.read_exact(&mut head8)?;
-    let root_offset = u32::from_le_bytes(head8[0..4].try_into().expect("4")) as u64;
-    if root_offset == 0 || root_offset.saturating_add(8) > len {
-        return Err(DetectError::Record(
-            "the TFLite root offset is outside the file".into(),
-        ));
-    }
-    if &head8[4..8] == b"TFL3" {
-        // Some writers inline the identifier right after the root offset.
-        return Ok(TfliteHeader {
-            identifier: "TFL3".into(),
-            version: 3,
-            subgraph_count: None,
-        });
-    }
-    // The identifier lives at root_offset+4; read the root table there.
-    r.seek(SeekFrom::Start(root_offset))?;
-    let mut table8 = [0u8; 8];
-    r.read_exact(&mut table8)?;
-    if &table8[4..8] != b"TFL3" {
-        return Err(DetectError::Record(
-            "the TFLite identifier is missing at the root table (not a TFL3 model)".into(),
-        ));
-    }
-    let root_size = u32::from_le_bytes(table8[0..4].try_into().expect("4")) as i64;
-    let vtable_pos = (root_offset as i64)
-        .checked_sub(root_size)
-        .filter(|v| *v >= 0 && (*v as u64).saturating_add(6) <= len)
-        .ok_or_else(|| {
-            DetectError::Record("the TFLite vtable offset is outside the file".into())
-        })?;
-    r.seek(SeekFrom::Start(vtable_pos as u64))?;
-    // The vtable: u16 vtable size, u16 table size, then one u16 field
-    // offset per field (0 = absent). The first two fields are the
-    // version and the subgraph vector.
-    let mut vt8 = [0u8; 8];
-    r.read_exact(&mut vt8)?;
-    let _vt_size = u16::from_le_bytes([vt8[0], vt8[1]]);
-    let _table_size = u16::from_le_bytes([vt8[2], vt8[3]]);
-    let field0 = u16::from_le_bytes([vt8[4], vt8[5]]) as u64;
-    let field1 = u16::from_le_bytes([vt8[6], vt8[7]]) as u64;
-    let mut version = None;
-    let mut subgraph_count = None;
-    if field0 != 0 && (root_offset + field0).saturating_add(4) <= len {
-        r.seek(SeekFrom::Start(root_offset + field0))?;
+    let bad = |what: &str| DetectError::Record(format!("the TFLite {what} is outside the file"));
+    let u32_at = |r: &mut R, pos: u64, what: &str| -> Result<u32> {
+        if pos.checked_add(4).is_none_or(|end| end > len) {
+            return Err(bad(what));
+        }
+        r.seek(SeekFrom::Start(pos))?;
         let mut b = [0u8; 4];
         r.read_exact(&mut b)?;
-        version = Some(u32::from_le_bytes(b));
+        Ok(u32::from_le_bytes(b))
+    };
+    let root = u64::from(u32_at(r, 0, "root offset")?);
+    if u32_at(r, 4, "identifier")?.to_le_bytes() != *b"TFL3" {
+        return Err(DetectError::Record(
+            "the TFLite identifier TFL3 is missing at byte 4".into(),
+        ));
     }
-    if field1 != 0 && (root_offset + field1).saturating_add(4) <= len {
-        r.seek(SeekFrom::Start(root_offset + field1))?;
-        let mut b = [0u8; 4];
-        r.read_exact(&mut b)?;
-        subgraph_count = Some(u32::from_le_bytes(b));
-    }
+    // The table starts with a signed distance back to its vtable.
+    let back = i64::from(u32_at(r, root, "root table")? as i32);
+    let vtable = u64::try_from(root as i64 - back).map_err(|_| bad("vtable"))?;
+    let vtable_size = u64::from(u32_at(r, vtable, "vtable")? & 0xffff);
+    // Position of field `n`, or `None` when the file leaves it out.
+    let field = |r: &mut R, n: u64| -> Result<Option<u64>> {
+        let slot = 4 + 2 * n;
+        if slot + 2 > vtable_size {
+            return Ok(None);
+        }
+        // Read the pair that ends with this slot, so the read stays inside the vtable.
+        let off = u64::from(u32_at(r, vtable + slot - 2, "vtable")? >> 16);
+        Ok((off != 0).then_some(root + off))
+    };
+    // A vector or string field holds the distance to its length word.
+    let target = |r: &mut R, pos: u64, what: &str| -> Result<(u64, u32)> {
+        let at = pos + u64::from(u32_at(r, pos, what)?);
+        Ok((at + 4, u32_at(r, at, what)?))
+    };
+    let version = match field(r, 0)? {
+        Some(p) => u32_at(r, p, "version")?,
+        None => 0,
+    };
+    let subgraph_count = match field(r, 2)? {
+        Some(p) => Some(target(r, p, "subgraph list")?.1),
+        None => None,
+    };
+    let description = match field(r, 3)? {
+        Some(p) => {
+            let (at, n) = target(r, p, "description")?;
+            r.seek(SeekFrom::Start(at))?;
+            let mut buf = Vec::new();
+            // SECURITY: the declared length is capped before the read (CWE-400, CWE-789).
+            r.take(u64::from(n).min(MAX_WAVE2_STRING as u64))
+                .read_to_end(&mut buf)?;
+            let (safe, _) = display_safe(&String::from_utf8_lossy(&buf));
+            Some(safe.trim().to_string()).filter(|t| !t.is_empty())
+        }
+        None => None,
+    };
     Ok(TfliteHeader {
         identifier: "TFL3".into(),
-        version: version.unwrap_or(3),
+        version,
         subgraph_count,
+        description,
+    })
+}
+
+/// One line of a header summary: what it is and what the file says.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct HeaderFact {
+    /// Plain-language name of the fact.
+    pub label: &'static str,
+    /// The value, display-safe.
+    pub value: String,
+}
+
+/// What the header of a wave-2 file says, ready to show to a person.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct HeaderSummary {
+    /// One sentence for the whole file.
+    pub headline: String,
+    /// The facts behind it, at most a dozen.
+    pub facts: Vec<HeaderFact>,
+    /// Role id of the file when its header proves one (`asr` for Whisper).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub role: Option<&'static str>,
+}
+
+fn fact(label: &'static str, value: impl ToString) -> HeaderFact {
+    HeaderFact {
+        label,
+        value: value.to_string(),
+    }
+}
+
+/// Summarises the header of a single file of a wave-2 format. `format` is the
+/// sniffed format id, or `npz` for a ZIP of arrays. `None` means that this
+/// crate has no header reader for that format here.
+///
+/// # Security
+/// Uses only the bounded readers above; no payload is read, nothing is
+/// unpacked and nothing is run. Member names of an archive are counted, not
+/// shown, because they are free text from the file.
+pub fn summarise_header<R: Read + Seek>(format: &str, r: &mut R) -> Option<Result<HeaderSummary>> {
+    Some(match format {
+        "ggml-legacy" => parse_ggml_legacy(r).map(|h| {
+            if h.is_whisper() {
+                // Encoder layers name the published sizes (tiny 4 ... large 32).
+                let size = match h.sizes[4] {
+                    4 => "tiny",
+                    6 => "base",
+                    12 => "small",
+                    24 => "medium",
+                    32 => "large",
+                    _ => "of an unusual size",
+                };
+                HeaderSummary {
+                    headline: format!(
+                        "Whisper speech recogniser ({size}) in the whisper.cpp format"
+                    ),
+                    facts: vec![
+                        // 51,864 words is the English-only vocabulary.
+                        fact(
+                            "Languages",
+                            if h.sizes[0] == 51_864 {
+                                "English only"
+                            } else {
+                                "many"
+                            },
+                        ),
+                        fact("Encoder layers", h.sizes[4]),
+                        fact("Decoder layers", h.sizes[8]),
+                        fact("Width", h.sizes[2]),
+                        fact("Mel bins", h.sizes[9]),
+                    ],
+                    role: Some("asr"),
+                }
+            } else {
+                let mut facts = vec![fact("Family", &h.magic)];
+                facts.extend(h.version.map(|v| fact("Version", v)));
+                HeaderSummary {
+                    headline: "Old GGML file from before GGUF".into(),
+                    facts,
+                    role: None,
+                }
+            }
+        }),
+        "numpy-npy" => parse_npy(r).map(|h| HeaderSummary {
+            headline: "One NumPy array".into(),
+            facts: vec![
+                fact("Number type", &h.descr),
+                fact(
+                    "Shape",
+                    if h.shape.is_empty() {
+                        "single value".to_string()
+                    } else {
+                        // A shape is a handful of numbers; a hostile header may list thousands.
+                        let mut s: Vec<String> =
+                            h.shape.iter().take(8).map(u64::to_string).collect();
+                        if h.shape.len() > 8 {
+                            s.push("...".into());
+                        }
+                        s.join(" x ")
+                    },
+                ),
+            ],
+            role: None,
+        }),
+        "npz" => list_npz(r).map(|l| HeaderSummary {
+            headline: format!("NumPy archive with {} arrays", l.members.len()),
+            facts: vec![
+                fact("Other files inside", l.non_npy_members.len()),
+                fact("Problems in the file list", l.problems.len()),
+            ],
+            role: None,
+        }),
+        "tflite" => parse_tflite(r).map(|h| {
+            let mut facts = vec![fact("Schema version", h.version)];
+            facts.extend(h.subgraph_count.map(|n| fact("Subgraphs", n)));
+            facts.extend(h.description.map(|d| fact("Description", d)));
+            HeaderSummary {
+                headline: "TensorFlow Lite model".into(),
+                facts,
+                role: None,
+            }
+        }),
+        _ => return None,
     })
 }
 
@@ -850,42 +999,51 @@ mod tests {
         assert!(list_npz(&mut std::io::Cursor::new(vec![0u8; 32])).is_err());
     }
 
+    /// The magic and the sizes of a file, the way the old writers stored them:
+    /// every number a little-endian `u32`.
+    fn ggml_bytes(magic: u32, words: &[u32]) -> Vec<u8> {
+        let mut v = magic.to_le_bytes().to_vec();
+        words
+            .iter()
+            .for_each(|w| v.extend_from_slice(&w.to_le_bytes()));
+        v
+    }
+
+    /// Sizes of whisper.cpp's `ggml-tiny.bin`.
+    const TINY: [u32; 11] = [51_865, 1500, 384, 6, 4, 448, 384, 6, 4, 80, 1];
+
     #[test]
-    fn legacy_ggml_headers_parse_bounded() {
-        let mut file = Vec::new();
-        file.extend_from_slice(b"ggmf");
-        file.extend_from_slice(&1u32.to_le_bytes());
-        file.extend_from_slice(&4u32.to_le_bytes());
-        for i in 0..4u32 {
-            file.extend_from_slice(&i.to_le_bytes());
-        }
-        let h = parse_ggml_legacy(&mut std::io::Cursor::new(&file)).unwrap();
-        assert_eq!(h.magic, "ggmf");
-        assert_eq!(h.version, 1);
-        assert_eq!(h.declared_hparams, 4);
-        assert_eq!(h.hparams, vec![0, 1, 2, 3]);
-        // The ggjt magic (v3 era) parses too.
-        let mut ggjt = Vec::new();
-        ggjt.extend_from_slice(b"ggjt");
-        ggjt.extend_from_slice(&3u32.to_le_bytes());
-        ggjt.extend_from_slice(&0u32.to_le_bytes());
-        assert_eq!(
-            parse_ggml_legacy(&mut std::io::Cursor::new(ggjt))
-                .unwrap()
-                .magic,
-            "ggjt"
-        );
-        // Malformed corpus: wrong magic, absurd declared count.
-        let mut bad = file.clone();
-        bad[0..4].copy_from_slice(b"GGUF");
-        assert!(parse_ggml_legacy(&mut std::io::Cursor::new(bad)).is_err());
-        let mut over = Vec::new();
-        over.extend_from_slice(b"ggml");
-        over.extend_from_slice(&1u32.to_le_bytes());
-        over.extend_from_slice(&(MAX_GGML_HPARAMS + 1).to_le_bytes());
-        assert!(parse_ggml_legacy(&mut std::io::Cursor::new(over)).is_err());
-        // Truncated prologue.
-        assert!(parse_ggml_legacy(&mut std::io::Cursor::new(b"ggm".to_vec())).is_err());
+    fn legacy_ggml_headers_parse_as_the_writers_stored_them() {
+        let read = |b: Vec<u8>| parse_ggml_legacy(&mut std::io::Cursor::new(b));
+        let tiny = ggml_bytes(0x6767_6d6c, &TINY);
+        assert_eq!(&tiny[..4], b"lmgg", "the registry's bytes 6c6d6767");
+        let h = read(tiny.clone()).unwrap();
+        assert_eq!((h.magic.as_str(), h.version), ("ggml", None));
+        assert!(h.is_whisper());
+        let s = summarise_header("ggml-legacy", &mut std::io::Cursor::new(tiny))
+            .unwrap()
+            .unwrap();
+        assert_eq!(s.role, Some("asr"));
+        assert!(s.headline.contains("tiny"), "{}", s.headline);
+
+        // Same magic, other sizes: not called Whisper.
+        let mut other = TINY;
+        other[1] = 1024;
+        assert!(!read(ggml_bytes(0x6767_6d6c, &other)).unwrap().is_whisper());
+
+        let h = read(ggml_bytes(
+            0x6767_6a74,
+            &[3, 32_000, 4096, 256, 32, 32, 128, 2],
+        ))
+        .unwrap();
+        assert_eq!((h.magic.as_str(), h.version), ("ggjt", Some(3)));
+        assert_eq!(h.sizes.len(), 7);
+
+        // Malformed: other magic, unknown version, cut short.
+        assert!(read(b"GGUF\x03\0\0\0".to_vec()).is_err());
+        assert!(read(ggml_bytes(0x6767_6d66, &[9, 1, 1, 1, 1, 1, 1, 1])).is_err());
+        assert!(read(ggml_bytes(0x6767_6d6c, &TINY[..5])).is_err());
+        assert!(read(b"lmg".to_vec()).is_err());
     }
 
     #[test]
@@ -987,7 +1145,7 @@ mod tests {
     }
 
     #[test]
-    fn voice_pairs_openvino_and_tflite_parse_bounded() {
+    fn voice_pairs_and_openvino_parse_bounded() {
         let dir = scratch("pairs");
         let voice = dir.join("voice");
         fs::create_dir_all(&voice).unwrap();
@@ -1031,32 +1189,58 @@ mod tests {
         .unwrap();
         fs::write(dir.join("ov").join("bad").join("model.bin"), vec![0u8; 8]).unwrap();
         assert!(read_openvino(&root, Path::new("ov/bad/model.xml"), &limits).is_err());
-
-        // TFLite: hand-built FlatBuffers root table with TFL3 + version.
-        // Layout: [0..4] root offset 40; the vtable at 8 (vt size 8,
-        // table size 16, field0 at root+8, field1 at root+12); the root
-        // table at 40 (back-offset 32, TFL3 identifier, version at 48,
-        // subgraphs at 52).
-        let mut tfl = vec![0u8; 64];
-        tfl[0..4].copy_from_slice(&40u32.to_le_bytes()); // root at 40
-        tfl[8..10].copy_from_slice(&8u16.to_le_bytes()); // vtable size
-        tfl[10..12].copy_from_slice(&16u16.to_le_bytes()); // table size
-        tfl[12..14].copy_from_slice(&8u16.to_le_bytes()); // field0 at root+8
-        tfl[14..16].copy_from_slice(&12u16.to_le_bytes()); // field1 at root+12
-        tfl[40..44].copy_from_slice(&32u32.to_le_bytes()); // back-offset to the vtable
-        tfl[44..48].copy_from_slice(b"TFL3");
-        tfl[48..52].copy_from_slice(&3u32.to_le_bytes()); // version
-        tfl[52..56].copy_from_slice(&2u32.to_le_bytes()); // subgraph count
-        let h = parse_tflite(&mut std::io::Cursor::new(&tfl)).unwrap();
-        assert_eq!(h.identifier, "TFL3");
-        assert_eq!(h.version, 3);
-        assert_eq!(h.subgraph_count, Some(2));
-        // Malformed corpus: magic-less file, root offset outside the file.
-        assert!(parse_tflite(&mut std::io::Cursor::new(vec![0u8; 16])).is_err());
-        let mut bad = tfl.clone();
-        bad[0..4].copy_from_slice(&9999u32.to_le_bytes());
-        assert!(parse_tflite(&mut std::io::Cursor::new(bad)).is_err());
         let _ = fs::remove_dir_all(&dir);
+    }
+
+    /// A small `table Model` as a FlatBuffers writer lays it out: root offset,
+    /// identifier, vtable at 8 (four fields), table at 20, then the subgraph
+    /// vector (length 2) and the description.
+    fn tflite_bytes() -> Vec<u8> {
+        let mut b = Vec::new();
+        b.extend_from_slice(&20u32.to_le_bytes());
+        b.extend_from_slice(b"TFL3");
+        // vtable size, table size, then version, operator codes (absent), subgraphs, description.
+        for v in [12u16, 16, 4, 0, 8, 12] {
+            b.extend_from_slice(&v.to_le_bytes());
+        }
+        b.extend_from_slice(&12i32.to_le_bytes()); // table at 20, vtable 12 bytes back
+        b.extend_from_slice(&3u32.to_le_bytes()); // version, at 24
+        b.extend_from_slice(&8u32.to_le_bytes()); // subgraphs, at 28: vector at 36
+        b.extend_from_slice(&16u32.to_le_bytes()); // description, at 32: string at 48
+        b.extend_from_slice(&2u32.to_le_bytes()); // two subgraphs
+        b.extend_from_slice(&[0u8; 8]);
+        b.extend_from_slice(&4u32.to_le_bytes());
+        b.extend_from_slice(b"TOCO");
+        b
+    }
+
+    #[test]
+    fn tflite_headers_follow_the_schema_and_refuse_hostile_offsets() {
+        let read = |b: Vec<u8>| parse_tflite(&mut std::io::Cursor::new(b));
+        let h = read(tflite_bytes()).unwrap();
+        assert_eq!((h.version, h.subgraph_count), (3, Some(2)));
+        assert_eq!(h.description.as_deref(), Some("TOCO"));
+        assert!(read(vec![0u8; 16]).is_err(), "no identifier");
+        // Every offset in turn points outside the file, or before its start.
+        for (at, v) in [
+            (0, 9_999u32),
+            (20, i32::MAX as u32),
+            (20, i32::MIN as u32),
+            (28, u32::MAX),
+            (32, u32::MAX),
+        ] {
+            let mut bad = tflite_bytes();
+            bad[at..at + 4].copy_from_slice(&v.to_le_bytes());
+            assert!(read(bad).is_err(), "offset at {at} = {v}");
+        }
+        // A string that claims 4 GiB is read up to the cap, not allocated.
+        let mut long = tflite_bytes();
+        long[48..52].copy_from_slice(&u32::MAX.to_le_bytes());
+        assert_eq!(read(long).unwrap().description.as_deref(), Some("TOCO"));
+        // Any cut of the file is an answer or an error, never a panic.
+        for n in 0..tflite_bytes().len() {
+            let _ = read(tflite_bytes()[..n].to_vec());
+        }
     }
 
     #[test]
@@ -1065,8 +1249,6 @@ mod tests {
         // contract; the corpus above exercises each refusal. This test
         // pins the constants so a loosening is a review event.
         assert_eq!(MAX_NPY_HEADER_BYTES, 64 * 1024);
-        assert_eq!(MAX_GGML_HPARAMS, 4096);
-        assert_eq!(MAX_GGML_RETAINED_HPARAMS, 64);
         assert_eq!(MAX_NPZ_MEMBERS, 4096);
         assert_eq!(MAX_OPENVINO_SCAN_BYTES, 64 * 1024);
         assert_eq!(MAX_MLX_CONFIG_BYTES, 256 * 1024);
