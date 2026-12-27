@@ -1,0 +1,58 @@
+abc390_b s0 finish=stop t=15.87 err=None
+SEQ 177.55519843101501
+RUN
+{"samples": 10, "passed": 2, "test_seconds": 2.846, "writer_waited_seconds": 0.0, "write_seconds": 147.01, "wall_seconds": 148.116, "samples_per_hour": 243.053}
+{
+  "problems": 10,
+  "pass@1": {
+    "value": 20.0,
+    "ci95": [
+      5.67,
+      50.98
+    ],
+    "problems": 10
+  },
+  "pass@1_by_difficulty": {
+    "easy": 20.0
+  }
+}
+{
+  "problems": 10,
+  "pass@1": {
+    "value": 20.0,
+    "ci95": [
+      5.67,
+      50.98
+    ],
+    "problems": 10
+  },
+  "pass@1_by_difficulty": {
+    "easy": 20.0
+  }
+}
+TIMED
+ALT3
+{"samples": 60, "passed": 15, "test_seconds": 42.23, "writer_waited_seconds": 0.01, "write_seconds": 3182.842, "wall_seconds": 3183.034, "samples_per_hour": 67.86}
+{
+  "problems": 20,
+  "pass@1": {
+    "value": 25.0,
+    "ci95": [
+      11.19,
+      46.87
+    ],
+    "problems": 20
+  },
+  "pass@3": {
+    "value": 35.0,
+    "ci95": [
+      18.12,
+      56.71
+    ],
+    "problems": 20
+  },
+  "pass@1_by_difficulty": {
+    "easy": 25.0
+  }
+}
+LCBDONE

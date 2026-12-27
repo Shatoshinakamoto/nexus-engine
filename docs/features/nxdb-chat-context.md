@@ -245,7 +245,8 @@ by this feature (no dependency added or updated), checked 2026-12-13.
   `sources` list is always there.
 - When the content gate leaves passages out, the asked-about passage can be among them (it is checked like every
   other passage); `left_out_by_gate` says how many were left out.
-- Store changes from the window (NXDB-52) are Linux-only (Landlock store-writer jail); elsewhere use the `nxdb` CLI.
+- Store changes from the window (NXDB-52) work on Linux x86_64 (Landlock) and on Windows (AppContainer, a new one for each
+  change); on macOS and other processors use the `nxdb` CLI.
   "Teach a file" takes Markdown or text up to 200 KiB; larger or binary documents go through `nxdb store import`.
 - The desktop card takes the store folder as typed text (no folder picker yet); the runtime checks the folder on
   every use, so a wrong path shows as **not readable**, never as a different folder.

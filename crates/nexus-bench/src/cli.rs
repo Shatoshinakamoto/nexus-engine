@@ -20,19 +20,22 @@
 pub const USAGE: &str = "usage:
   nexus-bench registry [--axis AXIS] [--signature SIG]
   nexus-bench profiles
+  nexus-bench key --key-dir DIR [--pq]
   nexus-bench sign-result FILE --key-dir DIR --out FILE [--pq]
   nexus-bench sign-import FILE --key-dir DIR --out FILE [--pq]
   nexus-bench verify PATH... [--require-pq]
-  nexus-bench score PATH... [--model KEY] [--view all|network] [--rounds N] [--require-pq]
+  nexus-bench score PATH... [--model KEY] [--view all|network] [--rounds N]
+                    [--admitted HEX[,HEX]] [--tolerance PERMILLE] [--require-pq]
   nexus-bench sheet PATH... --out FILE [--model KEY] [--target ID=N[,ID=N]] [--require-pq]
   nexus-bench cite FILE [--require-pq]
   nexus-bench block PATH... --model KEY [--base KEY] [--compare N] [--view all|network] [--rounds N]
-                    [--readme FILE --out FILE] [--require-pq]
+                    [--admitted HEX[,HEX]] [--tolerance PERMILLE] [--readme FILE --out FILE] [--require-pq]
   nexus-bench import epoch|lmarena|huggingface DIR --key-dir DIR --out-dir DIR [--retrieved-at TIME] [--pq]
   nexus-bench import vendor PAGE --map FILE --key-dir DIR --out-dir DIR [--review FILE] [--retrieved-at TIME] [--pq]
   nexus-bench vendor tables PAGE
-  nexus-bench export PATH... --out FILE [--rounds N] [--require-pq]
-  nexus-bench hf-eval-results PATH... --model CID --source-url URL --out FILE [--require-pq]
+  nexus-bench export PATH... --out FILE [--rounds N] [--admitted HEX[,HEX]] [--tolerance PERMILLE] [--require-pq]
+  nexus-bench hf-eval-results PATH... --model CID --source-url URL --out FILE
+                    [--admitted HEX[,HEX]] [--tolerance PERMILLE] [--require-pq]
   nexus-bench pack build SPEC --items FILE --out-dir DIR --key-dir DIR [--sealed-permille N] [--pq]
   nexus-bench pack verify DIR [--require-pq]
   nexus-bench irt fit PATH... --out FILE [--min-models N] [--iterations N] [--anchor AXIS=LOW,HIGH]... [--require-pq]
@@ -49,13 +52,14 @@ pub const USAGE: &str = "usage:
   nexus-bench judge calibrate DIR --gold FILE [--require-pq]
   nexus-bench reviews FILE --reviews-key HEX
   nexus-bench reviews FILE... --reviews-trust TRUST
-  nexus-bench queue sign-job|sign-witness|sign-claim FILE --key-dir DIR --out FILE [--pq]
+  nexus-bench queue sign-job|sign-witness|sign-claim|sign-part FILE --key-dir DIR --out FILE [--pq]
   nexus-bench queue verify PATH... [--require-pq]
   nexus-bench queue order PATH... [--witnesses K] [--require-pq]
   nexus-bench queue winner PATH... --job CID --shard N [--role primary|verify|tiebreak] [--now TIME]
                     [--exclude HEX[,HEX]] [--admitted HEX[,HEX]] [--result-cid CID --permille N] [--require-pq]
   nexus-bench queue draw --result-cid CID --permille N --key-dir DIR
   nexus-bench queue tally PATH... [--admitted HEX[,HEX]] [--tolerance PERMILLE] [--require-pq]
+  nexus-bench queue parts PATH... [--job CID] [--admitted HEX[,HEX]] [--tolerance PERMILLE] [--require-pq]
   nexus-bench host sign PATH... --key-dir DIR --out FILE [--days N] [--now TIME] [--pq] [--require-pq]
   nexus-bench host verify PATH... [--require-pq]
   nexus-bench host check PATH... --model CID --benchmark ID --min VALUE [--min-items N] [--max-age-days N]
@@ -67,11 +71,14 @@ pub const USAGE: &str = "usage:
   nexus-bench host export-check FILE
   nexus-bench evidence PATH... [--model-file FILE] [--require-pq]
   nexus-bench evidence-check FILE
+  nexus-bench api-check FILE
   nexus-bench connectome [--neurons N] [--ticks N]
   nexus-bench router-compare [--repetitions N] [--seed N]
 PATH is a file or a folder (its *.json files, not its sub-folders).
+Commands that score results also read job and part records: the shards of one job then count as one run. With --admitted
+(keys you trust) results that at least two of these keys contradict are left out.
 Review lists for published scores: verify, score, sheet, cite, block, export, hf-eval-results, irt fit, irt estimate, quality
-take [--reviews FILE --reviews-key HEX [--reviewed-only]]: imports that the master's signed list rejected are
+take [--reviews FILE --reviews-key HEX [--reviewed-only]] (NBS-23): imports that the master's signed list rejected are
 refused, and with --reviewed-only unreviewed imports too; or
 [--reviews FILE]... --reviews-trust TRUST [--reviewed-only]: several reviewers' lists, your own trusted
 reviewer keys and quorums (docs/files/bench-review-trust.md).
@@ -101,7 +108,7 @@ const MANY: usize = usize::MAX;
 
 /// What one command accepts.
 pub struct Command {
-    /// The words as the help text writes them: `verify`, `irt fit`, `queue sign-job|sign-witness|sign-claim`.
+    /// The words as the help text writes them: `verify`, `irt fit`, `queue sign-job|sign-witness|sign-claim|sign-part`.
     pub words: &'static str,
     /// Fewest and most arguments after the words.
     pub arguments: (usize, usize),
@@ -148,6 +155,7 @@ const fn reading(
 pub const COMMANDS: &[Command] = &[
     row("registry", 0, 0, &["--axis", "--signature"]),
     row("profiles", 0, 0, &[]),
+    row("key", 0, 0, &["--key-dir", "--pq"]),
     row("sign-result", 1, 1, &["--key-dir", "--out", "--pq"]),
     row("sign-import", 1, 1, &["--key-dir", "--out", "--pq"]),
     reading("verify", 1, MANY, &["--require-pq"]),
@@ -155,7 +163,14 @@ pub const COMMANDS: &[Command] = &[
         "score",
         1,
         MANY,
-        &["--model", "--view", "--rounds", "--require-pq"],
+        &[
+            "--model",
+            "--view",
+            "--rounds",
+            "--admitted",
+            "--tolerance",
+            "--require-pq",
+        ],
     ),
     reading(
         "sheet",
@@ -174,6 +189,8 @@ pub const COMMANDS: &[Command] = &[
             "--compare",
             "--view",
             "--rounds",
+            "--admitted",
+            "--tolerance",
             "--readme",
             "--out",
             "--require-pq",
@@ -199,12 +216,30 @@ pub const COMMANDS: &[Command] = &[
         ],
     ),
     row("vendor tables", 1, 1, &[]),
-    reading("export", 1, MANY, &["--out", "--rounds", "--require-pq"]),
+    reading(
+        "export",
+        1,
+        MANY,
+        &[
+            "--out",
+            "--rounds",
+            "--admitted",
+            "--tolerance",
+            "--require-pq",
+        ],
+    ),
     reading(
         "hf-eval-results",
         1,
         MANY,
-        &["--model", "--source-url", "--out", "--require-pq"],
+        &[
+            "--model",
+            "--source-url",
+            "--out",
+            "--admitted",
+            "--tolerance",
+            "--require-pq",
+        ],
     ),
     row(
         "pack build",
@@ -307,7 +342,7 @@ pub const COMMANDS: &[Command] = &[
     // One list with --reviews-key, any number with --reviews-trust (see `check`).
     row("reviews", 1, MANY, &["--reviews-key", "--reviews-trust"]),
     row(
-        "queue sign-job|sign-witness|sign-claim",
+        "queue sign-job|sign-witness|sign-claim|sign-part",
         1,
         1,
         &["--key-dir", "--out", "--pq"],
@@ -341,6 +376,12 @@ pub const COMMANDS: &[Command] = &[
         1,
         MANY,
         &["--admitted", "--tolerance", "--require-pq"],
+    ),
+    row(
+        "queue parts",
+        1,
+        MANY,
+        &["--job", "--admitted", "--tolerance", "--require-pq"],
     ),
     row(
         "host sign",
@@ -409,6 +450,7 @@ pub const COMMANDS: &[Command] = &[
     row("host export-check", 1, 1, &[]),
     row("evidence", 1, MANY, &["--model-file", "--require-pq"]),
     row("evidence-check", 1, 1, &[]),
+    row("api-check", 1, 1, &[]),
     row("connectome", 0, 0, &["--neurons", "--ticks"]),
     row("router-compare", 0, 0, &["--repetitions", "--seed"]),
 ];

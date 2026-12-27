@@ -33,10 +33,10 @@ use std::collections::{BTreeMap, BTreeSet};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
+use crate::parts::{item_runs, JobScore};
 use crate::profile::AXES;
 use crate::record::VerifiedResult;
 use crate::registry::{id_ok, Registry};
-use crate::score::model_key_result;
 
 /// Format tag of a fitted IRT file.
 pub const IRT_FORMAT: &str = "nexus-bench-irt-v1";
@@ -100,37 +100,38 @@ impl ItemSet {
 /// records of the same set).
 pub type Responses = BTreeMap<ItemSet, BTreeMap<String, Vec<f64>>>;
 
-/// Groups verified result records with per-item scores into item sets.
+/// Groups runs with per-item scores into item sets: results of whole item lists, and jobs put together from all
+/// their shards. A set is known by its item count, so a shard given as a result of its own would be mixed up with
+/// another shard of the same size: pass only results that are no shards (see [`crate::parts::Combined::members`]).
 ///
-/// Records without per-item scores, for benchmarks the registry does not know, or whose item list does not match
+/// Runs without per-item scores, for benchmarks the registry does not know, or whose item list does not match
 /// `n_items` are skipped (they still count for the version-1 scorer).
 ///
 /// Security: inputs passed `verify_result`, so each item score is already a checked whole number in millionths;
 /// it is clamped to 0..=1 here anyway (defence in depth, CWE-20).
-pub fn responses(reg: &Registry, results: &[VerifiedResult]) -> Responses {
+pub fn responses(reg: &Registry, results: &[VerifiedResult], jobs: &[JobScore]) -> Responses {
     let mut sums: BTreeMap<ItemSet, BTreeMap<String, (Vec<f64>, u32)>> = BTreeMap::new();
-    for v in results {
-        let r = &v.record;
-        if r.item_scores_micro.is_empty()
-            || r.item_scores_micro.len() != r.n_items as usize
-            || r.item_scores_micro.len() > MAX_ITEMS_PER_SET
-            || reg.get(&r.benchmark).is_none()
-            || r.config.seed >= 1 << 53
+    for r in item_runs(results, jobs) {
+        if r.items.is_empty()
+            || r.items.len() != r.n_items as usize
+            || r.items.len() > MAX_ITEMS_PER_SET
+            || reg.get(r.benchmark).is_none()
+            || r.seed >= 1 << 53
         {
             continue;
         }
         let set = ItemSet {
-            benchmark: r.benchmark.clone(),
-            data_sha256: r.data_sha256.clone(),
+            benchmark: r.benchmark.to_string(),
+            data_sha256: r.data_sha256.to_string(),
             n_items: r.n_items,
-            seed: r.config.seed,
+            seed: r.seed,
         };
         let e = sums
             .entry(set)
             .or_default()
-            .entry(model_key_result(v))
-            .or_insert_with(|| (vec![0.0; r.item_scores_micro.len()], 0));
-        for (s, x) in e.0.iter_mut().zip(&r.item_scores_micro) {
+            .entry(r.model_cid.to_string())
+            .or_insert_with(|| (vec![0.0; r.items.len()], 0));
+        for (s, x) in e.0.iter_mut().zip(r.items) {
             *s += (*x as f64 / 1e6).clamp(0.0, 1.0);
         }
         e.1 += 1;

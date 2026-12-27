@@ -1,3 +1,5 @@
+//! **Not connected (PRC-78):** no program, route or page uses this module yet; only its tests or examples do.
+//!
 //! NTI-17: Inkling 2 Mini looped-layer schedule, NVFP4 / MXFP8 micro-scaled block decode,
 //! and local/global hybrid attention mask planner.
 //!

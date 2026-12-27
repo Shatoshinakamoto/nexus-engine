@@ -8,7 +8,9 @@ All records are canonical JSON (keys sorted, no spaces, integers only; the RFC 8
 `nexus_share::canonical`). Raw values are stored as integers in **millionths** of the registry unit (`*_micro`),
 so one value has exactly one signed text. Signatures use the shared hybrid envelope (`sig.public_key`,
 `sig.signature`, optional `sig.pq_alg` = `ml-dsa-65`, `sig.pq_public_key`, `sig.pq_signature`) with the format id as
-the signing domain.
+the signing domain. A signed result can travel with its model or adapter in a community package; for an adapter,
+`model_cid` is then the id of the adapter file
+([share-package-format, section 4d](share-package-format.md#4d-signed-test-records-evidence-kinds-lora-and-model-csh-28)).
 
 ## `nexus-bench-result-v1` (written by a provider after a run)
 
@@ -43,6 +45,52 @@ Written by `nexus-bench host sign`, read by `nexus-bench host check`. Canonical 
 | `results` | 1 to 64 CIDs | The node's own result records, sorted, no repeats |
 | `issued_at`, `expires_at` | UTC time | At most 30 days apart |
 | `sig` | object | Ed25519, optionally with ML-DSA-65 |
+
+## Queue records (jobs between peers without a server; NBS-32, NBS-36)
+
+Four small signed records, each at most 512 KiB (the Go reader accepts 32 KiB; a hybrid-signed one has about 11 KB).
+The id of a record is the CID (raw codec) of its signed bytes. Rules: `crates/nexus-bench/src/decentral.rs`, `tally.rs`
+and `parts.rs`; feature page: [network-benchmark-scoring](../features/network-benchmark-scoring.md). Every one has a
+`format`, UTC times as `YYYY-MM-DDTHH:MM:SSZ`, and `sig` as in the other records. Unknown fields are refused.
+
+| `nexus-bench-job-v1` | Rule |
+|---|---|
+| `model_cid`, `pack_cid` | CID of the model file and of the signed benchmark pack |
+| `benchmark` | registry id |
+| `tier` | `quick`, `standard` or `full` |
+| `shards` | 1..256 |
+| `needs` | `disk_mb`, `ram_mb`, `vram_mb` (0..67108864) and `modality` (`text`, `vision`, `image`, `video`, `audio`, `retrieval`, `omni`) |
+| `verify_permille` | 0..1000: share of results that another provider runs again |
+| `posted_at` | the submitter's own clock; order comes from witnesses |
+| `listing_cid` | CID, optional: the catalog listing that started an automatic job |
+
+| `nexus-bench-witness-v1` | Rule |
+|---|---|
+| `job_cid`, `seen_at` | the job and when the signer first saw it |
+
+| `nexus-bench-claim-v1` | Rule |
+|---|---|
+| `job_cid`, `shard` | the shard, counted from 0 |
+| `role` | `primary` (first run), `verify` or `tiebreak` (run it again) |
+| `node_key` | 64 hex: the key that will sign the result; the claim counts only when this key signed it |
+| `claimed_at`, `expires_at` | at most one hour apart; a longer lease is a newer claim |
+| `result_cid` | for `verify` and `tiebreak` only: the result being checked |
+| `ticket` | for `verify` only, 128 hex: the draw (signature over the result's CID) that won |
+
+| `nexus-bench-part-v1` | Rule |
+|---|---|
+| `job_cid`, `shard` | which shard of which job the result is, counted from 0 |
+| `role` | `primary`, `verify` or `tiebreak` |
+| `result_cid` | the signer's own result record |
+| `created_at` | when the signer wrote this record; not used to choose between runs |
+| `checks` | for `verify` and `tiebreak` only: the result that was run again; never `result_cid` itself |
+| `ticket` | for `verify` only, 128 hex: the draw that won for `checks` |
+
+A result names no job, so the part record is what lets anyone put the shards of a job together. It counts only when its
+signer also signed the result, the result has the job's model and benchmark, and the signer did not post the job. Test
+vectors for every rule, for draws, for agreement and for a whole job in shards:
+`crates/nexus-bench/tests/data/part-vectors.json`, written by `crates/nexus-bench/tests/job_parts.rs` and read by the Go
+reader's tests in nexus-p2p-network.
 
 ## `nexus-bench-import-v1` (written by an importer for a published number)
 

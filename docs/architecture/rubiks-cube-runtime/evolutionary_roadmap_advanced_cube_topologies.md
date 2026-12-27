@@ -94,7 +94,7 @@ Use this sequential checklist to guide implementation within the repository:
   - Implement both **Incremental Ordering Mode** (strict round-robin slice sweep) and **Work-Stealing Mode** (immediate slice reclamation upon completion).
 - [x] **Step 4: Add Safe Mutation Windows (SMW) & `DeltaContextBus`** *(Completed in `RCR-4`, `RCR-6`, and `MPI-0`–`MPI-1`, with undo/extensions in PR #435 and `MPX-0`–`MPX-5`.)*
   - Expose an async `session.inject_tokens(tokens)` API that buffers mid-prompt updates and triggers a `PrefillDelta` sweep when the session crosses a slice ring boundary.
-- [ ] **Step 5: Implement Width-Subspace `einops` Slicing** *(Tracked in open `RCR-9` in `docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md`.)*
+- [x] **Step 5: Implement Width-Subspace `einops` Slicing** *(Closed 2026-12-26 as `RCR-9` in `docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md`.)*
   - Add head/channel slice masking to attention and FFN kernels to support 8-way and 12-way virtual sub-model concurrency.
 - [x] **Step 6: Telemetry & Slice Utilization Profiler** *(Completed in `RCR-14` / `RCR-15` with published `benchmarks/rubiks/` telemetry.)*
   - Track per-slice active duty cycle, KV memory fragmentation, and mid-prompt injection latency to dynamically auto-tune the slice count $M \in \{4, 8, 12\}$.

@@ -71,10 +71,21 @@ pub enum Kind {
     Witness,
     Claim,
     Result,
+    Part,
     Host,
 }
 
 impl Kind {
+    /// Every kind, in the order the docs name them.
+    pub const ALL: [Kind; 6] = [
+        Kind::Job,
+        Kind::Witness,
+        Kind::Claim,
+        Kind::Result,
+        Kind::Part,
+        Kind::Host,
+    ];
+
     /// Lowercase name for APIs.
     pub fn name(self) -> &'static str {
         match self {
@@ -82,21 +93,14 @@ impl Kind {
             Kind::Witness => "witness",
             Kind::Claim => "claim",
             Kind::Result => "result",
+            Kind::Part => "part",
             Kind::Host => "host",
         }
     }
 
     /// The kind with this name.
     pub fn parse(s: &str) -> Option<Kind> {
-        [
-            Kind::Job,
-            Kind::Witness,
-            Kind::Claim,
-            Kind::Result,
-            Kind::Host,
-        ]
-        .into_iter()
-        .find(|k| k.name() == s)
+        Kind::ALL.into_iter().find(|k| k.name() == s)
     }
 }
 
@@ -131,7 +135,7 @@ pub fn check(bytes: &[u8], policy: Policy, now: i64) -> Result<Meta, String> {
     let head: Head = serde_json::from_slice(bytes).map_err(|_| "bad_json")?;
     let secs = |t: &str| unix_secs(t).ok_or_else(|| "bad_time".to_string());
     // Life per kind: jobs and their witnesses 30 days, claims until they lapse (kept one more hour so late peers see
-    // who held a shard), results 90 days, host cards until they expire.
+    // who held a shard), results and their part statements 90 days, host cards until they expire.
     let (kind, key, made, until) = match head.format.as_str() {
         decentral::JOB_FORMAT => {
             let v = decentral::verify_job(bytes, policy)?;
@@ -152,6 +156,11 @@ pub fn check(bytes: &[u8], policy: Policy, now: i64) -> Result<Meta, String> {
             let v = record::verify_result(bytes, policy)?;
             let t = secs(&v.record.created_at)?;
             (Kind::Result, v.producer_key, t, t + 90 * DAY)
+        }
+        decentral::PART_FORMAT => {
+            let v = decentral::verify_part(bytes, policy)?;
+            let t = secs(&v.record.created_at)?;
+            (Kind::Part, v.key, t, t + 90 * DAY)
         }
         host::HOST_FORMAT => {
             let v = host::verify_host(bytes, policy)?;
@@ -744,7 +753,9 @@ pub fn pull(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::decentral::{ClaimRecord, WitnessRecord, CLAIM_FORMAT, WITNESS_FORMAT};
+    use crate::decentral::{
+        ClaimRecord, PartRecord, WitnessRecord, CLAIM_FORMAT, PART_FORMAT, WITNESS_FORMAT,
+    };
     use ring::signature::{Ed25519KeyPair, KeyPair};
     use std::cell::RefCell;
 
@@ -999,6 +1010,40 @@ mod tests {
         assert_eq!((left.len(), left[0].2.kind), (1, Kind::Witness));
         assert_eq!(std::fs::read_dir(&d).unwrap().count(), 1);
         std::fs::remove_dir_all(d).unwrap();
+    }
+
+    #[test]
+    fn a_part_statement_lives_as_long_as_a_result() {
+        let part = |age: i64| {
+            let mut p = PartRecord {
+                format: PART_FORMAT.into(),
+                job_cid: CID.into(),
+                shard: 1,
+                role: "primary".into(),
+                result_cid: CID.into(),
+                created_at: decentral::utc_text(NOW - age).unwrap(),
+                checks: None,
+                ticket: None,
+                sig: None,
+            };
+            p.sign(&key(1), None).unwrap()
+        };
+        let d = dir("part");
+        let s = open(&d, StoreLimits::default(), &[]);
+        assert_eq!(s.add(&part(90 * DAY), NOW), Err("expired".into()));
+        s.add(&part(0), NOW).unwrap();
+        assert_eq!(s.page(0, 10, Some(Kind::Part)).len(), 1);
+        assert_eq!(s.page(0, 10, Some(Kind::Result)).len(), 0);
+        assert_eq!(
+            (s.sweep(NOW + 90 * DAY - 1), s.sweep(NOW + 90 * DAY)),
+            (0, 1)
+        );
+        std::fs::remove_dir_all(d).unwrap();
+        // Every kind can be asked for by the name that it is listed with.
+        for k in Kind::ALL {
+            assert_eq!(Kind::parse(k.name()), Some(k));
+        }
+        assert_eq!(Kind::parse("parts"), None);
     }
 
     #[test]

@@ -1,0 +1,16 @@
+[
+ {
+  "answer": "The Sunday Crown",
+  "cycle": 0,
+  "generated_tokens": 26,
+  "ms": 17028.532294,
+  "outcome": "grounded",
+  "prompt_tokens": 307,
+  "raw": "ANSWER: The Sunday Crown\nEVIDENCE: \"The town's oldest bakery sells a cinnamon loaf called the Sunday Crown.\"",
+  "slice_ids": [
+   "s05",
+   "s07",
+   "s02"
+  ]
+ }
+]

@@ -1,0 +1,23 @@
+gitleaks origin/main..HEAD: 19 findings, rule generic-api-key, all in crates/nexus-bench/tests/data/part-vectors.json (commit 44753b3d6); the matched fields are producer public keys in shared test vectors. No ignore entry added (needs the owner's approval).
+cargo audit:
+Crate:     rsa
+Version:   0.9.10
+ID:        RUSTSEC-2023-0071
+Crate:     chrono
+Version:   0.4.45
+ID:        RUSTSEC-2026-0543
+Crate:     paste
+Version:   1.0.15
+ID:        RUSTSEC-2024-0436
+Crate:     proc-macro-error
+Version:   1.0.4
+ID:        RUSTSEC-2024-0370
+Crate:     rustls-pemfile
+Version:   2.2.0
+ID:        RUSTSEC-2025-0134
+Crate:     ttf-parser
+Version:   0.25.1
+ID:        RUSTSEC-2026-0192
+error: 1 vulnerability found!
+warning: 5 allowed warnings found
+Cargo.lock: unchanged against main

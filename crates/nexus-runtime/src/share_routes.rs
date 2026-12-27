@@ -109,7 +109,7 @@ pub fn plain_name(n: &str) -> bool {
 }
 
 /// Sorted plain, non-link sub-folder names of `dir` (at most 1,000).
-fn list_dirs(dir: &Path) -> Vec<String> {
+pub(crate) fn list_dirs(dir: &Path) -> Vec<String> {
     let mut v: Vec<String> = std::fs::read_dir(dir)
         .into_iter()
         .flatten()
@@ -144,7 +144,7 @@ pub async fn handle_status() -> Response {
         "ok": true,
         "running": node.is_some(),
         "store_bytes": node.as_ref().map_or(0, |(_, store, _)| store.used_bytes()),
-        "store_cap": share_node::DEFAULT_STORE_BYTES,
+        "store_cap": node.as_ref().map_or_else(|| crate::share_keep::cap_bytes(&swarm_dir), |(_, store, _)| store.max_bytes()),
         "packages": packages,
         "installed": installed,
         "last": last,
@@ -188,10 +188,11 @@ pub fn seed_checked(
 }
 
 /// Refuses a package folder whose signed manifest or publisher was revoked.
-fn revoked_folder(swarm_dir: &Path, dir: &Path) -> Result<(), String> {
+fn revoked_folder(swarm_dir: &Path, dir: &Path) -> Result<nexus_share::manifest::Manifest, String> {
     let mb = std::fs::read(dir.join("manifest.json")).map_err(|_| "no_manifest")?;
     let v = nexus_share::manifest::verify_bytes(&mb, nexus_pq_sign::hybrid::Policy::from_env())?;
-    crate::share_hub::check_revoked(swarm_dir, &v.manifest_cid.to_string(), &v.publisher_key)
+    crate::share_hub::check_revoked(swarm_dir, &v.manifest_cid.to_string(), &v.publisher_key)?;
+    Ok(v.manifest)
 }
 
 /// `POST /v1/nexus/swarm/share/seed` (management token).
@@ -208,7 +209,10 @@ pub async fn handle_seed(Json(req): Json<SeedRequest>) -> Response {
     let dir = share_root(&swarm_dir).join("packages").join(&req.package);
     let r = tokio::task::spawn_blocking(move || {
         // SECURITY: a revoked package is not offered to others (CSH-18).
-        let r = revoked_folder(&swarm_dir, &dir).and_then(|()| seed_checked(store.as_ref(), &dir));
+        let r = revoked_folder(&swarm_dir, &dir)
+            // CSH-52: items that nobody asked for lately make room.
+            .and_then(|m| crate::share_keep::room_for(&swarm_dir, &store, &m))
+            .and_then(|()| seed_checked(store.as_ref(), &dir));
         if r.is_ok() {
             // CSH-10: list what this node seeds so it shows in the desktop's search (best effort).
             if let Ok(mb) = std::fs::read(dir.join("manifest.json")) {
@@ -287,17 +291,24 @@ pub async fn handle_fetch(
         if let Some(p) = to.parent() {
             let _ = std::fs::create_dir_all(p);
         }
-        let r = share_node::fetch_package(
-            &net,
-            store,
-            bytes,
-            to,
-            policy,
-            // CSH-22: sized from the signed file sizes (large models).
-            nexus_share::licence::limits_for(&v.manifest),
-            Duration::from_secs(10),
-        )
-        .await;
+        // CSH-52: room first; the blocks of this download stay until it is complete.
+        let loading = crate::share_keep::Loading::start(&v.manifest.root_cid);
+        let limits = nexus_share::licence::limits_for(&v.manifest);
+        let (dir, st) = (swarm_dir.clone(), std::sync::Arc::clone(&store));
+        let room = tokio::task::spawn_blocking(move || {
+            crate::share_keep::room_for(&dir, &st, &v.manifest)
+        })
+        .await
+        .unwrap_or_else(|_| Err("join_failed".into()));
+        let r = match room {
+            Ok(()) => {
+                // CSH-22: `limits` are sized from the signed file sizes (large models).
+                let wait = Duration::from_secs(10);
+                share_node::fetch_package(&net, store, bytes, to, policy, limits, wait).await
+            }
+            Err(e) => Err(e),
+        };
+        drop(loading);
         match r {
             Ok(o) => {
                 // CSH-10: an installed package is listed locally (best effort).
@@ -385,6 +396,10 @@ pub struct SearchParams {
     pub sort: Option<String>,
     /// `mine`: only adapters whose base family or base file is among the models installed here (CSH-44).
     pub fits: Option<String>,
+    /// Only listings that carry signed proof records (CSH-28).
+    pub with_proof: Option<bool>,
+    /// Only listings of the publishers this person trusts (CSH-54).
+    pub trusted: Option<bool>,
 }
 
 /// Checks the search parameters and builds an index query.
@@ -483,6 +498,7 @@ pub fn search_query(p: &SearchParams) -> Result<nexus_share::index::Query, &'sta
         score_type,
         min_type_score,
         bench_verified: p.bench_verified.unwrap_or(false),
+        with_proof: p.with_proof.unwrap_or(false),
         sort,
         limit: p.limit.unwrap_or(50).clamp(1, 100),
         offset: p.offset.unwrap_or(0).min(100_000),
@@ -502,6 +518,11 @@ pub async fn handle_search(
         Err(e) => return err(StatusCode::UNPROCESSABLE_ENTITY, e),
     };
     let mine = p.fits.as_deref().map(str::trim) == Some("mine");
+    let trusted = p.trusted == Some(true);
+    if trusted && !q.publishers.is_empty() {
+        // One key or all trusted keys; both at once would silently drop one of the two.
+        return err(StatusCode::UNPROCESSABLE_ENTITY, "bad_publisher");
+    }
     let running = crate::swarm_node::community().is_some();
     let Some(swarm_dir) = share_dir() else {
         return Json(json!({"ok": true, "running": false, "listings": []})).into_response();
@@ -519,6 +540,13 @@ pub async fn handle_search(
             }
             q.families = families;
             q.base_sha256 = hashes;
+        }
+        if trusted {
+            q.publishers = crate::share_publishers::trusted_keys(&swarm_dir)?;
+            // SECURITY: nobody trusted means no results (fail closed); an empty filter would match every listing.
+            if q.publishers.is_empty() {
+                return Ok(json!([]));
+            }
         }
         let path = index_path(&swarm_dir);
         if !path.exists() {
@@ -659,8 +687,12 @@ pub async fn handle_list(Json(req): Json<FetchRequest>) -> Response {
 #[derive(Debug, Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct PackRequest {
-    /// The folder to publish (absolute path on this computer).
+    /// The folder to publish (absolute path on this computer). Empty only for a collection made from `items`.
+    #[serde(default)]
     pub source: String,
+    /// The members of a collection (CSH-53), each `<address> <optional note>`, instead of `source`.
+    #[serde(default)]
+    pub items: Vec<String>,
     /// Package kind (`skill`, `lora`, `quorum`, ...).
     pub kind: String,
     /// Package name (lowercase letters, digits, `-`; nexus-share checks it).
@@ -699,7 +731,7 @@ pub struct PackRequest {
 /// NEXUS Desktop sets the variable for the runtime it starts only when its data folder was chosen with
 /// `--nexus-data-dir` (a portable copy or a test copy): such a copy keeps its own keys in
 /// `<data folder>/share-keys` and never reads or writes the usual folder (PC finding 2026-12-22, CSH-PC-3b).
-fn publisher_key_dir(home: Option<&Path>) -> Option<PathBuf> {
+pub(crate) fn publisher_key_dir(home: Option<&Path>) -> Option<PathBuf> {
     key_dir_from(std::env::var_os("NEXUS_SHARE_KEY_DIR"), home)
 }
 
@@ -752,10 +784,33 @@ pub fn source_ok(
     Ok(real)
 }
 
+/// Writes the `collection.json` of a new collection into the private folder `to`.
+///
+/// # Errors
+/// `bad_collection`, `not_listed`, `collection_in_collection`, `write_failed`.
+///
+/// # Security
+/// Every member must be a verified listing on this computer, so that a slip of the keyboard is not signed (CWE-20). A
+/// collection holds no other collection, so a reader never follows a chain (CWE-674).
+fn write_collection(swarm_dir: &Path, items: &[String], to: &Path) -> Result<(), String> {
+    use nexus_share::{collection, kinds::Kind};
+    let members: Vec<_> = items.iter().map(|x| collection::parse_line(x)).collect();
+    collection::check(&members)?;
+    for m in &members {
+        let s = crate::share_installed::signed_manifest(swarm_dir, &m.cid)?.ok_or("not_listed")?;
+        if s.v.manifest.kind == Kind::Collection {
+            return Err("collection_in_collection".into());
+        }
+    }
+    std::fs::write(to.join(collection::FILE), collection::write(members)?)
+        .map_err(|_| "write_failed".into())
+}
+
 /// Reviews or packs `req` into `<swarm_dir>/share/packages/<name>-<version>` with the publisher key in `key_dir`.
 ///
 /// # Errors
-/// `bad_kind`, `bad_package_name`, `package_exists`, [`source_ok`] and nexus-share publish codes.
+/// `bad_kind`, `bad_package_name`, `package_exists`, [`source_ok`], [`write_collection`], `share_proof::check_source` and
+/// nexus-share publish codes.
 pub fn pack_checked(
     swarm_dir: &Path,
     key_dir: &Path,
@@ -763,9 +818,22 @@ pub fn pack_checked(
     req: &PackRequest,
 ) -> Result<Value, String> {
     let root = share_root(swarm_dir);
-    let src = source_ok(&req.source, home, &[key_dir.to_path_buf(), root.clone()])?;
+    let kind = nexus_share::kinds::Kind::parse(&req.kind).ok_or("bad_kind")?;
+    // Held to the end: the folder of a collection made from `items` is private and goes away with it.
+    let made;
+    let src = if req.items.is_empty() {
+        source_ok(&req.source, home, &[key_dir.to_path_buf(), root.clone()])?
+    } else {
+        // SECURITY: one of the two, so that no part of a request is silently ignored.
+        if kind != nexus_share::kinds::Kind::Collection || !req.source.is_empty() {
+            return Err("bad_collection".into());
+        }
+        made = crate::share_installed::WorkDir::new(&root)?;
+        write_collection(swarm_dir, &req.items, made.path())?;
+        made.path().to_path_buf()
+    };
     let o = nexus_share::publish::PackOptions {
-        kind: nexus_share::kinds::Kind::parse(&req.kind).ok_or("bad_kind")?,
+        kind,
         name: req.name.clone(),
         version: req.version.clone(),
         title: req.title.clone(),
@@ -792,6 +860,8 @@ pub fn pack_checked(
     if out.exists() {
         return Err("package_exists".into());
     }
+    // CSH-28: a proof record that a reader will refuse is not published; its publisher hears it now, also in the review.
+    crate::share_proof::check_source(o.kind, &src)?;
     if req.dry_run {
         return Ok(json!({"review": nexus_share::publish::review(&src, &o)?, "package": folder}));
     }
@@ -1100,6 +1170,7 @@ mod tests {
             score_type: Some("t2t".into()),
             min_type_score: Some(650),
             bench_verified: Some(true),
+            with_proof: Some(true),
             sort: Some("smallest".into()),
             fits: Some("mine".into()),
             ..Default::default()
@@ -1107,7 +1178,7 @@ mod tests {
         .unwrap();
         assert_eq!(full.licence.as_deref(), Some("MIT OR Apache-2.0"));
         assert_eq!(full.max_bytes, Some(1 << 30));
-        assert!(!full.latest_only && full.pq_only && full.bench_verified);
+        assert!(!full.latest_only && full.pq_only && full.bench_verified && full.with_proof);
         assert_eq!(full.publishers, vec!["ab".repeat(32)]);
         assert_eq!(
             (full.min_universal, full.min_type_score),

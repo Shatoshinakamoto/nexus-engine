@@ -8,7 +8,8 @@
 //          JSON-quoted scalar, so a hostile model name or harness string cannot add keys, anchors or tags),
 //          CWE-601 / CWE-20 (the source URL must pass `nexus_share::manifest::https_url_ok`), CWE-400 (entry cap).
 //          No `verifyToken` is ever written: that badge belongs to Hugging Face's own runner. NIST SI-10, SI-7.
-// Inputs / trust boundaries: verified result records (signed by providers), the reviewed source map
+// Inputs / trust boundaries: verified result records (signed by providers), jobs put together from such records
+//          (parts.rs), the reviewed source map
 //          (data/source-map-v1.json, `huggingface` entries name `dataset#task_id`), a source URL from the person.
 // Outputs: YAML text in the format documented at https://huggingface.co/docs/hub/eval-results (list of
 //          `dataset{id,task_id}`, `value`, `date`, `source{url,name}`, `notes`), plus skipped reasons.
@@ -21,7 +22,8 @@
 use std::collections::BTreeMap;
 
 use crate::importers::SourceMap;
-use crate::record::VerifiedResult;
+use crate::parts::JobScore;
+use crate::record::{RunConfig, VerifiedResult};
 use crate::registry::Registry;
 
 /// Most entries in one export file.
@@ -45,7 +47,23 @@ pub struct Export {
     pub skipped: BTreeMap<String, usize>,
 }
 
-/// Builds the entries for one model: per mapped benchmark, the newest verified network result for `model_cid`.
+/// What one line needs from a run: a single result, or a complete job.
+struct Line<'a> {
+    benchmark: &'a str,
+    value_micro: i64,
+    created_at: &'a str,
+    n_items: u32,
+    config: &'a RunConfig,
+    data_sha256: &'a str,
+    /// Which run it was and who signed it, in words.
+    run: String,
+    signed_by: String,
+}
+
+/// Builds the entries for one model: per mapped benchmark, the newest verified network run for `model_cid`.
+///
+/// `results` must hold no shards (see [`crate::parts::Combined::members`]); `jobs` are the jobs put together from
+/// their shards, of which only complete ones are exported.
 ///
 /// # Errors
 /// `bad_source_url` (not an allowed https URL), `no_results` (nothing exportable).
@@ -57,6 +75,7 @@ pub fn build(
     reg: &Registry,
     map: &SourceMap,
     results: &[VerifiedResult],
+    jobs: &[JobScore],
     model_cid: &str,
     source_url: &str,
 ) -> Result<Export, String> {
@@ -76,39 +95,70 @@ pub fn build(
         }
     }
     let mut out = Export::default();
-    let mut newest: BTreeMap<&str, &VerifiedResult> = BTreeMap::new();
+    let mut skip = |why: &str| *out.skipped.entry(why.into()).or_default() += 1;
+    let mut lines = Vec::new();
     for v in results {
         let r = &v.record;
         if r.model_cid != model_cid {
-            *out.skipped.entry("other_model".into()).or_default() += 1;
+            skip("other_model");
             continue;
         }
-        if !hf.contains_key(r.benchmark.as_str()) {
-            *out.skipped
-                .entry("benchmark_not_on_hugging_face".into())
-                .or_default() += 1;
+        lines.push(Line {
+            benchmark: &r.benchmark,
+            value_micro: r.value_micro,
+            created_at: &r.created_at,
+            n_items: r.n_items,
+            config: &r.config,
+            data_sha256: &r.data_sha256,
+            run: format!("hardware {}", r.hardware),
+            signed_by: format!("signed by provider key {}", v.producer_key),
+        });
+    }
+    for j in jobs {
+        if j.model_cid != model_cid {
+            skip("other_model");
             continue;
         }
-        if reg.get(&r.benchmark).is_none_or(|b| b.unit != "fraction") {
-            *out.skipped.entry("unit_not_fraction".into()).or_default() += 1;
+        if !j.complete {
+            skip("job_incomplete");
             continue;
         }
-        let e = newest.entry(r.benchmark.as_str()).or_insert(v);
-        if r.created_at > e.record.created_at {
-            *e = v;
+        lines.push(Line {
+            benchmark: &j.benchmark,
+            value_micro: j.value_micro,
+            created_at: &j.created_at,
+            n_items: j.n_items,
+            config: &j.config,
+            data_sha256: &j.data_sha256,
+            run: format!("run in {} parts, job {}", j.shards, j.job_cid),
+            signed_by: format!("parts signed by {} provider keys", j.producers.len()),
+        });
+    }
+    let mut newest: BTreeMap<&str, Line<'_>> = BTreeMap::new();
+    for l in lines {
+        if !hf.contains_key(l.benchmark) {
+            skip("benchmark_not_on_hugging_face");
+            continue;
+        }
+        if reg.get(l.benchmark).is_none_or(|b| b.unit != "fraction") {
+            skip("unit_not_fraction");
+            continue;
+        }
+        if newest
+            .get(l.benchmark)
+            .is_none_or(|old| l.created_at > old.created_at)
+        {
+            newest.insert(l.benchmark, l);
         }
     }
-    for (bench, v) in newest {
-        let r = &v.record;
+    for (bench, l) in newest {
         let (d, t) = hf[bench];
-        let c = &r.config;
+        let c = l.config;
         // The setup, so a reader can tell this number from a full-set or differently prompted one.
         let notes = format!(
-            "NEXUS network run (nexus-bench-result-v1), model CID {}; {} items scored (compare only with runs on the same item data, sha256 below); {}-shot, chain of thought {}, \
-             tools {}, thinking {}, temperature {}; harness {} {}; hardware {}; item data sha256 {}; \
-             signed by provider key {}",
-            r.model_cid,
-            r.n_items,
+            "NEXUS network run (nexus-bench-result-v1), model CID {model_cid}; {} items scored (compare only with runs on the same item data, sha256 below); {}-shot, chain of thought {}, \
+             tools {}, thinking {}, temperature {}; harness {} {}; {}; item data sha256 {}; {}",
+            l.n_items,
             c.shots,
             if c.chain_of_thought { "on" } else { "off" },
             if c.tools { "on" } else { "off" },
@@ -116,15 +166,15 @@ pub fn build(
             f64::from(c.temperature_milli) / 1000.0,
             c.harness,
             c.harness_version,
-            r.hardware,
-            r.data_sha256,
-            v.producer_key
+            l.run,
+            l.data_sha256,
+            l.signed_by
         );
         out.entries.push(Entry {
             dataset_id: d.to_string(),
             task_id: t.to_string(),
-            value: r.value_micro as f64 / 1_000_000.0,
-            date: r.created_at.get(..10).unwrap_or_default().to_string(),
+            value: l.value_micro as f64 / 1_000_000.0,
+            date: l.created_at.get(..10).unwrap_or_default().to_string(),
             notes,
         });
         if out.entries.len() >= MAX_ENTRIES {
@@ -212,7 +262,7 @@ mod tests {
             rec("gsm8k", "bafyA", "2026-12-21T00:00:00Z", 510_000),
             rec("mmlu-pro", "bafyB", "2026-12-21T00:00:00Z", 900_000),
         ];
-        let x = build(&reg, &map, &rs, "bafyA", url).unwrap();
+        let x = build(&reg, &map, &rs, &[], "bafyA", url).unwrap();
         assert_eq!(x.entries.len(), 1);
         assert_eq!(x.skipped["benchmark_not_on_hugging_face"], 1);
         assert_eq!(x.skipped["other_model"], 1);
@@ -226,11 +276,11 @@ mod tests {
         assert!(!y.contains("verifyToken"));
         // Bad URL and nothing to export fail closed.
         assert_eq!(
-            build(&reg, &map, &rs, "bafyA", "http://x.org").unwrap_err(),
+            build(&reg, &map, &rs, &[], "bafyA", "http://x.org").unwrap_err(),
             "bad_source_url"
         );
         assert_eq!(
-            build(&reg, &map, &rs, "bafyZ", url).unwrap_err(),
+            build(&reg, &map, &rs, &[], "bafyZ", url).unwrap_err(),
             "no_results"
         );
     }

@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "80903477c8d4848f131bc3818ae5919e453ced44169ee38eb5d6207b71d5aab4",
+   "size": 1664
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "1bc45d5c200a39caef66b3d10e423d4f99d3b3ef8f090f9f2e1481c059d69387",
+   "size": 124
+  },
+  "logs/bench-distil.log": {
+   "sha256": "30231a2108c408b79e1564608d824679cd5ea52801b173d2cebcedf6a7b67bc8",
+   "size": 2331
+  },
+  "logs/runtime.log": {
+   "sha256": "8bc879cb3c9d98b1e26675810ffc20ba7410f3a34fc073f9908f750283315963",
+   "size": 441
+  },
+  "results/summary.txt": {
+   "sha256": "dd88226d121106dd8ecce5c0fc4035ed29c8c2fb940448aef14f5446b2ddc0a5",
+   "size": 263
+  }
+ },
+ "previous": {
+  "manifest_sha256": "81114604e216169df0ed5042cab6448585f2f13265de262dd07c409992ccc2eb",
+  "run_id": "2026-12-26_224756Z_runtime-memory_bddefc7"
+ },
+ "run": {
+  "area": "bench",
+  "branch_or_pr": "claude/project-thread-6wg5kf",
+  "collected_utc": "2026-12-27T00:00:52Z",
+  "commit": "70de4e66c1a1b17687418af28211346f45565f77",
+  "count_unit": "",
+  "date_utc": "2026-12-27T00:00:52Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-27_000052Z_bench_70de4e6",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 2099,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "Claude (cloud thread)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "nexus-bench, nexus-distil and nexus-runtime library + bench_swarm_lab tests",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

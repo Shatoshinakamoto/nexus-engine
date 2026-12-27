@@ -63,7 +63,8 @@ use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
 use crate::atlas::{Atlas, AtlasImport, AtlasSegment};
-use crate::skills::SkillLibrary;
+use crate::irreversible::target_irreversible;
+use crate::skills::{Skill, SkillLibrary};
 use crate::store::{now_ms, sha256_hex, EmbError};
 
 /// Format label.
@@ -296,8 +297,55 @@ pub(crate) fn digest_bytes(hex_s: &str) -> Option<[u8; 32]> {
     v.try_into().ok()
 }
 
+/// Whether every screen of `s` belongs to one of `apps`, as far as `atlas` knows the screens. Only an `open` step leads from
+/// one app to another ([`Atlas::record`] refuses any other), so a skill without one stays in its own app even when its
+/// screens are not in the map.
+///
+/// Security: the pack then names no screen of an app that the person did not choose (CWE-200).
+fn stays_in(atlas: Option<&Atlas>, s: &Skill, apps: &[String]) -> Result<bool, EmbError> {
+    let ends = [&s.start_state, &s.goal_state].into_iter();
+    let on_the_way = s.steps.iter().flat_map(|x| [&x.expect_from, &x.expect_to]);
+    let mut all_known = true;
+    for id in ends.chain(on_the_way) {
+        match atlas.map_or(Ok(None), |a| a.app_of(id))? {
+            Some(app) if !apps.contains(&app) => return Ok(false),
+            Some(_) => {}
+            None => all_known = false,
+        }
+    }
+    Ok(all_known || s.steps.iter().all(|x| x.action.kind != "open"))
+}
+
+/// Whether [`export`] may share a skill of this machine: it stays in `apps`, and none of its steps sends, pays, publishes,
+/// deletes or touches credentials. The map leaves such steps out in the same way ([`Atlas::export_peer`]).
+///
+/// Security: ENW-12, OWASP LLM06. An older reader has no check of its own.
+fn may_leave(atlas: Option<&Atlas>, s: &Skill, apps: &[String]) -> Result<bool, EmbError> {
+    let mut targets = s.steps.iter().map(|x| x.action.target.as_str());
+    Ok(!targets.any(target_irreversible) && stays_in(atlas, s, apps)?)
+}
+
+/// The skills of this machine for `apps` that [`export`] leaves out, by name: they have a step that sends, pays or deletes,
+/// touch a screen of an app that is not in `apps`, or open an app while the map that says which one is missing.
+///
+/// Errors: `store`.
+pub fn skills_left_out(
+    atlas: Option<&Atlas>,
+    skills: &SkillLibrary,
+    apps: &[String],
+) -> Result<Vec<String>, EmbError> {
+    let mut names = Vec::new();
+    for s in skills.list(None)? {
+        if apps.contains(&s.app) && !skills.is_peer(&s.name)? && !may_leave(atlas, &s, apps)? {
+            names.push(s.name);
+        }
+    }
+    Ok(names)
+}
+
 /// Builds and signs a pack for `apps` from what THIS machine learned (imported states, edges and skills are left
-/// out, so nothing is re-published under this machine's key).
+/// out, so nothing is re-published under this machine's key). A skill that touches a screen of another app, or that sends,
+/// pays or deletes, stays here too ([`skills_left_out`]), as such steps of the map do.
 ///
 /// * `atlas` - source of the atlas segment (`None` leaves it out).
 /// * `skills` - source of the skills segment; only skills of `apps` are packed (`None` leaves it out).
@@ -331,8 +379,9 @@ pub fn export(
         let mut out = SkillsSegment::default();
         for app in apps {
             for s in lib.list(Some(app))? {
-                // SECURITY: only skills compiled here; a peer's skill is never re-published under this key.
-                if lib.is_peer(&s.name)? {
+                // SECURITY: only skills compiled here; a peer's skill is never re-published under this key. And none
+                // that names a screen of an app that was not chosen (CWE-200) or that sends, pays or deletes (ENW-12).
+                if lib.is_peer(&s.name)? || !may_leave(atlas, &s, apps)? {
                     continue;
                 }
                 out.skills.push(lib.export(&s.name)?);
@@ -386,7 +435,10 @@ pub fn export(
 /// Errors: `bad_pack`, `untrusted_publisher`, `pq_required`.
 pub fn parse_canonical_head(text: &str) -> Result<Head, EmbError> {
     const BAD: EmbError = EmbError("bad_pack");
-    let head: Head = serde_json::from_str(text).map_err(|_| BAD)?;
+    // SECURITY: NXDB-101/NXDB-100: a struct written as a bare JSON list is refused, as nxdb and the Go reader
+    // refuse it, so one signed text means the same to every reader (CWE-436). The canonical check below would catch
+    // a list-form head as well; this makes the rule the same at every parse of a pack.
+    let head: Head = nexus_nxdb::named_json::read(text.as_bytes()).map_err(|_| BAD)?;
     let canonical = serde_json::to_string(&head).map_err(|_| BAD)?;
     if canonical != text || head.created_at <= 0 {
         return Err(BAD);
@@ -498,7 +550,8 @@ pub fn read_file(path: &Path) -> Result<Pack, EmbError> {
     if text.len() as u64 > MAX_PACK_BYTES {
         return Err(EmbError("too_large"));
     }
-    serde_json::from_str(&text).map_err(|_| EmbError("bad_pack"))
+    // SECURITY: NXDB-101: named fields only, at every depth (CWE-436).
+    nexus_nxdb::named_json::read(text.as_bytes()).map_err(|_| EmbError("bad_pack"))
 }
 
 /// Writes a pack to a new file (never overwrites; 0600 on Unix, owner-only ACL on Windows).
@@ -551,15 +604,18 @@ pub fn import(
     };
     if wanted("atlas") {
         let a = atlas.ok_or(EmbError("not_configured"))?;
-        let seg: AtlasSegment =
-            serde_json::from_str(&p.segments["atlas"]).map_err(|_| EmbError("bad_pack"))?;
+        // SECURITY: NXDB-101: named fields only, at every depth (CWE-436).
+        let seg: AtlasSegment = nexus_nxdb::named_json::read(p.segments["atlas"].as_bytes())
+            .map_err(|_| EmbError("bad_pack"))?;
         rep.atlas = Some(a.import_peer(&seg, &h.apps, PEER_COUNT_CAP)?);
     }
     if wanted("skills") {
         let lib = skills.ok_or(EmbError("not_configured"))?;
         let a = atlas.ok_or(EmbError("not_configured"))?;
-        let seg: SkillsSegment =
-            serde_json::from_str(&p.segments["skills"]).map_err(|_| EmbError("bad_pack"))?;
+        // SECURITY: NXDB-101: named fields only, at every depth (CWE-436). The skills themselves are read as
+        // values below, so a skill written as a list was already skipped; this refuses the segment around them.
+        let seg: SkillsSegment = nexus_nxdb::named_json::read(p.segments["skills"].as_bytes())
+            .map_err(|_| EmbError("bad_pack"))?;
         if seg.skills.len() > MAX_PACK_SKILLS {
             return Err(EmbError("too_large"));
         }

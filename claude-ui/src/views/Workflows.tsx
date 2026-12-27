@@ -3,8 +3,11 @@
  * Purpose: Workflows: build a list of tool steps, run them through the proxy's workflow pipeline, see the result
  *          of every step, save workflows, start from templates, and keep a local run history that can be exported
  *          as an evidence record (plan §5.4 Workflows, P24, P44, idea 28), and Missions: a goal with acceptance
- *          checks evaluated on a run (desktop phase 9, shared/missions.ts), next to the sandboxed-runs switch,
- *          which stays off until a sandbox adapter exists (P23).
+ *          checks evaluated on a run (desktop phase 9, shared/missions.ts), next to the read-only-runs switch
+ *          (PRC-67). The switch starts off; while it is on, mission runs ask the proxy for `sandboxed: true`, and
+ *          the proxy then runs read-only steps only. That is a rule in the proxy, not an isolated environment: the
+ *          sandbox adapter of plan P23 does not exist yet. The field names (`sandboxed`, `sandbox`) are older than the
+ *          texts and stay, because the proxy and saved records use them; no text on the page calls a run sandboxed.
  * Inputs: proxy `/nexus/tools` (step picker), `POST /nexus/workflows/execute`; the encrypted vault slot "workflows".
  *          Macros (fourth mode CAP-320, shared/macros.ts): tool calls recorded in Tools become a sealed,
  *          parameterized nxmacro/1 DAG shown as a graph with a parameter form and a one-click Run.
@@ -22,6 +25,10 @@
  *  - Unknown tools are shown as Destructive, the same fail-closed default the proxy uses.
  *  - Step arguments must be JSON objects; each is capped at 64 KiB and a whole run at 256 KiB (CWE-20, CWE-400).
  *  - Exported evidence records pass every tool summary through redact() first (CWE-532).
+ *  - Read-only runs: what the page says about a run's confinement is the proxy's own answer (`sandboxed: true`),
+ *    never the switch alone. A proxy built before PRC-67 ignores the request field; such a run is recorded and
+ *    shown as not read-only, its mission does not pass, and the card says "Not confirmed" instead of "On" (no
+ *    wrong claim of confinement, CWE-451; fail closed, CWE-636).
  */
 
 import { useEffect, useMemo, useState } from "react";
@@ -89,6 +96,8 @@ interface WorkflowResponse {
   paused_at_step?: number;
   results: StepResult[];
   error?: string;
+  /** PRC-67: `true` only when the proxy ran this workflow under its sandbox rule; it leaves the field out otherwise. */
+  sandboxed?: boolean;
 }
 
 export interface RunRecord {
@@ -103,6 +112,12 @@ export interface RunRecord {
   pausedAt: number | null;
   error: string | null;
   steps: { tool: string; success: boolean | null; summary: string; error: string | null; artifactId: string | null; cacheHit: boolean }[];
+  /**
+   * Sandbox confinement of this run (PRC-67): "confirmed" when the proxy answered `sandboxed: true`, "unconfirmed"
+   * when the run asked for the sandbox and the proxy's answer did not confirm it (its steps ran without the rule).
+   * Left out when the run did not ask for the sandbox; runs saved before this field have none.
+   */
+  sandbox?: "confirmed" | "unconfirmed";
 }
 
 interface WorkflowsVault {
@@ -113,7 +128,7 @@ interface WorkflowsVault {
   missions?: Mission[];
   /** Sealed nxmacro/1 JSON texts (CAP-320); older saves have none. */
   macros?: string[];
-  /** Sandboxed mission runs toggle (PRC-67); older saves default to false. */
+  /** Read-only mission runs toggle (PRC-67); older saves default to false. */
   sandboxedRuns?: boolean;
 }
 
@@ -188,8 +203,30 @@ function pretty(summary: string): string {
   }
 }
 
-/** Evidence record for a run (P44): steps, outcome and timing, with every summary redacted. */
+/**
+ * A run's sandbox state as the page may show it: null when the run did not ask for the sandbox, "confirmed" only
+ * for exactly that stored value.
+ * Security: run records come back from the vault unchecked, so any other value is read as "unconfirmed" and a
+ * damaged record can never be shown as sandboxed (fail closed, CWE-636).
+ */
+export function sandboxOf(run: { sandbox?: unknown }): "confirmed" | "unconfirmed" | null {
+  if (run.sandbox === undefined || run.sandbox === null) return null;
+  return run.sandbox === "confirmed" ? "confirmed" : "unconfirmed";
+}
+
+/**
+ * Evidence record for a run (P44): steps, outcome and timing, with every summary redacted. A run that asked for the
+ * sandbox gets a "Sandbox" line that says whether the proxy confirmed it, so the record never implies a confinement
+ * that did not happen (CWE-451).
+ */
 export function runMarkdown(run: RunRecord): string {
+  const state = sandboxOf(run);
+  const sandbox =
+    state === "confirmed"
+      ? "- Read-only run: confirmed by the proxy"
+      : state === "unconfirmed"
+        ? "- Read-only run: asked for, NOT confirmed by the proxy (the steps ran without it)"
+        : null;
   const lines = [
     `# Workflow run: ${run.name}`,
     "",
@@ -197,6 +234,7 @@ export function runMarkdown(run: RunRecord): string {
     `- Session: ${run.sessionId}`,
     `- Status: ${run.status} (${run.completed} of ${run.total} steps)`,
     `- Duration: ${fmtDuration(run.durationMs)}`,
+    ...(sandbox ? [sandbox] : []),
     run.error ? `- Note: ${redact(run.error)}` : "",
     "",
   ];
@@ -220,24 +258,64 @@ async function readVault(bridge: Bridge): Promise<WorkflowsVault> {
   return { schema: 1, items: [], runs: [] };
 }
 
+/** A change of the saved workflows, missions, macros and runs, made on the newest copy. */
+type VaultChange = (current: WorkflowsVault) => WorkflowsVault;
+
 interface WorkflowStore {
   store: WorkflowsVault;
-  save: (next: WorkflowsVault) => void;
+  /**
+   * Saves a change. It is a function on purpose: a run takes seconds or minutes, and a value that was built from the
+   * copy of the start of the run would undo everything that was saved meanwhile (CWE-362).
+   */
+  save: (change: VaultChange) => void;
+}
+
+const EMPTY_VAULT: WorkflowsVault = { schema: 1, items: [], runs: [] };
+
+/**
+ * Holds the newest copy of the vault slot and applies every change to it, one after the other.
+ * Changes that come before the slot has been read wait and are applied to what was read, so an early change never
+ * replaces the saved data with an almost empty copy.
+ * @param show called with every new copy (the page draws it).
+ * @param write called with every copy that must be stored.
+ */
+export function vaultHolder(show: (v: WorkflowsVault) => void, write: (v: WorkflowsVault) => void): { loaded: (v: WorkflowsVault) => void; change: (c: VaultChange) => void } {
+  let current = EMPTY_VAULT;
+  let waiting: VaultChange[] | null = [];
+  return {
+    loaded(v) {
+      const early = waiting ?? [];
+      waiting = null;
+      current = early.reduce((copy, c) => c(copy), v);
+      show(current);
+      if (early.length > 0) write(current);
+    },
+    change(c) {
+      current = c(current);
+      show(current);
+      if (waiting) waiting.push(c);
+      else write(current);
+    },
+  };
 }
 
 /** One copy of the saved workflows and run history for the whole view, so tabs never overwrite each other. */
 function useWorkflowStore(): WorkflowStore {
   const bridge = useBridge();
-  const [store, setStore] = useState<WorkflowsVault>({ schema: 1, items: [], runs: [] });
+  const [store, setStore] = useState<WorkflowsVault>(EMPTY_VAULT);
+  const holder = useMemo(
+    () =>
+      vaultHolder(setStore, (next) => {
+        void bridge.vault.write("workflows", next).then((r) => {
+          if (!r.ok) toast("info", "Saved for this session only", r.error ?? "The encrypted store is not available.");
+        });
+      }),
+    [bridge],
+  );
   useEffect(() => {
-    void readVault(bridge).then(setStore);
-  }, [bridge]);
-  const save = (next: WorkflowsVault) => {
-    setStore(next);
-    void bridge.vault.write("workflows", next).then((r) => {
-      if (!r.ok) toast("info", "Saved for this session only", r.error ?? "The encrypted store is not available.");
-    });
-  };
+    void readVault(bridge).then(holder.loaded);
+  }, [bridge, holder]);
+  const save = holder.change;
   return { store, save };
 }
 
@@ -296,13 +374,25 @@ function StepEditor({
   );
 }
 
+/** What to do about a run the proxy did not confirm as sandboxed; shown on the run and on the Read-only runs card. */
+const SANDBOX_FIX = "A NEXUS Proxy older than this app does not know read-only runs. Use the proxy that came with this app, then run the mission again.";
+
+/**
+ * One run's outcome: status, the sandbox state the proxy confirmed (if the run asked for it), notes and every step.
+ * Security: "Read-only" is shown only for a run the proxy confirmed; a run that asked for the sandbox without that
+ * confirmation gets a "Not read-only" badge and an alert, never silence (CWE-451).
+ */
 function RunResult({ run }: { run: RunRecord }) {
   const tone = run.status === "completed" ? "ok" : run.status === "paused" ? "warn" : "danger";
   const policyPause = run.error?.includes("has not granted") ?? false;
+  const sandbox = sandboxOf(run);
   return (
     <div className="stack">
       <div className="row">
         <Badge tone={tone}>{run.status === "completed" ? "Completed" : run.status === "paused" ? "Paused" : run.status}</Badge>
+        {/* SECURITY: taken from the proxy's answer (executeWorkflow), not from the switch (CWE-451). */}
+        {sandbox === "confirmed" ? <Badge tone="ok">Read-only</Badge> : null}
+        {sandbox === "unconfirmed" ? <Badge tone="danger">Not read-only</Badge> : null}
         <span className="small muted">
           {run.completed} of {run.total} steps · {fmtDuration(run.durationMs)} · {fmtRelative(run.ts)}
         </span>
@@ -311,10 +401,20 @@ function RunResult({ run }: { run: RunRecord }) {
           Copy evidence record
         </Button>
       </div>
+      {sandbox === "unconfirmed" ? (
+        <Callout tone="danger" title="This run was not limited to read-only tools.">
+          Read-only runs were on, but the proxy did not confirm it: steps that write or delete ran wherever the proxy has a grant for them. {SANDBOX_FIX}
+        </Callout>
+      ) : null}
       {run.error ? (
         <Callout tone="warn" title={policyPause ? "The proxy paused this run." : "Note."}>
           {run.error}
-          {policyPause ? " The proxy only runs write and destructive tools it was started with a grant for, and NEXUS Desktop grants none by default. Read-only and built-in tools always run." : ""}
+          {/* A pause in a confirmed sandboxed run comes from the sandbox rule, which also stops built-in write tools. */}
+          {policyPause
+            ? sandbox === "confirmed"
+              ? " Read-only runs are on, so the proxy runs read-only steps only and stops at the first step that writes or deletes."
+              : " The proxy only runs write and destructive tools it was started with a grant for, and NEXUS Desktop grants none by default. Read-only and built-in tools always run."
+            : ""}
         </Callout>
       ) : null}
       {run.steps.map((s, i) => (
@@ -340,8 +440,18 @@ function RunResult({ run }: { run: RunRecord }) {
 
 /**
  * Runs steps through the proxy's workflow pipeline and turns the answer into a run record.
+ * @param bridge the shell bridge (or the demo bridge in the browser preview).
+ * @param name the workflow's name for the record; an empty name becomes "Untitled workflow".
+ * @param sessionId the proxy session the run belongs to.
+ * @param steps the tool steps, already checked by buildSteps.
+ * @param sandboxed ask the proxy for its sandbox rule (PRC-67): read-only steps run, the run pauses at the first
+ *        step that writes or deletes. Mission runs pass the "Run missions with read-only tools only" switch; other runs do not
+ *        ask for it.
+ * @returns the run record, or the error. The record's `sandbox` is set only when `sandboxed` was asked for:
+ *          "confirmed" when the proxy answered `sandboxed: true`, otherwise "unconfirmed".
  * Security: goes through bridge.proxy.call("workflowsExecute"), which the shell confirms in a native dialog and
- * audits; tool summaries are capped at 20,000 characters each (CWE-400).
+ * audits; tool summaries are capped at 20,000 characters each (CWE-400). The sandbox state in the record is the
+ * proxy's own answer, so the page cannot report a confinement the proxy did not apply (CWE-451).
  */
 export async function executeWorkflow(
   bridge: Bridge,
@@ -354,6 +464,11 @@ export async function executeWorkflow(
   const r = await bridge.proxy.call<WorkflowResponse>("workflowsExecute", { session_id: sessionId, steps, sandboxed });
   if (!r.ok) return { ok: false, error: r.error, declined: r.declined };
   const res = r.data;
+  // SECURITY: only the proxy enforces the sandbox rule, so only its answer proves it. The proxy echoes
+  // `sandboxed: true` when it applied the rule; one built before PRC-67 ignores the request field and answers
+  // without it. Anything but a JSON `true` therefore counts as not confirmed (fail closed, CWE-636), and the page
+  // then says the run was not sandboxed instead of repeating the switch (CWE-451).
+  const sandbox: RunRecord["sandbox"] = sandboxed ? (res.sandboxed === true ? "confirmed" : "unconfirmed") : undefined;
   return {
     ok: true,
     record: {
@@ -373,8 +488,29 @@ export async function executeWorkflow(
           ? { tool: s.tool_name, success: out.success, summary: out.summary.slice(0, 20_000), error: out.error, artifactId: out.raw_artifact_id, cacheHit: out.cache_hit }
           : { tool: s.tool_name, success: null, summary: "", error: null, artifactId: null, cacheHit: false };
       }),
+      // Left out for runs that did not ask for the sandbox, so their saved records keep their old shape.
+      ...(sandbox ? { sandbox } : {}),
     },
   };
+}
+
+/**
+ * What the "Read-only runs" card may say (PRC-67).
+ * @param on the saved "Run missions with read-only tools only" switch.
+ * @param runs the run history, newest first.
+ * @returns "off" when the switch is off; "unconfirmed" when it is on and the newest run that asked for the sandbox
+ *          was not confirmed by the proxy; otherwise "on".
+ * Security: the card must not keep saying "On" after the proxy failed to confirm the sandbox for the latest run
+ * that asked for it; it says "Not confirmed" until a later run is confirmed (CWE-451, fail closed CWE-636).
+ * TODO(security): before the first sandboxed run, "On" only means that runs will ask for the sandbox: the page
+ * learns whether the proxy knows the rule from the answer to a run, so the first run with a proxy built before
+ * PRC-67 is unconfined and is reported afterwards. Refusing such a run before it starts needs a signal from the
+ * proxy that the shell checks first (a run without steps would tell, but every workflow run asks the person).
+ */
+export function sandboxCardState(on: boolean, runs: readonly { sandbox?: unknown }[]): "off" | "on" | "unconfirmed" {
+  if (!on) return "off";
+  const latest = runs.map(sandboxOf).find((s) => s !== null);
+  return latest === "unconfirmed" ? "unconfirmed" : "on";
 }
 
 function Builder({ initial, onRun, store, save }: { initial: SavedWorkflow | null; onRun: (r: RunRecord) => void } & WorkflowStore) {
@@ -419,7 +555,7 @@ function Builder({ initial, onRun, store, save }: { initial: SavedWorkflow | nul
     const trimmed = name.trim().slice(0, 80) || "Untitled workflow";
     const existing = store.items.find((w) => w.name === trimmed);
     const item: SavedWorkflow = { id: existing?.id ?? newId("wf"), name: trimmed, sessionId, steps: check.steps, updatedAt: Date.now() };
-    save({ ...store, items: [item, ...store.items.filter((w) => w.id !== item.id)].slice(0, MAX_SAVED) });
+    save((v) => ({ ...v, items: [item, ...v.items.filter((w) => w.id !== item.id)].slice(0, MAX_SAVED) }));
     toast("ok", `Saved “${trimmed}”`);
   };
 
@@ -481,7 +617,7 @@ function SavedList({ onLoad, store, save }: { onLoad: (w: SavedWorkflow) => void
             <Button size="sm" onClick={() => onLoad(w)}>
               Open
             </Button>
-            <Button size="sm" variant="ghost" icon="trash" label={`Delete ${w.name}`} onClick={() => save({ ...store, items: store.items.filter((x) => x.id !== w.id) })} />
+            <Button size="sm" variant="ghost" icon="trash" label={`Delete ${w.name}`} onClick={() => save((v) => ({ ...v, items: v.items.filter((x) => x.id !== w.id) }))} />
           </li>
         ))}
       </ul>
@@ -493,7 +629,7 @@ function History({ store, save }: WorkflowStore) {
   const [open, setOpen] = useState<string | null>(null);
   if (store.runs.length === 0) return <Card><EmptyState icon="activity" title="No runs yet">Runs appear here with every step's result. Kept on this computer, newest {MAX_RUNS}.</EmptyState></Card>;
   return (
-    <Card title="Run history" subtitle="Kept encrypted on this computer" actions={<Button size="sm" variant="ghost" icon="trash" onClick={() => save({ ...store, runs: [] })}>Clear history</Button>}>
+    <Card title="Run history" subtitle="Kept encrypted on this computer" actions={<Button size="sm" variant="ghost" icon="trash" onClick={() => save((v) => ({ ...v, runs: [] }))}>Clear history</Button>}>
       <div className="stack">
         {store.runs.map((r) => (
           <div key={r.id} className="card flat" style={{ padding: 12 }}>
@@ -543,7 +679,7 @@ function Missions({ store, save, onRun }: WorkflowStore & { onRun: (r: RunRecord
   const add = () => {
     if (!valid) return;
     const m: Mission = { id: newId("ms"), goal: goal.trim().slice(0, 500), workflowId, checks: cleaned as AcceptanceCheck[], last: null, updatedAt: Date.now() };
-    save({ ...store, missions: [m, ...missions].slice(0, MAX_MISSIONS) });
+    save((v) => ({ ...v, missions: [m, ...(v.missions ?? [])].slice(0, MAX_MISSIONS) }));
     setGoal("");
     toast("ok", "Mission saved");
   };
@@ -552,6 +688,7 @@ function Missions({ store, save, onRun }: WorkflowStore & { onRun: (r: RunRecord
     const wf = store.items.find((w) => w.id === m.workflowId);
     if (!wf) return toast("danger", "The workflow of this mission was deleted");
     setBusy(m.id);
+    // The same saved value the switch shows, so a run asks for the sandbox exactly when the card says it is on.
     const sandboxed = Boolean(store.sandboxedRuns);
     // SECURITY: the run goes through the shell's confirmation like any workflow run (CWE-862).
     const r = await executeWorkflow(bridge, wf.name, wf.sessionId, wf.steps, sandboxed);
@@ -561,12 +698,22 @@ function Missions({ store, save, onRun }: WorkflowStore & { onRun: (r: RunRecord
       else toast("danger", "The workflow did not run", r.error);
       return;
     }
+    // evaluateChecks fails the mission when the run asked for the sandbox and the proxy did not confirm it.
     const result = evaluateChecks(r.record, m.checks);
-    const next = missions.map((x) => (x.id === m.id ? { ...x, last: result, updatedAt: Date.now() } : x));
-    save({ ...store, runs: [r.record, ...store.runs].slice(0, MAX_RUNS), missions: next });
+    // The run took a while: what was saved, deleted or switched meanwhile stays, and only this result is added.
+    save((v) => ({
+      ...v,
+      runs: [r.record, ...v.runs].slice(0, MAX_RUNS),
+      missions: (v.missions ?? []).map((x) => (x.id === m.id ? { ...x, last: result, updatedAt: Date.now() } : x)),
+    }));
     onRun(r.record);
-    toast(result.passed ? "ok" : "info", result.passed ? "Mission accomplished" : "Not there yet", `${result.checks.filter((c) => c.ok).length} of ${result.checks.length} checks passed`);
+    // SECURITY: an unconfined run that was meant to be sandboxed is said at once and in the danger tone, instead of
+    // the usual result message (CWE-451). The card and the run's record keep saying it afterwards.
+    if (r.record.sandbox === "unconfirmed") toast("danger", "This run was not limited to read-only tools", "The proxy did not confirm the read-only rule, so the mission is marked as not passed.");
+    else toast(result.passed ? "ok" : "info", result.passed ? "Mission accomplished" : "Not there yet", `${result.checks.filter((c) => c.ok).length} of ${result.checks.length} checks passed`);
   };
+  // What the card says: the saved switch, corrected by what the proxy confirmed for the newest sandboxed run.
+  const sandbox = sandboxCardState(Boolean(store.sandboxedRuns), store.runs);
 
   return (
     <div className="stack">
@@ -608,18 +755,27 @@ function Missions({ store, save, onRun }: WorkflowStore & { onRun: (r: RunRecord
           )}
         </Card>
         <Card
-          title="Sandboxed runs"
-          subtitle="Run a mission's tools with sandbox confinement (read-only steps only; write/destructive actions blocked)."
-          actions={<Badge tone={store.sandboxedRuns ? "ok" : "neutral"}>{store.sandboxedRuns ? "On" : "Off"}</Badge>}
+          title="Read-only runs"
+          subtitle="Write and destructive steps are blocked. This is not a sandbox: read-only tools still run with your rights."
+          actions={
+            // SECURITY: "On" is shown only while nothing contradicts it; after a run the proxy did not confirm, the
+            // badge says "Not confirmed" in the danger tone (sandboxCardState; CWE-451).
+            <Badge tone={sandbox === "on" ? "ok" : sandbox === "unconfirmed" ? "danger" : "neutral"}>{sandbox === "on" ? "On" : sandbox === "unconfirmed" ? "Not confirmed" : "Off"}</Badge>
+          }
         >
           <div className="stack">
             <Switch
-              label="Run missions in a sandbox"
+              label="Run missions with read-only tools only"
               checked={Boolean(store.sandboxedRuns)}
-              onChange={(checked) => save({ ...store, sandboxedRuns: checked })}
+              onChange={(checked) => save((v) => ({ ...v, sandboxedRuns: checked }))}
             />
+            {sandbox === "unconfirmed" ? (
+              <Callout tone="danger" title="The last read-only run was not limited to read-only tools.">
+                The proxy did not confirm the read-only rule: steps that write or delete ran wherever the proxy has a grant for them. {SANDBOX_FIX}
+              </Callout>
+            ) : null}
             <Callout tone="info">
-              When enabled, mission workflows run with <code>sandboxed=true</code>: the proxy blocks write and destructive tool steps while keeping standard confirmations and audits.
+              While this is on, the proxy stops a mission at the first step that would write or delete, also when it has a grant for such steps. Confirmations and the audit log work as usual. Each run in History says whether the proxy confirmed it.
             </Callout>
           </div>
         </Card>
@@ -645,7 +801,7 @@ function Missions({ store, save, onRun }: WorkflowStore & { onRun: (r: RunRecord
                       <Button size="sm" variant="primary" icon="play" busy={busy === m.id} disabled={!wf} onClick={() => void runMission(m)}>
                         Run and check
                       </Button>
-                      <Button size="sm" variant="ghost" icon="trash" label="Delete mission" onClick={() => save({ ...store, missions: missions.filter((x) => x.id !== m.id) })} />
+                      <Button size="sm" variant="ghost" icon="trash" label="Delete mission" onClick={() => save((v) => ({ ...v, missions: (v.missions ?? []).filter((x) => x.id !== m.id) }))} />
                     </div>
                   }
                 >
@@ -689,7 +845,7 @@ function Macros({ store, save }: WorkflowStore) {
     })).then(setParsed);
   }, [store.macros]);
   const pinnable = () => (tools.data?.tools ?? []).map(pinnableFromCard);
-  const add = (text: string) => save({ ...store, macros: [text, ...(store.macros ?? []).filter((m) => m !== text)].slice(0, MAX_SAVED) });
+  const add = (text: string) => save((v) => ({ ...v, macros: [text, ...(v.macros ?? []).filter((m) => m !== text)].slice(0, MAX_SAVED) }));
   const saveRecording = async () => {
     const params: Record<string, Json> = {};
     for (const line of paramText.split("\n").map((l) => l.trim()).filter(Boolean)) {
@@ -790,7 +946,7 @@ function Macros({ store, save }: WorkflowStore) {
                   Run
                 </Button>
                 <Button onClick={() => void navigator.clipboard?.writeText(text)}>Copy JSON</Button>
-                <Button variant="danger" onClick={() => save({ ...store, macros: (store.macros ?? []).filter((m) => m !== text) })}>
+                <Button variant="danger" onClick={() => save((v) => ({ ...v, macros: (v.macros ?? []).filter((m) => m !== text) }))}>
                   Delete
                 </Button>
               </div>
@@ -1019,7 +1175,7 @@ export function WorkflowsView() {
     setLoaded({ key: newId("load"), wf });
     setTab("build");
   };
-  const recordRun = (r: RunRecord) => save({ ...store, runs: [r, ...store.runs].slice(0, MAX_RUNS) });
+  const recordRun = (r: RunRecord) => save((v) => ({ ...v, runs: [r, ...v.runs].slice(0, MAX_RUNS) }));
   return (
     <Page
       title="Workflows"

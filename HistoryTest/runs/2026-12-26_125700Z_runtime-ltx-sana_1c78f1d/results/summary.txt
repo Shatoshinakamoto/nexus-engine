@@ -1,0 +1,11 @@
+id: 2026-12-26_125700Z_runtime-ltx-sana_1c78f1d
+verdict: pass
+verdict_reason: Every check passes; the engine is faster than the reference at both sizes and equal to it from the same inputs.
+passed: 7531
+failed: 0
+skipped: 172
+count_unit: not recorded
+exit_code: not recorded
+duration_s: 6600.0
+commit: 1c78f1da6ad6d345a35e5431c3037e4217b82a52
+machine: cloud

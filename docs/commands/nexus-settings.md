@@ -23,6 +23,7 @@ the share folder and the relays you give. Never run it as root.
 
 | Command | What it does |
 |---|---|
+| `--version`, `-V` | Prints the version and the Git commit of the build. |
 | `export` | Writes a plain `nexus-settings/1` JSON file (stdout or `-o`). |
 | `code` | Prints an offline `NXS:` code (compressed bundle; with `--encrypt` a passphrase envelope). Without FILE it exports first. |
 | `share` | Encrypts the bundle under a new random share code, stores it in the share folder and/or relays, and prints JSON with `code`, `revokeToken`, `expiresAt`, `stores`. |

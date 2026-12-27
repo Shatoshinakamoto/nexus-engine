@@ -12,19 +12,22 @@ connections.
 usage:
   nexus-bench registry [--axis AXIS] [--signature SIG]
   nexus-bench profiles
+  nexus-bench key --key-dir DIR [--pq]
   nexus-bench sign-result FILE --key-dir DIR --out FILE [--pq]
   nexus-bench sign-import FILE --key-dir DIR --out FILE [--pq]
   nexus-bench verify PATH... [--require-pq]
-  nexus-bench score PATH... [--model KEY] [--view all|network] [--rounds N] [--require-pq]
+  nexus-bench score PATH... [--model KEY] [--view all|network] [--rounds N]
+                    [--admitted HEX[,HEX]] [--tolerance PERMILLE] [--require-pq]
   nexus-bench sheet PATH... --out FILE [--model KEY] [--target ID=N[,ID=N]] [--require-pq]
   nexus-bench cite FILE [--require-pq]
   nexus-bench block PATH... --model KEY [--base KEY] [--compare N] [--view all|network] [--rounds N]
-                    [--readme FILE --out FILE] [--require-pq]
+                    [--admitted HEX[,HEX]] [--tolerance PERMILLE] [--readme FILE --out FILE] [--require-pq]
   nexus-bench import epoch|lmarena|huggingface DIR --key-dir DIR --out-dir DIR [--retrieved-at TIME] [--pq]
   nexus-bench import vendor PAGE --map FILE --key-dir DIR --out-dir DIR [--review FILE] [--retrieved-at TIME] [--pq]
   nexus-bench vendor tables PAGE
-  nexus-bench export PATH... --out FILE [--rounds N] [--require-pq]
-  nexus-bench hf-eval-results PATH... --model CID --source-url URL --out FILE [--require-pq]
+  nexus-bench export PATH... --out FILE [--rounds N] [--admitted HEX[,HEX]] [--tolerance PERMILLE] [--require-pq]
+  nexus-bench hf-eval-results PATH... --model CID --source-url URL --out FILE
+                    [--admitted HEX[,HEX]] [--tolerance PERMILLE] [--require-pq]
   nexus-bench pack build SPEC --items FILE --out-dir DIR --key-dir DIR [--sealed-permille N] [--pq]
   nexus-bench pack verify DIR [--require-pq]
   nexus-bench irt fit PATH... --out FILE [--min-models N] [--iterations N] [--anchor AXIS=LOW,HIGH]... [--require-pq]
@@ -41,13 +44,14 @@ usage:
   nexus-bench judge calibrate DIR --gold FILE [--require-pq]
   nexus-bench reviews FILE --reviews-key HEX
   nexus-bench reviews FILE... --reviews-trust TRUST
-  nexus-bench queue sign-job|sign-witness|sign-claim FILE --key-dir DIR --out FILE [--pq]
+  nexus-bench queue sign-job|sign-witness|sign-claim|sign-part FILE --key-dir DIR --out FILE [--pq]
   nexus-bench queue verify PATH... [--require-pq]
   nexus-bench queue order PATH... [--witnesses K] [--require-pq]
   nexus-bench queue winner PATH... --job CID --shard N [--role primary|verify|tiebreak] [--now TIME]
                     [--exclude HEX[,HEX]] [--admitted HEX[,HEX]] [--result-cid CID --permille N] [--require-pq]
   nexus-bench queue draw --result-cid CID --permille N --key-dir DIR
   nexus-bench queue tally PATH... [--admitted HEX[,HEX]] [--tolerance PERMILLE] [--require-pq]
+  nexus-bench queue parts PATH... [--job CID] [--admitted HEX[,HEX]] [--tolerance PERMILLE] [--require-pq]
   nexus-bench host sign PATH... --key-dir DIR --out FILE [--days N] [--now TIME] [--pq] [--require-pq]
   nexus-bench host verify PATH... [--require-pq]
   nexus-bench host check PATH... --model CID --benchmark ID --min VALUE [--min-items N] [--max-age-days N]
@@ -59,11 +63,14 @@ usage:
   nexus-bench host export-check FILE
   nexus-bench evidence PATH... [--model-file FILE] [--require-pq]
   nexus-bench evidence-check FILE
+  nexus-bench api-check FILE
   nexus-bench connectome [--neurons N] [--ticks N]
   nexus-bench router-compare [--repetitions N] [--seed N]
 PATH is a file or a folder (its *.json files, not its sub-folders).
+Commands that score results also read job and part records: the shards of one job then count as one run. With --admitted
+(keys you trust) results that at least two of these keys contradict are left out.
 Review lists for published scores: verify, score, sheet, cite, block, export, hf-eval-results, irt fit, irt estimate, quality
-take [--reviews FILE --reviews-key HEX [--reviewed-only]]: imports that the master's signed list rejected are
+take [--reviews FILE --reviews-key HEX [--reviewed-only]] (NBS-23): imports that the master's signed list rejected are
 refused, and with --reviewed-only unreviewed imports too; or
 [--reviews FILE]... --reviews-trust TRUST [--reviewed-only]: several reviewers' lists, your own trusted
 reviewer keys and quorums (docs/files/bench-review-trust.md).
@@ -105,9 +112,9 @@ text.
 | `--axis` | axis name | all | `registry` | Only benchmarks on this axis (`coding`, `math`, `perception`, ...) |
 | `--signature` | model type | all | `registry` | Only benchmarks that score this type (`t2t`, `it2t`, `t2i`, ...) |
 | `--target` | `ID=N[,ID=N]`, repeatable by comma | none | `sheet` | Adds a Targets sheet: for each benchmark id, whether the mean reaches N in the direction that is better for it |
-| `--key-dir` | folder | required | `sign-*`, `import`, `pack build` | Holds `bench-ed25519.pk8` (created owner-only on first use) and, with `--pq`, `mldsa65.pk8` beside it |
+| `--key-dir` | folder | required | `key`, `sign-*`, `import`, `pack build` | Holds `bench-ed25519.pk8` (created owner-only on first use) and, with `--pq`, `mldsa65.pk8` beside it. `key` only makes the missing files and prints the public key as `key`: for `p2pbench --advert-key`, which needs the file before the first result is signed |
 | `--out` | file | required | `sign-*`, `sheet`, `block` with `--readme` | Where the signed record / sheet / filled README is written; never overwrites an existing file |
-| `--pq` | switch | off | `sign-*`, `import`, `pack build` | Adds an ML-DSA-65 signature (hybrid, FIPS 204) |
+| `--pq` | switch | off | `key`, `sign-*`, `import`, `pack build` | Adds an ML-DSA-65 signature (hybrid, FIPS 204); `key` makes that key too |
 | `--require-pq` | switch | off (or `NEXUS_REQUIRE_PQ`) | every command that reads signed files (see the synopsis) | Refuse records without the ML-DSA-65 signature. Not the same as `--pq`, which signs: each is refused where only the other has a meaning |
 | `--model` | model key | all (`score`), required (`block`) | `score`, `block` | Score only this model / render its block (artefact CID, `name:<name key>` or `id:<vendor id>`; `score` prints the keys) |
 | `--compare` | 0..N | 3 | `block` | How many other models with the closest score on the model's strongest type go in the comparison table |
@@ -122,6 +129,8 @@ text.
 | `--items` | file | required | `pack build` | Items JSONL (one object per line with a unique string `id`); a plain file, links refused |
 | `--sealed-permille` | 0..500 | 0 | `pack build` | Hold out about N/1000 of the items as the sealed share (`sealed.jsonl`, owner-only); refused for pointer-only licences |
 | `--rounds` | 0..2000 | 200 | `score`, `block` | Bootstrap rounds for the 95 % interval; 0 = no interval |
+| `--admitted` | 64-hex keys, comma separated | none | `score`, `block`, `export`, `hf-eval-results` | Keys you trust. For a shard their runs come before anybody else's, and a result (or a shard) that at least two of them contradict is left out (`rejected_by_reruns`) or replaced by their re-run. Without it all keys are alike and no re-run takes a result out, because fresh keys are free (CWE-345) |
+| `--tolerance` | 0..1000 | 950 | the same | Share of items, in permille, that must be equal for two runs to agree |
 | `--out` | file | required | `irt fit`, `irt select` | The new IRT or selection file (never overwrites) |
 | `--min-models` | 1..10000 | 3 | `irt fit` | An item set is fitted only when at least this many models ran it |
 | `--iterations` | 1..10000 | 300 | `irt fit` | Newton rounds (the fit stops earlier when every step is below 1e-6) |
@@ -233,7 +242,17 @@ Folders are read one level deep (`*.json`, sorted), at most 20,000 files, each a
 - `NEXUS_REQUIRE_PQ`: `1`/`true`/`yes`/`on` = require ML-DSA-65; unset/`0`/`false`/`no`/`off` = off; any other value
   counts as on (fail closed).
 
-## Queue commands (NBS-32/33)
+## Jobs in several shards (NBS-36)
+
+When job and part records lie beside the results, `score`, `block`, `export`, `hf-eval-results`, `irt fit` and `quality`
+put the shards of each job together and count the job as one run; its shard results no longer count on their own. `score`
+also prints `jobs`, one entry per job (`job_cid`, `shards`, `have`, `complete`, `n_items`, `value_micro`,
+`ci_low_micro`, `ci_high_micro`, `producers`, `results`, `reproduced`, `config`, `created_at`, and `usage` when every shard
+ran on one hardware class). A job with missing shards gives the note `job_incomplete`; `hf-eval-results`, `irt fit` and
+`quality` use complete jobs only. Rules and threats:
+[feature page](../features/network-benchmark-scoring.md#jobs-in-several-shards-nbs-36).
+
+## Queue commands (NBS-32/33/36)
 
 They work on local files only. Rules: [feature page](../features/network-benchmark-scoring.md).
 
@@ -242,14 +261,16 @@ They work on local files only. Rules: [feature page](../features/network-benchma
 | `--key-dir` | folder | required | `sign-*`, `draw` | Node signing key folder; keep it private |
 | `--out` | file | required | `sign-*` | Signed record; never overwrites a file |
 | `--pq` | switch | off | `sign-*` | Adds the ML-DSA-65 signature |
-| `--require-pq` | switch | off (or `NEXUS_REQUIRE_PQ`) | `verify`, `order`, `winner`, `tally` | Refuses records without ML-DSA-65 |
+| `--require-pq` | switch | off (or `NEXUS_REQUIRE_PQ`) | `verify`, `order`, `winner`, `tally`, `parts` | Refuses records without ML-DSA-65 |
 | `--witnesses` | 1..64 | 2 | `order` | Independent witnesses a job needs. 1 lets a single peer place a job |
 | `--job`, `--shard` | CID, number | required | `winner` | Which shard to decide |
+| `--job` | CID | every job | `parts` | Print only this job |
 | `--role` | `primary`, `verify`, `tiebreak` | `primary` | `winner` | Which kind of claim competes |
 | `--now` | UTC time | current time | `winner` | Time used for claim expiry |
 | `--exclude` | 64-hex keys, comma separated, upper or lower case | none | `winner` | Keys that may not take the role: the submitter and nodes that already ran the shard |
 | `--admitted` | 64-hex keys, comma separated, upper or lower case | every key | `winner`, `tally` | Only these keys compete (`winner`) or vote (`tally`). **Without it a flood of new keys can win or outvote honest peers** (CWE-345) |
-| `--tolerance` | 0..1000 | 950 | `tally` | Share of items, in permille, that must be equal for two runs to agree. Lower accepts more difference and makes a wrong result easier to confirm |
+| `--admitted` | the same | nobody | `parts` | Keys you trust: their runs of a shard come first, and only their re-runs may take a run out. Without it a stranger's key with a lucky rank can come first (CWE-345) |
+| `--tolerance` | 0..1000 | 950 | `tally`, `parts` | Share of items, in permille, that must be equal for two runs to agree. Lower accepts more difference and makes a wrong result easier to confirm |
 | `--result-cid` | CID | required for `verify`, `tiebreak`, `draw` | `winner`, `draw` | The published result being checked |
 | `--permille` | 0..1000 | required for `verify`, `draw` | `winner`, `draw` | The job's `verify_permille` |
 
@@ -261,13 +282,19 @@ They work on local files only. Rules: [feature page](../features/network-benchma
 `confirmed`, `rejected` or `disputed`, with `votes_for`, `votes_against`, `strikes` and, when rejected,
 `replaced_by`: the re-run record that stands instead) and a standing for every key (`confirmed`, `rejected`,
 `disputed`, `unchecked`, `checks`, `strikes`). Rule: [feature page](../features/network-benchmark-scoring.md).
-It also prints `unused_claims` (re-run claims that gave no vote) and `skipped_unverified` (files that are neither
-a valid job, claim, witness nor result). It changes nothing and contacts nobody: two peers with the same records,
+It also prints `unused_claims` and `unused_parts` (claims and part records that gave no vote or don't fit their job and
+result) and `skipped_unverified` (files that are no valid job, claim, witness, part record or result). It changes nothing and contacts nobody: two peers with the same records,
 the same `--admitted` list and the same `--tolerance` print the same answer. Without `--admitted` every key
 votes, which is only safe for a test. A tolerance above 1000 is `bad_args`; more than 100,000 records of one kind
 is `too_many_records` (both exit 1).
 
+`sign-part` signs a `nexus-bench-part-v1` record ([fields](../files/bench-record-formats.md)); an empty `created_at` is set
+to the current time. Sign it with the key that signed the result, or nobody will use it. `parts` reads jobs, part records
+and results and prints `jobs` as described above.
+
 ```bash
+nexus-bench queue sign-part part.json --key-dir ~/.config/nexus/bench --out records/part.json
+nexus-bench queue parts records/ --admitted KEY1,KEY2,KEY3
 nexus-bench queue sign-job job.json --key-dir ~/.config/nexus/bench --out records/job.json
 nexus-bench queue order records/ --witnesses 3
 nexus-bench queue draw --result-cid bafkrei... --permille 200 --key-dir ~/.config/nexus/bench
@@ -487,6 +514,7 @@ stderr (`error: bad_signature`). Exit 0 = ok, 1 = refused or failed (including a
 # Basic: what does the registry hold for coding?
 nexus-bench registry --axis coding
 # Common: sign a provider run and score a folder
+nexus-bench key --key-dir ~/.config/nexus/bench --pq   # makes both keys, or shows the public key of existing ones
 nexus-bench sign-result run.json --key-dir ~/.config/nexus/bench --out records/run-1.json --pq
 nexus-bench score records/
 # Advanced: one model, network-verified view, more bootstrap rounds, PQ required
@@ -519,6 +547,26 @@ nexus-bench judge reveal --commit item-1.commit.json --secret item-1.secret.json
 nexus-bench judge calibrate cal/ --gold cal/gold.jsonl
 ```
 
+## `api-check`: a saved developer answer
+
+`nexus-bench api-check FILE` (plan row NBS-40) checks a saved `nexus-bench-api-v1` answer of a gateway (the developer API
+for Hugging Face models of nexus-p2p-network, `docs/files/nexus-bench-api-v1.md` there) without the network:
+
+- the model's content id follows from the repo, commit and file digests in the answer;
+- the shard count fits the results, and every result is of the asked benchmark;
+- the job score, when there is one, is the mean over all items of all shards (within one millionth of rounding).
+
+```bash
+curl -s -H "Authorization: Bearer $KEY" https://gw.example/v1/bench/hf/bj_0f3c... > answer.json
+nexus-bench api-check answer.json
+```
+
+It prints `{model_cid, suite, model_checked, shards_finished, shards_total, value_micro}`; `model_checked` is false when the
+answer carries no file list. A refusal exits 1 with `bad_json`, `wrong_format`, `bad_field`, `model_mismatch`,
+`shard_mismatch`, `score_mismatch` or `too_large` (over 4 MiB). It takes no options.
+
+It does not check signatures: download each `record_url` and run `nexus-bench verify` on it for that.
+
 ## `sheet`: results that anyone can recalculate
 
 `nexus-bench sheet PATH... --out FILE.nxs [--model KEY] [--target ID=N]` (row OMS-E2) verifies the records like `score` does and
@@ -527,6 +575,9 @@ run, a Summary with mean and standard error (`mean(se)` with `nexus-sheet print 
 scores with the day they were read. The tool writes no derived number, only the formula, so a reader does not have to
 trust the average. Records that fail verification are counted as refused and left out. Names and citations are written
 as text, never as formulas (CWE-94).
+
+The shards of one benchmark job are not runs of the whole benchmark, so `sheet` leaves them out and says how many
+(`shards_left_out`). `score` puts the shards of a job together.
 
 ```sh
 nexus-bench sheet results/ --out results.nxs --target gsm8k=0.8

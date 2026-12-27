@@ -36,6 +36,7 @@ use nexus_bench::connectome_jepa::{
     MAX_SIMULATION_TICKS,
 };
 use nexus_bench::decentral;
+use nexus_bench::host::HostResult;
 use nexus_bench::importers::{import_epoch, import_huggingface, import_lmarena, SourceMap};
 use nexus_bench::irt::{self, Anchors, FitOptions, IrtFile, ItemSet, Selection};
 use nexus_bench::markdown;
@@ -43,18 +44,19 @@ use nexus_bench::pack::{
     self, check_items, split_items, unixfs_cid, verify_manifest, DatasetUse, Items, ItemsMode,
     Licences, PackManifest, PackSpec, Sealed, ITEMS_FILE, MANIFEST_FILE, PACK_FORMAT, SEALED_FILE,
 };
+use nexus_bench::parts::{self, Combined};
 use nexus_bench::profile::Profiles;
 use nexus_bench::quality::{self, ModelDates, PackItems, ReviewOptions};
 use nexus_bench::record::{
-    time_ok, verify_import, verify_result, ImportRecord, ResultRecord, VerifiedImport,
-    VerifiedResult, IMPORT_FORMAT, MAX_RECORD, RESULT_FORMAT,
+    time_ok, verify_import, ImportRecord, ResultRecord, VerifiedImport, VerifiedResult,
+    IMPORT_FORMAT, MAX_RECORD, RESULT_FORMAT,
 };
 use nexus_bench::registry::Registry;
 use nexus_bench::review::{Reviews, Verdict, MAX_REVIEWS_FILE};
 use nexus_bench::review_trust::{TrustSet, TrustedReviews, MAX_LISTS, MAX_TRUST_FILE};
 use nexus_bench::router_comparison::{balanced_randomized_schedule, RouterCandidate};
-use nexus_bench::score::{collect, score_model, Note, Report, View, DEFAULT_ROUNDS};
-use nexus_bench::tally;
+use nexus_bench::score::{collect_queue, score_model, Note, Report, View, DEFAULT_ROUNDS};
+use nexus_bench::tally::{self, TallyRules};
 use nexus_pq_sign::hybrid::Policy;
 use nexus_pq_sign::key_file;
 use nexus_pq_sign::mldsa::{key_path_beside, PqSigningKey};
@@ -127,8 +129,33 @@ impl Args {
     }
 }
 
+/// Writes to stdout. A reader that has gone (`nexus-bench ... | head`) ends the tool quietly with exit code 0, as other
+/// command-line tools do; `println!` would panic. Any other write error (a full disk behind `>`) is told and is exit
+/// code 1, so a cut-off report is never taken for a whole one (CWE-252).
+fn write_out(text: std::fmt::Arguments) {
+    use std::io::Write;
+    let mut out = std::io::stdout().lock();
+    if let Err(e) = out.write_fmt(text).and_then(|()| out.flush()) {
+        if e.kind() == std::io::ErrorKind::BrokenPipe {
+            std::process::exit(0);
+        }
+        eprintln!("cannot write the output: {e}");
+        std::process::exit(1);
+    }
+}
+
+/// `print!` through [`write_out`].
+macro_rules! out {
+    ($($t:tt)*) => { write_out(format_args!($($t)*)) };
+}
+
+/// `println!` through [`write_out`].
+macro_rules! outln {
+    ($($t:tt)*) => { write_out(format_args!("{}\n", format_args!($($t)*))) };
+}
+
 fn print_json<T: serde::Serialize>(v: &T) {
-    println!("{}", serde_json::to_string_pretty(v).unwrap_or_default());
+    outln!("{}", serde_json::to_string_pretty(v).unwrap_or_default());
 }
 
 fn policy(a: &Args) -> Policy {
@@ -201,7 +228,7 @@ fn write_new(path: &Path, bytes: &[u8]) {
 }
 
 enum Loaded {
-    Result(VerifiedResult),
+    Result(HostResult),
     Import(VerifiedImport),
 }
 
@@ -210,7 +237,7 @@ fn load_record(path: &Path, p: Policy) -> Result<Loaded, String> {
     let bytes = read_capped(path)?;
     let v: serde_json::Value = serde_json::from_slice(&bytes).map_err(|_| "bad_json")?;
     match v.get("format").and_then(|f| f.as_str()) {
-        Some(RESULT_FORMAT) => verify_result(&bytes, p).map(Loaded::Result),
+        Some(RESULT_FORMAT) => HostResult::verify(&bytes, p).map(Loaded::Result),
         Some(IMPORT_FORMAT) => {
             let v = verify_import(&bytes, p)?;
             // SECURITY: NBS-23/37 human review: a rejected import never counts; with --reviewed-only an unreviewed one
@@ -253,10 +280,103 @@ fn expand(paths: &[String]) -> Vec<PathBuf> {
     out
 }
 
+/// The records a scoring command reads: results, imports, and the queue records that say which results are the
+/// shards of one job or re-runs of each other (NBS-36).
+struct Evidence {
+    results: Vec<HostResult>,
+    imports: Vec<VerifiedImport>,
+    /// Sharded jobs put together from their shards.
+    jobs: Combined,
+    /// This peer's verdicts, only with `--admitted`.
+    tally: Option<tally::Tally>,
+    refused: Vec<serde_json::Value>,
+}
+
+impl Evidence {
+    /// The network results that stand on their own: no shards of a job, and none that the tally rejected.
+    fn whole_results(&self) -> Vec<VerifiedResult> {
+        let rejected = self.tally.as_ref().map(tally::Tally::rejected);
+        self.results
+            .iter()
+            .filter(|r| !self.jobs.members.contains(&r.cid))
+            .filter(|r| {
+                rejected
+                    .as_ref()
+                    .is_none_or(|x| !x.contains(r.cid.as_str()))
+            })
+            .map(|r| r.result.clone())
+            .collect()
+    }
+}
+
+/// Reads and verifies every record under `paths`.
+///
+/// Security: re-runs decide against a result only when the caller names the keys it trusts (`--admitted`): fresh
+/// keys are free, so without that list anyone could get a result rejected (CWE-345).
+fn load_evidence(a: &Args, paths: &[String]) -> Evidence {
+    let p = policy(a);
+    let (mut results, mut imports, mut refused) = (Vec::new(), Vec::new(), Vec::new());
+    let (mut jobs, mut claims, mut filed) = (Vec::new(), Vec::new(), Vec::new());
+    for f in expand(paths) {
+        let error = match load_record(&f, p) {
+            Ok(Loaded::Result(v)) => {
+                results.push(v);
+                continue;
+            }
+            Ok(Loaded::Import(v)) => {
+                imports.push(v);
+                continue;
+            }
+            Err(e) => e,
+        };
+        match load_queue_rec(&f, p) {
+            Ok(QueueRec::Job(v)) => jobs.push(v),
+            Ok(QueueRec::Claim(v)) => claims.push(v),
+            Ok(QueueRec::Part(v)) => filed.push(v),
+            Ok(QueueRec::Witness(_)) => {} // says when a job was seen, nothing about a score
+            Err(q) => {
+                // The error of the kind that the file claims to be.
+                let known = error != "unknown_format" || q == "bad_format";
+                refused.push(serde_json::json!({
+                    "file": f.display().to_string(), "error": if known { error } else { q }
+                }));
+            }
+        }
+    }
+    let tolerance = tolerance(a);
+    let trusted = key_list(a, "--admitted");
+    let tally = trusted.as_deref().map(|keys| {
+        let rules = TallyRules {
+            admitted: Some(keys),
+            tol_permille: tolerance,
+        };
+        tally::tally(&jobs, &claims, &filed, &results, &rules).unwrap_or_else(|e| fail(e))
+    });
+    let index = parts::Index::build(&jobs, &filed, &results).unwrap_or_else(|e| fail(e));
+    let jobs = parts::combine(&index, tally.as_ref(), trusted.as_deref(), tolerance);
+    Evidence {
+        results,
+        imports,
+        jobs,
+        tally,
+        refused,
+    }
+}
+
+/// `--tolerance`: the share of equal items at which two runs agree, in permille.
+fn tolerance(a: &Args) -> u32 {
+    int_flag(
+        a,
+        "--tolerance",
+        i64::from(tally::DEFAULT_TOLERANCE),
+        0,
+        1000,
+    ) as u32
+}
+
 /// Verifies every record under the positional paths and scores every model, or only `--model`
 /// when `only_wanted` is true (`score`). `block` passes false: it needs every model for comparisons.
-fn score_all_full(a: &Args, only_wanted: bool) -> (Vec<Report>, Vec<Note>, Vec<serde_json::Value>) {
-    let p = policy(a);
+fn score_all_full(a: &Args, only_wanted: bool) -> (Vec<Report>, Vec<Note>, Evidence) {
     let view = match a.one("--view").as_deref() {
         None | Some("all") => View::AllEvidence,
         Some("network") => View::NetworkOnly,
@@ -266,21 +386,10 @@ fn score_all_full(a: &Args, only_wanted: bool) -> (Vec<Report>, Vec<Note>, Vec<s
         .one("--rounds")
         .map(|v| v.parse::<u32>().unwrap_or_else(|_| usage()))
         .unwrap_or(DEFAULT_ROUNDS);
-    let mut results = Vec::new();
-    let mut imports = Vec::new();
-    let mut refused = Vec::new();
-    for f in expand(&a.pos) {
-        match load_record(&f, p) {
-            Ok(Loaded::Result(v)) => results.push(v),
-            Ok(Loaded::Import(v)) => imports.push(v),
-            Err(e) => {
-                refused.push(serde_json::json!({"file": f.display().to_string(), "error": e}))
-            }
-        }
-    }
+    let e = load_evidence(a, &a.pos);
     let reg = Registry::builtin();
     let prof = Profiles::builtin();
-    let (by_model, notes) = collect(&reg, &results, &imports);
+    let (by_model, notes) = collect_queue(&reg, &e.results, &e.imports, &e.jobs, e.tally.as_ref());
     let want = a.one("--model");
     let mut reports = Vec::new();
     for (m, obs) in &by_model {
@@ -289,7 +398,7 @@ fn score_all_full(a: &Args, only_wanted: bool) -> (Vec<Report>, Vec<Note>, Vec<s
         }
         reports.push(score_model(&reg, &prof, m, obs, view, rounds).unwrap_or_else(|e| fail(&e)));
     }
-    (reports, notes, refused)
+    (reports, notes, e)
 }
 
 /// Reads a review list or trust file: a regular file of at most `max` bytes, links refused.
@@ -387,6 +496,22 @@ fn main() {
         "host" => cmd_host(&a), // NBS-43/44: per-hardware host cards, minimum-score peer filter (host.rs)
         "evidence" => cmd_evidence(&a), // NBS-48: one line per verified result for records kept elsewhere
         "evidence-check" => cmd_evidence_check(&a), // NBS-48: the reference reader of those lines
+        "api-check" => {
+            // NBS-40: checks a saved `nexus-bench-api-v1` answer of a gateway, offline.
+            let f = a.pos.first().cloned().unwrap_or_else(|| usage());
+            let mut bytes = Vec::new();
+            // SECURITY: a plain file only, and no more than the cap is read (CWE-59, CWE-400).
+            std::io::Read::read_to_end(
+                &mut std::io::Read::take(
+                    open_plain(Path::new(&f)),
+                    nexus_bench::api::MAX_BYTES as u64 + 1,
+                ),
+                &mut bytes,
+            )
+            .unwrap_or_else(|_| fail("unreadable"));
+            let c = nexus_bench::api::check(&bytes).unwrap_or_else(|e| fail(e));
+            print_json(&serde_json::json!(c));
+        }
         "connectome" => cmd_connectome(&a),
         "router-compare" => cmd_router_compare(&a),
         "queue" => cmd_queue(&a), // NBS-32/33: decentralized queue records and rules (decentral.rs)
@@ -436,6 +561,11 @@ fn main() {
                 "signatures": sigs,
             }));
         }
+        // Makes the signing key without signing anything: a program that starts `p2pbench` needs the file first.
+        "key" => {
+            let (key, _) = signing_keys(&a);
+            print_json(&serde_json::json!({"key": hex::encode(key.public_key().as_ref())}));
+        }
         "sign-result" | "sign-import" => {
             let src = a.pos.first().cloned().unwrap_or_else(|| usage());
             let out = PathBuf::from(a.req("--out"));
@@ -458,7 +588,7 @@ fn main() {
             };
             write_new(&out, &signed);
             let key_hex = match load_record(&out, Policy::default()).unwrap_or_else(|e| fail(&e)) {
-                Loaded::Result(v) => v.producer_key,
+                Loaded::Result(v) => v.result.producer_key,
                 Loaded::Import(v) => v.importer_key,
             };
             print_json(&serde_json::json!({"written": out.display().to_string(), "key": key_hex}));
@@ -474,7 +604,7 @@ fn main() {
                 let row = match load_record(&f, p) {
                     Ok(Loaded::Result(v)) => serde_json::json!({
                         "file": f.display().to_string(), "ok": true, "kind": "result",
-                        "key": v.producer_key, "benchmark": v.record.benchmark}),
+                        "key": v.result.producer_key, "benchmark": v.result.record.benchmark}),
                     Ok(Loaded::Import(v)) => serde_json::json!({
                         "file": f.display().to_string(), "ok": true, "kind": "import",
                         "key": v.importer_key, "benchmark": v.record.benchmark}),
@@ -494,11 +624,12 @@ fn main() {
             if a.pos.is_empty() {
                 usage();
             }
-            let (reports, notes, refused) = score_all_full(&a, true);
+            let (reports, notes, e) = score_all_full(&a, true);
             print_json(&serde_json::json!({
                 "reports": reports,
                 "notes": notes,
-                "refused": refused,
+                "jobs": e.jobs.scores,
+                "refused": e.refused,
             }));
         }
         "block" => {
@@ -531,7 +662,7 @@ fn main() {
                     write_new(Path::new(&out), filled.as_bytes());
                     print_json(&serde_json::json!({"written": out}));
                 }
-                (None, None) => print!("{md}"),
+                (None, None) => out!("{md}"),
                 _ => usage(),
             }
         }
@@ -541,31 +672,29 @@ fn main() {
                 nexus_bench::sheet::parse_targets(&t).unwrap_or_else(|e| fail(&e))
             });
             let out = a.req("--out");
-            let p = policy(&a);
-            let (mut results, mut imports, mut refused) = (Vec::new(), Vec::new(), 0usize);
-            for f in expand(&a.pos) {
-                match load_record(&f, p) {
-                    Ok(Loaded::Result(v)) => results.push(v),
-                    Ok(Loaded::Import(v)) => imports.push(v),
-                    Err(_) => refused += 1,
-                }
-            }
+            // NBS-35: one shard of a job is not a run of the benchmark, so shards are not averaged in here; `score`
+            // puts a job's shards together.
+            let e = load_evidence(&a, &a.pos);
+            let results = e.whole_results();
+            let left_out = e.results.len() - results.len();
             let model = a.one("--model");
             let text = nexus_bench::sheet::build(
                 &Registry::builtin(),
                 &results,
-                &imports,
+                &e.imports,
                 model.as_deref(),
                 &targets,
             )
             .unwrap_or_else(|e| fail(&e));
             write_new(Path::new(&out), text.as_bytes());
-            print_json(&serde_json::json!({"written": out, "refused": refused}));
+            print_json(&serde_json::json!({
+                "written": out, "refused": e.refused.len(), "shards_left_out": left_out
+            }));
         }
         "cite" => {
             let f = a.pos.first().cloned().unwrap_or_else(|| usage());
             match load_record(Path::new(&f), policy(&a)).unwrap_or_else(|e| fail(&e)) {
-                Loaded::Import(v) => println!("{}", v.record.citation()),
+                Loaded::Import(v) => outln!("{}", v.record.citation()),
                 Loaded::Result(_) => fail("not_an_import"),
             }
         }
@@ -643,21 +772,14 @@ fn main() {
             }
             let out = a.req("--out");
             let url = a.req("--source-url");
-            let p = policy(&a);
-            let mut results = Vec::new();
-            let mut refused = 0usize;
-            for f in expand(&a.pos) {
-                match load_record(&f, p) {
-                    Ok(Loaded::Result(v)) => results.push(v),
-                    // SECURITY: imported numbers are never re-exported as if the network measured them (CWE-345).
-                    Ok(Loaded::Import(_)) => {}
-                    Err(_) => refused += 1,
-                }
-            }
+            // SECURITY: the imports in `e` are not used: imported numbers are never re-exported as if the network
+            // measured them (CWE-345).
+            let e = load_evidence(&a, &a.pos);
             let x = nexus_bench::hfexport::build(
                 &Registry::builtin(),
                 &SourceMap::builtin(),
-                &results,
+                &e.whole_results(),
+                &e.jobs.scores,
                 &a.req("--model"),
                 &url,
             )
@@ -667,7 +789,8 @@ fn main() {
                 nexus_bench::hfexport::to_yaml(&x, &url).as_bytes(),
             );
             print_json(&serde_json::json!({
-                "written": out, "entries": x.entries.len(), "skipped": x.skipped, "refused": refused
+                "written": out, "entries": x.entries.len(), "skipped": x.skipped,
+                "refused": e.refused.len()
             }));
         }
         "export" => {
@@ -676,21 +799,14 @@ fn main() {
                 usage();
             }
             let out = a.req("--out");
-            let p = policy(&a);
             let rounds = a
                 .one("--rounds")
                 .map(|v| v.parse::<u32>().unwrap_or_else(|_| usage()))
                 .unwrap_or(0);
-            let (mut results, mut imports, mut refused) = (Vec::new(), Vec::new(), 0usize);
-            for f in expand(&a.pos) {
-                match load_record(&f, p) {
-                    Ok(Loaded::Result(v)) => results.push(v),
-                    Ok(Loaded::Import(v)) => imports.push(v),
-                    Err(_) => refused += 1,
-                }
-            }
+            let e = load_evidence(&a, &a.pos);
             let reg = Registry::builtin();
-            let (by_model, _) = collect(&reg, &results, &imports);
+            let (by_model, _) =
+                collect_queue(&reg, &e.results, &e.imports, &e.jobs, e.tally.as_ref());
             let file = nexus_bench::export::ScoresFile::build(
                 &reg,
                 &Profiles::builtin(),
@@ -704,7 +820,7 @@ fn main() {
                 &serde_json::to_vec_pretty(&file).unwrap_or_default(),
             );
             print_json(
-                &serde_json::json!({"written": out, "models": file.models.len(), "refused": refused}),
+                &serde_json::json!({"written": out, "models": file.models.len(), "refused": e.refused.len()}),
             );
         }
         "vendor" => match a.pos.first().map(String::as_str) {
@@ -960,7 +1076,6 @@ fn read_capped_large(path: &Path) -> Vec<u8> {
 
 /// `irt fit`: verified records with per-item scores -> a deterministic 2PL fit per axis (NBS-14).
 fn irt_fit(a: &Args) {
-    let p = policy(a);
     let out = PathBuf::from(a.req("--out"));
     let mut opt = FitOptions::default();
     if let Some(v) = a.one("--min-models") {
@@ -993,21 +1108,16 @@ fn irt_fit(a: &Args) {
             }
         }
     }
-    let mut results = Vec::new();
-    let mut refused = 0usize;
-    for f in expand(&a.pos[1..]) {
-        match load_record(&f, p) {
-            Ok(Loaded::Result(v)) => results.push(v),
-            Ok(Loaded::Import(_)) => {} // imports carry no items: they stay in the version-1 scorer
-            Err(_) => refused += 1,
-        }
-    }
-    let resp = irt::responses(&Registry::builtin(), &results);
+    // Imports carry no items: they stay in the version-1 scorer.
+    let e = load_evidence(a, &a.pos[1..]);
+    let results = e.whole_results();
+    let resp = irt::responses(&Registry::builtin(), &results, &e.jobs.scores);
     let fit = irt::fit(&Registry::builtin(), &resp, &opt).unwrap_or_else(|e| fail(&e));
     let bytes = serde_json::to_vec_pretty(&fit).unwrap_or_default();
     write_new(&out, &bytes);
     print_json(&serde_json::json!({
-        "irt_sha256": hex_sha256(&bytes), "records": results.len(), "refused": refused,
+        "irt_sha256": hex_sha256(&bytes), "records": results.len(), "jobs": e.jobs.scores.len(),
+        "refused": e.refused.len(),
         "axes": fit.axes.iter().map(|x| serde_json::json!({
             "axis": x.axis, "models": x.models.len(), "item_sets": x.item_sets.len(),
             "converged": x.converged, "iterations": x.iterations,
@@ -1064,6 +1174,7 @@ fn irt_estimate(a: &Args) {
         Ok(Loaded::Import(_)) => fail("not_a_result"),
         Err(e) => fail(&e),
     };
+    let v = &v.result;
     let r = &v.record;
     // SECURITY: the record must be a run of exactly this selection (CWE-345): same benchmark and data, as many
     // items as chosen, and the selection's seed.
@@ -1083,7 +1194,7 @@ fn irt_estimate(a: &Args) {
         .collect();
     let e = irt::estimate(&f, &sel, &ys).unwrap_or_else(|e| fail(&e));
     print_json(&serde_json::json!({
-        "model": nexus_bench::score::model_key_result(&v), "estimate": e, "producer_key": v.producer_key,
+        "model": nexus_bench::score::model_key_result(v), "estimate": e, "producer_key": v.producer_key,
     }));
 }
 
@@ -1156,16 +1267,19 @@ fn quality_review(a: &Args) {
         }
         None => Default::default(),
     };
-    let mut results = Vec::new();
-    for f in expand(&a.pos) {
-        if let Ok(Loaded::Result(v)) = load_record(&f, p) {
-            results.push(v);
-        }
-    }
-    let (reports, _, refused) = score_all_full(a, false);
+    let (reports, _, e) = score_all_full(a, false);
     let reg = Registry::builtin();
-    let r = quality::review(&reg, &reports, &results, &packs, &dates, irt.as_ref(), &opt);
-    print_json(&serde_json::json!({"review": r, "refused": refused}));
+    let r = quality::review(
+        &reg,
+        &reports,
+        &e.whole_results(),
+        &e.jobs.scores,
+        &packs,
+        &dates,
+        irt.as_ref(),
+        &opt,
+    );
+    print_json(&serde_json::json!({"review": r, "refused": e.refused}));
 }
 
 // ---- NBS-13 judge runner (nexus_bench::judge) ----
@@ -1194,7 +1308,7 @@ fn judge_prompt(a: &Args) {
         reference.as_deref(),
     )
     .unwrap_or_else(|e| fail(&e));
-    println!("{p}");
+    outln!("{p}");
 }
 
 /// The judge's private half of a commit: kept owner-only until the reveal.
@@ -1357,6 +1471,7 @@ enum QueueRec {
     Job(decentral::Verified<decentral::JobRecord>),
     Witness(decentral::Verified<decentral::WitnessRecord>),
     Claim(decentral::Verified<decentral::ClaimRecord>),
+    Part(decentral::Verified<decentral::PartRecord>),
 }
 
 /// Reads and verifies one queue record by its `format` field. Errors are fixed codes (CWE-209).
@@ -1370,6 +1485,7 @@ fn load_queue_rec(path: &Path, p: Policy) -> Result<QueueRec, String> {
         decentral::JOB_FORMAT => decentral::verify_job(&bytes, p).map(QueueRec::Job),
         decentral::WITNESS_FORMAT => decentral::verify_witness(&bytes, p).map(QueueRec::Witness),
         decentral::CLAIM_FORMAT => decentral::verify_claim(&bytes, p).map(QueueRec::Claim),
+        decentral::PART_FORMAT => decentral::verify_part(&bytes, p).map(QueueRec::Part),
         _ => Err("bad_format".into()),
     }
 }
@@ -1982,7 +2098,7 @@ fn cmd_queue(a: &Args) {
     let files: Vec<String> = a.pos.iter().skip(1).cloned().collect();
     let p = policy(a);
     match sub.as_str() {
-        "sign-job" | "sign-witness" | "sign-claim" => {
+        "sign-job" | "sign-witness" | "sign-claim" | "sign-part" => {
             let src = files.first().cloned().unwrap_or_else(|| usage());
             let out = PathBuf::from(a.req("--out"));
             let bytes = read_capped(Path::new(&src)).unwrap_or_else(|e| fail(e));
@@ -2005,6 +2121,14 @@ fn cmd_queue(a: &Args) {
                     }
                     r.sign(&key, pq.as_ref())
                 }
+                "sign-part" => {
+                    let mut r: decentral::PartRecord =
+                        serde_json::from_slice(&bytes).unwrap_or_else(|_| fail("bad_json"));
+                    if r.created_at.is_empty() {
+                        r.created_at = now;
+                    }
+                    r.sign(&key, pq.as_ref())
+                }
                 _ => {
                     let mut r: decentral::ClaimRecord =
                         serde_json::from_slice(&bytes).unwrap_or_else(|_| fail("bad_json"));
@@ -2018,6 +2142,7 @@ fn cmd_queue(a: &Args) {
                     QueueRec::Job(v) => ("job", v.cid, v.key),
                     QueueRec::Witness(v) => ("witness", v.cid, v.key),
                     QueueRec::Claim(v) => ("claim", v.cid, v.key),
+                    QueueRec::Part(v) => ("part", v.cid, v.key),
                 };
             print_json(
                 &serde_json::json!({"written": out.display().to_string(), "kind": kind, "cid": cid, "key": k}),
@@ -2037,6 +2162,9 @@ fn cmd_queue(a: &Args) {
                         "kind": "witness", "cid": v.cid, "key": v.key, "job": v.record.job_cid}),
                     Ok(QueueRec::Claim(v)) => serde_json::json!({"file": f.display().to_string(), "ok": true,
                         "kind": "claim", "cid": v.cid, "key": v.key, "job": v.record.job_cid}),
+                    Ok(QueueRec::Part(v)) => serde_json::json!({"file": f.display().to_string(), "ok": true,
+                        "kind": "part", "cid": v.cid, "key": v.key, "job": v.record.job_cid,
+                        "shard": v.record.shard, "role": v.record.role, "result": v.record.result_cid}),
                     Err(e) => {
                         bad = true;
                         serde_json::json!({"file": f.display().to_string(), "ok": false, "error": e})
@@ -2056,6 +2184,7 @@ fn cmd_queue(a: &Args) {
                     Ok(QueueRec::Job(v)) => jobs.push(v),
                     Ok(QueueRec::Witness(v)) => wits.push(v),
                     Ok(QueueRec::Claim(v)) => claims.push(v),
+                    Ok(QueueRec::Part(_)) => {} // about finished work: no say in who works next
                     Err(_) => skipped += 1,
                 }
             }
@@ -2115,18 +2244,21 @@ fn cmd_queue(a: &Args) {
                 );
             }
         }
-        "tally" => {
+        "tally" | "parts" => {
             // NBS-33: this peer's own verdicts and reputation tally from public records (tally.rs).
-            let (mut jobs, mut claims, mut results, mut skipped) = (vec![], vec![], vec![], 0usize);
+            // NBS-36: `parts` puts the shards of each job together (parts.rs).
+            let (mut jobs, mut claims, mut filed) = (vec![], vec![], vec![]);
+            let (mut results, mut skipped) = (vec![], 0usize);
             for f in expand(&files) {
                 // SECURITY: a record that does not verify is skipped and counted, never used (CWE-345).
                 match load_queue_rec(&f, p) {
                     Ok(QueueRec::Job(v)) => jobs.push(v),
                     Ok(QueueRec::Claim(v)) => claims.push(v),
+                    Ok(QueueRec::Part(v)) => filed.push(v),
                     Ok(QueueRec::Witness(_)) => {}
                     Err(_) => match read_capped(&f)
                         .map_err(String::from)
-                        .and_then(|b| nexus_bench::host::HostResult::verify(&b, p))
+                        .and_then(|b| HostResult::verify(&b, p))
                     {
                         Ok(r) => results.push(r),
                         Err(_) => skipped += 1,
@@ -2134,28 +2266,32 @@ fn cmd_queue(a: &Args) {
                 }
             }
             let admitted = key_list(a, "--admitted");
-            let tol = int_flag(
-                a,
-                "--tolerance",
-                i64::from(tally::DEFAULT_TOLERANCE),
-                0,
-                1000,
-            ) as u32;
-            let t = tally::tally(
-                &jobs,
-                &claims,
-                &results,
-                &tally::TallyRules {
-                    admitted: admitted.as_deref(),
-                    tol_permille: tol,
-                },
-            )
-            .unwrap_or_else(|e| fail(e));
-            print_json(
-                &serde_json::json!({"tolerance_permille": tol, "admitted_keys": admitted.as_ref().map(Vec::len),
-                "findings": t.findings, "keys": t.keys, "unused_claims": t.unused_claims,
-                "skipped_unverified": skipped}),
-            );
+            let tol = tolerance(a);
+            let rules = TallyRules {
+                admitted: admitted.as_deref(),
+                tol_permille: tol,
+            };
+            let tally = || {
+                tally::tally(&jobs, &claims, &filed, &results, &rules).unwrap_or_else(|e| fail(e))
+            };
+            if sub == "tally" {
+                let t = tally();
+                print_json(&serde_json::json!({
+                    "tolerance_permille": tol, "admitted_keys": admitted.as_ref().map(Vec::len),
+                    "findings": t.findings, "keys": t.keys, "unused_claims": t.unused_claims,
+                    "unused_parts": t.unused_parts, "skipped_unverified": skipped}));
+                return;
+            }
+            // SECURITY: without a list of trusted keys no re-run takes a result out of its job (CWE-345).
+            let t = admitted.is_some().then(tally);
+            let index = parts::Index::build(&jobs, &filed, &results).unwrap_or_else(|e| fail(e));
+            let mut c = parts::combine(&index, t.as_ref(), admitted.as_deref(), tol);
+            if let Some(job) = a.one("--job") {
+                c.scores.retain(|s| s.job_cid == job);
+            }
+            print_json(&serde_json::json!({
+                "tolerance_permille": tol, "admitted_keys": admitted.as_ref().map(Vec::len),
+                "jobs": c.scores, "unused_parts": index.unused, "skipped_unverified": skipped}));
         }
         "draw" => {
             let cid = a.req("--result-cid");

@@ -520,7 +520,10 @@ fn scan_dir(
                         }
                         match split_set_size(&path, &set_stem, total, &canon_dir) {
                             Some(n) => size = n,
-                            None => continue,
+                            None => {
+                                warn_incomplete_set(&path, &fname);
+                                continue;
+                            }
                         }
                         stem = set_stem;
                     }
@@ -722,12 +725,14 @@ fn same_path_text(listed: &str, text: &str, windows: bool) -> bool {
 }
 
 /// Areas of the NEXUS library the desktop writes: `imported` (NTI-128 `models.import`) and one folder per Discover
-/// source (NTI-32, NTI-118..122).
-const LIBRARY_AREAS: [&str; 6] = [
+/// source (NTI-32, NTI-118..122). The names are `SourceId::as_str` in `claude-rust/core/src/model_sources.rs`:
+/// Docker Hub saves below `dockerhub` (only `docker` was listed here, so its models never appeared).
+const LIBRARY_AREAS: [&str; 7] = [
     "imported",
     "hf",
     "modelscope",
     "docker",
+    "dockerhub",
     "ollama",
     "civitai",
 ];
@@ -947,6 +952,26 @@ fn split_set_size(first: &Path, stem: &str, total: usize, canon_dir: &Path) -> O
         size = size.saturating_add(meta.len());
     }
     Some(size)
+}
+
+/// Says once per file that a split model is left out of the list, and which command names the missing part.
+///
+/// Security: the file name is the only text from outside; control characters are replaced (CWE-117). At most 1,000
+/// files are remembered (CWE-400).
+fn warn_incomplete_set(path: &Path, fname: &str) {
+    static SAID: std::sync::Mutex<std::collections::BTreeSet<PathBuf>> =
+        std::sync::Mutex::new(std::collections::BTreeSet::new());
+    let mut said = SAID.lock().unwrap_or_else(|p| p.into_inner());
+    if said.len() < 1000 && said.insert(path.to_path_buf()) {
+        let shown: String = fname
+            .chars()
+            .map(|c| if c.is_control() { '?' } else { c })
+            .collect();
+        eprintln!(
+            "[nexus-runtime] warning: '{shown}' is not in the model list: a part of this split model is missing or is \
+             kept outside the models folder"
+        );
+    }
 }
 
 fn dir_size(dir: &Path) -> u64 {
@@ -1856,6 +1881,10 @@ mod tests {
         std::fs::create_dir_all(&two).unwrap();
         std::fs::write(two.join("a-q4.gguf"), b"GGUF-a").unwrap();
         std::fs::write(two.join("a-q8.gguf"), b"GGUF-b").unwrap();
+        // Docker Hub downloads are saved below the source's own name.
+        let hub = base.join("dockerhub/ai/smol");
+        std::fs::create_dir_all(&hub).unwrap();
+        std::fs::write(hub.join("smol-q4.gguf"), b"GGUF-d").unwrap();
         std::fs::create_dir_all(base.join("elsewhere/x/y")).unwrap();
         std::fs::write(base.join("elsewhere/x/y/z.gguf"), b"GGUF-z").unwrap();
         #[cfg(unix)]
@@ -1874,6 +1903,7 @@ mod tests {
         assert_eq!(
             names,
             vec![
+                "dockerhub--ai--smol",
                 "hf--acme--pair--a-q4",
                 "hf--acme--pair--a-q8",
                 "imported--local--tiny-q4"
