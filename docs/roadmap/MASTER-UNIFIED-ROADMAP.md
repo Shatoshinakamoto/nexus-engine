@@ -902,6 +902,7 @@ Copies of the project's working memory and settings (refreshed by `sync-project-
 - [Local-only HTTP client](../features/local-only-http.md), [its check](../commands/check-local-http.md) and [the reviewed list](../files/local-http-reviewed.md)
 - [System calls of the helper sandboxes](../files/helper-sandbox-calls.md)
 - Release files: [`check_glibc.py`](../commands/check-glibc.md), [the release workflow](../configuration/release-workflow.md) and [the workflow-v1 test workflow](../configuration/workflow-v1-smoke-workflow.md)
+- [Fourth mode reach audit, all 14 domains (2026-12-26)](../qa/fourth-mode-reach-audit-2026-12-26.md)
 - [Engine modules that nothing uses yet](../qa/unused-modules-2026-12-26.md) (row PRC-78)
 - [Native low-bit kernels](../features/native-lowbit-kernels.md)
 - [Ollama generation timings](../features/ollama-generation-timings.md)

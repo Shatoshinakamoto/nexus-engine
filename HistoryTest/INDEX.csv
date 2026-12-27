@@ -2843,12 +2843,14 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-26_142417Z_runtime_e692ed2,2026-12-26T14:24:17Z,runtime,e692ed2,,cloud container,fail,3642,19,122,"nexus-runtime: the whole package with the LoRA provider, requester and offers"
 2026-12-26_142608Z_runtime_5231bc4,2026-12-26T14:26:08Z,runtime,5231bc4,claude/project-thread-1v2ag8,cloud container,pass,1773,0,10,"Runtime library, share routes over HTTP and outgoing-connection audit (CSH-28, 47, 50, 54, 57)"
 2026-12-26_142641Z_share_5231bc4,2026-12-26T14:26:41Z,share,5231bc4,claude/project-thread-1v2ag8,cloud container,pass,333,0,0,"Share, bench and distillation record readers (CSH-28, 47, 50, 54, 57)"
+2026-12-26_142653Z_fourth-mode-caps_522753f,2026-12-26T14:26:53Z,fourth-mode-caps,522753f,,cloud container,pass,91,0,0,"Fourth mode: 42 developer-API rows (streamed-answer gates, cancel, proxy canary)"
 2026-12-26_142722Z_desktop_5231bc4,2026-12-26T14:27:22Z,desktop,5231bc4,claude/project-thread-1v2ag8,cloud container,pass,741,0,20,"Desktop core and terminal program (CSH-28, 47, 50, 54, 57)"
 2026-12-26_143353Z_share_5231bc4,2026-12-26T14:33:53Z,share,5231bc4,claude/project-thread-1v2ag8,cloud container,pass,34,0,0,"Signed test records on real programs, with two real lessons and a real benchmark (CSH-28)"
 2026-12-26_143405Z_share_5231bc4,2026-12-26T14:34:05Z,share,5231bc4,claude/project-thread-1v2ag8,cloud container,pass,68,0,0,"Hub client against a real hub, with packs, publishers and votes (CSH-10, 18, 37, 43, 50, 54, 57)"
 2026-12-26_143421Z_share_5231bc4,2026-12-26T14:34:21Z,share,5231bc4,claude/project-thread-1v2ag8,cloud container,pass,35,0,0,A newer version of an installed item on a real runtime (CSH-47)
 2026-12-26_143426Z_share_5231bc4,2026-12-26T14:34:26Z,share,5231bc4,claude/project-thread-1v2ag8,cloud container,pass,198,0,0,"Items in use on a real runtime with three real public adapters, on the merged code (CSH-46, 48, 60)"
 2026-12-26_143748Z_ci_5231bc4,2026-12-26T14:37:48Z,ci,5231bc4,claude/project-thread-1v2ag8,cloud container,pass,335,0,6,"Quick checks of the Actions workflow, run locally (CSH-28, 47, 50, 54, 57)"
+2026-12-26_143759Z_fourth-mode-caps_16a5fce,2026-12-26T14:37:59Z,fourth-mode-caps,16a5fce,,cloud container,pass,9,0,0,"Fourth mode: proxy engine columns incl. GET cancel (CAP-16360, 16385)"
 2026-12-26_143913Z_runtime_5231bc4,2026-12-26T14:39:13Z,runtime,5231bc4,claude/project-thread-1v2ag8,cloud container,fail,253,5,5,Server and lab tests around the community routes
 2026-12-26_144923Z_runtime_1f7120b,2026-12-26T14:49:23Z,runtime,1f7120b,,cloud container,pass,102,0,3,"nexus-runtime: the 7 test programs that had met the free-space guard, run again with free space"
 2026-12-26_144942Z_runtime_5231bc4,2026-12-26T14:49:42Z,runtime,5231bc4,claude/project-thread-1v2ag8,cloud container,pass,68,0,3,"The two test programs that failed for lack of disk space, with more free space"

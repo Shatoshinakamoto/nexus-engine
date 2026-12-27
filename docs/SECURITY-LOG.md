@@ -218,6 +218,25 @@
 - **Residual risk:** a well-formed file can still hold a bad model; only load files from sources you trust.
 - **Verification:** unit tests with cut-off, oversized and hostile files in both readers; `tests/sweep_routes_http.rs` for the route; [run](../HistoryTest/runs/2026-12-26_175528Z_runtime_920c0dd/RUN.md)
 
+## 2026-12-26 — Capability claims need a caller in the product
+- **Type:** hardening
+- **CVE / CWE / advisory:** none. CWE-1059 (documentation that does not match the product)
+- **Severity:** not scored.
+- **Affected:** fourth-mode catalogue, `scripts/{fourth_mode_cap_evidence,verify-fourth-mode-checklist,master-roadmap-inventory}.py`, `GET /v1/nexus/capabilities/checklist`.
+- **What changed:** 14,383 capabilities, security features among them, were marked done although no shipped program calls them. They are partial now, and CI refuses a done mark without an entry in the reach file.
+- **Why it is secure now:** a reader no longer relies on a protection that the product does not apply (NIST SP 800-53 SA-11, SSDF PW.8). A malformed reach file lowers the number and never raises it.
+- **Verification:** `tests/test_fourth_mode_marks.py`, `scripts/verify-fourth-mode-checklist.py`, the runtime test `capabilities_in_use_follow_the_reach_file`.
+
+## 2026-12-26 — Savepoints and canary gate cover streamed answers
+- **Type:** hardening
+- **CVE / CWE / advisory:** none. CWE-636 (fail open), CWE-345, CWE-400, CWE-918
+- **Severity:** not scored.
+- **Affected:** `crates/nexus-runtime/src/{xiv_layer.rs,xiv_engine.rs,xiv_engine_host.rs,xiv_models.rs}`, `crates/nexus-proxy/src/xiv_proxy_canary.rs`. No new dependency.
+- **What changed:** (1) a savepoint call whose streamed answer could not be collected kept its changes; it is now rolled back. (2) State-patch rows and the files of `convert/stream` and `chimera/graft` were outside the rollback; the database is now captured and the files are published only on commit. (3) Streamed answers can be held for the canary gate. (4) nexus-proxy calls only its configured upstreams for the gate, with size and time limits and the offline switch.
+- **Why it is secure now:** a failed or ungated call leaves no change behind (NIST SI-7, SC-24); no caller-chosen address is contacted (SC-7).
+- **Residual risk:** files written by other routes are still not rolled back; a compile that is already running cannot be interrupted by a cancel; the proxy gate tests the upstream model.
+- **Verification:** the fourth-mode test files listed in [the verification page](features/fourth-mode-verification.md), run archived under `HistoryTest/`.
+
 ## 2026-12-26 — Loaded models cannot fill the RAM any more, and an eject says what it did
 - **Type:** hardening (resource limits on by default)
 - **CVE / CWE / advisory:** none. CWE-400 / CWE-770 (memory without a limit), CWE-1188 (a limit that was off by default and that a typing mistake switched off), CWE-362 (which model is unloaded), CWE-345 (list cache); NIST SP 800-53 SC-5, SC-6, SI-10.

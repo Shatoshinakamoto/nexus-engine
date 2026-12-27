@@ -40,6 +40,7 @@ COPY registry ./registry
 COPY deploy/volunteer/options.json ./deploy/volunteer/options.json
 COPY deploy/nexus/parity-pass-list.json ./deploy/nexus/parity-pass-list.json
 COPY docs/track2/fourth-mode-cap-evidence.json ./docs/track2/fourth-mode-cap-evidence.json
+COPY docs/track2/fourth-mode-cap-reach.json ./docs/track2/fourth-mode-cap-reach.json
 # Optional: the Git commit the image is built from (`--build-arg NEXUS_BUILD_COMMIT="$(git rev-parse HEAD)"`). The build
 # context has no .git folder, so without it `--version` and GET /health say "unknown". Only hex digits are used (CWE-20).
 ARG NEXUS_BUILD_COMMIT=

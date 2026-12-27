@@ -309,12 +309,14 @@ runs.
 | 2026-12-26 14:49:42 | runtime | `5231bc4` | pass | [The two test programs that failed for lack of disk space, with more free space](runs/2026-12-26_144942Z_runtime_5231bc4/RUN.md) |
 | 2026-12-26 14:49:23 | runtime | `1f7120b` | pass | [nexus-runtime: the 7 test programs that had met the free-space guard, run again with free space](runs/2026-12-26_144923Z_runtime_1f7120b/RUN.md) |
 | 2026-12-26 14:39:13 | runtime | `5231bc4` | fail | [Server and lab tests around the community routes](runs/2026-12-26_143913Z_runtime_5231bc4/RUN.md) |
+| 2026-12-26 14:37:59 | fourth-mode-caps | `16a5fce` | pass | [Fourth mode: proxy engine columns incl. GET cancel (CAP-16360, 16385)](runs/2026-12-26_143759Z_fourth-mode-caps_16a5fce/RUN.md) |
 | 2026-12-26 14:37:48 | ci | `5231bc4` | pass | [Quick checks of the Actions workflow, run locally (CSH-28, 47, 50, 54, 57)](runs/2026-12-26_143748Z_ci_5231bc4/RUN.md) |
 | 2026-12-26 14:34:26 | share | `5231bc4` | pass | [Items in use on a real runtime with three real public adapters, on the merged code (CSH-46, 48, 60)](runs/2026-12-26_143426Z_share_5231bc4/RUN.md) |
 | 2026-12-26 14:34:21 | share | `5231bc4` | pass | [A newer version of an installed item on a real runtime (CSH-47)](runs/2026-12-26_143421Z_share_5231bc4/RUN.md) |
 | 2026-12-26 14:34:05 | share | `5231bc4` | pass | [Hub client against a real hub, with packs, publishers and votes (CSH-10, 18, 37, 43, 50, 54, 57)](runs/2026-12-26_143405Z_share_5231bc4/RUN.md) |
 | 2026-12-26 14:33:53 | share | `5231bc4` | pass | [Signed test records on real programs, with two real lessons and a real benchmark (CSH-28)](runs/2026-12-26_143353Z_share_5231bc4/RUN.md) |
 | 2026-12-26 14:27:22 | desktop | `5231bc4` | pass | [Desktop core and terminal program (CSH-28, 47, 50, 54, 57)](runs/2026-12-26_142722Z_desktop_5231bc4/RUN.md) |
+| 2026-12-26 14:26:53 | fourth-mode-caps | `522753f` | pass | [Fourth mode: 42 developer-API rows (streamed-answer gates, cancel, proxy canary)](runs/2026-12-26_142653Z_fourth-mode-caps_522753f/RUN.md) |
 | 2026-12-26 14:26:41 | share | `5231bc4` | pass | [Share, bench and distillation record readers (CSH-28, 47, 50, 54, 57)](runs/2026-12-26_142641Z_share_5231bc4/RUN.md) |
 | 2026-12-26 14:26:08 | runtime | `5231bc4` | pass | [Runtime library, share routes over HTTP and outgoing-connection audit (CSH-28, 47, 50, 54, 57)](runs/2026-12-26_142608Z_runtime_5231bc4/RUN.md) |
 | 2026-12-26 14:24:17 | runtime | `e692ed2` | fail | [nexus-runtime: the whole package with the LoRA provider, requester and offers](runs/2026-12-26_142417Z_runtime_e692ed2/RUN.md) |

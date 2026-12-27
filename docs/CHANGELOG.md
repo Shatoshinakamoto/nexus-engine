@@ -398,6 +398,36 @@ Security log: [2026-12-22](SECURITY-LOG.md).
 
 Run: [`2026-12-26_175528Z_runtime_920c0dd`](../HistoryTest/runs/2026-12-26_175528Z_runtime_920c0dd/RUN.md).
 
+## 2026-12-26 - Fourth mode is counted by what a person can use
+
+### Changed
+- A fourth-mode capability is done only when a shipped program reaches it. 2,236 done, 14,383 partial, 241 open of 16,860 (before: 16,619 done). Test-only rows
+  carry the new mark `[~]`. Owner decision; [reach audit](qa/fourth-mode-reach-audit-2026-12-26.md),
+  [how an entry gets its mark](features/fourth-mode-verification.md).
+- `scripts/verify-fourth-mode-checklist.py` (CI) also fails on a mark that the evidence and reach files do not allow, and on
+  pages that quote other totals. The master roadmap counts `[~]` rows as partial.
+
+### Added
+- `docs/track2/fourth-mode-cap-reach.json`: what makes each capability reachable. `scripts/fourth_mode_cap_evidence.py --marks`.
+- `GET /v1/nexus/capabilities/checklist` reports `done`, `done_ids` and `partial`; capability receipts carry `in_use`.
+
+## 2026-12-26 - Fourth mode: 42 developer-API rows (streamed-answer gates, cancel, proxy canary)
+
+### Added
+- `x-nexus-canary`, `x-nexus-wire` and `x-nexus-deterministic` work on the streamed endpoints; background `GET` and
+  streamed calls can be cancelled and preempted; nexus-proxy runs the sealed canary suite on its upstream
+  ([quality layer](features/fourth-mode-domain-xiv-quality-layer.md), [engine qualities](features/fourth-mode-xiv-engine-qualities.md)).
+
+### Changed
+- A canary call on a streamed endpoint was refused (`409 canary_needs_buffered_answer`); it is now held back until the
+  gate has decided.
+- Under a savepoint, `convert/stream` and `chimera/graft` publish their files only on commit.
+
+### Fixed
+- A rolled-back `stream/state-patch` call now removes its patch rows (the database joined the savepoint).
+- A store-and-forward timeout or size refusal no longer keeps the changes of a savepoint call.
+- The heatmap stream task ends when its client goes away.
+
 ## 2026-12-26 - NEXUS Desktop shows and ejects every loaded model, and models give their memory back
 
 ### Added
