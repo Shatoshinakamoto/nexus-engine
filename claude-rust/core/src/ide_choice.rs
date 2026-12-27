@@ -177,10 +177,16 @@ fn kairos_tile(stored: &Stored, home: &Path) -> Value {
     let chosen = stored.chosen == KAIROS;
     let state = if !cfg!(windows) {
         "unknown"
-    } else if plain_file_below(home, &external_ide::KAIROS_WINDOWS_COMMAND) {
-        "commandFound"
     } else {
-        "notFound"
+        let show = stored.show_other;
+        if !show {
+            // The contract's rows don't appear when the switch is off.
+            "notShowing"
+        } else if plain_file_below(home, &external_ide::KAIROS_WINDOWS_COMMAND) {
+            "commandFound"
+        } else {
+            "notFound"
+        }
     };
     json!({
         "id": KAIROS,
