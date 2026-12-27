@@ -1,0 +1,25 @@
+Starting NEXUS Engine E2E Test Run (22 test(s), run_id=run_1798302100017_6055)...
+[PASS] T3-01 (476.1ms) - mcp-gateway tool compilation -> nexus-store (tool_cards + tool_cards_fts) -> nexus-cli tools route ranking
+[PASS] T3-02 (313.7ms) - nexus-cli tools register -> nexus-proxy /api/chat top-k engram injection -> capability.find lazy expansion
+[PASS] T3-03 (85.4ms) - nexus-proxy /nexus/tools/execute (>250 tokens) -> Airlock -> artifacts table -> artifact.query jsonpath & lines
+[PASS] T3-04 (617.5ms) - nexus-proxy /nexus/airlock/ingest (<=250 vs >250 tokens) -> nexus-cli airlock query (section: & regex:)
+[PASS] T3-05 (85.3ms) - Airlock artifact creation -> task.update(status='completed') -> Scrubber -> Fact node & derived_from edge
+[PASS] T3-06 (78.0ms) - Multi-turn /api/chat -> task.update Working Memory scrubbing -> KV-cache prefix_hash stability
+[PASS] T3-07 (86.6ms) - Airlock artifact -> episodic_memories (source_artifact_id) -> memory.recall hybrid rank fusion within budget_tokens
+[PASS] T3-08 (89.0ms) - nexus-proxy /api/embed deterministic vector generation -> nexus-store tool_cards & episodic_memories retrieval
+[PASS] T3-09 (692.6ms) - nexus-proxy /nexus/tools/execute on readonly tool -> normalized args_hash cache hit -> TTL expiry miss
+[PASS] T3-10 (279.5ms) - nexus-proxy write cache bypass, unsupported idempotency rejection, and permission gate
+[PASS] T3-11 (81.2ms) - Repeated broken tool call on /nexus/tools/execute -> Failure Memory loop prevention + Error node in task_nodes
+[PASS] T3-12 (68.4ms) - Verifier schema validation + provenance enforcement + contradicts/supersedes edges in task_edges
+[PASS] T3-13 (74.1ms) - Declarative workflow (/nexus/workflows/execute) -> chained readonly + Airlock -> pause on write/destructive
+[PASS] T3-14 (83.8ms) - nexus-proxy OpenAI /v1/chat/completions (stream: false & true SSE) + Context Packer + Hybrid Tool Router
+[PASS] T3-15 (744.5ms) - Full state lifecycle across all 5 tables -> GET /nexus/state/summary <-> nexus-cli status & graph inspect parity
+[PASS] T3-16 (199.2ms) - mcp-gateway secret redaction (API_KEY, TOKEN, PASSWORD, SECRET, Bearer) -> nexus-proxy Airlock & SQLite audit
+[PASS] T3-17 (298.1ms) - Synthetic .safetensors -> compile_weights.py (--calibrate --profile-sparsity) -> nexus-ir inspect & route (2%-15%)
+[PASS] T3-18 (14.7ms) - Synthetic .gguf (v3) -> nexus-ir inspect manifest -> nexus-ternary quantize & matmul (cpu, simd, wgpu equivalence)
+[PASS] T3-19 (327.9ms) - compile_weights.py Absmean 1.58-bit ternary quantization -> nexus-ternary matmul numerical verification
+[PASS] T3-20 (426.5ms) - nexus-cli benchmark --mode mock <-> benchmarks/baseline-runner -> Track 1 & Track 2 metrics verification
+[PASS] T3-21 (63.8ms) - Monorepo workspace build & cross-track decoupling + CLAUDE.md security headers & docs/ cross-check
+[PASS] T3-22 (604.8ms) - Cross-component SQL injection & ReDoS resilience across mcp-gateway -> nexus-store -> nexus-airlock -> nexus-cli
+------------------------------------------------------------------------------
+E2E Run Complete: total=22, passed=22, failed=0, duration=6847.6ms

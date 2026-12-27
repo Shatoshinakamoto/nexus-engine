@@ -1,0 +1,340 @@
+{
+  "run_id": "run_1798295936799_21511",
+  "timestamp": "2026-12-26T14:39:04.376677+00:00",
+  "total": 22,
+  "passed": 22,
+  "failed": 0,
+  "duration_ms": 7577.01,
+  "tiers": {
+    "1": {
+      "total": 0,
+      "passed": 0,
+      "failed": 0
+    },
+    "2": {
+      "total": 0,
+      "passed": 0,
+      "failed": 0
+    },
+    "3": {
+      "total": 22,
+      "passed": 22,
+      "failed": 0
+    },
+    "4": {
+      "total": 0,
+      "passed": 0,
+      "failed": 0
+    }
+  },
+  "results": [
+    {
+      "test_id": "T3-01",
+      "tier": 3,
+      "features": [
+        "F-01",
+        "F-03",
+        "F-11",
+        "F-12",
+        "F-16"
+      ],
+      "description": "mcp-gateway tool compilation -> nexus-store (tool_cards + tool_cards_fts) -> nexus-cli tools route ranking",
+      "status": "PASSED",
+      "duration_ms": 622.52,
+      "error": null
+    },
+    {
+      "test_id": "T3-02",
+      "tier": 3,
+      "features": [
+        "F-03",
+        "F-04",
+        "F-06",
+        "F-07",
+        "F-12",
+        "F-16"
+      ],
+      "description": "nexus-cli tools register -> nexus-proxy /api/chat top-k engram injection -> capability.find lazy expansion",
+      "status": "PASSED",
+      "duration_ms": 362.31,
+      "error": null
+    },
+    {
+      "test_id": "T3-03",
+      "tier": 3,
+      "features": [
+        "F-03",
+        "F-04",
+        "F-05",
+        "F-08"
+      ],
+      "description": "nexus-proxy /nexus/tools/execute (>250 tokens) -> Airlock -> artifacts table -> artifact.query jsonpath & lines",
+      "status": "PASSED",
+      "duration_ms": 91.48,
+      "error": null
+    },
+    {
+      "test_id": "T3-04",
+      "tier": 3,
+      "features": [
+        "F-03",
+        "F-04",
+        "F-05",
+        "F-08",
+        "F-16"
+      ],
+      "description": "nexus-proxy /nexus/airlock/ingest (<=250 vs >250 tokens) -> nexus-cli airlock query (section: & regex:)",
+      "status": "PASSED",
+      "duration_ms": 642.17,
+      "error": null
+    },
+    {
+      "test_id": "T3-05",
+      "tier": 3,
+      "features": [
+        "F-03",
+        "F-05",
+        "F-06",
+        "F-10",
+        "F-14"
+      ],
+      "description": "Airlock artifact creation -> task.update(status='completed') -> Scrubber -> Fact node & derived_from edge",
+      "status": "PASSED",
+      "duration_ms": 224.26,
+      "error": null
+    },
+    {
+      "test_id": "T3-06",
+      "tier": 3,
+      "features": [
+        "F-04",
+        "F-06",
+        "F-10"
+      ],
+      "description": "Multi-turn /api/chat -> task.update Working Memory scrubbing -> KV-cache prefix_hash stability",
+      "status": "PASSED",
+      "duration_ms": 178.62,
+      "error": null
+    },
+    {
+      "test_id": "T3-07",
+      "tier": 3,
+      "features": [
+        "F-03",
+        "F-05",
+        "F-06",
+        "F-09"
+      ],
+      "description": "Airlock artifact -> episodic_memories (source_artifact_id) -> memory.recall hybrid rank fusion within budget_tokens",
+      "status": "PASSED",
+      "duration_ms": 93.66,
+      "error": null
+    },
+    {
+      "test_id": "T3-08",
+      "tier": 3,
+      "features": [
+        "F-03",
+        "F-04",
+        "F-09",
+        "F-12"
+      ],
+      "description": "nexus-proxy /api/embed deterministic vector generation -> nexus-store tool_cards & episodic_memories retrieval",
+      "status": "PASSED",
+      "duration_ms": 74.84,
+      "error": null
+    },
+    {
+      "test_id": "T3-09",
+      "tier": 3,
+      "features": [
+        "F-03",
+        "F-04",
+        "F-13"
+      ],
+      "description": "nexus-proxy /nexus/tools/execute on readonly tool -> normalized args_hash cache hit -> TTL expiry miss",
+      "status": "PASSED",
+      "duration_ms": 675.85,
+      "error": null
+    },
+    {
+      "test_id": "T3-10",
+      "tier": 3,
+      "features": [
+        "F-03",
+        "F-04",
+        "F-11",
+        "F-13",
+        "F-14"
+      ],
+      "description": "nexus-proxy write cache bypass, unsupported idempotency rejection, and permission gate",
+      "status": "PASSED",
+      "duration_ms": 337.85,
+      "error": null
+    },
+    {
+      "test_id": "T3-11",
+      "tier": 3,
+      "features": [
+        "F-03",
+        "F-04",
+        "F-13",
+        "F-14"
+      ],
+      "description": "Repeated broken tool call on /nexus/tools/execute -> Failure Memory loop prevention + Error node in task_nodes",
+      "status": "PASSED",
+      "duration_ms": 83.16,
+      "error": null
+    },
+    {
+      "test_id": "T3-12",
+      "tier": 3,
+      "features": [
+        "F-03",
+        "F-04",
+        "F-10",
+        "F-14"
+      ],
+      "description": "Verifier schema validation + provenance enforcement + contradicts/supersedes edges in task_edges",
+      "status": "PASSED",
+      "duration_ms": 69.93,
+      "error": null
+    },
+    {
+      "test_id": "T3-13",
+      "tier": 3,
+      "features": [
+        "F-04",
+        "F-05",
+        "F-13",
+        "F-14",
+        "F-15"
+      ],
+      "description": "Declarative workflow (/nexus/workflows/execute) -> chained readonly + Airlock -> pause on write/destructive",
+      "status": "PASSED",
+      "duration_ms": 79.42,
+      "error": null
+    },
+    {
+      "test_id": "T3-14",
+      "tier": 3,
+      "features": [
+        "F-04",
+        "F-06",
+        "F-12"
+      ],
+      "description": "nexus-proxy OpenAI /v1/chat/completions (stream: false & true SSE) + Context Packer + Hybrid Tool Router",
+      "status": "PASSED",
+      "duration_ms": 72.47,
+      "error": null
+    },
+    {
+      "test_id": "T3-15",
+      "tier": 3,
+      "features": [
+        "F-03",
+        "F-04",
+        "F-10",
+        "F-14",
+        "F-16"
+      ],
+      "description": "Full state lifecycle across all 5 tables -> GET /nexus/state/summary <-> nexus-cli status & graph inspect parity",
+      "status": "PASSED",
+      "duration_ms": 772.81,
+      "error": null
+    },
+    {
+      "test_id": "T3-16",
+      "tier": 3,
+      "features": [
+        "F-03",
+        "F-05",
+        "F-11",
+        "F-20"
+      ],
+      "description": "mcp-gateway secret redaction (API_KEY, TOKEN, PASSWORD, SECRET, Bearer) -> nexus-proxy Airlock & SQLite audit",
+      "status": "PASSED",
+      "duration_ms": 231.95,
+      "error": null
+    },
+    {
+      "test_id": "T3-17",
+      "tier": 3,
+      "features": [
+        "F-17",
+        "F-18"
+      ],
+      "description": "Synthetic .safetensors -> compile_weights.py (--calibrate --profile-sparsity) -> nexus-ir inspect & route (2%-15%)",
+      "status": "PASSED",
+      "duration_ms": 313.47,
+      "error": null
+    },
+    {
+      "test_id": "T3-18",
+      "tier": 3,
+      "features": [
+        "F-17",
+        "F-19"
+      ],
+      "description": "Synthetic .gguf (v3) -> nexus-ir inspect manifest -> nexus-ternary quantize & matmul (cpu, simd, wgpu equivalence)",
+      "status": "PASSED",
+      "duration_ms": 17.33,
+      "error": null
+    },
+    {
+      "test_id": "T3-19",
+      "tier": 3,
+      "features": [
+        "F-18",
+        "F-19"
+      ],
+      "description": "compile_weights.py Absmean 1.58-bit ternary quantization -> nexus-ternary matmul numerical verification",
+      "status": "PASSED",
+      "duration_ms": 416.19,
+      "error": null
+    },
+    {
+      "test_id": "T3-20",
+      "tier": 3,
+      "features": [
+        "F-02",
+        "F-05",
+        "F-12",
+        "F-13",
+        "F-16"
+      ],
+      "description": "nexus-cli benchmark --mode mock <-> benchmarks/baseline-runner -> Track 1 & Track 2 metrics verification",
+      "status": "PASSED",
+      "duration_ms": 446.43,
+      "error": null
+    },
+    {
+      "test_id": "T3-21",
+      "tier": 3,
+      "features": [
+        "F-01",
+        "F-20"
+      ],
+      "description": "Monorepo workspace build & cross-track decoupling + CLAUDE.md security headers & docs/ cross-check",
+      "status": "PASSED",
+      "duration_ms": 61.08,
+      "error": null
+    },
+    {
+      "test_id": "T3-22",
+      "tier": 3,
+      "features": [
+        "F-03",
+        "F-05",
+        "F-08",
+        "F-11",
+        "F-16",
+        "F-20"
+      ],
+      "description": "Cross-component SQL injection & ReDoS resilience across mcp-gateway -> nexus-store -> nexus-airlock -> nexus-cli",
+      "status": "PASSED",
+      "duration_ms": 658.24,
+      "error": null
+    }
+  ]
+}

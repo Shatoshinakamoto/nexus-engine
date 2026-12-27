@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "2b216561e6f6bde1796e68b7e158dfa763b4949fdad81df4489f7b8ea1403cc8",
+   "size": 1776
+  },
+  "command.txt": {
+   "sha256": "7ba74a64374757a8badf81cc14152471c112811f5a8a8568070cbf0ac4d686fc",
+   "size": 10
+  },
+  "environment.md": {
+   "sha256": "4aab6f69b03426a8a61be045944a69ed12b9f8732a21994df31e8beb60b20f7b",
+   "size": 128
+  },
+  "logs/merge596-checks.log": {
+   "sha256": "4f729f0bd7e326eeaa5a313305647330047185955ea514dc152bba16f976d11d",
+   "size": 29142
+  },
+  "results/summary.txt": {
+   "sha256": "b50ff81ea047aacc9757e73423bdd2f7f0565e68f2a9852025b1ddb88f8b9861",
+   "size": 286
+  }
+ },
+ "previous": {
+  "manifest_sha256": "3255d62ea80789acf7769d1b5b64f773eff661be525e8cc2855e86010c77fe52",
+  "run_id": "2026-12-27_001116Z_engine_58efc87"
+ },
+ "run": {
+  "area": "ci-replay",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-27T00:28:39Z",
+  "commit": "ea78679a3eba37c63ca9a2458f57695a781252c3",
+  "count_unit": "",
+  "date_utc": "2026-12-27T00:28:39Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-27_002839Z_ci-replay_ea78679",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": null,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Local checks after merging main into the containment branch",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

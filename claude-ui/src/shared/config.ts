@@ -15,7 +15,7 @@
  * Dependencies: none.
  */
 
-import type { DesktopConfig, McpServerConfig, ProxyTuning, ThemePref, ToolRisk } from "../bridge/types";
+import type { DesktopConfig, McpContain, McpServerConfig, ProxyTuning, ThemePref, ToolRisk } from "../bridge/types";
 import { isHiddenOrControl } from "./setup";
 
 export const CONFIG_VERSION = 1 as const;
@@ -265,6 +265,58 @@ export const SECRET_REF = /^\$\{secret:([A-Za-z0-9_.-]{1,64})\}$/;
 const SERVER_NAME = /^[a-zA-Z0-9_-]{1,64}$/;
 const TOOL_ID = /^[a-zA-Z0-9_-]{1,64}:[a-zA-Z0-9_.:-]{1,128}$/;
 
+const CONTAIN_KEYS = ["with", "image", "network", "folders", "runtime", "memory_mb", "cpus"];
+const CONTAIN_RUNTIMES = ["runsc", "kata", "kata-runtime", "io.containerd.kata.v2", "krun"];
+// SECURITY: an image name can never start with a dash and be read as a flag of the container program (CWE-88).
+const CONTAIN_IMAGE = /^[a-z0-9][a-z0-9._:/-]{0,199}(?::[A-Za-z0-9_][A-Za-z0-9._-]{0,127})?(?:@sha256:[0-9a-f]{64})?$/;
+
+/**
+ * Checks how a local tool server is contained. The same rules as `parseContainment` in packages/mcp-gateway, which
+ * enforces them; the folders themselves are judged there, on the disk, at every start.
+ * SECURITY: an unknown key or value is refused, so a typing mistake never means "less contained" (CWE-636). Settings
+ * equal to the strict default are left out, so equal settings always have the same form and digest.
+ */
+function mcpContain(v: unknown, key: string): McpContain {
+  if (!isObj(v)) fail(key, "must be an object");
+  if (Object.keys(v).some((k) => !CONTAIN_KEYS.includes(k))) fail(key, "has an unknown setting");
+  if (v.with !== "docker" && v.with !== "podman" && v.with !== "bubblewrap") fail(`${key}.with`, "must be docker, podman or bubblewrap");
+  const engine = v.with !== "bubblewrap";
+  const out: McpContain = { with: v.with as McpContain["with"] };
+  if (engine) {
+    if (typeof v.image !== "string" || !CONTAIN_IMAGE.test(v.image)) fail(`${key}.image`, "must name a container image");
+    out.image = v.image as string;
+  } else if (["image", "runtime", "memory_mb", "cpus"].some((k) => v[k] !== undefined)) {
+    fail(key, "image, runtime, memory and processors are only for docker and podman");
+  }
+  if (v.network !== undefined && typeof v.network !== "boolean") fail(`${key}.network`, "must be true or false");
+  if (v.network === true) out.network = true;
+  if (v.folders !== undefined) {
+    if (!Array.isArray(v.folders) || v.folders.length > 8) fail(`${key}.folders`, "must be a list of at most 8 folders");
+    const folders = (v.folders as unknown[]).map((f, i) => {
+      const k = `${key}.folders[${i}]`;
+      if (!isObj(f) || Object.keys(f).some((n) => n !== "path" && n !== "write")) fail(k, "must be {path, write}");
+      const path = str(f.path, `${k}.path`, "", 1024);
+      if (!/^(?:\/|[A-Za-z]:[\\/])/.test(path) || /[,"'\0\r\n]/.test(path) || [...path].some((ch) => isHiddenOrControl(ch.codePointAt(0) ?? 0))) fail(`${k}.path`, "must be a whole path without quotes or commas");
+      if (f.write !== undefined && typeof f.write !== "boolean") fail(`${k}.write`, "must be true or false");
+      return f.write === true ? { path, write: true as const } : { path };
+    });
+    if (folders.length > 0) out.folders = folders;
+  }
+  if (v.runtime !== undefined) {
+    if (typeof v.runtime !== "string" || !CONTAIN_RUNTIMES.includes(v.runtime)) fail(`${key}.runtime`, `must be one of ${CONTAIN_RUNTIMES.join(", ")}`);
+    out.runtime = v.runtime as McpContain["runtime"];
+  }
+  if (v.memory_mb !== undefined) {
+    if (!Number.isInteger(v.memory_mb) || (v.memory_mb as number) < 64 || (v.memory_mb as number) > 65536) fail(`${key}.memory_mb`, "must be a whole number from 64 to 65536");
+    out.memory_mb = v.memory_mb as number;
+  }
+  if (v.cpus !== undefined) {
+    if (!Number.isInteger(v.cpus) || (v.cpus as number) < 1 || (v.cpus as number) > 64) fail(`${key}.cpus`, "must be a whole number from 1 to 64");
+    out.cpus = v.cpus as number;
+  }
+  return out;
+}
+
 function mcpServer(v: unknown, key: string): McpServerConfig {
   if (!isObj(v)) fail(key, "must be an object");
   const name = str(v.name, `${key}.name`, "", 64);
@@ -285,7 +337,8 @@ function mcpServer(v: unknown, key: string): McpServerConfig {
         env[envName] = value;
       }
     }
-    return { name, type: "stdio", command, args: args(v.args, `${key}.args`), env };
+    const server = { name, type: "stdio" as const, command, args: args(v.args, `${key}.args`), env };
+    return v.contain === undefined ? server : { ...server, contain: mcpContain(v.contain, `${key}.contain`) };
   }
   if (v.type === "sse") {
     const url = str(v.url, `${key}.url`, "", 4096);

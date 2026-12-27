@@ -4,7 +4,7 @@
 //! Claude supports"). A connector is a saved Connection of kind `mcp`: a remote MCP server reached over the
 //! streamable HTTP transport. Bridge methods:
 //! - `mcp.tools {id}`: the connector's tools (initialize + tools/list);
-//! - `mcp.call {id, tool, arguments}`: run one tool, after the person allows that call in a native dialog;
+//! - `mcp.call {id, tool, arguments, place?}` (`place`: crate::tool_place): run one tool, after the person allows that call in a native dialog;
 //! - `mcp.signIn {id}`: OAuth 2.1 sign-in in the system browser (PKCE, loopback redirect), tokens kept in the
 //!   encrypted key store under `mcp-oauth.<id>`;
 //! - `mcp.signOut {id}`: forget those tokens.
@@ -284,6 +284,7 @@ impl Bridge {
                 // SECURITY: NTI-69: the model-written arguments are the action, so they are shown in full; the
                 // dialog pages long text and refuses a request too long to show (CWE-451), never a cut copy.
                 format!("Arguments: {}", crate::describe::quote(&shown, crate::describe::FULL)),
+                crate::tool_place::Place::Elsewhere.line().into(),
                 "A Develop chat asked for this tool. It may read or change data in that service.".into(),
             ],
             body: json!({ "id": c.id, "tool": tool }),

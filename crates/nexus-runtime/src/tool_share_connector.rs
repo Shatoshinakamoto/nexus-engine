@@ -182,6 +182,8 @@ struct Share {
     name: String,
     project_id: String,
     gateway: String,
+    /// The weakest walls of its tools: `host`, `container` or `vm`.
+    runs_in: &'static str,
     tools: Vec<SharedTool>,
     expires_at: i64,
     stop: Arc<AtomicBool>,
@@ -379,9 +381,34 @@ async fn local_tools() -> Result<Vec<Value>, (StatusCode, &'static str, &'static
                 "purpose": purpose,
                 "schema": schema,
                 "shareable": valid_part(server) && valid_part(tool),
+                "runs_in": walls(t.get("runs_in").and_then(Value::as_str)),
             }))
         })
         .collect())
+}
+
+/// How a tool's server is kept apart from this computer, as the local MCP gateway enforces it (TRC-4). A gateway from
+/// before that answers nothing, and everything not known to be contained is `host`: a badge may never claim more
+/// than is true (CWE-451).
+fn walls(told: Option<&str>) -> &'static str {
+    match told {
+        Some("container") => "container",
+        Some("vm") => "vm",
+        _ => "host",
+    }
+}
+
+/// The weakest walls of all the tools of a share: one tool without them makes the whole share `host`.
+fn weakest_walls<'a>(tools: impl Iterator<Item = &'a str>) -> &'static str {
+    let mut out = "vm";
+    for t in tools {
+        match (t, out) {
+            ("vm", _) | ("container", "container") => {}
+            ("container", _) => out = "container",
+            _ => return "host",
+        }
+    }
+    out
 }
 
 /// Runs one call on the local MCP gateway; returns (result text, is_error).
@@ -750,7 +777,7 @@ pub async fn handle_status() -> Response {
         .iter()
         .map(|s| {
             json!({
-                "id": s.id, "name": s.name, "project_id": s.project_id, "gateway": s.gateway, "state": s.state,
+                "id": s.id, "name": s.name, "project_id": s.project_id, "gateway": s.gateway, "runs_in": s.runs_in, "state": s.state,
                 "expires_at": s.expires_at, "last_poll_unix": s.last_poll_unix,
                 "answered": s.answered, "declined": s.declined, "failed": s.failed,
                 "tools": s.tools.iter().map(|t| json!({ "server": t.server, "tool": t.tool, "level": t.level })).collect::<Vec<_>>(),
@@ -866,6 +893,7 @@ pub async fn handle_start(body: Bytes) -> Response {
     };
     let mut picked = Vec::new();
     let mut wire = Vec::new();
+    let mut in_what = Vec::new();
     for p in &b.tools {
         let Some(t) = local.iter().find(|t| {
             t["server"] == p.server.as_str()
@@ -887,6 +915,7 @@ pub async fn handle_start(body: Bytes) -> Response {
             w["parameters"] = t["schema"].clone();
         }
         wire.push(w);
+        in_what.push(t["runs_in"].as_str().unwrap_or("host"));
         picked.push(SharedTool {
             server: p.server.clone(),
             tool: p.tool.clone(),
@@ -901,14 +930,26 @@ pub async fn handle_start(body: Bytes) -> Response {
     if let Some(t) = b.ttl_s {
         create["ttl_s"] = json!(t);
     }
-    let r = match client
-        .post(format!("{base}/v1/tool-shares"))
-        .bearer_auth(&b.api_key)
-        .timeout(Duration::from_secs(20))
-        .json(&create)
-        .send()
-        .await
-    {
+    // Where the tools run is told to the people whose runs may call them (tool-places.md on the P2P-AI side).
+    let runs_in = weakest_walls(in_what.into_iter());
+    create["runs_in"] = json!(runs_in);
+    let post = |body: &Value| {
+        client
+            .post(format!("{base}/v1/tool-shares"))
+            .bearer_auth(&b.api_key)
+            .timeout(Duration::from_secs(20))
+            .json(body)
+            .send()
+    };
+    let mut sent = post(&create).await;
+    if matches!(&sent, Ok(r) if r.status() == StatusCode::BAD_REQUEST) {
+        // A gateway from before `runs_in` refuses the unknown field; nothing else about the share changes without it.
+        if let Some(o) = create.as_object_mut() {
+            o.remove("runs_in");
+        }
+        sent = post(&create).await;
+    }
+    let r = match sent {
         Ok(r) => r,
         Err(_) => {
             return refuse(
@@ -958,6 +999,7 @@ pub async fn handle_start(body: Bytes) -> Response {
         name: b.name.clone(),
         project_id: b.project_id.clone(),
         gateway: base.clone(),
+        runs_in,
         tools: picked.clone(),
         expires_at: answer
             .get("expires_at")
@@ -1053,6 +1095,17 @@ pub async fn handle_decide(body: Bytes) -> Response {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// One tool that runs directly on this computer makes the share `host`; an unknown word is never "contained".
+    #[test]
+    fn the_weakest_walls_name_the_share() {
+        let of = |l: &[&str]| weakest_walls(l.iter().map(|t| walls(Some(t))));
+        assert_eq!(of(&["vm", "vm"]), "vm");
+        assert_eq!(of(&["vm", "container", "vm"]), "container");
+        assert_eq!(of(&["container", "host"]), "host");
+        assert_eq!(of(&["container", "Container"]), "host");
+        assert_eq!(walls(None), "host");
+    }
 
     #[test]
     fn names_follow_the_gateways_patterns() {

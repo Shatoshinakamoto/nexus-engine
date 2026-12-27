@@ -1,0 +1,70 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "a603dd9403484e1ab542850c3430959fd0748685aada53975d34fc25f0122937",
+   "size": 1521
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "50314f8ddd4f407fea05c874a71f2fed5b52e316dbb049e65cbe077236ea4d59",
+   "size": 122
+  },
+  "logs/tier1.log": {
+   "sha256": "5ea4ce6540773c9cbb7c7887954bfec8aa31407d8450a94b1b7c691aa9d7cb09",
+   "size": 11751
+  },
+  "logs/tier2.log": {
+   "sha256": "8523a770c4cd49c81fa5fbdca8094f748af290bd7af31ca87cdb19060aa6442c",
+   "size": 11895
+  },
+  "logs/tier3.log": {
+   "sha256": "bec0cb472343323f9595ae99453a2b295a27cc207275ec1ef26c88f30ab324ea",
+   "size": 3110
+  },
+  "logs/tier4.log": {
+   "sha256": "03e8f944271c9fa926735bfbfa1b814705efe2d8b561dde857218e03721113a8",
+   "size": 1837
+  },
+  "results/summary.txt": {
+   "sha256": "e441002fbfd7d624c71347d7652ccdcaf8307f3bdee2ea60a53f4f35fd3b3320",
+   "size": 260
+  }
+ },
+ "previous": {
+  "manifest_sha256": "c4fbd62c3a38c8631cbc3da12d71d18cb011b6d2cd3a15e09a6defb46c3fe963",
+  "run_id": "2026-12-26_162107Z_mcp-containment_a8ab248"
+ },
+ "run": {
+  "area": "e2e",
+  "branch_or_pr": "596",
+  "collected_utc": "2026-12-26T16:26:09Z",
+  "commit": "a8ab24804f78a48229b05b92f3995e3d5798529a",
+  "count_unit": "",
+  "date_utc": "2026-12-26T16:26:09Z",
+  "dirty": true,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-26_162609Z_e2e_a8ab248",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 234,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "Build peer sandboxes and tool controls",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "End-to-end tiers 1 to 4 after merging main",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

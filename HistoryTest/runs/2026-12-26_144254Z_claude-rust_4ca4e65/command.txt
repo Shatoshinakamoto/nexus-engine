@@ -1,0 +1,2 @@
+# run in repository folder `claude-rust`, as an argument list (no shell)
+bash -c cd /home/user/nexus-engine/claude-rust && cargo test --locked -p claude-rust-core

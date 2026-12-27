@@ -19,6 +19,7 @@ export * from './store/sqlite-store.js';
 export * from './host/mcp-host-pool.js';
 export * from './host/gateway-http.js';
 export * from './host/approvals.js';
+export * from './host/containment.js';
 export * from './host/sse-event-limit.js';
 export * from './host/sse-post-limit.js';
 export * from './host/local-fetch.js';

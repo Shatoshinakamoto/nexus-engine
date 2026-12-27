@@ -7,6 +7,20 @@
   also refuses before it starts when the drive is at the floor already. The earlier entry about an output without a
   folder held for jobs only.
 
+## 2026-12-26 - Your own MCP servers can run in a container, in Bubblewrap or in a virtual machine
+
+## Added
+- Tools, Gateway: "Change where it runs" for every local MCP server. Docker, Podman, Podman with krun, Docker with Kata, or
+  Bubblewrap on Linux; no network and no folder unless you name it. The MCP gateway enforces it and never starts a server
+  without its wall instead. Page: [features/contained-mcp-servers.md](features/contained-mcp-servers.md).
+- A contained server that cannot start says why in plain words, for example that its image is missing or that a file it needs
+  is not in a shared folder. A folder under `/root` is refused with the reason, because the server inside is never root.
+- `NEXUS_MCP_REQUIRE_CONTAINMENT=true` refuses to start the MCP gateway while a local server has no wall.
+- `GET /v1/tools` of the MCP gateway and the tool shares of a project say where each tool runs.
+- Develop chats show where every connector runs: this computer in a sandbox, this computer, or another service. **Where
+  tools may run** limits it for a chat, and the desktop core refuses a call outside the limit before anything starts. The
+  approval dialog names the place. Page: [features/develop-tab.md](features/develop-tab.md).
+
 ## 2026-12-26 - NEXUS Desktop shows and ejects every loaded model, and models give their memory back
 
 ### Added
@@ -2515,7 +2529,6 @@ Runs: [lock, format, lint, 54 + 6 crate tests, 5 training tests, 9 runtime tests
 - `host::check_host` and the new `local_score` share one private rule function. The behaviour of `check_host` is the
   same: its 28 shared cases (`tests/data/host-vectors.json`) pass unchanged.
 
-
 ## 2026-12-22 (NTI-150 broad screen and the word "kind")
 ### Changed
 - The switchable broad child-safety screen counts "kind" as the German word for child only with German context
@@ -2623,7 +2636,6 @@ Runs: [lock, format, lint, 54 + 6 crate tests, 5 training tests, 9 runtime tests
 ### Changed
 - `crates/nexus-swarm`: community sessions also carry request types 50 and 51; a record answer costs 512 KiB of the
   shared upload cap. Types 48 and 49 are unchanged.
-
 
 ## 2026-12-22 - Front matter authors: signer rules, set 4 gate not met (NTI-145)
 
@@ -2768,7 +2780,6 @@ Runs: [lock, format, lint, 54 + 6 crate tests, 5 training tests, 9 runtime tests
 ### Changed
 - Plan row NBS-37 partial (a signing tool for reviewers other than the master is open); master row 43 | 19 | 8 | 16.
 
-
 ## 2026-12-22 - Sheprd concepts plan: IDE panels, SHP-N1 and SHP-N2
 ### Changed
 - `docs/roadmap/SHEPRD-CONCEPTS-PLAN.md`: statuses and build log synced with nexus-p2p-ide and nexus-p2p-network;
@@ -2795,7 +2806,6 @@ Runs: [lock, format, lint, 54 + 6 crate tests, 5 training tests, 9 runtime tests
   Run: [2026-12-22_074215Z_bench_ef0c79f](../HistoryTest/runs/2026-12-22_074215Z_bench_ef0c79f/RUN.md).
 - Plan section 8.8, NBS-D12 and rows NBS-39..42: a developer API for Hugging Face models with JSON answers, and an
   optional desktop provider bundle. The gateway part is on nexus-p2p-network main (948f2aeb).
-
 
 ## 2026-12-22 - NXDB-47: load store-built (grown / merged) models
 
@@ -6076,7 +6086,6 @@ Evidence `HistoryTest/runs/2026-12-13_162102Z_basalt-wave5_1ad973d`, `HistoryTes
 - The engine grid test now covers endpoints 3 (`POST /v1/nexus/slices/pin`) and 39 (`POST /v1/nexus/convert/linearize-ssm`): columns
   6/8/14/16/17/19 on both (12 ids). The grid sends the generic body, so no cell depends on a real memory pin. Run `HistoryTest/runs/2026-12-12_153641Z_fourth-mode-caps_72220a6` (pass).
 
-
 ## 2026-12-12 - Domain XIV rollback rows (savepoint recovery under 1 ms)
 ### Changed
 - Runtime savepoint restore no longer re-serializes the Fourth Mode state: the snapshot carries the state-file bytes for its own fields and
@@ -6195,8 +6204,6 @@ Evidence `HistoryTest/runs/2026-12-13_162102Z_basalt-wave5_1ad973d`, `HistoryTes
 ### Changed
 - `xiv_engine::Snapshot` is `Box<dyn Any + Send>` (no `Sync`), so a snapshot can own a SQLite connection.
 
-
-
 ## 2026-12-12 - Fourth mode Domain XIV batch 18: proprioception for the slicer and sweep groups (Domain XIV 1,915 / 2,116 verified)
 ### Changed
 - `POST /v1/nexus/models/carve` under `x-nexus-backpressure: 1` grants floor(budget_cells x width factor) cells (at least one) and reports
@@ -6250,7 +6257,6 @@ Evidence `HistoryTest/runs/2026-12-13_162102Z_basalt-wave5_1ad973d`, `HistoryTes
   q17) and a sealed 128-prompt canary gate before commit (`x-nexus-canary`, q19). New read route `GET /v1/nexus/layer/savepoints`.
 - Test `crates/nexus-runtime/tests/fourth_mode_xiv_engine_layer.rs` (6 grid tests); 386 CAP ids verified, FM-V 16,373 / 16,860,
   Domain XIV 1,905 / 2,116. Run `HistoryTest/runs/2026-12-12_135018Z_fourth-mode-caps_c0ca68d` (44/44). Page `docs/features/fourth-mode-xiv-engine-qualities.md`.
-
 
 ## 2026-12-12 - Office files, PDFs and e-books into the category database (NTI-71)
 ### Added
@@ -8348,7 +8354,6 @@ Announced in advance on page 09, section 6; this entry closes the crosswalk (all
   hybrid distillation, RoPE harmonisation, push transcoder + HF/Ollama pull, legacy projections over HTTP and FUSE).
 - Workspace dependency `minijinja =3.1.0`; optional `fuser =0.19.0` behind `nexus-runtime` feature `fuse-mount`.
 
-
 ## 2026-12-08 - Fourth mode XII-XIII: remaining base rows (advisors, perception, PDF, C2PA, sensors)
 
 ### Added
@@ -10212,7 +10217,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Evidence
 - `HistoryTest/runs/2026-12-07_065105Z_shared-prefix-tiles_c4b598c`, `2026-12-07_070005Z_shared-prefix-tiles_e79f082`.
-
 
 ## 2026-12-07 - NT-12 vision/audio adapters measured; train-lora memory and key fixes
 

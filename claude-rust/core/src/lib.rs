@@ -170,6 +170,7 @@ pub mod source_openrouter;
 pub mod spawn;
 pub mod supervisor;
 pub mod sysstats;
+pub mod tool_place;
 pub mod ui_draft;
 pub mod updates;
 pub mod usage;

@@ -1,0 +1,86 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "d43b6514653ca008d85f5f59c92a5ea37083e499d1101f29d58cf3481cbb4bbe",
+   "size": 1762
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "0335e2e14494a8d6e8586de76adaf8c1894fa3bff637d099cc9536980aa58d7b",
+   "size": 122
+  },
+  "logs/tier1.log": {
+   "sha256": "a65a7446aed9f9ead5fd1413f23e00c5ebc7d0595192a46b27296001054fbdc6",
+   "size": 11751
+  },
+  "logs/tier2.log": {
+   "sha256": "bffd236e2ffab43017f45f43a2e00f7fe43f29b3d5ffc9981a9feb1c57021b0f",
+   "size": 11894
+  },
+  "logs/tier3.log": {
+   "sha256": "ebb71bb45e99de4d788ed0edf4fb951e4c06add6f1fb027568d97005dcd925b8",
+   "size": 3113
+  },
+  "logs/tier4.log": {
+   "sha256": "274afb81ba96094f6970bf875928d87b1ce7ff55b9b080a7314a52ae9bfd2c1e",
+   "size": 1838
+  },
+  "results/summary.txt": {
+   "sha256": "488fb0b9e5310f76d9362ad65440d0cf371bfd354eac5d40f964ba89bfbcc7b7",
+   "size": 260
+  },
+  "results/tier1.json": {
+   "sha256": "415063fafa5af4530e9af8269146b69061cc62fda2cb30c24987065188edbece",
+   "size": 29406
+  },
+  "results/tier2.json": {
+   "sha256": "6d9b56e2d46649285e02c73a20efed51f0c6050b5110fac14930ed09902241de",
+   "size": 29557
+  },
+  "results/tier3.json": {
+   "sha256": "adf6a403fc369b2040d4f1fc53d670ae3db680d980b474a6ba4dc57efde07408",
+   "size": 8262
+  },
+  "results/tier4.json": {
+   "sha256": "9b4eece0f361b9fae6e226ce5720b30600f9c74c0cff80e9755aa32265dceaf6",
+   "size": 5501
+  }
+ },
+ "previous": {
+  "manifest_sha256": "b6d35bd5980b3404302be1fc6476e8568b2988721afce022e0a6abf936b645e3",
+  "run_id": "2026-12-26_142835Z_mcp-containment_4ca4e65"
+ },
+ "run": {
+  "area": "e2e",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-26T14:39:41Z",
+  "commit": "4ca4e65489bc142ff481b0dd064d5f90eccb6d49",
+  "count_unit": "",
+  "date_utc": "2026-12-26T14:39:41Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-26_143941Z_e2e_4ca4e65",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 234,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "Build peer sandboxes and tool controls",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "End-to-end tiers 1 to 4 with release binaries",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

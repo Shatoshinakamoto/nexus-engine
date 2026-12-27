@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "bab83fad309822e4b653665bb83aa0947577b59969066615b1ec19de2714a694",
+   "size": 1560
+  },
+  "artifacts/d2.png": {
+   "sha256": "cae76f73e3aa4e1e9b9fc36feffe25d7789128dea66c19123ed315803ccbcf62",
+   "size": 280838
+  },
+  "artifacts/d3.png": {
+   "sha256": "83573f1c448c8d1118e5767b3668eb6ece62c7021485a2347650f9b3e289d4a9",
+   "size": 284104
+  },
+  "command.txt": {
+   "sha256": "eacccbdde6a31ca90e8ccd7f995bf8c68066610da7fb6bef340408d50cdbd9cc",
+   "size": 253
+  },
+  "environment.md": {
+   "sha256": "1d77f782051db71684f99b844fa21891966dae74b08a2702b38b6e40234a8ae8",
+   "size": 199
+  },
+  "logs/output.log": {
+   "sha256": "9e2d99bd9d30beda9f02286f9ac1965163334515a00403a1da763429b77379f5",
+   "size": 200366
+  },
+  "results/summary.txt": {
+   "sha256": "fa7ecb541fde5d9dc0557c86d3192dc92c4d79e707794bb71d7a488f52ec2014",
+   "size": 253
+  }
+ },
+ "previous": {
+  "manifest_sha256": "1f4c93cb435c75626cb8f87a006b5460b70596f4ff58dce70b7fcc7393db34c4",
+  "run_id": "2026-12-26_170050Z_claude-desktop_1b55740"
+ },
+ "run": {
+  "area": "claude-ui",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "7858a7c482edb0dbf0ed2ac612abc259be39e231",
+  "count_unit": "tests",
+  "date_utc": "2026-12-26T17:43:50Z",
+  "dirty": false,
+  "duration_s": 180.9,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-26_174350Z_claude-ui_7858a7c",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 811,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 3,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Desktop page: types, tests, texts and browser smoke with the tool place limit",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

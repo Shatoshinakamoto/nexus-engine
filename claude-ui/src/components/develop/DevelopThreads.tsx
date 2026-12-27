@@ -39,6 +39,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { DevelopSidePanels, fmtLeft } from "./DevelopSidePanels";
 import { ModelSpecBadges, formatModelOptionLabel, useLocalModelSpecs } from "../ModelPicker";
+import { placeBadge, placeSummary, toolPlace, type PlaceLimit } from "../../lib/toolPlaces";
 import { ConnectorsMenu, forgetConnectorTools, GithubPicker, useConnections, useConnectorTools } from "./DevelopConnectors";
 import { MAX_IMAGES_PER_MESSAGE, toPngAttachment, type AttachedImage } from "../../lib/images";
 import type { DevThread, ThreadKind } from "../../bridge/develop-types";
@@ -122,6 +123,8 @@ const webOf = new Map<string, boolean>();
 const researchOf = new Map<string, boolean>();
 /** Connector ids switched on per chat (session only; each tool call is still asked in the shell). */
 const mcpOf = new Map<string, string[]>();
+/** Where a chat's tools may run (session only, like the connector switches; the shell refuses outside it). */
+const placeOf = new Map<string, PlaceLimit>();
 /** Pages Research reads after a search (each capped by the shell and again by webBlock). */
 const RESEARCH_PAGES = 3;
 
@@ -245,7 +248,8 @@ export default function DevelopThreads({ board, projectId, act, selectedThread, 
   const [searching, setSearching] = useState(false);
   const conns = useConnections();
   const [mcpOn, setMcpOnState] = useState<string[]>([]);
-  const ctools = useConnectorTools(conns, mcpOn);
+  const [placeLimit, setPlaceLimitState] = useState<PlaceLimit>("any");
+  const ctools = useConnectorTools(conns, mcpOn, placeLimit);
   /** The tool call that runs now, with the chat that asked for it (it goes on when another chat is opened). */
   const [toolCall, setToolCall] = useState<{ thread: string; text: string } | null>(null);
   const toolRunning = toolCall && toolCall.thread === thread?.id ? toolCall.text : null;
@@ -297,6 +301,7 @@ export default function DevelopThreads({ board, projectId, act, selectedThread, 
     setWebState(webOf.get(thread.id) ?? false);
     setResearchState(researchOf.get(thread.id) ?? false);
     setMcpOnState(mcpOf.get(thread.id) ?? []);
+    setPlaceLimitState(placeOf.get(thread.id) ?? "any");
     setConnectorsOpen(false);
     setGithubOpen(false);
     setImages([]);
@@ -326,6 +331,11 @@ export default function DevelopThreads({ board, projectId, act, selectedThread, 
     const next = on ? [...new Set([...mcpOn, id])] : mcpOn.filter((x) => x !== id);
     if (thread) mcpOf.set(thread.id, next);
     setMcpOnState(next);
+  };
+
+  const setPlaceLimit = (v: PlaceLimit) => {
+    if (thread) placeOf.set(thread.id, v);
+    setPlaceLimitState(v);
   };
 
   const setMode = (m: ChatMode) => {
@@ -428,9 +438,9 @@ export default function DevelopThreads({ board, projectId, act, selectedThread, 
     for (const c of tp.calls) {
       const conn = ctools.connectors.find((x) => x.id === c.connector);
       const name = conn?.name ?? c.connector;
-      setToolCall({ thread: thread.id, text: `${name}: ${c.tool}` });
+      setToolCall({ thread: thread.id, text: `${name}: ${c.tool} (${placeBadge(toolPlace(c.connector, conns.isolation)).text})` });
       try {
-        const r = await bridge.mcp.call(c.connector, c.tool, c.arguments);
+        const r = await bridge.mcp.call(c.connector, c.tool, c.arguments, placeOf.get(thread.id) ?? "any");
         if (r.ok) blocks.push(toolResultBlock(name, c.tool, r.text, r.isError));
         else if (r.declined) {
           declined += 1;
@@ -1332,6 +1342,8 @@ export default function DevelopThreads({ board, projectId, act, selectedThread, 
               conns={conns}
               mcpOn={mcpOn}
               setMcp={setMcp}
+              limit={placeLimit}
+              setLimit={setPlaceLimit}
               mcpFailed={ctools.failed}
               openGithub={() => {
                 setConnectorsOpen(false);
@@ -1498,7 +1510,7 @@ export default function DevelopThreads({ board, projectId, act, selectedThread, 
             ) : null}
             {ctools.connectors.length || toolRunning ? (
               <span className="dev-env-chip" title="Connector tools are on for this chat; you approve each call">
-                <Icon name="zap" size={13} /> {toolRunning ? `Running ${toolRunning}…` : `${ctools.connectors.length} connector${ctools.connectors.length === 1 ? "" : "s"}`}
+                <Icon name="zap" size={13} /> {toolRunning ? `Running ${toolRunning}…` : placeSummary(ctools.connectors.map((x) => toolPlace(x.id, conns.isolation)))}
               </span>
             ) : null}
             {remote ? (

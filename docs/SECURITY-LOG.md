@@ -9,6 +9,26 @@
 - **Residual risk:** the figure is taken before the write, so another program can still use the space in the meantime. The small sidecar files of `nxn` are not checked.
 - **Verification:** [`2026-12-26_213034Z_engine_a4af680`](../HistoryTest/runs/2026-12-26_213034Z_engine_a4af680/RUN.md). Windows: compiled only, not run there yet.
 
+## 2026-12-26 — A Develop chat can limit where its connector tools run
+- **Type:** hardening (opt-in per chat)
+- **CVE / CWE / advisory:** none; CWE-636, CWE-451; NIST SP 800-53 AC-6, SC-7
+- **Severity:** not scored; no known fault. The approval dialog did not say whether a tool runs in a sandbox.
+- **Affected:** `claude-rust/core/src/{tool_place,bridge,mcp_bridge,local_mcp_bridge}.rs`, `claude-ui` Develop connectors.
+- **What changed:** requests to list or call connector tools may carry a limit (`any`, `computer`, `sandbox`, `elsewhere`).
+- **Why it is secure now:** the core works out the place itself, from the kind of connector and the sandbox this computer has. It refuses a request outside the limit, or with an unknown limit, before a program starts, a service is contacted or a dialog opens.
+- **Residual risk:** the limit comes from the app window, so it does not protect against a changed window; the approval of each call does. It is not kept after a restart. Local connectors on Windows have no sandbox.
+- **Verification:** `tool_place.rs` and connector bridge tests, `claude-ui/tests/tool-places.test.ts`. Runs: [features/develop-tab.md](features/develop-tab.md).
+
+## 2026-12-26 — MCP servers can be kept away from the computer they run on
+- **Type:** hardening (opt-in per server)
+- **CVE / CWE / advisory:** none; CWE-250, CWE-269, CWE-552, CWE-59, CWE-668, CWE-636, CWE-214, CWE-88, CWE-451; NIST SP 800-190, AC-6, SC-7, SC-39
+- **Severity:** not scored. A local MCP server could always read everything its user can read; that stays so for servers without a wall, and the Tools page now says it as a warning.
+- **Affected:** `packages/mcp-gateway/src/host/{containment,mcp-host-pool,gateway-http,service}.ts`, `claude-ui` Tools page and settings, `claude-rust/core` settings, `crates/nexus-runtime/src/tool_share_connector.rs`.
+- **What changed:** a server's settings may name Docker, Podman or Bubblewrap. The gateway then starts it as an ordinary user without network, capabilities or new privileges, with a read-only root file system, and with only the folders that were named.
+- **Why it is secure now:** the wall is built by the gateway, not by the screen. Home, key and system folders and engine sockets are refused after links are followed. A wall that cannot be built stops the server.
+- **Residual risk:** a container shares the kernel. Kata, krun, Windows and macOS were not tried; gVisor only on one PC, in WSL 2. Bubblewrap sets no limits for memory or processors.
+- **Verification:** `packages/mcp-gateway/tests/containment.test.ts` with real Docker, Podman and Bubblewrap; `claude-ui/tests/server-walls.test.ts`; settings parity between the two desktop cores. Runs: [features/contained-mcp-servers.md](features/contained-mcp-servers.md), section 8.
+
 ## 2026-12-26 — Loaded models cannot fill the RAM any more, and an eject says what it did
 - **Type:** hardening (resource limits on by default)
 - **CVE / CWE / advisory:** none. CWE-400 / CWE-770 (memory without a limit), CWE-1188 (a limit that was off by default and that a typing mistake switched off), CWE-362 (which model is unloaded), CWE-345 (list cache); NIST SP 800-53 SC-5, SC-6, SI-10.
@@ -1069,7 +1089,6 @@
   protects the other half. Records are readable by every peer that shares them.
 - **Verification:** [2026-12-22_093827Z_bench_290f34b](../HistoryTest/runs/2026-12-22_093827Z_bench_290f34b/RUN.md), [2026-12-22_093826Z_bench_290f34b](../HistoryTest/runs/2026-12-22_093826Z_bench_290f34b/RUN.md)
 
-
 ## 2026-12-22 — Front matter signer rules read a bounded part of the document (NTI-145)
 - **Type:** hardening (opt-in feature)
 - **CVE / CWE / advisory:** none; CWE-1333, CWE-400, CWE-20, OWASP LLM09
@@ -1135,7 +1154,6 @@
 - **Why it is secure now:** with quorums of 2 or more, one stolen or dishonest reviewer key can neither admit nor block a score. Not covered: several keys held by one person; withheld or outdated lists (shown, not provable); key expiry and revocation; a trusted reviewer who signs a malformed list stops the run until that file is left out; without `--reviewed-only`, unreviewed and disputed imports still count. Formal compliance needs an assessment.
 - **Verification:** 79 crate tests, the gate and the NBS-23 gate passed: [unit](../HistoryTest/runs/2026-12-22_075031Z_bench_f7b3700/RUN.md), [gate](../HistoryTest/runs/2026-12-22_075039Z_bench_f7b3700/RUN.md), [old flags](../HistoryTest/runs/2026-12-22_075041Z_bench_f7b3700/RUN.md). `cargo clippy -p nexus-bench --all-targets -- -D warnings` clean.
 
-
 ## 2026-12-21 - Site-learning refresh cap counts the current generation (SL-PC-6)
 - **Type:** patch
 - **CVE / CWE / advisory:** none (CWE-670 incorrect control-flow / stale-state logic error)
@@ -1159,7 +1177,6 @@
 - **What changed:** the first draft chose results to re-check from the result CID alone, so a provider could re-sign its result until it escaped. Each verifier now draws with its own Ed25519 signature over the result CID, carried in its claim.
 - **Why it is secure now:** a provider cannot compute an honest verifier's signature. Not covered: silent or colluding verifiers, and peers that run without an admission list. Formal compliance needs an assessment.
 - **Verification:** 72 crate tests and the gate passed; [unit](../HistoryTest/runs/2026-12-22_074215Z_bench_ef0c79f/RUN.md), [gate](../HistoryTest/runs/2026-12-22_074224Z_bench_ef0c79f/RUN.md).
-
 
 ## 2026-12-22 - Store-built models load only when every source and partition is the recorded one (NXDB-47)
 - **Type:** hardening
@@ -4600,7 +4617,6 @@
 - **Verification:** `cargo test -p nexus-proxy --test fourth_mode_xiv_proxy_engine` 5/5, router_builds 1/1 (now also checks the journal route refuses
   callers without the token), proxy layer 22/22, runtime engine 6/6 + layer 25/25; run `HistoryTest/runs/2026-12-12_144122Z_fourth-mode-caps_41fe451` (pass).
 
-
 ## 2026-12-12 - P2P-AI Network workspace: allow-listed ids and bounded rows
 
 - **Type:** hardening
@@ -4639,7 +4655,6 @@
   stay owner-only on the host (AC-6), and every savepoint outcome is journaled (AU-2/AU-12).
 - **Verification:** `cargo test -p nexus-runtime --test fourth_mode_xiv_engine_layer` 6/6 and the layer suite 21/21 (re-run after rebase);
   run `HistoryTest/runs/2026-12-12_135018Z_fourth-mode-caps_c0ca68d` (pass, 44/44).
-
 
 ## 2026-12-12 — Documents reach catdb and site learning only through the isolated converter (NTI-71)
 - **Type:** hardening
@@ -6422,7 +6437,6 @@ This log records every security control, hardening change, vulnerability check, 
 - **Verification:** `cargo test -p nexus-runtime --test fourth_mode_deep_grid_harness`, `--lib fourth_mode_deep_grid`,
   and the FM-V evidence run that follows this change (`HistoryTest/runs/*fourth-mode-caps*`).
 
-
 ## 2026-12-08 — Fourth mode XII-XIII: image-injection firewall, C2PA verification, PDF and sensor gates
 - **Type:** hardening
 - **CVE / CWE / advisory:** CWE-74 (OWASP LLM01), CWE-347, CWE-295, CWE-409, CWE-400, CWE-190, CWE-125, CWE-79,
@@ -7610,7 +7624,6 @@ This log records every security control, hardening change, vulnerability check, 
 - **Why it is secure now:** off by default; only the operator's environment or an engine call turns it on.
 - **Verification:** unit tests in `neuro_token_reuse.rs`; real run [`2026-12-07_090643Z_runtime-nns-tokens-real_2a5c81c`](../HistoryTest/runs/2026-12-07_090643Z_runtime-nns-tokens-real_2a5c81c/RUN.md).
 
-
 ## 2026-12-07 — Signed replay receipts and media training rows (NT-17)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; controls for CWE-22, CWE-59, CWE-345, CWE-347, CWE-400, CWE-754
@@ -7985,7 +7998,6 @@ This log records every security control, hardening change, vulnerability check, 
 - **Why it is secure now:** every `.nxn` reader path is fuzzed, including the post-signature checks (NIST SP 800-218 PW.8).
 - **Verification:** `cargo test --release -p nexus-runtime --test nns_nxn` (4 passed, includes the 20,000-input replay); the
   nightly `cargo fuzz run fuzz_nxn` was not run here (no nightly toolchain in the cloud).
-
 
 ## 2026-12-07 — Coordinator wake: messages into a running answer stay labelled data
 - **Type:** hardening

@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "e962d5ed418298400fde415aaf40615d89134f4a8c7d5ee9b61b7c50ecf115e5",
+   "size": 1539
+  },
+  "command.txt": {
+   "sha256": "4a5e0f88fac98042d1f0d97bab255a74b4e6f1276570f7b4d6544ba304d1ae50",
+   "size": 156
+  },
+  "environment.md": {
+   "sha256": "174d1ba36c3bbb783790613d280ed1fd37e7e4a107b2a202dbe696b6329041e9",
+   "size": 201
+  },
+  "logs/output.log": {
+   "sha256": "42ef728550325930fa0468c44535972777ebf10a537190e8f8c33fd4784ed8fd",
+   "size": 81889
+  },
+  "results/summary.txt": {
+   "sha256": "db99a49c0fd9e05ee90201a5b0783689f69a350186e7355f88e20855ea9a517f",
+   "size": 253
+  }
+ },
+ "previous": {
+  "manifest_sha256": "d80d2127747ea89b806e79a0fcb16730e1f9a1de222dec637a221069f35b8c4b",
+  "run_id": "2026-12-26_174350Z_claude-ui_7858a7c"
+ },
+ "run": {
+  "area": "claude-rust",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "7858a7c482edb0dbf0ed2ac612abc259be39e231",
+  "count_unit": "tests",
+  "date_utc": "2026-12-26T17:46:51Z",
+  "dirty": false,
+  "duration_s": 87.9,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-26_174651Z_claude-rust_7858a7c",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 51,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "secret": 1
+   }
+  },
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Desktop core tests with the tool place check",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

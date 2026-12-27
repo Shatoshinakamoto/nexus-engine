@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash -c npm --prefix claude-ui run typecheck && npm --prefix claude-ui test && npm --prefix claude-ui run check:i18n && npm --prefix claude-ui run build && node claude-ui/tests/ui-smoke.mjs

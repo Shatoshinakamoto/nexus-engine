@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "1d5a0026bcd96637b3ce95c217f38da8e896f421b10330d5c75b6195dc7fa3e2",
+   "size": 1622
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "c2c5d57c35dee4ef1e0634978b5a71b81ec54d62f876bb0b200efd783dca0984",
+   "size": 126
+  },
+  "logs/rtall.log": {
+   "sha256": "5a84bd9b62305721c73a6a43e234307c7b7b73063069ad0f6ed43cea3d27ba2a",
+   "size": 176943
+  },
+  "results/summary.txt": {
+   "sha256": "9eb87e0516a695936e642f92fe48709f742057d084f0782d9fab88e4d2e08ea0",
+   "size": 259
+  }
+ },
+ "previous": {
+  "manifest_sha256": "8a0194a86bc129a47a303913a6437f11ec1c61c18a1983e33e5a36d50d602b92",
+  "run_id": "2026-12-26_144254Z_claude-rust_4ca4e65"
+ },
+ "run": {
+  "area": "runtime",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-26T15:14:00Z",
+  "commit": "4ca4e65489bc142ff481b0dd064d5f90eccb6d49",
+  "count_unit": "",
+  "date_utc": "2026-12-26T15:14:00Z",
+  "dirty": true,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 5,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-26_151400Z_runtime_4ca4e65",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 1905,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "Build peer sandboxes and tool controls",
+  "shortened_logs": [],
+  "skipped": 111,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "nexus-runtime integration tests, debug build",
+  "verdict": "partial",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

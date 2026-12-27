@@ -95,7 +95,7 @@ fn mcp(m: M) -> Router {
             "/v1/tools",
             get(|| async {
                 let card = |s: &str, t: &str, l: &str| json!({ "server_name": s, "tool_name": t, "side_effect_level": l,
-                    "one_line_purpose": format!("{t} on {s}"), "full_schema_json": "{\"type\":\"object\"}" });
+                    "one_line_purpose": format!("{t} on {s}"), "full_schema_json": "{\"type\":\"object\"}", "runs_in": "container" });
                 Json(json!({ "tools": [card("notes", "find", "readonly"), card("notes", "save", "write"),
                     card("notes", "leak", "readonly"), card("Bad-Server", "x", "readonly")] }))
             }),
@@ -218,6 +218,7 @@ async fn share_runs_readonly_calls_asks_for_write_calls_and_refuses_the_rest() {
         assert!(g.auth_ok);
         let tools = g.created[0]["tools"].as_array().unwrap();
         assert_eq!(tools[1]["level"], "write");
+        assert_eq!(g.created[0]["runs_in"], "container");
         assert_eq!(tools[0]["parameters"], json!({ "type": "object" }));
     }
 

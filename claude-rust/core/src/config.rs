@@ -147,6 +147,73 @@ impl ToolRisk {
     }
 }
 
+/// How a local tool server is kept apart from this computer (TRC-4, docs/features/contained-mcp-servers.md). The MCP
+/// gateway enforces it. `None`, `false` and an empty list are the strict choices and are left out of the saved form.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Contain {
+    /// `docker`, `podman` or `bubblewrap`.
+    pub with: String,
+    pub image: Option<String>,
+    pub network: bool,
+    /// Folders of this computer the server may use; the flag allows changes.
+    pub folders: Vec<(String, bool)>,
+    pub runtime: Option<String>,
+    pub memory_mb: Option<u64>,
+    pub cpus: Option<u64>,
+}
+
+impl Contain {
+    /// The form that is saved and handed to the gateway, with the same key order as the TypeScript side.
+    pub fn to_value(&self) -> Value {
+        let mut o = Map::new();
+        o.insert("with".into(), json!(self.with));
+        if let Some(i) = &self.image {
+            o.insert("image".into(), json!(i));
+        }
+        if self.network {
+            o.insert("network".into(), json!(true));
+        }
+        if !self.folders.is_empty() {
+            let folders: Vec<Value> = self
+                .folders
+                .iter()
+                .map(|(p, write)| if *write { json!({"path": p, "write": true}) } else { json!({ "path": p }) })
+                .collect();
+            o.insert("folders".into(), Value::Array(folders));
+        }
+        if let Some(r) = &self.runtime {
+            o.insert("runtime".into(), json!(r));
+        }
+        if let Some(m) = self.memory_mb {
+            o.insert("memory_mb".into(), json!(m));
+        }
+        if let Some(c) = self.cpus {
+            o.insert("cpus".into(), json!(c));
+        }
+        Value::Object(o)
+    }
+
+    /// What walls the server gets, in words a person can judge: every hole in them is named (CWE-451). The same text
+    /// as `describeContain` in config-diff.ts.
+    pub fn describe(&self) -> String {
+        let mut first = format!("contained with {}", self.with);
+        if let Some(i) = &self.image {
+            first.push_str(&format!(", image {i}"));
+        }
+        if let Some(r) = &self.runtime {
+            first.push_str(&format!(", runtime {r}"));
+        }
+        let mut parts = vec![first, if self.network { "may use the network" } else { "no network" }.to_string()];
+        if self.folders.is_empty() {
+            parts.push("no folders of this computer".into());
+        }
+        for (path, write) in &self.folders {
+            parts.push(format!("{} {path}", if *write { "may change" } else { "may read" }));
+        }
+        parts.join("; ")
+    }
+}
+
 /// One MCP server the gateway connects to.
 #[derive(Clone, Debug, PartialEq)]
 pub enum McpServer {
@@ -155,6 +222,8 @@ pub enum McpServer {
         command: String,
         args: Vec<String>,
         env: Vec<(String, String)>,
+        /// How the server is kept apart from this computer (TRC-4); `None` = it runs directly on it.
+        contain: Option<Contain>,
     },
     Sse {
         name: String,
@@ -176,12 +245,17 @@ impl McpServer {
                 command,
                 args,
                 env,
+                contain,
             } => {
                 let mut env_map = Map::new();
                 for (k, v) in env {
                     env_map.insert(k.clone(), Value::String(v.clone()));
                 }
-                json!({ "name": name, "type": "stdio", "command": command, "args": args, "env": env_map })
+                let mut v = json!({ "name": name, "type": "stdio", "command": command, "args": args, "env": env_map });
+                if let (Some(c), Some(o)) = (contain, v.as_object_mut()) {
+                    o.insert("contain".into(), c.to_value());
+                }
+                v
             }
             McpServer::Sse { name, url } => json!({ "name": name, "type": "sse", "url": url }),
         }
@@ -688,6 +762,76 @@ fn service_(
     })
 }
 
+const CONTAIN_KEYS: [&str; 7] = ["with", "image", "network", "folders", "runtime", "memory_mb", "cpus"];
+const CONTAIN_RUNTIMES: [&str; 5] = ["runsc", "kata", "kata-runtime", "io.containerd.kata.v2", "krun"];
+// SECURITY: an image name can never start with a dash and be read as a flag of the container program (CWE-88).
+static CONTAIN_IMAGE: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r"^[a-z0-9][a-z0-9._:/-]{0,199}(?::[A-Za-z0-9_][A-Za-z0-9._-]{0,127})?(?:@sha256:[0-9a-f]{64})?$")
+        .expect("static pattern")
+});
+
+/// Checks how a local tool server is contained. Mirrors `mcpContain()` in config.ts, with the same messages in the
+/// same order; packages/mcp-gateway enforces it and judges the folders on the disk at every start.
+/// SECURITY: an unknown key or value is refused, so a typing mistake never means "less contained" (CWE-636).
+fn mcp_contain(v: &Value, key: &str) -> R<Contain> {
+    let Some(o) = as_obj(v) else {
+        return fail(key, "must be an object");
+    };
+    if o.keys().any(|k| !CONTAIN_KEYS.contains(&k.as_str())) {
+        return fail(key, "has an unknown setting");
+    }
+    let with = match o.get("with").and_then(Value::as_str) {
+        Some(w @ ("docker" | "podman" | "bubblewrap")) => w.to_string(),
+        _ => return fail(&format!("{key}.with"), "must be docker, podman or bubblewrap"),
+    };
+    let mut image = None;
+    if with != "bubblewrap" {
+        match o.get("image").and_then(Value::as_str) {
+            Some(i) if CONTAIN_IMAGE.is_match(i) => image = Some(i.to_string()),
+            _ => return fail(&format!("{key}.image"), "must name a container image"),
+        }
+    } else if ["image", "runtime", "memory_mb", "cpus"].iter().any(|k| o.contains_key(*k)) {
+        return fail(key, "image, runtime, memory and processors are only for docker and podman");
+    }
+    let yes_no = |v: Option<&Value>, k: &str| match v {
+        None => Ok(false),
+        Some(Value::Bool(b)) => Ok(*b),
+        Some(_) => fail(k, "must be true or false"),
+    };
+    let network = yes_no(o.get("network"), &format!("{key}.network"))?;
+    let raw = match o.get("folders") {
+        None => &[][..],
+        Some(Value::Array(a)) if a.len() <= 8 => &a[..],
+        Some(_) => return fail(&format!("{key}.folders"), "must be a list of at most 8 folders"),
+    };
+    let mut folders = Vec::with_capacity(raw.len());
+    for (i, f) in raw.iter().enumerate() {
+        let k = format!("{key}.folders[{i}]");
+        let Some(f) = as_obj(f).filter(|m| m.keys().all(|n| n == "path" || n == "write")) else {
+            return fail(&k, "must be {path, write}");
+        };
+        let path = str_(f.get("path"), &format!("{k}.path"), "", 1024, None)?;
+        if !ABSOLUTE_FILE.is_match(&path) || path.contains([',', '"', '\'']) || has_hidden_or_control(&path) {
+            return fail(&format!("{k}.path"), "must be a whole path without quotes or commas");
+        }
+        folders.push((path, yes_no(f.get("write"), &format!("{k}.write"))?));
+    }
+    let runtime = match o.get("runtime") {
+        None => None,
+        Some(Value::String(r)) if CONTAIN_RUNTIMES.contains(&r.as_str()) => Some(r.clone()),
+        Some(_) => return fail(&format!("{key}.runtime"), &format!("must be one of {}", CONTAIN_RUNTIMES.join(", "))),
+    };
+    // JavaScript has one number type, so 512.0 is the whole number 512 on both sides.
+    let whole = |name: &str, low: u64, high: u64| match o.get(name) {
+        None => Ok(None),
+        Some(v) => match v.as_f64() {
+            Some(n) if n.fract() == 0.0 && n >= low as f64 && n <= high as f64 => Ok(Some(n as u64)),
+            _ => fail(&format!("{key}.{name}"), &format!("must be a whole number from {low} to {high}")),
+        },
+    };
+    Ok(Contain { with, image, network, folders, runtime, memory_mb: whole("memory_mb", 64, 65536)?, cpus: whole("cpus", 1, 64)? })
+}
+
 fn mcp_server(v: &Value, key: &str) -> R<McpServer> {
     let Some(o) = as_obj(v) else {
         return fail(key, "must be an object");
@@ -727,11 +871,13 @@ fn mcp_server(v: &Value, key: &str) -> R<McpServer> {
                 }
             }
             let args = args_(o.get("args"), &format!("{key}.args"))?;
+            let contain = o.get("contain").map(|c| mcp_contain(c, &format!("{key}.contain"))).transpose()?;
             Ok(McpServer::Stdio {
                 name,
                 command,
                 args,
                 env,
+                contain,
             })
         }
         Some("sse") => {

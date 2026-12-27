@@ -144,7 +144,7 @@ function gatewayEnv(config: DesktopConfig, secrets: LaunchSecrets, preview: bool
       if (value === null) return { env, error: `The key ${ref[1]} used by ${s.name} is not in the keychain. Add it in Settings › Keys.` };
       resolved[k] = value;
     }
-    servers.push({ name: s.name, options: { type: "stdio", command: s.command, args: s.args, env: resolved } });
+    servers.push({ name: s.name, options: { type: "stdio", command: s.command, args: s.args, env: resolved, ...(s.contain ? { contain: s.contain } : {}) } });
   }
   const hasSecretEnv = config.mcp.servers.some((s) => s.type === "stdio" && Object.values(s.env).some((v) => SECRET_REF.test(v)));
   env.push({ name: "NEXUS_MCP_SERVERS", value: JSON.stringify(servers), secret: hasSecretEnv && !preview });

@@ -58,6 +58,11 @@ Runtime routes (all under `/v1/nexus/p2p/control/tool-share`):
 Desktop bridge actions: `toolShareStatus`, `toolShareLocalTools`, `toolShareStart`, `toolShareStop`,
 `toolShareDecide` (the last three are sensitive actions: native confirm + audit).
 
+**Where a shared tool runs (2026-12-26).** The connector passes on what the MCP gateway says about each tool, `runs_in`:
+`host`, `container` or `vm`; for the whole share it is the weakest of its tools. The project shows it beside the tool. A
+missing or unknown value counts as `host`, never as contained (CWE-451). To put a server behind a wall:
+[contained-mcp-servers.md](contained-mcp-servers.md).
+
 ## 3. How it is secure
 
 | Threat | Control | Reference |

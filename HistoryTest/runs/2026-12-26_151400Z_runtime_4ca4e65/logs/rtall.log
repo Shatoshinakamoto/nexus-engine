@@ -1,0 +1,3875 @@
+warning: unused workspace dependency `nexus-ir`
+  --> Cargo.toml:96:1
+   |
+96 | nexus-ir = { path = "crates/nexus-ir" }
+   | ^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_dependencies` is set to `warn` by default
+help: consider removing the workspace dependency `nexus-ir`
+warning: unused workspace dependency `nexus-proxy`
+  --> Cargo.toml:95:1
+   |
+95 | nexus-proxy = { path = "crates/nexus-proxy" }
+   | ^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `nexus-proxy`
+warning: unused field `authors` in `workspace.package`
+  --> Cargo.toml:88:1
+   |
+88 | authors = ["NEXUS Engine Contributors"]
+   | ^^^^^^^
+   |
+   = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
+help: consider removing the field `workspace.package.authors`
+warning: workspace (manifest) generated 3 warnings
+    Finished `test` profile [unoptimized] target(s) in 0.28s
+     Running tests/adapter_bind.rs (target/debug/build/nexus-runtime/dff63b432b992ba9/out/adapter_bind-dff63b432b992ba9)
+
+running 9 tests
+test an_adapter_larger_than_the_limit_is_refused ... ok
+test an_update_is_bound_again_for_the_exact_file ... ok
+test adapters_of_fused_layers_are_split_exactly ... ok
+test a_very_strong_or_weak_alpha_keeps_its_effect ... ok
+test real_adapter_equals_its_merged_model ... ignored, needs a downloaded model and adapter
+test an_adapter_that_does_not_fit_is_refused_as_a_whole ... ok
+test the_wrong_row_order_would_not_be_noticed_by_any_size_check ... ok
+test every_pairing_of_formats_equals_the_merged_model ... ok
+test no_accepted_layer_is_ignored_by_the_engine ... ok
+
+test result: ok. 8 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 6.02s
+
+     Running tests/adapter_generations_http.rs (target/debug/build/nexus-runtime/8c3690771c34d401/out/adapter_generations_http-8c3690771c34d401)
+
+running 2 tests
+test generations_cli_manages_the_store ... ok
+test generations_persist_apply_on_load_and_fail_closed ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.62s
+
+     Running tests/aggregate_cli.rs (target/debug/build/nexus-runtime/2e8afd50a5b0870d/out/aggregate_cli-2e8afd50a5b0870d)
+
+running 1 test
+test aggregate_refuses_junk_drops_the_crafted_update_and_writes_a_verified_nxu ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.24s
+
+     Running tests/api_ollama_durations_http.rs (target/debug/build/nexus-runtime/591ebf4991c682b8/out/api_ollama_durations_http-591ebf4991c682b8)
+
+running 1 test
+test api_chat_and_generate_report_prompt_and_eval_durations ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.19s
+
+     Running tests/audio_voxtral_real.rs (target/debug/build/nexus-runtime/58f24d04497d4991/out/audio_voxtral_real-58f24d04497d4991)
+
+running 2 tests
+test features_and_tokens_match_the_reference ... ok
+test voxtral_listens_natively ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/batched_mla_moe.rs (target/debug/build/nexus-runtime/9425b31f8b661a07/out/batched_mla_moe-9425b31f8b661a07)
+
+running 6 tests
+test real_deepseek_batched_prefill_is_bit_identical ... ok
+test real_deepseek_prefill_speed ... ok
+test expert_mass_trim_still_matches_token_by_token ... ok
+test packed_moe_loaded_directly_batches_bit_identically ... ok
+test several_sequences_in_one_deepseek_batch ... ok
+test deepseek_batched_prefill_is_bit_identical ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.22s
+
+     Running tests/bench_swarm_lab.rs (target/debug/build/nexus-runtime/5d2efedb0222dd0d/out/bench_swarm_lab-5d2efedb0222dd0d)
+
+running 3 tests
+test records_reach_every_node_without_a_gateway ... ok
+test a_node_that_alters_records_is_refused ... ok
+test a_node_with_the_switch_off_shares_nothing_and_is_not_blamed ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.42s
+
+     Running tests/bml12_copy_over_memory.rs (target/debug/build/nexus-runtime/55ce3a2c8fae5f55/out/bml12_copy_over_memory-55ce3a2c8fae5f55)
+
+running 2 tests
+test a_real_model_too_big_for_a_copy_loads_without_a_switch ... ok
+test a_file_whose_copy_does_not_fit_runs_on_its_stored_blocks ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.20s
+
+     Running tests/bml1_default_q2k.rs (target/debug/build/nexus-runtime/1a354c374f127c2a/out/bml1_default_q2k-1a354c374f127c2a)
+
+running 1 test
+test q2k_files_run_in_place_by_default_and_one_switch_goes_back ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.48s
+
+     Running tests/bml1_lowbit_matvec.rs (target/debug/build/nexus-runtime/8fc1f48ce6c98117/out/bml1_lowbit_matvec-8fc1f48ce6c98117)
+
+running 9 tests
+test hostile_shapes_and_lengths_fail_closed ... ok
+test iq_groups_rebuild_the_decoder_weights ... ok
+test decode_row_matches_whole_tensor_dequantization ... ok
+test lab_kernel_speed ... ignored
+test kinds_report_the_ggml_block_geometry ... ok
+test kernels_give_the_bits_of_decode_then_lanes ... ok
+test every_kind_matches_the_dequantize_reference ... ok
+test multi_input_gives_the_one_input_bits ... ok
+test raw_random_blocks_give_the_decoder_bits_for_any_rows_and_inputs ... ok
+
+test result: ok. 8 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.13s
+
+     Running tests/bml1_lowbit_native.rs (target/debug/build/nexus-runtime/a731036453f3ab4a/out/bml1_lowbit_native-a731036453f3ab4a)
+
+running 1 test
+test real_lowbit_model_runs_in_place ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/bml3_short_chain_verify.rs (target/debug/build/nexus-runtime/067b45f5138c0bf5/out/bml3_short_chain_verify-067b45f5138c0bf5)
+
+running 3 tests
+test lab_expert_passes_for_one_verify_window ... ignored
+test rule_batches_short_chains_only_when_asked ... ok
+test short_verify_window_batched_is_bit_identical ... ok
+
+test result: ok. 2 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.04s
+
+warning: unused workspace dependency `nexus-ir`
+  --> Cargo.toml:96:1
+   |
+96 | nexus-ir = { path = "crates/nexus-ir" }
+   | ^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_dependencies` is set to `warn` by default
+help: consider removing the workspace dependency `nexus-ir`
+warning: unused workspace dependency `nexus-proxy`
+  --> Cargo.toml:95:1
+   |
+95 | nexus-proxy = { path = "crates/nexus-proxy" }
+   | ^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `nexus-proxy`
+warning: unused field `authors` in `workspace.package`
+  --> Cargo.toml:88:1
+   |
+88 | authors = ["NEXUS Engine Contributors"]
+   | ^^^^^^^
+   |
+   = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
+help: consider removing the field `workspace.package.authors`
+warning: workspace (manifest) generated 3 warnings
+    Finished `test` profile [unoptimized] target(s) in 0.29s
+     Running tests/bsl17_prefix_media.rs (target/debug/build/nexus-runtime/4ad523c656b57e8d/out/bsl17_prefix_media-4ad523c656b57e8d)
+
+running 1 test
+test media_prefix_reuses_whole_pictures_only_and_keeps_logits ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.23s
+
+     Running tests/bsl19_batch_identity.rs (target/debug/build/nexus-runtime/6f0a1c2571b4674b/out/bsl19_batch_identity-6f0a1c2571b4674b)
+
+running 4 tests
+test real_models_are_batch_invariant ... ok
+test real_models_prefill_chain_matches_token_path ... ok
+test row_bits_do_not_depend_on_batch_width ... ok
+test synthetic_models_are_batch_invariant ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.71s
+
+     Running tests/catdb_snapshot_http.rs (target/debug/build/nexus-runtime/3cad1891fbd35fd8/out/catdb_snapshot_http-3cad1891fbd35fd8)
+
+running 1 test
+test public_snapshot_lifecycle_signing_range_rate_limit_and_privacy ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.20s
+
+     Running tests/convert_dbrt_catdb_http.rs (target/debug/build/nexus-runtime/250e3c69aae3014c/out/convert_dbrt_catdb_http-250e3c69aae3014c)
+
+running 3 tests
+test desktop_convert_to_and_from_an_nxdb_model_folder ... ok
+test desktop_convert_to_dbrt_and_repack_between_nexus_containers ... ok
+test catdb_is_opt_in_and_adds_routed_context_to_chats ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.49s
+
+     Running tests/coord_wake_real.rs (target/debug/build/nexus-runtime/685454fc77e2e622/out/coord_wake_real-685454fc77e2e622)
+
+running 1 test
+test coordinator_turn_message_changes_a_running_answer ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/cube_adapters.rs (target/debug/build/nexus-runtime/55894c3c7ca204d5/out/cube_adapters-55894c3c7ca204d5)
+
+running 5 tests
+test one_batched_pass_serves_mixed_adapters ... ok
+test mla_session_adapter_merge_is_cached_per_digest ... ok
+test batching_scheduler_serves_mixed_adapters ... ok
+test session_adapters_equal_engine_wide_adapters ... ok
+test chat_requests_choose_a_library_adapter ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.12s
+
+     Running tests/cube_folding.rs (target/debug/build/nexus-runtime/2ca9d94cec7e45a3/out/cube_folding-2ca9d94cec7e45a3)
+
+running 3 tests
+test real_models_fold_losslessly ... ok
+test early_exit_falls_back_on_ssm_and_refuses_bad_depths ... ok
+test early_exit_drafts_keep_greedy_output ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.00s
+
+     Running tests/cube_inject.rs (target/debug/build/nexus-runtime/bedc1059bfb298a9/out/cube_inject-bedc1059bfb298a9)
+
+running 8 tests
+test batched_injection_misuse_fails_closed ... ok
+test batched_request_stops_when_its_client_is_gone ... ok
+test batched_request_cancels_from_another_thread ... ok
+test chat_injectable_matches_across_paths_and_a_longer_prompt ... ok
+test injection_does_not_touch_other_sessions ... ok
+test injection_misuse_fails_closed ... ok
+test injected_tokens_continue_exactly_like_a_longer_prompt ... ok
+test batched_injection_matches_serial_even_with_preemption ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.49s
+
+     Running tests/cube_inject_http.rs (target/debug/build/nexus-runtime/fa1c73846e86cc2e/out/cube_inject_http-fa1c73846e86cc2e)
+
+running 2 tests
+test injection_misuse_is_refused ... ok
+test streamed_chat_takes_an_injection_and_closes_its_session ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.17s
+
+     Running tests/cube_inject_real.rs (target/debug/build/nexus-runtime/247df32862829e32/out/cube_inject_real-247df32862829e32)
+
+running 1 test
+test injected_user_turn_redirects_a_real_chat_and_cannot_forge_markers ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/cube_moe_batch.rs (target/debug/build/nexus-runtime/40524ade24b63875/out/cube_moe_batch-40524ade24b63875)
+
+running 6 tests
+test moe_batch_misuse_fails_closed ... ok
+test real_models_batch_bit_identically ... ok
+test gated_dense_batches_match_token_path ... ok
+test moe_models_batch_bit_identically ... ok
+test gated_moe_batches_match_token_path ... ok
+test variant_models_batch_bit_identically ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.24s
+
+     Running tests/cube_rollback.rs (target/debug/build/nexus-runtime/3612c053819a900d/out/cube_rollback-3612c053819a900d)
+
+running 4 tests
+test real_models_roll_back_an_injected_turn ... ok
+test rollback_refuses_another_models_checkpoint ... ok
+test fork_branches_without_touching_the_original ... ok
+test rollback_undoes_an_injection_on_every_layer_family ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.72s
+
+warning: unused workspace dependency `nexus-ir`
+  --> Cargo.toml:96:1
+   |
+96 | nexus-ir = { path = "crates/nexus-ir" }
+   | ^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_dependencies` is set to `warn` by default
+help: consider removing the workspace dependency `nexus-ir`
+warning: unused workspace dependency `nexus-proxy`
+  --> Cargo.toml:95:1
+   |
+95 | nexus-proxy = { path = "crates/nexus-proxy" }
+   | ^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `nexus-proxy`
+warning: unused field `authors` in `workspace.package`
+  --> Cargo.toml:88:1
+   |
+88 | authors = ["NEXUS Engine Contributors"]
+   | ^^^^^^^
+   |
+   = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
+help: consider removing the field `workspace.package.authors`
+warning: workspace (manifest) generated 3 warnings
+   Compiling nexus-runtime v0.1.0 (/home/user/nexus-engine/crates/nexus-runtime)
+    Finished `test` profile [unoptimized] target(s) in 10.84s
+     Running tests/cube_sessions_flag.rs (target/debug/build/nexus-runtime/c156ae4e455cf455/out/cube_sessions_flag-c156ae4e455cf455)
+
+running 1 test
+test max_sessions_flag_enables_batching_once_and_refuses_bad_values ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/cube_slices.rs (target/debug/build/nexus-runtime/eeb9cf2eaa73e32f/out/cube_slices-eeb9cf2eaa73e32f)
+
+running 7 tests
+test slice_misuse_fails_closed ... ok
+test slice_plan_covers_all_layers_with_byte_totals ... ok
+test directly_loaded_models_slice_like_compiled_ones ... ok
+test embedding_blocks_slice_like_whole_blocks ... ok
+test sliced_multi_session_tile_matches_forward_batch ... ok
+test sliced_staggered_sessions_match_whole_pass_for_every_layer_family ... ok
+test cube_scheduler_drives_sessions_to_the_same_greedy_output_as_serial_runs ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.45s
+
+     Running tests/cube_undo.rs (target/debug/build/nexus-runtime/23bccdefe922fb61/out/cube_undo-23bccdefe922fb61)
+
+running 6 tests
+test real_model_http_undo_restores_the_plain_answer ... ignored, needs NEXUS_REAL_UNDO_MODEL
+test batched_undo_continues_as_if_never_injected ... ok
+test undo_requests_are_bounded ... ok
+test undo_of_queued_or_missing_injection ... ok
+test serial_undo_continues_as_if_never_injected ... ok
+test http_undo_takes_back_an_injection ... ok
+
+test result: ok. 5 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 2.45s
+
+     Running tests/dbrt_load.rs (target/debug/build/nexus-runtime/77375c55385c9ac1/out/dbrt_load-77375c55385c9ac1)
+
+running 12 tests
+test flipped_manifest_byte_is_refused_at_open ... ok
+test flipped_weight_byte_is_refused_by_the_engine ... ok
+test direct_sources_pack_and_match_direct_load ... ok
+test nexus_extension_on_dbrt_bytes_is_refused ... ok
+test other_kinds_and_stray_extents_are_refused ... ok
+test output_never_overwrites_its_input ... ok
+test dense_transformer_every_dtype ... ok
+test gemma4_moe_from_direct_load ... ok
+test state_space_and_hybrid ... ok
+test moe_architectures ... ok
+test transformer_variants ... ok
+test qwen35_gated_delta_variants ... ok
+
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.43s
+
+     Running tests/desktop_routes.rs (target/debug/build/nexus-runtime/acab7558bb17c300/out/desktop_routes-acab7558bb17c300)
+
+running 3 tests
+test grow_scan_lists_a_model_and_a_grow_job_publishes_a_deeper_one ... ok
+test updates_verify_against_a_model_and_an_aggregate_job_combines_them ... ok
+test lora_job_trains_inspects_and_installs_an_adapter_over_http ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.87s
+
+     Running tests/desktop_tasks_server.rs (target/debug/build/nexus-runtime/535bec8a95ca7974/out/desktop_tasks_server-535bec8a95ca7974)
+
+running 1 test
+test desktop_tasks_cover_slices_gpu_updates_and_media ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.53s
+
+     Running tests/diag_public_lab.rs (target/debug/build/nexus-runtime/a85520e2c0b789ca/out/diag_public_lab-a85520e2c0b789ca)
+
+running 2 tests
+test diagnostics_need_their_own_switch ... ok
+test public_reports_are_collected_under_caps_and_hostile_ones_refused ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.45s
+
+     Running tests/diagnostics_routes.rs (target/debug/build/nexus-runtime/478224c09f3dfc0a/out/diagnostics_routes-478224c09f3dfc0a)
+
+running 1 test
+test diagnostics_log_is_opt_in_numbers_only_and_management_guarded ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running tests/direct_load.rs (target/debug/build/nexus-runtime/122c0643075780f3/out/direct_load-122c0643075780f3)
+
+running 18 tests
+test bml1_split_set_keeps_the_same_types_in_place_as_the_single_file ... ok
+test incomplete_or_mixed_split_sets_are_refused ... ok
+test links_leading_outside_the_models_folder_are_not_listed ... ok
+test non_model_files_are_not_direct_sources ... ok
+test nti102_incomplete_split_set_is_refused_without_a_path ... ok
+test engine_load_takes_a_gguf_path_directly ... ok
+test nti102_shard_linked_from_another_folder_is_refused ... ok
+test gguf_direct_transcoded_equals_compiled_file_exactly ... ok
+test nti102_split_set_fit_facts_equal_the_single_file ... ok
+test gguf_direct_zero_copy_uses_source_bytes_and_matches_compiled ... ok
+test ram_cap_refuses_before_allocating ... ok
+test ollama_store_model_loads_directly_with_its_template ... ok
+test server_lists_and_loads_a_gguf_by_name_and_refuses_paths ... ok
+test split_sets_are_listed_once_and_a_linked_shard_hides_the_set ... ok
+test truncated_gguf_is_refused ... ok
+test packed_moe_experts_are_borrowed_per_expert ... ok
+test split_gguf_set_loads_zero_copy_across_shards_and_matches_the_single_file ... ok
+test safetensors_folder_loads_directly_and_matches_compiled ... ok
+
+test result: ok. 18 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.11s
+
+     Running tests/distil.rs (target/debug/build/nexus-runtime/265c9aad3e9f291f/out/distil-265c9aad3e9f291f)
+
+running 6 tests
+test a_model_does_not_teach_itself_and_reference_text_needs_probabilities ... ok
+test nothing_trains_when_a_limit_or_a_check_says_no ... ok
+test a_run_without_a_gain_writes_no_adapter ... ok
+test an_unfinished_lesson_uses_up_the_daily_minutes ... ok
+test one_step_goes_from_signed_scores_to_a_signed_result_alone ... ok
+test a_teacher_improves_a_student_and_the_adapter_verifies ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.13s
+
+     Running tests/draft_model_speculation.rs (target/debug/build/nexus-runtime/18f1ec9393242361/out/draft_model_speculation-18f1ec9393242361)
+
+running 3 tests
+test self_drafts_and_chains_are_refused ... ok
+test an_identical_draft_is_accepted_and_the_output_is_unchanged ... ok
+test a_differing_draft_is_verified_and_rejections_roll_back ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.44s
+
+     Running tests/egress_surface_audit.rs (target/debug/build/nexus-runtime/a440c5ce0c8bf1a4/out/egress_surface_audit-a440c5ce0c8bf1a4)
+
+running 2 tests
+test allowlist_is_sorted_and_unique ... ok
+test network_io_surface_matches_reviewed_allowlist ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.33s
+
+warning: unused workspace dependency `nexus-ir`
+  --> Cargo.toml:96:1
+   |
+96 | nexus-ir = { path = "crates/nexus-ir" }
+   | ^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_dependencies` is set to `warn` by default
+help: consider removing the workspace dependency `nexus-ir`
+warning: unused workspace dependency `nexus-proxy`
+  --> Cargo.toml:95:1
+   |
+95 | nexus-proxy = { path = "crates/nexus-proxy" }
+   | ^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `nexus-proxy`
+warning: unused field `authors` in `workspace.package`
+  --> Cargo.toml:88:1
+   |
+88 | authors = ["NEXUS Engine Contributors"]
+   | ^^^^^^^
+   |
+   = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
+help: consider removing the field `workspace.package.authors`
+warning: workspace (manifest) generated 3 warnings
+   Compiling nexus-runtime v0.1.0 (/home/user/nexus-engine/crates/nexus-runtime)
+    Finished `test` profile [unoptimized] target(s) in 14.01s
+     Running tests/embeddings_native.rs (target/debug/build/nexus-runtime/7a071a5ab5073ab6/out/embeddings_native-7a071a5ab5073ab6)
+
+running 2 tests
+test real_embedding_models_give_meaningful_unit_vectors ... ok
+test chat_model_is_not_an_embedding_model ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running tests/embodb_http.rs (target/debug/build/nexus-runtime/8ff9dcec8a078a50/out/embodb_http-8ff9dcec8a078a50)
+
+running 2 tests
+test off_by_default_and_token_required ... ok
+test agent_flow_over_http ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.27s
+
+     Running tests/embodb_http_nxdb.rs (target/debug/build/nexus-runtime/8a313f9ba40bf233/out/embodb_http_nxdb-8a313f9ba40bf233)
+
+running 1 test
+test agent_flow_over_http_on_the_nxdb_backend ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/embodb_swarm_lab.rs (target/debug/build/nexus-runtime/af369ae0496250dc/out/embodb_swarm_lab-af369ae0496250dc)
+
+running 1 test
+test a_learned_app_shared_over_the_swarm_is_imported_by_a_trusting_node ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.49s
+
+     Running tests/embodb_swarm_lab_nxdb.rs (target/debug/build/nexus-runtime/e926a0bbf7128909/out/embodb_swarm_lab_nxdb-e926a0bbf7128909)
+
+running 1 test
+test nxdb_bodies_share_packs_over_the_swarm_with_embodb_rules ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/encoder_bert_real.rs (target/debug/build/nexus-runtime/0b52c3df7d0bf106/out/encoder_bert_real-0b52c3df7d0bf106)
+
+running 1 test
+test bert_encoder_embeds_natively ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/fit_route_http.rs (target/debug/build/nexus-runtime/12c3666f03aa76ee/out/fit_route_http-12c3666f03aa76ee)
+
+running 1 test
+test fit_route_is_off_by_default_then_answers_listed_models_only ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+
+     Running tests/fourth_mode_cap_contracts.rs (target/debug/build/nexus-runtime/762245665f79ff26/out/fourth_mode_cap_contracts-762245665f79ff26)
+
+running 125 tests
+test cap011_012_049_slice_planner_arithmetic ... ok
+test cap081_082_blt_patches_partition_input ... ok
+test cap083_359_coconut_latent_beam ... ok
+test cap042_050_053_055_065_sweep_helpers ... ok
+test cap084_085_086_087_titans_miras_memory ... ok
+test cap041_043_044_071_cycler_coverage_and_certificate ... ok
+test cap088_ttt_fast_weights_learn ... ok
+test cap089_gated_delta_rule_associative_memory ... ok
+test cap093_094_diff_attention_and_ternary_lut_dot ... ok
+test cap121_122_147_determined_size_and_live_growth ... ok
+test cap131_tokenizer_nx_id_classes ... ok
+test cap138_139_lion_and_fisher_merge ... ok
+test cap201_206_209_212_mesh_quarantine_and_outer_step ... ok
+test cap170_172_185_assimilation_kernels ... ok
+test cap125_365_368_nxdataset_ledger ... ok
+test cap281_283_290_302_374_mcp_nx_broker ... ok
+test cap204_381_387_scrub_trojan_and_slopsquat ... ok
+test cap324_325_exact_rationals_and_units ... ok
+test cap321_322_323_334_361_365_typed_ports_and_compute_trap ... ok
+test cap243_245_246_258_261_514_bitemporal_and_graph ... ok
+test cap346_repr_c_layout_matches_rustc ... ok
+test cap401_402_403_404_429_cognitive_git ... ok
+test cap405_406_latent_packet_wire_format ... ok
+test cap012_212_406_521_distributed_schedule_partitions_slices ... ok
+test cap362_388_safeguard_registry_lock_and_audit_chain ... ok
+test cap407_545_sla_governor_fits_budget ... ok
+test cap408_409_speculative_self_draft_acceptance ... ok
+test cap409_tree_speculative_verification ... ok
+test cap407_proprioception_router_and_halting ... ok
+test cap326_sat_solver_matches_brute_force ... ok
+test cap412_background_sentinel_slice ... ok
+test cap415_context_folding_pyramid ... ok
+test cap416_cognitive_load_detector_auto_split ... ok
+test cap410_sleep_cycle_dreaming ... ok
+test cap422_predictive_prefetch_while_typing ... ok
+test cap423_ram_ceiling_scales_slice_plans ... ok
+test cap411_user_interrupt_keeps_state_and_accepts_correction ... ok
+test cap426_nxrepro_capsule_replays_exactly ... ok
+test cap427_energy_per_verified_task ... ok
+test cap421_idle_suspension_releases_weight_pages ... ok
+test cap428_pluggable_cognitive_scheduler ... ok
+test cap431_compositional_slice_piping ... ok
+test cap429_cross_turn_latent_scratchpad ... ok
+test cap433_hierarchical_streaming ... ok
+test cap434_env_context_register ... ok
+test cap436_mount_probe_known_answers_and_scalar_fallback ... ok
+test cap432_shadow_clone_ab_testing ... ok
+test cap438_overnight_goal_envelope ... ok
+test cap424_interactive_chat_preempts_background_sweep ... ok
+test cap440_graceful_degradation_hierarchy ... ok
+test cap443_observation_gap_decay ... ok
+test cap456_ansi_pty_grid_renders_like_a_terminal ... ok
+test cap457_binary_header_dissector ... ok
+test cap484_lock_order_cycles ... ok
+test cap488_delta_debug_one_minimal ... ok
+test cap495_security_comment_audit ... ok
+test cap439_encrypted_tray_and_companion_push ... ok
+test cap527_528_529_cognitive_workspace_db_and_kv_anchor ... ok
+test cap527_528_529_state_routes_with_workspace_http ... ok
+test cap530_dataset_ledger_management_api ... ok
+test cap532_growth_unlearn_lineage_revocation ... ok
+test cap533_growth_neural_stacktrace ... ok
+test cap534_convert_stream_sse ... ok
+test cap535_teacher_student_harvest ... ok
+test cap531_growth_consolidate_mitosis_canary_hot_swap ... ok
+test cap537_538_mesh_and_skills_api_over_http ... ok
+test cap543_latent_thought_bus_exchange_http ... ok
+test cap437_adaptive_context_elasticity ... ok
+test cap546_isolated_workspace_api ... ok
+test cap547_reactive_sentinel_subscription_api ... ok
+test cap536_chimera_graft_anchor_aligned ... ok
+test cap551_eval_canary_regression_gate_api ... ok
+test cap553_repro_pack_route_returns_scrubbed_replayable_capsule ... ok
+test cap545_sla_contract_envelope ... ok
+test cap557_engram_pack_hot_mount_query ... ok
+test cap558_pipe_execute_over_latent_bus_api ... ok
+test grid_xi_cognitive_fork ... ok
+test domain_xiv_state_and_dataset_routes_over_http ... ok
+test grid_xi_cognitive_merge_diff ... ok
+test grid_xi_cognitive_revert ... ok
+test grid_xi_divergence_cognitive_fork ... ok
+test grid_xi_divergence_cognitive_merge_diff ... ok
+test grid_xi_divergence_latent_packet_bus ... ok
+test grid_xi_divergence_cognitive_revert ... ok
+test grid_xi_idle_suspension ... ok
+test grid_xi_latent_packet_bus ... ok
+test grid_xi_divergence_proprioception_vector ... ok
+test grid_xi_power_cognitive_fork ... ok
+test grid_xi_power_cognitive_revert ... ok
+test grid_xi_power_cognitive_merge_diff ... ok
+test grid_xi_power_idle_suspension ... ok
+test grid_xi_power_latent_packet_bus ... ok
+test grid_xi_power_proprioception_vector ... ok
+test grid_xi_power_speculative_self_draft ... ok
+test grid_xi_proprioception_vector ... ok
+test grid_xi_sleep_cycle_dreaming ... ok
+test grid_xi_speculative_self_draft ... ok
+test grid_xi_power_sleep_cycle_dreaming ... ok
+test grid_xi_telemetry_cognitive_fork ... ok
+test grid_xi_telemetry_cognitive_merge_diff ... ok
+test grid_xi_telemetry_cognitive_revert ... ok
+test grid_xi_telemetry_idle_suspension ... ok
+test grid_xi_telemetry_latent_packet_bus ... ok
+test grid_xi_telemetry_proprioception_vector ... ok
+test cap549_epistemic_calibration_telemetry_api ... ok
+test grid_xi_tenant_cognitive_fork ... ok
+test grid_xi_tenant_cognitive_merge_diff ... ok
+test grid_xi_tenant_cognitive_revert ... ok
+test grid_xi_tenant_idle_suspension ... ok
+test grid_xi_tenant_latent_packet_bus ... ok
+test grid_xi_tenant_proprioception_vector ... ok
+test grid_xi_tenant_sleep_cycle_dreaming ... ok
+test grid_xi_tenant_speculative_self_draft ... ok
+test grid_xi_telemetry_sleep_cycle_dreaming ... ok
+test grid_xi_telemetry_speculative_self_draft ... ok
+test xiv_grid2_datasets_export_eval_and_compact ... ok
+test xiv_grid2_small_endpoints ... ok
+test xiv_grid4_contracts_grammar ... ok
+test xiv_grid2_sweep_steer_certificate_and_model_manifest ... ok
+test xiv_grid4_growth_compile_rules ... ok
+test xiv_grid4_convert_export_legacy ... ok
+test xiv_grid4_slices_resize_inflight ... ok
+test xiv_grid2_growth_mitosis_bisect_apoptosis_certificate ... ok
+test xiv_grid4_harvest_multi_teacher ... ok
+test cap405_calibrated_anchor_subspace has been running for over 60 seconds
+test cap405_calibrated_anchor_subspace ... ok
+
+test result: ok. 125 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 75.24s
+
+     Running tests/fourth_mode_deep_grid_harness.rs (target/debug/build/nexus-runtime/2a41403150919560/out/fourth_mode_deep_grid_harness-2a41403150919560)
+
+running 3 tests
+test harness_telemetry_column_publishes_to_the_shared_bus ... ok
+test harness_rejects_misbehaving_engines ... ok
+test harness_all_generic_columns_pass_for_a_good_engine ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/fourth_mode_deep_i_ii_caps.rs (target/debug/build/nexus-runtime/d1e758f553d58b3a/out/fourth_mode_deep_i_ii_caps-d1e758f553d58b3a)
+
+running 254 tests
+test deep_d1_t0_anchor ... ok
+test deep_d1_t0_attribution ... ok
+test deep_d1_t0_bitemporal ... ok
+test deep_d1_t0_cow_overlay ... ok
+test deep_d1_t0_gpu_coexec ... ignored, GPU: needs NEXUS_GPU_CELLS=1 and a hardware adapter; runs in the PC pass (FM-PC-33)
+test deep_d1_t0_canary ... ok
+test deep_d1_t0_merkle ... ok
+test deep_d1_t0_outbound_scrub ... ok
+test deep_d1_t0_novelty ... ok
+test deep_d1_t0_prefetch ... ok
+test deep_d1_t0_proof_receipt ... ok
+test deep_d1_t0_divergence ... ok
+test deep_d1_t0_power ... ok
+test deep_d1_t0_airlock ... ok
+test deep_d1_t0_savepoint ... ok
+test deep_d1_t0_sla ... ok
+test deep_d1_t0_quarantine ... ok
+test deep_d1_t0_ssm_coupling ... ok
+test deep_d1_t0_sqlite_acid ... ok
+test deep_d1_t0_telemetry ... ok
+test deep_d1_t0_tenant ... ok
+test deep_d1_t0_zero_copy ... ok
+test deep_d1_t0_ternary_lut ... ok
+test deep_d1_t0_tombstone ... ok
+test deep_d1_t0_verifier_gate ... ok
+test deep_d1_t1_anchor ... ok
+test deep_d1_t1_canary ... ok
+test deep_d1_t1_attribution ... ok
+test deep_d1_t1_cow_overlay ... ok
+test deep_d1_t1_gpu_coexec ... ignored, GPU: needs NEXUS_GPU_CELLS=1 and a hardware adapter; runs in the PC pass (FM-PC-33)
+test deep_d1_t1_merkle ... ok
+test deep_d1_t1_bitemporal ... ok
+test deep_d1_t1_outbound_scrub ... ok
+test deep_d1_t1_novelty ... ok
+test deep_d1_t1_prefetch ... ok
+test deep_d1_t1_proof_receipt ... ok
+test deep_d1_t1_quarantine ... ok
+test deep_d1_t1_power ... ok
+test deep_d1_t1_savepoint ... ok
+test deep_d1_t1_sqlite_acid ... ok
+test deep_d1_t1_sla ... ok
+test deep_d1_t1_ssm_coupling ... ok
+test deep_d1_t1_telemetry ... ok
+test deep_d1_t1_tenant ... ok
+test deep_d1_t1_divergence ... ok
+test deep_d1_t1_ternary_lut ... ok
+test deep_d1_t1_verifier_gate ... ok
+test deep_d1_t1_tombstone ... ok
+test deep_d1_t2_anchor ... ok
+test deep_d1_t2_attribution ... ok
+test deep_d1_t2_bitemporal ... ok
+test deep_d1_t2_canary ... ok
+test deep_d1_t2_cow_overlay ... ok
+test deep_d1_t2_airlock ... ok
+test deep_d1_t2_gpu_coexec ... ignored, GPU: needs NEXUS_GPU_CELLS=1 and a hardware adapter; runs in the PC pass (FM-PC-33)
+test deep_d1_t2_merkle ... ok
+test deep_d1_t2_novelty ... ok
+test deep_d1_t2_divergence ... ok
+test deep_d1_t2_outbound_scrub ... ok
+test deep_d1_t2_power ... ok
+test deep_d1_t2_prefetch ... ok
+test deep_d1_t2_proof_receipt ... ok
+test deep_d1_t2_quarantine ... ok
+test deep_d1_t2_savepoint ... ok
+test deep_d1_t2_sla ... ok
+test deep_d1_t2_ssm_coupling ... ok
+test deep_d1_t2_telemetry ... ok
+test deep_d1_t2_tenant ... ok
+test deep_d1_t2_sqlite_acid ... ok
+test deep_d1_t2_ternary_lut ... ok
+test deep_d1_t2_tombstone ... ok
+test deep_d1_t2_zero_copy ... ok
+test deep_d1_t2_verifier_gate ... ok
+test deep_d1_t3_anchor ... ok
+test deep_d1_t3_attribution ... ok
+test deep_d1_t1_zero_copy ... ok
+test deep_d1_t3_bitemporal ... ok
+test deep_d1_t3_canary ... ok
+test deep_d1_t3_cow_overlay ... ok
+test deep_d1_t3_gpu_coexec ... ignored, GPU: needs NEXUS_GPU_CELLS=1 and a hardware adapter; runs in the PC pass (FM-PC-33)
+test deep_d1_t3_merkle ... ok
+test deep_d1_t3_novelty ... ok
+test deep_d1_t3_outbound_scrub ... ok
+test deep_d1_t3_power ... ok
+test deep_d1_t3_prefetch ... ok
+test deep_d1_t3_airlock ... ok
+test deep_d1_t3_proof_receipt ... ok
+test deep_d1_t3_quarantine ... ok
+test deep_d1_t3_divergence ... ok
+test deep_d1_t3_savepoint ... ok
+test deep_d1_t3_ssm_coupling ... ok
+test deep_d1_t3_sla ... ok
+test deep_d1_t3_sqlite_acid ... ok
+test deep_d1_t3_tenant ... ok
+test deep_d1_t3_telemetry ... ok
+test deep_d1_t3_ternary_lut ... ok
+test deep_d1_t3_tombstone ... ok
+test deep_d1_t1_airlock ... ok
+test deep_d1_t3_verifier_gate ... ok
+test deep_d1_t3_zero_copy ... ok
+test deep_d1_t4_anchor ... ok
+test deep_d1_t4_canary ... ok
+test deep_d1_t4_attribution ... ok
+test deep_d1_t4_cow_overlay ... ok
+test deep_d1_t4_gpu_coexec ... ignored, GPU: needs NEXUS_GPU_CELLS=1 and a hardware adapter; runs in the PC pass (FM-PC-33)
+test deep_d1_t4_merkle ... ok
+test deep_d1_t4_bitemporal ... ok
+test deep_d1_t4_outbound_scrub ... ok
+test deep_d1_t4_novelty ... ok
+test deep_d1_t4_prefetch ... ok
+test deep_d1_t4_proof_receipt ... ok
+test deep_d1_t4_quarantine ... ok
+test deep_d1_t4_power ... ok
+test deep_d1_t4_savepoint ... ok
+test deep_d1_t4_sqlite_acid ... ok
+test deep_d1_t4_sla ... ok
+test deep_d1_t4_ssm_coupling ... ok
+test deep_d1_t4_telemetry ... ok
+test deep_d1_t4_tenant ... ok
+test deep_d1_t4_divergence ... ok
+test deep_d1_t4_ternary_lut ... ok
+test deep_d1_t4_tombstone ... ok
+test deep_d1_t4_verifier_gate ... ok
+test deep_d1_t4_zero_copy ... ok
+test deep_d2_t0_anchor ... ok
+test deep_d2_t0_attribution ... ok
+test deep_d1_t4_airlock ... ok
+test deep_d2_t0_cow_overlay ... ok
+test deep_d2_t0_bitemporal ... ok
+test deep_d2_t0_gpu_coexec ... ignored, GPU: needs NEXUS_GPU_CELLS=1 and a hardware adapter; runs in the PC pass (FM-PC-33)
+test deep_d2_t0_canary ... ok
+test deep_d2_t0_merkle ... ok
+test deep_d2_t0_outbound_scrub ... ok
+test deep_d2_t0_novelty ... ok
+test deep_d2_t0_prefetch ... ok
+test deep_d2_t0_power ... ok
+test deep_d2_t0_proof_receipt ... ok
+test deep_d2_t0_savepoint ... ok
+test deep_d2_t0_quarantine ... ok
+test deep_d2_t0_sqlite_acid ... ok
+test deep_d2_t0_sla ... ok
+test deep_d2_t0_divergence ... ok
+test deep_d2_t0_ssm_coupling ... ok
+test deep_d2_t0_tenant ... ok
+test deep_d2_t0_telemetry ... ok
+test deep_d2_t0_airlock ... ok
+test deep_d2_t0_verifier_gate ... ok
+test deep_d2_t0_tombstone ... ok
+test deep_d2_t1_anchor ... ok
+test deep_d2_t1_attribution ... ok
+test deep_d2_t0_zero_copy ... ok
+test deep_d2_t1_bitemporal ... ok
+test deep_d2_t1_cow_overlay ... ok
+test deep_d2_t1_canary ... ok
+test deep_d2_t1_gpu_coexec ... ignored, GPU: needs NEXUS_GPU_CELLS=1 and a hardware adapter; runs in the PC pass (FM-PC-33)
+test deep_d2_t1_merkle ... ok
+test deep_d2_t1_novelty ... ok
+test deep_d2_t1_outbound_scrub ... ok
+test deep_d2_t0_ternary_lut ... ok
+test deep_d2_t1_prefetch ... ok
+test deep_d2_t1_power ... ok
+test deep_d2_t1_proof_receipt ... ok
+test deep_d2_t1_airlock ... ok
+test deep_d2_t1_divergence ... ok
+test deep_d2_t1_savepoint ... ok
+test deep_d2_t1_quarantine ... ok
+test deep_d2_t1_ssm_coupling ... ok
+test deep_d2_t1_sla ... ok
+test deep_d2_t1_sqlite_acid ... ok
+test deep_d2_t1_telemetry ... ok
+test deep_d2_t1_tenant ... ok
+test deep_d2_t1_verifier_gate ... ok
+test deep_d2_t1_tombstone ... ok
+test deep_d2_t2_anchor ... ok
+test deep_d2_t2_attribution ... ok
+test deep_d2_t2_bitemporal ... ok
+test deep_d2_t1_zero_copy ... ok
+test deep_d2_t2_canary ... ok
+test deep_d2_t2_cow_overlay ... ok
+test deep_d2_t2_gpu_coexec ... ignored, GPU: needs NEXUS_GPU_CELLS=1 and a hardware adapter; runs in the PC pass (FM-PC-33)
+test deep_d2_t2_merkle ... ok
+test deep_d2_t2_novelty ... ok
+test deep_d2_t2_outbound_scrub ... ok
+test deep_d2_t2_divergence ... ok
+test deep_d2_t2_power ... ok
+test deep_d2_t2_prefetch ... ok
+test deep_d2_t2_quarantine ... ok
+test deep_d2_t2_savepoint ... ok
+test deep_d2_t2_sla ... ok
+test deep_d2_t2_proof_receipt ... ok
+test deep_d2_t2_ssm_coupling ... ok
+test deep_d2_t2_telemetry ... ok
+test deep_d2_t2_tenant ... ok
+test deep_d2_t2_ternary_lut ... ok
+test deep_d2_t2_tombstone ... ok
+test deep_d2_t2_verifier_gate ... ok
+test deep_d2_t2_zero_copy ... ok
+test deep_d2_t2_airlock ... ok
+test deep_d2_t3_anchor ... ok
+test deep_d2_t3_attribution ... ok
+test deep_d2_t3_bitemporal ... ok
+test deep_d2_t2_sqlite_acid ... ok
+test deep_d2_t3_cow_overlay ... ok
+test deep_d2_t3_canary ... ok
+test deep_d2_t3_gpu_coexec ... ignored, GPU: needs NEXUS_GPU_CELLS=1 and a hardware adapter; runs in the PC pass (FM-PC-33)
+test deep_d2_t3_merkle ... ok
+test deep_d2_t3_novelty ... ok
+test deep_d2_t3_outbound_scrub ... ok
+test deep_d2_t1_ternary_lut ... ok
+test deep_d2_t3_divergence ... ok
+test deep_d2_t3_prefetch ... ok
+test deep_d2_t3_power ... ok
+test deep_d2_t3_savepoint ... ok
+test deep_d2_t3_proof_receipt ... ok
+test deep_d2_t3_sla ... ok
+test deep_d2_t3_quarantine ... ok
+test deep_d2_t3_ssm_coupling ... ok
+test deep_d2_t3_tenant ... ok
+test deep_d2_t3_telemetry ... ok
+test deep_d2_t3_ternary_lut ... ok
+test deep_d2_t3_tombstone ... ok
+test deep_d2_t3_verifier_gate ... ok
+test deep_d2_t3_zero_copy ... ok
+test deep_d2_t3_airlock ... ok
+test deep_d2_t4_attribution ... ok
+test deep_d2_t4_bitemporal ... ok
+test deep_d2_t4_anchor ... ok
+test deep_d2_t4_cow_overlay ... ok
+test deep_d2_t4_canary ... ok
+test deep_d2_t4_gpu_coexec ... ignored, GPU: needs NEXUS_GPU_CELLS=1 and a hardware adapter; runs in the PC pass (FM-PC-33)
+test deep_d2_t3_sqlite_acid ... ok
+test deep_d2_t4_merkle ... ok
+test deep_d2_t4_novelty ... ok
+test deep_d2_t4_outbound_scrub ... ok
+test deep_d2_t4_prefetch ... ok
+test deep_d2_t4_power ... ok
+test deep_d2_t4_divergence ... ok
+test deep_d2_t4_quarantine ... ok
+test deep_d2_t4_proof_receipt ... ok
+test deep_d2_t4_savepoint ... ok
+test deep_d2_t4_sla ... ok
+test deep_d2_t4_ssm_coupling ... ok
+test deep_d2_t4_tenant ... ok
+test deep_d2_t4_telemetry ... ok
+test deep_d2_t4_tombstone ... ok
+test deep_d2_t4_ternary_lut ... ok
+test deep_d2_t4_verifier_gate ... ok
+test engines_auditor_and_quorum_flag_unsanitised_sinks_only ... ok
+test deep_d2_t4_zero_copy ... ok
+test engines_cursor_persists_in_sqlite_and_heatmap_checkpoints ... ok
+test engines_trunk_is_shared_and_t2_codec_compresses_with_low_error ... ok
+test engines_cell_major_and_colocated_match_dense_references ... ok
+test deep_d2_t4_airlock ... ok
+test deep_d2_t4_sqlite_acid ... ok
+
+test result: ok. 244 passed; 0 failed; 10 ignored; 0 measured; 0 filtered out; finished in 18.51s
+
+     Running tests/fourth_mode_domain_i_ii_finish.rs (target/debug/build/nexus-runtime/ec908337b6f64956/out/fourth_mode_domain_i_ii_finish-ec908337b6f64956)
+
+running 15 tests
+test cap023_momentum_pinning_beats_lru_on_clause_reuse ... ok
+test cap010_io_uring_double_buffered_ring_arena ... ok
+test cap005_dual_hash_merkle_verify_on_first_page_in ... ok
+test cap033_shared_trunk_attached_by_second_process_without_copy ... ok
+test cap049_adversarial_four_role_quorum ... ok
+test cap056_three_pass_hierarchical_sweep ... ok
+test cap061_counterfactual_mutation_sensitivity ... ok
+test cap036_wear_guard_zero_write_eviction ... ok
+test cap067_contrastive_pairs ... ok
+test cap073_ffi_boundary_choreography ... ok
+test cap079_http_range_cell_paging ... ok
+test zz_shm_child_entry ... ok
+test cap035_thermal_battery_duty_cycle_governor ... ok
+test cap064_roofline_pacer_holds_fraction ... ok
+test cap026_nxwarm_cold_start_under_25ms ... ok
+
+test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 28.56s
+
+     Running tests/fourth_mode_gpu_cells.rs (target/debug/build/nexus-runtime/175a5c193e534bfa/out/fourth_mode_gpu_cells-175a5c193e534bfa)
+
+running 35 tests
+test gpu_cell_d10_t0_uncertainty ... ignored, needs the owner's yes (NEXUS_GPU_CELLS=1) and a hardware GPU adapter; run on the PC with --ignored
+test gpu_cell_d10_t1_ec05ledger ... ignored, needs the owner's yes (NEXUS_GPU_CELLS=1) and a hardware GPU adapter; run on the PC with --ignored
+test gpu_cell_d10_t2_echofirewall ... ignored, needs the owner's yes (NEXUS_GPU_CELLS=1) and a hardware GPU adapter; run on the PC with --ignored
+test gpu_cell_d10_t3_bisectunlearn ... ignored, needs the owner's yes (NEXUS_GPU_CELLS=1) and a hardware GPU adapter; run on the PC with --ignored
+test gpu_cell_d10_t4_sloptrojan ... ignored, needs the owner's yes (NEXUS_GPU_CELLS=1) and a hardware GPU adapter; run on the PC with --ignored
+test gpu_cell_d11_t0_gitcycle ... ignored, needs the owner's yes (NEXUS_GPU_CELLS=1) and a hardware GPU adapter; run on the PC with --ignored
+test gpu_cell_d11_t1_latentbus ... ignored, needs the owner's yes (NEXUS_GPU_CELLS=1) and a hardware GPU adapter; run on the PC with --ignored
+test gpu_cell_d11_t2_selfdraft ... ignored, needs the owner's yes (NEXUS_GPU_CELLS=1) and a hardware GPU adapter; run on the PC with --ignored
+test gpu_cell_d11_t3_dream ... ignored, needs the owner's yes (NEXUS_GPU_CELLS=1) and a hardware GPU adapter; run on the PC with --ignored
+test gpu_cell_d11_t4_packer ... ignored, needs the owner's yes (NEXUS_GPU_CELLS=1) and a hardware GPU adapter; run on the PC with --ignored
+test gpu_cell_d13_t0_xiiifuzzsynth ... ignored, needs the owner's yes (NEXUS_GPU_CELLS=1) and a hardware GPU adapter; run on the PC with --ignored
+test gpu_cell_d13_t1_xiiidifferential ... ignored, needs the owner's yes (NEXUS_GPU_CELLS=1) and a hardware GPU adapter; run on the PC with --ignored
+test gpu_cell_d13_t2_xiiitaintlock ... ignored, needs the owner's yes (NEXUS_GPU_CELLS=1) and a hardware GPU adapter; run on the PC with --ignored
+test gpu_cell_d13_t3_xiiiallocatomic ... ignored, needs the owner's yes (NEXUS_GPU_CELLS=1) and a hardware GPU adapter; run on the PC with --ignored
+test gpu_cell_d13_t4_xiiicommentresweep ... ignored, needs the owner's yes (NEXUS_GPU_CELLS=1) and a hardware GPU adapter; run on the PC with --ignored
+test gpu_cell_d3_t0_blt ... ignored, needs the owner's yes (NEXUS_GPU_CELLS=1) and a hardware GPU adapter; run on the PC with --ignored
+test gpu_cell_d3_t1_coconut ... ignored, needs the owner's yes (NEXUS_GPU_CELLS=1) and a hardware GPU adapter; run on the PC with --ignored
+test gpu_cell_d3_t2_titans ... ignored, needs the owner's yes (NEXUS_GPU_CELLS=1) and a hardware GPU adapter; run on the PC with --ignored
+test gpu_cell_d3_t3_tttgdn ... ignored, needs the owner's yes (NEXUS_GPU_CELLS=1) and a hardware GPU adapter; run on the PC with --ignored
+test gpu_cell_d3_t4_nsamla ... ignored, needs the owner's yes (NEXUS_GPU_CELLS=1) and a hardware GPU adapter; run on the PC with --ignored
+test gpu_cell_d4_t0_cat ... ignored, needs the owner's yes (NEXUS_GPU_CELLS=1) and a hardware GPU adapter; run on the PC with --ignored
+test gpu_cell_d4_t1_mitosis ... ignored, needs the owner's yes (NEXUS_GPU_CELLS=1) and a hardware GPU adapter; run on the PC with --ignored
+test gpu_cell_d4_t2_ledger ... ignored, needs the owner's yes (NEXUS_GPU_CELLS=1) and a hardware GPU adapter; run on the PC with --ignored
+test gpu_cell_d4_t3_reflex ... ignored, needs the owner's yes (NEXUS_GPU_CELLS=1) and a hardware GPU adapter; run on the PC with --ignored
+test gpu_cell_d4_t4_lion4 ... ignored, needs the owner's yes (NEXUS_GPU_CELLS=1) and a hardware GPU adapter; run on the PC with --ignored
+test gpu_cell_d5_t0_transcoder ... ignored, needs the owner's yes (NEXUS_GPU_CELLS=1) and a hardware GPU adapter; run on the PC with --ignored
+test gpu_cell_d5_t1_kmeans ... ignored, needs the owner's yes (NEXUS_GPU_CELLS=1) and a hardware GPU adapter; run on the PC with --ignored
+test gpu_cell_d5_t2_linearizer ... ignored, needs the owner's yes (NEXUS_GPU_CELLS=1) and a hardware GPU adapter; run on the PC with --ignored
+test gpu_cell_d5_t3_harvester ... ignored, needs the owner's yes (NEXUS_GPU_CELLS=1) and a hardware GPU adapter; run on the PC with --ignored
+test gpu_cell_d5_t4_grafter ... ignored, needs the owner's yes (NEXUS_GPU_CELLS=1) and a hardware GPU adapter; run on the PC with --ignored
+test gpu_cell_d9_t0_typedheads ... ignored, needs the owner's yes (NEXUS_GPU_CELLS=1) and a hardware GPU adapter; run on the PC with --ignored
+test gpu_cell_d9_t1_mathtrap ... ignored, needs the owner's yes (NEXUS_GPU_CELLS=1) and a hardware GPU adapter; run on the PC with --ignored
+test gpu_cell_d9_t2_satregex ... ignored, needs the owner's yes (NEXUS_GPU_CELLS=1) and a hardware GPU adapter; run on the PC with --ignored
+test gpu_cell_d9_t3_copyspan ... ignored, needs the owner's yes (NEXUS_GPU_CELLS=1) and a hardware GPU adapter; run on the PC with --ignored
+test gpu_cell_d9_t4_contrast ... ignored, needs the owner's yes (NEXUS_GPU_CELLS=1) and a hardware GPU adapter; run on the PC with --ignored
+
+test result: ok. 0 passed; 0 failed; 35 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+warning: unused workspace dependency `nexus-ir`
+  --> Cargo.toml:96:1
+   |
+96 | nexus-ir = { path = "crates/nexus-ir" }
+   | ^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_dependencies` is set to `warn` by default
+help: consider removing the workspace dependency `nexus-ir`
+warning: unused workspace dependency `nexus-proxy`
+  --> Cargo.toml:95:1
+   |
+95 | nexus-proxy = { path = "crates/nexus-proxy" }
+   | ^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `nexus-proxy`
+warning: unused field `authors` in `workspace.package`
+  --> Cargo.toml:88:1
+   |
+88 | authors = ["NEXUS Engine Contributors"]
+   | ^^^^^^^
+   |
+   = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
+help: consider removing the field `workspace.package.authors`
+warning: workspace (manifest) generated 3 warnings
+   Compiling nexus-runtime v0.1.0 (/home/user/nexus-engine/crates/nexus-runtime)
+    Finished `test` profile [unoptimized] target(s) in 15.96s
+     Running tests/fourth_mode_iii_v_caps.rs (target/debug/build/nexus-runtime/01d8f4190ac1e3cc/out/fourth_mode_iii_v_caps-01d8f4190ac1e3cc)
+
+running 141 tests
+test cap091_native_sparse_attention ... ok
+test cap082_blt_d_parallel_byte_block ... ok
+test cap095_rwkv7_ternary_time_mixing ... ok
+test cap090_preconditioned_deltanet ... ok
+test cap096_mlstm_exponential_gating ... ok
+test cap097_mixture_of_depths ... ok
+test cap092_multi_head_latent_attention ... ok
+test cap099_kl_guided_cell_precision ... ok
+test cap086_moneta_pq_norm_memory ... ok
+test cap103_int8_symmetric_activations ... ok
+test cap104_mtp_self_speculative ... ok
+test cap105_jacobi_lookahead_decoding ... ok
+test cap101_cayley_rotation_folding ... ok
+test cap106_yarn_rope_scaling ... ok
+test cap107_contextual_position_encoding ... ok
+test cap109_radix_prefix_tree ... ok
+test cap108_attention_sink_kv_cache ... ok
+test cap110_reversible_residual ... ok
+test cap113_low_rank_ternary_adapter ... ok
+test cap112_ste_single_cell_shadow ... ok
+test cap098_concept_level_planning ... ok
+test cap114_firing_telemetry_ring ... ok
+test cap116_dead_neuron_revival ... ok
+test cap115_entropy_stabilisation ... ok
+test cap111_forward_forward_cell ... ok
+test cap118_yoco_shared_kv ... ok
+test cap119_dfa_token_masks ... ok
+test cap120_byte_fallback_grammar_repair ... ok
+test cap117_spectral_norm_projection ... ok
+test cap126_hard_negative_pairs ... ok
+test cap128_system2_to_system1_reflex ... ok
+test cap127_curriculum_dedup_and_difficulty ... ok
+test cap129_cell_apoptosis ... ok
+test cap130_elastic_identity_layer_insertion ... ok
+test cap132_anchor_subspace_alignment ... ok
+test cap133_seg5_canary_gate ... ok
+test cap135_rule_to_weight_compiler ... ok
+test cap136_prioritised_episodic_replay ... ok
+test cap137_synthetic_edge_cases ... ok
+test cap140_licence_taint_tracking ... ok
+test cap124_content_addressed_ledger_sqlite ... ok
+test cap138_memory_bounded_cell_trainer ... ok
+test cap143_cross_scale_down_projection ... ok
+test cap144_quant_scale_recalibration ... ok
+test cap145_compositional_skill_algebra ... ok
+test cap146_pareto_multi_objective ... ok
+test cap147_growth_lineage_inspector ... ok
+test cap148_portable_benchmark_export ... ok
+test cap149_temporal_knowledge_partitioning ... ok
+test cap150_atomic_double_buffer_promotion ... ok
+test cap151_gradient_checksum_byzantine ... ok
+test cap141_router_calibration_frozen_backbone ... ok
+test cap152_failure_immunisation_guard ... ok
+test cap154_hierarchical_skill_inheritance ... ok
+test cap153_feedback_to_dataset ... ok
+test cap156_compact_optimizer_states ... ok
+test cap157_ablation_attribution ... ok
+test cap158_quota_bounded_compaction ... ok
+test cap159_cross_modal_dataset_rows ... ok
+test cap160_signed_evolution_certificate ... ok
+test cap161_ollama_blob_discovery_verified ... ok
+test cap162_streaming_transcoder_ram_ceiling ... ok
+test cap163_sharded_safetensors_ingestion ... ok
+test cap165_attention_to_ssm_linearisation ... ok
+test cap166_recurrent_checkpoint_ingestion ... ok
+test cap167_all_quant_gguf_to_ternary ... ok
+test cap168_failure_driven_teacher_harvest ... ok
+test cap169_multi_teacher_consensus ... ok
+test cap171_cross_architecture_chimera ... ok
+test cap172_shortgpt_layer_pruning ... ok
+test cap173_targeted_capability_extraction ... ok
+test cap174_zero_data_calibration_corpus ... ok
+test cap175_conversion_fidelity_gate ... ok
+test cap176_lossless_residual_archive ... ok
+test cap177_seg6_multimodal_codecs ... ok
+test cap114_live_neural_firing_view ... ok
+test cap179_lora_dora_ingestion ... ok
+test cap180_self_drafter_extraction ... ok
+test cap182_resumable_chunked_conversion ... ok
+test cap183_shape_only_layout_detection ... ok
+test cap178_chat_template_seg5 ... ok
+test cap184_fact_circuit_engram_offload ... ok
+test cap187_background_conversion_while_chatting ... ok
+test cap188_reverse_export_safetensors ... ok
+test cap189_cross_precision_self_distillation ... ok
+test cap190_signed_capability_scorecard ... ok
+test cap186_teacher_guided_router_distillation ... ok
+test cap192_packaged_prefix_anchor ... ok
+test cap193_rope_harmonisation ... ok
+test cap194_selective_domain_unquant ... ok
+test cap195_signed_provenance_chain ... ok
+test cap196_pull_and_transcode_pipe ... ok
+test cap197_glitch_token_sanitisation ... ok
+test cap198_pii_scrub_and_dp ... ok
+test cap199_multi_variant_packaging ... ok
+test cap200_legacy_projection_http ... ok
+test grid_iii_canary_existing_topics ... ok
+test grid_iii_moneta ... ok
+test grid_iii_nsa ... ok
+test grid_iii_ternary_lut_rotation ... ok
+test grid_iv_apoptosis ... ok
+test grid_iv_cat ... ok
+test grid_iv_dpo_pairs ... ok
+test grid_iv_ledger ... ok
+test grid_iv_lion_trainer ... ok
+test cap142_idle_power_aware_scheduler ... ok
+test grid_iv_mitosis ... ok
+test grid_iv_reflex ... ok
+test grid_iv_seg5_canary_suite ... ok
+test grid_v_chimera ... ok
+test grid_v_background_tile_compile ... ok
+test grid_v_linearizer ... ok
+test grid_v_ollama_ingestor ... ok
+test grid_v_sinkhorn ... ok
+test grid_v_kmeans_decomposer ... ok
+test grid_v_teacher_harvester ... ok
+test grid_v_transcoder ... ok
+test profile_iii_blt ... ok
+test profile_iii_coconut ... ok
+test profile_iii_gdn2 ... ok
+test profile_iii_lut ... ok
+test profile_iii_moneta ... ok
+test profile_iii_nsa ... ok
+test profile_iii_titans ... ok
+test profile_iii_ttt ... ok
+test profile_iv_apoptosis ... ok
+test cap191_ledger_verified_distillation ... ok
+test profile_iv_cat ... ok
+test profile_iv_dpo_pairs ... ok
+test profile_iv_ledger ... ok
+test profile_iv_lion ... ok
+test profile_iv_seg5_canary ... ok
+test profile_iv_reflex ... ok
+test profile_iv_mitosis ... ok
+test profile_v_chimera ... ok
+test profile_v_harvester ... ok
+test profile_v_linearizer ... ok
+test profile_v_ollama ... ok
+test profile_v_sinkhorn ... ok
+test profile_v_transcoder ... ok
+test cap155_repo_immersion_brain ... ok
+
+test result: ok. 141 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.73s
+
+     Running tests/fourth_mode_iii_v_deep.rs (target/debug/build/nexus-runtime/fbc878d7aca1b4e7/out/fourth_mode_iii_v_deep-fbc878d7aca1b4e7)
+
+running 122 tests
+test deep_blt_c4 ... ok
+test deep_blt_c3 ... ok
+test deep_blt_c2 ... ok
+test deep_blt_c1 ... ok
+test deep_blt_c7 ... ok
+test deep_blt_c8 ... ok
+test deep_blt_c5 ... ok
+test deep_blt_c6 ... ok
+test deep_cat_c1 ... ok
+test deep_cat_c2 ... ok
+test deep_cat_c3 ... ok
+test deep_cat_c4 ... ok
+test deep_cat_c5 ... ok
+test deep_cat_c6 ... ok
+test deep_cat_c7 ... ok
+test deep_cat_c8 ... ok
+test deep_coconut_c1 ... ok
+test deep_coconut_c2 ... ok
+test deep_coconut_c3 ... ok
+test deep_coconut_c4 ... ok
+test deep_coconut_c5 ... ok
+test deep_coconut_c6 ... ok
+test deep_grafter_c1 ... ok
+test deep_coconut_c7 ... ok
+test deep_grafter_c2 ... ok
+test deep_grafter_c3 ... ok
+test deep_coconut_c8 ... ok
+test deep_grafter_c4 ... ok
+test deep_grafter_c5 ... ok
+test deep_grafter_c6 ... ok
+test deep_grafter_c7 ... ok
+test deep_grafter_c8 ... ok
+test deep_harvester_c2 ... ok
+test deep_harvester_c1 ... ok
+test deep_harvester_c3 ... ok
+test deep_harvester_c4 ... ok
+test deep_harvester_c5 ... ok
+test deep_harvester_c6 ... ok
+test deep_harvester_c7 ... ok
+test deep_harvester_c8 ... ok
+test deep_kmeans_c2 ... ok
+test deep_kmeans_c4 ... ok
+test deep_kmeans_c1 ... ok
+test deep_kmeans_c3 ... ok
+test deep_kmeans_c6 ... ok
+test deep_kmeans_c5 ... ok
+test deep_kmeans_c8 ... ok
+test deep_ledger_c1 ... ok
+test deep_kmeans_c7 ... ok
+test deep_ledger_c2 ... ok
+test deep_ledger_c3 ... ok
+test deep_ledger_c4 ... ok
+test deep_ledger_c5 ... ok
+test deep_ledger_c6 ... ok
+test deep_ledger_c7 ... ok
+test deep_ledger_c8 ... ok
+test deep_linearizer_c1 ... ok
+test deep_linearizer_c2 ... ok
+test deep_linearizer_c4 ... ok
+test deep_linearizer_c3 ... ok
+test deep_linearizer_c5 ... ok
+test deep_lion4_c1 ... ok
+test deep_lion4_c2 ... ok
+test deep_lion4_c3 ... ok
+test deep_linearizer_c6 ... ok
+test deep_lion4_c4 ... ok
+test deep_lion4_c5 ... ok
+test deep_linearizer_c8 ... ok
+test deep_linearizer_c7 ... ok
+test deep_lion4_c6 ... ok
+test deep_lion4_c7 ... ok
+test deep_lion4_c8 ... ok
+test deep_mitosis_c1 ... ok
+test deep_mitosis_c3 ... ok
+test deep_mitosis_c2 ... ok
+test deep_mitosis_c4 ... ok
+test deep_mitosis_c5 ... ok
+test deep_mitosis_c6 ... ok
+test deep_mitosis_c7 ... ok
+test deep_nsamla_c1 ... ok
+test deep_mitosis_c8 ... ok
+test deep_nsamla_c2 ... ok
+test deep_nsamla_c3 ... ok
+test deep_nsamla_c4 ... ok
+test deep_nsamla_c5 ... ok
+test deep_nsamla_c6 ... ok
+test deep_reflex_c1 ... ok
+test deep_reflex_c2 ... ok
+test deep_reflex_c3 ... ok
+test deep_nsamla_c7 ... ok
+test deep_reflex_c4 ... ok
+test deep_reflex_c5 ... ok
+test deep_reflex_c6 ... ok
+test deep_reflex_c7 ... ok
+test deep_reflex_c8 ... ok
+test deep_nsamla_c8 ... ok
+test deep_titans_c1 ... ok
+test deep_titans_c2 ... ok
+test deep_titans_c3 ... ok
+test deep_titans_c4 ... ok
+test deep_titans_c5 ... ok
+test deep_titans_c6 ... ok
+test deep_titans_c7 ... ok
+test deep_transcoder_c1 ... ok
+test deep_titans_c8 ... ok
+test deep_transcoder_c2 ... ok
+test deep_transcoder_c3 ... ok
+test deep_transcoder_c4 ... ok
+test deep_transcoder_c5 ... ok
+test deep_transcoder_c6 ... ok
+test deep_transcoder_c7 ... ok
+test deep_transcoder_c8 ... ok
+test deep_tttgdn_c1 ... ok
+test deep_tttgdn_c2 ... ok
+test deep_tttgdn_c3 ... ok
+test deep_tttgdn_c4 ... ok
+test deep_tttgdn_c5 ... ok
+test deep_tttgdn_c6 ... ok
+test iii_v_deep_refusals ... ok
+test iii_v_deep_all_fixtures_verify ... ok
+test deep_tttgdn_c8 ... ok
+test deep_tttgdn_c7 ... ok
+
+test result: ok. 122 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.06s
+
+     Running tests/fourth_mode_ix_x_close.rs (target/debug/build/nexus-runtime/016afc85da4f82a5/out/fourth_mode_ix_x_close-016afc85da4f82a5)
+
+running 8 tests
+test cap343_fim_prompts_and_suffix_anchor ... ok
+test cap355_diagram_fence_gate ... ok
+test cap370_premise_check_matches_cargo_metadata ... ok
+test cap335_336_early_exit_and_ponder_controller ... ok
+test cap388_doc_sync_gate_with_sealed_logs ... ok
+test cap395_identity_headers_on_every_response ... ok
+test cap330_type_trap_matches_rustc_and_fires_on_the_line ... ok
+test cap352_simd_grammar_mask_matches_scalar ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.38s
+
+     Running tests/fourth_mode_ix_x_contracts.rs (target/debug/build/nexus-runtime/4e31ecbbed2de645/out/fourth_mode_ix_x_contracts-4e31ecbbed2de645)
+
+running 59 tests
+test cap1408_profile_pre_execution_gate_fails_closed ... ok
+test cap1416_profile_lineage_binding_detects_every_tamper ... ok
+test cap328_token_tree_copy_and_rename ... ok
+test cap329_anchored_edits_and_unified_diff_round_trip ... ok
+test cap1456_profile_canary_reverts_regressions ... ok
+test cap331_hash_and_encoding_trap_vectors ... ok
+test cap327_copy_span_gate_is_exact_and_fails_closed ... ok
+test cap334_signed_proof_receipts ... ok
+test cap337_multichannel_sse_round_trip ... ok
+test cap338_reasoning_budget_never_starves_the_answer ... ok
+test cap339_sampler_rejects_nonfinite_and_survives_tiny_temperature ... ok
+test cap333_regex_glob_verifier_and_synthesis ... ok
+test cap342_dry_penalty_matches_brute_force ... ok
+test cap344_sql_explain_plan_trap ... ok
+test cap345_json_patch_rfc6902_examples ... ok
+test cap347_constant_time_linter ... ok
+test cap348_exact_citation_span_verifier ... ok
+test cap349_top3_tradeoff_table ... ok
+test cap332_calendar_duration_offset_and_cron ... ok
+test cap351_symbolic_derivative_and_shape_checker ... ok
+test cap350_path_and_symbol_completion_mask ... ok
+test cap354_stream_airlock_is_chunk_boundary_safe ... ok
+test cap356_reasoning_step_debugger ... ok
+test cap357_bounded_pipeline_of_traps ... ok
+test cap358_confidence_highlighting_stream ... ok
+test cap359_seeded_latent_mcts_finds_optimum ... ok
+test cap360_streaming_prefix_commitment ... ok
+test cap361_aleatoric_epistemic_decomposition ... ok
+test cap364_contradictions_are_preserved_not_averaged ... ok
+test cap366_near_duplicate_damper_and_mmr ... ok
+test cap367_stale_citation_trap ... ok
+test cap369_counterfactual_ablation_gate ... ok
+test cap371_root_cause_is_earliest_unverified_ancestor ... ok
+test cap372_constraint_sentinel_blocks_drift ... ok
+test cap373_honest_partial_completion ... ok
+test cap375_chain_confidence_decay ... ok
+test cap377_entropy_spike_rollback ... ok
+test cap378_signed_approval_receipts ... ok
+test cap379_quote_length_limiter ... ok
+test cap1400_profile_binary_frames_round_trip_and_refuse_tampering ... ok
+test cap384_bisect_weight_generations ... ok
+test cap385_api_type_state ... ok
+test cap386_cross_turn_numeric_consistency ... ok
+test cap388_markdown_log_hash_chain_seal ... ok
+test cap389_circular_reasoning ... ok
+test cap390_scoped_declassification ... ok
+test cap391_provenance_zoom ... ok
+test cap392_retry_circuit_breaker ... ok
+test cap393_perturbation_stability ... ok
+test cap394_assumption_ledger ... ok
+test cap395_signed_model_identity_header ... ok
+test cap397_out_of_distribution_guard ... ok
+test cap398_prune_dangling_task_edges ... ok
+test cap400_fail_closed_policy_kernel ... ok
+test cap353_minimal_counterfactual_matches_brute_force ... ok
+test profile_telemetry_publisher_caps_rate_at_60_fps ... ok
+test cap380_brier_ece_and_temperature_fit ... ok
+test cap542_548_trap_registration_and_proof_oracle_over_http ... ok
+test cap341_mirostat_tracks_target_surprise ... ok
+
+test result: ok. 59 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.29s
+
+     Running tests/fourth_mode_ix_x_deep.rs (target/debug/build/nexus-runtime/1db0379983e876a8/out/fourth_mode_ix_x_deep-1db0379983e876a8)
+
+running 82 tests
+test deep_ix_contrast_c1 ... ok
+test deep_ix_contrast_c2 ... ok
+test deep_ix_contrast_c3 ... ok
+test deep_ix_contrast_c4 ... ok
+test deep_ix_contrast_c7 ... ok
+test deep_ix_contrast_c5 ... ok
+test deep_ix_contrast_c6 ... ok
+test deep_ix_contrast_c8 ... ok
+test deep_ix_copy_span_c1 ... ok
+test deep_ix_copy_span_c2 ... ok
+test deep_ix_copy_span_c3 ... ok
+test deep_ix_copy_span_c4 ... ok
+test deep_ix_copy_span_c5 ... ok
+test deep_ix_copy_span_c7 ... ok
+test deep_ix_copy_span_c6 ... ok
+test deep_ix_math_trap_c1 ... ok
+test deep_ix_copy_span_c8 ... ok
+test deep_ix_math_trap_c2 ... ok
+test deep_ix_math_trap_c3 ... ok
+test deep_ix_math_trap_c4 ... ok
+test deep_ix_math_trap_c5 ... ok
+test deep_ix_math_trap_c6 ... ok
+test deep_ix_math_trap_c7 ... ok
+test deep_ix_math_trap_c8 ... ok
+test deep_ix_sat_regex_c1 ... ok
+test deep_ix_sat_regex_c2 ... ok
+test deep_ix_sat_regex_c3 ... ok
+test deep_ix_sat_regex_c4 ... ok
+test deep_ix_sat_regex_c5 ... ok
+test deep_ix_sat_regex_c7 ... ok
+test deep_ix_sat_regex_c8 ... ok
+test deep_ix_sat_regex_c6 ... ok
+test deep_ix_typed_heads_c1 ... ok
+test deep_ix_typed_heads_c2 ... ok
+test deep_ix_typed_heads_c3 ... ok
+test deep_ix_typed_heads_c4 ... ok
+test deep_ix_typed_heads_c5 ... ok
+test deep_ix_typed_heads_c6 ... ok
+test deep_ix_typed_heads_c7 ... ok
+test deep_x_bisect_unlearn_c1 ... ok
+test deep_x_bisect_unlearn_c2 ... ok
+test deep_ix_typed_heads_c8 ... ok
+test deep_x_bisect_unlearn_c3 ... ok
+test deep_x_bisect_unlearn_c4 ... ok
+test deep_x_bisect_unlearn_c5 ... ok
+test deep_x_bisect_unlearn_c6 ... ok
+test deep_x_bisect_unlearn_c7 ... ok
+test deep_x_bisect_unlearn_c8 ... ok
+test deep_x_ec05_ledger_c1 ... ok
+test deep_x_ec05_ledger_c2 ... ok
+test deep_x_ec05_ledger_c3 ... ok
+test deep_x_ec05_ledger_c4 ... ok
+test deep_x_ec05_ledger_c5 ... ok
+test deep_x_ec05_ledger_c6 ... ok
+test deep_x_ec05_ledger_c7 ... ok
+test deep_x_ec05_ledger_c8 ... ok
+test deep_x_echo_firewall_c1 ... ok
+test deep_x_echo_firewall_c2 ... ok
+test deep_x_echo_firewall_c3 ... ok
+test deep_x_echo_firewall_c4 ... ok
+test deep_x_echo_firewall_c5 ... ok
+test deep_x_echo_firewall_c6 ... ok
+test deep_x_slop_trojan_c1 ... ok
+test deep_x_slop_trojan_c2 ... ok
+test deep_x_slop_trojan_c3 ... ok
+test deep_x_echo_firewall_c7 ... ok
+test deep_x_slop_trojan_c4 ... ok
+test deep_x_slop_trojan_c5 ... ok
+test deep_x_slop_trojan_c6 ... ok
+test deep_x_slop_trojan_c7 ... ok
+test deep_x_slop_trojan_c8 ... ok
+test deep_x_echo_firewall_c8 ... ok
+test deep_x_uncertainty_c1 ... ok
+test deep_x_uncertainty_c2 ... ok
+test deep_x_uncertainty_c3 ... ok
+test deep_x_uncertainty_c5 ... ok
+test deep_x_uncertainty_c4 ... ok
+test deep_x_uncertainty_c6 ... ok
+test ix_x_deep_refusals ... ok
+test deep_x_uncertainty_c7 ... ok
+test deep_x_uncertainty_c8 ... ok
+test ix_x_deep_all_fixtures_verify ... ok
+
+test result: ok. 82 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.97s
+
+     Running tests/fourth_mode_ix_x_ephemeral.rs (target/debug/build/nexus-runtime/54d4c493a2a6442a/out/fourth_mode_ix_x_ephemeral-54d4c493a2a6442a)
+
+running 1 test
+test cap383_zero_retention_ephemeral_mode ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+
+     Running tests/fourth_mode_ix_x_hoare.rs (target/debug/build/nexus-runtime/be792ec260bec38e/out/fourth_mode_ix_x_hoare-be792ec260bec38e)
+
+running 4 tests
+test cap399_edit_check_over_call_graph ... ok
+test cap399_cdcl_solver_matches_brute_force ... ok
+test cap399_hoare_proofs_match_exhaustive_u8_evaluation ... ok
+test cap399_wide_proofs_and_fail_closed ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.38s
+
+     Running tests/fourth_mode_ix_x_profiles.rs (target/debug/build/nexus-runtime/9df92ad3d73991f6/out/fourth_mode_ix_x_profiles-9df92ad3d73991f6)
+
+running 10 tests
+test profile_new_bases_canary ... ok
+test profile_divergence_ten_bases ... ok
+test profile_new_bases_lineage_binding ... ok
+test profile_new_bases_pre_execution_gate ... ok
+test profile_new_bases_binary_frames ... ok
+test profile_rollback_savepoints_all_bases ... ok
+test profile_power_scaled_batches_all_bases ... ok
+test profile_tenant_isolation_all_bases ... ok
+test profile_telemetry_desktop_and_cli_all_bases ... ok
+test profile_sla_all_bases ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.90s
+
+     Running tests/fourth_mode_ix_x_real.rs (target/debug/build/nexus-runtime/bff0a62b5d184317/out/fourth_mode_ix_x_real-bff0a62b5d184317)
+
+running 5 tests
+test cap376_citation_entailment_on_a_real_nli_model ... FAILED
+test cap358_confidence_colours_stream_from_a_real_model ... FAILED
+test cap340_contrastive_decoding_on_a_real_model_pair ... FAILED
+test cap382_orthogonal_advocate_slice_real_model ... FAILED
+test swp_r10_evidence_check_rejects_the_bridge_and_accepts_the_answer ... FAILED
+
+failures:
+
+---- cap376_citation_entailment_on_a_real_nli_model stdout ----
+
+thread 'cap376_citation_entailment_on_a_real_nli_model' (18509) panicked at crates/nexus-runtime/tests/fourth_mode_ix_x_real.rs:25:9:
+NEXUS_REAL_MODELS is not set: fetch nli-minilm2-l6-h768 with scripts/real/fetch_models.py (see file header)
+
+---- cap358_confidence_colours_stream_from_a_real_model stdout ----
+
+thread 'cap358_confidence_colours_stream_from_a_real_model' (18508) panicked at crates/nexus-runtime/tests/fourth_mode_ix_x_real.rs:25:9:
+NEXUS_REAL_MODELS is not set: fetch qwen2.5-0.5b-instruct-gguf with scripts/real/fetch_models.py (see file header)
+
+---- cap340_contrastive_decoding_on_a_real_model_pair stdout ----
+
+thread 'cap340_contrastive_decoding_on_a_real_model_pair' (18507) panicked at crates/nexus-runtime/tests/fourth_mode_ix_x_real.rs:25:9:
+NEXUS_REAL_MODELS is not set: fetch qwen2.5-coder-1.5b-instruct-gguf with scripts/real/fetch_models.py (see file header)
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- cap382_orthogonal_advocate_slice_real_model stdout ----
+
+thread 'cap382_orthogonal_advocate_slice_real_model' (18510) panicked at crates/nexus-runtime/tests/fourth_mode_ix_x_real.rs:25:9:
+NEXUS_REAL_MODELS is not set: fetch qwen2.5-coder-1.5b-instruct-gguf with scripts/real/fetch_models.py (see file header)
+
+---- swp_r10_evidence_check_rejects_the_bridge_and_accepts_the_answer stdout ----
+
+thread 'swp_r10_evidence_check_rejects_the_bridge_and_accepts_the_answer' (18511) panicked at crates/nexus-runtime/tests/fourth_mode_ix_x_real.rs:25:9:
+NEXUS_REAL_MODELS is not set: fetch nli-minilm2-l6-h768 with scripts/real/fetch_models.py (see file header)
+
+
+failures:
+    cap340_contrastive_decoding_on_a_real_model_pair
+    cap358_confidence_colours_stream_from_a_real_model
+    cap376_citation_entailment_on_a_real_nli_model
+    cap382_orthogonal_advocate_slice_real_model
+    swp_r10_evidence_check_rejects_the_bridge_and_accepts_the_answer
+
+test result: FAILED. 0 passed; 5 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `-p nexus-runtime --test fourth_mode_ix_x_real`
+     Running tests/fourth_mode_ix_x_slices.rs (target/debug/build/nexus-runtime/6421fdab757c5bcb/out/fourth_mode_ix_x_slices-6421fdab757c5bcb)
+
+running 4 tests
+test cap340_contrastive_score_formula ... ok
+test cap382_assumption_audit_and_gate ... ok
+test confidence_stream_span_rules ... ok
+test cap376_cited_claims_extraction_is_path_safe ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/fourth_mode_mesh_deep.rs (target/debug/build/nexus-runtime/0f1535f3ad09ae5f/out/fourth_mode_mesh_deep-0f1535f3ad09ae5f)
+
+running 123 tests
+test deep_vi_bundle_attribution ... ok
+test deep_vi_bundle_airlock ... ok
+test deep_vi_bundle_anchor ... ok
+test deep_vi_bundle_cow_overlay ... ok
+test deep_vi_bundle_merkle ... ok
+test deep_vi_bundle_bitemporal ... ok
+test deep_vi_bundle_outbound_scrub ... ok
+test deep_vi_bundle_canary ... ok
+test deep_vi_bundle_prefetch ... ok
+test deep_vi_bundle_novelty ... ok
+test deep_vi_bundle_divergence ... ok
+test deep_vi_bundle_receipt ... ok
+test deep_vi_bundle_quarantine ... ok
+test deep_vi_bundle_sla ... ok
+test deep_vi_bundle_savepoint ... ok
+test deep_vi_bundle_power ... ok
+test deep_vi_bundle_sqlite_acid ... ok
+test deep_vi_bundle_tenant ... ok
+test deep_vi_bundle_ternary_lut ... ok
+test deep_vi_bundle_verifier_gate ... ok
+test deep_vi_bundle_telemetry ... ok
+test deep_vi_diloco_anchor ... ok
+test deep_vi_diloco_attribution ... ok
+test deep_vi_diloco_bitemporal ... ok
+test deep_vi_diloco_canary ... ok
+test deep_vi_diloco_cow_overlay ... ok
+test deep_vi_diloco_divergence ... ok
+test deep_vi_diloco_merkle ... ok
+test deep_vi_diloco_novelty ... ok
+test deep_vi_bundle_zero_copy ... ok
+test deep_vi_diloco_outbound_scrub ... ok
+test deep_vi_diloco_prefetch ... ok
+test deep_vi_diloco_quarantine ... ok
+test deep_vi_diloco_power ... ok
+test deep_vi_diloco_receipt ... ok
+test deep_vi_diloco_savepoint ... ok
+test deep_vi_diloco_airlock ... ok
+test deep_vi_diloco_sla ... ok
+test deep_vi_diloco_ssm_coupling ... ok
+test deep_vi_diloco_tenant ... ok
+test deep_vi_diloco_sqlite_acid ... ok
+test deep_vi_diloco_telemetry ... ok
+test deep_vi_diloco_ternary_lut ... ok
+test deep_vi_diloco_verifier_gate ... ok
+test deep_vi_gpu_bundle ... ignored, needs the owner's yes (NEXUS_GPU_CELLS=1) and a hardware GPU adapter; run on the PC with --ignored
+test deep_vi_gpu_diloco ... ignored, needs the owner's yes (NEXUS_GPU_CELLS=1) and a hardware GPU adapter; run on the PC with --ignored
+test deep_vi_gpu_noise ... ignored, needs the owner's yes (NEXUS_GPU_CELLS=1) and a hardware GPU adapter; run on the PC with --ignored
+test deep_vi_gpu_skill ... ignored, needs the owner's yes (NEXUS_GPU_CELLS=1) and a hardware GPU adapter; run on the PC with --ignored
+test deep_vi_gpu_sync ... ignored, needs the owner's yes (NEXUS_GPU_CELLS=1) and a hardware GPU adapter; run on the PC with --ignored
+test deep_vi_ids_match_the_encyclopedia_anchors ... ok
+test deep_vi_diloco_tombstone ... ok
+test deep_vi_diloco_zero_copy ... ok
+test deep_vi_noise_anchor ... ok
+test deep_vi_noise_attribution ... ok
+test deep_vi_noise_bitemporal ... ok
+test deep_vi_noise_canary ... ok
+test deep_vi_noise_cow_overlay ... ok
+test deep_vi_noise_merkle ... ok
+test deep_vi_noise_divergence ... ok
+test deep_vi_noise_outbound_scrub ... ok
+test deep_vi_noise_novelty ... ok
+test deep_vi_noise_prefetch ... ok
+test deep_vi_noise_power ... ok
+test deep_vi_noise_airlock ... ok
+test deep_vi_noise_quarantine ... ok
+test deep_vi_noise_receipt ... ok
+test deep_vi_noise_savepoint ... ok
+test deep_vi_noise_sla ... ok
+test deep_vi_noise_ssm_coupling_stream ... ok
+test deep_vi_noise_telemetry ... ok
+test deep_vi_noise_tenant ... ok
+test deep_vi_noise_ternary_lut ... ok
+test deep_vi_noise_sqlite_acid ... ok
+test deep_vi_noise_tombstone ... ok
+test deep_vi_noise_zero_copy ... ok
+test deep_vi_noise_verifier_gate ... ok
+test deep_vi_skill_attribution ... ok
+test deep_vi_skill_airlock ... ok
+test deep_vi_skill_anchor ... ok
+test deep_vi_skill_cow_overlay ... ok
+test deep_vi_skill_bitemporal ... ok
+test deep_vi_skill_merkle ... ok
+test deep_vi_skill_canary ... ok
+test deep_vi_skill_outbound_scrub ... ok
+test deep_vi_bundle_tombstone ... ok
+test deep_vi_skill_novelty ... ok
+test deep_vi_skill_divergence ... ok
+test deep_vi_skill_prefetch ... ok
+test deep_vi_skill_receipt ... ok
+test deep_vi_skill_sla ... ok
+test deep_vi_skill_savepoint ... ok
+test deep_vi_skill_quarantine ... ok
+test deep_vi_skill_power ... ok
+test deep_vi_skill_tenant ... ok
+test deep_vi_skill_sqlite_acid ... ok
+test deep_vi_skill_ternary_lut ... ok
+test deep_vi_skill_verifier_gate ... ok
+test deep_vi_skill_telemetry ... ok
+test deep_vi_skill_zero_copy ... ok
+test deep_vi_sync_attribution ... ok
+test deep_vi_skill_tombstone ... ok
+test deep_vi_sync_airlock ... ok
+test deep_vi_sync_anchor ... ok
+test deep_vi_sync_cow_overlay ... ok
+test deep_vi_sync_merkle ... ok
+test deep_vi_sync_bitemporal ... ok
+test deep_vi_sync_outbound_scrub ... ok
+test deep_vi_sync_canary ... ok
+test deep_vi_sync_prefetch ... ok
+test deep_vi_sync_novelty ... ok
+test deep_vi_sync_divergence ... ok
+test deep_vi_sync_receipt ... ok
+test deep_vi_sync_quarantine ... ok
+test deep_vi_sync_sla ... ok
+test deep_vi_sync_savepoint ... ok
+test deep_vi_sync_power ... ok
+test deep_vi_sync_sqlite_acid ... ok
+test deep_vi_sync_tenant ... ok
+test deep_vi_sync_verifier_gate ... ok
+test deep_vi_sync_ternary_lut ... ok
+test deep_vi_sync_telemetry ... ok
+test deep_vi_sync_zero_copy ... ok
+test deep_vi_sync_tombstone ... ok
+
+test result: ok. 118 passed; 0 failed; 5 ignored; 0 measured; 0 filtered out; finished in 122.01s
+
+     Running tests/fourth_mode_mesh_profiles.rs (target/debug/build/nexus-runtime/a69b98c39666d0ab/out/fourth_mode_mesh_profiles-a69b98c39666d0ab)
+
+running 12 tests
+test cap215_publish_preview_over_http_and_desktop ... ok
+test profile_q0_binary_frames ... ok
+test profile_q2_provenance ... ok
+test profile_q4_savepoints ... ok
+test profile_q1_pre_execution_gate ... ok
+test profile_q5_telemetry_stream ... ok
+test profile_q6_tenant_and_hardware_key ... ok
+test profile_q3_bounded_sla ... ok
+test profile_records_are_real_and_deterministic ... ok
+test profile_q9_divergence ... ok
+test profile_q7_canary_fallback ... ok
+test profile_q8_power_budget ... ok
+
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 13.33s
+
+error: 1 target failed:
+    `-p nexus-runtime --test fourth_mode_ix_x_real`
+warning: unused workspace dependency `nexus-ir`
+  --> Cargo.toml:96:1
+   |
+96 | nexus-ir = { path = "crates/nexus-ir" }
+   | ^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_dependencies` is set to `warn` by default
+help: consider removing the workspace dependency `nexus-ir`
+warning: unused workspace dependency `nexus-proxy`
+  --> Cargo.toml:95:1
+   |
+95 | nexus-proxy = { path = "crates/nexus-proxy" }
+   | ^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `nexus-proxy`
+warning: unused field `authors` in `workspace.package`
+  --> Cargo.toml:88:1
+   |
+88 | authors = ["NEXUS Engine Contributors"]
+   | ^^^^^^^
+   |
+   = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
+help: consider removing the field `workspace.package.authors`
+warning: workspace (manifest) generated 3 warnings
+   Compiling nexus-runtime v0.1.0 (/home/user/nexus-engine/crates/nexus-runtime)
+    Finished `test` profile [unoptimized] target(s) in 15.81s
+     Running tests/fourth_mode_pcie_caps.rs (target/debug/build/nexus-runtime/188c962e83dc03f5/out/fourth_mode_pcie_caps-188c962e83dc03f5)
+
+running 4 tests
+test waterfall_cache_tiers_clamp_and_file_store ... ok
+test cap021_numa_hybrid_placement_runs_all_engines_in_parallel ... ok
+test cap022_pcie_congestion_controller_and_cpu_fallback ... ok
+test cap057_parallel_lan_swarm_sweeping ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running tests/fourth_mode_pcie_pc.rs (target/debug/build/nexus-runtime/916b9686c9b9410b/out/fourth_mode_pcie_pc-916b9686c9b9410b)
+
+running 3 tests
+test pc_cap021_placement_from_real_adapters ... ignored, PC pass FM-PC-33: lists the real GPU adapters
+test pc_cap022_valve_on_real_round_trip_latency ... ignored, PC pass FM-PC-33: needs NEXUS_GPU_CELLS=1 and a hardware adapter
+test pc_topic9_waterfall_with_vram_l1 ... ignored, PC pass FM-PC-33: needs NEXUS_GPU_CELLS=1 and a hardware adapter
+
+test result: ok. 0 passed; 0 failed; 3 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/fourth_mode_swarm_sweep_caps.rs (target/debug/build/nexus-runtime/782f2683c2c1487e/out/fourth_mode_swarm_sweep_caps-782f2683c2c1487e)
+
+running 99 tests
+test cap008_hot_core_trunk_planner ... ok
+test cap009_horizon_k_lookahead_router ... ok
+test cap006_nxdelta_copy_on_write_overlay ... ok
+test cap013_ssm_section_handoff ... ok
+test cap019_per_layer_precision_elasticity ... ok
+test cap020_cas_micro_cell_dedup_pool ... ok
+test cap025_pre_swizzled_simd_profiles ... ok
+test cap030_sub_layer_streamed_ffn ... ok
+test cap015_carved_delta_reintegration ... ok
+test cap032_layer_schedule_skip_loop_branch ... ok
+test cap031_active_vocab_head_slicing ... ok
+test cap037_in_flight_slice_resize ... ok
+test cap034_deterministic_integer_accumulator ... ok
+test cap039_multi_drive_striping ... ok
+test cap041_persistent_sqlite_sweep_cursor ... ok
+test cap040_signed_hardware_profile_header ... ok
+test cap046_cross_device_sweep_migration ... ok
+test cap045_atomic_sweep_checkpoint ... ok
+test cap047_novelty_first_sweep_ordering ... ok
+test cap052_dedup_and_contradiction_resolution ... ok
+test cap054_adaptive_slice_widening ... ok
+test cap058_weight_and_dataset_co_cycling ... ok
+test cap059_cortical_atlas_tags ... ok
+test cap060_pinned_plus_background_hybrid ... ok
+test cap062_saturation_auto_stop ... ok
+test cap063_mid_sweep_priority_injection ... ok
+test cap066_tournament_bracket_selection ... ok
+test cap068_longitudinal_health_drift ... ok
+test cap069_zero_allocation_arena_recycling ... ok
+test cap024_low_rank_residual_compensation ... ok
+test cap051_sqlite_audit_evidence_ledger ... ok
+test cap072_sub_slice_micro_cycling ... ok
+test cap075_dead_slice_detection_and_compression ... ok
+test cap076_retroactive_prompt_re_evaluation ... ok
+test cap074_slice_preset_book ... ok
+test cap078_failure_resilient_handover ... ok
+test cap080_multi_model_federation_cycling ... ok
+test cap002_018_t2_grouped_dtype_and_packed_dot ... ok
+test cap077_weighted_importance_sampling ... ok
+test grid_581_t2_grouped ... ok
+test grid_561_cell_major_tile ... ok
+test cap070_speculative_next_slice_prefetch ... ok
+test cap521_526_slice_and_sweep_routes_over_http ... ok
+test grid_621_horizon_router ... ok
+test grid_601_dual_transposed_down ... ok
+test grid_641_shared_trunk ... ok
+test grid_661_ssm_handoff ... ok
+test grid_701_nxdelta_overlay ... ok
+test grid_681_merkle_verify ... ok
+test grid_781_webgpu_paging ... ignored, GPU: needs NEXUS_GPU_CELLS=1 and a hardware adapter; runs in the PC pass (FM-PC-33)
+test grid_721_matryoshka ... ok
+test grid_741_waterfall_cache ... ok
+test grid_761_swizzle_profiles ... ok
+test grid_801_carving ... ok
+test gridb_861_cursor_stride ... ok
+test gridb_862_exhaustive_audit ... ok
+test grid_821_super_weight_coo ... ok
+test gridb_863_heatmap_bits ... ok
+test gridb_865_quorum_coordinator ... ok
+test gridb_866_batch_coalescer ... ok
+test gridb_868_git_diff_resweeper ... ok
+test gridb_867_checkpoint_migrator ... ok
+test grid_841_cas_pool ... ok
+test gridb_864_fast_skip_gate ... ok
+test gridb_902_audit_telemetry ... ok
+test gridb_903_heatmap_telemetry ... ok
+test gridb_901_cursor_telemetry ... ok
+test gridb_904_fast_skip_telemetry ... ok
+test gridb_905_quorum_telemetry ... ok
+test gridb_909_cursor_tenant ... ok
+test gridb_910_audit_tenant ... ok
+test gridb_911_heatmap_tenant ... ok
+test gridb_906_coalescer_telemetry ... ok
+test gridb_907_migrator_telemetry ... ok
+test gridb_914_coalescer_tenant ... ok
+test gridb_913_quorum_tenant ... ok
+test gridb_916_resweeper_tenant ... ok
+test gridb_915_migrator_tenant ... ok
+test gridb_912_fast_skip_tenant ... ok
+test gridb_925_cursor_power ... ok
+test gridb_926_audit_power ... ok
+test gridb_927_heatmap_power ... ok
+test gridb_930_coalescer_power ... ok
+test gridb_929_quorum_power ... ok
+test gridb_928_fast_skip_power ... ok
+test gridb_933_cursor_stride_divergence ... ok
+test gridb_908_resweeper_telemetry ... ok
+test gridb_935_heatmap_divergence ... ok
+test gridb_936_fast_skip_divergence ... ok
+test gridb_937_quorum_divergence ... ok
+test gridb_934_exhaustive_audit_divergence ... ok
+test gridb_932_resweeper_power ... ok
+test gridb_931_migrator_power ... ok
+test gridb_939_coconut_bfs ... ok
+test gridb_938_blt_patches ... ok
+test webgpu_page_table_logic_and_opt_in ... ok
+test gridb_940_titans_memory ... ok
+test gridb_942_ttt_cell ... ok
+test gridb_943_gated_deltanet2 ... ok
+
+test result: ok. 98 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.71s
+
+     Running tests/fourth_mode_xi_deep.rs (target/debug/build/nexus-runtime/cbc3630df11f879a/out/fourth_mode_xi_deep-cbc3630df11f879a)
+
+running 42 tests
+test deep_xi_cog_git_c2 ... ok
+test deep_xi_cog_git_c1 ... ok
+test deep_xi_cog_git_c3 ... ok
+test deep_xi_cog_git_c4 ... ok
+test deep_xi_cog_git_c5 ... ok
+test deep_xi_cog_git_c6 ... ok
+test deep_xi_cog_git_c7 ... ok
+test deep_xi_cog_git_c8 ... ok
+test deep_xi_dream_idle_c1 ... ok
+test deep_xi_dream_idle_c3 ... ok
+test deep_xi_dream_idle_c4 ... ok
+test deep_xi_dream_idle_c2 ... ok
+test deep_xi_dream_idle_c6 ... ok
+test deep_xi_dream_idle_c5 ... ok
+test deep_xi_dream_idle_c7 ... ok
+test deep_xi_dream_idle_c8 ... ok
+test deep_xi_latent_bus_c1 ... ok
+test deep_xi_latent_bus_c2 ... ok
+test deep_xi_latent_bus_c3 ... ok
+test deep_xi_latent_bus_c4 ... ok
+test deep_xi_latent_bus_c5 ... ok
+test deep_xi_latent_bus_c7 ... ok
+test deep_xi_latent_bus_c6 ... ok
+test deep_xi_latent_bus_c8 ... ok
+test deep_xi_packer_c1 ... ok
+test deep_xi_packer_c2 ... ok
+test deep_xi_packer_c4 ... ok
+test deep_xi_packer_c3 ... ok
+test deep_xi_packer_c5 ... ok
+test deep_xi_self_draft_c1 ... ok
+test deep_xi_self_draft_c2 ... ok
+test deep_xi_self_draft_c3 ... ok
+test deep_xi_self_draft_c4 ... ok
+test deep_xi_packer_c6 ... ok
+test deep_xi_self_draft_c6 ... ok
+test deep_xi_self_draft_c5 ... ok
+test deep_xi_self_draft_c7 ... ok
+test deep_xi_self_draft_c8 ... ok
+test xi_deep_refusals ... ok
+test deep_xi_packer_c7 ... ok
+test deep_xi_packer_c8 ... ok
+test xi_deep_all_fixtures_verify ... ok
+
+test result: ok. 42 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.13s
+
+     Running tests/fourth_mode_xii_xiii_contracts.rs (target/debug/build/nexus-runtime/1d03972c6389205a/out/fourth_mode_xii_xiii_contracts-1d03972c6389205a)
+
+running 56 tests
+test cap443_observation_gap_world_state ... ok
+test cap444_dom_a11y_pixel_grounding ... ok
+test cap449_barge_in_detection ... ok
+test cap447_visual_diff_ssim_boxes ... ok
+test cap452_privacy_mask_default_deny ... ok
+test cap453_media_generator_broker ... ok
+test cap454_cross_modal_entity_binding ... ok
+test cap450_ternary_anomaly_encoder_and_spectrogram ... ok
+test cap458_pcap_dissector ... ok
+test cap459_flamegraph_hot_paths ... ok
+test cap460_multi_sensor_timeline ... ok
+test cap455_svg_raster_loopback ... ok
+test cap464_mesh_scene_mapper ... ok
+test cap466_cross_modal_contradiction ... ok
+test cap468_keyframe_archive ... ok
+test cap471_display_topology ... ok
+test cap472_av_pts_sync ... ok
+test cap474_geospatial_coprocessor ... ok
+test cap475_spreadsheet_formula_dag ... ok
+test cap476_fasta_smiles_codec ... ok
+test cap479_golden_snapshot_suite ... ok
+test cap481_property_harness_synthesis ... ok
+test cap482_differential_oracle ... ok
+test cap483_taint_flow_graph ... ok
+test cap485_alloc_arithmetic_trap ... ok
+test cap486_toctou_atomic_publication ... ok
+test cap487_semver_verifier ... ok
+test cap445_macroblock_delta_frames ... ok
+test cap490_atomic_cross_crate_refactor ... ok
+test cap491_supply_chain_audit ... ok
+test cap492_dead_code_and_unused_deps ... ok
+test cap493_loop_complexity_trap ... ok
+test cap494_docs_code_drift ... ok
+test cap496_portability_linter ... ok
+test cap497_mock_live_parity ... ok
+test cap498_fault_injection_sweep ... ok
+test cap499_resource_leak_audit ... ok
+test cap500_readiness_seal ... ok
+test cap501_state_machine_extractor ... ok
+test cap502_sql_index_and_txn_scope ... ok
+test cap505_error_message_linter ... ok
+test cap507_env_default_ssot ... ok
+test cap508_redos_analyzer ... ok
+test cap509_parser_bomb_guards ... ok
+test cap510_crypto_misuse_scanner ... ok
+test cap511_secret_precommit_blocker ... ok
+test cap512_lockfile_drift_enforcer ... ok
+test cap513_container_least_privilege ... ok
+test cap515_pr_walkthrough_links ... ok
+test cap516_flaky_test_detector ... ok
+test cap517_porting_plan_golden_vectors ... ok
+test cap518_security_header_normalizer ... ok
+test cap519_doc_links_and_orphans ... ok
+test cap462_adaptive_resolution_pyramid ... ok
+test cap442_foveated_roi_slicing ... ok
+test cap489_git_bisect_locator ... ok
+
+test result: ok. 56 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.81s
+
+     Running tests/fourth_mode_xii_xiii_deep.rs (target/debug/build/nexus-runtime/a9e131810a836644/out/fourth_mode_xii_xiii_deep-a9e131810a836644)
+
+running 97 tests
+test xii_deep_t0_airlock_copy1 ... ok
+test xii_deep_t0_airlock_copy4 ... ok
+test xii_deep_t0_airlock_copy2 ... ok
+test xii_deep_t0_airlock_copy3 ... ok
+test xii_deep_t0_airlock_copy7 ... ok
+test xii_deep_t0_airlock_copy8 ... ok
+test xii_deep_t0_airlock_copy5 ... ok
+test xii_deep_t0_airlock_copy6 ... ok
+test xii_deep_t1_roi_copy1 ... ok
+test xii_deep_t1_roi_copy2 ... ok
+test xii_deep_t1_roi_copy3 ... ok
+test xii_deep_t1_roi_copy4 ... ok
+test xii_deep_t1_roi_copy5 ... ok
+test xii_deep_t1_roi_copy6 ... ok
+test xii_deep_t2_gap_delta_copy1 ... ok
+test xii_deep_t1_roi_copy7 ... ok
+test xii_deep_t2_gap_delta_copy2 ... ok
+test xii_deep_t1_roi_copy8 ... ok
+test xii_deep_t2_gap_delta_copy3 ... ok
+test xii_deep_t2_gap_delta_copy4 ... ok
+test xii_deep_t2_gap_delta_copy5 ... ok
+test xii_deep_t2_gap_delta_copy6 ... ok
+test xii_deep_t2_gap_delta_copy7 ... ok
+test xii_deep_t3_a11y_copy1 ... ok
+test xii_deep_t3_a11y_copy2 ... ok
+test xii_deep_t3_a11y_copy3 ... ok
+test xii_deep_t2_gap_delta_copy8 ... ok
+test xii_deep_t3_a11y_copy4 ... ok
+test xii_deep_t3_a11y_copy6 ... ok
+test xii_deep_t4_pty_dmabuf_copy1 ... ignored, GPU work: needs NEXUS_GPU_CELLS=1 and a hardware Vulkan GPU with VK_EXT_external_memory_dma_buf (Linux, FM-PC-XII-7)
+test xii_deep_t4_pty_dmabuf_copy2 ... ignored, GPU work: needs NEXUS_GPU_CELLS=1 and a hardware Vulkan GPU with VK_EXT_external_memory_dma_buf (Linux, FM-PC-XII-7)
+test xii_deep_t4_pty_dmabuf_copy3 ... ignored, GPU work: needs NEXUS_GPU_CELLS=1 and a hardware Vulkan GPU with VK_EXT_external_memory_dma_buf (Linux, FM-PC-XII-7)
+test xii_deep_t4_pty_dmabuf_copy4 ... ignored, GPU work: needs NEXUS_GPU_CELLS=1 and a hardware Vulkan GPU with VK_EXT_external_memory_dma_buf (Linux, FM-PC-XII-7)
+test xii_deep_t4_pty_dmabuf_copy5 ... ignored, GPU work: needs NEXUS_GPU_CELLS=1 and a hardware Vulkan GPU with VK_EXT_external_memory_dma_buf (Linux, FM-PC-XII-7)
+test xii_deep_t4_pty_dmabuf_copy6 ... ignored, GPU work: needs NEXUS_GPU_CELLS=1 and a hardware Vulkan GPU with VK_EXT_external_memory_dma_buf (Linux, FM-PC-XII-7)
+test xii_deep_t4_pty_dmabuf_copy7 ... ignored, GPU work: needs NEXUS_GPU_CELLS=1 and a hardware Vulkan GPU with VK_EXT_external_memory_dma_buf (Linux, FM-PC-XII-7)
+test xii_deep_t4_pty_dmabuf_copy8 ... ignored, GPU work: needs NEXUS_GPU_CELLS=1 and a hardware Vulkan GPU with VK_EXT_external_memory_dma_buf (Linux, FM-PC-XII-7)
+test xii_deep_t4_pty_gpu_copy1 ... ignored, GPU work: needs NEXUS_GPU_CELLS=1 and a hardware GPU (owner PC, FM-PC-XII-6)
+test xii_deep_t4_pty_gpu_copy2 ... ignored, GPU work: needs NEXUS_GPU_CELLS=1 and a hardware GPU (owner PC, FM-PC-XII-6)
+test xii_deep_t4_pty_gpu_copy3 ... ignored, GPU work: needs NEXUS_GPU_CELLS=1 and a hardware GPU (owner PC, FM-PC-XII-6)
+test xii_deep_t4_pty_gpu_copy4 ... ignored, GPU work: needs NEXUS_GPU_CELLS=1 and a hardware GPU (owner PC, FM-PC-XII-6)
+test xii_deep_t4_pty_gpu_copy5 ... ignored, GPU work: needs NEXUS_GPU_CELLS=1 and a hardware GPU (owner PC, FM-PC-XII-6)
+test xii_deep_t4_pty_gpu_copy6 ... ignored, GPU work: needs NEXUS_GPU_CELLS=1 and a hardware GPU (owner PC, FM-PC-XII-6)
+test xii_deep_t4_pty_gpu_copy7 ... ignored, GPU work: needs NEXUS_GPU_CELLS=1 and a hardware GPU (owner PC, FM-PC-XII-6)
+test xii_deep_t4_pty_gpu_copy8 ... ignored, GPU work: needs NEXUS_GPU_CELLS=1 and a hardware GPU (owner PC, FM-PC-XII-6)
+test xii_gpu_col16_t0_airlock ... ignored, GPU work: needs NEXUS_GPU_CELLS=1 and a hardware GPU (owner PC, FM-PC-XII-5)
+test xii_gpu_col16_t1_roi ... ignored, GPU work: needs NEXUS_GPU_CELLS=1 and a hardware GPU (owner PC, FM-PC-XII-5)
+test xii_gpu_col16_t2_gap_delta ... ignored, GPU work: needs NEXUS_GPU_CELLS=1 and a hardware GPU (owner PC, FM-PC-XII-5)
+test xii_gpu_col16_t3_a11y ... ignored, GPU work: needs NEXUS_GPU_CELLS=1 and a hardware GPU (owner PC, FM-PC-XII-5)
+test xii_gpu_col16_t4_pty_dmabuf ... ignored, GPU work: needs NEXUS_GPU_CELLS=1 and a hardware Vulkan GPU with VK_EXT_external_memory_dma_buf (Linux, FM-PC-XII-7)
+test xii_gpu_col16_t4_pty_gpu ... ignored, GPU work: needs NEXUS_GPU_CELLS=1 and a hardware GPU (owner PC, FM-PC-XII-5)
+test xii_deep_t3_a11y_copy5 ... ok
+test xii_xiii_deep_framing_and_state_refusals ... ok
+test xii_xiii_deep_extra_columns_refuse_bad_evidence ... ok
+test xiii_deep_avx2_kernel_matches_scalar ... ok
+test xii_deep_t3_a11y_copy7 ... ok
+test xii_deep_t3_a11y_copy8 ... ok
+test xiii_deep_t0_fuzz_copy1 ... ok
+test xiii_deep_t0_fuzz_copy2 ... ok
+test xiii_deep_t0_fuzz_copy3 ... ok
+test xiii_deep_t0_fuzz_copy4 ... ok
+test xiii_deep_t0_fuzz_copy5 ... ok
+test xiii_deep_t0_fuzz_copy6 ... ok
+test xiii_deep_t0_fuzz_copy7 ... ok
+test xiii_deep_t1_differential_copy1 ... ok
+test xiii_deep_t1_differential_copy2 ... ok
+test xiii_deep_t0_fuzz_copy8 ... ok
+test xiii_deep_t1_differential_copy3 ... ok
+test xiii_deep_t1_differential_copy5 ... ok
+test xiii_deep_t1_differential_copy4 ... ok
+test xiii_deep_t1_differential_copy6 ... ok
+test xiii_deep_t1_differential_copy7 ... ok
+test xiii_deep_t1_differential_copy8 ... ok
+test xiii_deep_t2_taint_lock_copy1 ... ok
+test xiii_deep_t2_taint_lock_copy2 ... ok
+test xiii_deep_t2_taint_lock_copy3 ... ok
+test xiii_deep_t2_taint_lock_copy4 ... ok
+test xiii_deep_t2_taint_lock_copy5 ... ok
+test xiii_deep_t2_taint_lock_copy6 ... ok
+test xiii_deep_t2_taint_lock_copy7 ... ok
+test xiii_deep_t2_taint_lock_copy8 ... ok
+test xiii_deep_t3_alloc_atomic_copy1 ... ok
+test xiii_deep_t3_alloc_atomic_copy2 ... ok
+test xiii_deep_t3_alloc_atomic_copy3 ... ok
+test xiii_deep_t3_alloc_atomic_copy4 ... ok
+test xiii_deep_t3_alloc_atomic_copy6 ... ok
+test xiii_deep_t3_alloc_atomic_copy5 ... ok
+test xiii_deep_t3_alloc_atomic_copy7 ... ok
+test xiii_deep_t3_alloc_atomic_copy8 ... ok
+test xiii_deep_t4_comment_resweep_copy2 ... ok
+test xiii_deep_t4_comment_resweep_copy4 ... ok
+test xiii_deep_t4_comment_resweep_copy1 ... ok
+test xiii_deep_t4_comment_resweep_copy3 ... ok
+test xiii_deep_t4_comment_resweep_copy6 ... ok
+test xiii_deep_t4_comment_resweep_copy8 ... ok
+test xiii_deep_t4_comment_resweep_copy7 ... ok
+test xiii_deep_t4_comment_resweep_copy5 ... ok
+
+test result: ok. 75 passed; 0 failed; 22 ignored; 0 measured; 0 filtered out; finished in 9.62s
+
+     Running tests/fourth_mode_xii_xiii_more.rs (target/debug/build/nexus-runtime/cf194117f9f5c9e5/out/fourth_mode_xii_xiii_more-cf194117f9f5c9e5)
+
+running 18 tests
+test cap446_diagram_screenshot_to_mermaid_with_bbox_provenance ... ok
+test cap463_roi_to_byte_patch_latents_without_ocr_string ... ok
+test cap465_sensor_permission_interlock ... ok
+test cap467_action_preview_gate ... ok
+test cap469_sketch_to_latex_exact_check ... ok
+test cap451_image_text_and_qr_injection_firewall ... ok
+test cap477_cursor_trajectory_prediction_and_snap ... ok
+test cap473_aria_tree_summary_and_sonification ... ok
+test cap480_universal_anchor_subspace_across_modalities ... ok
+test cap484_ext_cancel_safety_and_lock_pairs ... ok
+test cap478_c2pa_verification_real_fixtures_and_signer ... ok
+test cap504_simd_advisor_generates_verified_vector_code ... ok
+test cap503_borrow_refactor_verified_by_cargo_test_and_alloc_counter ... ok
+test cap506_instrumentation_pass_compiles_and_records ... ok
+test cap514_impact_simulator ... ok
+test cap461_ternary_patch_projector_cells_and_exact_lut ... ok
+test cap520_posture_seal_600_slices_resume_and_resweep ... ok
+test cap448_pdf_spatial_layout_index ... ok
+
+test result: ok. 18 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.52s
+
+     Running tests/fourth_mode_xii_xiii_profiles.rs (target/debug/build/nexus-runtime/0683bfcb1a249e1b/out/fourth_mode_xii_xiii_profiles-0683bfcb1a249e1b)
+
+running 32 tests
+test xii_cap470_dmabuf_texture_to_tensor ... ignored, GPU work: needs NEXUS_GPU_CELLS=1 and a hardware Vulkan GPU with VK_EXT_external_memory_dma_buf (Linux, FM-PC-XII-7)
+test xii_cap470_gpu_texture_to_tensor ... ignored, GPU work: needs NEXUS_GPU_CELLS=1 and a hardware GPU (owner PC, FM-PC-XII-6)
+test xii_ext_t7_q0_dmabuf_binary_frames ... ignored, GPU work: needs NEXUS_GPU_CELLS=1 and a hardware Vulkan GPU with VK_EXT_external_memory_dma_buf (Linux, FM-PC-XII-7)
+test xii_ext_t7_q0_gpu_binary_frames ... ignored, GPU work: needs NEXUS_GPU_CELLS=1 and a hardware GPU (owner PC, FM-PC-XII-6)
+test xii_ext_t7_q1_dmabuf_pre_execution_gate ... ignored, GPU work: needs NEXUS_GPU_CELLS=1 and a hardware Vulkan GPU with VK_EXT_external_memory_dma_buf (Linux, FM-PC-XII-7)
+test xii_ext_t7_q1_gpu_pre_execution_gate ... ignored, GPU work: needs NEXUS_GPU_CELLS=1 and a hardware GPU (owner PC, FM-PC-XII-6)
+test xii_ext_t7_q2_dmabuf_provenance ... ignored, GPU work: needs NEXUS_GPU_CELLS=1 and a hardware Vulkan GPU with VK_EXT_external_memory_dma_buf (Linux, FM-PC-XII-7)
+test xii_ext_t7_q2_gpu_provenance ... ignored, GPU work: needs NEXUS_GPU_CELLS=1 and a hardware GPU (owner PC, FM-PC-XII-6)
+test xii_ext_t7_q3_dmabuf_bounded_sla ... ignored, GPU work: needs NEXUS_GPU_CELLS=1 and a hardware Vulkan GPU with VK_EXT_external_memory_dma_buf (Linux, FM-PC-XII-7)
+test xii_ext_t7_q3_gpu_bounded_sla ... ignored, GPU work: needs NEXUS_GPU_CELLS=1 and a hardware GPU (owner PC, FM-PC-XII-6)
+test xii_ext_t7_q4_dmabuf_savepoints ... ignored, GPU work: needs NEXUS_GPU_CELLS=1 and a hardware Vulkan GPU with VK_EXT_external_memory_dma_buf (Linux, FM-PC-XII-7)
+test xii_ext_t7_q4_gpu_savepoints ... ignored, GPU work: needs NEXUS_GPU_CELLS=1 and a hardware GPU (owner PC, FM-PC-XII-6)
+test xii_ext_t7_q5_dmabuf_telemetry ... ignored, GPU work: needs NEXUS_GPU_CELLS=1 and a hardware Vulkan GPU with VK_EXT_external_memory_dma_buf (Linux, FM-PC-XII-7)
+test xii_ext_t7_q5_gpu_telemetry ... ignored, GPU work: needs NEXUS_GPU_CELLS=1 and a hardware GPU (owner PC, FM-PC-XII-6)
+test xii_ext_t7_q6_dmabuf_tenant_isolation ... ignored, GPU work: needs NEXUS_GPU_CELLS=1 and a hardware Vulkan GPU with VK_EXT_external_memory_dma_buf (Linux, FM-PC-XII-7)
+test xii_ext_t7_q6_gpu_tenant_isolation ... ignored, GPU work: needs NEXUS_GPU_CELLS=1 and a hardware GPU (owner PC, FM-PC-XII-6)
+test xii_ext_t7_q7_dmabuf_canary ... ignored, GPU work: needs NEXUS_GPU_CELLS=1 and a hardware Vulkan GPU with VK_EXT_external_memory_dma_buf (Linux, FM-PC-XII-7)
+test xii_ext_t7_q7_gpu_canary ... ignored, GPU work: needs NEXUS_GPU_CELLS=1 and a hardware GPU (owner PC, FM-PC-XII-6)
+test xii_ext_t7_q8_dmabuf_power_budget ... ignored, GPU work: needs NEXUS_GPU_CELLS=1 and a hardware Vulkan GPU with VK_EXT_external_memory_dma_buf (Linux, FM-PC-XII-7)
+test xii_ext_t7_q8_gpu_power_budget ... ignored, GPU work: needs NEXUS_GPU_CELLS=1 and a hardware GPU (owner PC, FM-PC-XII-6)
+test xii_xiii_ext_q0_binary_frames ... ok
+test xii_xiii_ext_new_topic_outputs ... ok
+test xii_xiii_ext_q2_provenance_binding ... ok
+test xii_ext_dwarf_matches_gcc_and_llvm_dwarfdump ... ok
+test xii_xiii_ext_q4_savepoint_rollback_recovery ... ok
+test xii_xiii_ext_q3_bounded_sla ... ok
+test xii_xiii_ext_q6_tenant_isolation ... ok
+test xii_xiii_ext_q1_pre_execution_gate ... ok
+test xii_xiii_ext_q9_divergence ... ok
+test xii_xiii_ext_q7_canary_fallback ... ok
+test xii_xiii_ext_q5_telemetry_stream ... ok
+test xii_xiii_ext_q8_power_budget ... ok
+
+test result: ok. 12 passed; 0 failed; 20 ignored; 0 measured; 0 filtered out; finished in 3.84s
+
+     Running tests/fourth_mode_xiv_api.rs (target/debug/build/nexus-runtime/51448d8c597bafad/out/fourth_mode_xiv_api-51448d8c597bafad)
+
+running 6 tests
+test cap544_state_patch_stream_is_atomic_schema_checked_and_persisted ... ok
+test cap559_nexus_wire_multiplexes_typed_channels ... ok
+test cap554_atlas_map_lists_slices_centroids_and_growth ... ok
+test cap560_polyglot_gateway_assistants_and_mcp ... ok
+test cap550_breakpoint_debugger_pauses_steps_edits_and_streams ... ok
+test cap552_tuner_profile_measures_trials_and_reports_infeasibility ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.02s
+
+     Running tests/fourth_mode_xiv_engine_layer.rs (target/debug/build/nexus-runtime/6561564e2b533160/out/fourth_mode_xiv_engine_layer-6561564e2b533160)
+
+running 6 tests
+test xiv_engine_deterministic_every_endpoint ... ok
+test xiv_engine_attribution_every_endpoint ... ok
+test xiv_engine_backpressure_every_endpoint ... ok
+test xiv_engine_wire_every_endpoint ... ok
+test xiv_engine_savepoint_every_endpoint ... ok
+test xiv_engine_canary_every_endpoint has been running for over 60 seconds
+test xiv_engine_canary_every_endpoint ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 89.46s
+
+     Running tests/fourth_mode_xiv_layer.rs (target/debug/build/nexus-runtime/5ea42dcad87d2a91/out/fourth_mode_xiv_layer-5ea42dcad87d2a91)
+
+running 33 tests
+test xiv_api_shape_progress_sse_and_ws_every_endpoint ... ok
+test xiv_api_shape_schema_validation_every_endpoint ... ok
+test xiv_grid_slices_pin_locks_cells_in_ram ... ok
+test xiv_grid_slices_pin_large_region_bounded ... ok
+test xiv_layer_audit_chain_every_endpoint ... ok
+test xiv_api_shape_sdk_compat_every_endpoint ... ok
+test xiv_layer_binary_frame_every_endpoint ... ok
+test xiv_layer_as_of_every_endpoint ... ok
+test xiv_layer_dry_run_every_get_endpoint ... ok
+test xiv_layer_budget_every_endpoint ... ok
+test xiv_layer_epistemic_sweep_state_growth ... ok
+test xiv_layer_dry_run_every_post_endpoint ... ok
+test xiv_layer_error_envelope_schema_triggered_endpoints ... ok
+test xiv_layer_error_envelope_every_endpoint ... ok
+test xiv_layer_cancel_preempt_every_post_endpoint ... ok
+test xiv_layer_idempotency_every_endpoint ... ok
+test xiv_layer_merkle_etag_every_endpoint ... ok
+test xiv_layer_receipt_every_endpoint ... ok
+test xiv_layer_scrub_every_endpoint ... ok
+test xiv_layer_sla_contract_every_post_endpoint ... ok
+test xiv_layer_policy_hooks_every_endpoint ... ok
+test xiv_layer_sla_header_bounds_sweep_growth_latent ... ok
+test xiv_layer_mutual_ed25519_every_endpoint ... ok
+test xiv_layer_sla_header_every_get_endpoint ... ok
+test xiv_layer_streamed_answers_frames_and_receipts ... ok
+test xiv_layer_telemetry_stream_every_endpoint ... ok
+test xiv_layer_tenant_scoped_sweeps ... ok
+test xiv_grid_convert_linearize_ssm_distils_attention ... ok
+test xiv_layer_trace_every_endpoint ... ok
+test xiv_layer_streamed_endpoints_qualities ... ok
+test xiv_layer_verifier_gate_every_endpoint ... ok
+test xiv_layer_tenant_isolation_every_endpoint ... ok
+test xiv_layer_webhook_every_endpoint ... ok
+
+test result: ok. 33 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 20.97s
+
+     Running tests/fourth_mode_xiv_profile_rows.rs (target/debug/build/nexus-runtime/db9dddd20b87cf02/out/fourth_mode_xiv_profile_rows-db9dddd20b87cf02)
+
+running 6 tests
+test xiv_profile_epistemic_slicer ... ok
+test xiv_profile_rollback_latent_exchange ... ok
+test xiv_profile_rollback_per_group ... ok
+test xiv_profile_proprioception_slicer_and_sweeps ... ok
+test xiv_profile_tenant_convert_harvest_graft ... ok
+test xiv_profile_canary_per_group ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 21.29s
+
+warning: unused workspace dependency `nexus-ir`
+  --> Cargo.toml:96:1
+   |
+96 | nexus-ir = { path = "crates/nexus-ir" }
+   | ^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_dependencies` is set to `warn` by default
+help: consider removing the workspace dependency `nexus-ir`
+warning: unused workspace dependency `nexus-proxy`
+  --> Cargo.toml:95:1
+   |
+95 | nexus-proxy = { path = "crates/nexus-proxy" }
+   | ^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `nexus-proxy`
+warning: unused field `authors` in `workspace.package`
+  --> Cargo.toml:88:1
+   |
+88 | authors = ["NEXUS Engine Contributors"]
+   | ^^^^^^^
+   |
+   = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
+help: consider removing the field `workspace.package.authors`
+warning: workspace (manifest) generated 3 warnings
+   Compiling nexus-runtime v0.1.0 (/home/user/nexus-engine/crates/nexus-runtime)
+    Finished `test` profile [unoptimized] target(s) in 10.14s
+     Running tests/front_matter_stays_local.rs (target/debug/build/nexus-runtime/7a6d0a9e68b8032e/out/front_matter_stays_local-7a6d0a9e68b8032e)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/fuse_native.rs (target/debug/build/nexus-runtime/185cfc28fb00a5f8/out/fuse_native-185cfc28fb00a5f8)
+
+running 4 tests
+test bad_fuse_requests_are_refused ... ok
+test three_way_linear_fuse_is_the_weighted_mean_and_is_published ... ok
+test gguf_models_fuse_to_a_gguf_that_converts_to_nxm ... ok
+test two_way_fuse_equals_the_two_model_merger ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.36s
+
+     Running tests/gemma3_pan_scan_real.rs (target/debug/build/nexus-runtime/21ba6bab6deab338/out/gemma3_pan_scan_real-21ba6bab6deab338)
+
+running 1 test
+test gemma3_pan_and_scan_matches_reference_and_reads_wide_pictures ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/gemma3n_audio_native.rs (target/debug/build/nexus-runtime/f47cce01cdd0be36/out/gemma3n_audio_native-f47cce01cdd0be36)
+
+running 1 test
+test gemma3n_audio_matches_reference_and_listens ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/gemma3n_native.rs (target/debug/build/nexus-runtime/9f43992af9ac4a9f/out/gemma3n_native-9f43992af9ac4a9f)
+
+running 1 test
+test gemma3n_matches_reference_and_answers ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/gemma4_e2b_native.rs (target/debug/build/nexus-runtime/985d81e55d3a16e7/out/gemma4_e2b_native-985d81e55d3a16e7)
+
+running 2 tests
+test gemma4_e2b_answers_natively ... ok
+test gemma4_e2b_batched_prefill_matches_token_path ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/gemma4_moe_synthetic.rs (target/debug/build/nexus-runtime/dcbac939cabe404e/out/gemma4_moe_synthetic-dcbac939cabe404e)
+
+running 1 test
+test gemma4_moe_matches_layout_and_reference ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.12s
+
+     Running tests/graceful_shutdown.rs (target/debug/build/nexus-runtime/ac776f9893952f03/out/graceful_shutdown-ac776f9893952f03)
+
+running 1 test
+test health_has_the_version_and_sigterm_exits_cleanly ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.17s
+
+     Running tests/grow_native.rs (target/debug/build/nexus-runtime/18c388704228ec00/out/grow_native-18c388704228ec00)
+
+running 10 tests
+test depth_stacks_layer_ranges_in_order ... ok
+test growth_writes_go_through_the_drive_write_guard ... ok
+test growth_limits_refuse_before_writing_and_allow_an_exact_fit ... ok
+test incompatible_sources_are_refused ... ok
+test moe_stacks_expert_ffns_and_adds_a_router ... ok
+test net2net_widen_of_one_model_is_function_preserving ... ok
+test qwen2_moe_relabels_to_llama_with_rope_row_order ... ok
+test widen_concatenates_neurons_and_scales_down ... ok
+test unrelated_sources_are_refused_unless_allowed ... ok
+test grow_from_and_into_an_nxm_composite ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+
+     Running tests/hands_presence_http.rs (target/debug/build/nexus-runtime/2add6893e3d45061/out/hands_presence_http-2add6893e3d45061)
+
+running 3 tests
+test a_symlink_at_the_marker_path_is_not_the_switch ... ok
+test only_one_boolean_is_accepted ... ok
+test switch_creates_and_removes_the_marker ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+
+     Running tests/hot_expert_cache.rs (target/debug/build/nexus-runtime/7ca83acb68510bb9/out/hot_expert_cache-7ca83acb68510bb9)
+
+running 3 tests
+test elastic_on_refuses_the_hot_cache ... ok
+test tiny_budget_caches_nothing_and_stays_identical ... ok
+test hot_expert_cache_serves_repeats_from_ram_and_changes_nothing ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+
+     Running tests/integrity_watch_task.rs (target/debug/build/nexus-runtime/e9479bd8da5ef231/out/integrity_watch_task-e9479bd8da5ef231)
+
+running 1 test
+test integrity_watch_baselines_then_stops_a_run_on_silent_change ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.21s
+
+warning: unused workspace dependency `nexus-ir`
+  --> Cargo.toml:96:1
+   |
+96 | nexus-ir = { path = "crates/nexus-ir" }
+   | ^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_dependencies` is set to `warn` by default
+help: consider removing the workspace dependency `nexus-ir`
+warning: unused workspace dependency `nexus-proxy`
+  --> Cargo.toml:95:1
+   |
+95 | nexus-proxy = { path = "crates/nexus-proxy" }
+   | ^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `nexus-proxy`
+warning: unused field `authors` in `workspace.package`
+  --> Cargo.toml:88:1
+   |
+88 | authors = ["NEXUS Engine Contributors"]
+   | ^^^^^^^
+   |
+   = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
+help: consider removing the field `workspace.package.authors`
+warning: workspace (manifest) generated 3 warnings
+   Compiling nexus-runtime v0.1.0 (/home/user/nexus-engine/crates/nexus-runtime)
+    Finished `test` profile [unoptimized] target(s) in 11.04s
+     Running tests/kquant_native.rs (target/debug/build/nexus-runtime/ff04b5fa989db5b5/out/kquant_native-ff04b5fa989db5b5)
+
+running 2 tests
+test real_kquant_model_runs_in_place ... ok
+test block_decoders_equal_the_load_time_dequantiser ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/lat11_prefill_attention.rs (target/debug/build/nexus-runtime/436c42e6a3dc55bf/out/lat11_prefill_attention-436c42e6a3dc55bf)
+
+running 2 tests
+test shared_prefix_tiles_are_bit_identical ... ok
+test prefill_attention_for_all_items_is_bit_identical ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.25s
+
+     Running tests/lat_prefill_logits.rs (target/debug/build/nexus-runtime/55b7d5364e6f72b9/out/lat_prefill_logits-55b7d5364e6f72b9)
+
+running 2 tests
+test no_logit_tokens_leave_the_same_cache ... ok
+test chunked_prefill_without_intermediate_logits_is_bit_identical ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.14s
+
+     Running tests/lc40_prefix_cache_default.rs (target/debug/build/nexus-runtime/865b97e996dc29fe/out/lc40_prefix_cache_default-865b97e996dc29fe)
+
+running 1 test
+test server_turns_prefix_cache_on_locally_off_when_shared_and_it_is_byte_capped ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.11s
+
+     Running tests/lessons_share_lab.rs (target/debug/build/nexus-runtime/5f4b0b88adf419ce/out/lessons_share_lab-5f4b0b88adf419ce)
+
+running 1 test
+test verified_lessons_share_over_swarm_with_egress_guard_and_trust_controls ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.53s
+
+     Running tests/lfm2_native.rs (target/debug/build/nexus-runtime/71e04307ed90f1e0/out/lfm2_native-71e04307ed90f1e0)
+
+running 1 test
+test lfm2_answers_natively ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/library_dirs.rs (target/debug/build/nexus-runtime/b71233f7180fad0e/out/library_dirs-b71233f7180fad0e)
+
+running 1 test
+test chosen_and_default_library_folders_are_both_listed ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+
+     Running tests/load_singleflight.rs (target/debug/build/nexus-runtime/c19cd67e22ac56c3/out/load_singleflight-c19cd67e22ac56c3)
+
+running 2 tests
+test failing_loads_release_every_waiter ... ok
+test concurrent_first_requests_share_one_load ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+
+     Running tests/lora_deepseek.rs (target/debug/build/nexus-runtime/c91aa1d2cdb43d2b/out/lora_deepseek-c91aa1d2cdb43d2b)
+
+running 6 tests
+test real_deepseek_trainer_matches_engine ... ok
+test deepseek_models_are_trainable_and_layouts_are_recognised ... ok
+test trainer_forward_equals_engine_forward ... ok
+test swept_training_equals_resident_training ... ok
+test training_lowers_loss_and_engine_runs_the_adapter ... ok
+test gradients_match_finite_differences ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 18.50s
+
+     Running tests/lora_dp.rs (target/debug/build/nexus-runtime/6922dcf8122b6075/out/lora_dp-6922dcf8122b6075)
+
+running 5 tests
+test bad_dp_settings_are_refused_before_training ... ok
+test swept_dp_training_runs_and_stays_finite ... ok
+test dp_noise_is_fresh_while_plain_training_repeats ... ok
+test the_training_job_signs_the_dp_claim ... ok
+test dp_training_learns_and_signs_its_epsilon ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.75s
+
+     Running tests/lora_moe_gemma.rs (target/debug/build/nexus-runtime/291ba3814b0b2462/out/lora_moe_gemma-291ba3814b0b2462)
+
+running 6 tests
+test real_gemma3_trainer_matches_engine ... ok
+test layouts_are_recognised_as_trainable ... ok
+test unsupported_layouts_stay_refused ... ok
+test trainer_forward_equals_engine_forward ... ok
+test training_lowers_loss_and_engine_runs_the_adapter ... ok
+test gradients_match_finite_differences ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 21.25s
+
+     Running tests/lora_native.rs (target/debug/build/nexus-runtime/2873d58f258dfbf7/out/lora_native-2873d58f258dfbf7)
+
+running 10 tests
+test real_model_trainer_matches_engine ... ok
+test hebbian_write_is_bounded_and_clears_exactly ... ok
+test trainer_forward_equals_engine_forward ... ok
+test set_adapter_tensors_round_trips_and_refuses_bad_input ... ok
+test unsupported_models_and_settings_are_refused ... ok
+test gradients_match_finite_differences ... ok
+test update_verify_cli_accepts_a_nexus_base ... ok
+test training_lowers_loss_and_engine_runs_the_adapter ... ok
+test swept_training_equals_resident_training ... ok
+test update_replay_accepts_only_the_same_training ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.47s
+
+warning: unused workspace dependency `nexus-ir`
+  --> Cargo.toml:96:1
+   |
+96 | nexus-ir = { path = "crates/nexus-ir" }
+   | ^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_dependencies` is set to `warn` by default
+help: consider removing the workspace dependency `nexus-ir`
+warning: unused workspace dependency `nexus-proxy`
+  --> Cargo.toml:95:1
+   |
+95 | nexus-proxy = { path = "crates/nexus-proxy" }
+   | ^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `nexus-proxy`
+warning: unused field `authors` in `workspace.package`
+  --> Cargo.toml:88:1
+   |
+88 | authors = ["NEXUS Engine Contributors"]
+   | ^^^^^^^
+   |
+   = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
+help: consider removing the field `workspace.package.authors`
+warning: workspace (manifest) generated 3 warnings
+   Compiling nexus-runtime v0.1.0 (/home/user/nexus-engine/crates/nexus-runtime)
+    Finished `test` profile [unoptimized] target(s) in 13.42s
+     Running tests/media_plan_route.rs (target/debug/build/nexus-runtime/8f853e110c5f680b/out/media_plan_route-8f853e110c5f680b)
+
+running 1 test
+test media_plan_route_is_off_by_default_then_plans_and_refuses ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+
+     Running tests/memory_arbiter_engine_loads.rs (target/debug/build/nexus-runtime/1500f4d88b8ac258/out/memory_arbiter_engine_loads-1500f4d88b8ac258)
+
+running 4 tests
+test a_load_that_cannot_fit_is_refused_before_it_is_cached ... ok
+test without_a_ceiling_loads_are_unchanged_and_unrecorded ... ok
+test an_engine_in_use_is_never_a_victim_and_unload_releases ... ok
+test over_the_ceiling_unloads_the_least_recently_used_idle_engine ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s
+
+     Running tests/ministral3_real.rs (target/debug/build/nexus-runtime/bcd9ce1bcbb80398/out/ministral3_real-bcd9ce1bcbb80398)
+
+running 1 test
+test ministral3_matches_references ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/mla_kv_compressed.rs (target/debug/build/nexus-runtime/58297795ca375b23/out/mla_kv_compressed-58297795ca375b23)
+
+running 5 tests
+test latent_cache_refuses_bad_rows_and_formats ... ok
+test mla_kernel_speed ... ignored, speed probe
+test compressed_kernel_equals_plain_kernel_on_decoded_pages ... ok
+test compressed_latents_stay_close_and_shrink_memory ... ok
+test batched_serial_and_rollback_agree_under_every_format ... ok
+
+test result: ok. 4 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.33s
+
+     Running tests/mla_native.rs (target/debug/build/nexus-runtime/8680ea03cd5f8b2d/out/mla_native-8680ea03cd5f8b2d)
+
+running 4 tests
+test real_deepseek_tokenizer_matches_hugging_face ... ok
+test real_deepseek_engine_matches_reference_model ... ok
+test deepseek_routing_rules ... ok
+test absorbed_mla_equals_expanded_attention ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/mpi_inject_families.rs (target/debug/build/nexus-runtime/8162c7b8b34ec6ab/out/mpi_inject_families-8162c7b8b34ec6ab)
+
+running 1 test
+test injection_equals_a_longer_prompt_for_every_family_with_and_without_the_gate ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.28s
+
+     Running tests/mpi_inject_http.rs (target/debug/build/nexus-runtime/8280ca323aa7c044/out/mpi_inject_http-8280ca323aa7c044)
+
+running 10 tests
+test inject_route_refuses_pictures_it_cannot_use ... ok
+test chat_lingers_and_the_next_turn_resumes ... ok
+test inject_route_takes_when_and_extend_tokens ... ok
+test authors_and_feeds_are_revocable_rate_limited_sub_capabilities ... ok
+test ollama_chat_and_generate_streams_take_injections ... ok
+test raw_prompt_injection_equals_a_longer_prompt ... ok
+test params_route_validates_and_takes_live_updates ... ok
+test compaction_is_requested_checked_and_reported ... ok
+test tool_enabled_stream_takes_injections ... ok
+test rewind_and_branch_routes ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.60s
+
+     Running tests/mpi_inject_image.rs (target/debug/build/nexus-runtime/e0acfbcf8daecba7/out/mpi_inject_image-e0acfbcf8daecba7)
+
+running 5 tests
+test real_vision_model_reads_a_picture_injected_over_http ... ok
+test real_vision_model_reads_an_injected_picture ... ok
+test malformed_picture_spans_are_refused_and_nothing_is_queued ... ok
+test injector_carries_picture_spans_like_the_session ... ok
+test injected_picture_span_equals_a_longer_prompt_with_the_picture ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s
+
+     Running tests/mpi_inject_real.rs (target/debug/build/nexus-runtime/3a260dab8d48c438/out/mpi_inject_real-3a260dab8d48c438)
+
+running 2 tests
+test injected_user_turn_redirects_real_models_of_every_template ... ok
+test raw_text_injection_equals_a_longer_prompt_on_real_base_models ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/mpi_media_real.rs (target/debug/build/nexus-runtime/9a15bdb13b3bb4b6/out/mpi_media_real-9a15bdb13b3bb4b6)
+
+running 4 tests
+test musicgen_prompt_switch_keeps_the_clip_before_it ... ok
+test sd_turbo_prompt_switch_mid_sampling ... ok
+test speech_stream_speaks_an_appended_sentence ... ok
+test media_inject_route_refuses_unknown_ids_and_bad_bodies ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+
+     Running tests/mpx_authors_real.rs (target/debug/build/nexus-runtime/5ff4a71886b14a6b/out/mpx_authors_real-5ff4a71886b14a6b)
+
+running 1 test
+test authors_and_a_feed_on_a_real_model ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/mpx_compact.rs (target/debug/build/nexus-runtime/2dfd492cb6c1a861/out/mpx_compact-2dfd492cb6c1a861)
+
+running 3 tests
+test off_by_default_and_bad_sizes_refused ... ok
+test compaction_runs_past_the_window_and_continues_exactly ... ok
+test serial_and_batched_paths_match_the_session_api ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.29s
+
+warning: unused workspace dependency `nexus-ir`
+  --> Cargo.toml:96:1
+   |
+96 | nexus-ir = { path = "crates/nexus-ir" }
+   | ^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_dependencies` is set to `warn` by default
+help: consider removing the workspace dependency `nexus-ir`
+warning: unused workspace dependency `nexus-proxy`
+  --> Cargo.toml:95:1
+   |
+95 | nexus-proxy = { path = "crates/nexus-proxy" }
+   | ^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `nexus-proxy`
+warning: unused field `authors` in `workspace.package`
+  --> Cargo.toml:88:1
+   |
+88 | authors = ["NEXUS Engine Contributors"]
+   | ^^^^^^^
+   |
+   = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
+help: consider removing the field `workspace.package.authors`
+warning: workspace (manifest) generated 3 warnings
+   Compiling nexus-runtime v0.1.0 (/home/user/nexus-engine/crates/nexus-runtime)
+    Finished `test` profile [unoptimized] target(s) in 12.74s
+     Running tests/mpx_compact_real.rs (target/debug/build/nexus-runtime/1fddddc0103077cf/out/mpx_compact_real-1fddddc0103077cf)
+
+running 1 test
+test compacted_answer_continues_on_a_real_model ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/mpx_follow_up.rs (target/debug/build/nexus-runtime/cc93a9cc58845ec4/out/mpx_follow_up-cc93a9cc58845ec4)
+
+running 10 tests
+test boundary_detector_recognizes_sentence_line_and_cap ... ok
+test context_update_carries_the_answer_and_equals_the_longer_prompt ... ok
+test boundary_injection_waits_caps_at_32_tokens_and_equals_concatenated_prompt ... ok
+test follow_up_after_stop_token_equals_the_two_turn_prompt ... ok
+test batched_follow_ups_match_the_serial_reference ... ok
+test follow_up_is_reported_not_applied_after_a_length_end ... ok
+test waiting_follow_up_can_be_undone_and_bounds_hold ... ok
+test reopen_is_refused_unless_the_answer_ended_on_its_stop_token ... ok
+test serial_path_attaches_a_queued_follow_up ... ok
+test extension_equals_a_larger_budget_and_is_bounded ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.95s
+
+     Running tests/mpx_linger.rs (target/debug/build/nexus-runtime/8e85b289123f10bb/out/mpx_linger-8e85b289123f10bb)
+
+running 4 tests
+test ids_are_capabilities_and_weight_changes_drop_them ... ok
+test serial_chat_follow_up_resumes_the_finished_answer ... ok
+test batched_resumes_equal_fresh_requests ... ok
+test resumed_session_skips_the_conversation_and_equals_a_fresh_one ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.34s
+
+     Running tests/mpx_linger_real.rs (target/debug/build/nexus-runtime/fc7fb247f177a30a/out/mpx_linger_real-fc7fb247f177a30a)
+
+running 1 test
+test second_turn_resumes_the_first_on_a_real_model ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/mpx_live_params.rs (target/debug/build/nexus-runtime/d78c0be780ac88dc/out/mpx_live_params-d78c0be780ac88dc)
+
+running 8 tests
+test bad_updates_are_refused_and_change_nothing ... ok
+test applied_update_can_be_undone ... ok
+test drafting_session_leaving_greedy_equals_a_plain_one ... ok
+test serial_update_equals_the_reference_at_the_applied_step ... ok
+test negative_bias_bans_a_token_after_the_switch ... ok
+test batched_updates_match_the_reference_under_preemption ... ok
+test switch_keeps_the_prefix_and_is_reproducible ... ok
+test stop_string_added_mid_answer_ends_it_early ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.05s
+
+     Running tests/mpx_live_params_real.rs (target/debug/build/nexus-runtime/f3fc488af6ee3db0/out/mpx_live_params_real-f3fc488af6ee3db0)
+
+running 1 test
+test live_parameter_updates_on_a_real_model ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/mpx_real.rs (target/debug/build/nexus-runtime/336a0ff7ab98834b/out/mpx_real-336a0ff7ab98834b)
+
+running 1 test
+test follow_ups_and_context_updates_on_real_models ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/mpx_rewind_branch.rs (target/debug/build/nexus-runtime/63cfb5b72b18c285/out/mpx_rewind_branch-63cfb5b72b18c285)
+
+running 6 tests
+test misuse_is_refused ... ok
+test a_branch_asked_after_a_batched_request_ended_does_not_block ... ok
+test serial_rewind_restarts_the_answer ... ok
+test branch_leaves_the_answer_and_equals_a_separate_run ... ok
+test batched_rewinds_equal_fresh_runs_under_preemption ... ok
+test session_rewind_keeps_the_shared_prefix_and_equals_a_fresh_run ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.74s
+
+     Running tests/mpx_rewind_branch_real.rs (target/debug/build/nexus-runtime/113e5b8d19555088/out/mpx_rewind_branch_real-113e5b8d19555088)
+
+running 1 test
+test rewind_and_branch_on_a_real_model ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/mpx_think.rs (target/debug/build/nexus-runtime/33d7fb4e537736d3/out/mpx_think-33d7fb4e537736d3)
+
+running 8 tests
+test think_longer_on_a_real_reasoning_model ... ok
+test thinking_cap_is_validated_and_refused_without_a_thinking_block ... ok
+test thinking_cap_on_a_real_reasoning_model ... ok
+test budget_is_refused_without_a_thinking_block_and_capped ... ok
+test thinking_cap_over_http_on_a_real_reasoning_model ... ok
+test anthropic_thinking_budget_does_not_break_other_models ... ok
+test gateway_budget_header_is_a_wish_and_is_checked ... ok
+test thinking_cap_over_http_is_refused_cleanly ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.31s
+
+     Running tests/mpx_tool_result.rs (target/debug/build/nexus-runtime/564a1f5bcfd838a1/out/mpx_tool_result-564a1f5bcfd838a1)
+
+running 1 test
+test late_tool_result_is_answered_in_the_same_stream ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/native_backends.rs (target/debug/build/nexus-runtime/a11d4b8f1e03e39d/out/native_backends-a11d4b8f1e03e39d)
+
+running 18 tests
+test caller_can_only_tighten_the_gate ... ok
+test connector_inputs_are_checked ... ok
+test good_merge_passes_with_measured_scores_and_a_record ... ok
+test bad_datasets_and_bounds_are_refused ... ok
+test hostile_and_mismatched_inputs_are_refused ... ok
+test cancel_removes_the_job_folder ... ok
+test merge_endpoints_equal_the_parents ... ok
+test merge_route_with_the_native_backend_and_mergekit_still_refuses ... ok
+test lora_merge_equals_the_exact_result_and_rejects_bad_adapters ... ok
+test real_smollm2_merge_and_quantise_match_the_references ... ok
+test repeat_merge_is_byte_identical ... ok
+test connector_training_is_real_measured_and_gated ... ok
+test revoking_a_consent_quarantines_what_was_trained_under_it ... ok
+test revoking_a_consent_stops_a_running_training_job ... ok
+test quantise_policies_are_measured_gated_and_recorded ... ok
+test unrelated_models_fail_the_merge_gate ... ok
+test train_finetune_and_lora_merge_work_end_to_end ... ok
+test merge_is_byte_identical_to_the_numpy_reference ... ok
+
+test result: ok. 18 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.02s
+
+warning: unused workspace dependency `nexus-ir`
+  --> Cargo.toml:96:1
+   |
+96 | nexus-ir = { path = "crates/nexus-ir" }
+   | ^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_dependencies` is set to `warn` by default
+help: consider removing the workspace dependency `nexus-ir`
+warning: unused workspace dependency `nexus-proxy`
+  --> Cargo.toml:95:1
+   |
+95 | nexus-proxy = { path = "crates/nexus-proxy" }
+   | ^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `nexus-proxy`
+warning: unused field `authors` in `workspace.package`
+  --> Cargo.toml:88:1
+   |
+88 | authors = ["NEXUS Engine Contributors"]
+   | ^^^^^^^
+   |
+   = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
+help: consider removing the field `workspace.package.authors`
+warning: workspace (manifest) generated 3 warnings
+   Compiling nexus-runtime v0.1.0 (/home/user/nexus-engine/crates/nexus-runtime)
+    Finished `test` profile [unoptimized] target(s) in 11.44s
+     Running tests/network_training_desktop_contract.rs (target/debug/build/nexus-runtime/a5bec3fb696df3d6/out/network_training_desktop_contract-a5bec3fb696df3d6)
+
+running 1 test
+test desktop_card_contract_for_network_training ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+
+     Running tests/network_training_lab.rs (target/debug/build/nexus-runtime/bc526f60a9b3b7b8/out/network_training_lab-bc526f60a9b3b7b8)
+
+running 1 test
+test two_nodes_exchange_verify_merge_and_share_over_the_swarm ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.42s
+
+     Running tests/network_training_relay_lab.rs (target/debug/build/nexus-runtime/1c7e09e3206aef58/out/network_training_relay_lab-1c7e09e3206aef58)
+
+running 1 test
+test training_updates_cross_the_relay_and_unstamped_keys_are_ignored ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.34s
+
+     Running tests/network_training_sybil_lab.rs (target/debug/build/nexus-runtime/d9dc5a1f633623b4/out/network_training_sybil_lab-d9dc5a1f633623b4)
+
+running 1 test
+test sybil_flood_cannot_crowd_out_or_outvote_established_signers ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.01s
+
+     Running tests/nns_audio_reuse_real.rs (target/debug/build/nexus-runtime/79ee6605fbad1bfd/out/nns_audio_reuse_real-79ee6605fbad1bfd)
+
+running 1 test
+test real_streaming_audio_window_reuse ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/nns_duplex_voice_real.rs (target/debug/build/nexus-runtime/6d8f82a8a2a51e77/out/nns_duplex_voice_real-6d8f82a8a2a51e77)
+
+running 1 test
+test listen_while_speaking_with_barge_in ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/nns_frame_reuse_real.rs (target/debug/build/nexus-runtime/58d790875b388015/out/nns_frame_reuse_real-58d790875b388015)
+
+running 1 test
+test real_frame_reuse_table ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/nns_gate.rs (target/debug/build/nexus-runtime/6c49f5a91ccae57d/out/nns_gate-6c49f5a91ccae57d)
+
+running 7 tests
+test gate_is_off_by_default_and_turning_it_off_restores_dense_logits_exactly ... ok
+test real_model_calibrated_profile ... ok
+test real_model_gate_quality_and_speed ... ok
+test real_model_projection_microbench ... ok
+test predicted_neurons_stay_close_at_full_keep_and_off_restores_dense ... ok
+test input_major_modes_stay_close_to_dense_when_nothing_is_dropped ... ok
+test calibrated_profile_runs_and_off_restores_dense ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+
+     Running tests/nns_matvec_pool_real.rs (target/debug/build/nexus-runtime/add13195b7fa867b/out/nns_matvec_pool_real-add13195b7fa867b)
+
+running 1 test
+test real_models_matvec_pool_speed ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/nns_moe.rs (target/debug/build/nexus-runtime/2bf0b0ddf397817e/out/nns_moe-2bf0b0ddf397817e)
+
+running 9 tests
+test elastic_precision_never_drops_ram_held_experts ... ok
+test elastic_precision_runs_cold_experts_from_4bit_copies ... ok
+test real_moe_model_elastic_row ... ok
+test real_moe_model_gate_table ... ok
+test expert_mass_runs_fewer_experts_and_full_mass_changes_nothing ... ok
+test sffn_and_sdown_gate_moe_experts_with_separate_expert_tensors ... ok
+test elastic_precision_runs_cold_experts_from_2bit_copies ... ok
+test sffn_and_sdown_gate_packed_moe_experts ... ok
+test elastic_sidecar_matches_ram_copies_and_refuses_bad_files ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.19s
+
+     Running tests/nns_nxn.rs (target/debug/build/nexus-runtime/9bdd039e678e69c3/out/nns_nxn-9bdd039e678e69c3)
+
+running 4 tests
+test sidecar_autoload_installs_a_trusted_profile_and_skips_a_tampered_one ... ok
+test signed_profile_round_trips_binds_to_its_model_and_leaves_the_gate_off ... ok
+test profile_model_restores_the_gate_and_suggests_a_valid_level ... ok
+test nxn_fuzz_corpus_and_random_inputs_never_panic ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 13.63s
+
+     Running tests/nns_plasticity_real.rs (target/debug/build/nexus-runtime/a80a873a58ef6831/out/nns_plasticity_real-a80a873a58ef6831)
+
+running 1 test
+test hebbian_fast_weights_versus_lora ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+warning: unused workspace dependency `nexus-ir`
+  --> Cargo.toml:96:1
+   |
+96 | nexus-ir = { path = "crates/nexus-ir" }
+   | ^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_dependencies` is set to `warn` by default
+help: consider removing the workspace dependency `nexus-ir`
+warning: unused workspace dependency `nexus-proxy`
+  --> Cargo.toml:95:1
+   |
+95 | nexus-proxy = { path = "crates/nexus-proxy" }
+   | ^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `nexus-proxy`
+warning: unused field `authors` in `workspace.package`
+  --> Cargo.toml:88:1
+   |
+88 | authors = ["NEXUS Engine Contributors"]
+   | ^^^^^^^
+   |
+   = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
+help: consider removing the field `workspace.package.authors`
+warning: workspace (manifest) generated 3 warnings
+   Compiling nexus-runtime v0.1.0 (/home/user/nexus-engine/crates/nexus-runtime)
+    Finished `test` profile [unoptimized] target(s) in 11.31s
+     Running tests/nns_recover.rs (target/debug/build/nexus-runtime/f35a2ed4d55ec7ba/out/nns_recover-f35a2ed4d55ec7ba)
+
+running 4 tests
+test real_model_corpus_recovery ... ok
+test real_model_sparsity_aware_recovery ... ok
+test trainer_ffn_sparsity_matches_the_engine_gate_on_a_synthetic_model ... ok
+test distillation_step_validates_teacher_rows_and_learns ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.99s
+
+     Running tests/nns_reuse.rs (target/debug/build/nexus-runtime/e58bcfb2d7c28e8a/out/nns_reuse-e58bcfb2d7c28e8a)
+
+running 3 tests
+test real_image_embedding_reuse_is_exact ... ok
+test real_whisper_skips_silent_windows ... ok
+test real_text_embedding_reuse_is_exact ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/nns_server.rs (target/debug/build/nexus-runtime/9cdfff152ad6369c/out/nns_server-9cdfff152ad6369c)
+
+running 2 tests
+test neuro_set_needs_the_management_token ... ok
+test neuro_settings_read_change_and_refuse_bad_values ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s
+
+     Running tests/nns_step_cache_real.rs (target/debug/build/nexus-runtime/b352dd53b0e51010/out/nns_step_cache_real-b352dd53b0e51010)
+
+running 1 test
+test real_sd2_step_cache_table ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/nns_token_reuse_real.rs (target/debug/build/nexus-runtime/91846aba8ea19690/out/nns_token_reuse_real-91846aba8ea19690)
+
+running 1 test
+test real_token_reuse_table ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/nns_tpred.rs (target/debug/build/nexus-runtime/8f2b24fa459f699c/out/nns_tpred-8f2b24fa459f699c)
+
+running 2 tests
+test real_model_trained_predictor ... ok
+test tpred_is_a_no_op_until_trained_and_capture_is_off_by_default ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.28s
+
+     Running tests/nrt11_adapter_export.rs (target/debug/build/nexus-runtime/f7b94c02d9eeaa15/out/nrt11_adapter_export-f7b94c02d9eeaa15)
+
+running 1 test
+test adapter_exports_and_loads_back_bit_exact ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.76s
+
+     Running tests/nti104_ocr.rs (target/debug/build/nexus-runtime/4412d0e95b35e85f/out/nti104_ocr-4412d0e95b35e85f)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/nti14_lmstudio_api.rs (target/debug/build/nexus-runtime/b0f514d3f33dea72/out/nti14_lmstudio_api-b0f514d3f33dea72)
+
+running 4 tests
+test the_layer_is_off_unless_switched_on ... ok
+test chat_is_stateful_and_streams_lm_studio_events ... ok
+test chat_refuses_what_it_must_not_do ... ok
+test models_list_load_unload_and_download_answers ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.31s
+
+     Running tests/nti1_html_json.rs (target/debug/build/nexus-runtime/7f96a776eab206d8/out/nti1_html_json-7f96a776eab206d8)
+
+running 5 tests
+test fixtures_convert_with_high_recall_and_hide_nothing_unseen ... ok
+test documents_route_converts_html_and_json_without_the_helper ... ok
+test catdb_teaches_a_markdown_file_without_any_converter ... ok
+test catdb_teaches_an_html_page_natively ... ok
+test hostile_shapes_are_refused_or_bounded_and_fast ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.51s
+
+     Running tests/nti34_model_ttl.rs (target/debug/build/nexus-runtime/2d9be00e1c1303cc/out/nti34_model_ttl-2d9be00e1c1303cc)
+
+running 1 test
+test load_with_ttl_sets_expiry_and_bad_values_are_refused ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+
+     Running tests/nti45_docconv.rs (target/debug/build/nexus-runtime/3d851aa0271b9a40/out/nti45_docconv-3d851aa0271b9a40)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+warning: unused workspace dependency `nexus-ir`
+  --> Cargo.toml:96:1
+   |
+96 | nexus-ir = { path = "crates/nexus-ir" }
+   | ^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_dependencies` is set to `warn` by default
+help: consider removing the workspace dependency `nexus-ir`
+warning: unused workspace dependency `nexus-proxy`
+  --> Cargo.toml:95:1
+   |
+95 | nexus-proxy = { path = "crates/nexus-proxy" }
+   | ^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `nexus-proxy`
+warning: unused field `authors` in `workspace.package`
+  --> Cargo.toml:88:1
+   |
+88 | authors = ["NEXUS Engine Contributors"]
+   | ^^^^^^^
+   |
+   = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
+help: consider removing the field `workspace.package.authors`
+warning: workspace (manifest) generated 3 warnings
+   Compiling nexus-runtime v0.1.0 (/home/user/nexus-engine/crates/nexus-runtime)
+    Finished `test` profile [unoptimized] target(s) in 11.19s
+     Running tests/nti71_documents_in_catdb.rs (target/debug/build/nexus-runtime/96ac57881df91bff/out/nti71_documents_in_catdb-96ac57881df91bff)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/nti73_token_count.rs (target/debug/build/nexus-runtime/ca0f076bb0250cc7/out/nti73_token_count-ca0f076bb0250cc7)
+
+running 1 test
+test counts_match_the_prompt_tokens_and_hostile_requests_are_refused ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.14s
+
+     Running tests/nti79_lmstudio_ws.rs (target/debug/build/nexus-runtime/395476767846a13d/out/nti79_lmstudio_ws-395476767846a13d)
+
+running 6 tests
+test cross_origin_pages_wrong_passkeys_and_bad_frames_are_refused ... ok
+test get_or_load_predict_tokenize_and_unload_follow_the_sdk_flow ... ok
+test load_model_cancel_and_predict_refusals ... ok
+test the_sockets_are_off_unless_switched_on ... ok
+test the_system_namespace_lists_models_with_sdk_shapes ... ok
+test without_a_token_the_host_must_be_local ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.68s
+
+     Running tests/nti97_header_facts.rs (target/debug/build/nexus-runtime/cb0624e05d4c2411/out/nti97_header_facts-cb0624e05d4c2411)
+
+running 2 tests
+test header_prefixes_to_fixture ... ignored, needs header prefixes dumped by the desktop NTI-97 gate
+test nti102_split_set_equals_sum_of_shards ... ignored, needs header prefixes dumped by the desktop NTI-97 gate
+
+test result: ok. 0 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/nxdb32_prefix_disk.rs (target/debug/build/nexus-runtime/d472eac562d162ba/out/nxdb32_prefix_disk-d472eac562d162ba)
+
+running 3 tests
+test weight_changes_move_the_key_and_cache_off_ignores_disk ... ok
+test prefix_survives_a_restart_and_equals_a_cold_run ... ok
+test another_model_or_a_damaged_file_is_refused ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.25s
+
+     Running tests/nxdb41_sd_partitions_real.rs (target/debug/build/nexus-runtime/9bbe09715c34e10e/out/nxdb41_sd_partitions_real-9bbe09715c34e10e)
+
+running 4 tests
+test sd21_video_from_nxdb_partitions_is_frame_identical ... ok
+test sd21_same_request_repeat_control ... ok
+test sd21_latent_cache_resume_matches_recompute ... ok
+test sd21_from_nxdb_partitions_is_pixel_identical ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/nxdb45_bundle_real.rs (target/debug/build/nexus-runtime/a4b8c8255f0a4135/out/nxdb45_bundle_real-a4b8c8255f0a4135)
+
+running 1 test
+test three_family_bundle_answers_like_separate_stores ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/nxdb47_lineage_real.rs (target/debug/build/nexus-runtime/de7ad18f80b31b0b/out/nxdb47_lineage_real-de7ad18f80b31b0b)
+
+running 2 tests
+test linear_merge_from_store_matches_reference_blend ... ok
+test depth_grow_from_store_matches_engine_grow ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/nxdb48_selftrain_round_real.rs (target/debug/build/nexus-runtime/2c1b37cdb55d1333/out/nxdb48_selftrain_round_real-2c1b37cdb55d1333)
+
+running 1 test
+test nxdb48_one_round_scores_caps_and_rollback ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/nxdb49_distil_savings_real.rs (target/debug/build/nexus-runtime/2ed78499fe61c54d/out/nxdb49_distil_savings_real-2ed78499fe61c54d)
+
+running 1 test
+test distilled_pages_answer_repeats_instead_of_the_teacher ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/nxdb49_heal_vs_scratch_real.rs (target/debug/build/nexus-runtime/b3a2c558900b3f72/out/nxdb49_heal_vs_scratch_real-b3a2c558900b3f72)
+
+running 1 test
+test quick_model_heal_vs_best_source_and_scratch ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/nxdb80_repack_lowbit.rs (target/debug/build/nexus-runtime/7c86351faf5772b6/out/nxdb80_repack_lowbit-7c86351faf5772b6)
+
+running 1 test
+test nxdb80_repack_keeps_kquant_and_lowbit_when_switch_on_and_preserves_default ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.29s
+
+warning: unused workspace dependency `nexus-ir`
+  --> Cargo.toml:96:1
+   |
+96 | nexus-ir = { path = "crates/nexus-ir" }
+   | ^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_dependencies` is set to `warn` by default
+help: consider removing the workspace dependency `nexus-ir`
+warning: unused workspace dependency `nexus-proxy`
+  --> Cargo.toml:95:1
+   |
+95 | nexus-proxy = { path = "crates/nexus-proxy" }
+   | ^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `nexus-proxy`
+warning: unused field `authors` in `workspace.package`
+  --> Cargo.toml:88:1
+   |
+88 | authors = ["NEXUS Engine Contributors"]
+   | ^^^^^^^
+   |
+   = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
+help: consider removing the field `workspace.package.authors`
+warning: workspace (manifest) generated 3 warnings
+   Compiling nexus-runtime v0.1.0 (/home/user/nexus-engine/crates/nexus-runtime)
+    Finished `test` profile [unoptimized] target(s) in 11.99s
+     Running tests/nxdb_api_chat_http.rs (target/debug/build/nexus-runtime/aafd96ae97939835/out/nxdb_api_chat_http-aafd96ae97939835)
+
+running 1 test
+test api_chat_gets_nxdb_store_context ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/nxdb_direct_load.rs (target/debug/build/nexus-runtime/be91d9d50e72096d/out/nxdb_direct_load-be91d9d50e72096d)
+
+running 4 tests
+test non_model_folder_is_refused ... ok
+test nxdb75_bench_pick_discovers_nxdb_model_folder_without_hashing_layers ... ok
+test open_if_direct_accepts_nxdb_model_folder ... ok
+test nxdb_model_folder_loads_bit_identical_to_source_gguf ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running tests/nxdb_model_families.rs (target/debug/build/nexus-runtime/8fe12f8572f17045/out/nxdb_model_families-8fe12f8572f17045)
+
+running 5 tests
+test dense_every_transcode_policy ... ok
+test gemma4_moe ... ok
+test moe_architectures ... ok
+test transformer_variants ... ok
+test qwen35_gated_delta_variants ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.51s
+
+     Running tests/nxdb_nxm_real.rs (target/debug/build/nexus-runtime/f8d6f2f34992bb2b/out/nxdb_nxm_real-f8d6f2f34992bb2b)
+
+running 2 tests
+test a_model_loads_from_an_nxdb_component_of_an_nxm_with_identical_logits ... ok
+test a_real_nexus_file_reads_as_nxdb_extents ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/nxdb_projector_real.rs (target/debug/build/nexus-runtime/068f3a2dd83509e4/out/nxdb_projector_real-068f3a2dd83509e4)
+
+running 1 test
+test an_nxdb_folder_keeps_the_vision_projector ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/nxdb_vision_cache_real.rs (target/debug/build/nexus-runtime/9f6cf64c3ea37163/out/nxdb_vision_cache_real-9f6cf64c3ea37163)
+
+running 1 test
+test vision_answers_match_and_the_encoder_runs_once_per_picture ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/nxu_cli.rs (target/debug/build/nexus-runtime/add64d6f7ba906be/out/nxu_cli-add64d6f7ba906be)
+
+running 1 test
+test update_sign_verify_inspect_and_refusals ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.29s
+
+     Running tests/nxz_cli.rs (target/debug/build/nexus-runtime/b68a4e3248c88c53/out/nxz_cli-b68a4e3248c88c53)
+
+running 1 test
+test pack_unpack_round_trips_round_deltas_shrink_and_tampering_is_refused ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.18s
+
+     Running tests/ogec_text_clock_http.rs (target/debug/build/nexus-runtime/d783144ec650f3e6/out/ogec_text_clock_http-d783144ec650f3e6)
+
+running 1 test
+test streamed_text_carries_a_monotonic_clock_only_when_asked ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.44s
+
+     Running tests/ollama_direct_compat.rs (target/debug/build/nexus-runtime/ca83d9a466ca01a6/out/ollama_direct_compat-ca83d9a466ca01a6)
+
+running 1 test
+test direct_models_show_and_load_unload_like_ollama ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+
+     Running tests/ollama_tools_stream_http.rs (target/debug/build/nexus-runtime/d5e7a068e14a4a72/out/ollama_tools_stream_http-d5e7a068e14a4a72)
+
+running 1 test
+test a_streamed_chat_with_tools_is_answered_when_the_turn_is_complete ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.22s
+
+     Running tests/ordered_reader.rs (target/debug/build/nexus-runtime/fa21ac9d1c93374f/out/ordered_reader-fa21ac9d1c93374f)
+
+running 1 test
+test ordered_reader_is_off_by_default_reads_ahead_and_changes_nothing ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+
+warning: unused workspace dependency `nexus-ir`
+  --> Cargo.toml:96:1
+   |
+96 | nexus-ir = { path = "crates/nexus-ir" }
+   | ^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_dependencies` is set to `warn` by default
+help: consider removing the workspace dependency `nexus-ir`
+warning: unused workspace dependency `nexus-proxy`
+  --> Cargo.toml:95:1
+   |
+95 | nexus-proxy = { path = "crates/nexus-proxy" }
+   | ^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `nexus-proxy`
+warning: unused field `authors` in `workspace.package`
+  --> Cargo.toml:88:1
+   |
+88 | authors = ["NEXUS Engine Contributors"]
+   | ^^^^^^^
+   |
+   = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
+help: consider removing the field `workspace.package.authors`
+warning: workspace (manifest) generated 3 warnings
+   Compiling nexus-runtime v0.1.0 (/home/user/nexus-engine/crates/nexus-runtime)
+    Finished `test` profile [unoptimized] target(s) in 12.07s
+     Running tests/p2p_account_routes.rs (target/debug/build/nexus-runtime/2e9be83b5d33611d/out/p2p_account_routes-2e9be83b5d33611d)
+
+running 1 test
+test account_sign_in_flow_keeps_tokens_inside_and_refuses_hostile_input ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.40s
+
+     Running tests/p2p_control_routes.rs (target/debug/build/nexus-runtime/b40c4abb17fc4e8d/out/p2p_control_routes-b40c4abb17fc4e8d)
+
+running 1 test
+test p2p_control_is_off_by_default_then_checks_choices_and_join_files ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.15s
+
+     Running tests/p2p_files_routes.rs (target/debug/build/nexus-runtime/6b09f60a0ae6a95f/out/p2p_files_routes-6b09f60a0ae6a95f)
+
+running 1 test
+test files_listing_is_closed_names_only_and_bounded ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+
+     Running tests/p2p_node_live.rs (target/debug/build/nexus-runtime/ddf26b019f835f31/out/p2p_node_live-ddf26b019f835f31)
+
+running 1 test
+test the_real_go_node_starts_and_stops_under_the_supervisor ... ignored, needs a built P2P-AI Go node (NEXUS_P2P_NODE_GO_BIN)
+
+test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/p2p_node_routes.rs (target/debug/build/nexus-runtime/13b82917e2f25c6c/out/p2p_node_routes-13b82917e2f25c6c)
+
+running 1 test
+test node_routes_are_off_by_default_then_prepare_without_echoing_the_token ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+
+     Running tests/p2p_profile.rs (target/debug/build/nexus-runtime/757a851d4b200bfc/out/p2p_profile-757a851d4b200bfc)
+
+running 3 tests
+test p2p_swarm_grant_routes_fail_closed ... ok
+test p2p_profile_conformance ... ok
+test p2p_callers_get_no_database_text_and_no_long_replies ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.61s
+
+     Running tests/p2p_split_routes.rs (target/debug/build/nexus-runtime/809381695c994a60/out/p2p_split_routes-809381695c994a60)
+
+running 1 test
+test split_status_is_read_only_bounded_and_deny_by_default ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
+
+     Running tests/p2pg_stage.rs (target/debug/build/nexus-runtime/a78fc5a90c8e082b/out/p2pg_stage-a78fc5a90c8e082b)
+
+running 10 tests
+test command_line_parsing ... ok
+test latent_over_mtls::a_key_that_is_not_the_tls_peers_is_refused ... ok
+test certificate_from_another_ca_fails_the_handshake ... ok
+test latent_over_mtls::a_stage_frame_on_a_latent_channel_is_refused ... ok
+test latent_over_mtls::packets_arrive_verified_and_in_order ... ok
+test happy_path_and_replay_refusal ... ok
+test latent_over_mtls::replayed_sequence_is_refused ... ok
+test expired_wrong_layers_and_forged_open_are_refused ... ok
+test ledger_refuses_replay_after_restart ... ok
+test wrong_tls_identity_is_refused_without_consuming_the_plan ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s
+
+     Running tests/passive_cli.rs (target/debug/build/nexus-runtime/60429b7269fb9966/out/passive_cli-60429b7269fb9966)
+
+running 1 test
+test passive_enable_run_once_verify_and_disable ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.24s
+
+     Running tests/passive_server.rs (target/debug/build/nexus-runtime/95d52f15b6959e4d/out/passive_server-95d52f15b6959e4d)
+
+running 1 test
+test the_server_loop_trains_an_enabled_model_when_idle_and_routes_are_guarded has been running for over 60 seconds
+test the_server_loop_trains_an_enabled_model_when_idle_and_routes_are_guarded ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 60.38s
+
+     Running tests/prc12b_llamafile.rs (target/debug/build/nexus-runtime/8bcad522009f1a19/out/prc12b_llamafile-8bcad522009f1a19)
+
+running 3 tests
+test real_llamafile_matches_its_gguf_when_provided ... ok
+test runtime_lists_llamafiles_only_when_opted_in ... ok
+test synthetic_llamafile_loads_the_same_weights_and_tokens ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s
+
+     Running tests/prc45b_batch_width.rs (target/debug/build/nexus-runtime/ee24772b3551f664/out/prc45b_batch_width-ee24772b3551f664)
+
+running 1 test
+test measurements_are_bounded_and_seeding_respects_existing_values ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.22s
+
+warning: unused workspace dependency `nexus-ir`
+  --> Cargo.toml:96:1
+   |
+96 | nexus-ir = { path = "crates/nexus-ir" }
+   | ^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_dependencies` is set to `warn` by default
+help: consider removing the workspace dependency `nexus-ir`
+warning: unused workspace dependency `nexus-proxy`
+  --> Cargo.toml:95:1
+   |
+95 | nexus-proxy = { path = "crates/nexus-proxy" }
+   | ^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `nexus-proxy`
+warning: unused field `authors` in `workspace.package`
+  --> Cargo.toml:88:1
+   |
+88 | authors = ["NEXUS Engine Contributors"]
+   | ^^^^^^^
+   |
+   = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
+help: consider removing the field `workspace.package.authors`
+warning: workspace (manifest) generated 3 warnings
+   Compiling nexus-runtime v0.1.0 (/home/user/nexus-engine/crates/nexus-runtime)
+    Finished `test` profile [unoptimized] target(s) in 12.80s
+     Running tests/qwen2_audio_real.rs (target/debug/build/nexus-runtime/6700c13468b29f45/out/qwen2_audio_real-6700c13468b29f45)
+
+running 1 test
+test qwen2_audio_matches_reference_and_listens ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/qwen35_native.rs (target/debug/build/nexus-runtime/fd63b34720884a3c/out/qwen35_native-fd63b34720884a3c)
+
+running 3 tests
+test logits_match_the_reference ... ok
+test qwen35_answers_natively ... ok
+test recurrent_state_resets_and_matches_a_fresh_state ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/qwen35_synthetic.rs (target/debug/build/nexus-runtime/534f597ceb5ad194/out/qwen35_synthetic-534f597ceb5ad194)
+
+running 4 tests
+test the_recurrent_state_carries_context ... ok
+test compiled_and_direct_loads_agree ... ok
+test layers_convert_and_the_nextn_block_is_left_out ... ok
+test fused_and_separate_layouts_give_identical_logits ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.15s
+
+     Running tests/qwen35_token_trace.rs (target/debug/build/nexus-runtime/1ef2694eba1dc576/out/qwen35_token_trace-1ef2694eba1dc576)
+
+running 1 test
+test qwen35_greedy_chat_trace ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/real_merge_quant.rs (target/debug/build/nexus-runtime/a2d21a73748499b7/out/real_merge_quant-a2d21a73748499b7)
+
+running 7 tests
+test rr_w3_011_q4_0_meets_registry_threshold ... ok
+test rr_w3_010_q8_0_meets_registry_threshold ... ok
+test rr_w3_013_ternary_hybrid_verdict_matches_measurement ... ok
+test rr_w3_020_quantization_is_bitwise_reproducible ... ok
+test rr_w3_030_lora_merge_equals_runtime_adapter ... ok
+test rr_w3_012_f16_near_lossless ... ok
+test rr_w3_040_corrupted_output_fails_gate ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/rerank_real.rs (target/debug/build/nexus-runtime/b94257a033b810ed/out/rerank_real-b94257a033b810ed)
+
+running 1 test
+test cross_encoder_reranks_natively ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/residency_budget.rs (target/debug/build/nexus-runtime/55fe486ff06d49b0/out/residency_budget-55fe486ff06d49b0)
+
+running 3 tests
+test models_that_fit_stay_loaded_and_alternate_without_reload ... ok
+test a_model_in_use_or_pinned_is_never_unloaded ... ok
+test over_budget_unloads_least_recently_used_idle_model ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
+
+     Running tests/rtm2_fit_facts_formats.rs (target/debug/build/nexus-runtime/a0287d5ce9c080bd/out/rtm2_fit_facts_formats-a0287d5ce9c080bd)
+
+running 3 tests
+test unreadable_files_are_refused_with_the_base_name_only ... ok
+test safetensors_resident_bytes_equal_the_direct_loader ... ok
+test nexus_file_facts_equal_its_manifest_and_the_gguf_source ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+
+     Running tests/rtm4_nxm_model_card.rs (target/debug/build/nexus-runtime/49d7c5d193302b5d/out/rtm4_nxm_model_card-49d7c5d193302b5d)
+
+running 3 tests
+test embedded_card_round_trips_and_feeds_fit_facts ... ok
+test compile_refuses_non_cards_and_plain_nxm_has_no_card ... ok
+test signed_card_verifies_and_an_edited_one_is_refused ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s
+
+     Running tests/rtm6_width_costs.rs (target/debug/build/nexus-runtime/b635440b107b054a/out/rtm6_width_costs-b635440b107b054a)
+
+running 1 test
+test sessions_share_measured_width_costs_and_output_is_unchanged ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.16s
+
+     Running tests/runtime_integration.rs (target/debug/build/nexus-runtime/85f390201a4afb46/out/runtime_integration-85f390201a4afb46)
+
+running 68 tests
+test adapter_fit_and_draft_vocabulary_validation_routes ... ok
+test audio_routes_accept_the_openai_shapes_and_refuse_honestly ... ok
+test av_plan_binds_encoders_and_names_the_refusals ... ok
+test backends_route_reports_health_what_unlocks_and_policy_blocks ... ok
+test backend_distribution_catalog_plan_and_installed_routes ... ok
+test conformance_route_declares_the_first_backend_contract ... ok
+test benchmark_reports_actual_cpu_backend_and_termination ... ok
+test capability_router_routes_plans_and_applies_bookkeeping ... ok
+test api_surface_streamed_media_upload_fetch_and_route_limits ... ok
+test documents_ingest_search_cite_and_recall ... ok
+test dialect_adapters_are_off_by_default_and_translate_when_enabled ... ok
+test experimental_q8_gpu_forward_matches_cpu_over_multiple_tokens ... ignored, requires a real WGPU hardware adapter
+test download_job_reports_progress_from_the_store_feed ... ok
+test f16_embedding_rows_match_decoded_tensor ... ok
+test embedded_model_stop_is_applied_to_generation_and_stream ... ok
+test fit_estimate_vs_measured_load_error_is_recorded ... ok
+test generation_record_format_and_marking_decision ... ok
+test gpu_diagnostic_real_adapter_when_explicitly_requested ... ignored, requires a real WGPU hardware adapter
+test experimental_sharded_matvec_matches_existing_kernels_and_plan_cli ... ok
+test embeddings_rerank_and_chat_image_parts_additive_surface ... ok
+test gpu_offload_rejects_invalid_configuration_before_enumerating_adapters ... ok
+test handoff_plan_route_records_the_per_platform_decision ... ok
+test hub_lookup_route_refuses_without_explicit_consent_and_allowlist ... ok
+test helper_lifetime_registry_route_and_orphan_sweep ... ok
+test isolation_route_reports_profiles ... ok
+test generation_schema_route_and_openai_subset_refusals ... ok
+test isolation_self_probe ... ok
+test load_plan_route_reports_shards_mmproj_and_refusals ... ok
+test media_safeguards_locked_core_and_consent_records ... ok
+test management_guard_refuses_cross_origin_and_unauthorized_calls ... ok
+test memory_arbiter_refuses_or_evicts_and_tells_why ... ok
+test q8_model_tensor_runs_on_two_selected_adapters ... ignored, requires two distinct real WGPU devices; verify names before running
+test packed_gguf_moe_runs_sparse_experts_after_q8_conversion ... ok
+test sandboxed_converter_route_refuses_and_gates_unverified_output ... ok
+test selected_ffn_all_shards_match_existing_synthetic_model_block ... ok
+test nxm_v2_universal_loader_and_http_inference_parity ... ok
+test serving_batching::oversized_prompt_is_refused_and_cancel_works ... ok
+test prompt_id_diagnostics_are_opt_in_and_match_raw_and_chat_generation ... ok
+test serving_session::compressed_kv_pages_shrink_memory_and_keep_generating ... ok
+test serving_session::forward_batch_is_bit_identical_to_forward_token ... ok
+test serving_batching::batched_requests_equal_serial_runs ... ok
+test serving_session::kv_pages_are_claimed_per_page_and_released_on_truncate ... ok
+test serving_session::interleaved_chunked_sessions_match_serial_runs ... ok
+test serving_session::prefix_flight_counters_see_cold_duplicate_fills ... ok
+test serving_session::late_prefix_lookup_attaches_pages_filled_after_session_creation ... ok
+test serving_session::prefix_flight_follower_waits_then_reuses_pages ... ok
+test serving_session::speculation_is_disabled_for_sampling_and_penalties ... ok
+test serving_session::speculative_greedy_output_equals_plain_and_rolls_back_kv ... ok
+test serving_batching::global_prefill_budget_keeps_outputs ... ok
+test serving_session::prefix_sharing_reuses_pages_and_equals_cold_runs ... ok
+test serving_supervisor::isolation_profile_is_applied_to_the_real_helper_process ... ok
+test serving_supervisor::orphan_sweep_kills_a_previous_runs_helper_but_never_a_reused_pid ... ok
+test serving_supervisor::supervisor_routes_start_an_isolated_helper_and_sweep ... ok
+test serving_supervisor::unsafe_programs_and_disabled_supervisor_are_refused ... ok
+test speech_contract_serves_tasks_dialect_and_metrics ... ok
+test speech_protocol_publishes_sets_and_enforces_record_shape ... ok
+test supervised_spec_with_isolation_spawns_hardened ... ok
+test serving_supervisor::crashed_helper_is_restarted_with_a_new_pid_then_budget_stops_it ... ok
+test test_hybrid_attention_plus_ssm_and_all_quant_policies_and_tier_demotion ... ok
+test test_live_axum_http_sse_ndjson_endpoints_and_security_controls ... ok
+test test_mamba_ssm_has_zero_kv_cache_and_constant_o1_state_across_sequence_lengths ... ok
+test test_sparse_moe_skips_inactive_experts_and_reduces_active_param_ratio ... ok
+test test_all_four_architectures_genuine_forward_pass_and_generation ... ok
+test threaded_row_sharded_matvec_is_bit_identical_to_serial ... ok
+test vision_contract_serves_the_flip_rule_and_zero_shot_ranks ... ok
+test voice_cascade_plans_stages_and_gates_cloning ... ok
+test serving_batching::tight_kv_budget_preempts_and_still_matches_serial ... ok
+test serving_supervisor::health_probe_keeps_a_healthy_helper_and_restarts_a_silent_one ... ok
+
+test result: ok. 65 passed; 0 failed; 3 ignored; 0 measured; 0 filtered out; finished in 3.88s
+
+     Running tests/sandbox_refusals.rs (target/debug/build/nexus-runtime/577ebbc32c126da3/out/sandbox_refusals-577ebbc32c126da3)
+
+running 9 tests
+test probe_child ... ok
+test a_program_with_the_parser_profile_is_confined_from_its_start ... ok
+test the_converter_child_changes_nothing ... ok
+test the_gpu_helper_has_no_way_to_the_network ... ok
+test the_imprisoned_parser_reaches_nothing ... ok
+test the_imprisoned_parser_can_still_work ... ok
+test the_store_writer_keeps_its_refusals ... ok
+test the_read_only_helper_changes_nothing ... ok
+test without_a_sandbox_the_attempts_work ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+warning: unused workspace dependency `nexus-ir`
+  --> Cargo.toml:96:1
+   |
+96 | nexus-ir = { path = "crates/nexus-ir" }
+   | ^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_dependencies` is set to `warn` by default
+help: consider removing the workspace dependency `nexus-ir`
+warning: unused workspace dependency `nexus-proxy`
+  --> Cargo.toml:95:1
+   |
+95 | nexus-proxy = { path = "crates/nexus-proxy" }
+   | ^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `nexus-proxy`
+warning: unused field `authors` in `workspace.package`
+  --> Cargo.toml:88:1
+   |
+88 | authors = ["NEXUS Engine Contributors"]
+   | ^^^^^^^
+   |
+   = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
+help: consider removing the field `workspace.package.authors`
+warning: workspace (manifest) generated 3 warnings
+   Compiling nexus-runtime v0.1.0 (/home/user/nexus-engine/crates/nexus-runtime)
+    Finished `test` profile [unoptimized] target(s) in 12.58s
+     Running tests/sd_multistep_real.rs (target/debug/build/nexus-runtime/c9536e384d9a4306/out/sd_multistep_real-c9536e384d9a4306)
+
+running 2 tests
+test skip_hook_reuses_the_previous_prediction ... ok
+test sd21_base_multistep_real ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/share_community_lab.rs (target/debug/build/nexus-runtime/221c3e024868ec58/out/share_community_lab-221c3e024868ec58)
+
+running 3 tests
+test a_seeder_with_the_switch_off_is_never_offered ... ok
+test a_bad_seeder_is_banned_and_struck_out ... ok
+test packages_travel_over_swarm_sessions_and_stay_available ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.54s
+
+     Running tests/share_hub_lab.rs (target/debug/build/nexus-runtime/4d712525893c711c/out/share_hub_lab-4d712525893c711c)
+
+running 4 tests
+test settings_keep_the_key_private_and_tied_to_its_address ... ok
+test publish_lists_and_uploads ... ok
+test fetch_installs_only_what_was_signed ... ok
+test sync_pages_verifies_and_obeys_revocations ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.17s
+
+     Running tests/share_ipfs_lab.rs (target/debug/build/nexus-runtime/a8db1bb144de2d5c/out/share_ipfs_lab-a8db1bb144de2d5c)
+
+running 3 tests
+test live_routing_and_trustless_car ... ignored, live public IPFS (network); run with --ignored
+test pin_sends_token_to_pinning_service_and_car_to_kubo ... ok
+test fetch_refuses_tampered_car_then_installs_from_honest_gateway ... ok
+
+test result: ok. 2 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.40s
+
+     Running tests/share_use_http.rs (target/debug/build/nexus-runtime/b379c64467c17b0d/out/share_use_http-b379c64467c17b0d)
+
+running 5 tests
+test a_withdrawn_item_can_only_be_stopped_and_removed ... ok
+test a_quorum_is_saved_in_the_list_and_a_skill_in_its_folder ... ok
+test a_model_answers_under_its_community_name_and_takes_adapters ... ok
+test an_adapter_changes_the_answers_like_a_merged_model_until_it_is_stopped ... ok
+test what_does_not_fit_or_is_not_allowed_is_refused_and_changes_nothing ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.00s
+
+     Running tests/sitelearn_http.rs (target/debug/build/nexus-runtime/665e32e0e7dbb102/out/sitelearn_http-665e32e0e7dbb102)
+
+running 1 test
+test site_learning_routes_end_to_end ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.94s
+
+     Running tests/sitelearn_swarm_lab.rs (target/debug/build/nexus-runtime/085af59629d8788e/out/sitelearn_swarm_lab-085af59629d8788e)
+
+running 1 test
+test a_crawl_shared_over_the_swarm_is_imported_once_by_a_trusting_node ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.34s
+
+     Running tests/storage_reports_route.rs (target/debug/build/nexus-runtime/35d4980c2dba4caf/out/storage_reports_route-35d4980c2dba4caf)
+
+running 1 test
+test storage_reports_are_management_guarded_and_drive_reading_is_opt_in ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running tests/swa_reclaim.rs (target/debug/build/nexus-runtime/ce19cb5074e18ccd/out/swa_reclaim-ce19cb5074e18ccd)
+
+running 2 tests
+test deep_rewind_fails_closed ... ok
+test reclaim_keeps_every_bit_and_frees_pages ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.34s
+
+     Running tests/swarm_profile_lab.rs (target/debug/build/nexus-runtime/1e94204f6c4bc9dd/out/swarm_profile_lab-1e94204f6c4bc9dd)
+
+running 3 tests
+test profiles_need_their_own_switch ... ok
+test an_update_only_peer_cannot_read_profiles ... ok
+test shared_profiles_are_used_only_when_signed_by_a_trusted_key_for_the_loaded_base ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.54s
+
+     Running tests/swarm_real_model.rs (target/debug/build/nexus-runtime/a3ca467b5fefcf23/out/swarm_real_model-a3ca467b5fefcf23)
+
+running 1 test
+test real_gguf_is_shared_directly_and_through_a_relay ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/swarm_routes.rs (target/debug/build/nexus-runtime/01a7bc300190cdd7/out/swarm_routes-01a7bc300190cdd7)
+
+running 3 tests
+test swarm_cli_needs_accept_and_creates_identity_with_tight_permissions ... ok
+test swarm_routes_are_off_by_default_need_consent_and_token_and_kill ... ok
+test swarm_manager_runs_inside_serve_after_consent_and_stops_on_kill ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.30s
+
+warning: unused workspace dependency `nexus-ir`
+  --> Cargo.toml:96:1
+   |
+96 | nexus-ir = { path = "crates/nexus-ir" }
+   | ^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_dependencies` is set to `warn` by default
+help: consider removing the workspace dependency `nexus-ir`
+warning: unused workspace dependency `nexus-proxy`
+  --> Cargo.toml:95:1
+   |
+95 | nexus-proxy = { path = "crates/nexus-proxy" }
+   | ^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `nexus-proxy`
+warning: unused field `authors` in `workspace.package`
+  --> Cargo.toml:88:1
+   |
+88 | authors = ["NEXUS Engine Contributors"]
+   | ^^^^^^^
+   |
+   = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
+help: consider removing the field `workspace.package.authors`
+warning: workspace (manifest) generated 3 warnings
+   Compiling nexus-runtime v0.1.0 (/home/user/nexus-engine/crates/nexus-runtime)
+    Finished `test` profile [unoptimized] target(s) in 12.82s
+     Running tests/swarm_shard_ring_lab.rs (target/debug/build/nexus-runtime/e864bfda8ee26f55/out/swarm_shard_ring_lab-e864bfda8ee26f55)
+
+running 4 tests
+test malformed_expert_calls_are_refused ... ok
+test expert_sharded_stages_match_one_node_and_ask_only_needed_peers ... ok
+test ring_scheduler_interleaves_sessions_and_keeps_their_tokens ... ok
+test several_trainers_of_one_slice_combine_robustly_per_target ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.38s
+
+     Running tests/swarm_stage_lab.rs (target/debug/build/nexus-runtime/b88bae892595c486/out/swarm_stage_lab-b88bae892595c486)
+
+running 16 tests
+test batched_stage_rows_equal_rows_one_at_a_time ... ok
+test grant_fixes_the_stage_peer_and_refuses_outsiders ... ok
+test gated_split_across_two_nodes_matches_one_gated_node ... ok
+test a_failed_stage_peer_is_replaced_and_the_tokens_do_not_change ... ok
+test real_gguf_gated_split_matches_one_gated_node ... ok
+test real_gguf_profile_gated_split_matches_one_profiled_node ... ok
+test real_gguf_split_across_two_nodes_matches_local ... ok
+test manager_finds_a_stage_peer_by_swarm_id ... ok
+test real_model_split_lora_training_matches_one_node ... ok
+test several_sessions_share_a_stage_peer ... ok
+test sampled_generation_split_across_two_nodes_matches_local ... ok
+test split_across_two_peers_gives_the_local_tokens ... ok
+test profile_gated_split_matches_one_profiled_node ... ok
+test split_layers_across_two_nodes_give_the_local_tokens_in_both_scopes ... ok
+test split_lora_training_matches_one_node ... ok
+test a_slow_stage_peer_is_replaced_and_the_tokens_do_not_change ... ok
+
+test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.79s
+
+     Running tests/sweep_routes_http.rs (target/debug/build/nexus-runtime/6ae3e16c9bc8e22e/out/sweep_routes_http-6ae3e16c9bc8e22e)
+
+running 1 test
+test sweep_routes_cover_stream_sources_extras_and_model_defaults ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.56s
+
+     Running tests/tag_routes.rs (target/debug/build/nexus-runtime/a0bcf9d185210b7f/out/tag_routes-a0bcf9d185210b7f)
+
+running 1 test
+test tag_routes_are_additive_confined_and_path_free ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.13s
+
+     Running tests/telemetry_recent_tail.rs (target/debug/build/nexus-runtime/837e6ec17a828197/out/telemetry_recent_tail-837e6ec17a828197)
+
+running 1 test
+test recent_route_and_tail ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+
+     Running tests/tool_share_flow.rs (target/debug/build/nexus-runtime/e9364823991d8b74/out/tool_share_flow-e9364823991d8b74)
+
+running 1 test
+test share_runs_readonly_calls_asks_for_write_calls_and_refuses_the_rest ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.25s
+
+     Running tests/twil_dbrt_parity_real.rs (target/debug/build/nexus-runtime/b192a574d19950b9/out/twil_dbrt_parity_real-b192a574d19950b9)
+
+running 3 tests
+test other_chatml_prompt_matches_its_template ... ignored, needs NEXUS_CHAT_GGUF (any GGUF with a ChatML template; only its metadata is read)
+test twil_chat_prompt_matches_its_template ... ignored, needs NEXUS_TWIL_GGUF (real TwIL-8B GGUF; only its metadata is read)
+test twil_gguf_and_dbrt_logits_are_bit_identical ... ignored, needs NEXUS_TWIL_GGUF and NEXUS_TWIL_DBRT (real TwIL-8B files, ~9 GB RAM each, loaded one at a time)
+
+test result: ok. 0 passed; 0 failed; 3 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/unified_loader.rs (target/debug/build/nexus-runtime/10a90dddc1875f0a/out/unified_loader-10a90dddc1875f0a)
+
+running 2 tests
+test one_entry_point_opens_both_kinds_and_refuses_the_rest ... ok
+test http_routes_use_the_magic_not_the_name ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s
+
+     Running tests/vad_real_speech.rs (target/debug/build/nexus-runtime/45baa2ca2a649e5f/out/vad_real_speech-45baa2ca2a649e5f)
+
+running 2 tests
+test vad_on_real_recorded_speech ... ok
+test vad_route_answers_segments_and_refuses_bad_input ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s
+
+     Running tests/vision_native.rs (target/debug/build/nexus-runtime/baaa9f1142b1a739/out/vision_native-baaa9f1142b1a739)
+
+running 4 tests
+test real_gemma3_block_exactness_and_image_tokens ... ok
+test text_only_model_refuses_pictures_and_bad_input_is_refused ... ok
+test causal_embedding_block_equals_token_by_token ... ok
+test bidirectional_block_differs_only_when_longer_than_one ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+
+     Running tests/vision_pixtral_real.rs (target/debug/build/nexus-runtime/f25eedfcaea13864/out/vision_pixtral_real-f25eedfcaea13864)
+
+running 1 test
+test pixtral_matches_reference_and_reads_a_picture ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/vision_qwen25vl_real.rs (target/debug/build/nexus-runtime/626638c705c3ecf7/out/vision_qwen25vl_real-626638c705c3ecf7)
+
+running 1 test
+test qwen25vl_matches_reference_and_reads_pictures ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+warning: unused workspace dependency `nexus-ir`
+  --> Cargo.toml:96:1
+   |
+96 | nexus-ir = { path = "crates/nexus-ir" }
+   | ^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_dependencies` is set to `warn` by default
+help: consider removing the workspace dependency `nexus-ir`
+warning: unused workspace dependency `nexus-proxy`
+  --> Cargo.toml:95:1
+   |
+95 | nexus-proxy = { path = "crates/nexus-proxy" }
+   | ^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `nexus-proxy`
+warning: unused field `authors` in `workspace.package`
+  --> Cargo.toml:88:1
+   |
+88 | authors = ["NEXUS Engine Contributors"]
+   | ^^^^^^^
+   |
+   = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
+help: consider removing the field `workspace.package.authors`
+warning: workspace (manifest) generated 3 warnings
+   Compiling nexus-runtime v0.1.0 (/home/user/nexus-engine/crates/nexus-runtime)
+    Finished `test` profile [unoptimized] target(s) in 4.56s
+     Running tests/vision_qwen2vl_real.rs (target/debug/build/nexus-runtime/612915a296d7021e/out/vision_qwen2vl_real-612915a296d7021e)
+
+running 2 tests
+test qwen2vl_reads_pictures_natively ... ok
+test soft_tokens_and_logits_match_the_reference ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/vision_qwen3vl_real.rs (target/debug/build/nexus-runtime/94acb2ecc4fe4354/out/vision_qwen3vl_real-94acb2ecc4fe4354)
+
+running 1 test
+test qwen3vl_matches_reference_and_reads_pictures ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/vision_smolvlm_real.rs (target/debug/build/nexus-runtime/d3e3c2d42dbd5865/out/vision_smolvlm_real-d3e3c2d42dbd5865)
+
+running 2 tests
+test smolvlm_reads_pictures_natively ... ok
+test soft_tokens_match_the_reference ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/voice_clone_real.rs (target/debug/build/nexus-runtime/c96ded795ae84b2a/out/voice_clone_real-c96ded795ae84b2a)
+
+running 2 tests
+test voice_clone_on_real_speech_is_consent_gated_and_measured ... ok
+test the_route_refuses_honestly_without_workers_and_rejects_bad_fields ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+

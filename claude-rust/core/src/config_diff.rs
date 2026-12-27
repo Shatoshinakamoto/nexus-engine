@@ -67,10 +67,24 @@ pub const GUARD_KEYS: [&str; 3] = [
 
 fn describe_server(s: &McpServer) -> String {
     match s {
-        McpServer::Stdio { command, args, .. } => {
-            crate::js::js_trim(&format!("{} {}", command, args.join(" "))).to_string()
+        McpServer::Stdio { command, args, contain, .. } => {
+            let line = crate::js::js_trim(&format!("{} {}", command, args.join(" "))).to_string();
+            match contain {
+                Some(c) => format!("{line} ({})", c.describe()),
+                None => line,
+            }
         }
         McpServer::Sse { url, .. } => url.clone(),
+    }
+}
+
+/// SECURITY: said whenever a change takes the walls away, or their loss would read like any other edit (CWE-451).
+fn wall_lost(old: &McpServer, new: &McpServer) -> &'static str {
+    let contained = |s: &McpServer| matches!(s, McpServer::Stdio { contain: Some(_), .. });
+    if contained(old) && !contained(new) {
+        " (no longer contained: runs directly on this computer)"
+    } else {
+        ""
     }
 }
 
@@ -215,7 +229,7 @@ pub fn config_changes(prev: &DesktopConfig, next: &DesktopConfig) -> Vec<ConfigC
             ),
             Some(old) if !same(Some(&old.to_value()), Some(&s.to_value())) => add(
                 format!("mcp.servers.{}", s.name()),
-                format!("Tool server {} changed: {}", s.name(), describe_server(s)),
+                format!("Tool server {} changed: {}{}", s.name(), describe_server(s), wall_lost(old, s)),
                 true,
             ),
             Some(_) => {}

@@ -394,6 +394,7 @@ impl Bridge {
             detail: vec![
                 format!("Local connector: {} (program {})", crate::describe::quote(&c.name, 80), crate::describe::quote(&c.program(), 80)),
                 format!("Arguments: {}", crate::describe::quote(&args.to_string(), 600)),
+                crate::tool_place::Place::of(&c.id, &ms::Isolation::detect()).line().into(),
                 "A Develop chat asked for this tool. It may read or change files or data this program can reach.".into(),
             ],
             body: json!({ "id": c.id, "tool": tool }),
