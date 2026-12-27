@@ -11930,3 +11930,14 @@ This log records every security control, hardening change, vulnerability check, 
 - **What changed:** with a tenant header, sweep ids are mapped into the tenant's namespace (secret-keyed HMAC prefix) in bodies and paths.
 - **Why it is secure now:** another tenant cannot name, pause, steer, export or stream a tenant's sweep; unknown ids answer 404 (no existence oracle). NIST AC-4.
 - **Verification:** `cargo test -p nexus-runtime --test fourth_mode_xiv_layer` (xiv_layer_tenant_scoped_sweeps); HistoryTest run 2026-12-12_133818Z_fourth-mode-caps_6dca6ef.
+
+## 2026-12-27 — Real ALR-5 Python reference engine replaces the protocol stub
+- **Type:** hardening (new feature with its controls)
+- **CVE / CWE / advisory:** none known; CWE-306, CWE-502, CWE-400, CWE-208, CWE-798, CWE-22/918; NIST SP 800-53 AC-3, SC-5, SC-8, SI-10, IA-5
+- **Severity:** not scored; no reported vulnerability is fixed (new capability).
+- **Affected:** `engines/python/server.py` (rewritten: real torch+transformers inference), `engines/python/requirements.lock` (new, sha256), `tests/engines/conformance_suite.py` (real-inference assertions, 300s timeout, model-agnostic embedding dimension), `docs/features/python-engine.md` (new).
+- **What changed:** the stub (ack/ok/3-dim) is replaced by an engine that loads ModernBERT-base for embeddings (768-dim, mean-pooled over real tokens) and Qwen2.5-0.5B for greedy chat/completions. Binds 127.0.0.1 only; constant-time Bearer check; 1 MiB body cap; JSON-only (no pickle/exec); repo-id allow-list; device chosen from an explicit cpu/xpu/cuda/mps with fail-closed unavailability; models preloaded at start; no access-log of query strings/tokens; missing token returns 503/401 rather than a 500 or a default.
+- **Why it is secure now:** authentication is constant-time and cannot be bypassed by an empty token; inference input is allow-listed and bounded; the only deserialization is JSON/safetensors/GGUF (no code-executing loader); a misconfigured device or token fails closed. The lockfile pins and hashes every wheel (SLSA/SBOM control, NIST SP 800-161).
+- **Residual risk:** the CUDA/ROCm/MPS matrix is not exercised on this CPU-only machine; the Windows GPU-on-owner-PC run is open. HF downloads need network unless cached.
+- **Dependencies:** fastapi 0.162.5, uvicorn 0.54.0, torch 2.15.0, transformers 5.24.1, safetensors 0.8.0, gguf 0.19.0, huggingface_hub 2.4.0, all sha256-pinned. Live OSV/pip-audit recommended before the owner-PC GPU run.
+- **Verification:** `python tests/engines/conformance_suite.py` -> 6/6 PASSED (embedding dim 768). Security smoke: 401 (no token), 401 (wrong token), 503 (unconfigured), 413 (2 MiB), 400 (bad json / missing / empty messages / empty input list), 404 (unknown route).
