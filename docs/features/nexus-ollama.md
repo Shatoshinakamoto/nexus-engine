@@ -28,6 +28,17 @@ the model name; other renderers are not implemented by this path. Existing files
 need reconversion to acquire the new fields. Tensor fidelity metrics are not an
 inference parity test.
 
+**Word lists in `tokenizer.json`** (safetensors folders, since 2026-12-26). Two kinds of list call themselves `BPE`. The
+GPT-2 kind (Qwen, Llama 3) writes a space as `Ġ`. The SentencePiece kind (Gemma, Llama 2, TinyLlama, Phi-3, Mistral)
+writes it as `▁`. The file's own normalizer and pre-tokenizer say which kind it is, and that is what decides
+(`sentencepiece_prefix` in `crates/nexus-ollama/src/safetensors.rs`), not the letters that occur in the list: SentencePiece
+lists contain `Ġ` too, as a letter of Maltese. Before, such a list was read as a GPT-2 list, so prompts were split into the
+wrong pieces and answers showed `▁` in place of spaces. **Models that were converted from such a folder before this date
+must be converted again.** Checked piece by piece against Hugging Face's own library with four public lists
+(`crates/nexus-runtime/tests/hf_sentencepiece_tokenizer.rs`). One difference is kept on purpose: newer Mistral files add no
+space mark in front of a text that itself begins with a space. NEXUS always adds it, as the original SentencePiece
+program and the GGUF files of the same model do.
+
 ### Model families and their semantics (mock audit MA-22, MA-23)
 
 Families that need more than the plain Llama graph carry an `architecture.variant` block in the manifest, written
@@ -37,6 +48,7 @@ block and read back unchanged.
 | Family (GGUF `general.architecture`) | What the converter and engine do |
 |---|---|
 | `phi3` (Phi-3, Phi-3.5, Phi-4, Phi-4-mini) | `attn_qkv` is split by rows into Q, K and V; the fused `ffn_up` (`2 x feed_forward_length` rows) into gate (first half) and up; partial rotary (`rope.dimension_count`, 96 of 128 on Phi-4-mini); LongRoPE: `rope_factors_short`/`rope_factors_long` and `rope.scaling.attn_factor`; `attention.sliding_window` when it is smaller than the context; `<\|role\|>...<\|end\|>` chat turns (with newlines for Phi-3 templates) |
+| `gemma2` from a Hugging Face folder (safetensors, since 2026-12-22) | the same graph as the GGUF form in the next row: tensor names are mapped, every RMS norm is stored as `1 + w` (the file holds `w`), and window, soft-caps, attention scale and head size come from `config.json`. `gemma` and `gemma3` folders are refused with the reason: use their GGUF form |
 | `gemma`, `gemma2`, `gemma3` | embedding times `sqrt(hidden_size)`; GeGLU (tanh GELU) MLP; Gemma 2/3 post-attention and post-FFN norms; Gemma 2 attention and final logit soft-caps and 2-layer local/global pattern; Gemma 3 6-layer pattern (`i % 6 < 5` slides) with RoPE base 10 000 on local layers and the declared base and linear scaling on global ones; 27B attention scale `1/sqrt(hidden/heads)`; `<start_of_turn>`/`<end_of_turn>` chat turns |
 | `gpt-oss` (gpt-oss-20b, gpt-oss-120b) | MXFP4 expert weights (GGML type 39: 32 values per 17-byte block, E8M0 scale) are read; attention sinks join each head's softmax; YaRN RoPE (`rope.scaling.type = yarn`, factor and original context from the file, NeoX layout); every second layer uses a 128-token window; router and experts have biases (packed expert biases are split one per expert) and use swiglu_oai (`g = min(gate, 7)`, `u = clamp(up, -7, 7)`, `g * sigmoid(1.702 g) * (u + 1)`); Harmony chat (`<\|start\|>role<\|message\|>...<\|end\|>`, reply opened on the `final` channel, stops on `<\|return\|>`) |
 | `gemma4` dense (Gemma 4 12B, 31B) | embedding times `sqrt(hidden)`; GeGLU; sandwich norms; attention scale 1.0 with Q/K norms and a weightless V norm; 5 sliding layers (head 256, 8 KV heads, RoPE base 10 000, window 1024) then 1 global layer (head 512, 1 KV head on 12B, base 1 000 000, proportional RoPE from `rope_freqs`); K reused as V where `attn_v` is absent; `layer_output_scale` times the residual stream; final logit soft-cap; `gemma4` BPE tokenizer (spaces as U+2581, split on newline runs); `<\|turn>role ... <turn\|>` chat with an empty thought channel before the reply |
@@ -51,7 +63,7 @@ block and read back unchanged.
 | `qwen35`, `qwen35moe` (Qwen3.5, Qwen3.6) | native since 2026-12-01: Gated DeltaNet layers, gated attention, `nextn` block left out ([native-qwen35.md](native-qwen35.md)) |
 | `qwen3next` (Qwen3-Next) | refused: its grouped `ssm_ba` beta/alpha layout is not split yet |
 | Embedding models (`bert`, `nomic-bert`, `gemma-embedding`, …, or any file with `pooling_type` set or `attention.causal = false`, such as embeddinggemma and qwen3-embedding) | refused: they produce vectors, not text, so a chat model made from them only prints garbage |
-| Gemma from safetensors | refused at conversion (the `1 + w` norm convention is not applied on that path yet); convert the GGUF build |
+| Gemma 1 and 3 from safetensors | refused at conversion (the `1 + w` norm convention is applied to Gemma 2 folders only); convert the GGUF build |
 
 A split whose rows do not add up to the declared heads, an unknown activation, a rotary size larger than the head or
 a zero window is refused (fail closed, CWE-754) instead of guessed.

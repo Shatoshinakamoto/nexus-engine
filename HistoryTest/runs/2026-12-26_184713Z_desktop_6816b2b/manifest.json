@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "0a2ebd4c859120dccf02757f1a0ec950b3760807aa4fe299a04c330fa261835a",
+   "size": 1400
+  },
+  "command.txt": {
+   "sha256": "72a8c1cdeedec308bd209fabc3de4ca283210129b4dc5aa4e2f0d8d1d301f22d",
+   "size": 101
+  },
+  "environment.md": {
+   "sha256": "760cf704cc61d9ace65fc34f105c2e5f9d6f70c1075fc9d4ff58206e9517a76a",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "90772f07d5a2bdd49062cc432175b79a44826335aecb7f51493c70b7d2713cad",
+   "size": 24140
+  },
+  "results/summary.txt": {
+   "sha256": "b07df2c8678e083252c44a6982dce6b3515c3e65d30d8f9a494d3ab460756d75",
+   "size": 251
+  }
+ },
+ "previous": {
+  "manifest_sha256": "dfd80a952581ae51680b686280c4aae04084ce6fc5be12f6004a49a13b3996fd",
+  "run_id": "2026-12-26_184631Z_desktop_6816b2b"
+ },
+ "run": {
+  "area": "desktop",
+  "branch_or_pr": "claude/project-thread-1v2ag8",
+  "collected_utc": "",
+  "commit": "6816b2bfee7a7752f381552d9366c8f58da891a0",
+  "count_unit": "tests",
+  "date_utc": "2026-12-26T18:47:13Z",
+  "dirty": false,
+  "duration_s": 180.1,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-26_184713Z_desktop_6816b2b",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 443,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "community-hub",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "The window in a real browser after the merge with #606",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

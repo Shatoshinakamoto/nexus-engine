@@ -1,0 +1,4 @@
+PASS: 16860 capabilities listed in .md and .txt; 16577 ticked, each backed by an archived HistoryTest run.
+OK   38 features, 599 routes (86 proxy + 513 runtime), 13 CLI commands covered.
+FIND: not linked from the roadmap: docs/features/develop-teams.md
+FAIL: master-roadmap-check: 1 problem(s); corpus=776 files

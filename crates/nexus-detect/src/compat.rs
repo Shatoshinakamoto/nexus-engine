@@ -993,6 +993,7 @@ mod tests {
                     )
                     .unwrap(),
                     gguf: None,
+                    gguf_tensors: &[],
                     safetensors: None,
                     rules: None,
                     integrity: Integrity::NotCovered,

@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "dd5b4a91ec9b45b442c6afced3b97f4c2de7bac990f31969cd8fe792fd7b4ec2",
+   "size": 1522
+  },
+  "command.txt": {
+   "sha256": "6257c0e42aecedf17361c2c6827bfbd79028e61e8bce9c065518ea4185dc1f11",
+   "size": 298
+  },
+  "environment.md": {
+   "sha256": "15f330dc3ce766af60d9830f5964a1b1c2fc5625d97f945a37a2dd1ded2b0649",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "c1fbd469f040686964232e8977ad8ca182b197ae2e790563adcc8efdc6107ff3",
+   "size": 148796
+  },
+  "results/summary.txt": {
+   "sha256": "55b1253ad0bb8c4da52617b8aad7bfcaaee3a3deb4ce82e866a8902b1fb64c8d",
+   "size": 256
+  }
+ },
+ "previous": {
+  "manifest_sha256": "383467d5b9f551b405f8adff86a109b81d2127b7514313e2e7d5a036b10dc346",
+  "run_id": "2026-12-26_161013Z_share_576df40"
+ },
+ "run": {
+  "area": "runtime",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "576df40696ad3ffc4cff3e58c9861dca5e4db937",
+  "count_unit": "tests",
+  "date_utc": "2026-12-26T16:14:40Z",
+  "dirty": false,
+  "duration_s": 47.5,
+  "exit_code": 101,
+  "failed": 2,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-26_161440Z_runtime_576df40",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 1855,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "secret": 54
+   }
+  },
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 13,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Runtime with keeping items (CSH-51, CSH-52), after merging main",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 101."
+ },
+ "schema": 1
+}

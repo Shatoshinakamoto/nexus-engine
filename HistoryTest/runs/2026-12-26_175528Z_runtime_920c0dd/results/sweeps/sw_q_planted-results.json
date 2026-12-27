@@ -1,0 +1,334 @@
+[
+ {
+  "set": "planted",
+  "question": "What colour is the lighthouse door painted?",
+  "expected": "violet",
+  "config": "until_ranked_k3",
+  "status": "answered",
+  "answer": "violet",
+  "grounded_slice": "s02",
+  "correct": true,
+  "unverified_candidate": null,
+  "cycles": 1,
+  "coverage": 0.25,
+  "prompt_tokens": 288,
+  "generated_tokens": 38,
+  "wall_s": 16.7,
+  "model_ms": 16456,
+  "outcomes": [
+   "grounded"
+  ]
+ },
+ {
+  "set": "planted",
+  "question": "What colour is the lighthouse door painted?",
+  "expected": "violet",
+  "config": "carry_ranked_k3",
+  "status": "answered",
+  "answer": "violet",
+  "grounded_slice": "s02",
+  "correct": true,
+  "unverified_candidate": null,
+  "cycles": 1,
+  "coverage": 0.25,
+  "prompt_tokens": 288,
+  "generated_tokens": 38,
+  "wall_s": 16.2,
+  "model_ms": 16008,
+  "outcomes": [
+   "grounded"
+  ]
+ },
+ {
+  "set": "planted",
+  "question": "What colour is the lighthouse door painted?",
+  "expected": "violet",
+  "config": "until_seq_k3",
+  "status": "answered",
+  "answer": "violet",
+  "grounded_slice": "s02",
+  "correct": true,
+  "unverified_candidate": null,
+  "cycles": 1,
+  "coverage": 0.25,
+  "prompt_tokens": 273,
+  "generated_tokens": 44,
+  "wall_s": 17.5,
+  "model_ms": 17241,
+  "outcomes": [
+   "grounded"
+  ]
+ },
+ {
+  "set": "planted",
+  "question": "What colour is the lighthouse door painted?",
+  "expected": "violet",
+  "config": "carry_seq_k3",
+  "status": "answered",
+  "answer": "violet",
+  "grounded_slice": "s02",
+  "correct": true,
+  "unverified_candidate": null,
+  "cycles": 1,
+  "coverage": 0.25,
+  "prompt_tokens": 273,
+  "generated_tokens": 44,
+  "wall_s": 17.1,
+  "model_ms": 16896,
+  "outcomes": [
+   "grounded"
+  ]
+ },
+ {
+  "set": "planted",
+  "question": "What is the password for the archive room?",
+  "expected": "copper-otter-nine",
+  "config": "until_ranked_k3",
+  "status": "answered",
+  "answer": "copper-otter-nine",
+  "grounded_slice": "s07",
+  "correct": true,
+  "unverified_candidate": null,
+  "cycles": 1,
+  "coverage": 0.25,
+  "prompt_tokens": 312,
+  "generated_tokens": 53,
+  "wall_s": 20.0,
+  "model_ms": 19790,
+  "outcomes": [
+   "grounded"
+  ]
+ },
+ {
+  "set": "planted",
+  "question": "What is the password for the archive room?",
+  "expected": "copper-otter-nine",
+  "config": "carry_ranked_k3",
+  "status": "answered",
+  "answer": "copper-otter-nine",
+  "grounded_slice": "s07",
+  "correct": true,
+  "unverified_candidate": null,
+  "cycles": 1,
+  "coverage": 0.25,
+  "prompt_tokens": 312,
+  "generated_tokens": 53,
+  "wall_s": 21.4,
+  "model_ms": 21114,
+  "outcomes": [
+   "grounded"
+  ]
+ },
+ {
+  "set": "planted",
+  "question": "What is the password for the archive room?",
+  "expected": "copper-otter-nine",
+  "config": "until_seq_k3",
+  "status": "exhausted",
+  "answer": null,
+  "grounded_slice": null,
+  "correct": false,
+  "unverified_candidate": "copper-otter-nine",
+  "cycles": 4,
+  "coverage": 1.0,
+  "prompt_tokens": 1093,
+  "generated_tokens": 53,
+  "wall_s": 52.7,
+  "model_ms": 52433,
+  "outcomes": [
+   "not_found",
+   "not_found",
+   "ungrounded",
+   "not_found"
+  ]
+ },
+ {
+  "set": "planted",
+  "question": "What is the password for the archive room?",
+  "expected": "copper-otter-nine",
+  "config": "carry_seq_k3",
+  "status": "answered",
+  "answer": "copper-otter-nine",
+  "grounded_slice": "s07",
+  "correct": true,
+  "unverified_candidate": null,
+  "cycles": 3,
+  "coverage": 0.75,
+  "prompt_tokens": 549,
+  "generated_tokens": 60,
+  "wall_s": 34.0,
+  "model_ms": 33699,
+  "outcomes": [
+   "not_found",
+   "not_found",
+   "grounded"
+  ]
+ },
+ {
+  "set": "planted",
+  "question": "In which year was the bridge over the Elm river built?",
+  "expected": "1887",
+  "config": "until_ranked_k3",
+  "status": "answered",
+  "answer": "1887",
+  "grounded_slice": "s10",
+  "correct": true,
+  "unverified_candidate": null,
+  "cycles": 1,
+  "coverage": 0.25,
+  "prompt_tokens": 284,
+  "generated_tokens": 64,
+  "wall_s": 27.4,
+  "model_ms": 27150,
+  "outcomes": [
+   "grounded"
+  ]
+ },
+ {
+  "set": "planted",
+  "question": "In which year was the bridge over the Elm river built?",
+  "expected": "1887",
+  "config": "carry_ranked_k3",
+  "status": "answered",
+  "answer": "1887",
+  "grounded_slice": "s10",
+  "correct": true,
+  "unverified_candidate": null,
+  "cycles": 1,
+  "coverage": 0.25,
+  "prompt_tokens": 284,
+  "generated_tokens": 64,
+  "wall_s": 24.6,
+  "model_ms": 24286,
+  "outcomes": [
+   "grounded"
+  ]
+ },
+ {
+  "set": "planted",
+  "question": "In which year was the bridge over the Elm river built?",
+  "expected": "1887",
+  "config": "until_seq_k3",
+  "status": "answered",
+  "answer": "1887",
+  "grounded_slice": "s10",
+  "correct": true,
+  "unverified_candidate": null,
+  "cycles": 4,
+  "coverage": 1.0,
+  "prompt_tokens": 1117,
+  "generated_tokens": 70,
+  "wall_s": 59.5,
+  "model_ms": 59257,
+  "outcomes": [
+   "not_found",
+   "not_found",
+   "not_found",
+   "grounded"
+  ]
+ },
+ {
+  "set": "planted",
+  "question": "In which year was the bridge over the Elm river built?",
+  "expected": "1887",
+  "config": "carry_seq_k3",
+  "status": "answered",
+  "answer": "1905",
+  "grounded_slice": "s00",
+  "correct": false,
+  "unverified_candidate": null,
+  "cycles": 3,
+  "coverage": 0.75,
+  "prompt_tokens": 561,
+  "generated_tokens": 72,
+  "wall_s": 36.4,
+  "model_ms": 36173,
+  "outcomes": [
+   "not_found",
+   "not_found",
+   "grounded"
+  ]
+ },
+ {
+  "set": "planted",
+  "question": "What is the cinnamon loaf at the oldest bakery called?",
+  "expected": "Sunday Crown",
+  "config": "until_ranked_k3",
+  "status": "answered",
+  "answer": "The Sunday Crown",
+  "grounded_slice": "s05",
+  "correct": true,
+  "unverified_candidate": null,
+  "cycles": 1,
+  "coverage": 0.25,
+  "prompt_tokens": 307,
+  "generated_tokens": 26,
+  "wall_s": 17.2,
+  "model_ms": 17029,
+  "outcomes": [
+   "grounded"
+  ]
+ },
+ {
+  "set": "planted",
+  "question": "What is the cinnamon loaf at the oldest bakery called?",
+  "expected": "Sunday Crown",
+  "config": "carry_ranked_k3",
+  "status": "answered",
+  "answer": "The Sunday Crown",
+  "grounded_slice": "s05",
+  "correct": true,
+  "unverified_candidate": null,
+  "cycles": 1,
+  "coverage": 0.25,
+  "prompt_tokens": 307,
+  "generated_tokens": 26,
+  "wall_s": 17.1,
+  "model_ms": 16835,
+  "outcomes": [
+   "grounded"
+  ]
+ },
+ {
+  "set": "planted",
+  "question": "What is the cinnamon loaf at the oldest bakery called?",
+  "expected": "Sunday Crown",
+  "config": "until_seq_k3",
+  "status": "answered",
+  "answer": "The Sunday Crown",
+  "grounded_slice": "s05",
+  "correct": true,
+  "unverified_candidate": null,
+  "cycles": 2,
+  "coverage": 0.5,
+  "prompt_tokens": 571,
+  "generated_tokens": 87,
+  "wall_s": 37.7,
+  "model_ms": 37448,
+  "outcomes": [
+   "ungrounded",
+   "grounded"
+  ]
+ },
+ {
+  "set": "planted",
+  "question": "What is the cinnamon loaf at the oldest bakery called?",
+  "expected": "Sunday Crown",
+  "config": "carry_seq_k3",
+  "status": "answered",
+  "answer": "The Sunday Crown",
+  "grounded_slice": "s05",
+  "correct": true,
+  "unverified_candidate": null,
+  "cycles": 2,
+  "coverage": 0.5,
+  "prompt_tokens": 416,
+  "generated_tokens": 87,
+  "wall_s": 27.6,
+  "model_ms": 27314,
+  "outcomes": [
+   "ungrounded",
+   "grounded"
+  ]
+ }
+]

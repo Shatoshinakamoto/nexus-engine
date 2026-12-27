@@ -1,0 +1,154 @@
+ok listed sums-1.0.0-a
+ok listed council-1.0.0-a
+nexus share: working; an adapter for a large model can take some minutes
+nexus share: working; an adapter for a large model can take some minutes
+ok nothing newer is listed
+ok listed sums-9.0.0-b
+ok a higher number by another key is no newer version
+ok listed sums-1.1.0-a
+ok listed council-1.1.0-a
+council 1.0.0 -> 1.1.0  (The council, quorum)
+  what it changes:  nexus share changes bafkreib6xushwj4kytgnc7qwfntad64qa7y7w6qts75v777vgep4mosd2e
+  get it:           nexus share fetch bafkreiasvmpwygwtt7ymv7ejqocikmjs4whiaztppcuefgvhe3l74q3b5u
+sums 1.0.0 -> 1.1.0  (The sums, skill)
+  what it changes:  nexus share changes bafkreie57gzc3l7mvz6fzkfcohhyixlu7vptz6iyfpdfjkj7w6jxuszn3a
+  get it:           nexus share fetch bafkreiflzljud6syq4pdkwud2oddeqbhpv3qsuo57xrttcebiraeyo7n4a
+Nothing changes until you choose it.
+ok the skill has a newer version
+ok the quorum has a newer version
+ok the command to get it has its address
+ok scripts read the same as JSON
+ok before the download only names and sizes are known
+ok nothing was fetched by itself
+ok the skill in use is the one that the person chose
+sums: from version 1.0.0 to 1.1.0, signed with the same key.
+! The newer version contains scripts. The version you have does not.
+! The licence changes from MIT to Apache-2.0.
+
+LICENSE has changed: 1 line added, 1 taken out.
+  line 1
+  - MIT License
+  + Apache License 2.0
+
+SKILL.md has changed: 2 lines added, 1 taken out.
+! It has characters that you normally cannot see. They are written here as [U+200B] and the like. A model reads them.
+  line 5
+    # Sums
+    Add the numbers.
+  - Be short.
+  + Show each step.[U+200B]
+    Say the result.
+  + Thank the person.
+
+scripts/add.sh (script) is new: 1 line added, 0 taken out.
+  line 1
+  + echo "$(($1 + $2))"
+
+0 files stay the same.
+Use it instead with: nexus share use bafkreiflzljud6syq4pdkwud2oddeqbhpv3qsuo57xrttcebiraeyo7n4a
+ok the new script is named
+ok the licence is named
+ok characters that nobody can see are named
+ok a line that was taken out
+ok the shown lines turn the old file into the new one
+ok the person changes the quorum they use
+nexus share: working; an adapter for a large model can take some minutes
+nexus share: working; an adapter for a large model can take some minutes
+ok the answer names the kept copy
+ok the newer skill is in the place of the older one
+ok the newer quorum too, and the person's own version is kept
+ok the older version can go
+ok nothing newer is left
+ok the newer skill stays when the older one is removed
+ok the way back
+ok the way back, with its code
+ok another key's package
+ok another key's package, with its code
+ok an item that is not here
+ok an item that is not here, with its code
+ok a path
+ok a path, with its code
+ok no token, no answer
+nexus-share 0.1.0
+PASS
+ok the usual key exists
+ok the person accepted the swarm in the usual folder
+ok the usual swarm has a node identity
+ok it is in the usual folder, owner-only
+ok a runtime with nothing set is the person's own peer
+ok a hub and its access key are saved
+ok the status names the saved key
+ok review of a CRLF skill with a byte order mark answers 200
+ok review lists both files and finds nothing to remove
+ok runtime packs the CRLF skill with a byte order mark
+ok it is signed with the key the person already has
+ok nexus-share installs it (the checks run again on install)
+ok installed files equal the source byte for byte (mark and CRLF kept)
+ok the installed skill still starts with the byte order mark
+ok runtime packs the CRLF skill (git on Windows)
+ok verify with nexus-share, both signatures
+ok CRLF skill without a description is still refused
+ok CRLF skill that never closes its header is still refused
+ok the usual key file is unchanged after use
+ok nexus-share packs the CRLF skill with a byte order mark
+ok nexus-share installs its own package
+ok nexus-share kept the bytes too
+ok the CRLF and the LF skill are both packed
+ok other line endings are other bytes, so another address
+ok nexus-share refuses the skill without a description
+ok nexus-share refuses the skill that never closes its header
+ok the usual folder holds the two keys of the person
+ok the copy's swarm folder is made for its owner only
+ok the copy starts with the swarm off and no identity
+ok nobody accepted the consent text there
+ok turning it on there asks for consent, whatever the usual folder says
+ok the copy knows no hub and no hub key
+ok the copy lists none of the person's packages
+ok runtime with its own key folder packs
+ok it made a key of its own
+ok the copy signs with its own key, not the person's usual key
+ok the new key is in the named folder, owner-only
+ok the usual key file is byte for byte what it was
+ok nothing was added to or changed in the usual key folder
+ok the copy uses its key again, also for a hybrid signature
+ok the copy's second key is in its own folder too
+ok the usual key folder is still unchanged after the hybrid signature
+ok its packages are in its own swarm folder
+ok the copy's key folder cannot be published
+ok the copy's node identity is a new one
+ok the copy is another peer than the person's computer
+ok its node key is in its own folder, owner-only
+ok the usual swarm folder is byte for byte what it was
+ok a copy linked to the usual folder keeps the person's identity and consent
+ok and the saved hub key
+ok runtime with an empty value packs
+ok an empty value falls back to the usual key
+ok an empty value falls back to the usual swarm folder
+ok an empty hub key variable counts as not set: the saved key is used
+ok an unusable hub key is refused, the saved one is not used instead
+ok a hub key from the environment counts before the saved one
+ok the status never shows a hub key
+ok the hub key from the environment is not written to disk
+ok the runtime log names no key file and holds no token and no hub key
+nexus-share 0.1.0
+PASS
+ok review 200 with lines
+ok review finds the GitLab token
+ok review holds no found text
+ok pack without consent refused
+ok pack signed
+ok hybrid
+ok verify with nexus-share
+ok package is clean
+ok second time refused
+ok home refused
+ok root refused
+ok keys refused
+ok unknown field refused
+ok cross-origin refused
+ok no token refused
+ok ipfs off by default
+ok ipfs switch saved
+ok ipfs on after the switch
+nexus-share 0.1.0
+PASS

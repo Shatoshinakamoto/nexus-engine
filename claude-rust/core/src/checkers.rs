@@ -209,6 +209,7 @@ const SWEEP_KEYS: &[(&str, Rule)] = &[
     ("max_new_tokens", Rule::Whole(16, 1024)),
     ("confirm", Rule::Bool),
     ("carry_notes", Rule::Bool),
+    ("carry_state", Rule::Bool),
     ("max_prompt_tokens", Rule::Whole(256, 1_048_576)),
 ];
 

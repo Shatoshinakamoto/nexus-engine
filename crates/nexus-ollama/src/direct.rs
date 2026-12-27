@@ -101,7 +101,28 @@ impl DirectLoadOptions {
     /// The types of `gguf` that stay in place, decided over the tensors of all its shards.
     fn native_weights(&self, gguf: &GgufFile) -> NativeWeights {
         let run = self.copy_plan();
-        let native = NativeWeights::for_file(types_and_sizes(gguf), run);
+        self.report(NativeWeights::for_file(types_and_sizes(gguf), run), run)
+    }
+
+    /// NFL-3: the same decision for a safetensors checkpoint, over the tensors the text model uses.
+    fn native_safetensors(&self, st: &SafetensorsModel) -> NativeWeights {
+        let names: Vec<String> = st
+            .tensors
+            .iter()
+            .map(|t| crate::arch::canonicalize_tensor_name(&t.name).0)
+            .collect();
+        let tensors = st
+            .tensors
+            .iter()
+            .zip(&names)
+            .filter(|(t, _)| !crate::arch::is_multimodal_tower_tensor(&t.name))
+            .map(|(t, name)| (t.dtype.as_str(), name.as_str(), t.shape.as_slice()));
+        let run = self.copy_plan();
+        self.report(NativeWeights::for_safetensors(tensors, run), run)
+    }
+
+    /// Tells the person when a model runs on its stored types because a copy would not fit.
+    fn report(&self, native: NativeWeights, run: Option<CopyPlan>) -> NativeWeights {
         if let (Some(copy), Some(limit)) = (native.oversized_copy, run.and_then(|r| r.limit)) {
             // Sizes only; no path or model name (CWE-532).
             let gib = |bytes: u64| bytes as f64 / (1u64 << 30) as f64;
@@ -159,10 +180,15 @@ pub fn sniff_direct_source(path: &Path) -> Option<DirectSourceKind> {
                     n.ends_with(".safetensors") || n.ends_with(".safetensors.index.json")
                 })
             });
-        return (has_config && has_weights).then_some(DirectSourceKind::Safetensors);
+        // NFL-7: an ONNX export of a known model, when the folder has nothing better.
+        let has_onnx = !has_weights && crate::safetensors::onnx_in_folder(path).is_some();
+        return (has_config && (has_weights || has_onnx)).then_some(DirectSourceKind::Safetensors);
     }
     let name = path.file_name()?.to_str()?.to_ascii_lowercase();
-    if name.ends_with(".safetensors") || name.ends_with(".safetensors.index.json") {
+    if name.ends_with(".safetensors")
+        || name.ends_with(".safetensors.index.json")
+        || crate::safetensors::is_onnx(path)
+    {
         return Some(DirectSourceKind::Safetensors);
     }
     // PRC-12b: a llamafile is recognised by name first (cheap), then by its content (a stored GGUF member).
@@ -523,10 +549,21 @@ pub fn open_safetensors_direct(path: &Path, opts: &DirectLoadOptions) -> Result<
         maps.push(map_file(p, None)?);
     }
     let mut sink = DirectSink::new(maps, opts);
-    let (architecture, layers, tokenizer, tally) =
-        emit_safetensors(&st, &opts.compile_opts(), &mut sink)?;
+    let (architecture, layers, tokenizer, tally) = emit_safetensors(
+        &st,
+        &opts.compile_opts(),
+        opts.native_safetensors(&st),
+        &mut sink,
+    )?;
     let source = NexusSourceInfo {
-        format: "safetensors-direct".into(),
+        format: if shard_paths
+            .first()
+            .is_some_and(|p| crate::safetensors::is_onnx(p))
+        {
+            "onnx-direct".into()
+        } else {
+            "safetensors-direct".into()
+        },
         origin: file_label(path),
         digest: None,
         quant_policy: opts.transcode.to_string(),
@@ -750,7 +787,11 @@ fn gemma3n_audio_source(model: &Path) -> Option<(SafetensorsModel, &'static str)
 
 /// The one `mmproj*.gguf` file next to `model`, if exactly one exists.
 pub fn sibling_mmproj(model: &Path) -> Option<PathBuf> {
-    let dir = model.parent()?;
+    // A bare file name has the parent "", which `read_dir` cannot open: it means the current folder.
+    let dir = match model.parent()? {
+        d if d.as_os_str().is_empty() => Path::new("."),
+        d => d,
+    };
     let mut found = Vec::new();
     for e in std::fs::read_dir(dir).ok()?.flatten().take(10_000) {
         let p = e.path();

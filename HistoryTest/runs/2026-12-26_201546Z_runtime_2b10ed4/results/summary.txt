@@ -1,0 +1,11 @@
+id: 2026-12-26_201546Z_runtime_2b10ed4
+verdict: pass
+verdict_reason: not recorded
+passed: 105
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 2b10ed4d0030b0796bb2a355c2f74e2c89fbc74f
+machine: cloud

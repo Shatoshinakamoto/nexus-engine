@@ -28,9 +28,11 @@
 
 pub mod attention;
 pub mod clip;
-mod conv;
+pub(crate) mod conv;
 pub mod fast;
 pub mod par;
+/// Layers of Sana's autoencoder and transformer (LTX-E31).
+pub mod planes;
 pub mod resnet;
 pub mod unet_2d_blocks;
 pub mod vae;

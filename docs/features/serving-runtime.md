@@ -111,7 +111,11 @@ streaming), so the output text and finish reason are the same.
 `NEXUS_SPEC_DRAFT` (1..=64 draft length); invalid values keep the defaults. While `NEXUS_SPECULATIVE` is not set, the
 saved setting `speculative_decoding` (`POST /v1/nexus/runtime/config`, or the desktop's Auto panel) turns
 `prompt-lookup` on or off from the next request on; `NEXUS_SPECULATIVE=off` wins over it. It does nothing while
-continuous batching is on, because the batching scheduler never drafts. Responses and `run --json` carry a
+continuous batching is on, because the batching scheduler never drafts. It drafts only for answers at temperature 0.
+The Auto panel turns it on when the computer waits for its memory: the runtime notes how fast its last answers were
+written (three answers of 17 tokens or more, on the CPU, by a model that reads 256 MiB or more per token), measures the
+memory bandwidth once, and compares both. From 65 % of the bandwidth on, drafting is switched on. Before that the panel says
+what is still missing. Only numbers are kept, in memory, until the runtime stops (`crates/nexus-runtime/src/decode_rate.rs`). Responses and `run --json` carry a
 `speculative` object: `rounds`, `proposed`, `accepted`, `rolled_back`, `auto_off`.
 
 **Auto-off (AR-10, 2026-12-06).** After a session has proposed 24 draft tokens, if fewer than 15% were accepted it
@@ -481,6 +485,24 @@ AR-20: [`2026-12-07_074000Z_runtime-prefix-instrumentation_bb30674`](../../Histo
 (counters on a cold burst), [`2026-12-07_075000Z_runtime-prefix-flights_e2383b9`](../../HistoryTest/runs/2026-12-07_075000Z_runtime-prefix-flights_e2383b9/RUN.md)
 (flights off 84.8/87.6 s, on 12.7/13.8 s), [`2026-12-07_075221Z_runtime-prefix-flights_e2383b9`](../../HistoryTest/runs/2026-12-07_075221Z_runtime-prefix-flights_e2383b9/RUN.md)
 (runtime_integration 65 passed, 0 failed, 3 ignored).
+
+### Attention over the shared prefix is computed once (RTM-10, 2026-12-26)
+
+Sessions that share prefix pages used to read those pages once per session in every decode step. For a small batch the
+runtime judged the work too small for its shared path, because it counted only the new tokens. It now counts the tokens
+each session already holds. With enough work, all sessions of a step go through one pass that reads each shared page
+once for all of them. Every number is the same, bit for bit.
+
+Qwen2.5-0.5B Q8_0, 4,096 shared tokens, one decode step, cloud, 4 vCPU ([run](../../HistoryTest/runs/2026-12-26_175528Z_runtime_920c0dd/RUN.md)):
+
+| Sessions | Before | Now | Faster |
+|---|---|---|---|
+| 1 | 45.1 ms | 44.7 ms | 1.0x |
+| 2 | 105.9 ms | 94.6 ms | 1.1x |
+| 4 | 227.2 ms | 110.3 ms | 2.1x |
+| 8 | 297.2 ms | 146.2 ms | 2.0x |
+
+On by default. `NEXUS_PREFILL_ATTN_ITEMS=0` gives the old path for comparison.
 
 ## 9. Supervisor isolation profiles and the orphan sweep - implemented, tested with real processes
 

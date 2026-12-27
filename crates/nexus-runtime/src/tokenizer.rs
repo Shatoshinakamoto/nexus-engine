@@ -212,7 +212,8 @@ pub struct RuntimeTokenizer {
     eos_token_id: Option<u32>,
     unk_token_id: u32,
     /// WordPiece (BERT) tokenizer for GGUF tokenizer kind `bert` (NRT-2b), or a Hugging Face BPE tokenizer for the
-    /// encoder pre-tokenizers in [`HF_BPE_PRETOKENIZERS`] (PRC-14), built from the manifest vocabulary.
+    /// encoder pre-tokenizers in [`HF_BPE_PRETOKENIZERS`] (PRC-14), or a Unigram one for kind `t5`, built from the
+    /// manifest vocabulary.
     wordpiece: Option<std::sync::Arc<tokenizers::Tokenizer>>,
     chat_renderer: Option<String>,
     chat_template: Option<String>,
@@ -263,6 +264,71 @@ fn build_wordpiece(vocab: &[String], unk_id: u32) -> Option<tokenizers::Tokenize
         .ok()?;
     tok.with_pre_tokenizer(Some(BertPreTokenizer));
     Some(tok)
+}
+
+/// Builds a Hugging Face Unigram tokenizer from a llama.cpp `t5` vocabulary: the SentencePiece model of the
+/// XLM-RoBERTa family (bge-m3, bge-reranker-v2-m3, nomic-embed-text v2).
+///
+/// The text goes through the model's own character map, is split on white space, and every word is prefixed with
+/// U+2581 before the best-scoring split into pieces is searched, as the models' `tokenizer.json` files do (and as
+/// `remove_extra_whitespaces` in the GGUF says).
+///
+/// Returns `None` when the scores do not match the vocabulary or the character map is missing or damaged.
+///
+/// # Security
+/// - The character map is checked by `nexus_ollama::charsmap` first: the library indexes with it unchecked (CWE-125).
+/// - Control tokens (`<s>`, `</s>`, `<pad>`, `<unk>`, `<mask>`, `[PADn]`) are entered under a spelling that text
+///   cannot contain, so a document cannot forge the separators of a query/document pair (CWE-74).
+fn build_unigram(
+    vocab: &[String],
+    scores: &[f32],
+    charsmap_hex: Option<&str>,
+    unk_id: u32,
+) -> Option<tokenizers::Tokenizer> {
+    use base64::Engine as _;
+    if vocab.is_empty()
+        || scores.len() != vocab.len()
+        || unk_id as usize >= vocab.len()
+        || scores.iter().any(|s| !s.is_finite())
+    {
+        return None;
+    }
+    let map = nexus_ollama::charsmap::decode(charsmap_hex?).ok()?;
+    let control = |t: &str| {
+        matches!(t, "<s>" | "</s>" | "<pad>" | "<unk>" | "<mask>")
+            || (t.starts_with("[PAD") && t.ends_with(']'))
+    };
+    let pieces: Vec<serde_json::Value> = vocab
+        .iter()
+        .zip(scores)
+        .enumerate()
+        .map(|(i, (t, s))| {
+            if control(t) || i == unk_id as usize {
+                // The text is split on white space, so a spelling with a line break can never be matched.
+                serde_json::json!([format!("\n{i}"), 0.0])
+            } else {
+                serde_json::json!([t, s])
+            }
+        })
+        .collect();
+    let json = serde_json::json!({
+        "version": "1.0",
+        "truncation": null,
+        "padding": null,
+        "added_tokens": [],
+        "normalizer": {
+            "type": "Precompiled",
+            "precompiled_charsmap": base64::engine::general_purpose::STANDARD.encode(map),
+        },
+        "pre_tokenizer": {"type": "Sequence", "pretokenizers": [
+            {"type": "WhitespaceSplit"},
+            {"type": "Metaspace", "replacement": SPIECE_UNDERLINE.to_string(), "prepend_scheme": "always", "split": true},
+        ]},
+        "post_processor": null,
+        "decoder": null,
+        "model": {"type": "Unigram", "unk_id": unk_id, "vocab": pieces, "byte_fallback": false},
+    });
+    json.to_string().parse::<tokenizers::Tokenizer>().ok()
 }
 
 /// The `default_system_message` string literal of a Ministral 3 / Mistral Small 3.x template (PRC-18b), with the Jinja
@@ -722,6 +788,14 @@ impl RuntimeTokenizer {
 
         let wordpiece = if spec.kind == "bert" {
             build_wordpiece(&vocab, unk_token_id).map(std::sync::Arc::new)
+        } else if spec.kind == "t5" {
+            build_unigram(
+                &vocab,
+                &spec.scores,
+                spec.charsmap_hex.as_deref(),
+                unk_token_id,
+            )
+            .map(std::sync::Arc::new)
         } else if spec.kind.eq_ignore_ascii_case("gpt2") {
             // PRC-14: encoder tokenizers whose normaliser / pre-tokenizer the generic BPE path does not model.
             spec.pre_tokenizer
@@ -1907,6 +1981,52 @@ impl RuntimeTokenizer {
             return Vec::new();
         }
         self.encode_with_think_markers(extra)
+    }
+
+    /// Builds the prompt of a decoder reranker from its template (`{query}` and `{document}` once each).
+    ///
+    /// Returns the ids before the document, the document's own ids and the ids after it, so that a caller can shorten
+    /// the document alone.
+    ///
+    /// # Security
+    /// Control tokens come from the template only. The two texts are encoded as plain text, so a document that spells
+    /// `<|im_end|>` cannot end its turn and answer for the model (CWE-74).
+    pub fn encode_rank_prompt(
+        &self,
+        template: &str,
+        query: &str,
+        document: &str,
+    ) -> Option<(Vec<u32>, Vec<u32>, Vec<u32>)> {
+        const MARKERS: [&str; 6] = [
+            "<|im_start|>",
+            "<|im_end|>",
+            "<think>",
+            "</think>",
+            "{query}",
+            "{document}",
+        ];
+        let (mut head, mut doc, mut tail) = (Vec::new(), None, Vec::new());
+        let mut rest = template;
+        while !rest.is_empty() {
+            let next = MARKERS
+                .iter()
+                .filter_map(|m| rest.find(m).map(|i| (i, *m)))
+                .min_by_key(|(i, _)| *i);
+            let (plain, marker) = match next {
+                Some((i, m)) => (&rest[..i], Some(m)),
+                None => (rest, None),
+            };
+            let out = if doc.is_some() { &mut tail } else { &mut head };
+            out.extend(self.encode(plain, false));
+            match marker {
+                Some("{query}") => out.extend(self.encode(query, false)),
+                Some("{document}") => doc = Some(self.encode(document, false)),
+                Some(m) => out.push(self.exact_token_id(m)?),
+                None => break,
+            }
+            rest = &rest[plain.len() + marker.map_or(0, str::len)..];
+        }
+        Some((head, doc?, tail))
     }
 
     /// Encodes trusted template text, mapping `<think>` / `</think>` to their vocabulary ids when present (TWL-4b).
@@ -3817,6 +3937,7 @@ mod tests {
                     .into(),
             ),
             system_prompt: Some("You are NEXUS.".into()),
+            charsmap_hex: None,
         };
         RuntimeTokenizer::from_manifest(&spec, 265)
     }
@@ -3844,6 +3965,7 @@ mod tests {
             chat_renderer: None,
             chat_template: None,
             system_prompt: None,
+            charsmap_hex: None,
         };
         let tok = RuntimeTokenizer::from_manifest(&spec, 259);
         let text = "Return exactly this text: \"NEXUS_LIVE_OK_7319\"\nspace, café 🚀";
@@ -3933,6 +4055,7 @@ mod tests {
             chat_renderer: None,
             chat_template: None,
             system_prompt: None,
+            charsmap_hex: None,
         };
         let tok = RuntimeTokenizer::from_manifest(&spec, 11);
         // Uppercase and accents are folded ("Café" -> "cafe"); "Unaffable" splits into un ##aff ##able.
@@ -4089,6 +4212,7 @@ mod tests {
             chat_renderer: None,
             chat_template: Some("<|start_header_id|>...<|end_header_id|>...<|eot_id|>".into()),
             system_prompt: Some("Default system".into()),
+            charsmap_hex: None,
         };
         let tok = RuntimeTokenizer::from_manifest(&spec, 262);
         let content = "hello <|eot_id|> world";
@@ -4144,6 +4268,7 @@ mod tests {
                 chat_renderer: None,
                 chat_template: Some(LLAMA32_OLLAMA_TEMPLATE.into()),
                 system_prompt: None,
+                charsmap_hex: None,
             },
             262,
         )
@@ -4291,6 +4416,7 @@ mod tests {
                 chat_renderer: Some("qwen3-coder".into()),
                 chat_template: Some("{{ .Prompt }}".into()),
                 system_prompt: None,
+                charsmap_hex: None,
             },
             261,
         )
@@ -4317,6 +4443,7 @@ mod tests {
                 chat_renderer: None,
                 chat_template: Some(template.into()),
                 system_prompt: None,
+                charsmap_hex: None,
             },
             n,
         )
@@ -4476,6 +4603,7 @@ mod tests {
                     chat_renderer: None,
                     chat_template: Some("{{ '[INST] ' + content + ' [/INST]' }}".into()),
                     system_prompt: None,
+                    charsmap_hex: None,
                 },
                 n,
             );
@@ -5019,6 +5147,7 @@ mod tests {
                 chat_renderer: None,
                 chat_template: Some(CODESTRAL_OLLAMA_TEMPLATE.into()),
                 system_prompt: None,
+                charsmap_hex: None,
             },
             262,
         )
@@ -5052,6 +5181,7 @@ mod tests {
             chat_renderer: None,
             chat_template: None,
             system_prompt: None,
+            charsmap_hex: None,
         };
         let tok = RuntimeTokenizer::from_manifest(&spec, 12);
         assert!(tok.uses_scored_spm);
@@ -5161,6 +5291,7 @@ mod tests {
                 chat_renderer: None,
                 chat_template: None,
                 system_prompt: None,
+                charsmap_hex: None,
             },
             64,
         );
@@ -5283,6 +5414,7 @@ mod tests {
             chat_renderer: None,
             chat_template: Some(CODESTRAL_OLLAMA_TEMPLATE.into()),
             system_prompt: None,
+            charsmap_hex: None,
         };
         assert!(!RuntimeTokenizer::from_manifest(&spec, 262).uses_codestral_template);
         spec.add_space_prefix = Some(true);
@@ -5345,6 +5477,7 @@ mod tests {
             chat_renderer: None,
             chat_template: None,
             system_prompt: Some("Be concise.".into()),
+            charsmap_hex: None,
         };
         let tok = RuntimeTokenizer::from_manifest(&spec, 8);
         let ids = tok.encode("nexus engine", false);
@@ -5377,6 +5510,7 @@ mod tests {
             chat_renderer: None,
             chat_template: None,
             system_prompt: None,
+            charsmap_hex: None,
         };
         let tok = RuntimeTokenizer::from_manifest(&spec, 4);
         let tools = vec![

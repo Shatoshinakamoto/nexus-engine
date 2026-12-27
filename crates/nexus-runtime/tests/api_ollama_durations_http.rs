@@ -122,9 +122,9 @@ async fn api_chat_and_generate_report_prompt_and_eval_durations() {
     );
     let base = serve(&s.0).await;
 
-    // Non-streamed: the whole JSON body is one "done" object.
-    let chat = json!({"model": "tiny", "messages": [{"role": "user", "content": "hello there"}], "options": {"num_predict": 24, "temperature": 0.0}});
-    let gen = json!({"model": "tiny", "prompt": "hello there", "options": {"num_predict": 24, "temperature": 0.0}});
+    // Non-streamed (asked for, because these routes stream by default): the whole JSON body is one "done" object.
+    let chat = json!({"model": "tiny", "stream": false, "messages": [{"role": "user", "content": "hello there"}], "options": {"num_predict": 24, "temperature": 0.0}});
+    let gen = json!({"model": "tiny", "stream": false, "prompt": "hello there", "options": {"num_predict": 24, "temperature": 0.0}});
     let chat_obj: Value =
         serde_json::from_str(&post(&base, "/api/chat", chat.clone()).await).unwrap();
     assert_durations("/api/chat (non-stream)", &chat_obj);

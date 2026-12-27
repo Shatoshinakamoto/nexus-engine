@@ -1,3 +1,4 @@
+//! **Not connected (PRC-78):** no program, route or page uses this module yet; only its tests or examples do.
 // =============================================================================
 // File: crates/nexus-runtime/src/degradation.rs
 // Purpose: Graceful degradation hierarchy (fourth mode CAP-440, Domain XI, 2026-12-08).

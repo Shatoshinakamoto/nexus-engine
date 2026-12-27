@@ -7,7 +7,9 @@
 > proof), CWE-20 / CWE-400 (exact fields, 64 KiB cap before parsing), CWE-311 (sealed data), NIST AU-10, SC-8, SC-13.
 
 A record is canonical JSON (sorted keys, no spaces, whole numbers only) with four fields. A file whose bytes are not exactly
-canonical is refused, so one record has one content id.
+canonical is refused, so one record has one content id. The plan, the result and the checks of a kept adapter can travel
+with it in a community package
+([share-package-format, section 4d](share-package-format.md#4d-signed-test-records-evidence-kinds-lora-and-model-csh-28)).
 
 | Field | Content |
 |---|---|

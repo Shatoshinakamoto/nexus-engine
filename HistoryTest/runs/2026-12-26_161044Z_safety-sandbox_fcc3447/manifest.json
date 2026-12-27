@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "8151914518a6c4f3abd923ac3091b27c87090b6deed01a2d31549356ec761ce9",
+   "size": 2066
+  },
+  "command.txt": {
+   "sha256": "543e0863575f093ac47af503d882e584bc1b5f21c613603f6c01aa8907376ecb",
+   "size": 89
+  },
+  "environment.md": {
+   "sha256": "be883a50f5e888fdada014f11de639a522d218517cac6e36b877c8b1eb561bf5",
+   "size": 135
+  },
+  "logs/fsc-17-builtin.txt": {
+   "sha256": "5d3fb56f492c29bcf9d64f23897d6e091c00dc9c14ef0c44bc5e7dce0b6f8c85",
+   "size": 10226
+  },
+  "logs/listener.txt": {
+   "sha256": "4688bd3d71a90d5a7f2bdba6c6084dc6d3c656e21ba95900596de95ae55b4da5",
+   "size": 139
+  },
+  "logs/result.txt": {
+   "sha256": "8adbecd421965bbe0749c2d1f0f013b40f98627589c0fb9a893a20ac7d6f1a4a",
+   "size": 2312
+  },
+  "results/summary.txt": {
+   "sha256": "715c62c729508ce86f9fe6a099a7b62a8085f443d06b0d293f23ab746fb81178",
+   "size": 326
+  }
+ },
+ "previous": {
+  "manifest_sha256": "7c95d0495d676953bf7d8e304758e48bf62e3098858f8a1638c053b2a2a276ab",
+  "run_id": "2026-12-26_161043Z_safety-cli_fcc3447"
+ },
+ "run": {
+  "area": "safety-sandbox",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-26T16:26:54Z",
+  "commit": "fcc344719a384633c68b3558120b80908aaf37a6",
+  "count_unit": "",
+  "date_utc": "2026-12-26T16:10:44Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 2,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-26_161044Z_safety-sandbox_fcc3447",
+  "kind": "other",
+  "machine": "pc",
+  "passed": 6,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "PC test pass",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "FSC-PC-17: Windows sandbox by hand and by its test",
+  "verdict": "partial",
+  "verdict_reason": "The sandbox holds; its start is not reliable on a busy PC and then fails closed."
+ },
+ "schema": 1
+}

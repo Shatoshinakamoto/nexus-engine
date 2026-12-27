@@ -1,0 +1,11 @@
+id: 2026-12-26_172948Z_ci_0941190
+verdict: fail
+verdict_reason: The command ended with exit code 1.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 1
+duration_s: 29.0
+commit: 0941190ea603585ff61b6ce1072e065b52ef4500
+machine: cloud

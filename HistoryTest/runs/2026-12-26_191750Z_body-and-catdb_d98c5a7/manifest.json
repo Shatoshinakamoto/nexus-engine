@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "691ccd09ebe279dc857b8a24cc31a39b0e5496d74d1cbd6655ce6432d5a8a919",
+   "size": 1570
+  },
+  "command.txt": {
+   "sha256": "cbe9d22ce67c7f136370c4084d9c271cb2fc328c926cd08626948858a89d3df6",
+   "size": 215
+  },
+  "environment.md": {
+   "sha256": "c7d2ec84cb42b79bc0c043239ce5e5dc382db1977fa90f47b08da349db95c98d",
+   "size": 204
+  },
+  "logs/output.log": {
+   "sha256": "7b7fa7475e0cf76a3d580a8e601be9882c20841b10e9dd63d245b0944b8e1432",
+   "size": 63053
+  },
+  "results/summary.txt": {
+   "sha256": "19fc15ad6a9bca010e32edfb1bf8579848263c27e56dad319ca6fae3c57a2178",
+   "size": 258
+  }
+ },
+ "previous": {
+  "manifest_sha256": "1c6fce156ccb5c8b1936a688c658f8bd2e31764f5e45bcc5dadf7ba9886bd91e",
+  "run_id": "2026-12-26_183610Z_scan_c10647e"
+ },
+ "run": {
+  "area": "body-and-catdb",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "d98c5a75df63009252ddc9a8469d1644945d54e3",
+  "count_unit": "tests",
+  "date_utc": "2026-12-26T19:17:50Z",
+  "dirty": true,
+  "duration_s": 182.4,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-26_191750Z_body-and-catdb_d98c5a7",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 681,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Embodied databases, category database, site learning and the crates that use them",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
