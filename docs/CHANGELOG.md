@@ -1,3 +1,9 @@
+## 2026-12-27 - CI: the golden-output check of nexus-sheet and nexus-bench finds the built programs
+
+### Fixed
+- `.github/workflows/ci.yml`: the check added with OMS-E7 looked in `target/release`, but CI builds into
+  `$CARGO_TARGET_DIR`, so the Rust job stopped with "nexus-sheet is not built". No program changed.
+
 ## 2026-12-26 - Front matter: fewer wrong authors and more dates; gate on set 8 not met (NTI-153)
 
 ### Changed
