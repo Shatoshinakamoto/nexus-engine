@@ -169,29 +169,46 @@ runs.
 | 2026-12-26 23:34:46 | runtime-nxdb-joint | `3a59e09` | pass | [Affected tests on the NXDB branch with main fa822c1b9, before the joint run](runs/2026-12-26_233446Z_runtime-nxdb-joint_3a59e09/RUN.md) |
 | 2026-12-26 23:29:20 | share | `2e65cdb` | pass | [Real hub and signed-record checks with main fa822c1b9](runs/2026-12-26_232920Z_share_2e65cdb/RUN.md) |
 | 2026-12-26 23:29:19 | share | `2e65cdb` | pass | [PR 595 with main fa822c1b9: tests of the touched packages](runs/2026-12-26_232919Z_share_2e65cdb/RUN.md) |
+| 2026-12-26 23:21:16 | body-and-catdb-for-joint | `a73b677` | pass | [Embodied, category and site databases after merging main again](runs/2026-12-26_232116Z_body-and-catdb-for-joint_a73b677/RUN.md) |
 | 2026-12-26 22:47:56 | runtime-memory | `bddefc7` | pass | [PR 589 with main (601 and 612) in: Rust workspace, desktop core, release build, E2E tiers, real models](runs/2026-12-26_224756Z_runtime-memory_bddefc7/RUN.md) |
 | 2026-12-26 22:39:43 | sheets | `783b6b2` | pass | [PR 601: the workflow's commands on the final tree with main through 612](runs/2026-12-26_223943Z_sheets_783b6b2/RUN.md) |
 | 2026-12-26 22:36:13 | runtime-bml | `0c84ddb` | pass | [Kept prompts are not reused across tenants (on main cf06d37b1)](runs/2026-12-26_223613Z_runtime-bml_0c84ddb/RUN.md) |
 | 2026-12-26 21:54:28 | runtime-nxdb-merged-j2 | `729d186` | pass | [Affected tests after merging main, built with two jobs](runs/2026-12-26_215428Z_runtime-nxdb-merged-j2_729d186/RUN.md) |
+| 2026-12-26 21:44:42 | body-and-catdb-merged | `1ef5e08` | pass | [Embodied, category and site databases after merging main](runs/2026-12-26_214442Z_body-and-catdb-merged_1ef5e08/RUN.md) |
 | 2026-12-26 21:37:50 | runtime-nxdb-merged | `729d186` | fail | [Affected tests after merging the newest main into the NXDB branch](runs/2026-12-26_213750Z_runtime-nxdb-merged_729d186/RUN.md) |
+| 2026-12-26 21:31:54 | e2e-packages | `23cc032` | pass | [E2E tier 4 with the database repairs, Python packages installed](runs/2026-12-26_213154Z_e2e-packages_23cc032/RUN.md) |
+| 2026-12-26 21:31:48 | e2e-packages | `23cc032` | pass | [E2E tier 3 with the database repairs, Python packages installed](runs/2026-12-26_213148Z_e2e-packages_23cc032/RUN.md) |
+| 2026-12-26 21:31:13 | e2e-packages | `23cc032` | pass | [E2E tier 2 with the database repairs, Python packages installed](runs/2026-12-26_213113Z_e2e-packages_23cc032/RUN.md) |
+| 2026-12-26 21:30:55 | e2e-packages | `23cc032` | pass | [E2E tier 1 with the database repairs, Python packages installed](runs/2026-12-26_213055Z_e2e-packages_23cc032/RUN.md) |
 | 2026-12-26 21:30:34 | engine | `a4af680` | pass | [Free-space floor of the update commands: tests through the real program](runs/2026-12-26_213034Z_engine_a4af680/RUN.md) |
 | 2026-12-26 21:30:30 | windows-checks | `cf06d37` | partial | [Windows checks of the second safety-claims branch (X-1 to X-15), first results](runs/2026-12-26_213030Z_windows-checks_cf06d37/RUN.md) |
+| 2026-12-26 21:29:50 | e2e | `23cc032` | fail | [E2E tier 4 with the database repairs](runs/2026-12-26_212950Z_e2e_23cc032/RUN.md) |
+| 2026-12-26 21:29:43 | e2e | `23cc032` | fail | [E2E tier 3 with the database repairs](runs/2026-12-26_212943Z_e2e_23cc032/RUN.md) |
+| 2026-12-26 21:29:08 | e2e | `23cc032` | fail | [E2E tier 2 with the database repairs](runs/2026-12-26_212908Z_e2e_23cc032/RUN.md) |
+| 2026-12-26 21:28:51 | e2e | `23cc032` | fail | [E2E tier 1 with the database repairs](runs/2026-12-26_212851Z_e2e_23cc032/RUN.md) |
 | 2026-12-26 21:16:40 | runtime-nxdb-real-cap358 | `ee57a79` | pass | [CAP-358 real-model test again, with models and scratch on one drive](runs/2026-12-26_211640Z_runtime-nxdb-real-cap358_ee57a79/RUN.md) |
+| 2026-12-26 21:16:25 | fourth-mode-real | `23cc032` | pass | [Real-model tests of nexus-runtime](runs/2026-12-26_211625Z_fourth-mode-real_23cc032/RUN.md) |
 | 2026-12-26 21:00:34 | runtime-nxdb-real-models | `ee57a79` | fail | [Real-model tests (CAP-340, 358, 376, 382) on the merged NXDB branch](runs/2026-12-26_210034Z_runtime-nxdb-real-models_ee57a79/RUN.md) |
 | 2026-12-26 20:58:23 | runtime-nxdb-crates | `6f734d6` | pass | [Full nexus-runtime and nexus-embodb tests on the merged NXDB branch](runs/2026-12-26_205823Z_runtime-nxdb-crates_6f734d6/RUN.md) |
 | 2026-12-26 20:33:20 | engine | `6808b3c` | pass | [Engine, proxy and repository checks of the second safety-claims branch](runs/2026-12-26_203320Z_engine_6808b3c/RUN.md) |
 | 2026-12-26 20:33:20 | claude-desktop | `6808b3c` | pass | [Desktop core, page, browser and Lean checks of the second safety-claims branch](runs/2026-12-26_203320Z_claude-desktop_6808b3c/RUN.md) |
+| 2026-12-26 20:28:23 | body-and-catdb-runtime-disk | `388859d` | pass | [nexus-runtime programs that need free disk space](runs/2026-12-26_202823Z_body-and-catdb-runtime-disk_388859d/RUN.md) |
 | 2026-12-26 20:24:28 | share | `0ebef1f` | pass | [Hub gate with the terminal commands](runs/2026-12-26_202428Z_share_0ebef1f/RUN.md) |
 | 2026-12-26 20:23:51 | desktop | `0ebef1f` | fail | [clippy for claude-rust-core](runs/2026-12-26_202351Z_desktop_0ebef1f/RUN.md) |
 | 2026-12-26 20:22:08 | desktop | `0ebef1f` | pass | [nexus terminal program and desktop core: all tests](runs/2026-12-26_202208Z_desktop_0ebef1f/RUN.md) |
+| 2026-12-26 20:20:48 | body-and-catdb-proxy | `388859d` | pass | [nexus-proxy with the changed category database](runs/2026-12-26_202048Z_body-and-catdb-proxy_388859d/RUN.md) |
 | 2026-12-26 20:15:46 | runtime | `2b10ed4` | pass | [The seven runtime test programs again, with 19 GB of free disk](runs/2026-12-26_201546Z_runtime_2b10ed4/RUN.md) |
 | 2026-12-26 20:15:46 | ci-steps | `2b10ed4` | pass | [Web packages, Python suite, gateway integration, workflow schema, old desktop crates](runs/2026-12-26_201546Z_ci-steps_2b10ed4/RUN.md) |
 | 2026-12-26 20:15:45 | workspace | `2b10ed4` | pass | [cargo test --workspace, all packages but nexus-runtime](runs/2026-12-26_201545Z_workspace_2b10ed4/RUN.md) |
 | 2026-12-26 20:15:45 | runtime | `2b10ed4` | partial | [cargo test -p nexus-runtime, all of it, in five parts](runs/2026-12-26_201545Z_runtime_2b10ed4/RUN.md) |
 | 2026-12-26 20:11:25 | site | `5a5ac4f` | pass | [Whole engine site after the comparison with main of 26 December, 20:00 UTC](runs/2026-12-26_201125Z_site_5a5ac4f/RUN.md) |
 | 2026-12-26 20:01:46 | windows-checks | `e6627d6` | partial | [Windows checks of the safety-claims branch (W-1 to W-18)](runs/2026-12-26_200146Z_windows-checks_e6627d6/RUN.md) |
+| 2026-12-26 19:58:14 | body-and-catdb-runtime | `388859d` | fail | [nexus-runtime with the changed database crates](runs/2026-12-26_195814Z_body-and-catdb-runtime_388859d/RUN.md) |
+| 2026-12-26 19:55:10 | body-and-catdb | `388859d` | pass | [Embodied databases, category database, site learning and the crates that use them](runs/2026-12-26_195510Z_body-and-catdb_388859d/RUN.md) |
 | 2026-12-26 19:55:05 | runtime-nxdb81-real | `127a3d0` | pass | [NXDB-81: prefix files across a restart on Qwen2.5-Coder 1.5B, all four KV formats](runs/2026-12-26_195505Z_runtime-nxdb81-real_127a3d0/RUN.md) |
 | 2026-12-26 19:47:59 | runtime-nxdb81-formats | `127a3d0` | pass | [NXDB-81: prefix files in every KV page format, bytes and times](runs/2026-12-26_194759Z_runtime-nxdb81-formats_127a3d0/RUN.md) |
+| 2026-12-26 19:38:20 | body-and-catdb | `a7fe5ac` | pass | [Embodied databases, category database, site learning and the crates that use them](runs/2026-12-26_193820Z_body-and-catdb_a7fe5ac/RUN.md) |
+| 2026-12-26 19:17:50 | body-and-catdb | `d98c5a7` | pass | [Embodied databases, category database, site learning and the crates that use them](runs/2026-12-26_191750Z_body-and-catdb_d98c5a7/RUN.md) |
 | 2026-12-26 19:17:10 | sheets | `33053cb` | pass | [PR 601 after merging main e6627d6a (606)](runs/2026-12-26_191710Z_sheets_33053cb/RUN.md) |
 | 2026-12-26 19:10:28 | ci | `083ad2e` | pass | [The quick checks of the Actions run after the merge with #592](runs/2026-12-26_191028Z_ci_083ad2e/RUN.md) |
 | 2026-12-26 19:10:27 | desktop | `083ad2e` | pass | [The window in a real browser after the merge with #592](runs/2026-12-26_191027Z_desktop_083ad2e/RUN.md) |

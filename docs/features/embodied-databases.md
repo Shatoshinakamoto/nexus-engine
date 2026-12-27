@@ -57,6 +57,9 @@ flowchart LR
 
 | Threat | Control | Standard |
 |---|---|---|
+| A peer's map or skill leads to a button that sends, pays or deletes (ENW-12) | `irreversible.rs` reads the label of the button: a peer's edge to such a button is not taken over, a peer's skill with one does not start (`irreversible_step`), and neither such steps nor skills with one are ever shared. English labels only, and a text or picture named inside a button is not seen; the executor still judges each step | OWASP LLM06, NIST AC-6 |
+| A skill silently does less than the person showed | text typed beside the route that left the screen as it was, or came back in one step, stops the compile (`typing_left_out`) until the caller chooses `include` or `skip`; other text is named in `left_out`, which names the first 64 and counts the rest. A skill made from a demonstration holds exactly the steps that were shown | OWASP LLM06, CWE-223 |
+| A pack gives away names or screens nobody meant to share | names that came from other machines, or whose origin is unknown, stay here; so do skills that touch a screen of an app the pack is not for; `pack-export` names the skills and says how many screen names were left out | CWE-200, NIST AC-4 |
 | A peer's pack plants false routes or skills (EMB-14/15) | Ed25519 head over exact bytes, per-segment SHA-256 + Merkle root, only listed keys; every row allow-listed and checked before one transaction; peer counts capped at 3 and local evidence wins; skills re-check every screen; strikes for provable faults | CWE-345, CWE-347, CWE-20, NIST SI-7 |
 | A node launders a peer's knowledge as its own | imported states/edges/skills are tracked and never exported | CWE-345 |
 | Screen text, emails, passwords stored in the atlas | names stored only as 16 hex chars of SHA-256 of a digit-masked lower-case form; password-role names dropped; typed text never stored; no pixels (64-bit hash only). Test scans the raw file for the screen text | CWE-200, CWE-359, NIST SC-28 |
@@ -187,6 +190,13 @@ the machine already knows keep their own counts; the first local try of a peer e
 imported skills start with zero runs and still check every screen; labels travel only with `--include-labels`;
 imported states, edges and skills are never re-shared under the importer's key.
 
+Since 2026-12-26 three more rules hold, the same as in nexus-database. A peer's step whose button says Send, Pay, Delete,
+Password or a similar word is left out on import (counted as `edges_refused`), and a peer's skill with such a step is
+refused when it is started. A screen name that a peer gave is marked in the table `peer_labels` and is not shared again
+until this machine names the screen itself. In a file of an older version all names count as a
+peer's until they are given again; nothing is deleted. A skill that touches a screen of an app which was not chosen
+stays out of the pack.
+
 ENW-29 (2026-12-22): a skill may carry an optional intent tag, one word of the P2P-AI remote-hands menu
 (`skills::SKILL_INTENTS`: navigate, read, click, type_handle, select, scroll, edit_document, create_file, move_file,
 rename_file, print, capture, move_robot, wait). `SkillLibrary::compile_tagged` sets it; exports put `intent` inside
@@ -308,11 +318,16 @@ advisories for getrandom 0.2.17.
 | `fields_not_checked` | `vault-scan` could not open the fields it names under `unchecked_fields`, so the file may still hold their values; see `rules_not_sealed` and `crypto` |
 | `key_not_private` | another account can read or change the key file, or owns it, so it may have been copied. Delete it and store the facts again (packs: publish the new key). Only if you are sure that nobody used the access, lock it: Unix `chmod 600 KEY`, Windows `icacls KEY /inheritance:r /grant:r "%USERNAME%:F"` |
 | `unknown_field` / `malformed_handle` | a handle names no stored field, or the template has a bare `vault:` without braces |
+| `typing_left_out` | text was typed on a screen of the route, but not on the route itself; compile again with `typing` set to `include` (put it into the skill) or `skip` |
+| `bad_typing` | `typing` is neither `include` nor `skip` |
+| `irreversible_step` | the skill came from another machine and has a step that sends, pays or deletes; show the task on this machine and compile your own |
 | `unknown_tool` | a write tool without `--allow-write`, or a misspelled tool |
 
 ## 8. Test evidence
 
 - [`2026-12-26_153047Z_embodb-packs_fcc3447`](../../HistoryTest/runs/2026-12-26_153047Z_embodb-packs_fcc3447/RUN.md) 87/87: pack texts read from named fields only (NXDB-101, incl. the list-form segment test) and the NXDB-96 merge probe behind its new command.
+- `tests/peer_steps_and_typing.rs` (2026-12-26): a peer's irreversible steps, typed text beside a route, names of others and
+  skills into other apps. Run: [HistoryTest/runs/2026-12-26_195510Z_body-and-catdb_388859d](../../HistoryTest/runs/2026-12-26_195510Z_body-and-catdb_388859d/RUN.md).
 - [`2026-12-13_001135Z_embodb_8188d3d`](../../HistoryTest/runs/2026-12-13_001135Z_embodb_8188d3d/RUN.md) 77/77: NTI-6 `code_callers` and compact `code_outline`; study [`2026-12-13_001007Z_codegraph-nti6_8188d3d`](../../HistoryTest/runs/2026-12-13_001007Z_codegraph-nti6_8188d3d/RUN.md) ([report](../research/nti6-codegraph-study.md)): EMB-3 3,429 tokens on 12 questions vs grep/read 14,695, Serena 3,046, TokenSave 5,491.
 - [`2026-12-12_190359Z_embodb_74354a9`](../../HistoryTest/runs/2026-12-12_190359Z_embodb_74354a9/RUN.md): pack v2 (vector, values guard, consent, format rules).
 - [`2026-12-12_121206Z_embodb_673435f`](../../HistoryTest/runs/2026-12-12_121206Z_embodb_673435f/RUN.md) 73/73 and bench [`2026-12-12_121247Z_embodb-study_673435f`](../../HistoryTest/runs/2026-12-12_121247Z_embodb-study_673435f/RUN.md): EMB-18b file journal + `saga_record` approval fix.

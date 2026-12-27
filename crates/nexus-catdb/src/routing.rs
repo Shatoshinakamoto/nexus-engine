@@ -17,6 +17,7 @@
 //!
 //! Dependencies: crate::db, crate::text, serde.
 
+use nexus_nxdb::compose::neutralise;
 use serde::{Deserialize, Serialize};
 
 use crate::db::{
@@ -337,13 +338,15 @@ pub(crate) fn format_context_block(
             "{} ({}; {})\n",
             crate::db::passage_mark(i),
             p.category,
-            truncate_chars(&p.source, 120)
+            // SECURITY: a source name comes from outside, like the text (OWASP LLM01, CWE-150).
+            truncate_chars(&neutralise(&p.source), 120)
         );
         let room = max_chars.saturating_sub(used + head.chars().count() + 1);
         if room < 40 {
             break;
         }
-        p.text = truncate_chars(p.text.trim(), room);
+        // SECURITY: marks of a chat template are broken up, so stored text cannot end or forge a turn (OWASP LLM01).
+        p.text = truncate_chars(neutralise(p.text.trim()).as_str(), room);
         block.push_str(&head);
         block.push_str(&p.text);
         block.push('\n');

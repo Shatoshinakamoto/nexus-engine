@@ -2947,29 +2947,46 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-26_191027Z_desktop_083ad2e,2026-12-26T19:10:27Z,desktop,083ad2e,claude/project-thread-1v2ag8,cloud container,pass,445,0,0,The window in a real browser after the merge with #592
 2026-12-26_191028Z_ci_083ad2e,2026-12-26T19:10:28Z,ci,083ad2e,claude/project-thread-1v2ag8,cloud container,pass,344,0,6,The quick checks of the Actions run after the merge with #592
 2026-12-26_191710Z_sheets_33053cb,2026-12-26T19:17:10Z,sheets,33053cb,601,cloud container,pass,4001,0,42,PR 601 after merging main e6627d6a (606)
+2026-12-26_191750Z_body-and-catdb_d98c5a7,2026-12-26T19:17:50Z,body-and-catdb,d98c5a7,,cloud container,pass,681,0,0,"Embodied databases, category database, site learning and the crates that use them"
+2026-12-26_193820Z_body-and-catdb_a7fe5ac,2026-12-26T19:38:20Z,body-and-catdb,a7fe5ac,,cloud container,pass,691,0,0,"Embodied databases, category database, site learning and the crates that use them"
 2026-12-26_194759Z_runtime-nxdb81-formats_127a3d0,2026-12-26T19:47:59Z,runtime-nxdb81-formats,127a3d0,603,cloud container,pass,1,0,0,"NXDB-81: prefix files in every KV page format, bytes and times"
 2026-12-26_195505Z_runtime-nxdb81-real_127a3d0,2026-12-26T19:55:05Z,runtime-nxdb81-real,127a3d0,603,cloud container,pass,,,,"NXDB-81: prefix files across a restart on Qwen2.5-Coder 1.5B, all four KV formats"
+2026-12-26_195510Z_body-and-catdb_388859d,2026-12-26T19:55:10Z,body-and-catdb,388859d,,cloud container,pass,691,0,0,"Embodied databases, category database, site learning and the crates that use them"
+2026-12-26_195814Z_body-and-catdb-runtime_388859d,2026-12-26T19:58:14Z,body-and-catdb-runtime,388859d,,cloud container,fail,3696,32,122,nexus-runtime with the changed database crates
 2026-12-26_200146Z_windows-checks_e6627d6,2026-12-26T20:01:46Z,windows-checks,e6627d6,main (#602),user PC (Windows),partial,16,1,1,Windows checks of the safety-claims branch (W-1 to W-18)
 2026-12-26_201125Z_site_5a5ac4f,2026-12-26T20:11:25Z,site,5a5ac4f,,cloud container,pass,5,0,0,"Whole engine site after the comparison with main of 26 December, 20:00 UTC"
 2026-12-26_201545Z_runtime_2b10ed4,2026-12-26T20:15:45Z,runtime,2b10ed4,claude/project-thread-1v2ag8,cloud container,partial,3731,27,,"cargo test -p nexus-runtime, all of it, in five parts"
 2026-12-26_201545Z_workspace_2b10ed4,2026-12-26T20:15:45Z,workspace,2b10ed4,claude/project-thread-1v2ag8,cloud container,pass,2600,0,,"cargo test --workspace, all packages but nexus-runtime"
 2026-12-26_201546Z_ci-steps_2b10ed4,2026-12-26T20:15:46Z,ci-steps,2b10ed4,claude/project-thread-1v2ag8,cloud container,pass,,,,"Web packages, Python suite, gateway integration, workflow schema, old desktop crates"
 2026-12-26_201546Z_runtime_2b10ed4,2026-12-26T20:15:46Z,runtime,2b10ed4,claude/project-thread-1v2ag8,cloud container,pass,105,0,,"The seven runtime test programs again, with 19 GB of free disk"
+2026-12-26_202048Z_body-and-catdb-proxy_388859d,2026-12-26T20:20:48Z,body-and-catdb-proxy,388859d,,cloud container,pass,645,0,15,nexus-proxy with the changed category database
 2026-12-26_202208Z_desktop_0ebef1f,2026-12-26T20:22:08Z,desktop,0ebef1f,claude/project-thread-1v2ag8,cloud container,pass,881,0,20,nexus terminal program and desktop core: all tests
 2026-12-26_202351Z_desktop_0ebef1f,2026-12-26T20:23:51Z,desktop,0ebef1f,claude/project-thread-1v2ag8,cloud container,fail,,,,clippy for claude-rust-core
 2026-12-26_202428Z_share_0ebef1f,2026-12-26T20:24:28Z,share,0ebef1f,claude/project-thread-1v2ag8,cloud container,pass,137,0,0,Hub gate with the terminal commands
+2026-12-26_202823Z_body-and-catdb-runtime-disk_388859d,2026-12-26T20:28:23Z,body-and-catdb-runtime-disk,388859d,,cloud container,pass,105,0,3,nexus-runtime programs that need free disk space
 2026-12-26_203320Z_claude-desktop_6808b3c,2026-12-26T20:33:20Z,claude-desktop,6808b3c,claude/safety-claims-4-1798304686557,cloud container,pass,2060,0,2,"Desktop core, page, browser and Lean checks of the second safety-claims branch"
 2026-12-26_203320Z_engine_6808b3c,2026-12-26T20:33:20Z,engine,6808b3c,claude/safety-claims-4-1798304686557,cloud container,pass,5363,0,0,"Engine, proxy and repository checks of the second safety-claims branch"
 2026-12-26_205823Z_runtime-nxdb-crates_6f734d6,2026-12-26T20:58:23Z,runtime-nxdb-crates,6f734d6,603,cloud container,pass,105,0,3,Full nexus-runtime and nexus-embodb tests on the merged NXDB branch
 2026-12-26_210034Z_runtime-nxdb-real-models_ee57a79,2026-12-26T21:00:34Z,runtime-nxdb-real-models,ee57a79,603,cloud container,fail,4,1,0,"Real-model tests (CAP-340, 358, 376, 382) on the merged NXDB branch"
+2026-12-26_211625Z_fourth-mode-real_23cc032,2026-12-26T21:16:25Z,fourth-mode-real,23cc032,,cloud container,pass,5,0,0,Real-model tests of nexus-runtime
 2026-12-26_211640Z_runtime-nxdb-real-cap358_ee57a79,2026-12-26T21:16:40Z,runtime-nxdb-real-cap358,ee57a79,603,cloud container,pass,1,0,0,"CAP-358 real-model test again, with models and scratch on one drive"
+2026-12-26_212851Z_e2e_23cc032,2026-12-26T21:28:51Z,e2e,23cc032,,cloud container,fail,,,,E2E tier 1 with the database repairs
+2026-12-26_212908Z_e2e_23cc032,2026-12-26T21:29:08Z,e2e,23cc032,,cloud container,fail,,,,E2E tier 2 with the database repairs
+2026-12-26_212943Z_e2e_23cc032,2026-12-26T21:29:43Z,e2e,23cc032,,cloud container,fail,,,,E2E tier 3 with the database repairs
+2026-12-26_212950Z_e2e_23cc032,2026-12-26T21:29:50Z,e2e,23cc032,,cloud container,fail,,,,E2E tier 4 with the database repairs
 2026-12-26_213030Z_windows-checks_cf06d37,2026-12-26T21:30:30Z,windows-checks,cf06d37,main (#612),user PC (Windows),partial,8,1,7,"Windows checks of the second safety-claims branch (X-1 to X-15), first results"
 2026-12-26_213034Z_engine_a4af680,2026-12-26T21:30:34Z,engine,a4af680,not pushed yet,cloud container,pass,122,0,0,Free-space floor of the update commands: tests through the real program
+2026-12-26_213055Z_e2e-packages_23cc032,2026-12-26T21:30:55Z,e2e-packages,23cc032,,cloud container,pass,,,,"E2E tier 1 with the database repairs, Python packages installed"
+2026-12-26_213113Z_e2e-packages_23cc032,2026-12-26T21:31:13Z,e2e-packages,23cc032,,cloud container,pass,,,,"E2E tier 2 with the database repairs, Python packages installed"
+2026-12-26_213148Z_e2e-packages_23cc032,2026-12-26T21:31:48Z,e2e-packages,23cc032,,cloud container,pass,,,,"E2E tier 3 with the database repairs, Python packages installed"
+2026-12-26_213154Z_e2e-packages_23cc032,2026-12-26T21:31:54Z,e2e-packages,23cc032,,cloud container,pass,,,,"E2E tier 4 with the database repairs, Python packages installed"
 2026-12-26_213750Z_runtime-nxdb-merged_729d186,2026-12-26T21:37:50Z,runtime-nxdb-merged,729d186,603,cloud container,fail,92,0,0,Affected tests after merging the newest main into the NXDB branch
+2026-12-26_214442Z_body-and-catdb-merged_1ef5e08,2026-12-26T21:44:42Z,body-and-catdb-merged,1ef5e08,,cloud container,pass,697,0,0,"Embodied, category and site databases after merging main"
 2026-12-26_215428Z_runtime-nxdb-merged-j2_729d186,2026-12-26T21:54:28Z,runtime-nxdb-merged-j2,729d186,603,cloud container,pass,1928,0,11,"Affected tests after merging main, built with two jobs"
 2026-12-26_223613Z_runtime-bml_0c84ddb,2026-12-26T22:36:13Z,runtime-bml,0c84ddb,prefix-callers-main (not pushed yet),cloud container,pass,1917,0,13,Kept prompts are not reused across tenants (on main cf06d37b1)
 2026-12-26_223943Z_sheets_783b6b2,2026-12-26T22:39:43Z,sheets,783b6b2,601,cloud container,pass,8180,0,175,PR 601: the workflow's commands on the final tree with main through 612
 2026-12-26_224756Z_runtime-memory_bddefc7,2026-12-26T22:47:56Z,runtime-memory,bddefc7,589,cloud container,pass,7261,0,0,"PR 589 with main (601 and 612) in: Rust workspace, desktop core, release build, E2E tiers, real models"
+2026-12-26_232116Z_body-and-catdb-for-joint_a73b677,2026-12-26T23:21:16Z,body-and-catdb-for-joint,a73b677,,cloud container,pass,700,0,0,"Embodied, category and site databases after merging main again"
 2026-12-26_232919Z_share_2e65cdb,2026-12-26T23:29:19Z,share,2e65cdb,claude/project-thread-1v2ag8,cloud container,pass,,0,,PR 595 with main fa822c1b9: tests of the touched packages
 2026-12-26_232920Z_share_2e65cdb,2026-12-26T23:29:20Z,share,2e65cdb,claude/project-thread-1v2ag8,cloud container,pass,,,,Real hub and signed-record checks with main fa822c1b9
 2026-12-26_233446Z_runtime-nxdb-joint_3a59e09,2026-12-26T23:34:46Z,runtime-nxdb-joint,3a59e09,603,cloud container,pass,1937,0,11,"Affected tests on the NXDB branch with main fa822c1b9, before the joint run"

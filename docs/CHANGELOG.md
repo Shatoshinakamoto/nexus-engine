@@ -281,6 +281,36 @@ Security log: [2026-12-22](SECURITY-LOG.md).
 - [`docs/features/embodied-databases.md`](features/embodied-databases.md) and
   [`docs/features/direct-model-loading.md`](features/direct-model-loading.md) say how each is read and checked now.
 
+## 2026-12-26 - Repairs in the embodied, category and site databases
+
+### Added
+- `skill_compile` takes `typing` (`include` or `skip`) and answers with `left_out`
+  ([command page](commands/nexus-embodb.md#mcp-tools)).
+- `pack-export` answers with `skills_left_out` and `names_left_out` and warns on stderr.
+
+### Changed
+- Another machine's steps that send, pay or delete are not taken over with a pack, and its skills with such a step do not
+  start (`irreversible_step`) ([trust rules](features/embodied-databases.md#packs-and-swarm-sharing-emb-14-emb-15)).
+- A lesson's fix over 4,096 bytes is refused with `too_long`. It was stored cut before.
+- `research_remember` refuses links that carry a token, a key, a session or a signature (`url_credentials`).
+
+### Fixed
+- Notebook: a sentence with a number, date or quotation gets a source only when the passage really holds that value. The
+  rules are now the same as in an NXDB store ([how it works](features/notebook.md#2-how-it-works)).
+- Category database: a passage number is never given again, and lessons, votes, imported sessions, links and learned sites
+  forget only passages that came from them.
+- A lesson whose fix failed is no longer taught as verified, its text follows each change of the fix that is shown, and a
+  merge keeps the samples of a lesson whose fix is not proven.
+- A text that a person teaches stays when a vote that had taught the same text is undone.
+- Compiling a skill no longer leaves typed text out without a word. A skill made from a demonstration holds exactly the
+  steps that were shown.
+- Packs no longer hold screen names that came from other machines or whose origin is unknown, nor skills that send, pay or
+  delete, nor skills that touch apps which were not chosen. Names in files of older versions are shared again as soon as
+  the screen is named again.
+- Learning a site skips links that hold a secret (`link_secret`) and goes on with the other pages
+  ([how](features/site-learning.md#3-how-it-is-secure)). One page that the store cannot take no longer stops the whole site
+  (`not_storable`).
+
 ## 2026-12-26 - NEXUS Desktop shows and ejects every loaded model, and models give their memory back
 
 ### Added
