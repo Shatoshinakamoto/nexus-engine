@@ -8,7 +8,7 @@
 //   - FIPS 140-3 (SHA-256 KV-Prefix Stabilizer verification)
 // =============================================================================
 
-use std::collections::{HashSet, VecDeque};
+use std::collections::{HashMap, HashSet, VecDeque};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use axum::body::Body;
@@ -440,16 +440,16 @@ fn check_confidence(
     }
 }
 
-/// Longest upstream error body read to find a store refusal (NXDB-PC-26; CWE-400).
+/// Longest upstream error body read to find a refusal (NXDB-PC-26, RRB-039; CWE-400).
 const MAX_REFUSAL_BODY: usize = 8 * 1024;
 
 /// NXDB-PC-26: when the NEXUS runtime refused a chat because of its NXDB store or category database (unknown name,
 /// feature off, ...), returns the plain refusal such as `the NXDB store was refused: not_found`, so the person sees
-/// why instead of a generic upstream 502. Reads at most [`MAX_REFUSAL_BODY`] bytes of a 4xx answer.
+/// why instead of a generic upstream 502. The same for a prompt longer than the model's context (RRB-039). Reads at most [`MAX_REFUSAL_BODY`] bytes of a 4xx answer.
 ///
 /// Security: the upstream body is untrusted; only a fixed prefix plus an allow-listed code (`[a-z_]{1,48}`) is ever
 /// passed on, never upstream text (CWE-20, CWE-117, CWE-209); bounded read (CWE-400).
-pub(crate) async fn runtime_store_refusal(mut resp: reqwest::Response) -> Option<String> {
+pub(crate) async fn runtime_refusal(mut resp: reqwest::Response) -> Option<String> {
     if !resp.status().is_client_error() {
         return None;
     }
@@ -461,7 +461,40 @@ pub(crate) async fn runtime_store_refusal(mut resp: reqwest::Response) -> Option
             break;
         }
     }
-    store_refusal(&body)
+    store_refusal(&body).or_else(|| length_refusal(&body))
+}
+
+/// RRB-039: the plain refusal when the runtime says that a prompt is longer than the model's context
+/// (`prompt length (N tokens) exceeds model max_seq_len (M)`). Without it the person saw a 502 without a reason and could
+/// not know that a larger model or a shorter chat helps.
+///
+/// Security: only the two numbers are used, each at most 9 digits, never upstream text (CWE-20, CWE-117, CWE-209).
+fn length_refusal(body: &[u8]) -> Option<String> {
+    let v: Value = serde_json::from_slice(body).ok()?;
+    // The OpenAI shape has an object under "error", the Ollama shape a text.
+    let error = v.get("error")?;
+    let msg = error
+        .as_str()
+        .or_else(|| error.get("message").and_then(Value::as_str))?;
+    let number_after = |mark: &str| -> Option<u32> {
+        let digits: String = msg
+            .split_once(mark)?
+            .1
+            .chars()
+            .take_while(char::is_ascii_digit)
+            .collect();
+        (1..=9)
+            .contains(&digits.len())
+            .then(|| digits.parse().ok())?
+    };
+    let (sent, room) = (
+        number_after("prompt length (")?,
+        number_after("exceeds model max_seq_len (")?,
+    );
+    Some(format!(
+        "the chat is too long for this model: {sent} tokens, with what NEXUS adds, and the model holds {room}. \
+         Start a new chat, shorten the message, or choose a model with a longer context"
+    ))
 }
 
 /// The plain refusal for the runtime's code in an error body (`"message": "... nxdb: <code>"` or `"... catdb: <code>"`).
@@ -720,6 +753,24 @@ fn maybe_mock_tool_calls(
     }
 }
 
+/// How often each picture of a request occurs in it, by SHA-256.
+fn count_images(raw_messages: &[Value]) -> Result<HashMap<String, usize>, ProxyError> {
+    let mut left = HashMap::new();
+    for msg in raw_messages.iter().filter_map(Value::as_object) {
+        for payload in extract_raw_images_and_text(msg)?.1 {
+            *left.entry(sha256_hex(payload.as_bytes())).or_insert(0) += 1;
+        }
+    }
+    Ok(left)
+}
+
+/// Reads the messages of a chat request and prepares their pictures and long tool results.
+///
+/// A picture that occurs several times in ONE request is sent once, at its last place (the newest messages are the ones
+/// the packer keeps), with a short note at the other places. It is never left out because an earlier request had it:
+/// the model remembers nothing between requests, so until 2026-12-26 it stopped seeing a picture from the second
+/// question on, and, as clients without a `session_id` share one, even in a new chat.
+/// `session_id` only decides whether the picture still has to be stored in the airlock.
 async fn normalize_messages_with_vision_airlock(
     state: &AppState,
     session_id: &str,
@@ -728,7 +779,12 @@ async fn normalize_messages_with_vision_airlock(
 ) -> Result<(Vec<NormalizedMessage>, usize, Vec<PendingVisionCommit>), ProxyError> {
     let tuning = state.current_tuning().await;
     let dynamic_airlock = nexus_airlock::Airlock::with_threshold(tuning.airlock_threshold);
-    let mut request_seen: HashSet<String> = HashSet::new();
+    // Places of each picture that are still to come; empty when de-duplication is off.
+    let mut left = if tuning.vision_dedup_enabled {
+        count_images(raw_messages)?
+    } else {
+        HashMap::new()
+    };
     let mut pending_seen: HashSet<String> = HashSet::new();
     let mut pending_commits: Vec<PendingVisionCommit> = Vec::new();
     let mut normalized = Vec::with_capacity(raw_messages.len());
@@ -795,10 +851,11 @@ async fn normalize_messages_with_vision_airlock(
             msg_tokens = msg_tokens.saturating_add(byte_len.div_ceil(4).max(1));
             let digest = sha256_hex(payload.as_bytes());
 
-            let seen_in_session = tuning.vision_dedup_enabled
-                && vision_contains_digest(state, session_id, &digest).await;
-            let seen_in_req = tuning.vision_dedup_enabled && !request_seen.insert(digest.clone());
-            let is_deduped = seen_in_session || seen_in_req;
+            let is_deduped = left.get_mut(&digest).is_some_and(|n| {
+                *n = n.saturating_sub(1);
+                *n > 0
+            });
+            let stored = vision_contains_digest(state, session_id, &digest).await;
 
             let artifact_id = if !is_deduped && !read_only {
                 let args_json = format!(r#"{{"sha256":"{digest}"}}"#);
@@ -818,7 +875,7 @@ async fn normalize_messages_with_vision_airlock(
 
             if is_deduped {
                 vision_images_deduped = vision_images_deduped.saturating_add(1);
-            } else if !read_only && pending_seen.insert(digest.clone()) {
+            } else if !read_only && !stored && pending_seen.insert(digest.clone()) {
                 pending_commits.push(PendingVisionCommit {
                     sha256: digest.clone(),
                     payload: payload.clone(),
@@ -1129,7 +1186,9 @@ pub async fn api_chat_handler(
             ProxyError::BadRequest("Missing or empty required field 'messages'".to_string())
         })?;
 
-    let is_streaming = obj.get("stream").and_then(Value::as_bool).unwrap_or(false);
+    // Ollama's rule: an answer is a stream unless the request says `"stream": false`. Ollama and the runtime both
+    // stream a request without the field, so it must be read the same way here.
+    let is_streaming = obj.get("stream").and_then(Value::as_bool).unwrap_or(true);
     // MPI-11: a streamed chat may ask to stay open for mid-prompt injection (routes/inject.rs). It needs a live
     // upstream and a stream; anything else is refused instead of silently ignoring the flag (CWE-20).
     let wants_inject = obj
@@ -1245,7 +1304,7 @@ pub async fn api_chat_handler(
             // NXDB-PC-26: the runtime's store refusal is the person's to fix; say so instead of a 502.
             // (Also without the field: an automatic store; the code is allow-listed either way.)
             if matches!(upstream, crate::upstream::Upstream::Runtime(_)) {
-                if let Some(why) = runtime_store_refusal(client_resp).await {
+                if let Some(why) = runtime_refusal(client_resp).await {
                     return Err(ProxyError::BadRequest(why));
                 }
             }
@@ -1499,9 +1558,15 @@ pub async fn openai_chat_completions_handler(
                 })?;
 
         if !client_resp.status().is_success() {
+            let code = client_resp.status().as_u16();
+            // RRB-039: what the person can change is said to them; everything else stays a plain 502.
+            if matches!(upstream, crate::upstream::Upstream::Runtime(_)) {
+                if let Some(why) = runtime_refusal(client_resp).await {
+                    return Err(ProxyError::BadRequest(why));
+                }
+            }
             return Err(ProxyError::Upstream(format!(
-                "Upstream OpenAI chat endpoint returned HTTP {}",
-                client_resp.status().as_u16()
+                "Upstream OpenAI chat endpoint returned HTTP {code}"
             )));
         }
 
@@ -1740,7 +1805,9 @@ pub async fn api_generate_handler(
         return load_model_only(&state, model).await;
     };
 
-    let is_streaming = obj.get("stream").and_then(Value::as_bool).unwrap_or(false);
+    // Ollama's rule: an answer is a stream unless the request says `"stream": false`. Ollama and the runtime both
+    // stream a request without the field, so it must be read the same way here.
+    let is_streaming = obj.get("stream").and_then(Value::as_bool).unwrap_or(true);
     let session_id = obj
         .get("session_id")
         .and_then(Value::as_str)
@@ -1811,9 +1878,15 @@ pub async fn api_generate_handler(
                 })?;
 
         if !client_resp.status().is_success() {
+            let code = client_resp.status().as_u16();
+            // RRB-039: as in the chat handler.
+            if matches!(upstream, crate::upstream::Upstream::Runtime(_)) {
+                if let Some(why) = runtime_refusal(client_resp).await {
+                    return Err(ProxyError::BadRequest(why));
+                }
+            }
             return Err(ProxyError::Upstream(format!(
-                "Upstream Ollama /api/generate returned HTTP {}",
-                client_resp.status().as_u16()
+                "Upstream Ollama /api/generate returned HTTP {code}"
             )));
         }
 
@@ -2195,11 +2268,13 @@ mod tests {
             .unwrap();
         assert_eq!(resp1.headers()["x-nexus-vision-images-deduped"], "0");
 
-        // Turn 2: re-submits exact same image in history and via Ollama images array
+        // Turn 2: the same image in the history and again in the new message (Ollama images array): sent once.
         let req2 = json!({
             "model": "llava:latest",
             "session_id": "vision-sess-1",
             "messages": [
+                {"role": "user", "content": "Inspect diagram 1", "images": [big_b64]},
+                {"role": "assistant", "content": "A diagram."},
                 {"role": "user", "content": "Follow up on diagram 1", "images": [big_b64]}
             ],
             "stream": false
@@ -2365,15 +2440,54 @@ mod tests {
         assert_eq!(ok1.status(), StatusCode::OK);
         assert_eq!(ok1.headers()["x-nexus-vision-images-deduped"], "0");
 
-        // Attempt 3: Subsequent turn repeating image NOW deduplicates cleanly!
+        // Attempt 3: the model has no memory of the last request, so the picture goes again.
         let ok2 = api_chat_handler(State(st.clone()), Json(req))
             .await
             .unwrap();
-        assert_eq!(ok2.headers()["x-nexus-vision-images-deduped"], "1");
+        assert_eq!(ok2.headers()["x-nexus-vision-images-deduped"], "0");
+
+        // Attempt 4: a new chat of a client that sends no session, with the picture twice: it goes once, at its last
+        // place.
+        let twice = json!({
+            "model": "llava:latest",
+            "messages": [
+                { "role": "user", "content": "Read chart", "images": [big_img] },
+                { "role": "assistant", "content": "OK" },
+                { "role": "user", "content": "And now?", "images": [big_img] }
+            ],
+            "stream": false
+        });
+        for _ in 0..2 {
+            let ok3 = api_chat_handler(State(st.clone()), Json(twice.clone()))
+                .await
+                .unwrap();
+            assert_eq!(ok3.headers()["x-nexus-vision-images-deduped"], "1");
+        }
         task.abort();
 
         let bodies = captured.lock().await;
-        assert_eq!(bodies.len(), 3);
+        assert_eq!(bodies.len(), 5);
+        let pictures = |b: &Value| -> Vec<(String, usize)> {
+            b["messages"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .filter_map(|m| {
+                    let n = m["images"].as_array()?.len();
+                    (n > 0).then(|| (m["content"].as_str().unwrap_or_default().to_string(), n))
+                })
+                .collect()
+        };
+        for b in &bodies[1..3] {
+            assert_eq!(pictures(b).len(), 1, "sent on every request: {b}");
+        }
+        for b in &bodies[3..5] {
+            let p = pictures(b);
+            assert!(
+                p.len() == 1 && p[0].1 == 1 && p[0].0.contains("And now?"),
+                "{p:?}"
+            );
+        }
         let first_body = &bodies[0];
         // Proxy-only session_id must be stripped before upstream forwarding
         assert!(first_body.get("session_id").is_none());
@@ -2468,6 +2582,32 @@ mod tests {
             None
         );
         assert_eq!(store_refusal(b"not json"), None);
+    }
+
+    /// RRB-039: a prompt that is too long is explained in both error shapes; other texts and odd numbers never pass.
+    #[test]
+    fn length_refusal_passes_only_two_numbers() {
+        let openai = br#"{"error":{"type":"invalid_request_error","message":"invalid input: prompt length (361 tokens) exceeds model max_seq_len (128)"}}"#;
+        let text = length_refusal(openai).unwrap();
+        assert!(
+            text.contains("361 tokens") && text.contains("holds 128"),
+            "{text}"
+        );
+        let ollama = br#"{"error":"invalid input: prompt length (9 tokens) exceeds model max_seq_len (8)\r\nInjected: 1"}"#;
+        let text = length_refusal(ollama).unwrap();
+        assert!(
+            text.contains("holds 8.") && !text.contains("Injected"),
+            "{text}"
+        );
+        for other in [
+            &br#"{"error":"prompt length (x tokens) exceeds model max_seq_len (8)"}"#[..],
+            br#"{"error":"prompt length (1234567890 tokens) exceeds model max_seq_len (8)"}"#,
+            br#"{"error":{"message":"model not found"}}"#,
+            br#"{"error":7}"#,
+            b"not json",
+        ] {
+            assert_eq!(length_refusal(other), None);
+        }
     }
 
     /// NXDB-PC-20, catdb on `/api/chat` (2026-12-22): both context fields take a store name only and are refused for a
@@ -2730,6 +2870,48 @@ mod tests {
         let body: Value = serde_json::from_slice(&bytes).unwrap();
         assert_eq!(body["data"][0]["id"], "native-qwen");
         assert_eq!(body["data"][0]["owned_by"], "nexus-runtime");
+        rt.abort();
+    }
+
+    /// RRB-039 through the three handlers: a 400 with the reason, not a 502.
+    #[tokio::test]
+    async fn a_chat_too_long_for_the_model_is_a_400_with_the_reason() {
+        let refuse = || async {
+            (
+                StatusCode::BAD_REQUEST,
+                Json(json!({"error": {"message":
+                    "invalid input: prompt length (361 tokens) exceeds model max_seq_len (128)"}})),
+            )
+        };
+        let app = Router::new()
+            .route(
+                "/api/tags",
+                axum::routing::get(|| async { Json(json!({"models": [{"name": "native-tiny"}]})) }),
+            )
+            .route("/api/chat", post(refuse))
+            .route("/api/generate", post(refuse))
+            .route("/v1/chat/completions", post(refuse));
+        let (url, rt) = serve_app(app).await;
+        let mut st = test_state(false);
+        st.config.ollama_url = "http://127.0.0.1:9".to_string();
+        st.config.runtime_url = Some(url);
+        let chat = json!({"model": "native-tiny", "stream": false,
+            "messages": [{"role": "user", "content": "hello"}]});
+        let answers = [
+            api_chat_handler(State(st.clone()), Json(chat.clone())).await,
+            openai_chat_completions_handler(State(st.clone()), Json(chat)).await,
+            api_generate_handler(
+                State(st),
+                Json(json!({"model": "native-tiny", "prompt": "hello", "stream": false})),
+            )
+            .await,
+        ];
+        for (i, answer) in answers.into_iter().enumerate() {
+            match answer {
+                Err(ProxyError::BadRequest(m)) => assert!(m.contains("holds 128"), "{i}: {m}"),
+                other => panic!("{i}: {:?}", other.map(|r| r.status())),
+            }
+        }
         rt.abort();
     }
 

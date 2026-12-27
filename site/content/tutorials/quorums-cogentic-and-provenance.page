@@ -26,7 +26,7 @@ write down, look up and stamp. The page says for each one what it checks and wha
 |---|---|---|
 | Votes, called a **quorum** | Works on request | `POST /v1/nexus/quorums/evaluate` |
 | Proof sessions | Work on request | `POST /v1/nexus/cogentic` |
-| Safeguards | A list of switches. The runtime obeys a few of them by itself, the others only answer questions | `/v1/nexus/safeguards` |
+| Safeguards | A list of 24 entries. The runtime enforces 12 by itself and has one built in. The other 11 are recorded only: they answer questions | `/v1/nexus/safeguards` |
 | Signed records | On for everything made through the production routes. **Never for ordinary chat answers** | `POST /v1/nexus/production/text` |
 
 ::::step Define a short helper
@@ -124,14 +124,16 @@ ask /v1/nexus/safeguards/evaluate '{"safeguard_id": "destructive_fs_and_infra", 
 ```
 
 ```text
-{"safeguard_id":"destructive_fs_and_infra","status":"requires_confirmation","permitted":false,"enabled":true,...}
+{"safeguard_id":"destructive_fs_and_infra","status":"requires_confirmation","permitted":false,"enabled":true,...,"enforcement":"recorded_only"}
 ```
 
 With `"confirmed": true` in the same request the answer becomes `"status":"allowed_with_audit","permitted":true`. Nothing was
-deleted and nothing was blocked: this is an answer, and the asking program must obey it. The word "confirmed" comes from
+deleted and nothing was blocked: this is an answer, and the asking program must obey it. The field `enforcement` says so.
+It is on the main branch since 26 December 2026, not in the download, and has three values: `enforced`, `recorded_only` and
+`built_in`. The word "confirmed" comes from
 that program too. No window asks you.
 
-Other entries work by themselves. This one pauses long runs when memory or processor are nearly full. It is off at first:
+Entries with `enforced` work by themselves. This one pauses long runs when memory or processor are nearly full. It is off at first:
 
 ```sh
 ask /v1/nexus/safeguards/toggle '{"id": "resource_guard", "enabled": true}'

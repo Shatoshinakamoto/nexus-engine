@@ -153,6 +153,8 @@ async fn run(
                 .lock()
                 .map_err(|_| "engine-lock-poisoned".to_string())?;
             if slot.is_none() {
+                // LTX-E34: the operator's licence list comes before any weight (NIST AC-3).
+                crate::licence_gate::enforce_media("music-model", &dir, &[])?;
                 *slot = Some(MusicGen::load(&dir)?);
             }
             let engine = slot.as_mut().ok_or("engine-missing")?;
@@ -167,10 +169,12 @@ async fn run(
             )
         })?
         .map_err(|e| {
-            (
-                StatusCode::INTERNAL_SERVER_ERROR,
-                format!("generation-failed:{e}"),
-            )
+            crate::licence_gate::media_answer(&e).unwrap_or_else(|| {
+                (
+                    StatusCode::INTERNAL_SERVER_ERROR,
+                    format!("generation-failed:{e}"),
+                )
+            })
         })?;
     let wav = mg::encode_wav_mono16(&samples, mg::SAMPLE_RATE);
     let record = finish_output(
@@ -289,6 +293,8 @@ pub async fn produce_audio_stream(
                     .lock()
                     .map_err(|_| "engine-lock-poisoned".to_string())?;
                 if slot.is_none() {
+                    // LTX-E34: the operator's licence list comes before any weight (NIST AC-3).
+                    crate::licence_gate::enforce_media("music-model", &dir, &[])?;
                     *slot = Some(MusicGen::load(&dir)?);
                 }
                 let engine = slot.as_mut().ok_or("engine-missing")?;

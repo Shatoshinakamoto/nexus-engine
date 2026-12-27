@@ -70,8 +70,10 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 DIST = ROOT / "dist"
 REQUIRED_BINS = ["nexus-proxy", "nexus-runtime", "nexus-ollama", "nexus-ir", "nexus-ternary"]
 LICENSE_FILES = ["README.md", "LICENSE-MIT", "LICENSE-APACHE", "NOTICE"]
-# Node >= 22.13 is package.mjs's documented floor.
+# The gateway needs node:sqlite without a flag: Node 22.13 and newer in the 22 line, or 23.4 and newer (the same rule as
+# the `engines` field of package.json).
 NODE_MIN = (22, 13)
+NODE_23_MIN = (23, 4)
 BUNDLES_BY_OS = {"Linux": "deb,rpm", "Windows": "nsis", "Darwin": "app"}
 STAGES = ("workspace", "desktop", "manifest")
 
@@ -125,8 +127,8 @@ def preflight(report: Report) -> dict[str, tuple[bool, str]]:
     checks = {
         "cargo": (shutil.which("cargo") is not None, "install Rust via rustup (https://rustup.rs)"),
         "node": (
-            (v := node_version()) is not None and v >= NODE_MIN,
-            f"install Node.js >= {NODE_MIN[0]}.{NODE_MIN[1]} (claude-rust/scripts/package.mjs floor)",
+            (v := node_version()) is not None and (v >= NODE_23_MIN or NODE_MIN <= v < (23, 0)),
+            "install Node.js 22.13 or newer in the 22 line, or 23.4 or newer (24 LTS works)",
         ),
         "npm": (shutil.which("npm") is not None, "npm ships with Node.js"),
         "python3": (shutil.which(sys.executable) is not None, "python3 runs this script"),
@@ -192,7 +194,7 @@ def stage_workspace(report: Report, tools: dict) -> list[pathlib.Path]:
 def stage_desktop(report: Report, tools: dict, bundles: str | None) -> pathlib.Path | None:
     need_node = not tools["node"][0] or not tools["npm"][0] or not tools["cargo"][0]
     if need_node:
-        report.line("BLOCKED desktop: requires node >= 22.13, npm and cargo")
+        report.line("BLOCKED desktop: requires Node.js 22.13+ (22 line) or 23.4+, npm and cargo")
         return None
     steps = [
         ("npm ci (root)", ["npm", "ci", "--ignore-scripts"], ROOT),

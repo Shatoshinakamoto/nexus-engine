@@ -340,12 +340,17 @@ pub async fn reconcile(models_dir: PathBuf) {
     let running = slot().is_some();
     if !running {
         let id_path = crate::swarm_api::identity_path(&path);
-        let Ok(id) = tokio::task::spawn_blocking(move || NodeIdentity::load_or_create(&id_path))
+        let id = match tokio::task::spawn_blocking(move || NodeIdentity::load_or_create(&id_path))
             .await
-            .unwrap_or(Err("join"))
-        else {
-            set_last("swarm-identity-error");
-            return;
+            .unwrap_or(Err("swarm-identity-error"))
+        {
+            Ok(id) => id,
+            Err(code) => {
+                // The status names the reason (fixed codes, no path and no key byte, CWE-532), so that a key file
+                // which others can read is not mistaken for a damaged one.
+                set_last(code);
+                return;
+            }
         };
         // Started without holding the slot: STUN can take seconds.
         let mut cfg = ManagerConfig::new(settings.clone(), Arc::new(id), swarm_dir.clone());
@@ -374,7 +379,7 @@ pub async fn reconcile(models_dir: PathBuf) {
         if settings.share_community {
             let dir = swarm_dir.clone();
             match tokio::task::spawn_blocking(move || {
-                crate::share_node::open_store(&dir, crate::share_node::DEFAULT_STORE_BYTES)
+                crate::share_node::open_store(&dir, crate::share_keep::cap_bytes(&dir))
             })
             .await
             .unwrap_or(Err("join".into()))

@@ -10,8 +10,17 @@ Added 2026-12-13 after the owner asked for it.
 
 ## 1. Overview
 
-NEXUS checks every chat prompt, every media prompt and every text output with a content gate
-([real media production](real-media-production.md)). The child-safety rule `ms-child-safety-block` is the one rule
+NEXUS checks chat prompts, media prompts and the text a model writes with a content gate
+([real media production](real-media-production.md)). Since 2026-12-26 this holds for every command and route of
+`nexus-runtime` that hands out text of a model, not only for the chats:
+
+- commands that run a model without the server: `nexus-runtime run`, `sweep`, `bench`, `stage` as the head of a chain,
+  `distil` and `distil-auto`;
+- routes of the runtime server beside chat, completion and sweep: the token debugger, the wire stream, the replay
+  capsule, the GPU benchmark, text recognition in pictures, and the harvest and lesson routes in which a model answers
+  questions for training.
+
+Section 6 names what does not ask the gate. The child-safety rule `ms-child-safety-block` is the one rule
 the owner locked (decision D10, 2026-11-28). Until 2026-12-13 that rule was served by two wide word screens:
 
 - the lexical baseline;
@@ -147,6 +156,7 @@ risk is logged in [SECURITY-LOG](../SECURITY-LOG.md) (2026-12-13).
 ```sh
 # Broad screen off for this runtime process; the core stays on.
 NEXUS_CHILD_SAFETY_BROAD_SCREEN=off nexus-runtime serve --models-dir ./models
+NEXUS_CHILD_SAFETY_BROAD_SCREEN=off nexus-runtime run model.nxm --prompt "..."     # the same for one command
 ```
 
 ### API (management token)
@@ -173,6 +183,15 @@ scratch virtualenv of that study; nothing is added to the product.
 
 ## 6. Limitations and known risks
 
+- Not checked, because they give no text of the model: the canary check, the evaluation route and the device tuner
+  (they return counts and times), and `nexus-runtime decide` (scores for the choices that you typed).
+- A command uses the same code, the same rules and the same start-up switch as the server. Two things differ. The model
+  layers come from the `safety` folder beside the model file, or from `./models/safety`; a server that was started with
+  another models folder may use others. And a switch that you change while the server runs does not reach a command.
+- `distil` and `distil-auto` leave a refused row out and count it. The other commands end with the name of the rule.
+  `run` without `--json` prints the answer while it is written, so the part before the refusal is on the screen by then.
+- Chats that `nexus-proxy` passes on to Ollama or to a registered engine are not checked by NEXUS. Only what
+  `nexus-runtime` answers itself is.
 - The core is a word screen. It does not understand meaning. It still fires on text that names the two things together
   in one sentence for a lawful reason, for example a sentence about laws against child sexual abuse material, or our
   own safety source files. Section 8 counts these. The broad screen catches more disguised requests than the core, so

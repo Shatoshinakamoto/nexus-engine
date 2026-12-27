@@ -1,0 +1,70 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "0f40c1bb605d003ae8b9bd32a97aeb2c2a96c32b6961d166f003891a6277fd34",
+   "size": 2159
+  },
+  "artifacts/light-setup-find-nexus.png": {
+   "sha256": "fe2c67fad41e432b5e70e12bc96b031f08541354db45c16cab057fe2568de46e",
+   "size": 150595
+  },
+  "command.txt": {
+   "sha256": "c4a87ef466fb884b3e465edd44208dbbab21b4cf7eab7a36218e15246bd71fcd",
+   "size": 110
+  },
+  "environment.md": {
+   "sha256": "6aae2606653f4c5829a5b9428109cdd5e8cac913b54c1f405a82d9c15d5a433a",
+   "size": 130
+  },
+  "logs/core.log": {
+   "sha256": "8f6f9ca27b0444d1bb8bda784747d4430a2e449253566a523379c0c84b6ff34f",
+   "size": 71281
+  },
+  "logs/uismoke.log": {
+   "sha256": "4962e39a04c65a3d6939490df69f7832fac5994f63fb3d1dfbfe8d74a7eb1175",
+   "size": 21424
+  },
+  "results/summary.txt": {
+   "sha256": "2eb3a58605213dc3941bb52065f833d38e3ecbb62af61463bc2c81c9274ecdfa",
+   "size": 259
+  }
+ },
+ "previous": {
+  "manifest_sha256": "e432ad5d37e609e9623862d2035b5a740292d862a963199b4d2f3a8567894741",
+  "run_id": "2026-12-26_181012Z_runtime_ca4e856"
+ },
+ "run": {
+  "area": "claude-rust",
+  "branch_or_pr": "claude/engine-pc-records-1798302412",
+  "collected_utc": "2026-12-26T18:40:05Z",
+  "commit": "c61ca415a2ebe04d42c842e9dc245b14eb5783de",
+  "count_unit": "",
+  "date_utc": "2026-12-26T18:40:05Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-26_184005Z_claude-rust_c61ca41",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 1260,
+  "record": "imported",
+  "redactions": {
+   "logs/core.log": {
+    "secret": 1
+   }
+  },
+  "requested_by": "Audit and finish all roadmaps",
+  "shortened_logs": [],
+  "skipped": 20,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "First-run setup suggests the engine built in the same checkout",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

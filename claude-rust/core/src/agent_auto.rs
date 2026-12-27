@@ -28,6 +28,20 @@ pub struct Memory {
     pub available: u64,
 }
 
+/// Available bytes from macOS `vm_stat` output: free, inactive and speculative pages times the page size named in its
+/// first line. None for any other text. The same rule as `nexus-ollama` `mac_memory.rs`.
+#[cfg_attr(not(any(test, target_os = "macos")), allow(dead_code))]
+fn vm_stat_available(out: &str) -> Option<u64> {
+    let page: u64 = out.lines().next()?.split("page size of ").nth(1)?.split_whitespace().next()?.parse().ok()?;
+    let pages = out
+        .lines()
+        .filter_map(|l| l.split_once(':'))
+        .filter(|(k, _)| matches!(k.trim(), "Pages free" | "Pages inactive" | "Pages speculative"))
+        .filter_map(|(_, v)| v.trim().trim_end_matches('.').parse::<u64>().ok())
+        .reduce(u64::saturating_add)?;
+    Some(pages.saturating_mul(page)).filter(|b| *b > 0)
+}
+
 /// Reads this computer's total and available memory. None when the OS does not say.
 pub fn memory() -> Option<Memory> {
     #[cfg(target_os = "linux")]
@@ -57,8 +71,14 @@ pub fn memory() -> Option<Memory> {
         if rc != 0 || total == 0 {
             return None;
         }
-        // macOS keeps file cache in "used" memory; half of the total is a conservative available figure.
-        return Some(Memory { total, available: total / 2 });
+        // SECURITY: fixed absolute program path, no arguments, no shell (CWE-78, CWE-426).
+        let available = std::process::Command::new("/usr/bin/vm_stat")
+            .output()
+            .ok()
+            .filter(|o| o.status.success())
+            .and_then(|o| vm_stat_available(&String::from_utf8_lossy(&o.stdout)))
+            .unwrap_or(total / 2);
+        return Some(Memory { total, available: available.min(total) });
     }
     #[cfg(windows)]
     {
@@ -126,7 +146,7 @@ pub fn list_models(base: &str, key: Option<&str>) -> Result<(Vec<(String, u64)>,
     let rt = tokio::runtime::Builder::new_current_thread().enable_all().build().map_err(|e| e.to_string())?;
     // SECURITY: a server on this computer: no proxy and no redirects (CWE-200, CWE-601).
     let client = crate::local_http::client_for(&url, |b| b.timeout(Duration::from_secs(20))).map_err(|e| e.to_string())?;
-    let mut req = client.get(format!("{}/api/tags", url.as_str().trim_end_matches('/')));
+    let mut req = client.get(format!("{}/api/tags", crate::work_loop::server_base(url.as_str())));
     if let Some(k) = key {
         req = req.bearer_auth(k);
     }
@@ -263,6 +283,14 @@ pub fn cache_path(data_dir: &Path) -> PathBuf {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn mac_memory_counts_the_pages_that_can_be_used() {
+        let vm = "Mach Virtual Memory Statistics: (page size of 16384 bytes)\nPages free:  100.\nPages active:  999.\nPages inactive:  50.\nPages speculative:  10.\n";
+        assert_eq!(vm_stat_available(vm), Some(160 * 16384));
+        assert_eq!(vm_stat_available("nonsense"), None);
+        assert_eq!(vm_stat_available("(page size of 4096 bytes)\nPages active: 5."), None);
+    }
 
     #[test]
     fn ranks_fitting_coder_models_first_then_largest() {

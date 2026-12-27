@@ -11,7 +11,7 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { CAPABILITY_OPTIONS, cleanSavedSearches, priceText, FORMAT_OPTIONS, isNewSince, loadAcceptedLicences, loadSavedSearches, paramsText, parseBillions, SORT_OPTIONS, storeAcceptedLicences, storeSavedSearches, DISCOVER_SOURCES, mergeSourceResults, sourceLabel, exactFitText, FIT_CONTEXTS, MAX_MODEL_YAML_BYTES, modelYamlFacts, fitTone, formFromSettings, gb, jobActions, jobText, settingsChips, settingsFromForm } from "../src/lib/hubModels.ts";
+import { CAPABILITY_OPTIONS, cleanSavedSearches, priceText, FORMAT_OPTIONS, isNewSince, loadAcceptedLicences, loadSavedSearches, paramsText, parseBillions, SORT_OPTIONS, storeAcceptedLicences, storeSavedSearches, DISCOVER_SOURCES, mergeSourceResults, sourceLabel, exactFitText, FIT_CONTEXTS, MAX_MODEL_YAML_BYTES, modelYamlFacts, fitTone, formFromSettings, gb, jobActions, jobText, settingsChips, settingsFromForm, chatSettings, savedFor } from "../src/lib/hubModels.ts";
 import { cpuText, memText, soonestUnloadMinutes } from "../src/layout/StatusBar.tsx";
 import { DEVELOPER_ONLY_VIEWS, normalizeLayoutPrefs, showsAdvanced, showsDeveloper, visibleNavItems } from "../src/lib/layoutPrefs.ts";
 import { createMockHub, readLinkDemo } from "../src/bridge/mockHub.ts";
@@ -84,8 +84,8 @@ test("status bar text: memory, CPU and the soonest TTL unload", () => {
   assert.equal(cpuText({ memTotal: 1, memAvailable: 1, cpuPercent: 12.6, cores: 8 }), "CPU 13 %");
   assert.equal(cpuText({ memTotal: 1, memAvailable: 1, cpuPercent: null, cores: 8 }), "CPU …");
   const now = Date.parse("2026-12-12T10:00:00Z");
-  assert.equal(soonestUnloadMinutes([{ expires_at: "2026-12-12T10:30:00Z" }, { expires_at: "2026-12-12T10:05:00Z" }, { expires_at: "0001-01-01T00:00:00Z" }], now), 5);
-  assert.equal(soonestUnloadMinutes([{ expires_at: "not a date" }], now), null);
+  assert.equal(soonestUnloadMinutes(["2026-12-12T10:30:00Z", "2026-12-12T10:05:00Z", "0001-01-01T00:00:00Z"].map((t) => ({ expiresAt: Date.parse(t) })), now), 5);
+  assert.equal(soonestUnloadMinutes([{ expiresAt: null }], now), null);
 });
 
 test("experience levels: Simple hides advanced, Power hides developer-only views, Developer shows all", () => {
@@ -389,4 +389,54 @@ test("Kaggle source is search-only and links out to an allow-listed page", async
   assert.ok(!isAllowedExternal("https://kaggle.com.evil.example/models/x"));
   const src = (await import("node:fs")).readFileSync(new URL("../src/components/ModelDiscover.tsx", import.meta.url), "utf8");
   assert.match(src, /s\.value !== "cloud" && s\.value !== "kaggle"/, "Kaggle is excluded from the All search");
+});
+
+// The settings saved per model in My Models reach the chat (they were saved and never used).
+test("the chat uses the model's saved settings until the person types others", () => {
+  const none = { temperature: null, topP: null, systemPrompt: null };
+  const saved = { temperature: 0.1, topP: 0.5, systemPrompt: "Answer in French." };
+  assert.deepEqual(chatSettings(none, saved, 0.7), { temperature: 0.1, topP: 0.5, systemPrompt: "Answer in French." });
+  assert.deepEqual(chatSettings(none, undefined, 0.7), { temperature: 0.7, topP: 0.92, systemPrompt: "" });
+  // Typed values win, also an emptied system prompt; 0 is a real temperature.
+  assert.deepEqual(chatSettings({ temperature: "0", topP: "1", systemPrompt: "" }, saved, 0.7), { temperature: 0, topP: 1, systemPrompt: "" });
+  // Out of range or no number: the temperature falls back, top-p is left out of the request.
+  assert.deepEqual(chatSettings({ temperature: "9", topP: "abc", systemPrompt: null }, saved, 0.7), { temperature: 0.1, topP: undefined, systemPrompt: "Answer in French." });
+});
+
+test("saved settings are found under the names the lists use, never on the object itself", () => {
+  const all = { "tiny.nxm": { temperature: 0.2 }, "llama3.2:latest": { topP: 0.4 } };
+  assert.equal(savedFor(all, "tiny")?.temperature, 0.2);
+  assert.equal(savedFor(all, "llama3.2")?.topP, 0.4);
+  assert.equal(savedFor(all, "other"), undefined);
+  assert.equal(savedFor(all, "constructor"), undefined);
+});
+
+// The texts next to the source buttons must say what the search does: "All sources" asks three catalogs, not every
+// one, and mature Civitai models can be switched on (Settings › Privacy), so a hint that says "always hidden" is wrong.
+test("Discover texts match what the search does", async () => {
+  const { DISCOVER_SOURCES } = await import("../src/lib/hubModels.ts");
+  const src = (await import("node:fs")).readFileSync(new URL("../src/components/ModelDiscover.tsx", import.meta.url), "utf8");
+  assert.doesNotMatch(src, /every source at once/i);
+  assert.match(src, /title=\{`Search \$\{ALL_SEARCH_NAMES\} at once`\}/, "the button names the catalogs it asks");
+  const civitai = DISCOVER_SOURCES.find((s) => s.value === "civitai");
+  assert.ok(civitai && /hidden unless you turn on 'Show mature \(18\+\) models'/.test(civitai.hint));
+  assert.ok(civitai && !/cannot be turned on/.test(civitai.hint));
+});
+
+// CWE-359: the person decides about the catalog search on one sentence in Settings and in the first setup. It must name
+// every catalog that receives the search words, and both places must show the same sentence.
+test("the privacy text of the catalog search names every catalog that gets the words", async () => {
+  const { CATALOG_SEARCH_SENDS, DISCOVER_SOURCES } = await import("../src/lib/hubModels.ts");
+  const { readFileSync } = await import("node:fs");
+  for (const s of DISCOVER_SOURCES) {
+    const name = s.value === "cloud" ? "OpenRouter" : s.label.replace(/ \(.*\)$/, "").replace(/ gallery$/, "");
+    assert.ok(CATALOG_SEARCH_SENDS.includes(name), `${s.value} is missing in the privacy text`);
+  }
+  assert.match(CATALOG_SEARCH_SENDS, /internet address/);
+  for (const view of ["Settings", "Setup"]) {
+    const src = readFileSync(new URL(`../src/views/${view}.tsx`, import.meta.url), "utf8");
+    assert.match(src, /title="Search model catalogs" description=\{CATALOG_SEARCH_SENDS\}/, view);
+    assert.doesNotMatch(src, /Nothing else is sent/, view);
+    assert.doesNotMatch(src, /Once a day, asks github\.com/, `${view}: updates are only looked up on a press`);
+  }
 });

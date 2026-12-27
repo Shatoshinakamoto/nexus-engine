@@ -1,3 +1,4 @@
+//! **Not connected (PRC-78):** no program, route or page uses this module yet; only its tests or examples do.
 // =============================================================================
 // File: crates/nexus-runtime/src/shadow_clone.rs
 // Purpose: Ephemeral shadow-clone testing (fourth mode CAP-432, Domain XI, 2026-12-08).

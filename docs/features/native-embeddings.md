@@ -12,7 +12,11 @@ This is stage `NRT-2` of [the native runtime plan](../roadmap/NATIVE-RUNTIME-PLA
 (2026-12-05) the BERT family runs natively too: `bert` GGUFs (all-MiniLM, BGE and other plain BERT encoders) and
 `nomic-bert` GGUFs (nomic-embed-text v1 / v1.5, the default Ollama embedding model) load directly or convert, and run
 on their own bidirectional, post-LayerNorm encoder graph with a native WordPiece tokenizer. Cross-encoder rerankers
-are still open.
+run natively since 2026-12-12 ([native-rerank.md](native-rerank.md)).
+
+Since 2026-12-26 these files load too: bge-m3 (`bert` with the XLM-RoBERTa tokenizer), nomic-embed-text v2
+(`nomic-bert-moe`), and EmbeddingGemma as llama.cpp writes it (`gemma-embedding`). Rerankers:
+[native-rerank.md](native-rerank.md).
 
 ## 2. How it works
 
@@ -57,6 +61,16 @@ flowchart LR
     (no extra final norm: the last LayerNorm is it).
   - *Prompts*: nomic-embed-text gets `search_query: ` / `search_document: ` from `prompt_variant`, unless the text
     already starts with a nomic task prefix (as Ollama clients send it); plain BERT gets the raw text.
+- **Since 2026-12-26**:
+  - *XLM-RoBERTa tokenizer* (`build_unigram`): SentencePiece unigram pieces with the character map of the file, split on white
+    space. The token ids equal those of the Hugging Face tokenizer on the test texts.
+  - *nomic-embed-text v2*: half of its layers choose 2 of 8 experts per token. The layers and experts are plain GELU
+    layers; a file with gate tensors runs as SwiGLU.
+  - *EmbeddingGemma from llama.cpp*: the names are read as those of the `gemma3` form (`dense_2`, `dense_3` become `dense.0`,
+    `dense.1`), and attention is bidirectional.
+  - *Embedding space*: the space id contains a digest of the model. A file without a recorded digest gets one from the names,
+    shapes and first bytes of its tensors. Before, all such models shared the text `unpinned-source`, so one document index
+    could mix two models. An index made that way asks to be built again.
 - **Chat models keep the old path:** a chat model asked for embeddings still uses the token-row mean (tagged in the
   `embedding_space`), so existing callers are not broken. An embedding model refuses chat.
 
@@ -67,7 +81,7 @@ flowchart LR
 | Huge input | text over `MAX_PROMPT_BYTES` refused before tokenizing; tokens truncated to `max_tokens` (at most `MAX_EMBED_BLOCK` = 4096) | CWE-400, NIST SC-5 |
 | Malformed model file | pooling types outside mean/cls/last refused; dense projections must chain from the model width; missing `output_norm` refused | CWE-20, CWE-754, NIST SI-10 |
 | Silent wrong answer | a zero or non-finite vector is refused instead of returned; a chat request to an embedding model is refused by name | CWE-754 |
-| Malformed BERT-family file (`NRT-2b`) | family allow-list (`bert`, `nomic-bert`); geometry bounds (at most 48 layers, width 4096, MLP 16384, 8192 positions, 16 token types; heads divide the width); every tensor matched by name and shape, unknown tensors (reranker heads, ALiBi, MoE experts) refused by name; special token ids must lie inside the vocabulary; the encoder re-validates the manifest at load; non-finite hidden states refused | CWE-20, CWE-125, CWE-400, CWE-754, NIST SI-10 |
+| Malformed BERT-family file (`NRT-2b`) | family allow-list (`SUPPORTED_ENCODER_FAMILIES` in `encoder.rs`); geometry bounds (at most 48 layers, width 4096, MLP 16384, 8192 positions, 16 token types; heads divide the width); every tensor matched by name and shape, unknown tensors refused by name; special token ids must lie inside the vocabulary; the encoder re-validates the manifest at load; non-finite hidden states refused | CWE-20, CWE-125, CWE-400, CWE-754, NIST SI-10 |
 | Tokenizer work on hostile text (`NRT-2b`) | text capped by `MAX_PROMPT_BYTES`; a word over 100 characters is one `[UNK]`; every id is checked against the vocabulary size (out of range becomes `[UNK]`) | CWE-400, CWE-125 |
 | Information in errors | fixed refusal strings; no input text or path echoed | CWE-209, ASVS V7.4 |
 
@@ -84,18 +98,19 @@ nexus-ollama compile qwen3-embedding:0.6b --policy q8_0 -o ~/models/qwen3-embedd
 
 # 2. Serve and embed (OpenAI shape).
 nexus-runtime serve --models-dir ~/models &
-curl -s localhost:11434/v1/embeddings -H 'Content-Type: application/json' \
+curl -s localhost:11436/v1/embeddings -H 'Content-Type: application/json' \
   -d '{"model": "embeddinggemma", "input": ["Cats purr by vibrating their larynx.", "Stock markets fell today."]}'
-curl -s localhost:11434/v1/embeddings -H 'Content-Type: application/json' \
+curl -s localhost:11436/v1/embeddings -H 'Content-Type: application/json' \
   -d '{"model": "embeddinggemma", "prompt_variant": "query", "input": "How do cats purr?"}'
 
 # 3. Ollama shape.
-curl -s localhost:11434/api/embed -d '{"model": "qwen3-embedding", "input": "How do cats purr?"}'
+curl -s localhost:11436/api/embed -H 'Content-Type: application/json' \
+  -d '{"model": "qwen3-embedding", "input": "How do cats purr?"}'
 
 # 4. BERT family (NRT-2b): put the GGUF in the models folder as it is (no conversion needed).
 cp ~/.ollama/models/blobs/<nomic-embed-text blob> ~/models/nomic-embed-text.gguf   # or any bert / nomic-bert GGUF
 python3 -I scripts/real/fetch_models.py fetch all-minilm-l6-v2-gguf               # pinned plain-BERT test model
-curl -s localhost:11434/v1/embeddings -H 'Content-Type: application/json' \
+curl -s localhost:11436/v1/embeddings -H 'Content-Type: application/json' \
   -d '{"model": "nomic-embed-text", "prompt_variant": "query", "input": "How do cats purr?"}'
 ```
 
@@ -112,15 +127,15 @@ The decoder-family path uses the engine's own kernels only.
 
 - Supported: decoder-family embedders (Gemma 3, Qwen 2/3, Llama) and, since `NRT-2b`, `bert` and `nomic-bert`.
   Since PRC-14 (2026-12-12) `jina-bert-v2` and `modern-bert` encoders and cross-encoder rerankers run natively too
-  ([native-rerank.md](native-rerank.md)). Still refused at convert: `nomic-bert-moe` (nomic-embed-text v2),
-  `jina-bert-v3`, `neo-bert`, `t5encoder`. `/v1/rerank` on an embedding model is cosine over embeddings; on a
+  ([native-rerank.md](native-rerank.md)). Still refused, both when a file is converted and when it
+  is loaded as it is: `jina-bert-v3`, `neo-bert`, `t5encoder`. `/v1/rerank` on an embedding model is cosine over embeddings; on a
   reranker model it is the cross-encoder.
 - BERT-family limits: uncased tokenization only (lowercase + accent stripping, as nomic-embed, MiniLM and BGE were
   trained); a cased BERT would get lowercased input. Mean and CLS pooling only; sentence-transformers `Dense`
   projections on a BERT are refused. Segment 0 only (no sentence-pair input). Attention runs one head at a time on
   the CPU (MiniLM about 0.03 s, nomic about 0.1 s per short text on 4 vCPU).
-- Inputs longer than `max_tokens` are truncated; the response counts the tokens used in `usage.prompt_tokens` but
-  does not yet flag the truncation itself. EmbeddingGemma's limit is 512 tokens, MiniLM's 512, nomic-embed-text's
+- Inputs longer than `max_tokens` are truncated; the response counts the tokens used in `usage.prompt_tokens`,
+  and `nexus_truncated_inputs` says how many inputs were cut. At most 4,096 tokens are read, also for bge-m3 (8,192). EmbeddingGemma's limit is 512 tokens, MiniLM's 512, nomic-embed-text's
   2048.
 - Query vs passage prompts: `/v1/embeddings` takes `"prompt_variant": "query"` or `"passage"` (the default);
   `/api/embed` always embeds passages; the rerank route embeds its query as a query and its documents as passages.
@@ -134,11 +149,21 @@ The decoder-family path uses the engine's own kernels only.
 | `embedding pooling type N is not supported` at convert | The GGUF declares a pooling the engine does not implement; only mean, cls and last are supported. |
 | `embedding projection 'dense.N.weight' does not chain from width W` | The projection tensors are damaged or of another layout; re-download the model. |
 | `embedding input exceeds safety limit` | Split the text; one input must stay under the prompt byte cap. |
-| `'<family>' embedding model: tensor '...' is not part of the supported encoder graph` | The BERT-family file has extra tensors (a reranker head, ALiBi, experts); that variant is not supported yet. |
+| `'<family>' encoder: tensor '...' is not part of the supported encoder graph` | The BERT-family file has tensors that this encoder does not run; that variant is not supported yet. |
 | `encoder tensor '...' has shape ...` / `encoder geometry: ...` | The file does not match its own metadata; re-download it. |
-| `embedding encoder tokenizer 'X' is not supported` | Only WordPiece (`tokenizer.ggml.model = bert`) BERT-family files are supported. |
+| `embedding encoder tokenizer 'X' is not supported` | WordPiece (`bert`), SentencePiece unigram (`t5`) and the two BPE kinds in [native-rerank.md](native-rerank.md) are supported. |
 
 ## 8. Test evidence
+
+- `cargo test -p nexus-runtime --test search_models_real` against the examples on the model pages (2026-12-26, run [`2026-12-26_231906Z_review-faults_1d5d1cf`](../../HistoryTest/runs/2026-12-26_231906Z_review-faults_1d5d1cf/RUN.md)):
+
+  | Model | On the model page | NEXUS |
+  |---|---|---|
+  | bge-m3 (Q8_0) | 0.6265, 0.3477, 0.3499, 0.6780 | 0.6254, 0.3479, 0.3496, 0.6788 |
+  | nomic-embed-text v2 (Q4_0) | 0.9118 | 0.8995 |
+  | EmbeddingGemma 300M (Q8_0, llama.cpp) | 0.3011, 0.6359, 0.4930, 0.4889 | 0.3005, 0.6359, 0.4934, 0.4892 |
+
+  bge-m3 in Q4_0 gave 0.688 for the first pair, so low-bit files of this model are not advised.
 
 - Real run [`2026-11-30_074833Z_runtime-embeddings_4bf28a3`](../../HistoryTest/runs/2026-11-30_074833Z_runtime-embeddings_4bf28a3/RUN.md):
   `tests/real/runtime/test_embeddings_real.py` through `nexus-runtime serve` (6 passed) plus

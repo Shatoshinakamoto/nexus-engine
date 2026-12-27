@@ -25,7 +25,7 @@ use rusqlite::{params, Connection, OptionalExtension};
 use serde::{Deserialize, Serialize};
 
 use crate::atlas::{Action, Atlas};
-use crate::skills::{Skill, SkillLibrary};
+use crate::skills::{Compiled, Skill, SkillLibrary, Typing, WayStep};
 use crate::store::{now_ms, open_db, open_memory, printable, sq, EmbError};
 use crate::vault::Vault;
 
@@ -103,6 +103,18 @@ pub struct DemoCapture {
     con: Connection,
 }
 
+/// Names of the vault fields whose value stands in `text`.
+///
+/// SECURITY: fails closed. A field that cannot be opened might stand in the text, and a recording is kept, so nothing is
+/// recorded until the field is stored again or removed (CWE-312, CWE-636).
+fn secrets_in(v: &Vault, text: &str) -> Result<Vec<String>, EmbError> {
+    let found = v.leak_scan(text)?;
+    if !found.unchecked.is_empty() {
+        return Err(EmbError("fields_not_checked"));
+    }
+    Ok(found.leaked)
+}
+
 impl DemoCapture {
     /// Opens or creates a demo-capture database (0600, symlinks refused).
     pub fn open(path: impl AsRef<Path>) -> Result<Self, EmbError> {
@@ -169,7 +181,7 @@ impl DemoCapture {
                     param_idx += 1;
                     // Check if the caller passed raw vault text: convert single match to a vault handle or refuse!
                     if let Some(v) = vault {
-                        let hits = v.leak_scan(raw)?;
+                        let hits = secrets_in(v, raw)?;
                         if hits.len() == 1 {
                             let handle = format!("{{vault:{}}}", hits[0]);
                             replay_args.insert(param_name.clone(), handle.clone());
@@ -202,7 +214,7 @@ impl DemoCapture {
 
         let json = serde_json::to_string(&sanitized).map_err(|_| EmbError("store"))?;
         if let Some(v) = vault {
-            if !v.leak_scan(&json)?.is_empty() {
+            if !secrets_in(v, &json)?.is_empty() {
                 return Err(EmbError("raw_secret_detected"));
             }
         }
@@ -230,7 +242,11 @@ impl DemoCapture {
         ))
     }
 
-    /// Compiles a recorded demonstration into [`Atlas`] transitions and [`SkillLibrary`] checked skill.
+    /// Compiles a recorded demonstration into [`Atlas`] transitions and [`SkillLibrary`] checked skill (one success is
+    /// enough, because the person showed it). Text that was typed on those screens at another time and that the demo does
+    /// not hold is asked about ([`Typing::Ask`]); [`DemoCapture::compile_to_skill_with`] takes the answer.
+    ///
+    /// Errors: `bad_demo`, `unknown_demo`, `store`, atlas errors and those of [`SkillLibrary::compile`].
     pub fn compile_to_skill(
         &self,
         demo_id: &str,
@@ -238,6 +254,25 @@ impl DemoCapture {
         atlas: &Atlas,
         skills: &SkillLibrary,
     ) -> Result<Skill, EmbError> {
+        self.compile_to_skill_with(demo_id, skill_name, atlas, skills, Typing::Ask)
+            .map(|c| c.skill)
+    }
+
+    /// [`DemoCapture::compile_to_skill`] with the person's choice for typed text that the demo does not hold
+    /// ([`Typing`]); the answer names what the skill leaves out.
+    ///
+    /// The skill holds exactly the shown steps, also when the map knows a shorter way.
+    ///
+    /// Errors: as `compile_to_skill`. All but `store` come before anything is recorded, so a compile that is tried again does not
+    /// count the demonstration twice.
+    pub fn compile_to_skill_with(
+        &self,
+        demo_id: &str,
+        skill_name: &str,
+        atlas: &Atlas,
+        skills: &SkillLibrary,
+        typing: Typing,
+    ) -> Result<Compiled, EmbError> {
         check_id(demo_id, "bad_demo")?;
         let raw: Option<String> = self
             .con
@@ -251,19 +286,29 @@ impl DemoCapture {
         if steps.is_empty() {
             return Err(EmbError("bad_demo"));
         }
-        for s in &steps {
-            atlas.record(&s.from_state, &s.action, &s.to_state, true)?;
+        skills.check_new(skill_name)?;
+        // SECURITY: the skill is exactly what the person showed. A shorter way that the map happens to know could go
+        // without a text that was typed here (OWASP LLM06).
+        let way: Vec<WayStep> = steps
+            .into_iter()
+            .map(|s| (s.from_state, s.action, s.to_state))
+            .collect();
+        // An unknown screen would stop the recording below halfway.
+        for state in way.iter().flat_map(|(from, _, to)| [from, to]) {
+            atlas.app_of(state)?.ok_or(EmbError("unknown_state"))?;
         }
-        let start = &steps[0].from_state;
-        let goal = &steps[steps.len() - 1].to_state;
-        let skill = skills.compile(atlas, skill_name, start, goal, 1)?;
+        let laid = SkillLibrary::lay_out(atlas, &way, 1, typing, true)?;
+        for (from, action, to) in &way {
+            atlas.record(from, action, to, true)?;
+        }
+        let made = skills.store_way(atlas, skill_name, &way, laid, None)?;
         self.con
             .execute(
                 "UPDATE demos SET compiled_skill=?2 WHERE id=?1",
                 params![demo_id, skill_name],
             )
             .map_err(sq)?;
-        Ok(skill)
+        Ok(made)
     }
 
     /// Reads back a recorded demonstration session.

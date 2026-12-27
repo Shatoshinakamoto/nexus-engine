@@ -1,0 +1,149 @@
+
+running 18 tests
+test bad_datasets_and_bounds_are_refused ... FAILED
+test caller_can_only_tighten_the_gate ... FAILED
+test good_merge_passes_with_measured_scores_and_a_record ... FAILED
+test hostile_and_mismatched_inputs_are_refused ... FAILED
+test lora_merge_equals_the_exact_result_and_rejects_bad_adapters ... FAILED
+test merge_endpoints_equal_the_parents ... FAILED
+test connector_inputs_are_checked ... ok
+test merge_route_with_the_native_backend_and_mergekit_still_refuses ... FAILED
+test merge_is_byte_identical_to_the_numpy_reference ... FAILED
+test real_smollm2_merge_and_quantise_match_the_references ... ok
+test repeat_merge_is_byte_identical ... FAILED
+test revoking_a_consent_quarantines_what_was_trained_under_it ... FAILED
+test quantise_policies_are_measured_gated_and_recorded ... FAILED
+test revoking_a_consent_stops_a_running_training_job ... FAILED
+test train_finetune_and_lora_merge_work_end_to_end ... FAILED
+test cancel_removes_the_job_folder ... FAILED
+test unrelated_models_fail_the_merge_gate ... FAILED
+test connector_training_is_real_measured_and_gated ... ok
+
+failures:
+
+---- bad_datasets_and_bounds_are_refused stdout ----
+
+thread 'bad_datasets_and_bounds_are_refused' (25308) panicked at crates/nexus-runtime/tests/native_backends.rs:215:9:
+assertion `left == right` failed: submit refused: {"error":"training refused: needs 4.00 GiB plus 10.00 GiB kept free, but only 6.47 GiB is free on the output drive"}
+  left: 422
+ right: 202
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- caller_can_only_tighten_the_gate stdout ----
+
+thread 'caller_can_only_tighten_the_gate' (25309) panicked at crates/nexus-runtime/tests/native_backends.rs:215:9:
+assertion `left == right` failed: submit refused: {"error":"merge refused: needs 0.00 GiB plus 10.00 GiB kept free, but only 6.47 GiB is free on the output drive"}
+  left: 422
+ right: 202
+
+---- good_merge_passes_with_measured_scores_and_a_record stdout ----
+
+thread 'good_merge_passes_with_measured_scores_and_a_record' (25318) panicked at crates/nexus-runtime/tests/native_backends.rs:215:9:
+assertion `left == right` failed: submit refused: {"error":"merge refused: needs 0.00 GiB plus 10.00 GiB kept free, but only 6.47 GiB is free on the output drive"}
+  left: 422
+ right: 202
+
+---- hostile_and_mismatched_inputs_are_refused stdout ----
+
+thread 'hostile_and_mismatched_inputs_are_refused' (25322) panicked at crates/nexus-runtime/tests/native_backends.rs:215:9:
+assertion `left == right` failed: submit refused: {"error":"merge refused: needs 0.00 GiB plus 10.00 GiB kept free, but only 6.47 GiB is free on the output drive"}
+  left: 422
+ right: 202
+
+---- lora_merge_equals_the_exact_result_and_rejects_bad_adapters stdout ----
+
+thread 'lora_merge_equals_the_exact_result_and_rejects_bad_adapters' (25327) panicked at crates/nexus-runtime/tests/native_backends.rs:215:9:
+assertion `left == right` failed: submit refused: {"error":"merge refused: needs 0.00 GiB plus 10.00 GiB kept free, but only 6.47 GiB is free on the output drive"}
+  left: 422
+ right: 202
+
+---- merge_endpoints_equal_the_parents stdout ----
+
+thread 'merge_endpoints_equal_the_parents' (25330) panicked at crates/nexus-runtime/tests/native_backends.rs:215:9:
+assertion `left == right` failed: submit refused: {"error":"merge refused: needs 0.00 GiB plus 10.00 GiB kept free, but only 6.47 GiB is free on the output drive"}
+  left: 422
+ right: 202
+
+---- merge_route_with_the_native_backend_and_mergekit_still_refuses stdout ----
+
+thread 'merge_route_with_the_native_backend_and_mergekit_still_refuses' (25339) panicked at crates/nexus-runtime/tests/native_backends.rs:625:5:
+assertion `left == right` failed: {"cancel_accepted":false,"created_at":"2026-12-26T19:45:36Z","device":"cpu","error":"merge refused: needs 0.00 GiB plus 10.00 GiB kept free, but only 6.46 GiB is free on the output drive","finished_at":"2026-12-26T19:45:36Z","id":"job_18f4e55c7984a5a6000000000001","kind":"merge","progress_done":3,"progress_total":4,"progress_unit":"stages","state":"failed","subject":"merge production","updated_at":"2026-12-26T19:45:36Z"}
+  left: String("failed")
+ right: "completed"
+
+---- merge_is_byte_identical_to_the_numpy_reference stdout ----
+
+thread 'merge_is_byte_identical_to_the_numpy_reference' (25333) panicked at crates/nexus-runtime/tests/native_backends.rs:215:9:
+assertion `left == right` failed: submit refused: {"error":"merge refused: needs 0.00 GiB plus 10.00 GiB kept free, but only 6.46 GiB is free on the output drive"}
+  left: 422
+ right: 202
+
+---- repeat_merge_is_byte_identical stdout ----
+
+thread 'repeat_merge_is_byte_identical' (25368) panicked at crates/nexus-runtime/tests/native_backends.rs:215:9:
+assertion `left == right` failed: submit refused: {"error":"merge refused: needs 0.00 GiB plus 10.00 GiB kept free, but only 6.45 GiB is free on the output drive"}
+  left: 422
+ right: 202
+
+---- revoking_a_consent_quarantines_what_was_trained_under_it stdout ----
+
+thread 'revoking_a_consent_quarantines_what_was_trained_under_it' (25372) panicked at crates/nexus-runtime/tests/native_backends.rs:1715:9:
+assertion `left == right` failed: {"error":"training refused: needs 4.00 GiB plus 10.00 GiB kept free, but only 6.45 GiB is free on the output drive"}
+  left: 422
+ right: 202
+
+---- quantise_policies_are_measured_gated_and_recorded stdout ----
+
+thread 'quantise_policies_are_measured_gated_and_recorded' (25366) panicked at crates/nexus-runtime/tests/native_backends.rs:1149:9:
+assertion `left == right` failed: f16: {"cancel_accepted":false,"created_at":"2026-12-26T19:45:36Z","device":"cpu","error":"the compiler refused the source","finished_at":"2026-12-26T19:45:36Z","id":"job_18f4e55c825bbe64000000000001","kind":"quantise","progress_done":3,"progress_total":4,"progress_unit":"stages","state":"failed","subject":"quantise production","updated_at":"2026-12-26T19:45:36Z"} {"error":{"message":"Model not found: no result for that job","type":"model_not_found"}}
+  left: String("failed")
+ right: "completed"
+
+---- revoking_a_consent_stops_a_running_training_job stdout ----
+
+thread 'revoking_a_consent_stops_a_running_training_job' (25375) panicked at crates/nexus-runtime/tests/native_backends.rs:1819:5:
+assertion `left == right` failed: {"error":"training refused: needs 4.00 GiB plus 10.00 GiB kept free, but only 6.45 GiB is free on the output drive"}
+  left: 422
+ right: 202
+
+---- train_finetune_and_lora_merge_work_end_to_end stdout ----
+
+thread 'train_finetune_and_lora_merge_work_end_to_end' (25380) panicked at crates/nexus-runtime/tests/native_backends.rs:215:9:
+assertion `left == right` failed: submit refused: {"error":"training refused: needs 4.00 GiB plus 10.00 GiB kept free, but only 6.45 GiB is free on the output drive"}
+  left: 422
+ right: 202
+
+---- cancel_removes_the_job_folder stdout ----
+
+thread 'cancel_removes_the_job_folder' (25310) panicked at crates/nexus-runtime/tests/native_backends.rs:710:5:
+assertion `left == right` failed
+  left: 422
+ right: 202
+
+---- unrelated_models_fail_the_merge_gate stdout ----
+
+thread 'unrelated_models_fail_the_merge_gate' (25382) panicked at crates/nexus-runtime/tests/native_backends.rs:215:9:
+assertion `left == right` failed: submit refused: {"error":"merge refused: needs 0.00 GiB plus 10.00 GiB kept free, but only 6.47 GiB is free on the output drive"}
+  left: 422
+ right: 202
+
+
+failures:
+    bad_datasets_and_bounds_are_refused
+    caller_can_only_tighten_the_gate
+    cancel_removes_the_job_folder
+    good_merge_passes_with_measured_scores_and_a_record
+    hostile_and_mismatched_inputs_are_refused
+    lora_merge_equals_the_exact_result_and_rejects_bad_adapters
+    merge_endpoints_equal_the_parents
+    merge_is_byte_identical_to_the_numpy_reference
+    merge_route_with_the_native_backend_and_mergekit_still_refuses
+    quantise_policies_are_measured_gated_and_recorded
+    repeat_merge_is_byte_identical
+    revoking_a_consent_quarantines_what_was_trained_under_it
+    revoking_a_consent_stops_a_running_training_job
+    train_finetune_and_lora_merge_work_end_to_end
+    unrelated_models_fail_the_merge_gate
+
+test result: FAILED. 3 passed; 15 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.87s
+

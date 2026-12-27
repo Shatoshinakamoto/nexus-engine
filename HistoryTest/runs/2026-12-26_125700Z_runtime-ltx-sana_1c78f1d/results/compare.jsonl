@@ -1,0 +1,18 @@
+{"reference":"ref1024"}
+{"apart":{"max":0.5248317718505859,"relative":0.011503378988235},"part":"text states"}
+{"apart":{"max":0.00006580352783203125,"relative":3.3976740314604984e-6},"part":"latents, from the reference's text states"}
+{"apart":{"differ":83,"max":1,"psnr_db":93.91723436491122,"same_size":true,"values":3145728},"part":"picture, from the reference's latents"}
+{"apart":{"differ":290,"max":1,"psnr_db":88.48403530968241,"same_size":true,"values":3145728},"part":"picture, from the reference's text states and noise"}
+{"apart":{"differ":1525185,"max":227,"psnr_db":32.0068518810977,"same_size":true,"values":3145728},"part":"picture, from the prompt and the reference's noise"}
+{"reference":"ref512"}
+{"apart":{"max":0.5248317718505859,"relative":0.011503378988235},"part":"text states"}
+{"apart":{"max":0.0007685422897338867,"relative":0.00003880230675503827},"part":"latents, from the reference's text states"}
+{"apart":{"differ":17,"max":1,"psnr_db":94.7829261616096,"same_size":true,"values":786432},"part":"picture, from the reference's latents"}
+{"apart":{"differ":556,"max":1,"psnr_db":79.63666745957177,"same_size":true,"values":786432},"part":"picture, from the reference's text states and noise"}
+{"apart":{"differ":494207,"max":97,"psnr_db":35.9778488563171,"same_size":true,"values":786432},"part":"picture, from the prompt and the reference's noise"}
+{"reference":"refbf"}
+{"apart":{"max":0.6779241561889648,"relative":0.015189724295294603},"part":"text states"}
+{"apart":{"max":0.0004425048828125,"relative":0.000012454334181102846},"part":"latents, from the reference's text states"}
+{"apart":{"differ":101,"max":1,"psnr_db":93.06480155084554,"same_size":true,"values":3145728},"part":"picture, from the reference's latents"}
+{"apart":{"differ":475,"max":1,"psnr_db":86.34107919242331,"same_size":true,"values":3145728},"part":"picture, from the reference's text states and noise"}
+{"apart":{"differ":1498034,"max":221,"psnr_db":33.07095168637122,"same_size":true,"values":3145728},"part":"picture, from the prompt and the reference's noise"}

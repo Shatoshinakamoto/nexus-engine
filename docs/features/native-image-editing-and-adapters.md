@@ -57,7 +57,7 @@ The answer adds `"adapters": [{"name", "sha256", "weight"}]`; the stored record'
 | Code execution from model files | safetensors only, never pickle | CWE-502 |
 | Memory/CPU exhaustion | adapter file cap 1 GiB, at most 8 adapters, rank cap 256, every shape checked before arithmetic; one SD 2 pipeline loaded at a time; edit steps/size limits | CWE-400, CWE-20 |
 | Bad numbers | non-finite deltas and weights refused; weights 0..=2; picture guidance 1.0..=5.0 (NaN fails) | CWE-20 |
-| Silent mis-render | an adapter that does not fit the base, has no LoRA layers, or is asked for on a task/backend that cannot use it is refused by name (`part-does-not-fit-base:`, `adapters-need-multistep-text-to-image`, `part-role-not-served:`); control and upscaler parts are refused on a real render | CWE-20, honest refusal |
+| Silent mis-render | an adapter that does not fit the base, has no LoRA layers, has layers of a kind this engine cannot apply (`adapter-layers-unsupported:`), or is asked for on a task/backend that cannot use it is refused by name (`part-does-not-fit-base:`, `adapters-need-multistep-text-to-image`, `part-role-not-served:`); control and upscaler parts are refused on a real render | CWE-20, honest refusal |
 | Editing a real person's photo | an outside picture (`init_image_base64`) needs a face-identity consent; our own outputs (`init_output_id`) do not | NIST PT-2 |
 | Harmful output | prompt gate before work, pixel classifier on the result, provenance mark; adapters do not bypass any gate | NIST SI-4 |
 | Leaking internals | fixed refusal strings; only the allow-listed adapter name is echoed | CWE-209 |
@@ -69,11 +69,11 @@ The answer adds `"adapters": [{"name", "sha256", "weight"}]`; the stored record'
    `python3 -I scripts/real/fetch_models.py instruct-pix2pix` (MIT, pinned revision `31519b5cb02a`).
 2. Put adapters in `<models>/image-adapters/<name>.safetensors` (regular files; you are responsible for the
    adapter's licence).
-3. Edit a picture:
+3. Edit a picture (the runtime's own port, 11436 by default; the proxy does not serve this route):
 
 ```bash
 curl -s -H "authorization: Bearer $TOKEN" -H 'content-type: application/json' \
-  http://127.0.0.1:11435/v1/nexus/image/generate \
+  http://127.0.0.1:11436/v1/nexus/image/generate \
   -d '{"task":"instruction-editing","prompt":"make the car blue","init_output_id":"out_0123456789abcdef",
        "width":512,"height":512,"steps":20,"cfg_scale":7.5,"image_cfg_scale":1.5,"seed":42}'
 ```
@@ -96,8 +96,10 @@ Model: `timbrooks/instruct-pix2pix` revision `31519b5cb02a`, MIT.
   item (GPU work follows `docs/security/gpu-safety-rules.md`).
 - Loading a different adapter set reloads the whole pipeline (tens of seconds); keep one set per batch.
 - InstructPix2Pix is trained at 256-512 px; large edits on big pictures lose detail.
-- LoRA files only (LoCon conv layers included); LyCORIS LoHa/LoKr, textual inversion, ControlNet and upscalers are
-  not built (control/upscaler parts are refused).
+- LoRA files only (LoCon conv layers included). DoRA, LyCORIS LoHa/LoKr, Tucker layers, SDXL text encoders and adapters for
+  transformer models are not built; textual inversion, ControlNet and upscalers are not either. All of them are refused by
+  name. Until 2026-12-26 a file with some usable layers and some of another kind was applied in part and nobody was told
+  (`LTX-E15`).
 - The adapter fit is decided from the file (shapes); a client's `fits_bases` claim only passes the planner.
 
 ## 7. Troubleshooting
@@ -107,6 +109,8 @@ Model: `timbrooks/instruct-pix2pix` revision `31519b5cb02a`, MIT.
 | `adapter-not-installed:<name>` | put `<name>.safetensors` in `<models>/image-adapters/` |
 | `adapter-not-a-regular-file:<name>` | copy or hard-link the file instead of a symlink |
 | `part-does-not-fit-base:<name>` | the adapter was made for another base (e.g. SD 1.5 or SDXL) or has no LoRA layers |
+| `adapter-layers-unsupported:<name>:<n>-of-<all>:<kinds>` | `n` of the file's layers are of a kind this engine cannot apply (`dora`, `loha`, `lokr`, `tucker`, `sdxl-text`, `transformer`, `other`); use a plain LoRA export of the adapter |
+| `adapter-invalid:<name>` | the file is damaged, or a scale value in it cannot be read |
 | `adapters-need-multistep-text-to-image` | adapters work on text-to-image with the SD 2 multi-step backend only |
 | `instruction-editing needs init_image_base64 or init_output_id` | send the picture to edit |
 | `image-guidance-out-of-range:1.0..=5` | `image_cfg_scale` between 1 and 5 |

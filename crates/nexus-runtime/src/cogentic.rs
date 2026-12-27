@@ -185,13 +185,13 @@ pub struct CogenticVerdict {
     pub checker: Option<CogenticCheckerReceipt>,
 }
 
-/// NTI-51: what a machine checker (e.g. `nexus-lean-check/1`) said about one
+/// NTI-51: what a machine checker (e.g. `nexus-lean-check/2`) said about one
 /// draft, with the hashes that bind it to the draft and the challenge. The
 /// kernel stores and cross-checks it; anyone can re-run the checker on the
 /// same files and compare the receipt.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct CogenticCheckerReceipt {
-    /// Checker id and rule version, e.g. `nexus-lean-check/1`.
+    /// Checker id and rule version, e.g. `nexus-lean-check/2`.
     pub checker: String,
     /// The checker's receipt id (e.g. `lnr_<24 hex>`).
     pub receipt: String,
@@ -406,6 +406,9 @@ pub struct CogenticSession {
     pending_verdicts: Vec<CogenticVerdict>,
     /// Cross-draft verdict for the current round, when submitted.
     cross_verdict: Option<CogenticCrossDraftVerdict>,
+    /// Order of creation in this process; the server drops the lowest one when it holds too many sessions.
+    #[serde(skip)]
+    created_seq: u64,
 }
 
 /// Validates a caller-supplied id: bounded, and restricted to the characters
@@ -452,7 +455,15 @@ fn normalize_statement(s: &str) -> String {
         .join(" ")
 }
 
+/// The next [`CogenticSession::created_seq`]; starts at 1, so a session read back from a file (0) counts as oldest.
+static NEXT_SEQ: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1);
+
 impl CogenticSession {
+    /// Order of creation in this process: a lower number is an older session.
+    pub fn created_seq(&self) -> u64 {
+        self.created_seq
+    }
+
     /// Creates a session (`CG-01`). Fails closed on invalid ids, bounds or
     /// direction tables (duplicate ids, empty claims, too many directions).
     pub fn new(
@@ -501,6 +512,7 @@ impl CogenticSession {
             pending_attempts: Vec::new(),
             pending_verdicts: Vec::new(),
             cross_verdict: None,
+            created_seq: NEXT_SEQ.fetch_add(1, std::sync::atomic::Ordering::Relaxed),
         })
     }
 

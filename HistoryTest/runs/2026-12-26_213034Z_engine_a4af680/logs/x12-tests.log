@@ -1,0 +1,20 @@
+     Running unittests src/bin/nexus-fit.rs (/home/user/nexus-engine/target/debug/build/nexus-runtime/059de6ac2af76bca/out/nexus_fit-059de6ac2af76bca)
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running unittests src/bin/nexus-mirage.rs (/home/user/nexus-engine/target/debug/build/nexus-runtime/adeb1a00985ce1d9/out/nexus_mirage-adeb1a00985ce1d9)
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running unittests src/main.rs (/home/user/nexus-engine/target/debug/build/nexus-runtime/919b7944ad2d97a1/out/nexus_runtime-919b7944ad2d97a1)
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+     Running unittests src/bin/nexus_s2_converter.rs (/home/user/nexus-engine/target/debug/build/nexus-runtime/f94fe2c2a9483f8f/out/nexus_s2_converter-f94fe2c2a9483f8f)
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/aggregate_cli.rs (/home/user/nexus-engine/target/debug/build/nexus-runtime/c3802263b921aca0/out/aggregate_cli-c3802263b921aca0)
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.36s
+     Running tests/desktop_routes.rs (/home/user/nexus-engine/target/debug/build/nexus-runtime/875ed0c38043b6e3/out/desktop_routes-875ed0c38043b6e3)
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.23s
+     Running tests/lora_native.rs (/home/user/nexus-engine/target/debug/build/nexus-runtime/db4b2d4a4e19c16b/out/lora_native-db4b2d4a4e19c16b)
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.02s
+     Running tests/nxu_cli.rs (/home/user/nexus-engine/target/debug/build/nexus-runtime/10afe366bce9059d/out/nxu_cli-10afe366bce9059d)
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.53s
+     Running tests/nxz_cli.rs (/home/user/nexus-engine/target/debug/build/nexus-runtime/f34952a96195d71a/out/nxz_cli-f34952a96195d71a)
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.22s
+     Running tests/passive_cli.rs (/home/user/nexus-engine/target/debug/build/nexus-runtime/eb11bafdc02fbc0a/out/passive_cli-eb11bafdc02fbc0a)
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.26s

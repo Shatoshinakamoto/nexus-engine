@@ -124,10 +124,10 @@ NEXUS Desktop is [built from the source code](../learn/desktop-cogentic-and-safe
 | Ask a long document | `nexus-runtime sweep` | **Chat**, button **Answer from a document** |
 | Run a big model in slices | `nexus-ollama slice-plan`, `slice-run` | **Model Workshop**, step **Big models** |
 | Share with other computers | `nexus-runtime swarm` | **Swarm & Graph** |
-| Convert a PyTorch file | The address of step 2 | Not yet |
+| Convert a PyTorch file | The address of step 2 | Not yet. The step **Convert** lets you choose one, but then it fails |
 | Measure the speed of a model | `nexus-runtime bench` | No button. **Chat** shows the speed of each answer |
 | Find out the licence of a model | `nexus-runtime licence-detect` | No button |
-| Teach a small model with a bigger one | `nexus-runtime distil` | No button |
+| Teach a small model with a bigger one | `nexus-runtime distil` | No button for a lesson of your own choice. **Model Workshop › Passive training** starts [automatic lessons](../learn/distillation.html) once you have written their settings file (main branch since 26 December 2026) |
 
 Only the app starts and stops the services with a button, and stores your chats encrypted.
 ::::

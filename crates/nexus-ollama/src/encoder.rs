@@ -1,25 +1,30 @@
 // =============================================================================
 // File: crates/nexus-ollama/src/encoder.rs
 // Purpose: BERT-family text encoders (plan stage NRT-2b): reads the geometry of
-//          a llama.cpp `bert` or `nomic-bert` GGUF embedding model, checks every
-//          tensor name and shape, and describes the model in the manifest as an
-//          `EncoderSpec` (no decoder layers). The runtime runs these models on
-//          their own bidirectional, post-LayerNorm graph
-//          (`crates/nexus-runtime/src/encoder_bert.rs`).
+//          a llama.cpp GGUF embedding or reranker model of the families `bert`,
+//          `nomic-bert`, `nomic-bert-moe`, `jina-bert-v2` and `modern-bert`,
+//          checks every tensor name and shape, and describes the model in the
+//          manifest as an `EncoderSpec` (no decoder layers). A reranker also has
+//          a classification head (`RankHead`). The runtime runs these models on
+//          their own bidirectional graph
+//          (`crates/nexus-runtime/src/encoder_bert.rs`); `modern-bert` normalises
+//          before each sub-layer, the other families after it.
 // Inputs:  A parsed GGUF file (untrusted: every number comes from the file).
 // Outputs: `EncoderSpec`, the expected tensor list, and an `ArchitectureConfig`.
 // Trust boundary: the model file is untrusted until every tensor has been
 //          matched against `expected_encoder_tensors`.
 // Security controls:
 //   - CWE-20 / CWE-754 / NIST SI-10: allow-listed families, bounded geometry,
-//     every tensor matched by name and shape; unknown tensors (for example a
-//     reranker head or ALiBi slopes) are refused instead of ignored.
+//     every tensor matched by name and shape; unknown tensors (for example QK
+//     norms, or MoE experts in a family without them) and an incomplete or
+//     malformed reranker head are refused instead of ignored.
 //   - CWE-400 / NIST SC-5: layer count, width, heads and positions are capped so
 //     a crafted header cannot make the runtime allocate without bound.
 //   - CWE-209: errors name tensors and families only, never paths.
 // Dependencies: none beyond this crate.
-// Reference semantics: Hugging Face `BertModel` and `NomicBertModel` and
-//          llama.cpp `LLM_ARCH_BERT` / `LLM_ARCH_NOMIC_BERT`, read as
+// Reference semantics: Hugging Face `BertModel`, `NomicBertModel`, `JinaBertModel`
+//          and `ModernBertModel` with their `ForSequenceClassification` heads, and
+//          the llama.cpp architectures of the same families, read as
 //          specifications only.
 // =============================================================================
 
@@ -70,15 +75,20 @@ pub struct RankHead {
 
 /// Geometry of a BERT-family encoder, stored in the manifest as `architecture.variant.encoder`.
 ///
-/// Two families are defined:
+/// The families of [`SUPPORTED_ENCODER_FAMILIES`]:
 /// - `bert`: learned absolute positions (`position_embd`), separate Q/K/V with biases, GELU (erf) MLP with biases.
 /// - `nomic-bert`: rotary positions (NeoX halves, `rope_theta`), fused `attn_qkv`, SwiGLU MLP
 ///   (`silu(ffn_gate) * ffn_up`).
+/// - `nomic-bert-moe`: as `nomic-bert`, with a mixture of experts in place of the MLP on every
+///   `moe_every_n_layers`-th layer.
+/// - `jina-bert-v2`: ALiBi (no position table and no rotation), separate Q/K/V with biases, GeGLU MLP.
+/// - `modern-bert`: rotary positions, fused `attn_qkv`, sliding-window and global layers in turn, GLU MLP (`glu_act`).
 ///
-/// Both are post-LayerNorm: `x = LN(x + attn(x))`, `x = LN(x + mlp(x))`, with an embedding LayerNorm first.
+/// `modern-bert` is pre-LayerNorm: `x = x + attn(LN(x))`, `x = x + mlp(LN(x))`, with a LayerNorm at the end. The others
+/// are post-LayerNorm: `x = LN(x + attn(x))`, `x = LN(x + mlp(x))`. All start with an embedding LayerNorm.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct EncoderSpec {
-    /// `"bert"` or `"nomic-bert"`.
+    /// One of [`SUPPORTED_ENCODER_FAMILIES`].
     pub family: String,
     /// Transformer blocks.
     pub layers: usize,
@@ -90,9 +100,10 @@ pub struct EncoderSpec {
     pub ff: usize,
     /// LayerNorm epsilon.
     pub eps: f32,
-    /// Rows of the learned position table (`bert`), 0 for rotary models.
+    /// Rows of the learned position table (`bert`), 0 for rotary and ALiBi models.
     pub positions: usize,
-    /// RoPE base for rotary models (`nomic-bert`), `None` for learned positions.
+    /// RoPE base for rotary models (`nomic-bert`, `nomic-bert-moe`, `modern-bert`), `None` for `bert` and
+    /// `jina-bert-v2`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub rope_theta: Option<f32>,
     /// Rows of `token_types.weight` (segment embeddings); row 0 is added to every token. 0 when the file has none.
@@ -271,8 +282,8 @@ impl EncoderSpec {
 /// Biases of the `nomic-bert` linear layers are optional (v1.5 has none); `bert` requires them, as Hugging Face
 /// `BertModel` always has them. `jina-bert-v2` has BERT attention with biases and a GeGLU MLP (`ffn_gate`, `ffn_up`
 /// without biases). `modern-bert` is pre-LayerNorm without biases (all biases optional; layer 0 has no `attn_norm`).
-/// `nomic-bert-moe` uses dense SwiGLU on non-MoE layers and stacked `ffn_gate_exps`/`ffn_up_exps`/`ffn_down_exps`
-/// plus `ffn_gate_inp` on MoE layers. A cross-encoder adds the `cls.*` head of [`RankHead`].
+/// `nomic-bert-moe` has an MLP on non-MoE layers and stacked `ffn_up_exps`/`ffn_down_exps` plus `ffn_gate_inp` on
+/// MoE layers; with `ffn_gate`/`ffn_gate_exps` they are SwiGLU, without (nomic-embed-text v2) plain GELU. A cross-encoder adds the `cls.*` head of [`RankHead`].
 pub fn expected_encoder_tensors(
     spec: &EncoderSpec,
     vocab: usize,
@@ -334,14 +345,15 @@ pub fn expected_encoder_tensors(
                     t("attn_output_norm.weight", vec![h], true);
                     t("attn_output_norm.bias", vec![h], true);
                     t("ffn_gate_inp.weight", vec![ne, h], true);
-                    t("ffn_gate_exps.weight", vec![ne, ef, h], true);
+                    // Absent in nomic-embed-text v2: its experts are plain GELU layers, not gated ones.
+                    t("ffn_gate_exps.weight", vec![ne, ef, h], false);
                     t("ffn_up_exps.weight", vec![ne, ef, h], true);
                     t("ffn_down_exps.weight", vec![ne, h, ef], true);
                     t("layer_output_norm.weight", vec![h], true);
                     t("layer_output_norm.bias", vec![h], true);
                     continue;
                 }
-                t("ffn_gate.weight", vec![f, h], true);
+                t("ffn_gate.weight", vec![f, h], fam == "nomic-bert");
                 t("ffn_gate.bias", vec![f], false);
             }
             _ => {
@@ -452,7 +464,10 @@ fn rank_head_from_gguf(gguf: &GgufFile, family: &str, hidden: usize) -> Result<O
         labels,
         has_output: out.is_some(),
         // RoBERTa-style pair (`<s> A </s></s> B </s>`): the Jina v1 English tokenizer is a `RobertaTokenizer`.
-        double_sep: family == "jina-bert-v2" && kind != "bert" || pre == "roberta-bpe",
+        // So are the XLM-RoBERTa tokenizers (`t5`, a SentencePiece unigram model) of bge-reranker-v2-m3.
+        double_sep: family == "jina-bert-v2" && kind != "bert"
+            || pre == "roberta-bpe"
+            || kind == "t5",
         // BERT WordPiece pairs carry token type 1 on the second segment when the model has a type table.
         type_b: kind == "bert"
             && shape_of("token_types.weight").is_some_and(|s| s.first().is_some_and(|&n| n >= 2)),
@@ -486,6 +501,8 @@ pub fn encoder_spec_from_gguf(gguf: &GgufFile) -> Result<Option<EncoderSpec>> {
     let hidden = need("embedding_length")?;
     let token_types = match shape_of("token_types.weight") {
         Some(s) if s.len() == 2 => s[0],
+        // One segment only (XLM-RoBERTa models): the row is stored 1-D.
+        Some(s) if s == [hidden] => 1,
         Some(_) => {
             return Err(Error::Format(
                 "encoder 'token_types.weight' must be 2D".into(),
@@ -601,14 +618,18 @@ pub fn encoder_spec_from_gguf(gguf: &GgufFile) -> Result<Option<EncoderSpec>> {
     };
     spec.validate(vocab)?;
     // SECURITY: every tensor in the file must be one the encoder graph runs, with the exact shape; a required one
-    // must be present (CWE-20, CWE-754). Unknown tensors (MoE experts, QK norms) are refused by name.
+    // must be present (CWE-20, CWE-754). Unknown tensors (for example QK norms) are refused by name.
     let expected = expected_encoder_tensors(&spec, vocab);
     for t in &gguf.tensors {
         match expected.iter().find(|(n, _, _)| *n == t.name) {
             Some((_, shape, _)) if *shape == t.row_major_shape => {}
             // A one-row head weight stored 1-D (`[hidden]`), as some converters write it.
             Some((n, shape, _))
-                if n == "cls.weight" && shape[0] == 1 && t.row_major_shape == [shape[1]] => {}
+                if matches!(
+                    n.as_str(),
+                    "cls.weight" | "cls.output.weight" | "token_types.weight"
+                ) && shape[0] == 1
+                    && t.row_major_shape == [shape[1]] => {}
             Some((_, shape, _)) => {
                 return Err(Error::Format(format!(
                     "encoder tensor '{}' has shape {:?}, expected {shape:?}",
@@ -669,6 +690,7 @@ pub fn classify_encoder_gguf(
             max_tokens: max_ctx,
             add_eos: true,
             add_bos: true,
+            rank_template: None,
         }
     } else {
         gguf_embedding_spec(gguf, &spec.family, spec.hidden, max_ctx)?
@@ -763,7 +785,7 @@ mod tests {
         let exp = expected_encoder_tensors(&s, 30522);
         assert!(exp
             .iter()
-            .any(|(t, sh, r)| t == "blk.0.ffn_gate.weight" && *sh == vec![3072, 768] && *r));
+            .any(|(t, sh, r)| t == "blk.0.ffn_gate.weight" && *sh == vec![3072, 768] && !*r));
         assert!(exp
             .iter()
             .any(|(t, sh, r)| t == "blk.1.ffn_gate_inp.weight" && *sh == vec![8, 768] && *r));
@@ -771,7 +793,7 @@ mod tests {
             .iter()
             .any(|(t, sh, r)| t == "blk.1.ffn_gate_exps.weight"
                 && *sh == vec![8, 3072, 768]
-                && *r));
+                && !*r));
         assert!(!exp.iter().any(|(t, _, _)| t == "blk.1.ffn_gate.weight"));
     }
 

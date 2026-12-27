@@ -111,7 +111,11 @@ streaming), so the output text and finish reason are the same.
 `NEXUS_SPEC_DRAFT` (1..=64 draft length); invalid values keep the defaults. While `NEXUS_SPECULATIVE` is not set, the
 saved setting `speculative_decoding` (`POST /v1/nexus/runtime/config`, or the desktop's Auto panel) turns
 `prompt-lookup` on or off from the next request on; `NEXUS_SPECULATIVE=off` wins over it. It does nothing while
-continuous batching is on, because the batching scheduler never drafts. Responses and `run --json` carry a
+continuous batching is on, because the batching scheduler never drafts. It drafts only for answers at temperature 0.
+The Auto panel turns it on when the computer waits for its memory: the runtime notes how fast its last answers were
+written (three answers of 17 tokens or more, on the CPU, by a model that reads 256 MiB or more per token), measures the
+memory bandwidth once, and compares both. From 65 % of the bandwidth on, drafting is switched on. Before that the panel says
+what is still missing. Only numbers are kept, in memory, until the runtime stops (`crates/nexus-runtime/src/decode_rate.rs`). Responses and `run --json` carry a
 `speculative` object: `rounds`, `proposed`, `accepted`, `rolled_back`, `auto_off`.
 
 **Auto-off (AR-10, 2026-12-06).** After a session has proposed 24 draft tokens, if fewer than 15% were accepted it
@@ -380,6 +384,24 @@ Q8_0 (cloud, 4 vCPU), a 5-turn chat after a ~870-token system prompt: time to fi
 7.4-9.0 s to 0.44-0.56 s, same tokens ([run](../../HistoryTest/runs/2026-12-07_082137Z_runtime-latency_f2a6568/RUN.md)).
 Changing the KV page format (`set_kv_store`) drops cached prefixes. `NEXUS_PREFIX_CACHE=0` turns it off.
 
+**Callers that must stay apart.** Kept prompts are matched by their tokens alone. Someone who can time an answer could
+learn from a fast one that another caller sent the same beginning (CWE-524, CWE-208).
+
+| Mode | Reuse between requests |
+|---|---|
+| One person on this computer, no tenant headers | on |
+| Any request with `x-nexus-tenant` or `x-nexus-workspace` | off for the whole process from that request on, every caller and model, until restart; what was kept is dropped |
+| `p2p-ai` profile (many people behind a gateway; the only mode that listens beyond this computer) | off, also on disk |
+| Zero-retention mode | off |
+
+The runtime has no sign-in of its own and cannot check who a caller is, so it does not sort kept prompts by caller. A
+caller can only switch reuse off with these headers, never on (open row `BML-16`: keep them per tenant instead).
+Setting `NEXUS_PREFIX_CACHE` yourself keeps your choice in the first three rows. Do not set it on a `p2p-ai` node, and
+set `NEXUS_PREFIX_CACHE=0` when several people reach the runtime without either header, for example through a gateway of
+your own: the runtime cannot tell them apart. Kept prompts are not tied to a chat session or a workspace, and the runtime
+has no call that deletes one; they go when newer prompts push them out, when the model is unloaded or when the process
+ends.
+
 **Across restarts (NXDB-32, opt-in, 2026-12-12):** with `NEXUS_PREFIX_DISK_DIR` set, reused prefixes are also kept on
 disk and the first matching request after a restart reads them (hash-checked, first page recomputed and compared
 bit for bit) instead of recomputing them. See [prefix-disk-cache.md](./prefix-disk-cache.md).
@@ -464,6 +486,24 @@ AR-20: [`2026-12-07_074000Z_runtime-prefix-instrumentation_bb30674`](../../Histo
 (flights off 84.8/87.6 s, on 12.7/13.8 s), [`2026-12-07_075221Z_runtime-prefix-flights_e2383b9`](../../HistoryTest/runs/2026-12-07_075221Z_runtime-prefix-flights_e2383b9/RUN.md)
 (runtime_integration 65 passed, 0 failed, 3 ignored).
 
+### Attention over the shared prefix is computed once (RTM-10, 2026-12-26)
+
+Sessions that share prefix pages used to read those pages once per session in every decode step. For a small batch the
+runtime judged the work too small for its shared path, because it counted only the new tokens. It now counts the tokens
+each session already holds. With enough work, all sessions of a step go through one pass that reads each shared page
+once for all of them. Every number is the same, bit for bit.
+
+Qwen2.5-0.5B Q8_0, 4,096 shared tokens, one decode step, cloud, 4 vCPU ([run](../../HistoryTest/runs/2026-12-26_175528Z_runtime_920c0dd/RUN.md)):
+
+| Sessions | Before | Now | Faster |
+|---|---|---|---|
+| 1 | 45.1 ms | 44.7 ms | 1.0x |
+| 2 | 105.9 ms | 94.6 ms | 1.1x |
+| 4 | 227.2 ms | 110.3 ms | 2.1x |
+| 8 | 297.2 ms | 146.2 ms | 2.0x |
+
+On by default. `NEXUS_PREFILL_ATTN_ITEMS=0` gives the old path for comparison.
+
 ## 9. Supervisor isolation profiles and the orphan sweep - implemented, tested with real processes
 
 *Added 2026-11-29 (thread "Close remaining cloud-only gaps"); closes the `UNX-RUN-02` gap that the isolation profile and the orphan sweep were not reachable from the server.*
@@ -491,10 +531,10 @@ Two parts of `supervisor.rs` existed but no route reached them: the isolation pr
 ```bash
 export NEXUS_SUPERVISOR_DIR=/opt/nexus/helpers   # absolute, operator-owned
 nexus-runtime ...                                 # sweeps an earlier run's helpers at start
-curl -s -X POST localhost:11434/v1/nexus/supervisor/start \
+curl -s -X POST localhost:11436/v1/nexus/supervisor/start \
   -H "Authorization: Bearer $NEXUS_MANAGEMENT_TOKEN" -H 'content-type: application/json' \
   -d '{"name":"asr","program":"whisper-worker","isolation":"gpu-helper"}'
-curl -s -X POST localhost:11434/v1/nexus/supervisor/sweep -H "Authorization: Bearer $NEXUS_MANAGEMENT_TOKEN"
+curl -s -X POST localhost:11436/v1/nexus/supervisor/sweep -H "Authorization: Bearer $NEXUS_MANAGEMENT_TOKEN"
 ```
 `NEXUS_SUPERVISOR_SWEEP=0` turns the start-up sweep off (the manual route stays).
 

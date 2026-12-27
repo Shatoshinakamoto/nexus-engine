@@ -52,4 +52,4 @@ assert len(wer) >= 10, len(wer)
 ws = ("openai/whisper-small", "librispeech-clean-wer"), ("openai/whisper-small", "librispeech-other-wer")
 assert wer[ws[0]] < wer[ws[1]], wer
 PY
-echo "NBS-21 model-index gate: PASS"
+echo "Model-index gate: PASS"

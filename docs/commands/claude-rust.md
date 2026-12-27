@@ -34,7 +34,7 @@ rights, opens no port of its own and binds every service it starts to 127.0.0.1,
 the end-to-end test, as root or as an administrator. The archived end-to-end runs use an ordinary account.
 
 **Build requirements.** Rust 1.92 or newer (Tauri 2.12 needs 1.90; the macOS and Windows dialog crate rfd 0.18
-needs 1.92; the cloud builds used 1.97, the Windows builds 1.99.1), Node.js 22.5 or newer and npm for the
+needs 1.92; the cloud builds used 1.97, the Windows builds 1.99.1), Node.js 22.13 or newer and npm for the
 interface. On Linux, to build: the WebKitGTK 4.1 development files and what they bring (Debian and Ubuntu:
 `libwebkit2gtk-4.1-dev`, which pulls in GTK 3, libsoup 3 and JavaScriptCore), `libdbus-1-dev`, `build-essential`
 and `pkg-config` (the cloud builds used Ubuntu 24.04 with WebKitGTK 2.52.6 and GTK 3.24.41). To run: `bubblewrap`

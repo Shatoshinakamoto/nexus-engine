@@ -851,7 +851,8 @@ mod tests {
 #[path = "../../nexus-runtime/src/xiv_layer.rs"]
 pub mod xiv_layer;
 
-/// Hardware proprioception readings used by quality 16 (std-only; shared source with nexus-runtime).
+/// Hardware proprioception readings used by quality 16 (std, `serde` and on Windows kernel32; shared source with
+/// nexus-runtime).
 #[path = "../../nexus-runtime/src/power_budget.rs"]
 pub mod power_budget;
 /// Domain XIV API-shape columns 1 / 13 / 23 (schema validation, SSE + WebSocket progress, SDK compatibility), compiled
@@ -863,5 +864,6 @@ pub mod xiv_api_shape;
 #[path = "../../nexus-runtime/src/xiv_engine.rs"]
 pub mod xiv_engine;
 /// Proxy savepoint participant for the Domain XIV engine column 8 (SQLite-NX database + proxy store).
+pub mod xiv_proxy_canary;
 pub mod xiv_proxy_host;
 pub mod xiv_proxy_schemas;

@@ -1,0 +1,67 @@
+warning: unused workspace dependency `nexus-ir`
+  --> Cargo.toml:96:1
+   |
+96 | nexus-ir = { path = "crates/nexus-ir" }
+   | ^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_dependencies` is set to `warn` by default
+help: consider removing the workspace dependency `nexus-ir`
+warning: unused workspace dependency `nexus-proxy`
+  --> Cargo.toml:95:1
+   |
+95 | nexus-proxy = { path = "crates/nexus-proxy" }
+   | ^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `nexus-proxy`
+warning: unused field `authors` in `workspace.package`
+  --> Cargo.toml:88:1
+   |
+88 | authors = ["NEXUS Engine Contributors"]
+   | ^^^^^^^
+   |
+   = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
+help: consider removing the field `workspace.package.authors`
+warning: workspace (manifest) generated 3 warnings
+    Finished `test` profile [unoptimized] target(s) in 0.37s
+     Running unittests src/lib.rs (/dev/shm/tgt/debug/build/nexus-proxy/3ed4284bbbe16cd6/out/nexus_proxy-3ed4284bbbe16cd6)
+
+running 36 tests
+test routes::chat::tests::compact_field_is_checked_and_refused_for_ollama ... ok
+test routes::chat::tests::confidence_field_is_checked_and_refused_for_ollama ... ok
+test routes::chat::tests::context_store_fields_are_checked_and_refused_for_ollama ... ok
+test routes::chat::tests::generate_without_prompt_only_loads_the_model ... ok
+test routes::chat::tests::a_chat_too_long_for_the_model_is_a_400_with_the_reason ... ok
+test routes::chat::tests::chat_goes_to_the_runtime_for_its_models_and_to_ollama_for_the_rest ... ok
+test routes::chat::tests::inject_flag_needs_a_live_stream ... ok
+test routes::chat::tests::inject_restart_mode_attaches_follow_ups_and_context_updates ... ok
+test routes::chat::tests::inject_restart_mode_reprompts_ollama_with_the_partial_answer_and_the_new_turn ... ok
+test routes::chat::tests::authors_inject_labelled_turns_and_are_revocable ... ok
+test routes::chat::tests::length_refusal_passes_only_two_numbers ... ok
+test routes::chat::tests::licence_pool_is_checked_and_refused_for_ollama ... ok
+test routes::chat::tests::linger_fields_are_checked_and_refused_for_ollama ... ok
+test routes::chat::tests::live_api_chat_fails_closed_and_defers_vision_cache_until_success ... ok
+test routes::chat::tests::inject_before_the_runtime_session_line_waits_and_is_relayed ... ok
+test routes::chat::tests::ollama_mock_labels_json_and_streaming ... ok
+test routes::chat::tests::openai_live_fails_closed_for_json_and_streaming ... ok
+test routes::chat::tests::openai_live_forwards_and_emits_telemetry_headers ... ok
+test routes::chat::tests::openai_mock_labels_json_and_streaming ... ok
+test routes::chat::tests::packer_preview_is_read_only_and_returns_six_sections ... ok
+test routes::chat::tests::inject_native_mode_relays_to_the_runtime_and_hides_its_session_id ... ok
+test routes::chat::tests::native_inject_forwards_boundary_when ... ok
+test routes::chat::tests::plain_stream_stalled_upstream_is_dropped_after_idle_limit ... ok
+test routes::chat::tests::inject_stream_outlives_the_whole_request_upstream_timeout ... ok
+test routes::chat::tests::runtime_store_refusal_and_models_without_ollama ... ok
+test routes::chat::tests::runtime_store_refusal_passes_only_an_allow_listed_code ... ok
+test routes::chat::tests::synthetic_signals_are_not_sent_as_system_instructions ... ok
+test routes::chat::tests::think_budget_is_checked_and_refused_for_ollama ... ok
+test routes::chat::tests::params_are_relayed_for_native_streams_only ... ok
+test routes::chat::tests::upstream_preserves_budgeted_chat_roles_and_separates_context ... ok
+test routes::chat::tests::vision_airlock_deduplicates_repeated_images_and_emits_headers ... ok
+test routes::inject::tests::ids_are_allow_listed_and_random ... ok
+test routes::inject::tests::restart_tool_result_becomes_a_tool_message ... ok
+test routes::chat::tests::rewind_and_branch_are_relayed_for_native_streams ... ok
+test routes::chat::tests::plain_stream_outlives_the_whole_request_upstream_timeout ... ok
+test routes::chat::tests::undo_is_relayed_for_native_streams_only ... ok
+
+test result: ok. 36 passed; 0 failed; 0 ignored; 0 measured; 178 filtered out; finished in 4.93s
+

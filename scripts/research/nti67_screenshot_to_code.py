@@ -26,7 +26,7 @@
 # Dependencies: Node + Playwright (pre-installed in the cloud image, via nti67_render.mjs) and Pillow (already used by other research scripts);
 #               no new package.
 # =============================================================================
-"""NTI-67 screenshot-to-UI-code study harness. See the header for what it measures and how it is secured."""
+"""Screenshot-to-UI-code study harness. See the header for what it measures and how it is secured."""
 
 from __future__ import annotations
 

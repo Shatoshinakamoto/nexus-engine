@@ -34,6 +34,7 @@ import { Badge, Button, Callout, Card, Dialog, Input, Meter, SettingRow, Skeleto
 import { Toasts } from "../layout/Shell";
 import { useBridge } from "../lib/bridge-context";
 import { newConversation } from "../lib/chat";
+import { CATALOG_SEARCH_SENDS } from "../lib/hubModels";
 import { getState, navigate, setState, toast, useApp } from "../lib/store";
 import { canonicalJson } from "../shared/canonical";
 import { validateConfig, type ValidateResult } from "../shared/config";
@@ -321,7 +322,20 @@ function ProgramsStep(props: {
 }) {
   const { find, draft, saved, checks, onCheck, onKeep, onLook } = props;
   const [checkout, setCheckout] = useState(find.result?.checkout?.path ?? "");
+  const bridge = useBridge();
   const r = find.result;
+  /** Opens the system's folder dialog and searches the chosen folder (CCR-3: a picker beside every path field). */
+  const choose = async () => {
+    try {
+      const picked = await bridge.dialog.pickFolder();
+      const folder = picked.paths[0];
+      if (picked.cancelled || !folder) return;
+      setCheckout(folder);
+      onLook(folder);
+    } catch (e) {
+      toast("danger", "Could not open the folder dialog", msg(e));
+    }
+  };
   return (
     <div className="stack">
       {SETUP_SERVICES.map((service) => {
@@ -395,8 +409,29 @@ function ProgramsStep(props: {
       })}
       <Card title="Built NEXUS yourself?" subtitle="Name the folder of your NEXUS checkout to look in its target/release folder.">
         <div className="stack">
+          {r?.suggestedCheckout ? (
+            // SECURITY: a suggestion only. The folder is searched after this click, and each program still needs the
+            // native confirmation before it runs (CWE-426).
+            <Callout title="This app was built in a NEXUS checkout.">
+              An engine was built in <span className="mono">{r.suggestedCheckout}</span>. Look there only if this is your own folder.{" "}
+              <Button
+                size="sm"
+                icon="search"
+                busy={find.busy}
+                onClick={() => {
+                  setCheckout(r.suggestedCheckout ?? "");
+                  onLook(r.suggestedCheckout);
+                }}
+              >
+                Look there
+              </Button>
+            </Callout>
+          ) : null}
           <div className="row">
             <Input aria-label="NEXUS checkout folder" placeholder="~/src/nexus-engine" value={checkout} maxLength={1024} spellCheck={false} onChange={(e) => setCheckout(e.target.value)} onKeyDown={(e) => e.key === "Enter" && onLook(checkout.trim() || null)} style={{ flex: 1 }} />
+            <Button icon="folder" onClick={() => void choose()}>
+              Choose folder…
+            </Button>
             <Button icon="search" busy={find.busy} onClick={() => onLook(checkout.trim() || null)}>
               Look again
             </Button>
@@ -563,10 +598,10 @@ function PrivacyStep({ draft, update }: { draft: DesktopConfig; update: (fn: (c:
   return (
     <div className="stack">
       <Card title="What may leave this computer">
-        <SettingRow title="Search model catalogs" description="Sends the words you type in Models › Get models to ollama.com or huggingface.co. Nothing else is sent.">
+        <SettingRow title="Search model catalogs" description={CATALOG_SEARCH_SENDS}>
           <Switch label="Search model catalogs" checked={draft.privacy.allowCatalogSearch} onChange={(v) => privacy({ allowCatalogSearch: v })} />
         </SettingRow>
-        <SettingRow title="Check for updates" description="Once a day, asks github.com for the latest release. Sends the app version and nothing about you.">
+        <SettingRow title="Check for updates" description="Only when you press Check now in Settings, asks the update feed for the newest release. Sends the app version and nothing about you. Nothing is downloaded until you confirm.">
           <Switch label="Check for updates" checked={draft.privacy.allowUpdateChecks} onChange={(v) => privacy({ allowUpdateChecks: v })} />
         </SettingRow>
       </Card>

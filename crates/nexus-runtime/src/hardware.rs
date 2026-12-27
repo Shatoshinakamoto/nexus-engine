@@ -111,6 +111,20 @@ impl ModelExecutionMode {
     }
 }
 
+/// Stored bytes per parameter of a `quant_policy` that [`HardwareProfile::auto_configure`] can name.
+///
+/// One table for the automatic setup and the device tuner: the tuner had its own with other names, so it counted
+/// every ternary model as 16-bit (a 671B model as 1,279,831 MiB) and preferred the wrong mode.
+fn policy_bytes_per_param(policy: &str) -> f64 {
+    match policy {
+        "ternary-all" => 0.25,
+        "ternary-hybrid" => 0.34,
+        "q4_0" => 0.56,
+        "q8_0" => 1.06,
+        _ => 2.0,
+    }
+}
+
 /// End-user preset quality/resource tiers (`Low` -> `Ultra`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -542,11 +556,8 @@ impl TierPlanner {
         // admitted while the combined RSS ran over (PC pass, 1500 MB case). Floor-with-fraction so
         // small models get the measured ~160 MiB and large models scale up; conservative (over-
         // counting) is the safe direction for an anti-OOM admission budget.
-        let private_working_set_bytes = MODEL_PRIVATE_WORKING_SET_FLOOR_BYTES
-            .max(disk_footprint_bytes / MODEL_PRIVATE_WORKING_SET_DIVISOR);
-        let estimated_ram_footprint_bytes = disk_footprint_bytes
-            .saturating_add(stream_overhead)
-            .saturating_add(private_working_set_bytes);
+        let estimated_ram_footprint_bytes =
+            footprint_estimate(disk_footprint_bytes).saturating_add(stream_overhead);
         let recommended_sparsity_ratio = (1.0 - active_param_ratio).clamp(0.0, 0.99);
 
         // MDC-9: derive an N-device placement plan from declared device facts.
@@ -763,61 +774,12 @@ fn probe_ram_windows() -> Option<(u64, u64)> {
         .then(|| (st.ull_total_phys, st.ull_avail_phys.min(st.ull_total_phys)))
 }
 
-/// Parses `sysctl -n hw.memsize` output (bytes). Pure so it is testable on every platform.
-#[allow(dead_code)]
-fn parse_macos_memsize(out: &str) -> Option<u64> {
-    out.trim().parse::<u64>().ok().filter(|v| *v > 0)
-}
-
-/// Parses `vm_stat` output into available bytes: (free + inactive + speculative) pages times the page size in the
-/// header line. Pure so it is testable on every platform.
-#[allow(dead_code)]
-fn parse_macos_vm_stat(out: &str) -> Option<u64> {
-    let page = out
-        .lines()
-        .next()?
-        .split("page size of ")
-        .nth(1)?
-        .split_whitespace()
-        .next()?
-        .parse::<u64>()
-        .ok()
-        .filter(|p| *p > 0)?;
-    let mut pages: u64 = 0;
-    let mut seen = false;
-    for line in out.lines() {
-        let Some((k, v)) = line.split_once(':') else {
-            continue;
-        };
-        if matches!(
-            k.trim(),
-            "Pages free" | "Pages inactive" | "Pages speculative"
-        ) {
-            if let Ok(n) = v.trim().trim_end_matches('.').parse::<u64>() {
-                pages = pages.saturating_add(n);
-                seen = true;
-            }
-        }
-    }
-    seen.then(|| pages.saturating_mul(page))
-}
-
-/// macOS: total from `sysctl -n hw.memsize`, available from `vm_stat`. Fixed absolute-free argv, no shell (CWE-78).
-#[cfg(target_os = "macos")]
-fn probe_ram_macos() -> Option<(u64, u64)> {
-    let run = |bin: &str, args: &[&str]| {
-        Command::new(bin)
-            .args(args)
-            .output()
-            .ok()
-            .filter(|o| o.status.success())
-            .map(|o| String::from_utf8_lossy(&o.stdout).into_owned())
-    };
-    let total = parse_macos_memsize(&run("/usr/sbin/sysctl", &["-n", "hw.memsize"])?)?;
-    let avail = run("/usr/bin/vm_stat", &[])
-        .and_then(|o| parse_macos_vm_stat(&o))
-        .unwrap_or(total / 2);
-    Some((total, avail.min(total)))
+/// Memory a model with `weights` bytes of weights needs: the weights plus its private working memory (PRC-46d).
+/// Saturating (CWE-190).
+pub(crate) fn footprint_estimate(weights: u64) -> u64 {
+    weights.saturating_add(
+        MODEL_PRIVATE_WORKING_SET_FLOOR_BYTES.max(weights / MODEL_PRIVATE_WORKING_SET_DIVISOR),
+    )
 }
 
 /// Probes `(total_ram_bytes, available_ram_bytes)`: Linux `/proc/meminfo`, Windows `GlobalMemoryStatusEx`, macOS
@@ -829,7 +791,7 @@ pub(crate) fn probe_system_ram() -> (u64, u64) {
         return r;
     }
     #[cfg(target_os = "macos")]
-    if let Some(r) = probe_ram_macos() {
+    if let Some(r) = nexus_ollama::mac_memory::probe() {
         return r;
     }
     if let Ok(contents) = fs::read_to_string("/proc/meminfo") {
@@ -1281,13 +1243,7 @@ impl HardwareProfile {
             ModelExecutionMode::FourthMode => core_b + (conc_m as f64) * slice_size_b,
             _ => target_model_b,
         };
-        let bytes_per_param = match quant_policy {
-            "ternary-all" => 0.25,
-            "ternary-hybrid" => 0.34,
-            "q4_0" => 0.56,
-            "q8_0" => 1.06,
-            _ => 2.0,
-        };
+        let bytes_per_param = policy_bytes_per_param(quant_policy);
         let estimated_peak_ram_mb = ((active_params_b * 1_000_000_000.0 * bytes_per_param)
             / (1024.0 * 1024.0))
             + ((context_tokens as f64) * 0.04);
@@ -1460,22 +1416,15 @@ impl HardwareProfile {
                 let effective_ctx = profile.context_tokens.max(min_context_tokens);
                 profile.context_tokens = effective_ctx;
 
-                let bytes_per_param = match profile.quant_policy.as_str() {
-                    "ternary" => 0.21,
-                    "tq1_58" => 0.22,
-                    "q4_0" => 0.56,
-                    "q8_0" => 1.06,
-                    _ => 2.0,
-                };
+                let bytes_per_param = policy_bytes_per_param(&profile.quant_policy);
                 let full_model_weight_mb =
                     (model_size_b * 1_000_000_000.0 * bytes_per_param) / (1024.0 * 1024.0);
                 let kv_mb_per_tok = if mode == ModelExecutionMode::MambaHybrid {
                     0.002 // Constant O(1) SSM state overhead
                 } else {
                     match profile.kv_cache_dtype.as_str() {
-                        "tq1" | "ternary" => 0.02,
-                        "q4_0" => 0.03,
-                        "q8_0" => 0.05,
+                        "q4" => 0.03,
+                        "q8" => 0.05,
                         _ => 0.09,
                     }
                 };
@@ -1597,8 +1546,11 @@ impl HardwareProfile {
         }
 
         candidates.sort_by(|a, b| {
+            // The mode the person asked for comes first among those that fit; the score decides the rest.
+            let wanted = |c: &DeviceTuneCandidate| c.feasible && req.preferred_mode == Some(c.mode);
             b.feasible
                 .cmp(&a.feasible)
+                .then_with(|| wanted(b).cmp(&wanted(a)))
                 .then_with(|| {
                     b.score
                         .partial_cmp(&a.score)
@@ -2217,6 +2169,44 @@ mod tests {
         assert!(rec.analytic_optimistic_tps_bound >= 15.0);
     }
 
+    /// The mode a person asks for is recommended when it fits, and the tuner knows the size of its own policies.
+    #[test]
+    fn tune_for_device_keeps_the_wanted_mode_and_sizes_ternary_models() {
+        assert_eq!(policy_bytes_per_param("ternary-all"), 0.25);
+        assert_eq!(policy_bytes_per_param("f16"), 2.0);
+        let mut host = HardwareProfile::probe();
+        host.total_ram_bytes = 64 << 30;
+        host.available_ram_bytes = 48 << 30;
+        host.mem_bandwidth = None;
+        let mut req = DeviceTuneRequest {
+            model_size_b: 7.0,
+            target_tps: 0.5,
+            min_context_tokens: 4096,
+            preferred_mode: None,
+            max_ram_budget_mb: None,
+        };
+        for mode in [
+            ModelExecutionMode::NativeNexus,
+            ModelExecutionMode::FourthMode,
+            ModelExecutionMode::MambaHybrid,
+        ] {
+            req.preferred_mode = Some(mode);
+            let plan = host.evaluate_device_tune(&req);
+            let fits = plan.candidates.iter().any(|c| c.feasible && c.mode == mode);
+            assert!(fits, "{mode:?} should fit a 7B model in 48 GiB");
+            assert_eq!(plan.recommended.unwrap().mode, mode);
+        }
+        // 671B: a ternary candidate is counted as ternary, not as 16-bit (that was 1,279,831 MiB for every one).
+        req.model_size_b = 671.0;
+        let plan = host.evaluate_device_tune(&req);
+        let least = plan
+            .candidates
+            .iter()
+            .map(|c| c.estimated_peak_ram_mb)
+            .fold(f64::INFINITY, f64::min);
+        assert!(least < 700_000.0, "{least}");
+    }
+
     #[test]
     fn tier_plan_includes_mdc9_placement_plan_cpu_only() {
         // MDC-9 wiring: TierPlanner emits an N-device placement plan alongside the
@@ -2298,16 +2288,6 @@ mod tests {
 #[cfg(test)]
 mod ram_probe_tests {
     use super::*;
-
-    #[test]
-    fn macos_memsize_and_vm_stat_parse() {
-        assert_eq!(parse_macos_memsize("103079215104\n"), Some(103_079_215_104));
-        assert_eq!(parse_macos_memsize("garbage"), None);
-        assert_eq!(parse_macos_memsize("0"), None);
-        let vm = "Mach Virtual Memory Statistics: (page size of 16384 bytes)\nPages free:                               100.\nPages active:                             999.\nPages inactive:                            50.\nPages speculative:                         10.\n";
-        assert_eq!(parse_macos_vm_stat(vm), Some(160 * 16384));
-        assert_eq!(parse_macos_vm_stat("nonsense"), None);
-    }
 
     #[test]
     fn probe_reports_a_real_machine_not_the_fallback_on_this_platform() {

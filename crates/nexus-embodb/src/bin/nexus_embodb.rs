@@ -210,7 +210,7 @@ enum Cmd {
         tasks: PathBuf,
     },
     /// Store or replace a vault field. The value is read from stdin (first line), never from an argument,
-    /// so it is not visible in the process list or shell history.
+    /// so it is not visible in the process list or shell history. State the rules of an existing field in full.
     VaultPut {
         #[arg(long)]
         vault: PathBuf,
@@ -228,6 +228,33 @@ enum Cmd {
         /// Most uses per 24 hours (1..=1000).
         #[arg(long, default_value_t = 20)]
         max_per_day: u32,
+        /// For a field that exists: agree that it stops asking first or may be used more often per day than before.
+        #[arg(long)]
+        loosen: bool,
+    },
+    /// Give a stored field new rules without typing its value again; also makes a field usable that an older
+    /// version stored (`rules_not_sealed`). The rules are the ones you state here, not the ones in the file; both are
+    /// printed. A field that asked first, or had a lower daily limit, needs `--loosen` to lose that.
+    VaultRules {
+        #[arg(long)]
+        vault: PathBuf,
+        #[arg(long)]
+        key_dir: PathBuf,
+        /// Field name, as `vault-list` shows it.
+        #[arg(long)]
+        name: String,
+        /// Allowed target, repeatable: app:<id>, site:<host> or site:*.<domain>. Replaces the old list.
+        #[arg(long = "allow", required = true)]
+        allow: Vec<String>,
+        /// Every use needs the person's approval.
+        #[arg(long)]
+        ask_first: bool,
+        /// Most uses per 24 hours (1..=1000).
+        #[arg(long, default_value_t = 20)]
+        max_per_day: u32,
+        /// The field may stop asking first, or be used more often per day than before.
+        #[arg(long)]
+        loosen: bool,
     },
     /// List vault fields: names, policies and uses today; never values.
     VaultList {
@@ -446,6 +473,11 @@ enum Cmd {
     },
 }
 
+/// Prints a result to standard output.
+fn print_json(v: &Value) {
+    println!("{}", serde_json::to_string_pretty(v).unwrap_or_default());
+}
+
 /// Opens the vault database with the key from `key_dir` (created owner-only on first use).
 fn open_vault(
     db: &std::path::Path,
@@ -661,6 +693,7 @@ fn run(cli: Cli) -> Result<Value, EmbError> {
             allow,
             ask_first,
             max_per_day,
+            loosen,
         } => {
             let v = open_vault(&vault, &key_dir)?;
             let mut line = String::new();
@@ -668,7 +701,7 @@ fn run(cli: Cli) -> Result<Value, EmbError> {
                 .read_line(&mut line)
                 .map_err(|_| EmbError("io"))?;
             let value = line.trim_end_matches(['\r', '\n']);
-            v.put(
+            let change = v.replace(
                 &name,
                 value,
                 &nexus_embodb::vault::Policy {
@@ -676,8 +709,43 @@ fn run(cli: Cli) -> Result<Value, EmbError> {
                     ask_first,
                     max_per_day,
                 },
+                loosen,
             )?;
-            json!({"stored": name})
+            match change {
+                None => json!({"stored": name}),
+                Some(c) if c.applied => json!({"stored": name, "rules": c}),
+                // SECURITY: nothing was stored. The person sees both sets of rules, never a value (CWE-532).
+                Some(c) => {
+                    print_json(&json!({"field": name, "rules": c}));
+                    return Err(EmbError("rules_would_loosen"));
+                }
+            }
+        }
+        Cmd::VaultRules {
+            vault,
+            key_dir,
+            name,
+            allow,
+            ask_first,
+            max_per_day,
+            loosen,
+        } => {
+            let change = open_vault(&vault, &key_dir)?.set_policy(
+                &name,
+                &nexus_embodb::vault::Policy {
+                    allow,
+                    ask_first,
+                    max_per_day,
+                },
+                loosen,
+            )?;
+            // SECURITY: the person sees the old and the new rules in full, also when nothing was changed. Never a value.
+            let shown = json!({"field": name, "rules": change});
+            if !change.applied {
+                print_json(&shown);
+                return Err(EmbError("rules_would_loosen"));
+            }
+            shown
         }
         Cmd::VaultList { vault, key_dir } => {
             json!({"fields": open_vault(&vault, &key_dir)?.list()?})
@@ -705,7 +773,24 @@ fn run(cli: Cli) -> Result<Value, EmbError> {
         } => {
             // SECURITY: names only; the scan result never carries a value (CWE-532).
             let t = read_template(&file)?;
-            json!({"leaked_fields": open_vault(&vault, &key_dir)?.leak_scan(&t)?})
+            let found = open_vault(&vault, &key_dir)?.leak_scan(&t)?;
+            let shown = json!({
+                "leaked_fields": found.leaked,
+                "unchecked_fields": found.unchecked,
+                "too_short_fields": found.too_short,
+            });
+            // SECURITY: a script that looks only at the exit code must not take a text for clean when a value stands in
+            // it, or when a field could not be looked for (CWE-636).
+            let problem = match (found.leaked.is_empty(), found.unchecked.is_empty()) {
+                (false, _) => Some("fields_leaked"),
+                (true, false) => Some("fields_not_checked"),
+                (true, true) => None,
+            };
+            if let Some(code) = problem {
+                print_json(&shown);
+                return Err(EmbError(code));
+            }
+            shown
         }
         Cmd::VaultFill {
             vault,
@@ -809,11 +894,37 @@ fn run(cli: Cli) -> Result<Value, EmbError> {
             };
             pack::write_file(&out, &p)?;
             let h: Value = serde_json::from_str(&p.head).unwrap_or(Value::Null);
+            // A pack that holds less than the person made says so.
+            let stay = match &l {
+                Some(l) => pack::skills_left_out(a.as_ref(), l, &apps)?,
+                None => Vec::new(),
+            };
+            let names = match &a {
+                Some(a) if include_labels => a.labels_not_own(&apps)?,
+                _ => 0,
+            };
+            if !stay.is_empty() {
+                eprintln!(
+                    "nexus-embodb: {} skill(s) stay here: {}. Each has a step that sends, pays or deletes, touches a \
+                     screen of an app that this pack is not for (name that app with --app too, if you want to share \
+                     both), or opens an app while --atlas is missing",
+                    stay.len(),
+                    stay.join(", ")
+                );
+            }
+            if names > 0 {
+                eprintln!(
+                    "nexus-embodb: {names} screen name(s) stay here: they came from other machines, or it is not known who \
+                     gave them. Name a screen again (tool atlas_label) to share your own name"
+                );
+            }
             json!({
                 "public_key": p.public_key,
                 "pq_key_id": p.pq_public_key.as_deref().map(nexus_pq_sign::mldsa::key_id_hex),
                 "merkle_root": h["merkle_root"],
                 "segments": h["segments"],
+                "skills_left_out": stay,
+                "names_left_out": names,
             })
         }
         Cmd::PackVerify {
@@ -1056,7 +1167,7 @@ fn real_main() -> ExitCode {
     match run(cli) {
         Ok(Value::Null) => ExitCode::SUCCESS,
         Ok(v) => {
-            println!("{}", serde_json::to_string_pretty(&v).unwrap_or_default());
+            print_json(&v);
             ExitCode::SUCCESS
         }
         Err(e) => {

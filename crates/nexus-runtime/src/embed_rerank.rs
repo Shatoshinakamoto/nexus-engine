@@ -12,11 +12,13 @@
 //   - The embedding path is read-only over the already-verified container
 //     (`embed_lookup` bounds-checks every row, `CWE-125`/`CWE-190`); no model
 //     content is executed.
-//   - Vision parts are never fetched, decoded or executed: data URLs are
-//     counted (size + declared MIME), remote URLs are recorded as references,
-//     and the response says honestly that the parts were received but not
-//     grounded - a status that is never "available" without a backend
-//     (`UNX-G7`). No path or user text is echoed into errors (`CWE-200`).
+//   - Picture parts are never fetched, decoded or executed in this file: data
+//     URLs are counted (size + declared MIME) and remote URLs are recorded as
+//     references. For a model with a vision encoder the chat route hands the
+//     data URLs to `vision_input`, which decodes PNG and JPEG with bounds. For
+//     any other model nothing is decoded, and the response says that the parts
+//     were received but not used (`UNX-G7`). No path or user text is echoed
+//     into errors (`CWE-200`).
 //   - Embedding-space identity follows `UNX-RUN-26`/`UNX-SR-11`: every
 //     response carries the descriptor (model digest, dimension, pooling,
 //     prompt variant) so mixed-space vectors can always be detected.
@@ -43,8 +45,8 @@ pub const MAX_BATCH_TEXTS: usize = 128;
 pub const MAX_TEXT_BYTES: usize = 32 * 1024;
 /// Maximum typed image parts in one chat request (`CWE-400`).
 pub const MAX_IMAGE_PARTS: usize = 16;
-/// Maximum bytes for one `data:` image part (`CWE-400`); the parts are never
-/// decoded, so the cap bounds accounting work only.
+/// Maximum bytes for one `data:` image part (`CWE-400`). `vision_input` uses the
+/// same number as the cap for the decoded base64 of one picture.
 pub const MAX_IMAGE_PART_BYTES: usize = 10 * 1024 * 1024;
 
 // =============================================================================
@@ -395,22 +397,49 @@ fn sanitize_part_label(raw: &str) -> String {
 pub struct EmbeddedText {
     pub tokens: usize,
     pub vector: Vec<f32>,
+    /// True when the text was longer than the model reads: the vector stands for its beginning only.
+    pub truncated: bool,
 }
 
-/// The model digest that anchors the embedding space descriptor: the
-/// container's recorded source digest when it is pinned, otherwise the fixed
-/// marker `unpinned-source` (the space id still changes with the source).
+/// Bytes of each tensor that go into [`sampled_model_digest`].
+const DIGEST_SAMPLE_BYTES: usize = 4096;
+
+/// A SHA-256 over the names, shapes, types and sizes of all tensors and the first [`DIGEST_SAMPLE_BYTES`] of each.
+///
+/// Tells apart two models whose file names no digest, without reading gigabytes for one request. It identifies a
+/// model; it does not prove that a file is unchanged (that is `verify_payload_digest`).
+fn sampled_model_digest(file: &nexus_ollama::nexus_format::NexusFile) -> String {
+    use sha2::{Digest, Sha256};
+    let mut h = Sha256::new();
+    h.update(b"nxm-sampled-model-v1");
+    for t in &file.manifest().tensors {
+        // SECURITY: every field has a fixed or stated length, so two different lists never hash alike (CWE-345).
+        h.update((t.name.len() as u64).to_le_bytes());
+        h.update(t.name.as_bytes());
+        h.update((t.shape.len() as u64).to_le_bytes());
+        for d in &t.shape {
+            h.update((*d as u64).to_le_bytes());
+        }
+        h.update(format!("{:?}", t.dtype).as_bytes());
+        h.update(t.byte_len.to_le_bytes());
+        // An unreadable tensor cannot be loaded either; its description above still counts.
+        if let Ok(b) = file.tensor_bytes(t) {
+            h.update(&b[..b.len().min(DIGEST_SAMPLE_BYTES)]);
+        }
+    }
+    format!("sampled-{}", hex::encode(h.finalize()))
+}
+
+/// The model digest that anchors the embedding space descriptor: the container's recorded source digest when it is
+/// pinned, otherwise a digest of the model's own tensors ([`sampled_model_digest`]).
+///
+/// It used to be the fixed text `unpinned-source`, so two different models of one width shared a space id and a
+/// document index could mix their vectors. Indexes built with that id are reported as needing a rebuild.
 pub fn model_sha256_for_space(engine: &NexusEngine) -> String {
-    let digest = engine
-        .manifest()
-        .source
-        .digest
-        .clone()
-        .unwrap_or_else(|| "unpinned-source".to_string());
-    digest
-        .strip_prefix("sha256:")
-        .map(str::to_string)
-        .unwrap_or(digest)
+    match &engine.manifest().source.digest {
+        Some(d) => d.strip_prefix("sha256:").unwrap_or(d).to_string(),
+        None => sampled_model_digest(engine.file()),
+    }
 }
 
 /// The embedding space descriptor of this engine for a prompt variant
@@ -481,8 +510,12 @@ pub fn mean_pool_embed(
                 )));
             }
             let prompt = embedding_prompt(engine, prompt_variant, text);
-            let (vector, tokens, _truncated) = engine.embed_text(&prompt)?;
-            out.push(EmbeddedText { tokens, vector });
+            let (vector, tokens, truncated) = engine.embed_text(&prompt)?;
+            out.push(EmbeddedText {
+                tokens,
+                vector,
+                truncated,
+            });
         }
         return Ok(out);
     }
@@ -514,6 +547,7 @@ pub fn mean_pool_embed(
         }
         l2_normalize(&mut acc);
         out.push(EmbeddedText {
+            truncated: false,
             tokens: tokens.len(),
             vector: acc,
         });

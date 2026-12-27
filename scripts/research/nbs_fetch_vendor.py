@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""NBS-22: download the vendor page a reviewed mapping names, for `nexus-bench import vendor`.
+"""Download the vendor page a reviewed mapping names, for `nexus-bench import vendor`.
 
-Purpose
+Purpose (plan row NBS-22)
     `nexus-bench import vendor PAGE --map FILE` never touches the network. This
     script reads one reviewed mapping (crates/nexus-bench/data/vendor-maps/*.json),
     downloads the page its "url" names into <out>/<id>.page, and says whether the

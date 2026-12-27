@@ -65,8 +65,9 @@ sequenceDiagram
   for engram mount (`seg4:<pack>`), query hits, respond citations and unlearn tombstones (`seg4:<pack>#<key>`). Headers:
   `x-nexus-cells`, `x-nexus-engram-nodes` (`none` when empty, first 64 listed), `x-nexus-attribution`
   (`cells=N;engrams=M;truncated=…;digest=<16 hex>`).
-- **Backpressure (16).** `power_budget` reads `/proc/meminfo`, thermal zones and the battery (or `NEXUS_XIV_PROPRIO_ROOT` laid out
-  like `/`). Width factor 1.0 / 0.75 / 0.5 / 0.25 → level 0..3; concurrency cap = cores × factor. Level 3 sheds every non-GET
+- **Backpressure (16).** `power_budget` reads `/proc/meminfo`, thermal zones and the battery on Linux (or
+  `NEXUS_XIV_PROPRIO_ROOT` laid out like `/`), and RAM and the battery on Windows.
+  Width factor 1.0 / 0.75 / 0.5 / 0.25 → level 0..3; concurrency cap = cores × factor. Level 3 sheds every non-GET
   call (`503 backpressure_shed`, `retry-after: 5`); above the cap any call is shed (`retry-after: 1`). The slice planner
   (`ram_ceiling::fit_now`, used by `slices/configure` and `sweeps/start`) uses the probe's available RAM × factor, so `#B` is
   halved further under pressure. `x-nexus-proprioception: factor=…;level=…;ram_free=…;concurrency=…;measured=…`.
@@ -78,6 +79,13 @@ sequenceDiagram
   or `xiv_engine_host::install_canary`. Exactly 128 prompts; sealed with the `NX-SEG5-CANARY` hash of `CanarySuite`. After the
   handler (inside the savepoint) every prompt runs greedily on the model; the call commits only if the handler succeeded and
   `rate + tolerance ≥ baseline`. `x-nexus-canary: pass|regression;rate=…;baseline=…;prompts=128;sealed=<16 hex>`.
+
+- **Canary on nexus-proxy.** The same file, read when the router is built (`xiv_proxy_canary.rs`, at most 4 MiB). The proxy
+  holds no model, so every prompt goes to the upstream that serves the suite's `model` (`POST /api/generate`, `stream:false`,
+  temperature 0, seed 0, `num_predict` = `max_tokens`), 30 s per prompt, 1 MiB per answer, 10 minutes per run, under the
+  offline switch. With the mock upstream on, no suite is installed. It costs 128 upstream generations per gated call.
+- **Streams (6, 17, 19).** A streamed answer is stored and forwarded when one of these is asked for; see the
+  [quality layer page](fourth-mode-domain-xiv-quality-layer.md#streams-cancel-and-the-proxy-canary-2026-12-26).
 
 ## 3. How it is secure
 
@@ -102,19 +110,19 @@ export NEXUS_XIV_SAVEPOINT_JOURNAL=$HOME/.nexus/xiv-savepoints.db   # column 8 (
 export NEXUS_XIV_CANARY_SUITE=$HOME/.nexus/canary-128.json          # column 19
 export NEXUS_XIV_BACKPRESSURE_ALWAYS=1                # column 16 on every call
 
-# Answer through shared memory
+# Answer through shared memory (these routes are on the runtime, default port 11436, not on the proxy)
 curl -s -H "authorization: Bearer $NEXUS_MANAGEMENT_TOKEN" -H "x-nexus-wire: shm" \
-  http://127.0.0.1:11435/v1/nexus/state/commits
+  http://127.0.0.1:11436/v1/nexus/state/commits
 # -> {"wire":"nexus-wire-v1","art":"art_3f1c…","len":…}; read /dev/shm/nexus-wire/art_3f1c…
 
 # A state change that is reverted if anything fails afterwards, with the canary gate
 curl -s -H "authorization: Bearer $NEXUS_MANAGEMENT_TOKEN" -H "x-nexus-savepoint: 1" -H "x-nexus-canary: 1" \
   -H "content-type: application/json" -d '{"branch_name":"try","ssm_delta":[1.0]}' \
-  http://127.0.0.1:11435/v1/nexus/state/fork
+  http://127.0.0.1:11436/v1/nexus/state/fork
 
 # Reproducible answer with digest
 curl -si -H "authorization: Bearer $NEXUS_MANAGEMENT_TOKEN" -H "x-nexus-deterministic: 1" -H "x-nexus-seed: 7" \
-  http://127.0.0.1:11435/v1/nexus/growth/certificate | grep -i x-nexus-output-digest
+  http://127.0.0.1:11436/v1/nexus/growth/certificate | grep -i x-nexus-output-digest
 ```
 
 ## 4a. On nexus-proxy
@@ -140,24 +148,23 @@ dependency), checked 2026-12-12.
 
 - **Which cells are ticked.** Runtime grid endpoints (68 routes, incl. `slices/pin` and `convert/linearize-ssm` since
   2026-12-12; the grid sends them the generic `{}` body, so no cell depends on a real memory pin and none is Windows-only):
-  columns 8, 14, 16 on all 68; column 6 on 65 and column 19 on 65 (the three SSE endpoints `sweeps/{id}/heatmap`, `convert/stream`, `stream/state-patch` stream their answers: a stream is
-  not written to the wire folder, and canary + stream is refused because a stream cannot be held back); column 17 on 64 (also
-  not `slices/telemetry`, which reports live process memory that no lock can make reproducible). Proxy endpoints (12 routes:
-  db twin/query/bitemporal/migrate-dryrun, airlock ingest, artifacts slice/exists, MCP tools route/pin/pipe, WASI synthesize):
-  columns 6, 8, 14, 16, 17 on all 12 (the savepoint image also holds the MCP grid's in-memory pins and pipe artifacts; the
-  WASI synthesize approval gate only signs cards and keeps no per-call state). Column 19 is not claimed on the proxy: it runs
-  no model in process.
+  columns 8, 14, 16 on all 68; column 6 on all 68 and column 19 on all 68 (the streams are stored and forwarded for them);
+  column 17 on 67 (not `slices/telemetry`, which reports live process memory that no lock can make reproducible). Proxy
+  endpoints (12 routes: db twin/query/bitemporal/migrate-dryrun, airlock ingest, artifacts slice/exists, MCP tools
+  route/pin/pipe, WASI synthesize): columns 6, 8, 14, 16, 17 and 19 on all 12 (the savepoint image also holds the MCP
+  grid's in-memory pins and pipe artifacts; the WASI synthesize approval gate only signs cards and keeps no per-call state).
 - **Wire transport** is a shared-memory *file* (tmpfs) plus descriptor over HTTP; `memfd` descriptor passing over a Unix
   socket is not built. The handler still produces its JSON once; only the socket copy is skipped.
 - **Savepoints** serialise savepoint calls but not other callers: a non-savepoint call that changes state while a savepoint
   call is open is undone by that call's rollback. Use savepoints for all writers when that matters. State outside the captured
-  set (model files, other folders, external services) is not rolled back. Capture is bounded (1,024 files, 64 MiB); a larger
+  set (model files other than the staged outputs of `convert/stream` and `chimera/graft`, other folders, external
+  services) is not rolled back. The state-patch database is in the set, and counts towards the 64 MiB cap. Capture is bounded (1,024 files, 64 MiB); a larger
   state refuses the savepoint (`503 savepoint_failed`) before the handler runs.
 - **Deterministic lock** fixes the encoding and the seed; a value computed differently by two machines by more than 2^-24, or a
   live reading (clocks, memory), still differs. Cross-machine check so far: two independent servers on one x86-64 Linux host;
   ARM / macOS / Windows comparison is a PC/other-machine check.
 - **Canary suite** is an operator file in the sealed SEG 5 canary format; it is not read from inside a `.nxm` SEG 5 segment yet.
-  It costs one greedy generation per prompt per call.
+  It costs one greedy generation per prompt per call. On the proxy the suite tests the upstream model, not the proxy code.
 - **Attribution** lists what the instrumented code paths touch (growth plane and SEG 4 packs). Routes that do not use micro-cells
   report `none`.
 

@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "f170931a926e4be267836e3394f4ec939634e11a01420d1bcae6df9d3205798a",
+   "size": 1717
+  },
+  "command.txt": {
+   "sha256": "183b71dd2ae51cd1040c95670be9f753d48a8b59b09e98f2ce003bd82911d70b",
+   "size": 408
+  },
+  "environment.md": {
+   "sha256": "30e62f6b060e9986f2b4d840c0fc07d5b9273b301454dee9c02f634fcc4b8679",
+   "size": 209
+  },
+  "logs/output.log": {
+   "sha256": "2a04e57420113d6b6a9ee1cade97dfb70d47cd30aee815f6669f51c5eef3436e",
+   "size": 66012
+  },
+  "results/summary.txt": {
+   "sha256": "4913ac53870f5c13d6d1d53912ed417d60a9ef2ad59bff40b709cbebb40b96cc",
+   "size": 266
+  }
+ },
+ "previous": {
+  "manifest_sha256": "29734b0932c6a97607d5cbdc00f98f7817508085dd3359b5cb320e3d9a42afb5",
+  "run_id": "2026-12-26_211640Z_runtime-nxdb-real-cap358_ee57a79"
+ },
+ "run": {
+  "area": "runtime-nxdb-merged",
+  "branch_or_pr": "603",
+  "collected_utc": "",
+  "commit": "729d186877dc2443e557f81389d5137c34c25c4f",
+  "count_unit": "tests",
+  "date_utc": "2026-12-26T21:37:50Z",
+  "dirty": false,
+  "duration_s": 413.7,
+  "exit_code": 101,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-26_213750Z_runtime-nxdb-merged_729d186",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 92,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "secret": 1
+   }
+  },
+  "requested_by": "Build NXDB and embodied AI databases",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Affected tests after merging the newest main into the NXDB branch",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 101."
+ },
+ "schema": 1
+}

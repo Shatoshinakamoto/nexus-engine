@@ -70,7 +70,8 @@ pub struct WorkflowRequest {
     pub approved: Option<bool>,
     pub allow_write: Option<bool>,
     pub allow_destructive: Option<bool>,
-    /// PRC-67: run workflow steps under sandbox confinement (`allow_write=false`, `allow_destructive=false`).
+    /// PRC-67: run read-only workflow steps only (`allow_write=false`, `allow_destructive=false`). This is a rule
+    /// of this proxy and not a sandbox: a read-only tool still runs with the rights of the person.
     #[serde(default)]
     pub sandboxed: bool,
 }
@@ -90,6 +91,20 @@ pub struct WorkflowResponse {
     pub persistence_warnings: Vec<String>,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub sandboxed: bool,
+}
+
+/// The status under which a step is written to the task graph.
+///
+/// A step that waits for a person's yes did not run and did not fail. It stays `active`: the task graph knows only
+/// `active`, `completed`, `pruned` and `failed` (`nexus-store`), and refuses to store any other word.
+pub(crate) fn step_node_status(step: &ToolExecuteResponse) -> &'static str {
+    if step.success {
+        "completed"
+    } else if step.error.as_deref() == Some(APPROVAL_REQUIRED) {
+        "active"
+    } else {
+        "failed"
+    }
 }
 
 /// Executes a declarative multi-step workflow using default tuning.
@@ -177,7 +192,7 @@ pub fn execute_workflow_pipeline_tuned(
                 results,
                 error: Some(format!(
                     "Workflow paused: {} policy has not granted {} execution for {}",
-                    if sandboxed { "sandbox" } else { "server" },
+                    if sandboxed { "read-only run" } else { "server" },
                     side_effect_level,
                     step.tool_name
                 )),
@@ -273,18 +288,11 @@ pub fn execute_workflow_pipeline_tuned(
 
         // Record execution node into task_nodes with collision-free workflow_run_id (`D4`).
         let node_id = format!("wf-node-{workflow_run_id}-{idx}");
-        let status_str = if step_resp.success {
-            "completed"
-        } else if held {
-            "pending"
-        } else {
-            "failed"
-        };
         if let Err(store_err) = store.upsert_task_node(&TaskNode {
             id: node_id,
             session_id: session_id.clone(),
             node_type: "ToolCall".to_string(),
-            status: status_str.to_string(),
+            status: step_node_status(&step_resp).to_string(),
             summary: format!(
                 "Workflow step {idx}: {} ({})",
                 step.tool_name, step_resp.summary

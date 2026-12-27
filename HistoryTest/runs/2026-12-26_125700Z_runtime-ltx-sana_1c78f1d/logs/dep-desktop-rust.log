@@ -1,0 +1,20 @@
+    Finished `test` profile [unoptimized] target(s) in 5.86s
+     Running unittests src/lib.rs (deprecated/desktop-rust/target/debug/build/nexus-desktop/737c77777d5a6e42/out/nexus_desktop_lib-737c77777d5a6e42)
+
+running 12 tests
+
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/main.rs (deprecated/desktop-rust/target/debug/build/nexus-desktop/da6b7730127518f7/out/nexus_desktop-da6b7730127518f7)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests nexus_desktop_lib
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+exit 0

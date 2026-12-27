@@ -73,6 +73,9 @@ pub struct RetrievalProfile {
     /// Carry notes.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub carry_notes: Option<bool>,
+    /// Keep the model's memory of earlier slices between cycles (SWP-R5).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub carry_state: Option<bool>,
     /// Prompt-token cap per cycle.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub max_prompt_tokens: Option<usize>,
@@ -174,6 +177,9 @@ impl RetrievalProfile {
         if let Some(v) = self.carry_notes {
             o.carry_notes = v;
         }
+        if let Some(v) = self.carry_state {
+            o.carry_state = v;
+        }
         if let Some(v) = self.max_prompt_tokens {
             o.max_prompt_tokens = Some(v);
         }
@@ -195,6 +201,7 @@ impl RetrievalProfile {
             max_new_tokens,
             confirm,
             carry_notes,
+            carry_state,
             max_prompt_tokens
         );
         f
@@ -213,7 +220,7 @@ impl RetrievalProfile {
     }
 }
 
-const ALL_FIELDS: [&str; 10] = [
+const ALL_FIELDS: [&str; 11] = [
     "mode",
     "order",
     "schedule",
@@ -223,6 +230,7 @@ const ALL_FIELDS: [&str; 10] = [
     "max_new_tokens",
     "confirm",
     "carry_notes",
+    "carry_state",
     "max_prompt_tokens",
 ];
 

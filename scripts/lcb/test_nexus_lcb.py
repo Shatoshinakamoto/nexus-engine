@@ -4,13 +4,15 @@
 Covers: safe decoding of upstream test cases (pickle with globals refused, CWE-502), code extraction after
 reasoning, stdin and functional grading (pass, wrong answer, timeout, runtime error), a solution that tries to
 forge a pass by printing the result marker, network refusal inside the sandbox, pass@k and Wilson maths, and the
-thinking cap option (sent only on request, counters of the reply filtered).
+thinking cap option (sent only on request, counters of the reply filtered), the `run` stations and `--alternatives`.
 Run: python3 -I scripts/lcb/test_nexus_lcb.py
 Dependencies: standard library only.
 """
 
 import argparse
 import base64
+import contextlib
+import http.server
 import io
 import json
 import os
@@ -18,6 +20,7 @@ import pickle
 import subprocess
 import sys
 import tempfile
+import threading
 import unittest
 import zlib
 from pathlib import Path
@@ -173,6 +176,98 @@ class ThinkCap(unittest.TestCase):
             with self.assertRaises(SystemExit):
                 L.main(["gen", "--problems", "missing", "--out", "missing", "--endpoint", "http://127.0.0.1:1",
                         "--model", "m", "--max-think-tokens", bad])
+
+
+class Stations(unittest.TestCase):
+    """RTM-15 `run` against gen + eval, and RTM-13 `--alternatives`, on a small local server."""
+
+    GOOD = "```python\nprint(int(input()) * 2)\n```"
+    BAD = "```python\nprint(0)\n```"
+
+    def setUp(self):
+        test = self
+        self.paths = []
+
+        class Handler(http.server.BaseHTTPRequestHandler):
+            def do_POST(self):
+                body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+                test.paths.append(self.path)
+                text = lambda seed: test.GOOD if seed % 2 == 0 else test.BAD
+                if self.path.endswith("alternatives"):
+                    seeds = range(body["seed"], body["seed"] + body["k"])
+                    reply = {"answers": [{"seed": s, "text": text(s), "tokens": 5} for s in seeds]}
+                else:
+                    reply = {"choices": [{"message": {"content": text(body["seed"])}, "finish_reason": "stop"}]}
+                data = json.dumps(reply).encode()
+                self.send_response(200)
+                self.send_header("Content-Length", str(len(data)))
+                self.end_headers()
+                self.wfile.write(data)
+
+            def log_message(self, *_):
+                pass
+
+        self.server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        threading.Thread(target=self.server.serve_forever, daemon=True).start()
+        self.addCleanup(self.server.server_close)
+        self.addCleanup(self.server.shutdown)
+        self.dir = tempfile.TemporaryDirectory()
+        self.addCleanup(self.dir.cleanup)
+        with open(self.file("p"), "w") as f:
+            for q in ("q1", "q2"):
+                f.write(json.dumps({"question_id": q, "platform": "atcoder", "difficulty": "easy", "contest_date": "2025",
+                                    "question_content": "double", "starter_code": "", "fn_name": None,
+                                    "tests": [{"input": "4\n", "output": "8\n", "testtype": "stdin"}]}) + "\n")
+
+    def file(self, name):
+        return os.path.join(self.dir.name, name)
+
+    def call(self, *args):
+        with contextlib.redirect_stdout(io.StringIO()) as out, contextlib.redirect_stderr(io.StringIO()):
+            self.assertEqual(L.main(list(args)), 0)
+        return out.getvalue()
+
+    def gen_args(self, out, *extra):
+        return ["--problems", self.file("p"), "--out", self.file(out), "--endpoint",
+                f"http://127.0.0.1:{self.server.server_port}", "--model", "m", "--n", "2", *extra]
+
+    def rows(self, name):
+        with open(self.file(name)) as f:
+            return [json.loads(l) for l in f]
+
+    def test_run_gives_the_results_of_gen_then_eval_and_resumes(self):
+        self.call("gen", *self.gen_args("s1"))
+        self.call("eval", "--problems", self.file("p"), "--samples", self.file("s1"), "--out", self.file("r1"))
+        run = ("run", *self.gen_args("s2"), "--results", self.file("r2"), "--wip", "1")
+        stats = json.loads(self.call(*run))
+        self.assertEqual(self.rows("r1"), self.rows("r2"))
+        self.assertEqual((stats["samples"], stats["passed"]), (4, 2))
+        # A lost grade is made up without asking the model again.
+        kept = self.rows("r2")[:-1]
+        with open(self.file("r2"), "w") as f:
+            f.writelines(json.dumps(r) + "\n" for r in kept)
+        asked = len(self.paths)
+        self.assertEqual(json.loads(self.call(*run))["samples"], 1)
+        self.assertEqual((self.rows("r1"), len(self.paths)), (self.rows("r2"), asked))
+
+    def test_a_broken_tester_ends_the_run_instead_of_hanging_it(self):
+        with mock.patch.object(L, "grade_sample", side_effect=OSError), self.assertRaises(SystemExit):
+            self.call("run", *self.gen_args("s"), "--results", self.file("r"), "--wip", "1")
+
+    def test_alternatives_ask_once_per_problem_for_the_same_samples(self):
+        self.call("gen", *self.gen_args("s1"))
+        self.paths.clear()
+        self.call("gen", *self.gen_args("s2", "--alternatives"))
+        self.assertEqual(self.paths, ["/v1/nexus/alternatives"] * 2)
+        self.assertEqual([r["code"] for r in self.rows("s1")], [r["code"] for r in self.rows("s2")])
+
+    def test_limits(self):
+        for extra in (["--alternatives", "--n", "9"], ["--alternatives", "--max-think-tokens", "5"]):
+            with self.assertRaises(SystemExit):
+                self.call("gen", *self.gen_args("s", *extra))
+        for wip in ("0", "65"):
+            with self.assertRaises(SystemExit):
+                self.call("run", *self.gen_args("s"), "--results", self.file("r"), "--wip", wip)
 
 
 class SpeedTest(unittest.TestCase):

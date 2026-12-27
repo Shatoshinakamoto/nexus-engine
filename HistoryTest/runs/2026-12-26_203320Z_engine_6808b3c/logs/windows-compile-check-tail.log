@@ -1,0 +1,20 @@
+    Checking quinn v0.11.12
+    Checking hyper-rustls v0.27.10
+    Checking reqwest v0.12.28
+    Checking nexus-tls v0.1.0 (/home/user/rev/crates/nexus-tls)
+    Checking nexus-swarm v0.1.0 (/home/user/rev/crates/nexus-swarm)
+   Compiling zstd-safe v8.4.0
+    Checking zstd v0.14.5
+    Checking nxdb v0.1.0 (/home/user/nexus-database/crates/nxdb)
+    Checking nexus-nxdb v0.1.0 (/home/user/rev/crates/nexus-nxdb)
+    Checking nexus-sitelearn v0.1.0 (/home/user/rev/crates/nexus-sitelearn)
+warning: unused dependency `serde`
+  --> crates/nexus-pq-sign/Cargo.toml:29:1
+   |
+29 | serde.workspace = true
+   | ^^^^^
+   |
+   = note: `cargo::unused_dependencies` is set to `warn` by default
+help: consider removing the dependency on `serde`
+warning: `nexus-pq-sign` (manifest) generated 1 warning
+    Finished `dev` profile [unoptimized] target(s) in 36.43s

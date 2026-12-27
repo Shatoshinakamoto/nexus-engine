@@ -37,7 +37,7 @@
 <details class="side-group"><summary>Running big models <span class="count">3</span></summary><ul><li><a href="../learn/big-models.html">Models bigger than your memory</a></li><li><a href="../learn/low-bit-and-experts.html">Running big models with less memory</a></li><li><a href="../learn/will-it-run.html">Will this model run on my computer, and how fast?</a></li></ul></details>
 <details class="side-group"><summary>New execution methods <span class="count">5</span></summary><ul><li><a href="../learn/rubiks-cube-runtime.html">The Rubik's Cube runtime: sharing one model between many chats</a></li><li><a href="../learn/mid-prompt-injection.html">Adding a message while the model answers</a></li><li><a href="../learn/sweep-modes.html">Reading documents longer than the model can hold</a></li><li><a href="../learn/neuro-synaptic.html">The Neuro-Synaptic gate</a></li><li><a href="../learn/generative-cortex.html">Making pictures, speech, music and short clips on your own computer</a></li></ul></details>
 <details class="side-group"><summary>Model files and formats <span class="count">4</span></summary><ul><li><a href="../learn/file-formats.html">Model files and formats</a></li><li><a href="../learn/direct-loading.html">Running the model files you already have</a></li><li><a href="../learn/native-backends-and-backports.html">What NEXUS calculates itself and what other programs do</a></li><li><a href="../learn/model-detection-and-unx.html">Finding out what a model file is before it is loaded</a></li></ul></details>
-<details class="side-group"><summary>Making and changing models <span class="count">2</span></summary><ul><li><a href="../learn/model-production-growth-and-dp.html">Making new models from existing ones</a></li><li><a href="../learn/distillation.html">Distillation, a stronger model teaches a weaker one</a></li></ul></details>
+<details class="side-group"><summary>Making and changing models <span class="count">3</span></summary><ul><li><a href="../learn/model-production-growth-and-dp.html">Making new models from existing ones</a></li><li><a href="../learn/distillation.html">Distillation, a stronger model teaches a weaker one</a></li><li><a href="../learn/training-on-other-computers.html">Training on other computers, from the order to the checked add-on</a></li></ul></details>
 <details class="side-group" open><summary>Agents and tools <span class="count">11</span></summary><ul><li><a href="../learn/tool-calls.html">How models call tools</a></li><li><a href="../learn/workflows.html">Workflows and missions</a></li><li><a href="../learn/terminal-agent.html">The nexus terminal agent</a></li><li><a href="../learn/develop-and-coordinator.html">The Develop tab and coordinator workflows</a></li><li><a href="../learn/teams.html">The Teams view, one leading agent and its helpers</a></li><li><a href="../learn/browser-agent.html">The browser agent and remote hands</a></li><li><a href="../learn/documents-and-notebook.html">Reading documents and asking your own sources</a></li><li><a href="../learn/open-knowledge.html">Free knowledge sources and their licences</a></li><li><a href="../learn/memory-and-learning.html" aria-current="page">What NEXUS can remember and learn</a></li><li><a href="../learn/quality-and-docs-hub.html">The quality hub and the documenter</a></li><li><a href="../learn/terminal-extras.html">More commands of the terminal program nexus</a></li></ul></details>
 <details class="side-group"><summary>The peer network <span class="count">2</span></summary><ul><li><a href="../learn/peer-swarm.html">The peer swarm</a></li><li><a href="../learn/network-training.html">Training together over the network</a></li></ul></details>
 <details class="side-group"><summary>Scores, sharing and licences <span class="count">5</span></summary><ul><li><a href="../learn/benchmark-scores.html">Benchmark scores you can check</a></li><li><a href="../learn/community-hub.html">The community sharing hub</a></li><li><a href="../learn/licences-and-routing.html">Licences and routing with the 9router tab</a></li><li><a href="../learn/settings-share-codes.html">Export, import and share your settings</a></li><li><a href="../learn/sheets.html">Plain text sheets for measured numbers</a></li></ul></details>
@@ -144,11 +144,15 @@ switches automatic databases off for one request.</p>
 <p>In the added text, passages of a category database are numbered <code>[K1]</code>, <code>[K2]</code> and so on. Sources of an NXDB store are
 <code>[1]</code>, <code>[2]</code>, so an answer can name both.</p>
 <p><strong>Lessons</strong>: an error message is stripped of numbers, paths and other changing parts, so the same kind of error usually
-lands in the same lesson. You or an agent record the fix. When the tool later succeeds, the lesson counts as verified
-and the raw error texts are deleted. When a new session repeats the failing call and is blocked, the known fix is shown
-as text. NEXUS never runs it.</p>
+lands in the same lesson. A call that was held for your yes, or not run because the gateway was busy, is no error and
+teaches nothing. You or an agent record the fix. When the tool later succeeds, the lesson counts as verified and the raw
+error texts are deleted. Raw errors of a lesson that is never verified stay until you run
+<code>nexus-catdb --db FILE lessons compact</code>. It settles lessons without a new failure for 30 days and never starts by itself. When a new
+session repeats the failing call and is blocked, the known fix is shown as text. NEXUS never runs it.</p>
 <p><strong>Sites</strong> are read one page every 5 seconds at most, up to 300 pages and three links deep, unless you change it, and
-again by themselves after 30 days. Asking sooner fetches nothing.</p>
+again by themselves after 30 days. Asking sooner fetches nothing. A site can ask for a longer pause in its <code>robots.txt</code>,
+up to one hour, and gets it. If it asks for more, it is not read at all. The time you are shown at the start counts that pause only when NEXUS has read the file
+before.</p>
 <h2 id="what-is-stored-and-how-to-forget-it">What is stored, and how to forget it</h2>
 <div class="table-wrap"><table>
 <thead>
@@ -280,8 +284,9 @@ about half the time, was slower to search, and three times larger than the NXDB 
 NXDB store refused it.</li>
 <li><strong>Learned code does not reach your chats.</strong> You search it with a command. No archived run shows a real repository
 being fetched, and passwords inside code are stored too.</li>
-<li><strong>Word, Excel and PDF files</strong> need a separate document reader that you build yourself. It works on 64-bit Linux. The
-newest source also has a Windows version, which no archived run covers yet. Text and Markdown work everywhere. See
+<li><strong>Word, Excel and PDF files</strong> need a separate document reader. No installer contains it, so you build it yourself. It
+works on 64-bit Linux. Since 25 December 2026 there is also a Windows version, which no archived run covers yet. Text and
+Markdown work everywhere. See
 <a href="documents-and-notebook.html">Documents and the notebook</a>.</li>
 <li><strong>Learning is not training.</strong> No model is changed. See <a href="network-training.html">Network training</a>.</li>
 </ul>

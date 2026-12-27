@@ -1,0 +1,16 @@
+## Benchmark results (NEXUS network)
+
+_Generated automatically from signed records, scoring version NBS\-2026\.4. Numbers marked "Imported" were published by others and are cited below; they were not re-run by the network._
+
+**NEXUS Universal Score: not enough evidence yet** (every type score below is provisional).
+
+| Type | Score | 95 % interval | Coverage | Benchmarks | Status |
+|---|---|---|---|---|---|
+| t2a | 1000 | 1000 to 1000 | 27 % | 1 | provisional |
+| t2t | 510 | 380 to 590 | 11 % | 1 | provisional |
+
+| Benchmark | Axis | Result | Gap closed | Evidence |
+|---|---|---|---|---|
+| AudioCaps FAD | fidelity | 0.080 | 100 % | Network |
+| GSM8K | math | 51.0 % | 51 % | Network · differs from another published number |
+

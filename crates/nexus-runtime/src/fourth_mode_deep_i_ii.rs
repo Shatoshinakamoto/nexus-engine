@@ -1,3 +1,4 @@
+//! **Not connected (PRC-78):** no program, route or page uses this module yet; only its tests or examples do.
 // =============================================================================
 // Security references in this file: CWE-20, CWE-502, CWE-129, CWE-89, CWE-400, CWE-22 (cited in the comments below).
 //

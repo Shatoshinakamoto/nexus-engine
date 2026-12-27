@@ -39,7 +39,7 @@ flowchart LR
 ## 4. How to use it
 
 ```bash
-T="Authorization: Bearer $NEXUS_MANAGEMENT_TOKEN"; U=http://127.0.0.1:11434/v1/nexus/state
+T="Authorization: Bearer $NEXUS_MANAGEMENT_TOKEN"; U=http://127.0.0.1:11436/v1/nexus/state
 curl -sH "$T" -X POST $U/workspace/enable
 curl -sH "$T" -H 'content-type: application/json' -d '{"sql":"CREATE TABLE facts (id INTEGER PRIMARY KEY, v TEXT)"}' $U/db/execute
 curl -sH "$T" -H 'content-type: application/json' -d '{"tokens":[1,2,3]}' $U/context
@@ -50,6 +50,9 @@ curl -sH "$T" -H 'content-type: application/json' -d '{"branch_name":"try-a","ss
 
 `rusqlite` 0.43.0 (already pinned for `nexus-store`, bundled SQLite 3.54.1; RUSTSEC-2026-0459 fixed), with its
 `serialize` feature added for nexus-runtime. No new crate.
+
+After a restart the runtime reads sealed entries back from `state.db` (since 2026-12-26). An entry that was changed in the
+file does not open and is refused (CWE-345).
 
 ## 6. Limitations and known risks
 

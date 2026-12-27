@@ -119,7 +119,9 @@ export function readLinkDemo(link: string):
 export function createMockHub(audit: (action: string, target: string, decision: string, detail: string) => void): HubBridgeParts {
   const jobs: HubJob[] = [];
   const prefs: Record<string, ModelLoadSettings> = {};
-  const loaded = new Map<string, number>();
+  // Demo of models that both services hold (name -> unload time in ms, 0 = stays until ejected).
+  const loaded = new Map<string, number>([["qwen2.5-0.5b.nxm", 0], ["mistral-7b", Date.now() + 1_500_000]]);
+  const ollamaLoaded = new Set<string>(["llama3.2:latest"]);
   let cpu = 12;
   const tick = setInterval(() => {
     for (const j of jobs) {
@@ -225,7 +227,7 @@ export function createMockHub(audit: (action: string, target: string, decision: 
         return { ok: true, repo: { id: repo, likes: 171, downloads: 757812, updatedAt: "2026-10-02T00:00:00.000Z", task: "text-generation", gated: false, license: "apache-2.0", baseModel: null, commit: "0".repeat(40), url: `https://huggingface.co/${repo}` }, revision: "main", variants: demoVariants(repo), memory: { memTotal: 16 * GIB, memAvailable: DEMO_AVAILABLE, cpuPercent: cpu, cores: 8 } };
       },
       async licences() {
-        return { ok: true, licences: [{ id: "apache-2.0", spdx: "Apache-2.0", flags: ["permissive", "commercial-allowed"], commercial: true }, { id: "mit", spdx: "MIT", flags: ["permissive", "commercial-allowed"], commercial: true }, { id: "cc-by-nc-4.0", spdx: "CC-BY-NC-4.0", flags: ["non-commercial"], commercial: false }] };
+        return { ok: true, licences: [{ id: "apache-2.0", spdx: "Apache-2.0", flags: ["permissive", "commercial-allowed"], commercial: true }, { id: "mit", spdx: "MIT", flags: ["permissive", "commercial-allowed"], commercial: true }, { id: "cc-by-nc-4.0", spdx: "CC-BY-NC-4.0", flags: ["non-commercial"], commercial: false }, { id: "ltx-2-community", spdx: "LicenseRef-LTX-2-Community", flags: ["use-restrictions", "distill-derivative"], commercial: false, notice: "Free for organisations below USD 10,000,000 annual revenue; above that Lightricks asks for a paid licence." }] };
       },
       async publishers() {
         return { ok: true, publishers: [{ name: "lmstudio-community", about: "GGUF and MLX conversions picked for LM Studio" }, { name: "ggml-org", about: "llama.cpp project's reference GGUFs" }, { name: "bartowski", about: "Wide range of GGUF quantisations" }] };
@@ -302,12 +304,19 @@ export function createMockHub(audit: (action: string, target: string, decision: 
         loaded.set(model, ttl ? Date.now() + ttl * 1000 : 0);
         return { ok: true, data: { model, done_reason: "load" } };
       },
-      async eject(model) {
-        loaded.delete(model);
+      async eject(model, source) {
+        if (source === "ollama") ollamaLoaded.delete(model);
+        else loaded.delete(model);
         return { ok: true, data: { model, done_reason: "unload" } };
       },
       async loaded() {
-        return { ok: true, data: { models: [...loaded].map(([name, exp]) => ({ name, size: 0, expires_at: exp ? new Date(exp).toISOString() : "" })) } };
+        // Shape of claude-rust/core/src/loaded_models.rs.
+        const models = [
+          ...[...loaded].map(([name, exp]) => ({ name, size: GIB / 2, expires_at: exp ? new Date(exp).toISOString() : "", nexus_source: "runtime" as const, nexus_kind: "text", nexus_in_use: false, nexus_idle_secs: 0, nexus_memory: { estimated_bytes: GIB, private_bytes: 0 } })),
+          ...[...ollamaLoaded].map((name) => ({ name, size: 3_100_000_000, size_vram: 0, expires_at: new Date(Date.now() + 240_000).toISOString(), nexus_source: "ollama" as const })),
+        ];
+        const nexus_memory = { budget_bytes: Math.round(16 * GIB * 0.6), total_bytes: 16 * GIB, available_bytes: DEMO_AVAILABLE - loaded.size * GIB, process_bytes: loaded.size * GIB };
+        return { ok: true, data: { models, nexus_memory, nexus_sources: { runtime: { state: "ok" as const }, ollama: { state: "ok" as const } } } };
       },
       async estimate(path, contextLength) {
         const ctx = contextLength ?? 4096;

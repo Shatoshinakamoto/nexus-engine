@@ -2,9 +2,10 @@
 // File: crates/nexus-runtime/src/sandboxed_converter.rs
 // Security: NIST SP 800-53 AC-3, SC-7, CWE-22, CWE-78, CWE-502 (seccomp/rlimit/env_clear isolation, fixed argv, fd-only S2 flow).
 // Purpose: The sandboxed S2 converter runner (`UNX-SEC-03`, `UNX-D5`): the
-//          process that turns unsafe formats (PyTorch pickle archives and
-//          friends) into safe formats while the trusted runtime never parses
-//          a byte of the S2 input. The runner spawns the pinned converter
+//          process that turns files written by PyTorch's `torch.save` (pickle
+//          inside, so unsafe to load) into a safe format while the trusted
+//          runtime never parses a byte of the S2 input. TorchScript and Keras
+//          files are refused by name. The runner spawns the pinned converter
 //          binary under the isolation profile of
 //          `docs/specs/unx-backend-protocol-and-isolation.md`, with the data
 //          flowing through inherited file descriptors only.
@@ -69,8 +70,15 @@ use std::path::{Path, PathBuf};
 #[cfg(not(windows))]
 use std::process::{Command, Stdio};
 
-/// The S2 format labels the sandboxed converter accepts (`UNX-SEC-06`).
-pub const S2_FORMATS: &[&str] = &["pickle", "pytorch-bin", "torchscript", "keras-h5"];
+/// The format labels the sandboxed converter accepts (`UNX-SEC-06`). Both name a file that PyTorch's `torch.save`
+/// wrote, because that is all the converter (`torch_convert.rs`) can read.
+pub const S2_FORMATS: &[&str] = &["pickle", "pytorch-bin"];
+
+/// Unsafe formats that no converter here can read. Until 2026-12-26 these labels were accepted, although such a file
+/// cannot be converted: a Keras file failed inside the sandbox after it had been hashed completely, and of a
+/// TorchScript file candle's reader takes at most the tensors of the outermost module. Now the label is refused before
+/// the file is opened, with a reason that names what the converter reads.
+pub const S2_FORMATS_NOT_READ: &[&str] = &["torchscript", "keras-h5"];
 
 /// Hard cap on the input file (`CWE-400`): 8 GiB.
 pub const MAX_INPUT_BYTES: u64 = 8 * 1024 * 1024 * 1024;
@@ -165,6 +173,9 @@ mod linux {
             if prctl(PR_SET_PDEATHSIG, SIGKILL as u64, 0, 0, 0) != 0 {
                 return Err(std::io::Error::last_os_error());
             }
+            // SECURITY: until it installs its own filter the converter could signal other programs; this keeps its signals
+            // inside from the start (PRC-75, CWE-284). A kernel before Linux 6.12 does not know the rule.
+            crate::isolation::keep_signals_inside()?;
             let limits = [
                 (RLIMIT_CPU, RLIMIT_CPU_SECONDS, RLIMIT_CPU_SECONDS),
                 (RLIMIT_FSIZE, RLIMIT_FSIZE_BYTES, RLIMIT_FSIZE_BYTES),
@@ -250,9 +261,10 @@ pub fn platform_profile() -> PlatformProfile {
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct SandboxRefusal {
     /// `unsupported-platform` | `converter-not-allow-listed` | `format-not-s2`
-    /// | `source-outside-models-dir` | `output-outside-models-dir`
-    /// | `input-unreadable` | `output-exists` | `input-too-large`
-    /// | `converter-failed` | `output-not-a-safe-format`.
+    /// | `format-not-readable` | `source-outside-models-dir`
+    /// | `output-outside-models-dir` | `input-unreadable` | `output-exists`
+    /// | `input-too-large` | `converter-failed` | `converter-timeout`
+    /// | `output-not-a-safe-format`.
     pub outcome: &'static str,
     /// Fixed reason, display-safe.
     pub reason: String,
@@ -377,6 +389,21 @@ impl SandboxedConverter {
         models_dir: &Path,
         scratch_dir: &Path,
     ) -> Result<SandboxOutcome, SandboxRefusal> {
+        self.run_between(source, models_dir, output, models_dir, format, scratch_dir)
+    }
+
+    /// [`Self::run`] with one approved folder for the source and another for the output. A conversion job reads a
+    /// checkpoint that the person chose anywhere on the disk and writes into its own staging folder
+    /// (torch_source.rs). Every other check is the same.
+    pub fn run_between(
+        &self,
+        source: &Path,
+        source_root: &Path,
+        output: &Path,
+        output_root: &Path,
+        format: &str,
+        scratch_dir: &Path,
+    ) -> Result<SandboxOutcome, SandboxRefusal> {
         // Platform: fail closed where the profile cannot be applied.
         if let PlatformProfile::Unsupported { platform } = platform_profile() {
             return Err(SandboxRefusal {
@@ -387,27 +414,41 @@ impl SandboxedConverter {
                 ),
             });
         }
+        // These two are unsafe formats as well, so "not an S2 format" would be
+        // wrong for them: the reason is that nothing here can read them.
+        if S2_FORMATS_NOT_READ.contains(&format) {
+            return Err(SandboxRefusal {
+                outcome: "format-not-readable",
+                reason: format!(
+                    "'{format}' files cannot be converted here: the converter reads only PyTorch \
+                     files written by torch.save (formats: {}). Save the weights as safetensors \
+                     in the program that made the file",
+                    S2_FORMATS.join(", ")
+                ),
+            });
+        }
         // Format must be one of the S2 labels; safe formats belong to the
         // in-process converter, never to the sandbox.
         if !S2_FORMATS.contains(&format) {
             return Err(SandboxRefusal {
                 outcome: "format-not-s2",
                 reason: format!(
-                    "format '{format}' is not an S2 format (allowed: {}); safe formats \
-                     convert in-process at /nexus/models/convert",
+                    "format '{format}' is not one this converter takes: it reads only PyTorch \
+                     files written by torch.save (formats: {}); safe formats convert in-process \
+                     at /nexus/models/convert",
                     S2_FORMATS.join(", ")
                 ),
             });
         }
-        // Paths stay inside models_dir (defence in depth; the route already
+        // Paths stay inside their approved folder (defence in depth; the route already
         // confines them with `UNX-SR-04`).
-        if !Self::confine(source, models_dir) {
+        if !Self::confine(source, source_root) {
             return Err(SandboxRefusal {
                 outcome: "source-outside-models-dir",
                 reason: "the source is not inside the approved models folder".to_string(),
             });
         }
-        if !Self::confine(output, models_dir) {
+        if !Self::confine(output, output_root) {
             return Err(SandboxRefusal {
                 outcome: "output-outside-models-dir",
                 reason: "the output is not inside the approved models folder".to_string(),
@@ -453,7 +494,7 @@ impl SandboxedConverter {
         let output_dir = output
             .parent()
             .map(|p| p.to_path_buf())
-            .unwrap_or_else(|| models_dir.to_path_buf());
+            .unwrap_or_else(|| output_root.to_path_buf());
         if let Err(e) = std::fs::create_dir_all(&output_dir) {
             return Err(SandboxRefusal {
                 outcome: "output-outside-models-dir",
@@ -526,6 +567,9 @@ impl SandboxedConverter {
         // removed after the run whatever the outcome (`RunDir` drop).
         #[cfg(windows)]
         let _run_dir;
+        // The identity of this run: declared before the child, so it is deleted after the child has ended.
+        #[cfg(windows)]
+        let profile;
         #[cfg(windows)]
         let mut child = {
             let fail = |what: &str, e: std::io::Error| SandboxRefusal {
@@ -541,7 +585,8 @@ impl SandboxedConverter {
             let dir = scratch.join(format!("run-{}-{nanos}", std::process::id()));
             std::fs::create_dir(&dir).map_err(|e| fail("run folder", e))?;
             _run_dir = RunDir(dir.clone());
-            crate::sandbox_windows::prepare_run_dir(&dir).map_err(|e| fail("appcontainer", e))?;
+            profile = crate::sandbox_windows::prepare_run_dir(&dir)
+                .map_err(|e| fail("appcontainer", e))?;
             let staged = crate::sandbox_windows::stage_converter(&converter, &dir)
                 .map_err(|e| fail("stage", e))?;
             let limits = crate::sandbox_windows::Limits {
@@ -550,6 +595,7 @@ impl SandboxedConverter {
             };
             Spawned::Win(
                 crate::sandbox_windows::spawn(
+                    &profile,
                     &staged,
                     CONVERTER_PROTOCOL_FLAG,
                     &input_file,
@@ -1045,6 +1091,24 @@ mod tests {
             .unwrap_err();
         assert_eq!(err.outcome, "format-not-s2");
         assert!(err.reason.contains("safe formats convert in-process"));
+
+        // TorchScript and Keras files are unsafe too, but nothing here reads them. The refusal names what the
+        // converter reads, and it comes before the source is looked at: the missing file is not what it reports.
+        for label in ["torchscript", "keras-h5"] {
+            let err = runner
+                .run(
+                    &models.join("missing.pth"),
+                    &out,
+                    label,
+                    &models,
+                    &scratch_dir,
+                )
+                .unwrap_err();
+            assert_eq!(err.outcome, "format-not-readable", "{label}");
+            assert!(err.reason.contains(label), "{}", err.reason);
+            assert!(err.reason.contains("torch.save"), "{}", err.reason);
+            assert!(!out.exists(), "{label}: a refusal writes no output");
+        }
 
         // An output outside models_dir is refused.
         let err = runner

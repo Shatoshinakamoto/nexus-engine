@@ -105,9 +105,10 @@ nexus-catdb --db notes.catdb teach --category reports --file report.pdf   # NTI-
 Add a document to the runtime's searchable index:
 
 ```sh
-curl -s http://127.0.0.1:11436/v1/nexus/documents/ingest \
-  -H 'Content-Type: application/json' \
-  --data "{\"name\":\"report.docx\",\"document\":\"$(base64 -w0 report.docx)\"}"
+# The document goes through standard input (-d @-): as a command argument, a file of 100 KB or more is too long.
+curl -s http://127.0.0.1:11436/v1/nexus/documents/ingest -H 'Content-Type: application/json' -d @- <<EOF
+{"name": "report.docx", "document": "$(base64 -w0 report.docx)"}
+EOF
 curl -s 'http://127.0.0.1:11436/v1/nexus/documents/search?q=rainwater%20tank&k=3'
 ```
 
@@ -133,7 +134,7 @@ none of them for its own security.
 ## 6. Limitations and known risks
 
 - **Where the helper runs.** Linux x86_64 (seccomp) and, since 2026-12-25, Windows (AppContainer plus Job Object, the
-  S2 converter's `sandbox_windows.rs`). On macOS and other Linux processors the parent refuses
+  S2 converter's `sandbox_windows.rs`; since 2026-12-26 a new AppContainer for each file). On macOS and other Linux processors the parent refuses
   (`docconv-unavailable:platform`) instead of running the parser unconfined.
 - **The Windows path has no archived test run yet.** The plan notes one conversion by hand on a Windows PC
   (2026-12-25); the PC check `NTI-PC-5` (all fixtures, and a file open that must fail) is still open.
@@ -247,12 +248,14 @@ No build flag and no helper are needed.
 ```sh
 nexus-docconv page.html                    # Markdown on stdout (the CLI itself still needs --features docconv to build)
 nexus-docconv export.json -o export.md
-curl -s http://127.0.0.1:11436/v1/nexus/documents/ingest -H 'Content-Type: application/json' \
-  --data "{\"name\":\"page.html\",\"document\":\"$(base64 -w0 page.html)\"}"
+curl -s http://127.0.0.1:11436/v1/nexus/documents/ingest -H 'Content-Type: application/json' -d @- <<EOF
+{"name": "page.html", "document": "$(base64 -w0 page.html)"}
+EOF
 curl -s http://127.0.0.1:11436/v1/nexus/documents/ingest -H 'Content-Type: application/json' \
   --data '{"name":"note.htm","text":"<p>Compost bays need <b>turning</b> weekly.</p>"}'
-curl -s http://127.0.0.1:11436/v1/nexus/catdb/op -H 'Content-Type: application/json' \
-  --data "{\"op\":\"teach\",\"db\":\"garden\",\"category\":\"events\",\"name\":\"page.html\",\"document\":\"$(base64 -w0 page.html)\"}"
+curl -s http://127.0.0.1:11436/v1/nexus/catdb/op -H 'Content-Type: application/json' -d @- <<EOF
+{"op": "teach", "db": "garden", "category": "events", "name": "page.html", "document": "$(base64 -w0 page.html)"}
+EOF
 ```
 
 The answer names the converter (`"converter":"nexus-html-1"`), and the index notes record `converted:nexus-html-1`.

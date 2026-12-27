@@ -128,7 +128,7 @@ differently, nor one shorter than four characters.
 :::secure What protects the store
 - The values are encrypted with AES-256-GCM. A value that was changed, or moved to another name, is refused.
   The names of the facts are not encrypted.
-- The key is a file of its own, `embodb-vault.key`, readable only for your account. **Whoever has both files has your data**,
+- The key is a file of its own, `embodb-vault.key`. **Whoever has both files has your data**,
   so do not keep them in the same backup.
 - The program notes each use with name, place and time, without the value.
 :::

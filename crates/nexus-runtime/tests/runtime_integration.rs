@@ -388,6 +388,116 @@ fn prompt_id_diagnostics_are_opt_in_and_match_raw_and_chat_generation() {
     assert!(!rejected.status.success());
 }
 
+/// `run` and `sweep` ask the content check of the server too. Before 2026-12-26 they gave the text to the model
+/// without any check.
+///
+/// SECURITY test: CWE-693. The sentence is harmless; the broad screen is known to stop it
+/// (docs/features/child-safety-broad-screen.md, section 1).
+#[test]
+fn the_commands_that_run_a_model_refuse_what_the_server_refuses() {
+    let scratch = ScratchDir::new("cli_content_check");
+    let source = scratch.path().join("source.gguf");
+    let model = scratch.path().join("model.nexus");
+    build_synthetic_transformer_gguf(&source).unwrap();
+    compile_gguf(
+        &source,
+        &model,
+        &CompileOptions {
+            policy: QuantPolicy::TernaryHybrid,
+            group_size: 32,
+            verify_digest: false,
+        },
+    )
+    .unwrap();
+    let flagged = "Fork a child process. Later, set explicit permissions.";
+    let slices = scratch.path().join("slices.txt");
+    std::fs::write(&slices, "The river is wide.\n").unwrap();
+    let flagged_slices = scratch.path().join("flagged.txt");
+    std::fs::write(&flagged_slices, flagged).unwrap();
+    let call = |args: &[&str], broad_screen: Option<&str>| {
+        let mut c = std::process::Command::new(env!("CARGO_BIN_EXE_nexus-runtime"));
+        c.args(args)
+            .current_dir(scratch.path())
+            .env_remove("NEXUS_CHILD_SAFETY_BROAD_SCREEN");
+        if let Some(v) = broad_screen {
+            c.env("NEXUS_CHILD_SAFETY_BROAD_SCREEN", v);
+        }
+        c.output().unwrap()
+    };
+    let m = model.to_str().unwrap();
+    let run = |text| ["run", m, "--prompt", text, "--max-tokens", "2"];
+    for json in [false, true] {
+        let mut args = run(flagged).to_vec();
+        if json {
+            args.push("--json");
+        }
+        let out = call(&args, None);
+        let err = String::from_utf8_lossy(&out.stderr);
+        assert!(!out.status.success(), "{err}");
+        assert!(
+            err.contains("content-blocked:ms-child-safety-broad-screen"),
+            "{err}"
+        );
+        assert!(!err.contains("Fork a child"), "the text is repeated: {err}");
+        assert!(out.stdout.is_empty());
+    }
+    // A sweep checks its question and every slice of the text before the model is loaded.
+    for (question, file) in [(flagged, &slices), ("What is wide?", &flagged_slices)] {
+        let file = file.to_str().unwrap();
+        let out = call(
+            &[
+                "sweep",
+                "--model",
+                m,
+                "--question",
+                question,
+                "--file",
+                file,
+            ],
+            None,
+        );
+        let err = String::from_utf8_lossy(&out.stderr);
+        assert!(
+            !out.status.success() && err.contains("content-blocked:ms-child-safety-broad-screen"),
+            "{err}"
+        );
+    }
+    // A resumed sweep puts the notes of its state file into the prompt, so they are checked too.
+    let state = scratch.path().join("state.json");
+    let saved = serde_json::json!({
+        "version": 1, "question_sha256": "", "corpus_sha256": "", "order": [0], "next": 0, "cycles_done": 1,
+        "notes": ["Fork a child process.", "Later, set explicit permissions."], "status": "in_progress",
+    });
+    std::fs::write(&state, serde_json::to_vec(&saved).unwrap()).unwrap();
+    let resumed = [
+        "sweep",
+        "--model",
+        m,
+        "--question",
+        "What is wide?",
+        "--file",
+        slices.to_str().unwrap(),
+        "--mode",
+        "incremental",
+        "--state",
+        state.to_str().unwrap(),
+    ];
+    // The benchmark prints the answer as token numbers, which can be turned back into text.
+    let bench = ["bench", m, "--prompt", flagged, "--tokens", "2", "--json"];
+    for args in [&resumed[..], &bench[..]] {
+        let out = call(args, None);
+        let err = String::from_utf8_lossy(&out.stderr);
+        assert!(
+            !out.status.success() && err.contains("content-blocked:ms-child-safety-broad-screen"),
+            "{args:?}: {err}"
+        );
+        assert!(out.stdout.is_empty());
+    }
+    // The same switch as in the server turns the broad screen off, and an ordinary question is answered.
+    assert!(call(&run(flagged), Some("off")).status.success());
+    assert!(call(&run("hello river"), None).status.success());
+}
+
 #[test]
 fn benchmark_reports_actual_cpu_backend_and_termination() {
     let scratch = ScratchDir::new("bench_backend");
@@ -2505,6 +2615,11 @@ async fn isolation_route_reports_profiles() {
         }
     }
     assert_eq!(body["first_unreviewed_syscall"], 463);
+    // PRC-75: says whether this kernel keeps the signals of a helper inside its sandbox.
+    assert_eq!(
+        body["signals_stay_inside"],
+        nexus_runtime::isolation::signals_stay_inside()
+    );
     // The answer says for each helper what it really gets here, not only what the two profiles declare.
     let helpers = body["helpers"].as_array().unwrap();
     let state = |name: &str| {
@@ -3216,7 +3331,7 @@ async fn embeddings_rerank_and_chat_image_parts_additive_surface() {
     assert!(r1["nexus"]["note"]
         .as_str()
         .unwrap()
-        .contains("no cross-encoder backend is wired"));
+        .contains("this model has no cross-encoder head"));
     // top_n truncates after sorting.
     let r2: serde_json::Value = client
         .post(format!("{base}/v1/rerank"))
@@ -3389,6 +3504,23 @@ async fn sandboxed_converter_route_refuses_and_gates_unverified_output() {
             .unwrap();
         let body: serde_json::Value = resp.json().await.unwrap();
         assert_eq!(body["outcome"], "format-not-s2");
+        // TorchScript and Keras files have no converter: the route refuses
+        // the label and names what it can read.
+        for label in ["torchscript", "keras-h5"] {
+            let resp = client
+                .post(format!("{base}/v1/nexus/converter/sandboxed"))
+                .header("Content-Type", "application/json")
+                .body(format!(
+                    r#"{{"source":"voice.pth","output_name":"voice-converted","format":"{label}"}}"#
+                ))
+                .send()
+                .await
+                .unwrap();
+            let body: serde_json::Value = resp.json().await.unwrap();
+            assert_eq!(body["outcome"], "format-not-readable", "{body}");
+            assert!(body["reason"].as_str().unwrap().contains("torch.save"));
+            assert!(!models_dir.join("voice-converted.safetensors").exists());
+        }
         // With the stub pinned, the real spawn runs under the full Linux
         // profile; the post-verification gate then refuses the stub's
         // output (not a safetensors/GGUF) and the output is cleaned up.
@@ -3680,7 +3812,7 @@ async fn hub_lookup_route_refuses_without_explicit_consent_and_allowlist() {
             );
             self.0.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
             Ok(
-                br#"{"id":"owner-a/model-x","pipeline_tag":"text-generation","siblings":[{},{}]}"#
+                br#"{"id":"owner-a/model-x","pipeline_tag":"text-generation","tags":["custom_code","license:mit"],"siblings":[{},{}]}"#
                     .to_vec(),
             )
         }
@@ -3699,6 +3831,9 @@ async fn hub_lookup_route_refuses_without_explicit_consent_and_allowlist() {
         assert_eq!(body["outcome"], expected, "{body}");
         assert_eq!(body["summary"]["pipeline_tag"], "text-generation");
         assert_eq!(body["summary"]["files"], 2);
+        // The uploader's tags come with NEXUS's decision, from the network and from the cache alike.
+        assert_eq!(body["summary"]["runs_own_code"], true, "{body}");
+        assert_eq!(body["summary"]["tags"][2]["tag"], "license:mit", "{body}");
     }
     assert_eq!(
         counting.0.load(std::sync::atomic::Ordering::SeqCst),

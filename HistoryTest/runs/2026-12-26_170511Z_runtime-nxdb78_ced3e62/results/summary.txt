@@ -1,0 +1,11 @@
+id: 2026-12-26_170511Z_runtime-nxdb78_ced3e62
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 1
+failed: 0
+skipped: 0
+count_unit: not recorded
+exit_code: 0
+duration_s: 274.7
+commit: ced3e6297d30369edd5be8497cfb5aadf9dc9eb6
+machine: cloud

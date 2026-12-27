@@ -34,8 +34,10 @@ The kernel lives in `crates/nexus-runtime/src/cogentic.rs` with unit tests; the 
 Open **Research** in the desktop interface (Engine group), or drive the route directly:
 
 ```bash
+J='Content-Type: application/json'   # the runtime answers 415 to a JSON body sent without this header
+
 # 1. Create a session
-curl -s http://127.0.0.1:11436/v1/nexus/cogentic -d '{
+curl -s http://127.0.0.1:11436/v1/nexus/cogentic -H "$J" -d '{
   "action": "create",
   "session": {
     "session_id": "proof-demo-1",
@@ -45,11 +47,11 @@ curl -s http://127.0.0.1:11436/v1/nexus/cogentic -d '{
   }}'
 
 # 2. Plan round 1 (returns slots + briefings), 3. record attempts, 4. submit verdicts, 5. close the round
-curl -s http://127.0.0.1:11436/v1/nexus/cogentic -d '{"action":"plan","session_id":"proof-demo-1"}'
-curl -s http://127.0.0.1:11436/v1/nexus/cogentic -d '{"action":"attempt","session_id":"proof-demo-1","attempt":{"id":"a1","direction_id":"dir-main","method":"algebraic","summary":"...","proof_ref":"workspace/a1.md","claimed_fragments":[{"statement":"Lemma A holds"}]}}'
-curl -s http://127.0.0.1:11436/v1/nexus/cogentic -d '{"action":"verdicts","session_id":"proof-demo-1","individual":[{"attempt_id":"a1","individual_pass":false,"objections":[{"verifier":"v1","step":2,"text":"step 2 is unjustified"}],"fragment_verdicts":[{"statement":"Lemma A holds","accepted":true}]}],"cross":{"accepted_attempt_ids":[],"shared_blind_spots":["all drafts cite the same unproved lemma"]}}'
-curl -s http://127.0.0.1:11436/v1/nexus/cogentic -d '{"action":"advance","session_id":"proof-demo-1"}'
-curl -s http://127.0.0.1:11436/v1/nexus/cogentic -d '{"action":"inspect","session_id":"proof-demo-1"}'
+curl -s http://127.0.0.1:11436/v1/nexus/cogentic -H "$J" -d '{"action":"plan","session_id":"proof-demo-1"}'
+curl -s http://127.0.0.1:11436/v1/nexus/cogentic -H "$J" -d '{"action":"attempt","session_id":"proof-demo-1","attempt":{"id":"a1","direction_id":"dir-main","method":"algebraic","summary":"...","proof_ref":"workspace/a1.md","claimed_fragments":[{"statement":"Lemma A holds"}]}}'
+curl -s http://127.0.0.1:11436/v1/nexus/cogentic -H "$J" -d '{"action":"verdicts","session_id":"proof-demo-1","individual":[{"attempt_id":"a1","individual_pass":false,"objections":[{"verifier":"v1","step":2,"text":"step 2 is unjustified"}],"fragment_verdicts":[{"statement":"Lemma A holds","accepted":true}]}],"cross":{"accepted_attempt_ids":[],"shared_blind_spots":["all drafts cite the same unproved lemma"]}}'
+curl -s http://127.0.0.1:11436/v1/nexus/cogentic -H "$J" -d '{"action":"advance","session_id":"proof-demo-1"}'
+curl -s http://127.0.0.1:11436/v1/nexus/cogentic -H "$J" -d '{"action":"inspect","session_id":"proof-demo-1"}'
 ```
 
 The **Research** view walks the same loop with badges for session state, round, ledger and record sizes, briefing cards, the attempt-record table, the verified ledger with receipts, and the advisor notes.
@@ -66,7 +68,7 @@ The **Research** view walks the same loop with badges for session state, round, 
 - The kernel orchestrates; it does **not** prove anything. The quality of a run is entirely the quality of the operator's prover/verifier agents, exactly as the paper's results depended on its base models.
 - Sessions are in-memory: restarting the runtime drops them (the ledger is session-scoped by design; cross-restart persistence is future work).
 - Fragment "isolation verification" is whatever the operator's verifier returns for a fragment verdict — the kernel enforces the *process* (promote only isolated-verified, deduplicated, receipted claims), not the truth of mathematics.
-- The eviction policy for the session cap is deterministic by session id, not least-recently-used.
+- When there are too many sessions, the one created first is removed, however recently it was used.
 - The paper's consolidation stage (formatting and auditing a final manuscript) is out of scope here; an accepted draft is surfaced as `draft_accepted` for the operator to consolidate.
 
 ## Troubleshooting
