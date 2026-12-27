@@ -1,0 +1,24 @@
+     Running unittests src/lib.rs (<repo>/target/debug/build/nexus-runtime/42b83ca59aa39665/out/nexus_runtime-42b83ca59aa39665)
+test result: ok. 1802 passed; 0 failed; 10 ignored; 0 measured; 0 filtered out; finished in 25.27s
+     Running tests/bsl17_prefix_media.rs (<repo>/target/debug/build/nexus-runtime/4f1b83fa6b86ada3/out/bsl17_prefix_media-4f1b83fa6b86ada3)
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.22s
+     Running tests/ephemeral_keeps_no_prompt.rs (<repo>/target/debug/build/nexus-runtime/1d2baddfdc5abf4d/out/ephemeral_keeps_no_prompt-1d2baddfdc5abf4d)
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.66s
+     Running tests/fourth_mode_xiv_layer.rs (<repo>/target/debug/build/nexus-runtime/7050c8bb78f4481e/out/fourth_mode_xiv_layer-7050c8bb78f4481e)
+test result: ok. 33 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 19.97s
+     Running tests/fourth_mode_xiv_profile_rows.rs (<repo>/target/debug/build/nexus-runtime/e110df216d77c2dd/out/fourth_mode_xiv_profile_rows-e110df216d77c2dd)
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 19.26s
+     Running tests/lc40_prefix_cache_default.rs (<repo>/target/debug/build/nexus-runtime/2cc66ad159e54d70/out/lc40_prefix_cache_default-2cc66ad159e54d70)
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.11s
+     Running tests/nti34_model_ttl.rs (<repo>/target/debug/build/nexus-runtime/1e9bc5e7c95a83ed/out/nti34_model_ttl-1e9bc5e7c95a83ed)
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.16s
+     Running tests/nxdb32_prefix_disk.rs (<repo>/target/debug/build/nexus-runtime/ffde9120b890a02f/out/nxdb32_prefix_disk-ffde9120b890a02f)
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.21s
+     Running tests/ollama_direct_compat.rs (<repo>/target/debug/build/nexus-runtime/6410511608df0089/out/ollama_direct_compat-6410511608df0089)
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+     Running tests/prefix_callers_apart.rs (<repo>/target/debug/build/nexus-runtime/d07642a3540ba2cc/out/prefix_callers_apart-d07642a3540ba2cc)
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.16s
+     Running tests/runtime_integration.rs (<repo>/target/debug/build/nexus-runtime/c119e758b41c649f/out/runtime_integration-c119e758b41c649f)
+test nxm_v2_universal_loader_and_http_inference_parity ... FAILED
+test test_live_axum_http_sse_ndjson_endpoints_and_security_controls ... FAILED
+test result: FAILED. 65 passed; 2 failed; 3 ignored; 0 measured; 0 filtered out; finished in 3.85s

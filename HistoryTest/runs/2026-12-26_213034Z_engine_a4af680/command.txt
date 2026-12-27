@@ -1,0 +1,1 @@
+cargo test --locked -p nexus-runtime --test nxu_cli --test nxz_cli --test aggregate_cli --test desktop_routes --test lora_native --test passive_cli --bins; python3 tests/e2e/run_e2e.py --tier 2; cargo clippy --locked -p nexus-runtime --all-targets -- -D warnings

@@ -39,6 +39,7 @@ fn dir() -> PathBuf {
 fn run(args: &[&str]) -> (bool, String) {
     let out = Command::new(env!("CARGO_BIN_EXE_nexus-runtime"))
         .args(args)
+        .env("NEXUS_GROWTH_MIN_FREE_GIB", "0")
         .output()
         .unwrap();
     (
