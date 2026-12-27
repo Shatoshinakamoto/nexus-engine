@@ -3,6 +3,11 @@
 ### Added
 - `POST /v1/nexus/answer/check` ([page](features/answer-check.md)): run named fourth-mode checks (diagrams, quotes, numbers, contradictions, requirements, calibration, request load, hidden characters, deep-grid records) on a finished answer. Test: `crates/nexus-runtime/tests/answer_check_route.rs`.
 
+## 2026-12-27 - Shadow test of two overlays
+
+### Added
+- `POST /v1/nexus/shadow/delta` and `/v1/nexus/shadow/test` (CAP-432).
+
 ## 2026-12-27 - Sweep schedulers
 
 ### Added

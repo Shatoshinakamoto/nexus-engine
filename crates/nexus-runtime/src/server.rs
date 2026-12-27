@@ -2520,6 +2520,9 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         .route("/api/chat", post(route_api_chat))
         // CAP-422: get ready while the person types (management token by default).
         .route("/v1/nexus/typing", post(handle_typing))
+        // CAP-432: two candidate overlays on one prompt (management token by default).
+        .route("/v1/nexus/shadow/delta", post(handle_shadow_delta))
+        .route("/v1/nexus/shadow/test", post(handle_shadow_test))
         .route("/api/generate", post(handle_api_generate))
         // NEXUS management & hardware telemetry endpoints
         .route("/nexus/models/list", get(handle_nexus_models_list))
@@ -7102,6 +7105,78 @@ fn ollama_message(
         message["tool_calls"] = ollama_tool_calls_json(&calls);
     }
     (message, !calls.is_empty())
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct ShadowDeltaRequest {
+    model: String,
+    candidate: String,
+    name: String,
+}
+
+/// `POST /v1/nexus/shadow/delta` (CAP-432): writes `<name>.nxdelta` from the differences between two `.nexus`
+/// models of the same shape. Never overwrites.
+async fn handle_shadow_delta(
+    State(state): State<Arc<RuntimeAppState>>,
+    Json(req): Json<ShadowDeltaRequest>,
+) -> std::result::Result<Json<serde_json::Value>, ApiError> {
+    let dir = state.models_dir.clone();
+    let name = req.name.clone();
+    let changed = tokio::task::spawn_blocking(move || {
+        crate::shadow_live::make_delta(&dir, &req.model, &req.candidate, &req.name)
+    })
+    .await
+    .map_err(|_| RuntimeError::InvalidInput("shadow test: internal".into()))??;
+    Ok(Json(
+        serde_json::json!({ "delta": name, "changed_tensors": changed }),
+    ))
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct ShadowTestRequest {
+    model: String,
+    delta_a: String,
+    delta_b: String,
+    prompt: String,
+    #[serde(default)]
+    max_tokens: Option<usize>,
+}
+
+/// `POST /v1/nexus/shadow/test` (CAP-432): one prompt, two overlays, both answers. Nothing is kept or changed.
+async fn handle_shadow_test(
+    State(state): State<Arc<RuntimeAppState>>,
+    Json(req): Json<ShadowTestRequest>,
+) -> std::result::Result<Json<serde_json::Value>, ApiError> {
+    use crate::media_content_gate::Stage;
+    gate_chat_text(&state, &req.prompt, Stage::Prompt).await?;
+    let repo = state.cognitive_git.read().await.clone();
+    let dir = state.models_dir.clone();
+    let report = tokio::task::spawn_blocking(move || {
+        crate::shadow_live::run(
+            &dir,
+            repo,
+            &req.model,
+            &req.delta_a,
+            &req.delta_b,
+            &req.prompt,
+            req.max_tokens.unwrap_or(128),
+        )
+    })
+    .await
+    .map_err(|_| RuntimeError::InvalidInput("shadow test: internal".into()))??;
+    // SECURITY: what two candidate weights wrote passes the same gate as a chat answer (CWE-693).
+    for text in [&report.output_a, &report.output_b] {
+        gate_chat_text(&state, text, Stage::Output).await?;
+    }
+    Ok(Json(serde_json::json!({
+        "output_a": report.output_a,
+        "output_b": report.output_b,
+        "differs": report.differs,
+        "materialised_a": report.materialised_a,
+        "materialised_b": report.materialised_b,
+    })))
 }
 
 /// `POST /v1/nexus/typing` `{model, messages}` (CAP-422): the last message is the draft. The files it mentions are

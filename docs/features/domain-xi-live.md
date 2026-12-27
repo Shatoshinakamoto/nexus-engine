@@ -10,6 +10,7 @@ switch is off by default: without it the runtime behaves as before.
 | CAP-422 | A draft sent while the person types gets the mentioned files read and the prompt prefilled, so the send starts sooner | `NEXUS_TYPING_ROOT=<folder>` |
 | CAP-425 | The proxy's packing size follows the question: 250 words for a short one, up to 2,000 for work over several files | `NEXUS_PACK_AUTO_BUDGET=1` (proxy) |
 | CAP-428 | A data sweep visits its slices in the order a scheduler decides, including your own WebAssembly scheduler | request field `scheduler` of `/v1/nexus/sweep/run` and `/stream` |
+| CAP-432 | One prompt answered with two candidate weight overlays side by side | `POST /v1/nexus/shadow/delta` and `/test` |
 | CAP-433 | A chat answer comes back as its first paragraph plus a handle for each further section | request header `x-nexus-outline: 1` |
 | CAP-440 | A chat whose model fails is answered by a smaller one, or from the memory store | `NEXUS_DEGRADE_MODELS=a,b` (proxy) |
 | CAP-434 | Adds one line with the operating system, shell, path separator, time zone, locale and local time to chat requests | `NEXUS_ENV_CONTEXT=1` |
@@ -117,11 +118,21 @@ visited and `router_milli` is its BM25 score times 1,000. It may import nothing,
 of memory, and a request can only name it, never upload it. Whether a scheduler finds answers sooner depends on the
 scheduler; none was measured. The quorum-vote half of the trait is not used by the sweep.
 
-## Domain XI rows not connected here, and why
+## Shadow test of two overlays (CAP-432)
 
-| Row | Why not |
-|---|---|
-| CAP-432 shadow-clone test | The engine does not apply an `.nxdelta` overlay while it generates. |
+1. `POST /v1/nexus/shadow/delta` `{"model": "m", "candidate": "m-tuned", "name": "try1"}` writes `try1.nxdelta` in
+   the models folder: for every tensor that differs, the bytes from the first to the last difference. Both `.nexus`
+   files need the same tensors and sizes. It never overwrites.
+2. `POST /v1/nexus/shadow/test` `{"model": "m", "delta_a": "try1", "delta_b": "try2", "prompt": "...",
+   "max_tokens": 128}` answers the prompt once with each overlay, both at once, at temperature 0, and returns both
+   answers and whether they differ. The model file is not written. Each branch uses a temporary copy of the model, so
+   it needs about twice the model's size of free disk and memory. Models up to 8 GiB, answers up to 512 tokens.
+
+Both routes need the management token when one is set. An overlay is bound to the SHA-256 of the model file it was
+made from and refused for any other. `.nxm`, GGUF and other formats are not covered. The test prompt passes through
+the chat template only; `/api/chat` settings such as catalogs or environment context are not added.
+
+## Other Domain XI rows
 
 CAP-426, 427, 431 and 436 were already partly reached and are not changed here. CAP-407 to 411 and
 418 to 420 are handled with the engine rows.

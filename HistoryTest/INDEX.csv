@@ -2882,3 +2882,5 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-26_233338Z_proxy_457c450,2026-12-26T23:33:38Z,proxy,457c450,,cloud container,pass,,,,"CAP-425 automatic packing size, switch off against on, Qwen2.5-0.5B"
 2026-12-27_003012Z_agent_09935e0,2026-12-27T00:30:12Z,agent,09935e0,,cloud container,pass,3,0,0,CAP-438 signed envelope through the nexus program
 2026-12-27_004226Z_runtime_fa5a303,2026-12-27T00:42:26Z,runtime,fa5a303,,cloud container,pass,,,,CAP-422 send time after typing warm-up (Qwen2.5-0.5B)
+2026-12-27_010514Z_runtime_365d8b7,2026-12-27T01:05:14Z,runtime,365d8b7,,cloud container,pass,4,0,0,"Domain XI live routes: CAP-422, 428, 432, 433"
+2026-12-27_011621Z_proxy_365d8b7,2026-12-27T01:16:21Z,proxy,365d8b7,,cloud container,pass,1,0,0,CAP-440 degrade chat through the proxy

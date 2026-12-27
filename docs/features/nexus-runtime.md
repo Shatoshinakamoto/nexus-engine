@@ -454,6 +454,8 @@ coverage audit (`scripts/coverage-audit.py`) checks every row against the source
 | `POST` | `/v1/nexus/contracts/trap/invoke` | fourth mode CAP-542: run a registered trap, signed receipt (management token) |
 | `POST` | `/v1/nexus/verify/proof` | fourth mode CAP-548: standalone verification oracle with signed receipt (management token) |
 | `POST` | `/v1/nexus/answer/check` | fourth mode Domains IX/X/XI: named checks on a finished answer ([page](answer-check.md), management token) |
+| `POST` | `/v1/nexus/shadow/delta` | CAP-432: write a `.nxdelta` from two models of the same shape ([page](domain-xi-live.md), management token) |
+| `POST` | `/v1/nexus/shadow/test` | CAP-432: answer one prompt with two overlays side by side ([page](domain-xi-live.md), management token) |
 | `POST` | `/v1/nexus/typing` | CAP-422: read the mentioned files and prefill the prompt while the person types ([page](domain-xi-live.md), needs `NEXUS_TYPING_ROOT`, management token) |
 | `GET` | `/v1/nexus/answer/proof/:handle` | CAP-433: one section of an answer outlined with `x-nexus-outline: 1` ([page](domain-xi-live.md), management token) |
 | `GET` | `/v1/nexus/verify/key` | fourth mode CAP-548: public key that signs oracle receipts |

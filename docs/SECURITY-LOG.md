@@ -7,6 +7,16 @@
 - **Why it is secure now:** not on the open-writes list, so it needs the management token; unknown names are refused; no I/O.
 - **Verification:** `cargo test -p nexus-runtime --test answer_check_route` (401 without token, 400 for unknown or oversized).
 
+## 2026-12-27 — New management routes for the shadow test
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-22, CWE-345, CWE-377, CWE-400
+- **Severity:** not a vulnerability fix
+- **Affected:** `POST /v1/nexus/shadow/delta`, `/v1/nexus/shadow/test`
+- **What changed:** overlays can be made and tried; the model file is never written.
+- **Why it is secure now:** token-gated, plain names only, overlay bound to the model's SHA-256, sizes capped,
+  temporary copies owner-only and removed, prompt and answers pass the content gate.
+- **Verification:** `cargo test -p nexus-runtime --test shadow_test_route` (1 passed).
+
 ## 2026-12-27 — Operator WebAssembly schedulers for data sweeps
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-22, CWE-94, CWE-400

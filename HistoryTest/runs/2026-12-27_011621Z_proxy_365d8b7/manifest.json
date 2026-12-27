@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "1363ef8624e1d73a32c6b9aa7e12d56b7d5ce61c09622d8f8de9b92d1525bb23",
+   "size": 1411
+  },
+  "command.txt": {
+   "sha256": "a45a32103edea2fbf465ad3a76324180a5507a261f92c048f8264676ac6b1bda",
+   "size": 109
+  },
+  "environment.md": {
+   "sha256": "e9d4d6e7f9480fd91273ea9fc814171396547e1ca88bbb438c8b253410e93844",
+   "size": 195
+  },
+  "logs/output.log": {
+   "sha256": "b090bbfc24fdb44ffe96e55a2f699d6e5ba37e37ff6f3dcb97bb231bdb6791bc",
+   "size": 16099
+  },
+  "results/summary.txt": {
+   "sha256": "b8f6b2ef2f0173feca4b06694b8d6da1fa823041e40bc8c35fc8bfa941bda9a9",
+   "size": 247
+  }
+ },
+ "previous": {
+  "manifest_sha256": "aba2f62cd3c5927186fdc307ae8c12f03c48ec5a4677e2dece5fac05519fbc3f",
+  "run_id": "2026-12-27_010514Z_runtime_365d8b7"
+ },
+ "run": {
+  "area": "proxy",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "365d8b76bb04e09ef8f068aa0342f226a0904a22",
+  "count_unit": "tests",
+  "date_utc": "2026-12-27T01:16:21Z",
+  "dirty": true,
+  "duration_s": 246.5,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-27_011621Z_proxy_365d8b7",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 1,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "CAP-440 degrade chat through the proxy",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

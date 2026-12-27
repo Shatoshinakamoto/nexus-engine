@@ -190,6 +190,7 @@ pub mod repro_route;
 pub mod request_cancel;
 pub mod sentinel;
 pub mod shadow_clone;
+pub mod shadow_live;
 /// Per-request `sla_contract` envelope middleware (CAP-545).
 pub mod sla_envelope;
 pub mod slice_pipe;
