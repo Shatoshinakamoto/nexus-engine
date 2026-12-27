@@ -926,6 +926,9 @@ fn set_member(s: &AppState, model: &str, state: &str, note: &str, ms: Option<u12
 // auto-fill: discovery and model lists
 // ---------------------------------------------------------------------------------------------------------------
 
+/// Most output tokens the NEXUS runtime accepts per request (`MAX_GENERATION_TOKENS` in nexus-runtime).
+const RUNTIME_MAX_OUTPUT_TOKENS: u64 = 4096;
+
 /// Local servers the tab can add with one click. SECURITY: fixed loopback addresses only (CWE-918).
 const KNOWN_LOCAL: &[(&str, &str, &str, &str)] = &[
     ("ollama-local", "Ollama", "ollama", "http://127.0.0.1:11434"),
@@ -1015,7 +1018,10 @@ pub(crate) async fn discover(State(s): State<Arc<AppState>>, h: HeaderMap) -> Re
                 Ok(v) => (true, names_from(&v), None),
                 Err(e) => (false, Vec::new(), Some(e)),
             };
-            json!({"id": id, "name": name, "format": fmt, "base_url": base, "up": up, "models": models, "configured": configured, "error": error})
+            // The runtime refuses more output tokens than this, and Claude Code and Qwen Code always ask for more.
+            // The shipped catalog entry has the same value (NTI-28); without it a one-click Add was unusable.
+            let max_out = (*id == "nexus-runtime").then_some(RUNTIME_MAX_OUTPUT_TOKENS);
+            json!({"id": id, "name": name, "format": fmt, "base_url": base, "up": up, "models": models, "configured": configured, "error": error, "max_output_tokens": max_out})
         }
     });
     let found = futures_util::future::join_all(probes).await;
@@ -1108,6 +1114,29 @@ mod tests {
         add_system(&mut b, "B");
         assert_eq!(b["messages"][0]["content"], "A\n\nB");
         assert_eq!(b["messages"].as_array().unwrap().len(), 2);
+    }
+
+    /// The one-click "Add" writes this limit; it must be the one the runtime enforces.
+    #[test]
+    fn the_found_runtime_carries_the_output_limit_the_runtime_enforces() {
+        assert!(KNOWN_LOCAL.iter().any(|k| k.0 == "nexus-runtime"));
+        let engine = std::fs::read_to_string(
+            std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+                .join("../nexus-runtime/src/sampler.rs"),
+        )
+        .unwrap();
+        let line = engine
+            .lines()
+            .find(|l| l.contains("const MAX_GENERATION_TOKENS"))
+            .expect("the runtime's limit");
+        let digits: String = line
+            .rsplit('=')
+            .next()
+            .unwrap()
+            .chars()
+            .filter(char::is_ascii_digit)
+            .collect();
+        assert_eq!(digits.parse(), Ok(RUNTIME_MAX_OUTPUT_TOKENS));
     }
 
     #[test]

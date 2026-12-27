@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "ec4eab1d1bace668e02948fdebca6295a596d80e834ca513ca4392335ef27889",
+   "size": 2307
+  },
+  "command.txt": {
+   "sha256": "371e052f973e03ddba83a3b555d86e83dd6cce9b9f6f90764b5e3b5f4cf43e1b",
+   "size": 285
+  },
+  "environment.md": {
+   "sha256": "c5c1d96bc96a893d85b0ed4a3dd68875234308678b74381bbb9d6639d3d6919f",
+   "size": 242
+  },
+  "logs/full-crates-first-pass.log": {
+   "sha256": "0a42c788b592fa2a311ece5459d9af00c29db2977b8833ef6c42e1ca1dfe349e",
+   "size": 305100
+  },
+  "logs/output.log": {
+   "sha256": "12aa26c28be646c1ecea0e459258074e40192e0db55fa44cb1fb8a104bd7eb80",
+   "size": 10022
+  },
+  "results/summary.txt": {
+   "sha256": "a21d80d0954698b95ad603fbc79cf581dd1b6d49c628bb2aeda428707c804f50",
+   "size": 262
+  }
+ },
+ "previous": {
+  "manifest_sha256": "9b55dd6b5c1da41dbefbfcf155cafdae0394f11d819a0de76ae411c5c9582e07",
+  "run_id": "2026-12-26_195505Z_runtime-nxdb81-real_127a3d0"
+ },
+ "run": {
+  "area": "runtime-nxdb-crates",
+  "branch_or_pr": "603",
+  "collected_utc": "",
+  "commit": "6f734d674856a045434d854467e5a117582124b4",
+  "count_unit": "tests",
+  "date_utc": "2026-12-26T20:58:23Z",
+  "dirty": false,
+  "duration_s": 75.2,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-26_205823Z_runtime-nxdb-crates_6f734d6",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 105,
+  "record": "captured",
+  "redactions": {
+   "logs/full-crates-first-pass.log": {
+    "secret": 54
+   }
+  },
+  "requested_by": "Build NXDB and embodied AI databases",
+  "shortened_logs": [],
+  "skipped": 3,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Full nexus-runtime and nexus-embodb tests on the merged NXDB branch",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

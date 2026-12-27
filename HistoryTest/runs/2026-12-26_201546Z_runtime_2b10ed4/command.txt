@@ -1,0 +1,1 @@
+cargo test --locked --no-fail-fast -p nexus-runtime --test desktop_routes --test desktop_tasks_server --test fuse_native --test lora_native --test native_backends --test passive_server --test runtime_integration

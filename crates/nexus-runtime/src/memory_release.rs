@@ -174,7 +174,11 @@ fn slot<T>(
     Some(Component {
         name: name.to_string(),
         nexus_kind: match kind {
-            Kind::ImageTurbo | Kind::ImageMultiStep => "image",
+            Kind::ImageTurbo
+            | Kind::ImageMultiStep
+            | Kind::ImageSana
+            | Kind::ImageSdxl
+            | Kind::ImageInstruct => "image",
             Kind::Music => "music",
             Kind::Speech => "speech",
         },
@@ -201,6 +205,24 @@ pub async fn components(state: &RuntimeAppState) -> Vec<Component> {
             &state.image_sd2_engine,
             Kind::ImageMultiStep.as_str(),
             Kind::ImageMultiStep,
+            c,
+        ),
+        slot(
+            &crate::image_diffusion_sana::ENGINE,
+            Kind::ImageSana.as_str(),
+            Kind::ImageSana,
+            c,
+        ),
+        slot(
+            &crate::image_diffusion_sdxl::ENGINE,
+            Kind::ImageSdxl.as_str(),
+            Kind::ImageSdxl,
+            c,
+        ),
+        slot(
+            &crate::image_instruct_edit::ENGINE,
+            Kind::ImageInstruct.as_str(),
+            Kind::ImageInstruct,
             c,
         ),
         slot(&state.audio_engine, Kind::Music.as_str(), Kind::Music, c),
@@ -241,6 +263,9 @@ pub async fn eject_component(state: &RuntimeAppState, name: &str) -> Option<bool
     match name {
         n if n == Kind::ImageTurbo.as_str() => empty(&state.image_engine).await,
         n if n == Kind::ImageMultiStep.as_str() => empty(&state.image_sd2_engine).await,
+        n if n == Kind::ImageSana.as_str() => empty(&crate::image_diffusion_sana::ENGINE).await,
+        n if n == Kind::ImageSdxl.as_str() => empty(&crate::image_diffusion_sdxl::ENGINE).await,
+        n if n == Kind::ImageInstruct.as_str() => empty(&crate::image_instruct_edit::ENGINE).await,
         n if n == Kind::Music.as_str() => empty(&state.audio_engine).await,
         n if n == Kind::Speech.as_str() => empty(&state.speech_engine).await,
         VITS_NAME => empty(&state.vits_engine).await,
@@ -311,5 +336,21 @@ mod tests {
         t.join().unwrap();
         assert_eq!(empty(&m).await, Some(true));
         assert_eq!(slot(&m, "x", Kind::Music, &clock), None);
+    }
+
+    /// LTX + #589: the picture engines that live outside the app state are listed and ejected by name too. A held
+    /// lock stands for a running job, so no weights are needed.
+    #[tokio::test]
+    #[allow(clippy::await_holding_lock)]
+    async fn a_working_picture_engine_is_listed_and_stays() {
+        let state = RuntimeAppState::new(std::env::temp_dir(), Some(512));
+        let held = crate::image_diffusion_sana::ENGINE.lock().unwrap();
+        let name = Kind::ImageSana.as_str();
+        assert!(components(&state)
+            .await
+            .iter()
+            .any(|c| c.name == name && c.nexus_kind == "image" && c.nexus_in_use));
+        assert_eq!(eject_component(&state, name).await, Some(false));
+        drop(held);
     }
 }

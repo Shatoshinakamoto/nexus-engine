@@ -1,0 +1,55 @@
+[
+ {
+  "answer": "The birthplace of the lighthouse keeper famous for is the village of Kestrel Bay.",
+  "cycle": 0,
+  "generated_tokens": 105,
+  "ms": 34776.156569,
+  "outcome": "confirm_failed",
+  "prompt_tokens": 532,
+  "raw": "ANSWER: The birthplace of the lighthouse keeper famous for is the village of Kestrel Bay.\nEVIDENCE: In November, the clock tower hosted visitors. In May, the harbour market changed its schedule. The lighthouse keeper, Mara Lind, was born in the village of Kestrel Bay.",
+  "slice_ids": [
+   "s01",
+   "s09",
+   "s02"
+  ]
+ },
+ {
+  "cycle": 1,
+  "generated_tokens": 2,
+  "ms": 12828.342048,
+  "outcome": "not_found",
+  "prompt_tokens": 316,
+  "raw": "NOT FOUND",
+  "slice_ids": [
+   "s07",
+   "s10",
+   "s03"
+  ]
+ },
+ {
+  "cycle": 2,
+  "generated_tokens": 2,
+  "ms": 10992.245617,
+  "outcome": "not_found",
+  "prompt_tokens": 264,
+  "raw": "NOT FOUND",
+  "slice_ids": [
+   "s00",
+   "s04",
+   "s08"
+  ]
+ },
+ {
+  "cycle": 3,
+  "generated_tokens": 2,
+  "ms": 13078.08238,
+  "outcome": "not_found",
+  "prompt_tokens": 296,
+  "raw": "NOT FOUND",
+  "slice_ids": [
+   "s06",
+   "s05",
+   "s11"
+  ]
+ }
+]

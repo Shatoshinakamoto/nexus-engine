@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "d6ed84bfb0a2350873bd17ccbcaf089fd5b1417ea4a501ee32acb3bd72532490",
+   "size": 1536
+  },
+  "command.txt": {
+   "sha256": "28d5dfffe2cc193f6aaa50cec4454bb45bd4e8ca30fd247be78532dae3ba0515",
+   "size": 115
+  },
+  "environment.md": {
+   "sha256": "465163a0c1da17afa64fbd4f1e437f8cc97f50f2aeec97503669f1787213f00b",
+   "size": 212
+  },
+  "logs/output.log": {
+   "sha256": "2df3f0e9ec103938f11f4c94b673980b8af0527015406d1335b10a4f64687893",
+   "size": 351432
+  },
+  "results/summary.txt": {
+   "sha256": "594445785e7b9d2a5117736dcbd2f905a565b4ef1229b148e2a54949293ed48c",
+   "size": 275
+  }
+ },
+ "previous": {
+  "manifest_sha256": "b17797f7f7ecaa7cd37640202490a564b9612b247fa645ff7c6bc232442241dd",
+  "run_id": "2026-12-26_195510Z_body-and-catdb_388859d"
+ },
+ "run": {
+  "area": "body-and-catdb-runtime",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "388859da97915acbdc483228cd14499be1d8aea2",
+  "count_unit": "tests",
+  "date_utc": "2026-12-26T19:58:14Z",
+  "dirty": false,
+  "duration_s": 1341.6,
+  "exit_code": 101,
+  "failed": 32,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-26_195814Z_body-and-catdb-runtime_388859d",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 3696,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "secret": 54
+   }
+  },
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 122,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "nexus-runtime with the changed database crates",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 101."
+ },
+ "schema": 1
+}

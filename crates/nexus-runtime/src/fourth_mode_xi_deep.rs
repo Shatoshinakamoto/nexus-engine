@@ -1,3 +1,5 @@
+//! **Not connected (PRC-78):** no program, route or page uses this module yet; only its tests or examples do.
+//!
 //! Fourth mode Domain XI deep-expansion engines (CAP-11861..CAP-12860).
 //!
 //! Security references in this file: CWE-400, CWE-20, CWE-94 (cited in the comments below).

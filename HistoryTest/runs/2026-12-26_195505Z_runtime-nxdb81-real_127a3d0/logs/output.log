@@ -1,0 +1,8 @@
+== f32
+qwen2.5-coder-1.5b-instruct-q4_k_m.gguf: cold 58.162 s, RAM hit 1.848 s, after restart from disk 2.798 s (cold after restart 56.762 s); disk hits 1, tokens 976, rejected 0; file bytes [56890237]; same text A=C=E True, B=D True
+== f16
+qwen2.5-coder-1.5b-instruct-q4_k_m.gguf: cold 45.683 s, RAM hit 1.123 s, after restart from disk 1.711 s (cold after restart 36.61 s); disk hits 1, tokens 976, rejected 0; file bytes [28447949]; same text A=C=E True, B=D True
+== int8c
+qwen2.5-coder-1.5b-instruct-q4_k_m.gguf: cold 35.93 s, RAM hit 1.11 s, after restart from disk 1.696 s (cold after restart 38.387 s); disk hits 1, tokens 976, rejected 0; file bytes [15352144]; same text A=C=E True, B=D True
+== k8v5
+qwen2.5-coder-1.5b-instruct-q4_k_m.gguf: cold 40.808 s, RAM hit 1.216 s, after restart from disk 1.616 s (cold after restart 40.148 s); disk hits 1, tokens 976, rejected 0; file bytes [13603124]; same text A=C=E True, B=D True

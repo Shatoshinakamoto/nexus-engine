@@ -1,3 +1,4 @@
+//! **Not connected (PRC-78):** no program, route or page uses this module yet; only its tests or examples do.
 // =============================================================================
 // File: crates/nexus-runtime/src/evidence_gate.rs
 // Purpose: Evidence-Before-Done gate (roadmap D08, audit item #20). A fail-closed
