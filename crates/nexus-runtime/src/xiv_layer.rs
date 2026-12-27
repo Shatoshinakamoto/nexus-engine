@@ -3249,7 +3249,8 @@ pub struct HeaderSlaReport {
     pub streamed: bool,
 }
 
-/// Process memory probe (bytes). The runtime installs its cross-platform sampler; the default reads Linux `VmRSS`.
+/// Process memory probe (bytes). The runtime installs its own sampler; the default reads Linux `VmRSS`, or on Windows
+/// the private bytes of this process, so a host that installs none (the proxy) can check the clause too.
 pub type RamProbe = fn() -> Option<u64>;
 static RAM_PROBE: std::sync::OnceLock<RamProbe> = std::sync::OnceLock::new();
 
@@ -3258,12 +3259,50 @@ pub fn set_ram_probe(f: RamProbe) {
     let _ = RAM_PROBE.set(f);
 }
 
+#[cfg(not(windows))]
 fn default_ram_probe() -> Option<u64> {
-    // Linux only; elsewhere the host must install a probe or RAM clauses are refused (fail closed).
+    // Linux only; elsewhere (macOS) the host must install a probe or RAM clauses are refused (fail closed).
     let s = std::fs::read_to_string("/proc/self/status").ok()?;
     let line = s.lines().find(|l| l.starts_with("VmRSS:"))?;
     let kib: u64 = line.split_whitespace().nth(1)?.parse().ok()?;
     Some(kib.saturating_mul(1024))
+}
+
+/// Private bytes of this process from `K32GetProcessMemoryInfo`, the figure the runtime's sampler uses too.
+///
+/// # Security
+/// The one unsafe block reads into a zeroed `repr(C)` struct of the stated size; a failed call gives `None`, so a RAM
+/// clause that cannot be measured stays refused (fail closed, CWE-636).
+#[cfg(windows)]
+fn default_ram_probe() -> Option<u64> {
+    #[repr(C)]
+    struct ProcessMemoryCounters {
+        cb: u32,
+        page_fault_count: u32,
+        peak_working_set_size: usize,
+        working_set_size: usize,
+        quota_peak_paged_pool_usage: usize,
+        quota_paged_pool_usage: usize,
+        quota_peak_non_paged_pool_usage: usize,
+        quota_non_paged_pool_usage: usize,
+        pagefile_usage: usize,
+        peak_pagefile_usage: usize,
+    }
+    #[link(name = "kernel32")]
+    extern "system" {
+        fn GetCurrentProcess() -> isize;
+        fn K32GetProcessMemoryInfo(h: isize, p: *mut ProcessMemoryCounters, cb: u32) -> i32;
+    }
+    // SAFETY: PROCESS_MEMORY_COUNTERS is plain integers, so all zero is valid; the call writes at most `cb` bytes into
+    // it, and the pseudo-handle of GetCurrentProcess needs no close.
+    let (ok, private) = unsafe {
+        let mut c: ProcessMemoryCounters = std::mem::zeroed();
+        c.cb = std::mem::size_of::<ProcessMemoryCounters>() as u32;
+        let cb = c.cb;
+        let ok = K32GetProcessMemoryInfo(GetCurrentProcess(), &mut c, cb);
+        (ok != 0, c.pagefile_usage as u64)
+    };
+    (ok && private > 0).then_some(private)
 }
 
 fn process_ram() -> Option<u64> {
