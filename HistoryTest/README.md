@@ -189,6 +189,7 @@ runs.
 | 2026-12-26 21:28:51 | e2e | `23cc032` | fail | [E2E tier 1 with the database repairs](runs/2026-12-26_212851Z_e2e_23cc032/RUN.md) |
 | 2026-12-26 21:16:40 | runtime-nxdb-real-cap358 | `ee57a79` | pass | [CAP-358 real-model test again, with models and scratch on one drive](runs/2026-12-26_211640Z_runtime-nxdb-real-cap358_ee57a79/RUN.md) |
 | 2026-12-26 21:16:25 | fourth-mode-real | `23cc032` | pass | [Real-model tests of nexus-runtime](runs/2026-12-26_211625Z_fourth-mode-real_23cc032/RUN.md) |
+| 2026-12-26 21:04:02 | detect | `2ac1911` | partial | [detect](runs/2026-12-26_210402Z_detect_2ac1911/RUN.md) |
 | 2026-12-26 21:00:34 | runtime-nxdb-real-models | `ee57a79` | fail | [Real-model tests (CAP-340, 358, 376, 382) on the merged NXDB branch](runs/2026-12-26_210034Z_runtime-nxdb-real-models_ee57a79/RUN.md) |
 | 2026-12-26 20:58:23 | runtime-nxdb-crates | `6f734d6` | pass | [Full nexus-runtime and nexus-embodb tests on the merged NXDB branch](runs/2026-12-26_205823Z_runtime-nxdb-crates_6f734d6/RUN.md) |
 | 2026-12-26 20:33:20 | engine | `6808b3c` | pass | [Engine, proxy and repository checks of the second safety-claims branch](runs/2026-12-26_203320Z_engine_6808b3c/RUN.md) |
@@ -209,6 +210,7 @@ runs.
 | 2026-12-26 19:55:05 | runtime-nxdb81-real | `127a3d0` | pass | [NXDB-81: prefix files across a restart on Qwen2.5-Coder 1.5B, all four KV formats](runs/2026-12-26_195505Z_runtime-nxdb81-real_127a3d0/RUN.md) |
 | 2026-12-26 19:47:59 | runtime-nxdb81-formats | `127a3d0` | pass | [NXDB-81: prefix files in every KV page format, bytes and times](runs/2026-12-26_194759Z_runtime-nxdb81-formats_127a3d0/RUN.md) |
 | 2026-12-26 19:38:20 | body-and-catdb | `a7fe5ac` | pass | [Embodied databases, category database, site learning and the crates that use them](runs/2026-12-26_193820Z_body-and-catdb_a7fe5ac/RUN.md) |
+| 2026-12-26 19:28:36 | engine | `02a6932` | pass | [Engine batch on the merged code: library tests, lint and interface](runs/2026-12-26_192836Z_engine_02a6932/RUN.md) |
 | 2026-12-26 19:17:50 | body-and-catdb | `d98c5a7` | pass | [Embodied databases, category database, site learning and the crates that use them](runs/2026-12-26_191750Z_body-and-catdb_d98c5a7/RUN.md) |
 | 2026-12-26 19:17:10 | sheets | `33053cb` | pass | [PR 601 after merging main e6627d6a (606)](runs/2026-12-26_191710Z_sheets_33053cb/RUN.md) |
 | 2026-12-26 19:10:28 | ci | `083ad2e` | pass | [The quick checks of the Actions run after the merge with #592](runs/2026-12-26_191028Z_ci_083ad2e/RUN.md) |
@@ -227,6 +229,7 @@ runs.
 | 2026-12-26 18:47:13 | desktop | `6816b2b` | pass | [The window in a real browser after the merge with #606](runs/2026-12-26_184713Z_desktop_6816b2b/RUN.md) |
 | 2026-12-26 18:46:31 | runtime | `6816b2b` | fail | [Runtime library and programs after the merge with #606](runs/2026-12-26_184631Z_runtime_6816b2b/RUN.md) |
 | 2026-12-26 18:46:31 | desktop | `6816b2b` | pass | [Desktop window: types, fixtures, translations and unit tests after the merge with #606](runs/2026-12-26_184631Z_desktop_6816b2b/RUN.md) |
+| 2026-12-26 18:40:05 | claude-rust | `c61ca41` | pass | [First-run setup suggests the engine built in the same checkout](runs/2026-12-26_184005Z_claude-rust_c61ca41/RUN.md) |
 | 2026-12-26 18:38:03 | e2e | `fdb4fbf` | pass | [Rest of the js job and the four end-to-end tiers, after the roadmap link and the contract test were repaired](runs/2026-12-26_183803Z_e2e_fdb4fbf/RUN.md) |
 | 2026-12-26 18:36:10 | scan | `c10647e` | pass | [Secret scan of the engine batch, public test key ignored](runs/2026-12-26_183610Z_scan_c10647e/RUN.md) |
 | 2026-12-26 18:36:06 | e2e | `85fcc6b` | fail | [JavaScript job and four end-to-end tiers of the GitHub workflow, run locally before the site pull request](runs/2026-12-26_183606Z_e2e_85fcc6b/RUN.md) |
@@ -237,12 +240,14 @@ runs.
 | 2026-12-26 18:27:52 | e2e | `64beeaf` | pass | [E2E tiers 1 and 2, script tests, documentation and coverage checks](runs/2026-12-26_182752Z_e2e_64beeaf/RUN.md) |
 | 2026-12-26 18:23:24 | desktop | `64beeaf` | pass | [NEXUS Desktop: where to train a LoRA adapter (LTS-8)](runs/2026-12-26_182324Z_desktop_64beeaf/RUN.md) |
 | 2026-12-26 18:13:28 | lora-service | `64beeaf` | pass | [nexus-runtime: LoRA jobs for other machines from the desktop (LTS-8), lessons by demand](runs/2026-12-26_181328Z_lora-service_64beeaf/RUN.md) |
+| 2026-12-26 18:10:12 | runtime | `ca4e856` | pass | [Signals of helper programs stay inside; a too long chat gets its reason](runs/2026-12-26_181012Z_runtime_ca4e856/RUN.md) |
 | 2026-12-26 18:08:08 | distil | `64beeaf` | pass | [Distillation and LoRA records with the gateway's demand](runs/2026-12-26_180808Z_distil_64beeaf/RUN.md) |
 | 2026-12-26 17:55:28 | runtime | `920c0dd` | pass | [Sweep, runtime and loading rows: measurements and full local replay of the checks](runs/2026-12-26_175528Z_runtime_920c0dd/RUN.md) |
 | 2026-12-26 17:45:00 | runtime-ltx-studio | `465aee1` | pass | [LTX batch 2: media recipes, the assistant's queue, Studio's gallery and stored files, room before a refusal, licence lis](runs/2026-12-26_174500Z_runtime-ltx-studio_465aee1/RUN.md) |
 | 2026-12-26 17:43:33 | lora-service | `d615c74` | invalid | [INVALID (The test machine had less than 16 GiB of free disk, so the drive safeguard of the runtime refused every step that writes a model: four of the six failed tests name disk-floor, the other two a](runs/2026-12-26_174333Z_lora-service_d615c74/RUN.md) |
 | 2026-12-26 17:43:18 | distil | `d615c74` | pass | [Distillation and LoRA records: one release for the command and the desktop](runs/2026-12-26_174318Z_distil_d615c74/RUN.md) |
 | 2026-12-26 17:42:04 | runtime-nxdb81 | `b642306` | pass | [NXDB-81: bytes and read time per prefix for f32 rows against an int8 latent form](runs/2026-12-26_174204Z_runtime-nxdb81_b642306/RUN.md) |
+| 2026-12-26 17:41:48 | engine | `9579405` | pass | [Real-run bugs, a new Windows identity per helper run, read-only mission runs, totals](runs/2026-12-26_174148Z_engine_9579405/RUN.md) |
 | 2026-12-26 17:35:34 | share | `0941190` | pass | [Real runtime gates: newer versions, keys, publishing](runs/2026-12-26_173534Z_share_0941190/RUN.md) |
 | 2026-12-26 17:33:25 | share | `0941190` | pass | [Users of the hub library: distillation and benchmark crates](runs/2026-12-26_173325Z_share_0941190/RUN.md) |
 | 2026-12-26 17:33:16 | ci | `0941190` | pass | [Clippy over the whole workspace, warnings are errors](runs/2026-12-26_173316Z_ci_0941190/RUN.md) |
@@ -287,6 +292,12 @@ runs.
 | 2026-12-26 16:15:47 | runtime | `576df40` | pass | [The two programs that met too little free disk space, again](runs/2026-12-26_161547Z_runtime_576df40/RUN.md) |
 | 2026-12-26 16:15:28 | share | `576df40` | pass | [Hub gate with keeping items (CSH-51, CSH-52)](runs/2026-12-26_161528Z_share_576df40/RUN.md) |
 | 2026-12-26 16:14:40 | runtime | `576df40` | fail | [Runtime with keeping items (CSH-51, CSH-52), after merging main](runs/2026-12-26_161440Z_runtime_576df40/RUN.md) |
+| 2026-12-26 16:10:50 | distill-lesson | `a4f105a` | invalid | [DST-PC-1: long lesson, cut off by a Windows Update restart](runs/2026-12-26_161050Z_distill-lesson_a4f105a/RUN.md) |
+| 2026-12-26 16:10:49 | contained-tools | `f15c6ef` | pass | [Peer spaces part B: tool server under gVisor](runs/2026-12-26_161049Z_contained-tools_f15c6ef/RUN.md) |
+| 2026-12-26 16:10:44 | safety-sandbox | `fcc3447` | partial | [FSC-PC-17: Windows sandbox by hand and by its test](runs/2026-12-26_161044Z_safety-sandbox_fcc3447/RUN.md) |
+| 2026-12-26 16:10:43 | safety-cli | `fcc3447` | pass | [FSC-PC-5 and 6: refused shell and one question](runs/2026-12-26_161043Z_safety-cli_fcc3447/RUN.md) |
+| 2026-12-26 16:10:42 | safety-core | `fcc3447` | fail | [FSC-PC-3: core tests on Windows](runs/2026-12-26_161042Z_safety-core_fcc3447/RUN.md) |
+| 2026-12-26 16:10:25 | ltx-video | `fcc3447` | pass | [LTX-PC-4: fast picture engine on the RX 7900 XT](runs/2026-12-26_161025Z_ltx-video_fcc3447/RUN.md) |
 | 2026-12-26 16:10:13 | share | `576df40` | pass | [nexus-share, nexus-distil and nexus-bench with the store limit (CSH-52), after merging main](runs/2026-12-26_161013Z_share_576df40/RUN.md) |
 | 2026-12-26 16:03:40 | desktop | `a516882` | pass | [Browser check with keeping items (CSH-51, CSH-52)](runs/2026-12-26_160340Z_desktop_a516882/RUN.md) |
 | 2026-12-26 16:03:04 | desktop | `a516882` | pass | [Desktop window with keeping items (CSH-51, CSH-52), after merging main](runs/2026-12-26_160304Z_desktop_a516882/RUN.md) |

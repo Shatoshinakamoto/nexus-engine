@@ -1,3 +1,4 @@
+//! **Not connected (PRC-78):** no program, route or page uses this module yet; only its tests or examples do.
 // =============================================================================
 // File: crates/nexus-runtime/src/layer_probe.rs
 // @security CWE-20, CWE-125, CWE-400; NIST SI-10, SC-5, SA-11: see "Security" below.

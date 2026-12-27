@@ -1,3 +1,4 @@
+//! **Not connected (PRC-78):** no program, route or page uses this module yet; only its tests or examples do.
 // =============================================================================
 // File: crates/nexus-router9/src/litellm_catalog.rs
 // Purpose: ECO-REF-03 (Section A-6) — read-only bounded importer for LiteLLM's

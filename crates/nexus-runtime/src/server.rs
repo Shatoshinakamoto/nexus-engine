@@ -16996,6 +16996,7 @@ mod tests {
             display_name: Some("registry/meta-llama/Test"),
             sniff: &sniff,
             gguf: None,
+            gguf_tensors: &[],
             safetensors: Some(&header),
             rules: None,
             integrity: nexus_detect::record::Integrity::DigestPending,

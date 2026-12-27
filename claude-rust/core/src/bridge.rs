@@ -2865,6 +2865,7 @@ mod tests {
                 other_path: format!("{d}/other/claude-desktop.json"),
                 other_app: "NEXUS Desktop (Electron version)".into(),
                 uid: current_uid(),
+                app_file: None,
             },
             runner.clone(),
         ));

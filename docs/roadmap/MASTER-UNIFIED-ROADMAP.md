@@ -23,6 +23,7 @@ records early findings. The inventory counts source entries across linked plans,
 and historical work; a source-checked box is not independent proof of implementation. Regenerate or
 check it with `python3 -I scripts/master-roadmap-inventory.py [--check]`. The checked rows of long documents are one line
 each in the list; `--full FILE` writes every row ([command page](../commands/master-roadmap-inventory.md)).
+Engine modules that nothing uses yet are found by [`unused-modules.py`](../commands/unused-modules.md).
 
 
 ## Implementation status (2026-11-26)
@@ -336,6 +337,7 @@ One page per shipped feature: what it does, how to run it, and which guarantees 
 - [Mesh egress check (one secret check for every outbound peer text path)](../features/mesh-egress.md)
 - [One memory budget across loaded models (RTM-9)](../features/model-residency-budget.md)
 - [Document conversion: office, PDF and e-book files to Markdown in an isolated helper (NTI-45)](../features/document-conversion.md)
+- [Develop › Teams: a project's chats at a glance](../features/develop-teams.md)
 - [fast-anything: the pinned in-repo fork and `nexus fast` (NTI-19, NTI-40..44: Develop Speed up card, MCP catalog, installers, porting eval)](../features/fast-anything.md)
 - [`nexus pack`: one project folder packed into one model-ready file, secrets kept out (NTI-5)](../features/nexus-pack.md)
 - [Notebook: answers from picked catdb sources with system-checked citations (NTI-107)](../features/notebook.md)
@@ -913,6 +915,8 @@ Copies of the project's working memory and settings (refreshed by `sync-project-
 - [Kali Pentest Bundle Plan](KALI-PENTEST-BUNDLE-PLAN.md)
 - [Implementation & Verification Status — 2026-12-18](../STATUS-2026-12-18.md)
 - [RustyFiles MCP, Loop Engineering, Crypto Network & P2P Sync Plan (`RLC-*`)](RUSTYFILES-LOOP-CRYPTO-NETWORK-PLAN.md)
+- [PyTorch conversion](../features/pytorch-conversion.md)
+- [Study of the infinity and ICM videos](../research/infinity-and-icm-video-study.md)
 
 
 ## Cross-project agent workflows and world-model research

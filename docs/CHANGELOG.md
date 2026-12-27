@@ -636,6 +636,54 @@ Runs: [whole site, js job and first end-to-end tier after the last merge](../His
 [workflow steps, stopped at the missing link](../HistoryTest/runs/2026-12-26_183606Z_e2e_85fcc6b/RUN.md), 
 [the rest after the two repairs](../HistoryTest/runs/2026-12-26_183803Z_e2e_fdb4fbf/RUN.md)
 
+## 2026-12-26 - Bugs from the real runs, honest texts for read-only runs, and a new sandbox for each Windows helper run
+
+### Added
+- `nexus-runtime` opens the `.nexus` text model packed in a `.nxm` v2.1 composite, in place (`RRB-013`,
+  [page](features/unx-composite-and-production.md)).
+- `scripts/unused-modules.py` finds engine modules that no program, route or page uses; CI refuses a new one that does not
+  say so. 65 modules are marked, and rows RTM-17 and NTI-17 are "partial" again ([command page](commands/unused-modules.md),
+  PRC-78, PRC-80).
+- NEXUS Desktop, first-run setup: an app that you built yourself suggests the engine built in the same checkout, and the
+  checkout can be chosen in a folder dialog (PRC-77). Nothing in that folder runs before you confirm its exact path.
+- The model card in NEXUS Desktop and `GET /nexus/models/explain` say more about files that NEXUS does not run itself: the
+  field `header` shows what a whisper.cpp, NumPy or TensorFlow Lite file is, and `part_needs` lists what one part of a model,
+  such as an image decoder, still needs ([page](features/unx-tag-routes.md), PRC-80).
+- `POST /v1/nexus/hub/lookup` returns the repository's tags with what NEXUS does with each, and `runs_own_code` when the
+  uploader says that the repository runs its own code.
+- PC results of 2026-12-26 are archived in `HistoryTest/`.
+- The roadmap totals count 12 more plans, so the engine's feature plans have 1,024 rows now: 639 done, 122 partial, 263 open.
+  "Built" without a test counts as partial
+  ([command page](commands/master-roadmap-inventory.md)).
+- Row [PRC-79](roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md): run the changed Windows helpers on a PC.
+
+### Changed
+- The number of ticked fourth-mode capabilities is marked as under review: many may rest on modules that only tests call.
+- Linux 6.12 and later: a helper program can signal only itself and what it started (PRC-75).
+  `GET /v1/nexus/isolation` has the new field `signals_stay_inside`, `false` on older kernels.
+- Workflows › Missions: the card "Sandboxed runs" is now "Read-only runs", because that is what the proxy does. A run counts
+  as read-only only when the proxy confirms it; otherwise the card and the run say so and the mission does not pass.
+- The proxy's note for such a run says "read-only run policy" instead of "sandbox policy". The field `sandboxed` is unchanged.
+- Windows: the PyTorch converter, the document converter and the two `nxdb` writers get a new AppContainer for each run
+  ([SECURITY-LOG.md](SECURITY-LOG.md)).
+- The old design pages of November (`docs/track2`, the cross-project research page, the format plan) say for each step what is
+  built, which newer row carries it, or that it is open. A step that another row carries is no longer counted twice, and the
+  boxes of the pull request form and the contributor list are no longer counted as work: 867 rows need work or a look, 958
+  before. Nothing was built for this. What stays open there: a test desktop for programs that use the screen, the comparison
+  with existing agents, the event experiment, and the four-model run ([totals](roadmap/MASTER-ROADMAP-TOTALS.txt)).
+- [Bug list of the real runs](qa/real-run/bug-ledger.md): every open row was checked against the code. Nine were already
+  repaired and say so now.
+
+### Fixed
+- NEXUS Desktop lost changes in Workflows: a mission that ended wrote back the workflows, missions and switch as they were at
+  its start. A run that ended before the saved data was read could replace all of it.
+- A chat that is too long for the model gets a 400 that says how many tokens it has, how many the model holds and what to do,
+  on `/api/chat`, `/api/generate` and `/v1/chat/completions` of the proxy. It was a 502 without a reason (`RRB-039`).
+- The reader for old GGML files refused every real one, and the reader for TensorFlow Lite counted the wrong list. No
+  program used them until now ([page](features/nexus-detect.md)).
+- A GGUF file without `general.file_type` shows the encoding of its tensors instead of `unknown` (`RRB-057`).
+- `POST /nexus/offline` refuses unknown fields with 422 (`RRB-037`). A misspelt field was ignored and looked saved.
+
 ## 2026-12-26 - Release files start on Linux systems from 2024 on, and the desktop workflow can build
 
 ### Added

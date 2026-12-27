@@ -173,6 +173,9 @@ mod linux {
             if prctl(PR_SET_PDEATHSIG, SIGKILL as u64, 0, 0, 0) != 0 {
                 return Err(std::io::Error::last_os_error());
             }
+            // SECURITY: until it installs its own filter the converter could signal other programs; this keeps its signals
+            // inside from the start (PRC-75, CWE-284). A kernel before Linux 6.12 does not know the rule.
+            crate::isolation::keep_signals_inside()?;
             let limits = [
                 (RLIMIT_CPU, RLIMIT_CPU_SECONDS, RLIMIT_CPU_SECONDS),
                 (RLIMIT_FSIZE, RLIMIT_FSIZE_BYTES, RLIMIT_FSIZE_BYTES),
@@ -564,6 +567,9 @@ impl SandboxedConverter {
         // removed after the run whatever the outcome (`RunDir` drop).
         #[cfg(windows)]
         let _run_dir;
+        // The identity of this run: declared before the child, so it is deleted after the child has ended.
+        #[cfg(windows)]
+        let profile;
         #[cfg(windows)]
         let mut child = {
             let fail = |what: &str, e: std::io::Error| SandboxRefusal {
@@ -579,7 +585,8 @@ impl SandboxedConverter {
             let dir = scratch.join(format!("run-{}-{nanos}", std::process::id()));
             std::fs::create_dir(&dir).map_err(|e| fail("run folder", e))?;
             _run_dir = RunDir(dir.clone());
-            crate::sandbox_windows::prepare_run_dir(&dir).map_err(|e| fail("appcontainer", e))?;
+            profile = crate::sandbox_windows::prepare_run_dir(&dir)
+                .map_err(|e| fail("appcontainer", e))?;
             let staged = crate::sandbox_windows::stage_converter(&converter, &dir)
                 .map_err(|e| fail("stage", e))?;
             let limits = crate::sandbox_windows::Limits {
@@ -588,6 +595,7 @@ impl SandboxedConverter {
             };
             Spawned::Win(
                 crate::sandbox_windows::spawn(
+                    &profile,
                     &staged,
                     CONVERTER_PROTOCOL_FLAG,
                     &input_file,

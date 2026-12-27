@@ -1,21 +1,21 @@
 NEXUS MASTER ROADMAP - RECURSIVE NUMERICAL CENSUS
 Source: docs/roadmap/MASTER-UNIFIED-ROADMAP.md; generator: scripts/master-roadmap-inventory.py
-Reachable Markdown documents: 789
+Reachable Markdown documents: 804
 
-SOURCE_ENTRIES_TOTAL = 140798
-SOURCE_CHECKED_CHECKBOXES = 124858
-SOURCE_CLAIMS_DONE_ROWS = 899
-SOURCE_PARTIAL_ROWS = 14439
-SOURCE_UNCHECKED_CHECKBOXES = 465
-SOURCE_UNMARKED_ENTRIES = 137
-SOURCE_CHECKED_OR_CLAIMED_DONE = 125757
-SOURCE_PARTIAL_UNCHECKED_OR_UNMARKED = 15041
-FEATURE_PLAN_TASK_ROWS = 641
-FEATURE_PLAN_ROWS_CLAIMED_DONE = 515
-FEATURE_PLAN_ROWS_PARTIAL = 45
-FEATURE_PLAN_ROWS_NOT_STARTED = 81
+SOURCE_ENTRIES_TOTAL = 141173
+SOURCE_CHECKED_CHECKBOXES = 124928
+SOURCE_CLAIMS_DONE_ROWS = 1081
+SOURCE_PARTIAL_ROWS = 14546
+SOURCE_UNCHECKED_CHECKBOXES = 559
+SOURCE_UNMARKED_ENTRIES = 59
+SOURCE_CHECKED_OR_CLAIMED_DONE = 126009
+SOURCE_PARTIAL_UNCHECKED_OR_UNMARKED = 15164
+FEATURE_PLAN_TASK_ROWS = 1027
+FEATURE_PLAN_ROWS_CLAIMED_DONE = 684
+FEATURE_PLAN_ROWS_PARTIAL = 152
+FEATURE_PLAN_ROWS_NOT_STARTED = 191
 INDEPENDENTLY_VERIFIED = 3
-NOT_INDEPENDENTLY_VERIFIED = 140795
+NOT_INDEPENDENTLY_VERIFIED = 141170
 
 These numbers count extracted source entries, NOT distinct engineering work.
 Items can overlap, be nested, obsolete, recurring, aspirational or blocked.
@@ -25,19 +25,16 @@ The number of remaining development tasks and overall completion percentage
 cannot yet be inferred without deduplication and individual acceptance checks.
 
 BY CATEGORY (states sum to the category total)
-Contributor template checkboxes: total=13; checked=0; claims-done=0; partial=0; unchecked=13; unmarked=0; independently-verified=0
-Feature-plan task rows: total=641; checked=0; claims-done=515; partial=45; unchecked=36; unmarked=45; independently-verified=0
+Feature-plan task rows: total=1027; checked=0; claims-done=684; partial=152; unchecked=144; unmarked=47; independently-verified=0
 Fourth Mode CAP catalog: total=16860; checked=2236; claims-done=0; partial=14383; unchecked=241; unmarked=0; independently-verified=0
 Historical/deprecated checkboxes: total=27; checked=27; claims-done=0; partial=0; unchecked=0; unmarked=0; independently-verified=0
-Other linked document checkboxes: total=122683; checked=122523; claims-done=0; partial=0; unchecked=160; unmarked=0; independently-verified=0
+Other linked document checkboxes: total=122749; checked=122593; claims-done=0; partial=0; unchecked=156; unmarked=0; independently-verified=0
 Release checkboxes: total=87; checked=72; claims-done=0; partial=0; unchecked=15; unmarked=0; independently-verified=0
 UNX parity/backend/desktop requirements: total=181; checked=0; claims-done=168; partial=7; unchecked=0; unmarked=6; independently-verified=0
 UNX task backlog: total=191; checked=0; claims-done=188; partial=3; unchecked=0; unmarked=0; independently-verified=3
-Unmarked plan actions and milestones: total=115; checked=0; claims-done=28; partial=1; unchecked=0; unmarked=86; independently-verified=0
+Unmarked plan actions and milestones: total=51; checked=0; claims-done=41; partial=1; unchecked=3; unmarked=6; independently-verified=0
 
 BY SOURCE DOCUMENT (source entries, not deduplicated)
-.github/PULL_REQUEST_TEMPLATE.md: total=6; checked-or-claimed=0; partial-unchecked-or-unmarked=6
-CONTRIBUTING.md: total=7; checked-or-claimed=0; partial-unchecked-or-unmarked=7
 OldDeprecated_NEXUS_Roadmap_and_Task_Backlog.md: total=19; checked-or-claimed=19; partial-unchecked-or-unmarked=0
 RELEASE_CHECKLIST.md: total=67; checked-or-claimed=56; partial-unchecked-or-unmarked=11
 deprecated/desktop-rust/README.md: total=8; checked-or-claimed=8; partial-unchecked-or-unmarked=0
@@ -45,43 +42,55 @@ docs/RELEASE-VALIDATION.md: total=20; checked-or-claimed=16; partial-unchecked-o
 docs/architecture/claude-desktop-redesign-plan.md: total=35; checked-or-claimed=30; partial-unchecked-or-unmarked=5
 docs/architecture/p2p-ai-porting-and-orchestration-plan.md: total=20; checked-or-claimed=16; partial-unchecked-or-unmarked=4
 docs/architecture/rubiks-cube-runtime/03_EVOLUTIONARY_ROADMAP_AND_TOPOLOGIES.md: total=6; checked-or-claimed=6; partial-unchecked-or-unmarked=0
-docs/architecture/rubiks-cube-runtime/evolutionary_roadmap_advanced_cube_topologies.md: total=6; checked-or-claimed=5; partial-unchecked-or-unmarked=1
+docs/architecture/rubiks-cube-runtime/evolutionary_roadmap_advanced_cube_topologies.md: total=6; checked-or-claimed=6; partial-unchecked-or-unmarked=0
 docs/architecture/rubiks-cube-runtime/nexus_neuro_synaptic_omnimodal_runtime_nxn_format_specification.md: total=5; checked-or-claimed=5; partial-unchecked-or-unmarked=0
-docs/architecture/rubiks-cube-runtime/omnimodal_generative_efferent_cortex_continuous_synthesis_specification.md: total=5; checked-or-claimed=4; partial-unchecked-or-unmarked=1
+docs/architecture/rubiks-cube-runtime/omnimodal_generative_efferent_cortex_continuous_synthesis_specification.md: total=5; checked-or-claimed=5; partial-unchecked-or-unmarked=0
 docs/qa/single-pc-pass-2026-12.md: total=85; checked-or-claimed=9; partial-unchecked-or-unmarked=76
 docs/reports/20261120-comprehensive-remediation-plan.md: total=6; checked-or-claimed=2; partial-unchecked-or-unmarked=4
 docs/reports/20261120-remediation-brainstorm-and-build-plan.md: total=10; checked-or-claimed=8; partial-unchecked-or-unmarked=2
-docs/research/cross-project-agent-workflows-and-world-models.md: total=18; checked-or-claimed=1; partial-unchecked-or-unmarked=17
+docs/research/cross-project-agent-workflows-and-world-models.md: total=18; checked-or-claimed=12; partial-unchecked-or-unmarked=6
 docs/roadmap/ALTERNATIVE-RUNTIMES-PLAN.md: total=13; checked-or-claimed=2; partial-unchecked-or-unmarked=11
 docs/roadmap/ARTEX-INTEGRATION-PLAN.md: total=11; checked-or-claimed=11; partial-unchecked-or-unmarked=0
+docs/roadmap/AUTONOMOUS-DISTILLATION-AND-LORA-SERVICE-PLAN.md: total=26; checked-or-claimed=17; partial-unchecked-or-unmarked=9
 docs/roadmap/BANDWIDTH-OPTIMIZATION-ROUND2-10WAVE.md: total=5000; checked-or-claimed=5000; partial-unchecked-or-unmarked=0
 docs/roadmap/BANDWIDTH-PHYSICS-AND-10WAVE-PLAN.md: total=5000; checked-or-claimed=5000; partial-unchecked-or-unmarked=0
+docs/roadmap/COMMUNITY-SHARING-HUB-PLAN.md: total=61; checked-or-claimed=43; partial-unchecked-or-unmarked=18
+docs/roadmap/CONNECTOME-JEPA-IMPLEMENTATION-PLAN.md: total=10; checked-or-claimed=1; partial-unchecked-or-unmarked=9
 docs/roadmap/COORDINATOR-WORKFLOWS-PLAN.md: total=18; checked-or-claimed=18; partial-unchecked-or-unmarked=0
 docs/roadmap/DB-SELF-LEARNING-PLAN.md: total=13; checked-or-claimed=12; partial-unchecked-or-unmarked=1
 docs/roadmap/DBRT-ARCHITECTURE-PLAN.md: total=17; checked-or-claimed=16; partial-unchecked-or-unmarked=1
+docs/roadmap/DECEPTICON-INTEGRATION-PLAN.md: total=6; checked-or-claimed=5; partial-unchecked-or-unmarked=1
 docs/roadmap/DESKTOP-UI-PORT-GOALS.md: total=13; checked-or-claimed=13; partial-unchecked-or-unmarked=0
 docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md: total=47; checked-or-claimed=47; partial-unchecked-or-unmarked=0
 docs/roadmap/DOCUMENTER-AND-SUMMARIES-PLAN.md: total=16; checked-or-claimed=16; partial-unchecked-or-unmarked=0
 docs/roadmap/EMBODIED-INTELLIGENCE-DB-PLAN.md: total=47; checked-or-claimed=40; partial-unchecked-or-unmarked=7
-docs/roadmap/LATENCY-PLAN.md: total=23; checked-or-claimed=20; partial-unchecked-or-unmarked=3
+docs/roadmap/FOCUSQUEUE-KAIROS-CONCEPTS-PLAN.md: total=43; checked-or-claimed=0; partial-unchecked-or-unmarked=43
+docs/roadmap/LATENCY-PLAN.md: total=23; checked-or-claimed=23; partial-unchecked-or-unmarked=0
+docs/roadmap/LTX-CONCEPTS-PLAN.md: total=65; checked-or-claimed=24; partial-unchecked-or-unmarked=41
 docs/roadmap/MID-PROMPT-EXTENSIONS-PLAN.md: total=14; checked-or-claimed=14; partial-unchecked-or-unmarked=0
 docs/roadmap/MID-PROMPT-INJECTION-PLAN.md: total=13; checked-or-claimed=13; partial-unchecked-or-unmarked=0
+docs/roadmap/MODEL-BUILDING-TERMS-PLAN.md: total=15; checked-or-claimed=11; partial-unchecked-or-unmarked=4
 docs/roadmap/MULTI-DEVICE-COMPUTE-PLAN.md: total=20; checked-or-claimed=3; partial-unchecked-or-unmarked=17
 docs/roadmap/NATIVE-FORMAT-LOADING-PLAN.md: total=10; checked-or-claimed=7; partial-unchecked-or-unmarked=3
 docs/roadmap/NATIVE-RUNTIME-PLAN.md: total=11; checked-or-claimed=11; partial-unchecked-or-unmarked=0
-docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md: total=154; checked-or-claimed=106; partial-unchecked-or-unmarked=48
+docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md: total=154; checked-or-claimed=105; partial-unchecked-or-unmarked=49
+docs/roadmap/NETWORK-BENCHMARK-SCORING-PLAN.md: total=58; checked-or-claimed=31; partial-unchecked-or-unmarked=27
 docs/roadmap/NETWORK-TRAINING-ROADMAP.md: total=18; checked-or-claimed=18; partial-unchecked-or-unmarked=0
 docs/roadmap/NEURO-SYNAPTIC-PLAN.md: total=18; checked-or-claimed=18; partial-unchecked-or-unmarked=0
 docs/roadmap/NXLLM-ROADMAP.md: total=63; checked-or-claimed=60; partial-unchecked-or-unmarked=3
+docs/roadmap/OMASHEET-CONCEPTS-PLAN.md: total=30; checked-or-claimed=0; partial-unchecked-or-unmarked=30
 docs/roadmap/OMNIMODAL-GENERATIVE-CORTEX-PLAN.md: total=19; checked-or-claimed=15; partial-unchecked-or-unmarked=4
-docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md: total=106; checked-or-claimed=60; partial-unchecked-or-unmarked=46
+docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md: total=108; checked-or-claimed=63; partial-unchecked-or-unmarked=45
 docs/roadmap/PEER-SWARM-PLAN.md: total=21; checked-or-claimed=20; partial-unchecked-or-unmarked=1
 docs/roadmap/QUALITY-HUB-PLAN.md: total=18; checked-or-claimed=18; partial-unchecked-or-unmarked=0
-docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md: total=42; checked-or-claimed=35; partial-unchecked-or-unmarked=7
+docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md: total=42; checked-or-claimed=36; partial-unchecked-or-unmarked=6
 docs/roadmap/RUNTIME-METHODS-PLAN.md: total=20; checked-or-claimed=17; partial-unchecked-or-unmarked=3
+docs/roadmap/RUSTYFILES-LOOP-CRYPTO-NETWORK-PLAN.md: total=10; checked-or-claimed=6; partial-unchecked-or-unmarked=4
+docs/roadmap/SHEPRD-CONCEPTS-PLAN.md: total=40; checked-or-claimed=3; partial-unchecked-or-unmarked=37
 docs/roadmap/STORAGE-AND-DIAGNOSTICS-PLAN.md: total=30; checked-or-claimed=29; partial-unchecked-or-unmarked=1
-docs/roadmap/SWEEP-MODES-ROADMAP.md: total=46; checked-or-claimed=32; partial-unchecked-or-unmarked=14
+docs/roadmap/SWEEP-MODES-ROADMAP.md: total=46; checked-or-claimed=45; partial-unchecked-or-unmarked=1
 docs/roadmap/UNIVERSAL-10K-EXPANSION-MATRIX.md: total=10200; checked-or-claimed=10200; partial-unchecked-or-unmarked=0
+docs/roadmap/UNIVERSAL-ECOSYSTEM-AND-GUI-EXPANSION-PLAN.md: total=22; checked-or-claimed=12; partial-unchecked-or-unmarked=10
 docs/roadmap/VERIFICATION-AND-DEBUG-GOALS.md: total=41; checked-or-claimed=41; partial-unchecked-or-unmarked=0
 docs/roadmap/WORKFLOW-V1-RUNTIME-PLAN.md: total=9; checked-or-claimed=1; partial-unchecked-or-unmarked=8
 docs/roadmap/universal-100k/D01.md: total=8500; checked-or-claimed=8500; partial-unchecked-or-unmarked=0
@@ -102,22 +111,22 @@ docs/roadmap/universal-nxm/10-handoff-and-next-steps.md: total=2; checked-or-cla
 docs/security/audit-2026-12-05.md: total=6; checked-or-claimed=5; partial-unchecked-or-unmarked=1
 docs/specs/02_NEXUS_Roadmap_and_Task_Backlog.md: total=20; checked-or-claimed=20; partial-unchecked-or-unmarked=0
 docs/track2/FOURTH-MODE-IMPLEMENTATION-CHECKLIST.md: total=27; checked-or-claimed=27; partial-unchecked-or-unmarked=0
-docs/track2/agent-capability-roadmap.md: total=8; checked-or-claimed=0; partial-unchecked-or-unmarked=8
+docs/track2/agent-capability-roadmap.md: total=8; checked-or-claimed=7; partial-unchecked-or-unmarked=1
 docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md: total=16860; checked-or-claimed=2236; partial-unchecked-or-unmarked=14624
-docs/track2/fourth-mode-and-nextgen-format-brainstorm.md: total=8; checked-or-claimed=0; partial-unchecked-or-unmarked=8
-docs/track2/nexus-anti-degradation-and-repair.md: total=6; checked-or-claimed=0; partial-unchecked-or-unmarked=6
-docs/track2/nexus-brain-desktop-continuous-learning.md: total=12; checked-or-claimed=0; partial-unchecked-or-unmarked=12
-docs/track2/nexus-evidence-mode.md: total=7; checked-or-claimed=0; partial-unchecked-or-unmarked=7
-docs/track2/nexus-intent-to-outcome-frontier.md: total=6; checked-or-claimed=0; partial-unchecked-or-unmarked=6
-docs/track2/nexus-native-frontier-architecture.md: total=6; checked-or-claimed=0; partial-unchecked-or-unmarked=6
+docs/track2/fourth-mode-and-nextgen-format-brainstorm.md: total=8; checked-or-claimed=8; partial-unchecked-or-unmarked=0
+docs/track2/nexus-anti-degradation-and-repair.md: total=6; checked-or-claimed=6; partial-unchecked-or-unmarked=0
+docs/track2/nexus-brain-desktop-continuous-learning.md: total=12; checked-or-claimed=5; partial-unchecked-or-unmarked=7
+docs/track2/nexus-evidence-mode.md: total=7; checked-or-claimed=6; partial-unchecked-or-unmarked=1
+docs/track2/nexus-intent-to-outcome-frontier.md: total=6; checked-or-claimed=5; partial-unchecked-or-unmarked=1
+docs/track2/nexus-native-frontier-architecture.md: total=6; checked-or-claimed=6; partial-unchecked-or-unmarked=0
 docs/track2/nexus-native-model-research.md: total=5; checked-or-claimed=0; partial-unchecked-or-unmarked=5
-docs/track2/nexus-relational-reasoning-frontier.md: total=6; checked-or-claimed=0; partial-unchecked-or-unmarked=6
+docs/track2/nexus-relational-reasoning-frontier.md: total=6; checked-or-claimed=6; partial-unchecked-or-unmarked=0
 docs/track2/nexus_universal_model_architecture_umf_middleware_specification.md: total=13; checked-or-claimed=13; partial-unchecked-or-unmarked=0
-docs/track2/unified-nxm-format-consolidation-plan.md: total=13; checked-or-claimed=0; partial-unchecked-or-unmarked=13
-docs/track2/universal-model-design.md: total=7; checked-or-claimed=0; partial-unchecked-or-unmarked=7
+docs/track2/unified-nxm-format-consolidation-plan.md: total=13; checked-or-claimed=11; partial-unchecked-or-unmarked=2
+docs/track2/universal-model-design.md: total=7; checked-or-claimed=7; partial-unchecked-or-unmarked=0
 
 Scope: all reachable Markdown checkbox items, 191-style UNX backlog rows,
-feature-plan task rows (NRT, NFL, RCR, NNS, OGEC, MPI, MPX, SWM, NT, SWP, MDC, ALR, WFR),
+feature-plan task rows (NRT, NFL, RCR, NNS, OGEC, MPI, MPX, SWM, NT, SWP, MDC, ALR, WFR, CSH, NBS and others),
 PAR/BR/DR parity rows and registered action/phase sections; no HistoryTest,
 external links, fenced examples or second copy of the CAP encyclopedia.
 Unstructured prose and unregistered tables are not automatically counted.

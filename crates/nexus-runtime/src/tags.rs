@@ -68,7 +68,9 @@ use nexus_detect::rules::{combine, Facts};
 use nexus_detect::safetensors::read_safetensors_header;
 use nexus_detect::sniff::{sniff_file, SniffReport};
 use nexus_detect::tagger::tag;
+use nexus_detect::task_roles::TaskRoleTable;
 use nexus_detect::text::display_safe;
+use nexus_detect::wave2::{summarise_header, HeaderSummary};
 use serde::{Deserialize, Serialize};
 
 /// Most records kept in memory. When the cache is full it is cleared, so it
@@ -122,6 +124,15 @@ pub struct UserModelLabel {
     pub updated_at: String,
 }
 
+/// One thing a model part can be used for, and what it needs for that.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct PartNeed {
+    /// Capability id of the task-to-roles table (`UNX-TAX-11`).
+    pub capability: String,
+    /// What is missing, in words.
+    pub missing: Vec<String>,
+}
+
 /// Everything detection found for one file. The explain route returns all of
 /// it; the inspect route returns `record` plus additive summary fields.
 #[derive(Debug, Clone, Serialize)]
@@ -157,6 +168,13 @@ pub struct Explained {
     /// Local `"You said"` user label overlay when present (`DR-03`).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub user_label: Option<UserModelLabel>,
+    /// What the header of a whisper.cpp, NumPy or TensorFlow Lite file says (`UNX-FMT-10`).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub header: Option<HeaderSummary>,
+    /// For a file that is one part of a model: what it can be used for and what is still missing (`UNX-TAX-11`).
+    /// Empty when the file completes a task on its own.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub part_needs: Vec<PartNeed>,
 }
 
 /// Small summary of a cached record for the list route.
@@ -454,11 +472,13 @@ pub fn explain_with_budget(
     // Parse headers only for S0/S1 bounded formats (`gguf`, `safetensors`, `onnx`);
     // S2 pickle/archive formats are never parsed beyond Stage 1 (`UNX-SR-01`).
     let mut gguf = None;
+    let mut gguf_tensors = Vec::new();
     let mut st = None;
     let mut onnx_hdr = None;
     let mut piper_cfg = None;
     let mut facts = Facts::default();
     let mut native: Option<NativeHints> = None;
+    let mut header = None;
 
     if report.safety_class != Some(SafetyClass::S2) {
         match report.format.as_deref() {
@@ -469,6 +489,7 @@ pub fn explain_with_budget(
                     .map_err(|_| TagError::Unreadable)?;
                 facts = facts_from_gguf(&h, &t, Some("gguf"));
                 gguf = Some(h);
+                gguf_tensors = t;
             }
             Some(fmt @ ("safetensors" | "safetensors-nx")) => {
                 let h = read_safetensors_header(&mut file.file, len, &limits)
@@ -510,7 +531,16 @@ pub fn explain_with_budget(
                     }
                 }
             }
-            _ => {}
+            // The other single-file formats: the header is shown, the file is not run. A header that does not parse
+            // leaves the card without this block; the sniffed format above still stands.
+            Some(fmt) => {
+                header = summarise_header(fmt, &mut file.file).and_then(Result::ok);
+            }
+            // An `.npz` is a plain ZIP, which has no format id of its own.
+            None if rel.extension().is_some_and(|e| e == "npz") => {
+                header = summarise_header("npz", &mut file.file).and_then(Result::ok);
+            }
+            None => {}
         }
     }
 
@@ -536,6 +566,7 @@ pub fn explain_with_budget(
         display_name: display.as_deref(),
         sniff: &report,
         gguf: gguf.as_ref(),
+        gguf_tensors: &gguf_tensors,
         safetensors: st.as_ref(),
         rules: Some(&outcome),
         integrity: Integrity::NotCovered,
@@ -590,6 +621,15 @@ pub fn explain_with_budget(
             }
         }
     }
+    if let Some(role) = header.as_ref().and_then(|h| h.role) {
+        if !record.roles.iter().any(|r| r.role == role) {
+            record.roles.push(RoleTag {
+                component: subject_id.clone(),
+                role: role.to_string(),
+                trust: Trust::Declared,
+            });
+        }
+    }
     if let Some(ref pv) = piper_cfg {
         if let Some(sr) = pv.sample_rate_hz {
             if let Some(ref mut res) = record.resources {
@@ -602,6 +642,29 @@ pub fn explain_with_budget(
     let capabilities = check_capabilities(&[part], CapabilityPack::builtin(), vocab)
         .map(|r| summarise_by_task(&r))
         .unwrap_or_default();
+
+    // What a part of a model still needs. A text model always comes with its tokenizer, inside a GGUF or beside a
+    // safetensors file, and no rule gives a role for it: count it as there, or every chat model would look unfinished.
+    let mut roles: std::collections::BTreeSet<String> =
+        record.roles.iter().map(|r| r.role.clone()).collect();
+    if ["llm", "embedder", "reranker"]
+        .iter()
+        .any(|r| roles.contains(*r))
+    {
+        roles.insert("tokenizer".into());
+    }
+    // An adapter file does not say here whether its base model makes images or text, and the table only has the row
+    // for images.
+    roles.remove("lora");
+    let part_needs = TaskRoleTable::builtin()
+        .map(|t| t.needs_of_part(&roles))
+        .unwrap_or_default()
+        .into_iter()
+        .map(|(capability, missing)| PartNeed {
+            capability,
+            missing,
+        })
+        .collect();
 
     let fit = estimate_model_fit(&record, host_ram_bytes, host_vram_bytes, None);
     // An unknown fit has no total; 0 bytes would read as "needs no memory".
@@ -631,6 +694,8 @@ pub fn explain_with_budget(
         derived_capabilities,
         ollama_capabilities,
         user_label,
+        header,
+        part_needs,
     });
     cache.put(relative.to_string(), stamp, Arc::clone(&out));
     Ok(out)

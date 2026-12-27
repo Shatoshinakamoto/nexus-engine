@@ -1,3 +1,4 @@
+//! **Not connected (PRC-78):** no program, route or page uses this module yet; only its tests or examples do.
 // =============================================================================
 // File: crates/nexus-proxy/src/workflow_guard.rs
 // Status: library with unit tests. No route or program uses it. The workflow-v1
