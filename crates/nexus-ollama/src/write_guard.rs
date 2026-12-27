@@ -615,7 +615,15 @@ pub fn is_disk_floor(e: &dyn std::fmt::Display) -> bool {
 }
 
 /// Free bytes available to this (non-root) user on the volume holding `path`; `None` when unknown.
+///
+/// SECURITY: the empty path means the current folder. `Path::parent` gives it for a bare file name, and the system calls
+/// below know no empty path, so without this step an output named `a.nxu` would get no free-space floor (CWE-400).
 pub fn free_disk_bytes(path: &Path) -> Option<u64> {
+    let path = if path.as_os_str().is_empty() {
+        Path::new(".")
+    } else {
+        path
+    };
     imp::free_disk_bytes(path)
 }
 
@@ -778,7 +786,15 @@ mod tests {
     #[test]
     fn free_space_of_this_folder_is_readable() {
         #[cfg(any(unix, windows))]
-        assert!(free_disk_bytes(Path::new(".")).is_some());
+        {
+            assert!(free_disk_bytes(Path::new(".")).is_some());
+            // The folder of an output that is a bare file name: the floor counts there too.
+            let folder = Path::new("a.nxu").parent().unwrap();
+            assert!(free_disk_bytes(folder).is_some());
+            let g = guard(Some(64 << 40), false);
+            let e = g.check_free(folder, 1).unwrap_err().to_string();
+            assert!(e.contains("disk-floor:"), "{e}");
+        }
         assert!(free_disk_bytes(Path::new("bad\0path")).is_none());
     }
 

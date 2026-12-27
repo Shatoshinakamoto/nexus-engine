@@ -115,14 +115,9 @@ pub async fn handle_workspace_create(
         }
     };
     let root_dir = state.models_dir.join(".workspaces");
-    // SECURITY: owner-only folder for the tenancy key and workspace data (CWE-732).
-    if std::fs::create_dir_all(&root_dir).is_err() {
-        return refuse(
-            StatusCode::INTERNAL_SERVER_ERROR,
-            "cannot create the workspaces folder",
-        );
-    }
-    let root = match RootKey::load_or_create(&root_dir.join("tenancy.key")) {
+    // SECURITY: owner-only folder for the tenancy key and workspace data, also when an older version made it readable
+    // to others; the names of tenants and workspaces are folder names below it (CWE-732).
+    let root = match RootKey::load_or_create_in(&root_dir) {
         Ok(k) => k,
         Err(e) => return crate::server::api_error_response(e),
     };

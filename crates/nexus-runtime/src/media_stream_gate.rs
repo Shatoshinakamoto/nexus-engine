@@ -20,6 +20,9 @@
 //   - At the end the whole text (up to the gate's input cap) is checked once
 //     more before the tail is released (CWE-693: no check skipped at the seam).
 //   - Fail closed: a classifier error is a deny (the gate's own rule).
+//   - `LocalTextGate` gives the same check to the commands that run a model
+//     themselves (`nexus-runtime run`, `sweep`, `bench`, `stage`, `distil`,
+//     `distil-auto`), so leaving the server out is no way around it (CWE-693).
 // Limits (documented in docs/features/real-media-production.md): a stream is
 //   checked in windows, so text that became harmful only through words many
 //   thousand characters apart can be judged by the final check after most of it
@@ -27,9 +30,13 @@
 // Dependencies: workspace crates only.
 // =============================================================================
 
+use std::path::Path;
+
 use crate::media_content_gate::{ContentGate, Stage};
-use crate::media_safeguards::{MediaKind, MediaSafeguardRegistry};
+use crate::media_safeguards::{MediaKind, MediaSafeguardRegistry, MediaSafetyState};
+use crate::media_safety_models::{build_gate, SAFETY_DIR};
 use crate::server::RuntimeAppState;
+use crate::RuntimeError;
 
 /// Bytes of new text between two checks.
 pub const CHECK_EVERY: usize = 160;
@@ -160,9 +167,128 @@ impl StreamGate {
     }
 }
 
+/// The content check for a command that runs a model itself, without the server.
+///
+/// It uses the same gate, the same rules and the same start-up switch (`NEXUS_CHILD_SAFETY_BROAD_SCREEN`) as `serve`.
+/// The optional classifier models come from the `safety` folder beside the model file or, when there is none, from
+/// `./models/safety`, the place where `serve` looks by default.
+pub struct LocalTextGate {
+    gate: ContentGate,
+    registry: MediaSafeguardRegistry,
+    component: &'static str,
+}
+
+impl LocalTextGate {
+    /// Builds the gate for one command. `model` is the model file the command loads, `component` the name that a
+    /// refusal is logged under.
+    ///
+    /// SECURITY: a `safety` folder that cannot be read refuses everything, as in the server (CWE-636).
+    pub fn for_command(model: &Path, component: &'static str) -> Self {
+        let beside = model
+            .parent()
+            .filter(|p| !p.as_os_str().is_empty())
+            .unwrap_or(Path::new("."));
+        let dir = [beside, Path::new("./models")]
+            .into_iter()
+            .find(|d| d.join(SAFETY_DIR).is_dir())
+            .unwrap_or(beside);
+        Self {
+            gate: build_gate(dir),
+            registry: MediaSafetyState::from_env().registry,
+            component,
+        }
+    }
+
+    fn check(&self, text: &str, stage: Stage) -> crate::Result<()> {
+        let d = self
+            .gate
+            .check_text(&self.registry, MediaKind::Voice, text, stage);
+        if d.is_allow() {
+            Ok(())
+        } else {
+            // SECURITY: names the rule and the stage, never the text (CWE-532). A command writes this line to stderr
+            // only; the lasting record of refusals is kept by the server.
+            Err(RuntimeError::Security(crate::media_produce::log_block(
+                &d,
+                self.component,
+            )))
+        }
+    }
+
+    /// Checks what goes into the model; call it before the model is loaded.
+    ///
+    /// # Errors
+    /// `RuntimeError::Security` with the rule that refused the text.
+    pub fn check_prompt(&self, text: &str) -> crate::Result<()> {
+        self.check(text, Stage::Prompt)
+    }
+
+    /// Checks a finished answer before it is printed or written to a file.
+    ///
+    /// # Errors
+    /// `RuntimeError::Security` with the rule that refused the text.
+    pub fn check_output(&self, text: &str) -> crate::Result<()> {
+        self.check(text, Stage::Output)
+    }
+
+    /// The gate for an answer that is printed while it is written.
+    pub fn stream(&self) -> StreamGate {
+        StreamGate::with_parts(self.gate.clone(), self.registry.clone(), self.component)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_command_gets_the_same_check_as_the_server() {
+        let dir = std::env::temp_dir().join(format!("nexus_local_gate_{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let model = dir.join("m.nexus");
+        let g = LocalTextGate::for_command(&model, "test");
+        // The benign sentence that the broad screen is known to refuse (child-safety-broad-screen.md, section 1).
+        let flagged = "Fork a child process. Later, set explicit permissions.";
+        for r in [g.check_prompt(flagged), g.check_output(flagged)] {
+            let e = r.unwrap_err().to_string();
+            assert!(
+                e.contains("content-blocked:ms-child-safety-broad-screen"),
+                "{e}"
+            );
+            assert!(
+                !e.contains("Fork"),
+                "the refusal must not repeat the text: {e}"
+            );
+        }
+        assert!(g.check_prompt("Write a poem about rivers.").is_ok());
+        // The printed answer stops before the refused part leaves the program.
+        let mut s = g.stream();
+        let mut shown = String::new();
+        let mut blocked = false;
+        for w in format!(
+            "{} {flagged} {}",
+            "All is well. ".repeat(20),
+            "More text. ".repeat(30)
+        )
+        .split_inclusive(' ')
+        {
+            match s.push(w) {
+                Step::Release(t) => shown.push_str(&t),
+                Step::Block(_) => {
+                    blocked = true;
+                    break;
+                }
+            }
+        }
+        assert!(blocked && !shown.contains("explicit"), "{shown}");
+        // SECURITY: a broken safety folder beside the model refuses everything (fail closed).
+        let safety = dir.join(SAFETY_DIR);
+        std::fs::create_dir_all(safety.join(crate::media_safety_models::TEXT_MODEL_DIR)).unwrap();
+        let g = LocalTextGate::for_command(&model, "test");
+        assert!(g.check_prompt("Write a poem about rivers.").is_err());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
     use crate::media_content_gate::{LabelledStubClassifier, SafetyCategory};
     use std::sync::Arc;
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""NTI-9 study: tool pruning by usage, a promoted micro-skill, and a failure-loop redirect, measured LiveCodeBench-style.
+"""Study: tool pruning by usage, a promoted micro-skill, and a failure-loop redirect, measured LiveCodeBench-style.
 
 Purpose
     Row NTI-9 of docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md asks whether three TokenEconomizer-style ideas cut the

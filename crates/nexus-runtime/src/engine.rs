@@ -330,6 +330,21 @@ struct PrefixEntry {
 static PREFIX_CACHE_SERVER_DEFAULT: std::sync::atomic::AtomicBool =
     std::sync::atomic::AtomicBool::new(true);
 
+/// Set once a request named a tenant or a workspace; this process then serves callers that must stay apart.
+static SEVERAL_CALLERS: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// The HTTP server calls this for a request with `x-nexus-tenant` or `x-nexus-workspace`. From then on no cache that
+/// is on by default keeps or reuses a prompt, until the process ends.
+///
+/// # Security
+/// Cached prompts are matched by their tokens alone, so one caller could learn from the answer time what another
+/// sent (CWE-524, CWE-208). The runtime cannot check who a caller is, so it closes the cache for everybody rather
+/// than trusting a name a caller chose. An explicit `NEXUS_PREFIX_CACHE` keeps it on.
+#[doc(hidden)]
+pub fn keep_callers_apart() {
+    SEVERAL_CALLERS.store(true, std::sync::atomic::Ordering::SeqCst);
+}
+
 /// Sets whether the server turns the prefix cache on by default for models it loads after this call (an explicit
 /// `NEXUS_PREFIX_CACHE` wins either way).
 ///
@@ -354,6 +369,22 @@ pub fn server_prefix_cache_default(batching: bool) -> bool {
         && !batching
         && PREFIX_CACHE_SERVER_DEFAULT.load(std::sync::atomic::Ordering::Relaxed)
 }
+/// Cap on the prompt tokens that all cached prefixes hold together, from the text of `NEXUS_PREFIX_CACHE_TOKENS`:
+/// 16,384 when it is not set or not a number, else kept between one page and 1,048,576 (CWE-400).
+fn prefix_cache_tokens(value: Option<&str>) -> usize {
+    value
+        .and_then(|v| v.trim().parse::<usize>().ok())
+        .unwrap_or(16_384)
+        .clamp(KV_PAGE_TOKENS, 1_048_576)
+}
+
+/// The token cap of this process. The server uses it for the cache that it turns on by itself, so the setting counts
+/// there as well.
+#[doc(hidden)]
+pub fn prefix_cache_tokens_from_env() -> usize {
+    prefix_cache_tokens(std::env::var("NEXUS_PREFIX_CACHE_TOKENS").ok().as_deref())
+}
+
 /// Default byte cap of all cached prefixes, in MiB (`NEXUS_PREFIX_CACHE_MIB`, 16..=65536).
 const PREFIX_CACHE_DEFAULT_MIB: usize = 512;
 
@@ -518,6 +549,8 @@ pub(crate) struct PrefixCache {
     /// Whether the log already says that a beginning was too large to keep (once per loaded model, so a busy server
     /// does not fill its log).
     too_large_said: bool,
+    /// The person set `NEXUS_PREFIX_CACHE`, so their choice stands when callers name tenants.
+    chosen: bool,
 }
 
 /// NXDB-32: hands a RAM prefix entry's (shared, immutable) pages to a background thread that writes them to disk.
@@ -577,17 +610,15 @@ impl PrefixCache {
         } else {
             num("NEXUS_PREFIX_CACHE").unwrap_or(0).min(64)
         };
-        let tokens = num("NEXUS_PREFIX_CACHE_TOKENS")
-            .unwrap_or(16_384)
-            .clamp(KV_PAGE_TOKENS, 1_048_576);
         // SECURITY: the byte cap bounds memory held by finished prompts on any model size (CWE-400, CWE-770).
         let mib = num("NEXUS_PREFIX_CACHE_MIB")
             .unwrap_or(PREFIX_CACHE_DEFAULT_MIB)
             .clamp(16, 65_536);
         Self {
             max_entries: entries,
-            max_tokens: tokens,
+            max_tokens: prefix_cache_tokens_from_env(),
             max_bytes: mib * 1024 * 1024,
+            chosen: std::env::var_os("NEXUS_PREFIX_CACHE").is_some(),
             ..Self::default()
         }
     }
@@ -619,7 +650,7 @@ impl PrefixCache {
         align: usize,
     ) -> Option<(Vec<Option<KvLayerCache>>, usize)> {
         let align = align.max(1);
-        if self.max_entries == 0 {
+        if self.close_if_needed() || self.max_entries == 0 {
             return None;
         }
         let usable = prompt.len().saturating_sub(1);
@@ -676,7 +707,8 @@ impl PrefixCache {
 
     fn insert_aligned(&mut self, prompt: &[u32], state: &InferenceState, align: usize) {
         let align = align.max(1);
-        if self.max_entries == 0 {
+        // SECURITY: a closed cache takes nothing, so nothing reaches the disk folder either (CWE-524).
+        if self.close_if_needed() || self.max_entries == 0 {
             return;
         }
         let n = prompt.len() / align * align;
@@ -776,8 +808,24 @@ impl PrefixCache {
         self.evict();
     }
 
+    /// True when callers must be kept apart and the cache is only on by default ([`keep_callers_apart`]).
+    fn closed(&self) -> bool {
+        !self.chosen && SEVERAL_CALLERS.load(std::sync::atomic::Ordering::SeqCst)
+    }
+
+    /// Drops everything kept when the cache is closed, and says whether it is.
+    fn close_if_needed(&mut self) -> bool {
+        let closed = self.closed();
+        if closed {
+            self.entries.clear();
+        }
+        closed
+    }
+
     /// Bounded by entry count, total cached tokens and total bytes (CWE-400): evict least recently used.
     fn evict(&mut self) {
+        // SECURITY: also what was read from disk just now goes once callers must be kept apart (CWE-524).
+        self.close_if_needed();
         while self.entries.len() > self.max_entries
             || self.entries.iter().map(|e| e.tokens.len()).sum::<usize>() > self.max_tokens
             || (self.max_bytes > 0
@@ -10107,10 +10155,10 @@ impl NexusEngine {
 
     /// Prefix cache counters.
     pub fn prefix_cache_stats(&self) -> PrefixCacheStats {
-        self.prefix_cache
-            .lock()
-            .unwrap_or_else(|p| p.into_inner())
-            .stats()
+        let mut cache = self.prefix_cache.lock().unwrap_or_else(|p| p.into_inner());
+        // What was kept before the cache closed is dropped here at the latest.
+        cache.close_if_needed();
+        cache.stats()
     }
 
     /// UNX-RUN-05: the JSON guide for a session started while a `response_format` constraint is installed on this
@@ -10195,7 +10243,14 @@ impl NexusEngine {
         // Prefix sharing: reuse whole KV pages of an earlier prompt that starts the same way (attention-only models;
         // an SSM state cannot be shared page-wise).
         let mut prefill_start = 0usize;
-        let late_prefix_eligible = use_prefix_cache && state.ssm_states.iter().all(Option::is_none);
+        // Also no prefix from disk and no shared fill once callers must be kept apart.
+        let late_prefix_eligible = use_prefix_cache
+            && state.ssm_states.iter().all(Option::is_none)
+            && !self
+                .prefix_cache
+                .lock()
+                .unwrap_or_else(|p| p.into_inner())
+                .close_if_needed();
         if late_prefix_eligible {
             let hit = self
                 .prefix_cache
@@ -14857,6 +14912,19 @@ mod prefix_limit_tests {
     use super::*;
 
     const MIB: usize = 1024 * 1024;
+
+    #[test]
+    fn the_token_cap_comes_from_the_setting_within_its_limits() {
+        for (value, cap) in [
+            (None, 16_384),
+            (Some("nonsense"), 16_384),
+            (Some(" 32768 "), 32_768),
+            (Some("0"), KV_PAGE_TOKENS),
+            (Some("99999999"), 1_048_576),
+        ] {
+            assert_eq!(prefix_cache_tokens(value), cap, "{value:?}");
+        }
+    }
 
     #[test]
     fn a_beginning_over_a_limit_is_named_with_its_sizes() {

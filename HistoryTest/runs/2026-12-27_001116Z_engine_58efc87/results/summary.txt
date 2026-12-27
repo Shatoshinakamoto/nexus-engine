@@ -1,0 +1,11 @@
+id: 2026-12-27_001116Z_engine_58efc87
+verdict: pass
+verdict_reason: Every check passes in the form CI runs it.
+passed: 6493
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 58efc87a747058dcd0575523eb965a896539335f
+machine: cloud

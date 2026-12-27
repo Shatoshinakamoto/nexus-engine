@@ -35,10 +35,10 @@ the function to read when you work on the code.
 | Group | State |
 |---|---|
 | Number formats Q8_0 and Q4_0 | Used when your model file has them, or when you convert a model |
-| Ternary weights | Only for files converted that way. Careful: `nexus-ollama compile` does this unless you give another `--policy` |
+| Ternary weights | Only for files converted that way: `nexus-ollama compile` with `--policy ternary-hybrid` or `ternary-all`. Careful: in the public download this is the default |
 | Attention, position, feed-forward part, memory | In every model with attention, which is nearly all of them. Mamba models work without it |
 | Choosing the next word | Always. With temperature 0 the largest score wins |
-| Guessing ahead | Off until `NEXUS_SPECULATIVE` is set or a second model is attached |
+| Guessing ahead | Off until `NEXUS_SPECULATIVE` is set, a second model is attached or, since 26 December 2026 on the main branch, the setting `speculative_decoding` is saved |
 | Best length of a guess | Off until you also set `NEXUS_SPEC_ADAPTIVE=1` (with prompt lookup) or `NEXUS_SPEC_POLICY=chance` (with `mtp`) |
 | Document sweep | Only when you start a sweep |
 | Gate and expert mass | Off until `NEXUS_NNS_GATE` or `NEXUS_NNS_EXPERTS` is set |
@@ -94,8 +94,8 @@ That error decides the use. In an archived run an ordinary model, Qwen2.5 0.5B, 
 afterwards. The conversion to Q4_0 raised it from 22.4 to 25.0
 ([run](repo:HistoryTest/runs/2026-12-07_222303Z_nxllm-n1-fidelity_a8cfb94/RUN.md), 512 tokens of one text, cloud
 computer). Ternary weights are meant for models that were trained with them. For an ordinary model, convert with
-`--policy q8_0`; without `--policy` the command `nexus-ollama compile` takes `ternary-hybrid`, which was even worse in
-that run.
+`--policy q8_0`. On the main branch since 26 December 2026 the command `nexus-ollama compile` takes that by itself. In the
+public download it takes `ternary-hybrid`, which was even worse in that run, so always name the policy there.
 
 Code: `GroupedTernaryMatrix::quantize` in [grouped.rs](repo:crates/nexus-ternary-kernels/src/grouped.rs).
 
@@ -281,7 +281,8 @@ Several updates are then combined so that a few bad ones have less effect:
 2. **Clip to the middle.** For each table, an update larger than the middle size of the round is made smaller. *Example:* sizes
    $1,\ 1.1,\ 1.2,\ 1.3,\ 9$. The middle is $1.2$, so the last one is multiplied by $1.2/9=0.133$.
 3. **Trimmed mean.** For every single number in the table, a share of $0.2$ is left out at each end, and the rest is
-   averaged. *Example without step 2:* five updates say $0.10,\ 0.12,\ 0.11,\ 0.13,\ 5.0$. The lowest and the highest are
+   averaged. At least one is left out at each end, also with only 3 or 4 updates (main branch since 26 December 2026).
+   *Example without step 2:* five updates say $0.10,\ 0.12,\ 0.11,\ 0.13,\ 5.0$. The lowest and the highest are
    left out, which gives $0.12$. The plain average would be $1.09$.
 
 You can choose the **median** or **Multi-Krum** instead. Multi-Krum leaves out whole updates that lie far from the
@@ -322,6 +323,8 @@ first value agrees with Google's library `dp-accounting`
   Multi-Krum. A real model of 0.5 billion weights already counts as large.
 - Rules for combining updates help against a few bad ones, not when most are bad.
 - The privacy number in an update is a signed claim of the sender. A receiver cannot check it.
+- The privacy number does not cover the loss values that training shows you. They are worked out from your examples
+  without noise, so do not publish them.
 :::
 
 ## Try it

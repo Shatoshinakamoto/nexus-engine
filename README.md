@@ -49,10 +49,11 @@ docker compose exec ollama ollama pull llama3.2
 
 Prerequisites: **Rust through [rustup](https://rustup.rs)** (rustup installs the release pinned in
 `rust-toolchain.toml` on the first `cargo` call; the workspace needs Rust 1.95 or newer),
-**Node.js 22.5+** (native `node:sqlite`), **Python 3.10+** (tests and Track 2).
+**Node.js 22.13+** (in the 23 line 23.4+; from these versions on `node:sqlite` works without a flag),
+**Python 3.10+** (tests and Track 2).
 
 The build also needs the [nexus-database](https://github.com/Shatoshinakamoto/nexus-database) repository in the
-folder beside `nexus-engine`, because one crate uses it by path; without it `cargo` stops with
+folder beside `nexus-engine`, because two crates use it by path; without it `cargo` stops with
 "failed to load manifest for dependency `nxdb`".
 
 ```bash
@@ -78,7 +79,7 @@ make desktop                       # builds claude-ui, then runs the app from cl
 make desktop-test                  # claude-ui and claude-rust script tests (same as npm run desktop:test)
 ```
 
-The proxy listens on `http://127.0.0.1:11435` (25 routes) and the native `.nexus`/`.nxm`
+The proxy listens on `http://127.0.0.1:11435` and the native `.nexus`/`.nxm`
 runtime on `http://127.0.0.1:11436` (Fourth Mode + Configurable Domain Safeguards).
 NEXUS Desktop runs as a desktop window, as the current user, and binds its services to `127.0.0.1` only.
 Build, test and start options are in [docs/commands/claude-rust.md](docs/commands/claude-rust.md), and the
@@ -88,6 +89,20 @@ The old NexusEngineLLM Studio web server (`:11438`) is deprecated. It now lives 
 and still starts with
 `node deprecated/nexus-desktop/dist/index.js --host 127.0.0.1 --port 11438 --models-dir ./models`
 after `npm run build`. See [deprecated/README.md](deprecated/README.md).
+
+### Option C: ready-made programs (pre-release)
+
+The [releases page](https://github.com/Shatoshinakamoto/nexus-engine/releases) has one archive each for Windows (x64),
+Linux (x64) and macOS (Apple silicon) with the programs `nexus-proxy`, `nexus-runtime`, `nexus-ollama`, `nexus-ir` and
+`nexus-ternary`. It has no installer for NEXUS Desktop.
+
+On Windows these programs need the Microsoft Visual C++ runtime, and the archive does not contain it. If Windows says
+that `VCRUNTIME140.dll` was not found, install the Visual C++ Redistributable for x64 from
+[Microsoft's download page](https://learn.microsoft.com/cpp/windows/latest-supported-vc-redist). A NEXUS Desktop
+installer that you build yourself does not bring it either: the window program has it built in, but the services beside
+it, such as `nexus-proxy` and `nexus-runtime`, need it.
+
+### Proxy routes
 
 Proxy routes include:
 

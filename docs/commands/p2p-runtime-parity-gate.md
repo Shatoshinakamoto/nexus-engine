@@ -7,7 +7,7 @@
 
 ## 1. Purpose
 
-`scripts/p2p-runtime-parity-gate.py` is a fast, deterministic, zero-network CI verification gate that checks source-level contracts across `NX-P8` (`nexus-runtime` OpenAI tool calling), P2P-AI Phase A (`nexus-p2p-profile::flow_core`), `NX-P9` (`p2pFlowTraces` / `p2pFlowValidate`), and `UNX-INV-05` (derived capabilities replacing static segment-count guesses on `/v1/nexus/format/verify` and `/api/show`).
+`scripts/p2p-runtime-parity-gate.py` is a fast, deterministic, zero-network CI verification gate that checks three things in the source text: the tool-call code of `nexus-runtime` and its wiring in the server, the tool name prefixes and flow functions of `nexus-p2p-profile` (`tools.rs`, `flow_core.rs`), and that `/v1/nexus/format/verify` no longer returns a fixed list of model capabilities. It looks for names in the source; it does not run the code.
 
 This page also documents the two `.nxm` v2 / v2.1 container subcommands added to the `nexus-ollama` CLI (`compile-nxm` and `composite-verify`).
 
@@ -23,7 +23,7 @@ python3 -I scripts/p2p-runtime-parity-gate.py
 
 - **Arguments**: None (resolves the repository root relative to `scripts/`).
 - **Exit Codes**:
-  - `0`: All 5 parity checks (`NX-P8`, `Phase A flow_core`, `NX-P9`, `UNX-INV-05`, `N3 speculative`) passed.
+  - `0`: All three checks passed.
   - `1`: One or more required routes, invariants, or structural checks failed (prints `FAIL: <reason>` to stderr).
 
 ### `nexus-ollama compile-nxm` (`UNX-CON-13`)

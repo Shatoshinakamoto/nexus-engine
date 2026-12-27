@@ -4,11 +4,11 @@ description: Which desktop programs are in the repository, how to build and star
 group: Desktop, security and operations
 order: 38
 status: partial
-status_note: The app ran on one Windows 11 PC and in a Linux container. Installers can be built but are not signed and not offered for download. No run on a Mac is archived. The screens that were added from 23 to 26 December 2026 were not tried in the real app window; of these, only IDE / ADE was checked in a browser with demo data.
+status_note: The app ran on one Windows 11 PC and in a Linux container. Installers can be built but are not signed and not offered for download. No run on a Mac is archived. The screens that were added or changed from 23 to 26 December 2026 were not tried in the real app window. Some of them were checked in a browser with demo data.
 api: runtime /v1/nexus/safeguards
 lab: packer-memory-and-safeguards
 tutorial: quorums-cogentic-and-provenance
-ref: docs/features/claude-desktop.md, docs/commands/claude-rust.md, docs/commands/claude-rust-package.md, docs/configuration/claude-desktop-json.md, docs/features/drive-safeguards.md, docs/features/nexus-cogentic.md
+ref: docs/features/claude-desktop.md, docs/commands/claude-rust.md, docs/commands/claude-rust-package.md, docs/configuration/claude-desktop-json.md, docs/track2/fourth-mode-safeguards-architecture.md, docs/features/drive-safeguards.md, docs/features/nexus-cogentic.md
 ---
 # NEXUS Desktop: the app, its views and its safeguards
 
@@ -19,14 +19,6 @@ proxy on your own computer, lets you chat, find models and change settings, and 
 consequences. For now you build it yourself from the source code.
 :::
 
-## What you can do with it
-
-- Chat with a local model, and keep the conversations encrypted on your disk.
-- Search for models, check whether they fit your computer, and download them.
-- Start and stop the runtime, the proxy and the tool gateway with a button.
-- Decide which tools a model may use, and which of them must ask you first.
-- Look up afterwards what was changed and approved.
-
 ## Which desktop programs exist
 
 | Folder | What it is | State |
@@ -35,13 +27,11 @@ consequences. For now you build it yourself from the source code.
 | `claude-rust` | The program around the screens. Opens the window, starts the services, keeps keys and the activity log | **Current** |
 | `deprecated/desktop-electron`, `deprecated/desktop-rust`, `deprecated/nexus-desktop` | Three older programs | Kept for reference. No new features, not in any installer |
 
-A fifth program, `claude-electron`, was removed in November 2026. Older documents still mention it.
-
 ## Build it and start it
 
 You need Rust, Node.js 22.13 or newer, and the source of NEXUS with the `nexus-database` repository beside it. On Linux
-you also need the development files of WebKitGTK 4.1, and a key store such as GNOME Keyring. On Windows you need the C++
-build tools of Visual Studio.
+you also need the development files of WebKitGTK 4.1 and a key store such as GNOME Keyring, on Windows the C++ build
+tools of Visual Studio.
 
 ```bash
 cargo build --release -p nexus-proxy -p nexus-runtime
@@ -49,8 +39,7 @@ make desktop-install
 make desktop
 ```
 
-The first line builds the services, the second fetches the JavaScript parts, the third builds the app and opens it.
-Without `make`, for example on Windows, use the commands behind it:
+This builds and opens the app. Without `make`, for example on Windows:
 
 ```bash
 npm --prefix claude-ui ci --ignore-scripts
@@ -59,13 +48,13 @@ cd claude-rust
 cargo run --locked -p claude-rust
 ```
 
-At the first start a short setup asks for the programs, a model and your privacy choices. **Until you finish or skip it,
+At the first start a setup asks for the programs, a model and your privacy choices. **Until you finish or skip it,
 the app starts no service.** After that it starts the proxy with the window. The runtime starts with one click on Home,
 or always, if you turn that on in Settings. The gateway is off until you enable it. All three get a lower priority
-than your other programs, so that the computer stays usable.
+than your other programs, so the computer stays usable.
 
-Installers for Windows, Linux and Mac can be made with `npm run package` in `claude-rust`. The
-[packaging page](doc:docs/commands/claude-rust-package.md) lists the options.
+`npm run package` in `claude-rust` makes installers for Windows, Linux and Mac
+([options](doc:docs/commands/claude-rust-package.md)).
 
 ## The views
 
@@ -76,39 +65,39 @@ The switch at the top chooses how much you see. **Simple** shows Home, Chat, Mod
 |---|---|
 | **Home** | Start and stop services, first steps, recent activity |
 | **Chat** | Talk to a model |
-| **Models** | Models on this computer, search and download, conversion, and a catalogue of open data with its licences. The tab "Variant (Abliterate)" only shows a plan and changes no model |
+| **Models** | Models on this computer, search and download, conversion, and a catalogue of open data with its licences. Under **Model Workshop**, **Train LoRA** asks where to train, also [on other computers](training-on-other-computers.html), and **Passive training** has a card for [lessons between your models](distillation.html). The tab "Variant (Abliterate)" only shows a plan |
 | **Develop** | Projects, plans, checks and agents that work on code. Experimental |
 | **Studio** | Make music, speech and pictures with the runtime. Experimental |
-| **Tools**, **Workflows** | See and run tools, and [chain several of them](workflows.html) |
+| **Tools**, **Workflows** | See and run tools, and [chain several of them](workflows.html). The tab **Job records**, for your own worker programs, needs a proxy that you start by hand with a management token |
 | **Connections** | Other providers and connectors. Off until you allow it |
 | **API** | Try the allowed requests and copy them as `curl` |
 | **Memory** | What the proxy stored: memories, failures, long tool results. Delete it here |
-| **Activity** | The log of changes and approvals |
-| **Runtime** | Sessions, speed, graphics cards, limits, safeguards, quorums. Experimental |
-| **Fourth mode**, **Swarm & Graph** | Settings for slicing models, and the [peer swarm](peer-swarm.html). Experimental |
-| **Router**, **9router** | Which model or provider answers. Experimental |
-| **OmniRoute** | A table for comparing three routers. Nothing has been measured yet: what it shows are fixed starting values. Experimental |
+| **Activity** | The log of changes and approvals, and the tool calls that wait for your yes |
+| **Runtime** | Sessions, speed, graphics cards, limits, safeguards, quorums. **Overview** keeps the settings in use apart from those that are only saved. Experimental |
+| **Fourth mode**, **Swarm & Graph** | Settings for slicing models, and the [peer swarm](peer-swarm.html). **Offer your computer** is only a preview: it saves and sends nothing. Experimental |
+| **Router**, **9router** | Which model or provider answers. 9router needs its switch in Settings. Experimental |
+| **OmniRoute** | A plan for comparing three routers. Nothing was measured: every value reads "Not tested". Experimental |
 | **Research** | Proof sessions, see below. Experimental |
-| **Agent security** | A window to your own ARTEX program for permitted security tests. Experimental |
-| **IDE / ADE** | Open the NEXUS P2P IDE, if you have it, pass a project on as a folder, and copy the command that starts the `nexus` agent in a folder. It is not an editor. Experimental |
-| **Help**, **Settings** | Guides, and all settings of the app |
+| **Agent security** | A window to your own ARTEX program for permitted security tests. Works only with a proxy that you start by hand. Experimental |
+| **IDE / ADE** | Open the NEXUS P2P IDE, if you have it, and pass a project on as a folder. You can also copy the address of the proxy (port 11435 at first) and the command for the `nexus` agent. It is not an editor. Experimental |
+| **Help**, **Settings** | Guides, the version with its commit, and all settings |
 
 ## What protects you
 
 :::secure In the app itself
 - **One narrow door.** The screens cannot open files, start programs or reach the network by themselves. They can only
   call one command, and it accepts only names from a fixed list.
-- **A question before consequences.** Deleting memories, running a tool, converting a model, joining the swarm and many
+- **A question before consequences.** Deleting memories, running a tool, sending training data away, joining the swarm and many
   other actions open a window of the operating system. **Cancel** is preselected, and closing the window counts as no.
 - **Ask me first.** A tool that you mark like this waits for your yes, also when you start it yourself under Tools or in a
   workflow. A [recorded test on Linux](repo:HistoryTest/runs/2026-12-22_190101Z_approval-desktop_1f3e627/RUN.md) with the
-  real gateway and proxy passed: one yes ran the tool once, and a no ran nothing.
+  real gateway and proxy passed: one yes ran the tool once, a no ran nothing.
 - **A log that shows changes.** Every such decision goes into `audit.jsonl`. Each line contains the fingerprint of the
   line before, so a later change is visible (NIST AU-9). Somebody who can write the file could still replace all of it.
 - **Encrypted storage.** Conversations and keys are stored with AES-256-GCM. The key for that lies in the key store of
   Windows, Mac or Linux. If there is none, the app refuses to save instead of writing plain text (CWE-312).
-- **Services stay local.** They answer on `127.0.0.1` only, start without a command shell, and are ended when the app
-  closes. After a crash they are restarted at most 5 times in 10 minutes. Two parts open a port for other computers, and
+- **Services stay local.** They answer on `127.0.0.1` only, start without a command shell, and end when the app
+  closes. After a crash they restart at most 5 times in 10 minutes. Two parts open a port for other computers, and
   only after you turn them on: the [peer swarm](peer-swarm.html), and offering your
   [settings in your own network](settings-share-codes.html).
 - **The internet is off at first.** Model search, connections and update checks stay off until you turn them on.
@@ -116,39 +105,52 @@ The switch at the top chooses how much you see. **Simple** shows Home, Chat, Mod
 
 ### The switches under Runtime, Safeguards
 
-This list mixes two kinds, and the difference matters:
+The list has 24 entries of three kinds. On the main branch since 26 December 2026, each entry says which kind it is:
 
-| Kind | Examples | What a switch does |
+| Kind | Entries | What a switch does |
 |---|---|---|
-| **Active** | On at first: keep free space when a model is written, pause when a drive slows down. Off at first: pause a long run when memory or processor are nearly full, local diagnostics log | The runtime reads the switch while it works |
-| **Rules to ask** | Pentesting, network, licence, offline workspace | Nothing by itself. The rule is applied only when you press **Evaluate policy** or call `POST /v1/nexus/safeguards/evaluate` |
+| `enforced` | 12. Five are on at first, for example keeping free space when a model is written. Seven are off at first, for example Strict Offline Mode, pausing a long run when memory or processor are nearly full, and the local diagnostics log | The runtime reads the switch and acts on it |
+| `recorded_only`, badge **Recorded only** | 11, for example pentesting, deletions, secrets, network, licences | The runtime only stores the rule and blocks nothing. A program that asks `POST /v1/nexus/safeguards/evaluate` gets an answer and must follow it by itself |
+| `built_in`, badge **Always on** | 1 | None. These protections are part of the program |
 
-So do not rely on "Strict Offline" in this list to cut the network. These switches under Settings, Privacy do the work:
+So do not rely on a recorded rule as a protection.
+
+**Strict Offline Mode** puts the runtime's Offline Mode on at once and keeps it on, also after a restart. While it is on, a
+request to go online gets the answer 409:
+
+```text
+{"error":"Strict Offline Mode is on, so Offline Mode stays on. Switch Strict Offline Mode off under Safeguards first."}
+```
+
+Four profiles set all switches in one step. **Standard (Default)** goes back to the start values. **Strict Offline
+(Everything On)** switches everything on, so long runs may pause. The other two differ from the default only in recorded rules.
+
+Strict Offline Mode covers the runtime, not the whole computer. The app has switches of its own under Settings, Privacy:
 
 | Switch | At first | What it governs |
 |---|---|---|
-| **Search model catalogs** | Off | Every search for models in the app, and downloads from the search results. The words you type go to the catalogue |
+| **Search model catalogs** | Off | Every search for models in the app, and downloads from the results. Offline Mode alone does not stop this search. The words you type go to the catalogue |
 | **Check for updates** | Off | Asks for the newest release, only when you press the button |
-| **Runtime Offline Mode** | On, again after every start of the runtime | The runtime makes no searches or downloads of its own. The app asks you for a one-time exception before it downloads a model |
+| **Runtime Offline Mode** | On, again after every start of the runtime | The runtime makes no searches or downloads of its own. The app asks for a one-time exception before it downloads a model or lets the browser agent use public sites |
 
-Offline Mode alone does not stop the search in the app. For that, leave **Search model catalogs** off.
+Under Settings, Services you choose how the programs start next time, for example **CPU threads** (1 to 64, empty means
+that the runtime decides) and the switch **9router endpoint**. **Memory to plan model layers with** is only a number for a
+plan and limits nothing.
 
 ## Failure memory, proof sessions and quorums
 
-These three have their screens in the app, but they work without it too:
+These three also work without the app:
 
 - **Failure memory** belongs to the proxy. It remembers tool calls that failed, and stops a model from repeating the
-  same broken call in the same conversation. The list is empty again when the proxy restarts. You see and clear it under
-  Memory. [What NEXUS can remember and learn](memory-and-learning.html)
-  explains how such failures can become lessons.
+  same broken call in the same conversation, until the proxy restarts. You see and clear it under Memory. More in
+  [What NEXUS can remember and learn](memory-and-learning.html).
 - **Proof sessions** (Research) keep the books for a long argument: who claimed what, who checked it, what was accepted.
   They call no model and prove nothing by themselves.
-- **Quorums** (under Runtime) count the votes of several reviewers by a rule that you choose, for example a veto for one
-  of them. **No model votes.** In the app the votes are made up, so you can only compare the rules there. Over HTTP you
-  can send real votes as `candidate_scores`. Without them the runtime invents scores from your text.
+- **Quorums** (under Runtime) count votes by a rule that you choose. **No model votes.** In the app the votes are made
+  up, so you can only compare the rules. Over HTTP you can send real votes as `candidate_scores`. Without them the
+  runtime makes them up too.
 
-The tutorial [Quorums, proof sessions and signed media](../tutorials/quorums-cogentic-and-provenance.html) walks through
-both with real requests.
+The tutorial [Quorums, proof sessions and signed media](../tutorials/quorums-cogentic-and-provenance.html) shows real requests.
 
 ## What was tried
 
@@ -156,28 +158,26 @@ both with real requests.
 |---|---|---|
 | Windows PC | [Installer and life cycle](repo:HistoryTest/runs/2026-11-28_201414Z_w7-desktop_53a11b1/RUN.md): install, start, close, stop by force, uninstall | 20 of 20 checks passed |
 | Windows PC | [Upgrade with an earlier build](repo:HistoryTest/runs/2026-11-28_170829Z_w7-installer_d74bd20/RUN.md) | Failed: Windows Defender put the unsigned program into quarantine |
-| Windows PC | [MSI installer after an earlier install with the other installer](repo:HistoryTest/runs/2026-11-28_201413Z_w7-msi_d74bd20/RUN.md) | Failed: it went into the wrong folder |
-| Windows PC | [Newer installer with the terminal programs](repo:HistoryTest/runs/2026-12-13_095418Z_claude-rust-package_a9075ed/RUN.md) | 6 passed, 1 failed: a new terminal did not find `nexus`. A [later report](repo:HistoryTest/runs/2026-12-13_112946Z_claude-rust-package_50531c4/RUN.md) says that this works now, without logs |
+| Windows PC | [MSI after the other installer](repo:HistoryTest/runs/2026-11-28_201413Z_w7-msi_d74bd20/RUN.md) | Failed: wrong folder |
+| Windows PC | [Newer installer with the terminal programs](repo:HistoryTest/runs/2026-12-13_095418Z_claude-rust-package_a9075ed/RUN.md) | 6 passed, 1 failed: a new terminal did not find `nexus`. A [later report](repo:HistoryTest/runs/2026-12-13_112946Z_claude-rust-package_50531c4/RUN.md) says it works now, without logs |
 | Windows PC | [New screens in the real window](repo:HistoryTest/runs/2026-12-01_152501Z_desktop-e2e_90c2060/RUN.md) | 15 of 15 passed. One of the two graphics cards, an RX 580, failed the check of its results |
-| Windows PC | [Chat and all main views](repo:HistoryTest/runs/2026-12-07_114551Z_runtime-pc-pass_ec2e41a/RUN.md) | Passed. Only the report is archived |
 | Windows PC | [Develop view, second round](repo:HistoryTest/runs/2026-12-07_112506Z_develop-native-clickthrough_ec2e41a-2/RUN.md) | 8 passed, 2 failed: a connector did not start (its code was changed afterwards), and no voice was installed |
-| Linux container | [Develop view in the real window](repo:HistoryTest/runs/2026-12-07_112338Z_develop-native-clickthrough_b5d224e/RUN.md) | 9 of 10 passed, no voice was installed |
-| Linux container | [Most screens in a browser with demo data, in light and dark](repo:HistoryTest/runs/2026-12-26_152115Z_claude-ui_28b1a30/RUN.md) | 337 of 337 checks passed. Not opened: Studio, 9router, OmniRoute, Agent security, Research, and the Teams and Coordinator panels in Develop |
+| Linux container | [Most screens in a browser with demo data, in light and dark](repo:HistoryTest/runs/2026-12-26_170050Z_claude-desktop_1b55740/RUN.md) | 351 of 351 checks passed, now with Teams. Not opened: Studio, 9router, OmniRoute, Agent security, Research, and the Coordinator panel in Develop |
 | Windows PC | [Starting an IDE, with a small stand-in program](repo:HistoryTest/runs/2026-12-26_150133Z_claude-rust_2ccec09/RUN.md) | 24 of 24 tests passed |
 
 :::honest What does not work yet
 - **No desktop app in the public download.** You must build it.
 - **Installers are not signed.** Windows may warn about them, and Defender once blocked the program, as the table shows.
-- **No Mac run is archived.** The code has a Mac part, but we cannot say that it works.
-- **Several views are experimental.** The newest ones have not been clicked through in the real window: OmniRoute, IDE / ADE in its
-  present form, Teams under Develop, and the plan for graphics cards under Runtime.
+- **No Mac run is archived**, so the Mac part is untested.
+- **Several views are experimental.** The newest ones have not been clicked through in the real window: OmniRoute, IDE / ADE,
+  Teams and Safeguards in their present form, training elsewhere, lessons, and the plan for graphics cards.
 - **The model sees a picture only once.** For a second question about it, turn off "Image de-duplication" in Settings.
-- **Three fields in Settings do not work yet:** "CPU threads cap", "GPU share (%)" and "Concurrent models cap". Leave them
-  empty, or the runtime does not start. The resource meter below them always shows 0.
+- **No limit for the graphics card or for the number of loaded models.** Settings had fields for these. They never worked
+  and are gone.
 - **On Linux the page runs in an extra cage** (WebKit's own, with `bubblewrap`). If `bubblewrap` is missing, the app
   opens without it and writes that into its log.
 - **`NEXUS_` variables of your terminal do not reach the services** that the app starts. Use the app's
-  [settings](configuration-master-guide.html).
+  [settings](configuration-master-guide.html), or start the program by hand.
 :::
 
 :::code Where it lives in the code

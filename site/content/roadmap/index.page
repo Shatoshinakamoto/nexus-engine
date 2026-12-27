@@ -57,6 +57,13 @@ Tracked from `docs/roadmap/DESKTOP-UI-PORT-GOALS.md` (`claude-ui/` + `claude-rus
 ```gen capabilities
 ```
 
+## Built, but nothing calls it yet
+
+A part can be written and tested, and still no program, page or address uses it. For somebody who uses NEXUS it does not
+exist yet. On 26 December 2026 we looked for such parts and found 53 source modules, about 24,000 lines. [The list with
+all names](repo:docs/qa/unused-modules-2026-12-26.md) also says how it was made and what the search can miss. Rows above
+that count such a module as built are only half true until it is connected.
+
 ## Generated idea lists
 
 ```gen idea-lists

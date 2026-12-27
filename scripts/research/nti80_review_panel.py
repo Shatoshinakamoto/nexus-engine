@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""scripts/research/nti80_review_panel.py -- NTI-80 study: review panel versus one read, on planted bugs.
+"""scripts/research/nti80_review_panel.py -- study: review panel versus one read, on planted bugs.
 
 Purpose
     Measures whether a "review panel" (three focused review passes plus a merge, an idea from gstack, MIT) finds more

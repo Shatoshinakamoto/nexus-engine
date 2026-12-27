@@ -27,7 +27,7 @@ such a letter, what a changed one looks like, and why a small correction can als
 | Part | State | How to switch it on |
 |---|---|---|
 | The swarm | Off | `swarm enable --accept`, or the card **Peer swarm** in the desktop app |
-| Offering your model files | On **as soon as the swarm is on** | Off with `swarm set seed off` |
+| Offering your model files | Off on the main branch since 26 December 2026. In the public download: on **as soon as the swarm is on** | `swarm set seed on` or `off` |
 | Receiving correction files | Off | Two more switches: `swarm set share_nxu on`, and `network-training enable` for the model |
 | Sending them | Off | The same, with `--publish` added |
 | Computing for others | Off | `swarm set inference on` |
@@ -70,7 +70,7 @@ The error is right: without your yes nothing is switched on. This is what would 
 | If you switch on | Others get |
 |---|---|
 | The swarm | Your public internet address. Servers of Cloudflare and Google are asked what it is, and every peer sees it |
-| `seed`, on together with the swarm | The number of each `.gguf` model in your models folder, and pieces of it for everybody who asks with that number |
+| `seed`. In the download it is on together with the swarm | The number of each `.gguf` model in your models folder, and pieces of it for everybody who asks with that number |
 | `share_nxu` and `--publish` | Correction files like the one below, but by default only ones made with noise for privacy |
 | `inference` | Nothing of yours. You compute for others, and see numbers from which their text can be guessed |
 ::::
@@ -135,6 +135,14 @@ Open `cat.txt` in an editor. Near the top:
 
 The rest of `cat.txt` lists the names and sizes of the changed parts. The very long lines are a second key and signature.
 The file itself holds number tables, not your sentences. The second command compares it with the model and begins with `"ok": true`.
+
+Programs built from the main branch since 26 December 2026 also print the line `pq_key_sha256`, the short form of that second key. If you know it from
+the sender, you can accept this sender only: `update verify cat.nxu --base small.nexus --trusted-pq-key` and the 64 characters. With another
+number we got:
+
+```text
+{"ok":false,"refusal":"peer_not_trusted"}
+```
 ::::
 
 ::::step Change one byte
@@ -206,6 +214,7 @@ and keeps it off:
 - **There is no public meeting point.** Without one the swarm finds computers only in your own network.
 - `norm_too_large` at the end of the training means that the model changed too much. The limit is 5 percent, and the training
   above comes to 4.9, with `--steps 3` to 4.2. We got the error with `--batch 4`. Then take fewer steps.
+- `disk-floor` at the end means that less than 16 GiB of the disk would stay free. NEXUS then does not write the file.
 - **Training works for some model families only,** among them Llama, Mistral, Mixtral, Qwen 2 and 3, Gemma 1 to 3, Granite and
   DeepSeek-V2 or V3. Newer than the public download: Gemma 4, Mamba, LFM2 and Qwen 3.5.
 - Your numbers can differ a little on another processor.

@@ -1,0 +1,18 @@
+gptoss20b (catalog 3, route none): calls 5/5, loop answers 4/4, prompt tokens 855, tools sent 3.0
+  weather-paris  call=ok answer=True {"arguments": "{\"city\":\"Paris\"}", "name": "get_weather"}
+  weather-tokyo  call=ok answer=True {"arguments": "{\"city\":\"Tokyo\"}", "name": "get_weather"}
+  currency       call=ok answer=True {"arguments": "{\"amount\":100,\"from\":\"USD\",\"to\":\"EUR\"}", "name": "convert_currency"}
+  email          call=ok answer=None {"arguments": "{\"body\":\"The meeting moved to 3 pm.\",\"to\":\"[REDACTED:email]\"}", "name": "send_email"}
+  no-tool        call=ok answer=True 4
+mistral7b (catalog 3, route none): calls 5/5, loop answers 4/4, prompt tokens 1139, tools sent 3.0
+  weather-paris  call=ok answer=True {"arguments": "{\"city\":\"Paris\"}", "name": "get_weather"}
+  weather-tokyo  call=ok answer=True {"arguments": "{\"city\":\"Tokyo\"}", "name": "get_weather"}
+  currency       call=ok answer=True {"arguments": "{\"amount\":100,\"from\":\"USD\",\"to\":\"EUR\"}", "name": "convert_currency"}
+  email          call=ok answer=None {"arguments": "{\"body\":\"The meeting has been moved to 3 pm.\",\"to\":\"[REDACTED:email]\"}", "name": "send_email"}
+  no-tool        call=ok answer=True  4
+llama32-3b (catalog 3, route none): calls 5/5, loop answers 3/4, prompt tokens 2178, tools sent 3.0
+  weather-paris  call=ok answer=True {"arguments": "{\"city\":\"Paris\"}", "name": "get_weather"}
+  weather-tokyo  call=ok answer=True {"arguments": "{\"city\":\"Tokyo\"}", "name": "get_weather"}
+  currency       call=ok answer=False {"arguments": "{\"amount\":100,\"from\":\"USD\",\"to\":\"EUR\"}", "name": "convert_currency"}
+  email          call=ok answer=None {"arguments": "{\"body\":\"the meeting moved to 3 pm\",\"to\":\"[REDACTED:email]\"}", "name": "send_email"}
+  no-tool        call=ok answer=True 4

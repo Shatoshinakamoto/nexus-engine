@@ -79,13 +79,13 @@ const SAMPLERS = [
 const TOOLS = [
   {
     name: "image-contract",
-    description: "Read the runtime's image backend contract: the tasks (text-to-image, image-to-image, instruction-editing, image-adapters), the bounded request fields, the samplers and the worker dialect (UNX-RUN-09).",
+    description: "Read the runtime's image backend contract: the tasks (text-to-image, image-to-image, instruction-editing, image-adapters), the bounded request fields, the samplers and the worker dialect.",
     annotations: { readOnlyHint: true },
     inputSchema: { type: "object", properties: {}, additionalProperties: false },
   },
   {
     name: "image-generate",
-    description: "Start an image generation or edit job on the runtime's queue (UNX-API-08). Returns the job record; the job reports progress and can be cancelled; the render refuses honestly until a backend serves it (UNX-D6).",
+    description: "Start an image generation or edit job on the runtime's queue. Returns the job record; the job reports progress and can be cancelled; the render refuses honestly until a backend serves it.",
     annotations: {},
     inputSchema: {
       type: "object",
@@ -109,7 +109,7 @@ const TOOLS = [
   },
   {
     name: "job-status",
-    description: "Read one job record (state, progress, error) by id - the image job reports progress per stage and can be cancelled (UNX-API-08).",
+    description: "Read one job record (state, progress, error) by id - the image job reports progress per stage and can be cancelled.",
     annotations: { readOnlyHint: true },
     inputSchema: {
       type: "object",
@@ -120,7 +120,7 @@ const TOOLS = [
   },
   {
     name: "job-cancel",
-    description: "Request a cancel for one job (UNX-RUN-20); cancelling an array parent cascades to its children (UNX-RUN-08). Destructive: it stops work.",
+    description: "Request a cancel for one job; cancelling an array parent cascades to its children. Destructive: it stops work.",
     annotations: { destructiveHint: true },
     inputSchema: {
       type: "object",

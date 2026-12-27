@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""NTI-62 study: an external coding CLI as a coordinator worker, measured LiveCodeBench-style.
+"""Study: an external coding CLI as a coordinator worker, measured LiveCodeBench-style.
 
 Purpose
     Row NTI-62 of docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md asks for a written design (docs/research/

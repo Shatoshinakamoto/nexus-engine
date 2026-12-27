@@ -1,8 +1,10 @@
 // =============================================================================
 // File: crates/nexus-distil/src/bin/nexus-distil.rs
-// Purpose: `nexus-distil`, the command line of autonomous distillation (plan rows DST-1..4, DST-6, LTS-1, LTS-2, LTS-4):
-//          list who should teach whom, sign the next plan, record results and checks, sign LoRA jobs, choose the
-//          provider of a job and hand it the training data in encrypted form, and keep, merge and audit the ledger.
+// Purpose: `nexus-distil`, the command line of autonomous distillation (plan rows DST-1..4, DST-6, DST-8, LTS-1, LTS-2,
+//          LTS-4, LTS-5, LTS-7): list who should teach whom, sign the next plan, record results and checks, sign LoRA jobs, choose the
+//          provider of a job and hand it the training data in encrypted form, let another machine repeat a job, prepare
+//          an accepted adapter for the community hub, record what an adapter did to benchmark scores, and keep, merge and
+//          audit the ledger.
 //          The training itself is `nexus-runtime distil` and `nexus-runtime lora-provider`. Docs: docs/commands/nexus-distil.md.
 // Inputs / trust boundaries: arguments and model list (the local person); benchmark and ledger records from anywhere
 //          (UNTRUSTED until verified).
@@ -11,7 +13,8 @@
 //          codes, no file contents, no key bytes), CWE-345 (records that fail verification are listed and never used),
 //          CWE-732 (owner-only keys). No network access (CWE-918). NIST SI-10, AU-10, SC-12. Data hand-over: the
 //          person's own yes (`--release-yes`) before data is sealed for another machine (NIST AC-4, CWE-200); the
-//          rules and the encryption are in nexus_distil::handover.
+//          rules and the encryption are in nexus_distil::handover. Sharing an adapter: a second yes (`--leak-yes`) when
+//          its training data was not public; the rules are in nexus_distil::publish.
 // Dependencies: nexus-distil, nexus-bench (registry), nexus-pq-sign (policy), nexus-share (clock).
 // =============================================================================
 
@@ -26,13 +29,16 @@ use nexus_bench::profile::AXES;
 use nexus_bench::registry::Registry;
 use nexus_distil::answers::rows_needed;
 use nexus_distil::auto::{candidates, pilot_group, Candidate, ModelInfo, Options};
+use nexus_distil::effect::{self, audit_effect};
 use nexus_distil::handover;
 use nexus_distil::keys;
 use nexus_distil::ledger::{read_record, Store};
-use nexus_distil::offers::{Chosen, Offers, Refused, Rules};
+use nexus_distil::offers::{Offers, Parcel, Rules};
 use nexus_distil::overlap::{overlapping, read_questions, Items};
 use nexus_distil::priority::{best_pilot, default_ladder};
+use nexus_distil::publish::{self, Listing, LEAK_WARNING};
 use nexus_distil::record::{audit_plan, gate, Body, Check, Mode, Outcome, Plan, Reach, Run};
+use nexus_distil::replay;
 use nexus_distil::select::{self, findings, read_capped, Evidence, Finding, Verdict};
 use nexus_distil::service::LoraJob;
 use nexus_pq_sign::hybrid::Policy;
@@ -46,12 +52,18 @@ const USAGE: &str = "usage:
   nexus-distil pilot RUN...
   nexus-distil result --plan CID --run FILE --ledger DIR --key-dir DIR [--pq]
   nexus-distil check --result CID --run FILE --ledger DIR --key-dir DIR [--pq]
+  nexus-distil effect RESULT... --result CID --ledger DIR --key-dir DIR [--axis AXIS] [--signature t2t] [--pq]
+                     [--require-pq]
   nexus-distil audit RESULT... --plan CID --ledger DIR [--share-yes] [--require-pq]
+  nexus-distil audit RESULT... --effect CID --ledger DIR [--signature t2t] [--require-pq]
   nexus-distil job SPEC --ledger DIR --key-dir DIR [--pq]
   nexus-distil claims JOB OFFER... --ledger DIR [--key-dir DIR] [--believe HEX,...] [--admitted HEX,...]
-                     [--providers HEX,...] [--require-pq]
+                     [--providers HEX,...] [--again] [--require-pq]
   nexus-distil release JOB OFFER... --data FILE --out FILE --ledger DIR --key-dir DIR --release-yes
                      [options of claims] [--pq]
+  nexus-distil repeat RESULT-CID --ledger DIR --key-dir DIR [--share-permille N] [--pq] [--require-pq]
+  nexus-distil share RESULT-CID --adapter FILE --title TEXT --base-name NAME --out DIR --ledger DIR --key-dir DIR
+                     [--base-licence ID] [--licence-file FILE] [--leak-yes] [--share-yes] [--no-records] [--require-pq]
   nexus-distil show --ledger DIR [--admitted HEX,...] [--require-pq]
   nexus-distil lineage CID --ledger DIR [--require-pq]
   nexus-distil import RECORD... --ledger DIR [--require-pq]
@@ -73,6 +85,9 @@ const SWITCHES: &[&str] = &[
     "--require-pq",
     "--new",
     "--release-yes",
+    "--leak-yes",
+    "--no-records",
+    "--again",
 ];
 /// Every option with a value; anything else is a usage error, so a mistyped safety flag never passes silently.
 const VALUES: &[&str] = &[
@@ -104,6 +119,13 @@ const VALUES: &[&str] = &[
     "--file",
     "--max-mb",
     "--providers",
+    "--adapter",
+    "--title",
+    "--base-name",
+    "--base-licence",
+    "--licence-file",
+    "--share-permille",
+    "--effect",
 ];
 /// Largest JSONL file `overlap` reads.
 const MAX_JSONL: u64 = 512 << 20;
@@ -366,12 +388,81 @@ fn check(a: &Args) -> Out {
     Ok(json!({"check_cid": cid, "same_outcome": same}))
 }
 
+/// Records what an adapter did to the benchmark scores of its base model.
+fn effect(a: &Args) -> Out {
+    let result = a.req("--result")?;
+    let mut store = a.store()?;
+    let made = effect::made(&store.ledger, result)?;
+    // The plan says what was taught; only a job without a plan needs the person's word.
+    let axis = match (&made.axis, a.get("--axis")) {
+        (Some(p), Some(x)) if p != x => return Err("other_axis".into()),
+        (Some(x), _) => x.as_str(),
+        (None, Some(x)) if AXES.contains(&x) => x,
+        (None, Some(_)) => return Err("bad_axis".into()),
+        (None, None) => return Err("axis_needed".into()),
+    };
+    let signature = made.signature.as_deref();
+    let signature = signature.or(a.get("--signature")).unwrap_or("t2t");
+    let (evidence, refused) = load_results(a)?;
+    let reg = Registry::builtin();
+    let x = effect::effect(&reg, signature, &evidence, result, &made, axis)?;
+    let cid = append(a, &mut store, &Body::Effect(x.clone()))?;
+    Ok(json!({"effect_cid": cid, "effect": x, "refused_records": refused}))
+}
+
 fn audit(a: &Args) -> Out {
     let store = a.store()?;
+    if let Some(cid) = a.get("--effect") {
+        let Some(Body::Effect(x)) = store.ledger.held(cid).map(|e| &e.body) else {
+            return Err("effect_unknown".into());
+        };
+        let (evidence, refused) = load_results(a)?;
+        let signature = a.get("--signature").unwrap_or("t2t");
+        audit_effect(&Registry::builtin(), &store.ledger, x, &evidence, signature)?;
+        return Ok(json!({"effect_holds": true, "refused_records": refused}));
+    }
     let plan = find_plan(&store, a.req("--plan")?)?;
     let (evidence, refused) = load_results(a)?;
     audit_plan(&Registry::builtin(), plan, &evidence, a.has("--share-yes"))?;
     Ok(json!({"plan_holds": true, "refused_records": refused}))
+}
+
+/// Prepares an accepted adapter for `nexus-share pack` (LTS-5). Nothing is sent and nothing is signed.
+fn share(a: &Args) -> Out {
+    let [cid] = &a.pos[..] else {
+        return Err(Failed::Usage);
+    };
+    let (adapter, out) = (a.req("--adapter")?, Path::new(a.req("--out")?));
+    let (ed, _) = keys::load(Path::new(a.req("--key-dir")?), false)?;
+    let l = Listing {
+        title: a.req("--title")?,
+        base_name: a.req("--base-name")?,
+        base_licence: a.get("--base-licence"),
+        leak_ok: a.has("--leak-yes"),
+        operator_ok: a.has("--share-yes"),
+    };
+    let store = a.store()?;
+    let f = publish::facts(&store.ledger, cid, &handover::key_hex(&ed), &l).inspect_err(|c| {
+        if c == "leak_needs_yes" {
+            // The person decides, so they get the reason in words, not only a code.
+            eprintln!("{LEAK_WARNING}\nThe records do not say that the training data was public. Add --leak-yes to go on.");
+        }
+    })?;
+    let records = !a.has("--no-records");
+    let files = publish::write(
+        &store,
+        &f,
+        Path::new(adapter),
+        a.get("--licence-file").map(Path::new),
+        records,
+        out,
+    )?;
+    Ok(json!({
+        "folder": out, "files": files, "adapter_cid": f.adapter_cid, "training_data": f.origin.word(),
+        "licence": f.licence, "duties": f.duties, "warning": LEAK_WARNING, "pack_command": f.pack_command(out),
+        // The records name the signers, which links the publisher's hub key to the ledger keys for anybody who looks.
+        "records_show": if records { "ledger keys, hardware and training time" } else { "nothing" },
+    }))
 }
 
 fn show(a: &Args) -> Out {
@@ -424,6 +515,17 @@ fn show(a: &Args) -> Out {
                     v["result_cid"] = json!(d.result_cid);
                     v["accepted"] = json!(d.accepted);
                     v["reason"] = json!(d.reason);
+                }
+                Body::Replay(r) => {
+                    v["result_cid"] = json!(r.result_cid);
+                    v["second_cid"] = json!(r.second_cid);
+                    v["agrees"] = json!(r.agrees);
+                    v["distance_micro"] = json!(r.distance_micro);
+                }
+                Body::Effect(x) => {
+                    v["result_cid"] = json!(x.result_cid);
+                    v["adapter_cid"] = json!(x.adapter_cid);
+                    v["improved"] = json!(x.improved);
                 }
             }
             v
@@ -662,20 +764,19 @@ fn data_seal(a: &Args) -> Out {
     Ok(v)
 }
 
-/// The claims of providers for the job in the first argument, judged by the requester's rules.
+/// The job in the first argument, the claims of providers in the others, and the requester's rules.
 struct Offered {
     job: Vec<u8>,
-    chosen: Result<Chosen, String>,
-    refused: Vec<Refused>,
+    offers: Offers,
+    rules: Rules,
 }
 
-fn offered(a: &Args, store: &Store) -> Result<Offered, Failed> {
+fn offered(a: &Args) -> Result<Offered, Failed> {
     let (job_file, folders) = a.pos.split_first().ok_or(Failed::Usage)?;
     if folders.is_empty() {
         return Err(Failed::Usage);
     }
     let job = read_record(Path::new(job_file))?;
-    let entry = nexus_distil::record::open(&job, a.policy())?;
     let mut believed = a.keys("--believe")?;
     if let Some(dir) = a.get("--key-dir") {
         believed.insert(handover::key_hex(&keys::load(Path::new(dir), false)?.0));
@@ -687,26 +788,51 @@ fn offered(a: &Args, store: &Store) -> Result<Offered, Failed> {
             .has("--providers")
             .then(|| a.keys("--providers"))
             .transpose()?,
+        again: a.has("--again"),
     };
     let folders: Vec<PathBuf> = folders.iter().map(PathBuf::from).collect();
-    let now = nexus_bench::decentral::unix_secs(&now_utc()).ok_or("bad_clock")?;
-    let (chosen, refused) =
-        Offers::load(&folders, a.policy())?.choose(&entry, &store.ledger, &rules, now);
     Ok(Offered {
         job,
-        chosen,
-        refused,
+        offers: Offers::load(&folders, a.policy())?,
+        rules,
     })
 }
 
 /// Requester: who would get the data of a job, and why the others would not. Changes nothing.
 fn claims(a: &Args) -> Out {
-    let o = offered(a, &a.store()?)?;
-    let (pick, why) = match o.chosen {
+    let o = offered(a)?;
+    let store = a.store()?;
+    let entry = nexus_distil::record::open(&o.job, a.policy())?;
+    let now = nexus_bench::decentral::unix_secs(&now_utc()).ok_or("bad_clock")?;
+    let (chosen, refused) = o.offers.choose(&entry, &store.ledger, &o.rules, now);
+    let (pick, why) = match chosen {
         Ok(c) => (Some(c.pick), None),
         Err(e) => (None, Some(e)),
     };
-    Ok(json!({"pick": pick, "none_because": why, "refused": o.refused}))
+    Ok(json!({"pick": pick, "none_because": why, "refused": refused}))
+}
+
+/// Decides by a draw whether an accepted result is trained again on another machine, and signs that second job.
+fn repeat(a: &Args) -> Out {
+    let [cid] = &a.pos[..] else {
+        return Err(Failed::Usage);
+    };
+    let share = a
+        .get("--share-permille")
+        .map(|s| s.parse::<u32>().ok().filter(|n| *n <= 1000))
+        .map(|n| n.ok_or(Failed::Usage))
+        .transpose()?;
+    let (ed, _) = keys::load(Path::new(a.req("--key-dir")?), false)?;
+    let mut store = a.store()?;
+    let now = nexus_bench::decentral::unix_secs(&now_utc()).ok_or("bad_clock")?;
+    let r = replay::repeat(&store.ledger, cid, &ed, share, now)?;
+    let job_cid = r
+        .job
+        .map(|j| append(a, &mut store, &Body::Job(j)))
+        .transpose()?;
+    Ok(
+        json!({"provider": r.provider, "share_permille": r.share_permille, "drawn": r.drawn, "job_cid": job_cid}),
+    )
 }
 
 /// Requester: chooses the provider, seals the data to its key and keeps its claim in the ledger.
@@ -717,29 +843,25 @@ fn release(a: &Args) -> Out {
     if !a.has("--release-yes") {
         return Err("release_needs_yes".into());
     }
-    let mut store = a.store()?;
-    let o = offered(a, &store)?;
-    let c = o.chosen?;
+    let o = offered(a)?;
     let (ed, pq) = keys::load(dir, a.has("--pq"))?;
-    let r = handover::seal_file(
-        &o.job,
-        &c.statement,
-        Path::new(data),
-        Path::new(out),
-        &ed,
-        pq.as_ref(),
+    let sent = o.offers.release(
+        &Parcel {
+            job: &o.job,
+            agreed: None,
+            data: Path::new(data),
+            out: Path::new(out),
+        },
+        &mut a.store()?,
+        &o.rules,
+        (&ed, pq.as_ref()),
         &now_utc(),
         a.policy(),
     )?;
-    // The claim is what the provider's result must answer; `lora-accept` looks it up here.
-    if let Err(e) = store.import(&c.claim) {
-        let _ = std::fs::remove_file(out);
-        return Err(e.into());
-    }
-    let mut v = serde_json::to_value(r).map_err(|_| "encode_failed")?;
+    let mut v = serde_json::to_value(sent.receipt).map_err(|_| "encode_failed")?;
     v["package"] = json!(out);
-    v["pick"] = json!(c.pick);
-    v["refused"] = json!(o.refused);
+    v["pick"] = json!(sent.pick);
+    v["refused"] = json!(sent.refused);
     v["warning"] = json!(DATA_WARNING);
     Ok(v)
 }
@@ -791,10 +913,13 @@ fn main() {
         "pilot" => pilot(&a),
         "result" => result(&a),
         "check" => check(&a),
+        "effect" => effect(&a),
         "audit" => audit(&a),
         "job" => job(&a),
         "claims" => claims(&a),
         "release" => release(&a),
+        "repeat" => repeat(&a),
+        "share" => share(&a),
         "show" => show(&a),
         "lineage" => lineage(&a),
         "import" => import(&a),

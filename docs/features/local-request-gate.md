@@ -92,7 +92,7 @@ Who sends the token then:
 | Caller | Where the token goes |
 |---|---|
 | NEXUS Desktop with a proxy that you started | Settings › Keys, under the name `nexus_workflow_token`. The app adds it to every call to the proxy. A proxy that the app starts has no token and needs none. |
-| `nexus agent --tools URL` | `NEXUS_TOOLS_KEY` ([page](../commands/nexus.md)) |
+| `nexus --tools URL` | `NEXUS_TOOLS_KEY` ([page](../commands/nexus.md)) |
 | Your own scripts | `Authorization: Bearer ...` or `X-Nexus-Management-Token: ...` |
 
 ## 5. Dependencies
@@ -105,6 +105,11 @@ None added. The shared file uses the HTTP types of `axum`, which all three progr
 - A plain `GET` with a foreign `Origin` is answered. The browser keeps the answer from the page, but the request runs.
   Reads change nothing.
 - A name in `NEXUS_ALLOWED_HOSTS` is trusted like `localhost`.
+- Loading and unloading a model through the Ollama API stays open: `POST /api/generate` without a prompt loads it, with
+  `keep_alive: 0` unloads it, also when a token is set. Programs for Ollama send exactly this and know no such token.
+  A program that may ask a model questions can load models anyway. Nothing is lost by it: a running answer is finished,
+  and the next request loads the model again. NEXUS's own routes for the same (`/api/v1/models/load`, `unload`,
+  `download`) need the token.
 - The services that NEXUS Desktop starts do not get `NEXUS_*` variables from your environment. To use these settings,
   start the program yourself.
 

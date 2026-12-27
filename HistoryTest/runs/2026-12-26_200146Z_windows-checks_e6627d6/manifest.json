@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "cefa9754ca3c8f2d3766729c552ddd8adffc5cf6f5575a57772c2cb84ea7d18b",
+   "size": 1925
+  },
+  "command.txt": {
+   "sha256": "bb06bce1899d54dba8dbf765aec15ce7069fc6ed4e4b40ee3911456ca993d17b",
+   "size": 105
+  },
+  "environment.md": {
+   "sha256": "392ed81b9b438cef946b7d0eb646485cc63812c8e1dd98216cd91851ef11b433",
+   "size": 135
+  },
+  "results/summary.txt": {
+   "sha256": "f6ebee777a5b651dcb9f49c7cca0654819be6d94ba59d12ed10e2f0d7efda0dc",
+   "size": 302
+  },
+  "results/windows-checks.md": {
+   "sha256": "8b60570ebf6da93331402530be57492fd514fa754c2bf0a16e3ecef53e7f4a6c",
+   "size": 1720
+  }
+ },
+ "previous": {
+  "manifest_sha256": "1c6fce156ccb5c8b1936a688c658f8bd2e31764f5e45bcc5dadf7ba9886bd91e",
+  "run_id": "2026-12-26_183610Z_scan_c10647e"
+ },
+ "run": {
+  "area": "windows-checks",
+  "branch_or_pr": "main (#602)",
+  "collected_utc": "2026-12-26T20:01:46Z",
+  "commit": "e6627d6aa",
+  "count_unit": "",
+  "date_utc": "2026-12-26T20:01:46Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 1,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-26_200146Z_windows-checks_e6627d6",
+  "kind": "manual",
+  "machine": "pc",
+  "passed": 16,
+  "record": "reported",
+  "redactions": {},
+  "requested_by": "Fix false safety claims in NEXUS",
+  "shortened_logs": [],
+  "skipped": 1,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Windows checks of the safety-claims branch (W-1 to W-18)",
+  "verdict": "partial",
+  "verdict_reason": "One check failed because of faults in its tests, and one needs a person at the window."
+ },
+ "schema": 1
+}

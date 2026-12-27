@@ -34,17 +34,17 @@ for the script. Without it, bundles are not opened. To get files to look at, see
 
 ## What happened when we ran it
 
-A models folder with a tiny story model as `.dbrt`, and a bundle in which we had changed four bytes on purpose:
+A models folder with a tiny story model as `.dbrt`, and a bundle of the same model in which we had changed four bytes on purpose:
 
 ```text
 Runtime 0.1.0: ok
 
-damaged.nxm  (nxm-v2, 258.4 MiB)
+damaged.nxm  (nxm-v2.1, 1.1 MiB)
   kind:      bundle with 1 part(s), generation 1
   checked:   DAMAGED, do not use this file
   signature: none, or not checked
-  part:      smollm2-135m-backbone
-             role backbone, format gguf, 258.3 MiB, packed, licence apache-2.0
+  part:      stories-backbone
+             role backbone, format gguf, 1.1 MiB, packed, licence unknown
 
 stories.dbrt  (dbrt, 1.2 MiB)
   model:     llama, 5 layers, 512 word pieces, context 2048
@@ -53,7 +53,8 @@ stories.dbrt  (dbrt, 1.2 MiB)
 ...
 ```
 
-The unchanged bundle said `ok, 1 packed part(s) read`. After the files comes a list of the models that the runtime opens
+The unchanged bundle said `ok, 1 packed part(s) read`. A bundle is `nxm-v2.1`, a `.nxm` file with one model is `nxm-v2`. The
+runtime of the public download says `nxm-v2` for both. After the files comes a list of the models that the runtime opens
 directly, such as GGUF.
 
 | What we did | Message | Exit code |
