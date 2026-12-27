@@ -166,13 +166,19 @@ runs.
 | Date (UTC) | Area | Commit | Verdict | Run |
 |---|---|---|---|---|
 | 2026-12-27 00:11:16 | engine | `58efc87` | pass | [Workflow run on the merge of main (fa822c1b9) into two safety repairs](runs/2026-12-27_001116Z_engine_58efc87/RUN.md) |
+| 2026-12-26 23:34:46 | runtime-nxdb-joint | `3a59e09` | pass | [Affected tests on the NXDB branch with main fa822c1b9, before the joint run](runs/2026-12-26_233446Z_runtime-nxdb-joint_3a59e09/RUN.md) |
 | 2026-12-26 23:29:20 | share | `2e65cdb` | pass | [Real hub and signed-record checks with main fa822c1b9](runs/2026-12-26_232920Z_share_2e65cdb/RUN.md) |
 | 2026-12-26 23:29:19 | share | `2e65cdb` | pass | [PR 595 with main fa822c1b9: tests of the touched packages](runs/2026-12-26_232919Z_share_2e65cdb/RUN.md) |
 | 2026-12-26 22:47:56 | runtime-memory | `bddefc7` | pass | [PR 589 with main (601 and 612) in: Rust workspace, desktop core, release build, E2E tiers, real models](runs/2026-12-26_224756Z_runtime-memory_bddefc7/RUN.md) |
 | 2026-12-26 22:39:43 | sheets | `783b6b2` | pass | [PR 601: the workflow's commands on the final tree with main through 612](runs/2026-12-26_223943Z_sheets_783b6b2/RUN.md) |
 | 2026-12-26 22:36:13 | runtime-bml | `0c84ddb` | pass | [Kept prompts are not reused across tenants (on main cf06d37b1)](runs/2026-12-26_223613Z_runtime-bml_0c84ddb/RUN.md) |
+| 2026-12-26 21:54:28 | runtime-nxdb-merged-j2 | `729d186` | pass | [Affected tests after merging main, built with two jobs](runs/2026-12-26_215428Z_runtime-nxdb-merged-j2_729d186/RUN.md) |
+| 2026-12-26 21:37:50 | runtime-nxdb-merged | `729d186` | fail | [Affected tests after merging the newest main into the NXDB branch](runs/2026-12-26_213750Z_runtime-nxdb-merged_729d186/RUN.md) |
 | 2026-12-26 21:30:34 | engine | `a4af680` | pass | [Free-space floor of the update commands: tests through the real program](runs/2026-12-26_213034Z_engine_a4af680/RUN.md) |
 | 2026-12-26 21:30:30 | windows-checks | `cf06d37` | partial | [Windows checks of the second safety-claims branch (X-1 to X-15), first results](runs/2026-12-26_213030Z_windows-checks_cf06d37/RUN.md) |
+| 2026-12-26 21:16:40 | runtime-nxdb-real-cap358 | `ee57a79` | pass | [CAP-358 real-model test again, with models and scratch on one drive](runs/2026-12-26_211640Z_runtime-nxdb-real-cap358_ee57a79/RUN.md) |
+| 2026-12-26 21:00:34 | runtime-nxdb-real-models | `ee57a79` | fail | [Real-model tests (CAP-340, 358, 376, 382) on the merged NXDB branch](runs/2026-12-26_210034Z_runtime-nxdb-real-models_ee57a79/RUN.md) |
+| 2026-12-26 20:58:23 | runtime-nxdb-crates | `6f734d6` | pass | [Full nexus-runtime and nexus-embodb tests on the merged NXDB branch](runs/2026-12-26_205823Z_runtime-nxdb-crates_6f734d6/RUN.md) |
 | 2026-12-26 20:33:20 | engine | `6808b3c` | pass | [Engine, proxy and repository checks of the second safety-claims branch](runs/2026-12-26_203320Z_engine_6808b3c/RUN.md) |
 | 2026-12-26 20:33:20 | claude-desktop | `6808b3c` | pass | [Desktop core, page, browser and Lean checks of the second safety-claims branch](runs/2026-12-26_203320Z_claude-desktop_6808b3c/RUN.md) |
 | 2026-12-26 20:24:28 | share | `0ebef1f` | pass | [Hub gate with the terminal commands](runs/2026-12-26_202428Z_share_0ebef1f/RUN.md) |
@@ -184,6 +190,8 @@ runs.
 | 2026-12-26 20:15:45 | runtime | `2b10ed4` | partial | [cargo test -p nexus-runtime, all of it, in five parts](runs/2026-12-26_201545Z_runtime_2b10ed4/RUN.md) |
 | 2026-12-26 20:11:25 | site | `5a5ac4f` | pass | [Whole engine site after the comparison with main of 26 December, 20:00 UTC](runs/2026-12-26_201125Z_site_5a5ac4f/RUN.md) |
 | 2026-12-26 20:01:46 | windows-checks | `e6627d6` | partial | [Windows checks of the safety-claims branch (W-1 to W-18)](runs/2026-12-26_200146Z_windows-checks_e6627d6/RUN.md) |
+| 2026-12-26 19:55:05 | runtime-nxdb81-real | `127a3d0` | pass | [NXDB-81: prefix files across a restart on Qwen2.5-Coder 1.5B, all four KV formats](runs/2026-12-26_195505Z_runtime-nxdb81-real_127a3d0/RUN.md) |
+| 2026-12-26 19:47:59 | runtime-nxdb81-formats | `127a3d0` | pass | [NXDB-81: prefix files in every KV page format, bytes and times](runs/2026-12-26_194759Z_runtime-nxdb81-formats_127a3d0/RUN.md) |
 | 2026-12-26 19:17:10 | sheets | `33053cb` | pass | [PR 601 after merging main e6627d6a (606)](runs/2026-12-26_191710Z_sheets_33053cb/RUN.md) |
 | 2026-12-26 19:10:28 | ci | `083ad2e` | pass | [The quick checks of the Actions run after the merge with #592](runs/2026-12-26_191028Z_ci_083ad2e/RUN.md) |
 | 2026-12-26 19:10:27 | desktop | `083ad2e` | pass | [The window in a real browser after the merge with #592](runs/2026-12-26_191027Z_desktop_083ad2e/RUN.md) |
@@ -215,6 +223,7 @@ runs.
 | 2026-12-26 17:45:00 | runtime-ltx-studio | `465aee1` | pass | [LTX batch 2: media recipes, the assistant's queue, Studio's gallery and stored files, room before a refusal, licence lis](runs/2026-12-26_174500Z_runtime-ltx-studio_465aee1/RUN.md) |
 | 2026-12-26 17:43:33 | lora-service | `d615c74` | invalid | [INVALID (The test machine had less than 16 GiB of free disk, so the drive safeguard of the runtime refused every step that writes a model: four of the six failed tests name disk-floor, the other two a](runs/2026-12-26_174333Z_lora-service_d615c74/RUN.md) |
 | 2026-12-26 17:43:18 | distil | `d615c74` | pass | [Distillation and LoRA records: one release for the command and the desktop](runs/2026-12-26_174318Z_distil_d615c74/RUN.md) |
+| 2026-12-26 17:42:04 | runtime-nxdb81 | `b642306` | pass | [NXDB-81: bytes and read time per prefix for f32 rows against an int8 latent form](runs/2026-12-26_174204Z_runtime-nxdb81_b642306/RUN.md) |
 | 2026-12-26 17:35:34 | share | `0941190` | pass | [Real runtime gates: newer versions, keys, publishing](runs/2026-12-26_173534Z_share_0941190/RUN.md) |
 | 2026-12-26 17:33:25 | share | `0941190` | pass | [Users of the hub library: distillation and benchmark crates](runs/2026-12-26_173325Z_share_0941190/RUN.md) |
 | 2026-12-26 17:33:16 | ci | `0941190` | pass | [Clippy over the whole workspace, warnings are errors](runs/2026-12-26_173316Z_ci_0941190/RUN.md) |
@@ -238,6 +247,8 @@ runs.
 | 2026-12-26 17:11:36 | desktop | `487f893` | pass | [Desktop window: parity fixtures, type check, build and unit tests](runs/2026-12-26_171136Z_desktop_487f893/RUN.md) |
 | 2026-12-26 17:11:35 | runtime | `487f893` | pass | [Runtime, hub library and runtime HTTP tests: collections, works with, quant tag, reports](runs/2026-12-26_171135Z_runtime_487f893/RUN.md) |
 | 2026-12-26 17:06:54 | e2e | `2421b5a` | pass | [E2E tiers 1 and 2, script tests, documentation and coverage checks](runs/2026-12-26_170654Z_e2e_2421b5a/RUN.md) |
+| 2026-12-26 17:05:11 | runtime-nxdb78 | `ced3e62` | pass | [NXDB-78: merge-probe writes the distillation record id into the lineage evidence (recorder ran the test itself)](runs/2026-12-26_170511Z_runtime-nxdb78_ced3e62/RUN.md) |
+| 2026-12-26 17:04:51 | runtime-nxdb78 | `ced3e62` | pass | [NXDB-78: merge-probe writes the distillation record id into the lineage evidence](runs/2026-12-26_170451Z_runtime-nxdb78_ced3e62/RUN.md) |
 | 2026-12-26 17:01:59 | distil | `2421b5a` | pass | [Distillation and LoRA records: repeat, effect, share](runs/2026-12-26_170159Z_distil_2421b5a/RUN.md) |
 | 2026-12-26 17:01:59 | desktop | `2421b5a` | pass | [NEXUS Desktop: card Lessons between your models](runs/2026-12-26_170159Z_desktop_2421b5a/RUN.md) |
 | 2026-12-26 17:00:50 | claude-desktop | `1b55740` | pass | [Desktop core, page, packaging and browser checks of the large safety-claims branch](runs/2026-12-26_170050Z_claude-desktop_1b55740/RUN.md) |
@@ -262,6 +273,7 @@ runs.
 | 2026-12-26 16:03:04 | desktop | `a516882` | pass | [Desktop window with keeping items (CSH-51, CSH-52), after merging main](runs/2026-12-26_160304Z_desktop_a516882/RUN.md) |
 | 2026-12-26 16:01:19 | desktop | `a516882` | pass | [Desktop core with keeping items (CSH-51, CSH-52), after merging main](runs/2026-12-26_160119Z_desktop_a516882/RUN.md) |
 | 2026-12-26 15:41:54 | e2e | `e64f10d` | pass | [E2E tiers 1 and 2 and the Python tests before the merge of the LoRA service](runs/2026-12-26_154154Z_e2e_e64f10d/RUN.md) |
+| 2026-12-26 15:30:47 | embodb-packs | `fcc3447` | pass | [NXDB-101: pack texts are read from named fields only, and the NXDB-96 merge probe has a command](runs/2026-12-26_153047Z_embodb-packs_fcc3447/RUN.md) |
 | 2026-12-26 15:26:48 | distil | `51adf66` | pass | [After the merge of main: nexus-distil, nexus-share, nexus-detect, nexus-bench and the runtime programs around LoRA jobs](runs/2026-12-26_152648Z_distil_51adf66/RUN.md) |
 | 2026-12-26 15:25:05 | share | `12526c4` | pass | [Hub client against a real hub, after the merge with #594](runs/2026-12-26_152505Z_share_12526c4/RUN.md) |
 | 2026-12-26 15:21:15 | claude-ui | `28b1a30` | pass | [Window: type check, unit tests, build and the browser test](runs/2026-12-26_152115Z_claude-ui_28b1a30/RUN.md) |

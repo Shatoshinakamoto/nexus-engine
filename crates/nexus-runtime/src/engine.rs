@@ -568,16 +568,9 @@ fn persist_prefix(
             for c in &kv {
                 match c {
                     None => layers.push(None),
-                    Some(c) => match c.export_rows(n) {
-                        Some((k, v)) => layers.push(Some(crate::prefix_disk::LayerRows {
-                            head: crate::prefix_disk::LayerHead {
-                                stride: c.kv_stride,
-                                store: c.store().name().to_string(),
-                            },
-                            k,
-                            v,
-                        })),
-                        // A layer that cannot be exported exactly (int8c, freed pages): nothing is written.
+                    Some(c) => match c.export_prefix(n) {
+                        Some(l) => layers.push(Some(l)),
+                        // A layer that cannot come back exactly (freed pages, a widened k8v5 page): no file.
                         None => return,
                     },
                 }
@@ -1142,6 +1135,11 @@ impl KvLayerCache {
         self.store
     }
 
+    /// BML-6: true for a cache made by [`Self::new_latent`] (one row per token serves as key and value).
+    pub fn is_latent(&self) -> bool {
+        self.latent
+    }
+
     /// Appends one token's `(k_vec, v_vec)` slices, claiming a new page when the last one is full.
     pub fn append(&mut self, k_vec: &[f32], v_vec: &[f32]) -> Result<()> {
         // SECURITY: separate keys and values have no place in a latent cache; refuse instead of dropping one.
@@ -1234,23 +1232,32 @@ impl KvLayerCache {
             && self.centre.is_none()
             && self.base == 0
         {
-            if let Some(p0) = self.k_pages[0].as_f32() {
-                let mut c = vec![0f32; stride];
-                for t in 0..KV_PAGE_TOKENS {
-                    for (ci, &x) in c.iter_mut().zip(&p0[t * stride..(t + 1) * stride]) {
-                        *ci += x;
-                    }
-                }
-                for ci in &mut c {
-                    *ci /= KV_PAGE_TOKENS as f32;
-                }
-                // SECURITY: a non-finite centre (overflowed activations) is not used; pages then quantize uncentred.
-                if c.iter().all(|x| x.is_finite()) {
-                    self.centre = Some(std::sync::Arc::new(c));
-                }
-            }
+            self.centre = self.page0_mean();
         }
         Ok(())
+    }
+
+    /// int8c and k8v5: the mean key of page 0, which later keys are centred on. `None` when page 0 is not exact or
+    /// the mean is not finite.
+    ///
+    /// NXDB-81: a prefix read from disk derives its centre here too, from the same exact rows, so it gets the same
+    /// bits as the session that wrote it.
+    fn page0_mean(&self) -> Option<std::sync::Arc<Vec<f32>>> {
+        let stride = self.kv_stride;
+        let p0 = self.k_pages.first()?.as_f32()?;
+        let mut c = vec![0f32; stride];
+        for t in 0..KV_PAGE_TOKENS {
+            for (ci, &x) in c.iter_mut().zip(p0.get(t * stride..(t + 1) * stride)?) {
+                *ci += x;
+            }
+        }
+        for ci in &mut c {
+            *ci /= KV_PAGE_TOKENS as f32;
+        }
+        // SECURITY: a non-finite centre (overflowed activations) is not used; pages then quantize uncentred.
+        c.iter()
+            .all(|x| x.is_finite())
+            .then(|| std::sync::Arc::new(c))
     }
 
     /// Rolls the cache back to `new_len` tokens and releases pages no longer needed (speculative rollback).
@@ -1373,74 +1380,211 @@ impl KvLayerCache {
             .map(|p| &p[off..off + self.kv_stride])
     }
 
-    /// NXDB-32: the key and value rows of the first `n` tokens as `f32` (`n * kv_stride` values each), for writing a
-    /// prefix to disk. `None` when they cannot be exported so that re-appending gives the same pages: pages were
-    /// freed (AR-07), `n` is past the cached tokens, or the format is int8c or k8v5 (their scales would be
-    /// recomputed from already-rounded values).
-    pub(crate) fn export_rows(&self, n: usize) -> Option<(Vec<f32>, Vec<f32>)> {
-        use crate::kv_store::KvStore;
-        // int8c and k8v5 are refused: re-quantizing decoded rows would not rebuild the same pages.
-        if n == 0
-            || n > self.seq_len
-            || self.reclaimed_tokens() > 0
-            || matches!(self.store, KvStore::Int8Centered | KvStore::K8V5)
-        {
+    /// The key and value rows of the first `n` tokens decoded to `f32` (`n * kv_stride` values each; a latent cache
+    /// gives its one row for both), whatever the page format.
+    ///
+    /// For comparing a prefix read from disk with KV just recomputed from the weights (`NexusEngine::disk_prefix`).
+    /// It is not a way to store a compressed cache: quantizing decoded rows rounds a second time and gives other
+    /// pages, so [`Self::export_prefix`] copies the pages instead.
+    ///
+    /// Returns `None` when `n` is 0 or past the cached tokens, or when pages were freed (AR-07).
+    pub(crate) fn decoded_rows(&self, n: usize) -> Option<(Vec<f32>, Vec<f32>)> {
+        if n == 0 || n > self.seq_len || self.reclaimed_tokens() > 0 {
             return None;
         }
-        let (kp, vp) = self.page_views();
-        let take = |pages: &[std::borrow::Cow<'_, [f32]>]| -> Option<Vec<f32>> {
+        let centre = self.centre.as_deref().map(|c| c.as_slice());
+        let take = |pages: &[std::sync::Arc<crate::kv_store::KvPageBuf>], c: Option<&[f32]>| {
             let mut out = Vec::with_capacity(n * self.kv_stride);
-            for (i, p) in pages.iter().enumerate() {
-                let tokens = n.saturating_sub(i * KV_PAGE_TOKENS).min(KV_PAGE_TOKENS);
-                if tokens == 0 {
-                    break;
-                }
-                out.extend_from_slice(p.get(..tokens * self.kv_stride)?);
+            let mut page = Vec::new();
+            // Only the pages asked for are decoded: the caller compares one page of a prefix that may be thousands
+            // of tokens long.
+            for (i, p) in pages.iter().take(n.div_ceil(KV_PAGE_TOKENS)).enumerate() {
+                let used = (n - i * KV_PAGE_TOKENS).min(KV_PAGE_TOKENS);
+                p.dequant_into(used, self.kv_stride, self.group, c, &mut page);
+                out.extend_from_slice(page.get(..used * self.kv_stride)?);
             }
             (out.len() == n * self.kv_stride).then_some(out)
         };
-        let k = take(&kp)?;
-        // BML-6: the disk format has a key and a value block; a latent cache writes its one row to both.
-        let v = if self.latent { k.clone() } else { take(&vp)? };
+        let k = take(&self.k_pages, centre)?;
+        let v = if self.latent {
+            k.clone()
+        } else {
+            take(&self.v_pages, None)?
+        };
         Some((k, v))
     }
 
-    /// NXDB-32: a cache with this cache's settings (stride, format, head group, sliding-window reclaim) holding `n`
-    /// tokens appended from `k` and `v` rows. Appending f32 rows exported by [`Self::export_rows`] rebuilds the same
-    /// pages for the f32 and f16 formats (f16 -> f32 -> f16 is exact).
+    /// NXDB-32/NXDB-81: the first `n` tokens of this cache in the form a prefix file stores them
+    /// ([`crate::prefix_disk`]): the pages' own halves, codes and scales, with page 0 as exact `f32` where the format
+    /// keeps it so. A latent cache gives one side.
+    ///
+    /// Returns `None` when [`Self::from_prefix`] could not rebuild the same pages from it: `n` is 0 or past the
+    /// cached tokens, pages were freed (AR-07), or a `k8v5` page was widened because a row did not fit it.
+    ///
+    /// # Security
+    /// Nothing is decoded and quantized again, so a prefix file can never hold KV that reads back differently from
+    /// the session it came from (NIST SI-7). An `f16` cache with a widened page goes out as exact `f32` rows.
+    pub fn export_prefix(&self, n: usize) -> Option<crate::prefix_disk::LayerRows> {
+        use crate::kv_store::{k8v5_supported, push_le, KvPageBuf, KvStore, RowForm};
+        use crate::prefix_disk::{LayerHead, LayerRows, Side};
+        if n == 0 || n > self.seq_len || self.reclaimed_tokens() > 0 {
+            return None;
+        }
+        let used = n.div_ceil(KV_PAGE_TOKENS);
+        let mut head = LayerHead {
+            stride: self.kv_stride,
+            store: self.store.name().to_string(),
+            group: 0,
+            latent: self.latent,
+            half: false,
+        };
+        match self.store {
+            KvStore::F32 => {}
+            // Halves only when every page still holds halves; one widened page sends the layer out as `f32` rows.
+            KvStore::F16 => {
+                let mut pages = self
+                    .k_pages
+                    .iter()
+                    .take(used)
+                    .chain(self.v_pages.iter().take(used));
+                head.half = pages.all(|p| p.form() == RowForm::Half);
+            }
+            KvStore::Int8Centered => head.group = self.group,
+            // A head size the rotation cannot use keeps `f16` pages (see `KvPageBuf::new`).
+            KvStore::K8V5 if k8v5_supported(self.kv_stride, self.group) => head.group = self.group,
+            KvStore::K8V5 => head.half = true,
+        }
+        let forms = head.forms()?;
+        let side = |pages: &[std::sync::Arc<KvPageBuf>], form: RowForm| -> Option<Side> {
+            let widths = form.widths(self.kv_stride, self.group)?;
+            let mut out = Side {
+                exact: Vec::new(),
+                cols: widths.iter().map(|w| Vec::with_capacity(w * n)).collect(),
+            };
+            for (i, p) in pages.get(..used)?.iter().enumerate() {
+                let tokens = (n - i * KV_PAGE_TOKENS).min(KV_PAGE_TOKENS);
+                if i == 0 && forms.page0_exact {
+                    let rows = p.as_f32()?.get(..tokens * self.kv_stride)?;
+                    push_le(&mut out.exact, rows, f32::to_le_bytes);
+                } else if !p.push_rows(form, tokens, self.kv_stride, self.group, &mut out.cols) {
+                    return None;
+                }
+            }
+            Some(out)
+        };
+        let k = side(&self.k_pages, forms.key)?;
+        let v = if self.latent {
+            None
+        } else {
+            Some(side(&self.v_pages, forms.value)?)
+        };
+        Some(LayerRows { head, k, v })
+    }
+
+    /// NXDB-32/NXDB-81: a cache with this cache's settings (stride, format, scale group, sliding-window reclaim)
+    /// holding the `n` tokens of a prefix-file layer, page for page what [`Self::export_prefix`] took them from.
     ///
     /// # Errors
-    /// Row lengths that are not `n * kv_stride`, or an append error.
+    /// A layer of another stride, format or scale group, rows that do not match `n`, a latent layer whose two stored
+    /// copies differ (files from before 2026-12-26 hold the row twice), or a value no page of that format can hold.
+    ///
+    /// # Security
+    /// The rows come from a file. The layer must match this session's own geometry, never the other way round
+    /// (CWE-345), every length is checked before a page is built (CWE-20, CWE-131), and the caller still recomputes
+    /// the first page with the loaded weights before it uses any of this (NIST SI-7).
     // A constructor that reuses this cache's shape (`self`), hence `from_*` with a receiver.
     #[allow(clippy::wrong_self_convention)]
-    pub(crate) fn from_rows(&self, k: &[f32], v: &[f32], n: usize) -> Result<Self> {
-        let want = n.saturating_mul(self.kv_stride);
-        if k.len() != want || v.len() != want {
-            return Err(RuntimeError::InvalidInput(
-                "prefix rows do not match the layer".into(),
-            ));
+    pub fn from_prefix(&self, l: &crate::prefix_disk::LayerRows, n: usize) -> Result<Self> {
+        use crate::kv_store::{KvPageBuf, KvStore, RowForm};
+        use crate::prefix_disk::Side;
+        let bad = |m: &str| RuntimeError::InvalidInput(m.into());
+        let misfit = || bad("prefix rows do not match the layer");
+        let (stride, group) = (self.kv_stride, self.group);
+        let forms = l.head.forms().ok_or_else(misfit)?;
+        // A file whose scales are grouped differently, or that has one side for a layer with keys and values, is
+        // refused here; its bytes are never read with this session's group.
+        if n == 0
+            || l.head.stride != stride
+            || l.head.store != self.store.name()
+            || (l.head.group != 0 && l.head.group != group)
+            || (l.head.latent && !self.latent)
+            || l.head.latent != l.v.is_none()
+        {
+            return Err(misfit());
         }
-        let mut c = Self::with_store(self.kv_stride, self.group, self.store);
+        // SECURITY: the two sides of an older latent file are copies of one row; a file where they differ is refused
+        // instead of silently ignoring one of them (NIST SI-7).
+        if self.latent && l.v.as_ref().is_some_and(|v| *v != l.k) {
+            return Err(bad("latent prefix rows disagree"));
+        }
+        // Tokens in an exact page 0, and tokens in the columns.
+        let exact = if forms.page0_exact {
+            n.min(KV_PAGE_TOKENS)
+        } else {
+            0
+        };
+        let page = |form: RowForm, tokens: usize, cols: &[&[u8]]| -> Option<KvPageBuf> {
+            let p = KvPageBuf::from_rows(form, tokens, stride, group, cols)?;
+            // SECURITY: a compressed latent cache never takes a non-finite row (see `append_latent`), so rows that
+            // hold one are not from such a session (CWE-754).
+            if self.latent
+                && self.store != KvStore::F32
+                && p.as_f32().is_some_and(|v| v.iter().any(|x| !x.is_finite()))
+            {
+                return None;
+            }
+            // `f32` rows of an `f16` cache (an older file, or a layer with a widened page) become halves again
+            // wherever that changes no value.
+            Some(if self.store == KvStore::F16 {
+                p.narrowed()
+            } else {
+                p
+            })
+        };
+        let pages = |side: &Side, form: RowForm| -> Option<Vec<std::sync::Arc<KvPageBuf>>> {
+            let widths = form.widths(stride, group)?;
+            if side.exact.len() != exact.checked_mul(stride)?.checked_mul(4)?
+                || side.cols.len() != widths.len()
+                || side
+                    .cols
+                    .iter()
+                    .zip(&widths)
+                    .any(|(c, w)| Some(c.len()) != w.checked_mul(n - exact))
+            {
+                return None;
+            }
+            let mut out = Vec::with_capacity(n.div_ceil(KV_PAGE_TOKENS));
+            if exact > 0 {
+                out.push(page(RowForm::F32, exact, &[side.exact.as_slice()])?);
+            }
+            let mut done = exact;
+            while done < n {
+                let tokens = (n - done).min(KV_PAGE_TOKENS);
+                let at = done - exact;
+                let cols: Vec<&[u8]> = side
+                    .cols
+                    .iter()
+                    .zip(&widths)
+                    .map(|(c, w)| &c[at * w..(at + tokens) * w])
+                    .collect();
+                out.push(page(form, tokens, &cols)?);
+                done += tokens;
+            }
+            Some(out.into_iter().map(std::sync::Arc::new).collect())
+        };
+        let mut c = Self::with_store(stride, group, self.store);
         c.reclaim_window = self.reclaim_window;
         c.latent = self.latent;
-        if self.latent {
-            // SECURITY: the two blocks of a stored latent prefix are copies; a file where they differ is refused
-            // instead of silently ignoring one of them (NIST SI-7).
-            if k.iter().zip(v).any(|(a, b)| a.to_bits() != b.to_bits()) {
-                return Err(RuntimeError::InvalidInput(
-                    "latent prefix rows disagree".into(),
-                ));
-            }
-            for row in k.chunks_exact(self.kv_stride) {
-                c.append_latent(row)?;
-            }
-            return Ok(c);
-        }
-        for (kr, vr) in k
-            .chunks_exact(self.kv_stride)
-            .zip(v.chunks_exact(self.kv_stride))
-        {
-            c.append(kr, vr)?;
+        let k = pages(&l.k, forms.key).ok_or_else(misfit)?;
+        let v = match &l.v {
+            Some(v) if !self.latent => pages(v, forms.value).ok_or_else(misfit)?,
+            _ => Vec::new(),
+        };
+        c.k_pages = k;
+        c.v_pages = v;
+        c.seq_len = n;
+        if forms.page0_exact && n >= KV_PAGE_TOKENS {
+            c.centre = c.page0_mean();
         }
         Ok(c)
     }
@@ -10095,14 +10239,11 @@ impl NexusEngine {
             for (l, t) in loaded.layers.iter().zip(&fresh.kv_caches) {
                 match (l, t) {
                     (None, None) => kv.push(None),
-                    (Some((h, kr, vr)), Some(tc))
-                        if h.stride == tc.kv_stride && h.store == tc.store().name() =>
-                    {
-                        match tc.from_rows(kr, vr, n) {
-                            Ok(c) => kv.push(Some(c)),
-                            Err(_) => break,
-                        }
-                    }
+                    // SECURITY: `from_prefix` refuses a layer of another stride, KV format or scale group (CWE-345).
+                    (Some(l), Some(tc)) => match tc.from_prefix(l, n) {
+                        Ok(c) => kv.push(Some(c)),
+                        Err(_) => break,
+                    },
                     _ => break,
                 }
             }
@@ -10124,7 +10265,10 @@ impl NexusEngine {
             && fresh.kv_caches.iter().zip(&kv).all(|(a, b)| match (a, b) {
                 (None, None) => true,
                 (Some(a), Some(b)) => {
-                    match (a.export_rows(KV_PAGE_TOKENS), b.export_rows(KV_PAGE_TOKENS)) {
+                    match (
+                        a.decoded_rows(KV_PAGE_TOKENS),
+                        b.decoded_rows(KV_PAGE_TOKENS),
+                    ) {
                         (Some((ak, av)), Some((bk, bv))) => {
                             ak.iter().zip(&bk).all(|(x, y)| x.to_bits() == y.to_bits())
                                 && av.iter().zip(&bv).all(|(x, y)| x.to_bits() == y.to_bits())
@@ -15190,30 +15334,280 @@ mod mrope_tests {
 #[cfg(test)]
 mod latent_kv_tests {
     use super::{KvLayerCache, KV_PAGE_TOKENS};
-    use crate::kv_store::KvStore;
+    use crate::kv_store::{push_le, KvStore, RowForm};
+    use crate::prefix_disk::{LayerRows, Side};
 
-    /// BML-6: rows written for the prefix disk store rebuild the same latent cache (f32 and f16), int8c is refused as
-    /// for ordinary caches, and a stored prefix whose key and value blocks differ is refused (NIST SI-7).
-    #[test]
-    fn latent_rows_round_trip_through_the_disk_layout() {
-        let n = KV_PAGE_TOKENS + 3;
-        for store in [KvStore::F32, KvStore::F16, KvStore::Int8Centered] {
-            let mut c = KvLayerCache::new_latent(32, 16, store);
-            for t in 0..n {
-                let row: Vec<f32> = (0..48).map(|i| ((t * 48 + i) as f32).sin()).collect();
-                c.append_latent(&row).unwrap();
+    /// Token `t`'s row: small values that differ per token and seed.
+    fn row(stride: usize, t: usize, seed: usize) -> Vec<f32> {
+        (0..stride)
+            .map(|i| (((i * 7 + t * 3 + seed * 5) % 97) as f32 - 48.0) * 0.021)
+            .collect()
+    }
+
+    /// `proto` with rows `from..to` appended.
+    fn filled(proto: &KvLayerCache, from: usize, to: usize) -> KvLayerCache {
+        let mut c = proto.clone();
+        for t in from..to {
+            let k = row(c.kv_stride, t, 1);
+            if c.is_latent() {
+                c.append_latent(&k).unwrap();
+            } else {
+                c.append(&k, &row(c.kv_stride, t, 2)).unwrap();
             }
-            let Some((k, v)) = c.export_rows(n) else {
-                assert_eq!(store, KvStore::Int8Centered);
-                continue;
-            };
-            assert_ne!(store, KvStore::Int8Centered);
-            let back = c.from_rows(&k, &v, n).unwrap();
-            assert_eq!(back.export_rows(n).unwrap(), (k.clone(), v.clone()));
-            assert_eq!(back.stored_bytes(), c.stored_bytes());
-            let mut bad = v;
-            bad[5] += 1.0;
-            assert!(c.from_rows(&k, &bad, n).is_err());
         }
+        c
+    }
+
+    /// Bytes one side holds.
+    fn side_bytes(s: &Side) -> usize {
+        s.exact.len() + s.cols.iter().map(Vec::len).sum::<usize>()
+    }
+
+    /// `f32` bytes of a side's rows, as files from before 2026-12-26 held them.
+    fn as_f32_side(rows: &[f32]) -> Side {
+        let mut c = Vec::new();
+        push_le(&mut c, rows, f32::to_le_bytes);
+        Side {
+            exact: Vec::new(),
+            cols: vec![c],
+        }
+    }
+
+    /// Every cache kind in every page format: DeepSeek-style latent, 64-value heads, and heads `k8v5` cannot rotate.
+    fn caches() -> Vec<KvLayerCache> {
+        let mut out = Vec::new();
+        for s in [
+            KvStore::F32,
+            KvStore::F16,
+            KvStore::Int8Centered,
+            KvStore::K8V5,
+        ] {
+            out.push(KvLayerCache::new_latent(48, 16, s));
+            out.push(KvLayerCache::with_store(128, 64, s));
+            out.push(KvLayerCache::with_store(48, 24, s));
+        }
+        out
+    }
+
+    /// NXDB-81: whatever the page format, a prefix that went through its disk form is the same cache: same pages,
+    /// same centre, and the same rows after both grow further.
+    #[test]
+    fn a_prefix_rebuilds_the_same_cache_in_every_format() {
+        for proto in caches() {
+            for n in [
+                5,
+                KV_PAGE_TOKENS,
+                KV_PAGE_TOKENS * 2 + 3,
+                KV_PAGE_TOKENS * 3,
+            ] {
+                let what = format!("{:?} latent {} n {n}", proto.store(), proto.is_latent());
+                let c = filled(&proto, 0, n);
+                let out = c.export_prefix(n).expect(&what);
+                assert_eq!(out.v.is_none(), proto.is_latent(), "{what}");
+                let back = proto.from_prefix(&out, n).expect(&what);
+                assert_eq!(back.export_prefix(n).as_ref(), Some(&out), "{what}");
+                assert_eq!(back.stored_bytes(), c.stored_bytes(), "{what}");
+                assert_eq!((back.seq_len, back.store()), (n, c.store()), "{what}");
+                let bits = |c: &KvLayerCache| {
+                    c.centre
+                        .as_ref()
+                        .map(|v| v.iter().map(|x| x.to_bits()).collect::<Vec<_>>())
+                };
+                assert_eq!(bits(&back), bits(&c), "{what}");
+                // The next tokens are quantized around the same centre into the same half-filled page.
+                let (a, b) = (filled(&c, n, n + 20), filled(&back, n, n + 20));
+                assert_eq!(a.decoded_rows(n + 20), b.decoded_rows(n + 20), "{what}");
+                // A shorter prefix of the same cache is its first rows, so files can be chained.
+                if n > KV_PAGE_TOKENS {
+                    let short = c.export_prefix(KV_PAGE_TOKENS).unwrap();
+                    assert_eq!(short.head, out.head, "{what}");
+                    assert_eq!(short.k.exact, out.k.exact, "{what}");
+                    for (s, l) in short.k.cols.iter().zip(&out.k.cols) {
+                        assert!(l.starts_with(s), "{what}");
+                    }
+                }
+            }
+        }
+    }
+
+    /// NXDB-81: a prefix takes the page format's own bytes per token, once for a latent row.
+    #[test]
+    fn a_prefix_costs_the_formats_own_bytes() {
+        let per_token = |proto: KvLayerCache| {
+            let (a, b) = (KV_PAGE_TOKENS * 2, KV_PAGE_TOKENS * 3);
+            let c = filled(&proto, 0, b);
+            let size = |n: usize| {
+                let l = c.export_prefix(n).unwrap();
+                side_bytes(&l.k) + l.v.as_ref().map_or(0, side_bytes)
+            };
+            (size(b) - size(a)) / (b - a)
+        };
+        // DeepSeek-V2 and V3: 512 latent and 64 rotary values. int8c adds nine 4-byte scales.
+        let ds = |s| per_token(KvLayerCache::new_latent(512, 64, s));
+        assert_eq!(ds(KvStore::F32), 576 * 4);
+        assert_eq!(ds(KvStore::F16), 576 * 2);
+        assert_eq!(ds(KvStore::Int8Centered), 576 + 9 * 4);
+        // Eight heads of 128 values, keys and values: int8c has 8 scales a side; k8v5 has 8.5 and 6 bits a value.
+        let mha = |s| per_token(KvLayerCache::with_store(1024, 128, s));
+        assert_eq!(mha(KvStore::F32), 2 * 1024 * 4);
+        assert_eq!(mha(KvStore::F16), 2 * 1024 * 2);
+        assert_eq!(mha(KvStore::Int8Centered), 2 * (1024 + 8 * 4));
+        assert_eq!(mha(KvStore::K8V5), 1024 * 17 / 16 + 1024 * 6 / 8);
+    }
+
+    /// NXDB-81: files from before 2026-12-26 (every row as `f32`, a latent row written twice) still give the same
+    /// cache, and one whose two latent copies differ is refused (NIST SI-7).
+    #[test]
+    fn older_prefix_rows_still_load() {
+        let n = KV_PAGE_TOKENS * 2 + 3;
+        for proto in caches() {
+            if !matches!(proto.store(), KvStore::F32 | KvStore::F16) {
+                continue;
+            }
+            let c = filled(&proto, 0, n);
+            let mut new = c.export_prefix(n).unwrap();
+            let (k, v) = c.decoded_rows(n).unwrap();
+            let mut old = LayerRows {
+                head: new.head.clone(),
+                k: as_f32_side(&k),
+                v: Some(as_f32_side(&v)),
+            };
+            (old.head.latent, old.head.half) = (false, false);
+            let back = proto.from_prefix(&old, n).unwrap();
+            assert_eq!(back.stored_bytes(), c.stored_bytes(), "halves again");
+            assert_eq!(back.export_prefix(n).unwrap(), new);
+            if proto.is_latent() {
+                old.v.as_mut().unwrap().cols[0][5] ^= 1;
+                assert!(proto.from_prefix(&old, n).is_err());
+                // The new layout has one side, and says so.
+                new.v = Some(new.k.clone());
+                assert!(proto.from_prefix(&new, n).is_err());
+            }
+        }
+    }
+
+    /// NXDB-81: an `f16` page widened by a value a half cannot hold keeps that value on disk, and only that page
+    /// comes back wide.
+    #[test]
+    fn a_widened_half_page_keeps_its_values() {
+        for proto in [
+            KvLayerCache::new_latent(48, 16, KvStore::F16),
+            KvLayerCache::with_store(64, 32, KvStore::F16),
+        ] {
+            let mut c = filled(&proto, 0, KV_PAGE_TOKENS + 2);
+            let mut big = row(64, 99, 1);
+            big[7] = 70_000.0;
+            if c.is_latent() {
+                c.append_latent(&big).unwrap();
+            } else {
+                c.append(&big, &row(64, 99, 2)).unwrap();
+            }
+            let n = c.seq_len;
+            let out = c.export_prefix(n).unwrap();
+            assert!(!out.head.half, "one wide page sends the layer out as f32");
+            let back = proto.from_prefix(&out, n).unwrap();
+            assert_eq!(back.decoded_rows(n), c.decoded_rows(n));
+            assert_eq!(back.decoded_rows(n).unwrap().0[(n - 1) * 64 + 7], 70_000.0);
+            let forms = |c: &KvLayerCache| c.k_pages.iter().map(|p| p.form()).collect::<Vec<_>>();
+            assert_eq!(forms(&back), [RowForm::Half, RowForm::F32]);
+        }
+    }
+
+    /// NXDB-81: nothing is written for a cache its file could not give back: too few tokens, freed pages, or a
+    /// `k8v5` page that was widened.
+    #[test]
+    fn what_cannot_come_back_is_not_exported() {
+        for proto in caches() {
+            let c = filled(&proto, 0, 20);
+            assert!(c.export_prefix(0).is_none() && c.export_prefix(21).is_none());
+            assert!(c.decoded_rows(0).is_none() && c.decoded_rows(21).is_none());
+        }
+        let mut swa = KvLayerCache::with_store(64, 32, KvStore::F32);
+        swa.set_reclaim_window(8);
+        let mut swa = filled(&swa, 0, KV_PAGE_TOKENS * 8);
+        assert!(swa.reclaim() > 0);
+        assert!(swa.export_prefix(KV_PAGE_TOKENS).is_none());
+        let mut wide = filled(
+            &KvLayerCache::with_store(64, 32, KvStore::K8V5),
+            0,
+            KV_PAGE_TOKENS + 1,
+        );
+        wide.append(&[1e30; 64], &row(64, 0, 2)).unwrap();
+        assert!(wide.export_prefix(KV_PAGE_TOKENS + 2).is_none());
+        assert!(wide.export_prefix(KV_PAGE_TOKENS).is_some(), "page 0 alone");
+    }
+
+    /// NXDB-81: rows of another shape, format or scale group, wrong lengths, and numbers no page can hold are
+    /// refused with an error, never a panic (CWE-20, CWE-131, CWE-345, CWE-754).
+    #[test]
+    fn hostile_prefix_rows_are_refused() {
+        let n = KV_PAGE_TOKENS * 2;
+        let all = caches();
+        for (i, proto) in all.iter().enumerate() {
+            let good = filled(proto, 0, n).export_prefix(n).unwrap();
+            // Only a cache of the same kind and format takes it. (`k8v5` turns a latent cache into an `f16` one.)
+            for (j, other) in all.iter().enumerate() {
+                let same = other.kv_stride == proto.kv_stride
+                    && other.store() == proto.store()
+                    && other.is_latent() == proto.is_latent();
+                assert_eq!(other.from_prefix(&good, n).is_ok(), same, "{i} into {j}");
+            }
+            assert!(proto.from_prefix(&good, 0).is_err());
+            assert!(proto.from_prefix(&good, n - 1).is_err());
+            assert!(proto.from_prefix(&good, n + 1).is_err());
+            assert!(proto.from_prefix(&good, usize::MAX).is_err());
+            let refused = |f: &dyn Fn(&mut LayerRows)| {
+                let mut l = good.clone();
+                f(&mut l);
+                let r = proto.from_prefix(&l, n);
+                assert!(l != good && r.is_err(), "{:?}: {:?}", proto.store(), l.head);
+            };
+            refused(&|l| l.head.store = "int9".into());
+            refused(&|l| l.head.stride += 1);
+            refused(&|l| l.head.group += 1);
+            refused(&|l| l.head.half = !l.head.half);
+            refused(&|l| l.head.latent = !l.head.latent);
+            refused(&|l| l.k.cols[0].truncate(3));
+            refused(&|l| l.k.cols[0].push(0));
+            refused(&|l| l.k.cols.push(Vec::new()));
+            refused(&|l| l.k.exact.extend([0; 4]));
+            refused(&|l| {
+                l.k.cols.pop();
+            });
+            if good.v.is_some() {
+                refused(&|l| l.v = None);
+                refused(&|l| l.v.as_mut().unwrap().cols[0].truncate(3));
+            }
+        }
+        // Scales and halves that are not finite numbers, a negative int8 scale, and (compressed latent caches, which
+        // never take such a row) a non-finite exact row.
+        let latent = |s| KvLayerCache::new_latent(48, 16, s);
+        let spoil = |proto: &KvLayerCache, value: bool, col: usize, bytes: &[u8]| {
+            let mut l = filled(proto, 0, n).export_prefix(n).unwrap();
+            let side = if value {
+                l.v.as_mut().unwrap()
+            } else {
+                &mut l.k
+            };
+            side.cols[col][..bytes.len()].copy_from_slice(bytes);
+            proto.from_prefix(&l, n).is_err()
+        };
+        for bad in [f32::NAN, f32::INFINITY, -1.0] {
+            assert!(spoil(
+                &latent(KvStore::Int8Centered),
+                false,
+                1,
+                &bad.to_le_bytes()
+            ));
+        }
+        let nan = 0x7e00u16.to_le_bytes();
+        assert!(spoil(&latent(KvStore::F16), false, 0, &nan));
+        let rotated = KvLayerCache::with_store(128, 64, KvStore::K8V5);
+        assert!(spoil(&rotated, false, 1, &nan));
+        assert!(spoil(&rotated, true, 2, &nan) && spoil(&rotated, true, 3, &nan));
+        let proto = latent(KvStore::Int8Centered);
+        let mut l = filled(&proto, 0, n).export_prefix(n).unwrap();
+        l.k.exact[..4].copy_from_slice(&f32::NAN.to_le_bytes());
+        assert!(proto.from_prefix(&l, n).is_err());
     }
 }

@@ -291,6 +291,33 @@ What the 49-3 number means for use: growing a model costs little and one short r
 the grown model is not better than its source after the same training. Grow when the added layers are to be trained
 further, not to get a better model at once.
 
+#### NXDB-96 the merge check has a command (2026-12-26)
+
+A model built from other models can load and still be worse than the model it came from, or never stop generating.
+`merge_probe::probe_and_record_composed_merge` measured that from the day NXDB-96 was built, but nothing called it:
+only its own unit test did. `nexus-runtime merge-probe` now runs it from the command line, prints the report as JSON
+and exits with code 4 when the composed model scored below its best source or fell into a repeat loop, so a script
+can refuse a bad merge before an hour of benchmarking. Every flag, the held-out file format and the exit codes are
+on [`docs/commands/merge-probe.md`](../commands/merge-probe.md).
+
+The held-out file is operator input: it is read under a 16 MiB cap and parsed with unknown fields refused
+(CWE-400, CWE-20), `--max-stop-tokens` bounds the stop check (CWE-835), and the probe itself reads every partition
+with its SHA-256 checked, so a changed weight is refused rather than measured (NIST SI-7).
+
+### NXDB-78 the evidence names the distillation the model came from
+
+An `EvidenceRec` has carried a `distillation_id` field since NXDB-73, but until 26 December 2026 nothing ever wrote
+one: the probe filled in `None` and only unit tests set a value, so the field was a promise and not a record.
+`--distillation-id ID` now passes the content id of the `nexus-distil` record (`Entry.cid`, the id of the signed
+canonical bytes of that record) into every evidence record the run attaches. A pipeline that distils a teacher into
+training data, grows or merges a model from it, then probes the result, leaves a chain an auditor can walk backwards:
+model -> lineage evidence -> distillation record -> the data and the gate that kept it (NIST SA-10, CM-3).
+
+The id is the caller's word, not a proof: the command checks only that it is 1 to 128 characters of
+`[A-Za-z0-9:._-]`, so nothing can write a newline or a control character into the evidence file that other programs
+read (CWE-20, CWE-117). It does not check that the record exists, and it cannot: the record may live on another
+machine. Treat an id in the evidence as a pointer to look up, and the record's own signature as the proof.
+
 ## 5. Dependencies
 
 No new crates. `memmap2` (already used by every reader in `nexus-ollama`), `serde`, `serde_json`. Live check: see
@@ -358,6 +385,11 @@ the security log entry of 2026-11-30 (`cargo audit` run with the archived eviden
 - `NXDB-50/60` step 1: `crates/nexus-runtime/tests/nxdb_direct_load.rs` — bit-identical logits to the
   source GGUF for a folder imported with `nxdb model import`, `/api/show` digest, and a non-model folder
   refused (`HistoryTest/runs/2026-12-16_112738Z_runtime_e26a063`).
+- `NXDB-81` prefix bytes and read time: `crates/nexus-runtime/tests/nxdb81_prefix_latent.rs` (ignored, a measurement) over `prefix_disk`, run [`2026-12-26_194759Z_runtime-nxdb81-formats_127a3d0`](../../HistoryTest/runs/2026-12-26_194759Z_runtime-nxdb81-formats_127a3d0/RUN.md)
+  (a DeepSeek-style prefix takes 639 bytes a token a layer in `int8c`, against 4,608 as `f32` before; details in
+  [prefix-disk-cache.md](./prefix-disk-cache.md)).
+- `NXDB-78` the evidence names its distillation: `crates/nexus-runtime/src/merge_probe.rs` unit test (every record of a run carries the id the caller gave, none carries one without it), run [`2026-12-26_170511Z_runtime-nxdb78_ced3e62`](../../HistoryTest/runs/2026-12-26_170511Z_runtime-nxdb78_ced3e62)
+  (1 passed, 0 failed).
 - `NFL-6` identity: unit [`2026-12-07_224122Z_runtime-direct-identity_3ba26a2`](../../HistoryTest/runs/2026-12-07_224122Z_runtime-direct-identity_3ba26a2/RUN.md), real GGUF over the server (digest equals hashlib, cached across restart; verify refuses no pin and a wrong pin) [`2026-12-07_224123Z_runtime-direct-identity_3ba26a2`](../../HistoryTest/runs/2026-12-07_224123Z_runtime-direct-identity_3ba26a2/RUN.md).
 - Real runs (native, in-process, no Ollama / llama.cpp): Qwen 2.5 0.5B Q4_K_M and Q8_0 from an Ollama store,
   SmolLM2 135M Instruct BF16 safetensors, a plain Q8_0 GGUF matching the converted `.nexus` greedy output, and the
