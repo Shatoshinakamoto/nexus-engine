@@ -9,6 +9,8 @@ pub mod airlock;
 /// Opt-in arm's-length ARTEX adapter routes under /v1/nexus/artex (NEXUS_ARTEX=1).
 pub mod artex;
 pub mod authors;
+/// Opt-in browser runs that an agent asks for and the person starts, /v1/nexus/browser-agent (NEXUS_BROWSER_AGENT=1).
+pub mod browser_agent;
 pub mod chat;
 pub mod context_pack;
 /// SQLite-NX database routes under /v1/nexus/db (opt-in, NEXUS_SQLITE_NX=1).

@@ -1,0 +1,84 @@
+warning: unused workspace dependency `nexus-ir`
+  --> Cargo.toml:96:1
+   |
+96 | nexus-ir = { path = "crates/nexus-ir" }
+   | ^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_dependencies` is set to `warn` by default
+help: consider removing the workspace dependency `nexus-ir`
+warning: unused workspace dependency `nexus-proxy`
+  --> Cargo.toml:95:1
+   |
+95 | nexus-proxy = { path = "crates/nexus-proxy" }
+   | ^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `nexus-proxy`
+warning: unused field `authors` in `workspace.package`
+  --> Cargo.toml:88:1
+   |
+88 | authors = ["NEXUS Engine Contributors"]
+   | ^^^^^^^
+   |
+   = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
+help: consider removing the field `workspace.package.authors`
+warning: workspace (manifest) generated 3 warnings
+    Blocking waiting for file lock on build directory
+   Compiling serde_json v1.0.157
+   Compiling nexus-runtime v0.1.0 (/home/user/nexus-engine/crates/nexus-runtime)
+   Compiling libduckdb-sys v1.20001.0
+    Checking reqwest v0.12.28
+    Checking nexus-tls v0.1.0 (/home/user/nexus-engine/crates/nexus-tls)
+    Checking nexus-ternary-kernels v0.1.0 (/home/user/nexus-engine/crates/nexus-ternary-kernels)
+    Checking nexus-embodb v0.1.0 (/home/user/nexus-engine/crates/nexus-embodb)
+    Checking nexus-catdb v0.1.0 (/home/user/nexus-engine/crates/nexus-catdb)
+    Checking nexus-store v0.1.0 (/home/user/nexus-engine/crates/nexus-store)
+    Checking nexus-detect v0.1.0 (/home/user/nexus-engine/crates/nexus-detect)
+    Checking nxdb v0.1.0 (/home/user/nexus-database/crates/nxdb)
+    Checking nexus-ollama v0.1.0 (/home/user/nexus-engine/crates/nexus-ollama)
+    Checking nexus-airlock v0.1.0 (/home/user/nexus-engine/crates/nexus-airlock)
+    Checking nexus-nxdb v0.1.0 (/home/user/nexus-engine/crates/nexus-nxdb)
+    Checking nexus-swarm v0.1.0 (/home/user/nexus-engine/crates/nexus-swarm)
+    Checking axum v0.7.9
+    Checking nexus-share v0.1.0 (/home/user/nexus-engine/crates/nexus-share)
+    Checking nexus-p2p-profile v0.1.0 (/home/user/nexus-engine/crates/nexus-p2p-profile)
+    Checking nexus-mesh v0.1.0 (/home/user/nexus-engine/crates/nexus-mesh)
+    Checking nexus-router9 v0.1.0 (/home/user/nexus-engine/crates/nexus-router9)
+    Checking nexus-codeingest v0.1.0 (/home/user/nexus-engine/crates/nexus-codeingest)
+    Checking nexus-bench v0.1.0 (/home/user/nexus-engine/crates/nexus-bench)
+    Checking nexus-sitelearn v0.1.0 (/home/user/nexus-engine/crates/nexus-sitelearn)
+    Checking nexus-packer v0.1.0 (/home/user/nexus-engine/crates/nexus-packer)
+    Checking nexus-p2p-core v0.1.0 (/home/user/nexus-engine/crates/nexus-p2p-core)
+    Checking nexus-distil v0.1.0 (/home/user/nexus-engine/crates/nexus-distil)
+    Checking nexus-gpu-backends v0.1.0 (/home/user/nexus-engine/crates/nexus-gpu-backends)
+    Checking tokenizers v0.23.2
+    Checking safetensors v0.8.0
+    Checking candle-core v0.11.1
+    Checking candle-nn v0.11.1
+    Checking candle-transformers v0.11.1
+    Checking nexus-proxy v0.1.0 (/home/user/nexus-engine/crates/nexus-proxy)
+    Checking mysql_common v0.37.3
+    Checking mysql v28.0.4
+    Checking nexus-ir v0.1.0 (/home/user/nexus-engine/crates/nexus-ir)
+    Checking nexus-zk-audit v0.1.0 (/home/user/nexus-engine/crates/nexus-zk-audit)
+    Checking nexus-pq-sign v0.1.0 (/home/user/nexus-engine/crates/nexus-pq-sign)
+    Checking duckdb v1.20001.0
+    Checking nexus-federation v0.1.0 (/home/user/nexus-engine/crates/nexus-federation)
+warning: unused dependency `memmap2`
+  --> crates/nexus-nxdb/Cargo.toml:46:1
+   |
+46 | memmap2 = { workspace = true }
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: `cargo::unused_dependencies` is set to `warn` by default
+help: consider removing the dependency on `memmap2`
+warning: `nexus-nxdb` (manifest) generated 1 warning
+warning: unused dependency `serde`
+  --> crates/nexus-pq-sign/Cargo.toml:29:1
+   |
+29 | serde.workspace = true
+   | ^^^^^
+   |
+   = note: `cargo::unused_dependencies` is set to `warn` by default
+help: consider removing the dependency on `serde`
+warning: `nexus-pq-sign` (manifest) generated 1 warning
+    Finished `dev` profile [unoptimized] target(s) in 13m 17s

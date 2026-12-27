@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "ea65f178e9dc03fa897df70eff2f381b33e7ecddc41fb979b618285514aae62a",
+   "size": 1822
+  },
+  "command.txt": {
+   "sha256": "0549122f71ec602856e259c054724966e73ae8a10027eebcb70d120543e27021",
+   "size": 116
+  },
+  "environment.md": {
+   "sha256": "b2769abd0f8d96b9ca72effa254d193213efabc52b1b891f5ce03d0913bfac14",
+   "size": 132
+  },
+  "logs/suite.log": {
+   "sha256": "13bff21bc83e747b22ef1ea2f9c4b27eb6289f45c0b496247e91b3b932c1d812",
+   "size": 54517
+  },
+  "results/summary.txt": {
+   "sha256": "382eb17a080e71c34aabccebeab4acbafea0ea6f5bcfe94cc6c79d053c971044",
+   "size": 270
+  }
+ },
+ "previous": {
+  "manifest_sha256": "73fbd144ea44cb55b27e579747d65e1e4ced0f42103901b0d3be78d4f265dfe5",
+  "run_id": "2026-12-26_233454Z_browser-agent-gate_ac644a2"
+ },
+ "run": {
+  "area": "browser-agent",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-26T23:45:21Z",
+  "commit": "4f36b80c2003983d9df692019a5f9f9d07455ae1",
+  "count_unit": "",
+  "date_utc": "2026-12-26T23:45:21Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-26_234521Z_browser-agent_4f36b80",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 697,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "Claude (NTI thread)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "nexus-proxy suite and the egress surface audit after NTI-133, NTI-158 and the fix for pull request 608",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

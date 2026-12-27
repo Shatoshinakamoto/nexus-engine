@@ -1,3 +1,66 @@
+## 2026-12-26 - Browser agent: large sites, lists over several pages and forms that were not sent (NTI-157, NTI-158, NTI-133)
+
+### Changed
+- The [site scout](features/browser-agent.md#site-scout-reading-the-menus-first-nti-134) lets the folders of a site take
+  turns, so many product pages no longer use up its page limit. A word next to another task word in one sentence counts
+  more, and "rental" now meets "rented".
+- An answer given on a list of which the agent opened several pages is worked out again from all of them.
+- Task words of three letters ("vet", "bus") count for the site scout, and an answer to "the latest", "the cheapest" or a
+  similar one is worked out again from the whole list, with its dates put in order (`NTI-158`).
+- The browser agent's model sees the text of closed page sections, and a click on a drop-down list tells it to use
+  `select` (`NTI-158`).
+- Route memory (`nexus-browse --memory`): a page the agent opened by its address can be replayed on the next run, and a
+  remembered task no longer switches the site scout off (`NTI-133`).
+- "on" typed into a tick box ticks it. A repeated step on a filled form that was not sent names the form's button;
+  sending still needs the person's yes.
+
+### Measured
+- Qwen2.5-7B-Instruct on 4 cloud CPU cores: a fifth set of ten unseen tasks behind two menus, run once, **8 of 10**
+  (gate: 8, met; [run](../HistoryTest/runs/2026-12-26_200842Z_browser-agent-gate_fc83fa9/RUN.md)); the 20 local tasks: **20 of 20** ([run](../HistoryTest/runs/2026-12-26_210919Z_browser-agent-gate_fc83fa9/RUN.md)). The two
+  misses were fixed as plan row `NTI-158`; both tasks pass now.
+- Route memory on ten used tasks, run twice: 10 of 10 both times, 17% fewer model calls the second time
+  ([run](../HistoryTest/runs/2026-12-26_233454Z_browser-agent-gate_ac644a2/RUN.md)); the goal is 30%, so row `NTI-133` stays open.
+
+## 2026-12-26 - Browser agent: finds pages behind menus, remembers what it read, and an agent in chat can ask for a run (NTI-134, NTI-155, NTI-156, NTI-110)
+
+### Added
+- **Site scout** (`NTI-134`, [page](features/browser-agent.md#site-scout-reading-the-menus-first-nti-134)): before the
+  first model call the browser agent reads up to 60 pages of the start page's own site in a tab of its own, without the
+  model, and tells the model where the words of the task are. `nexus-browse --no-scout` and the desktop switch "Read the
+  site's menus first" turn it off.
+- **Page notes and a last question** (`NTI-156`, [page](features/browser-agent.md#page-notes-and-the-last-question-nti-156)):
+  the pages of one list stand together in the model's view, and a run that has to stop asks the model once more for an
+  answer from the pages it opened. Such an answer is marked (`late_answer`, exit code 3, "the run did not finish").
+- **Agents can ask for a browser run** (`NTI-110`, [page](features/browser-agent.md#agents-that-ask-for-a-run-nti-110)):
+  tools `browser_agent:run` and `browser_agent:result` and three routes under `/v1/nexus/browser-agent/`. A request only
+  waits; it runs after the person's Start in NEXUS Desktop, card **Requests from agents**. Off by default (setting
+  `agentBrowserRuns`, [page](configuration/claude-desktop-json.md)).
+- NEXUS Desktop, Tools › Browser agent: **Most minutes** (1 to 60, 15 when left alone; it was a fixed 5 minutes).
+- `nexus-browse --max-seconds` and `--model-timeout` accept more time, with new defaults of 900 and 600 seconds
+  ([page](commands/nexus-browse.md)).
+- A fourth set of ten unseen tasks for the browser agent's gate, on new pages of the test site.
+
+### Changed
+- A step that moved to another page names the page; typing into a tick box says that nothing changed and what to click;
+  after an approved form went out the step and the end of the next prompt say that the data was sent. Links to pages the
+  run already opened are marked.
+- The runtime's P2P-AI profile serves `POST /api/show` (model details for the node, behind its token; it answered 404
+  before), and `/api/show` accepts the names of listed Ollama and LM Studio models such as `qwen2.5:0.5b`.
+- `nexus`: after Compact the recovery packet also lists the files that were really changed and what the person said no
+  to, and `nexus --resume` keeps it (it was lost with the restart, `NTI-144`).
+- A failed page load of the agent no longer ends the run (`NTI-155`): the tab goes back to the page it was on.
+
+### Fixed
+- A website's message box (`alert`, `confirm`, `prompt`, "leave this page?") stopped the page and every browser command
+  until the run's time was over (`NTI-155`). The broker now answers at once: an alert is closed, a question gets
+  **Cancel**, and the step tells the model what the box said.
+
+### Measured
+- Browser agent with Qwen2.5-7B-Instruct on 4 cloud CPU cores: **20 of 20** local tasks (gate: 18; 18 on 2026-12-13,
+  [run](../HistoryTest/runs/2026-12-26_180233Z_browser-agent-gate_2f94d22/RUN.md)). A new set of ten tasks behind
+  two menus, run once: **7 of 10**, one short of its gate of 8 ([run](../HistoryTest/runs/2026-12-26_180234Z_browser-agent-gate_2f94d22/RUN.md)); two
+  earlier sets of this kind gave 0 of 10. The three misses are the next step of `NTI-134`.
+
 ## 2026-12-26 - NEXUS Desktop shows and ejects every loaded model, and models give their memory back
 
 ### Added
@@ -320,8 +383,9 @@ an effect was compared with the code. Either the code now does it, or the text n
   /nexus/tools/execute`.
 - A tool call that the gate holds is answered in the same form as a call that the MCP gateway holds, and it is sent
   again with `mcp_nx_approval: {"id": ...}`.
-- The proxy's browser-agent route and tool answer 501 `not_started` and say that the person has to type the task in
-  Tools, Browser agent. Before, they answered as if a request were waiting in NEXUS Desktop.
+- The proxy's browser-agent route and tool answered as if a request were waiting in NEXUS Desktop, where nothing
+  arrived. For a short time they answered 501 `not_started`; since the same day a request really waits there
+  (`NTI-110`, above).
 - NEXUS Desktop makes a new approver token before every start of the gateway and of the proxy.
 - `nexus-bench router-compare` says `measured: false` and `planned_rounds`; the old key `total_trials` is gone.
 - Models are converted with `q8_0` when no policy is named, in the command line, the convert route, convert jobs and

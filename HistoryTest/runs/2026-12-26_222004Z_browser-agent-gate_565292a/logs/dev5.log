@@ -1,0 +1,17 @@
+
+running 1 test
+test gate_held_out_five_ten_tasks_with_a_local_model ... bird-vet: PASS in 2 steps, 249 s, stop done, answer Some("Paul Moreau")
+    1. navigate /clinic/vets/moreau -> ok (opened http://shop.test:36131/clinic/vets/moreau)
+    2. done "Paul Moreau" -> ok
+latest-notice: FAIL in 5 steps, 259 s, stop done, answer Some("The latest notice is from 14 June: Summer opening.")
+    1. navigate /clinic -> ok (opened http://shop.test:36131/clinic)
+    2. navigate http://shop.test:36131/clinic/notices -> ok (opened /clinic/notices)
+    3. extract -> ok (95 characters)
+    4. done "Summer opening" -> ok
+    5. done "The latest notice is from 14 June: Summer opening." -> ok (last question: the task asks for the latest, cheapest or a similar one, so it was picked again from a list of all of them)
+gate: 1/2, 7 model calls, 0 replayed steps
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 48 filtered out; finished in 509.06s
+
+exit 0

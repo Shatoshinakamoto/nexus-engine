@@ -283,7 +283,7 @@ fn all_problems(mut problems: Vec<Value>) -> Value {
 impl Bridge {
     /// Builds one request to the approval routes of a holder.
     /// @param token the approver token of a service that this app started; None for a request without a secret.
-    fn approvals_request(
+    pub(super) fn approvals_request(
         &self,
         port: u16,
         method: &'static str,

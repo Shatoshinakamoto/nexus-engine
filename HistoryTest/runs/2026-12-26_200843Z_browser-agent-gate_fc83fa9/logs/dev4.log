@@ -1,0 +1,24 @@
+
+running 1 test
+test gate_held_out_four_ten_tasks_with_a_local_model ... tool-count: PASS in 5 steps, 364 s, stop done, answer Some("4")
+    1. navigate /rentals -> ok (opened http://shop.test:42417/rentals)
+    2. navigate http://shop.test:42417/rentals/tools?page=1 -> ok (opened /rentals/tools?page=1)
+    3. click [4] -> ok (opened /rentals/tools?page=2)
+    4. done "2" -> ok
+    5. done "4" -> ok (last question: the answer comes from a list over several pages, so it was worked out again from all the pages that were opened)
+late-cost: PASS in 3 steps, 130 s, stop done, answer Some("5 euros per day")
+    1. navigate /rentals/rules -> ok (opened http://shop.test:42417/rentals/rules)
+    2. click [2] -> ok
+    3. done "5 euros per day" -> ok
+reminders: PASS in 5 steps, 208 s, stop done, answer Some("Reminders saved")
+    1. navigate /rentals/reminders -> ok (opened http://shop.test:42417/rentals/reminders)
+    2. select [2] "3 days before" -> ok
+    3. click [3] -> ok (now checked)
+    4. click [4] -> ok (the data was sent; the page now shows the site's answer; do not send it again unless the page asks for a correction)
+    5. done "Reminders saved" -> ok
+gate: 3/3, 13 model calls, 0 replayed steps
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 47 filtered out; finished in 702.97s
+
+exit 0

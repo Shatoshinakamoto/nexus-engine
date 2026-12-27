@@ -31,9 +31,12 @@
 //          code), serde_json, sha256 helper of mcp_nx (FIPS 180-4).
 // =============================================================================
 
-use super::browser_agent::{click_risk, Action, Element, PageState};
+use super::browser_agent::{
+    click_risk, normalize_url, origin_of, same_site_target, Action, Element, PageState,
+};
 use super::{sha256_hex, McpNxError, Result};
 use nexus_embodb::atlas::{self, Atlas, UiNode};
+use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
 /// Most remembered tasks (goal pages); the oldest is dropped first.
@@ -183,6 +186,11 @@ pub fn tree_of(state: &PageState) -> UiNode {
     }
 }
 
+/// The hashed target of an `open` step. SECURITY: only 24 hex of a SHA-256 are stored, never the address (CWE-359).
+fn address_token(address: &str) -> String {
+    format!("url:{}", &sha256_hex(address.as_bytes())[..24])
+}
+
 /// The atlas action for an agent action on `state`, or `None` for actions that do not move (extract, done)
 /// or that point at no element.
 pub fn key_of(action: &Action, state: &PageState) -> Option<atlas::Action> {
@@ -202,9 +210,14 @@ pub fn key_of(action: &Action, state: &PageState) -> Option<atlas::Action> {
         Action::Scroll(down) => ("scroll", if *down { "down" } else { "up" }.to_string()),
         Action::Back => ("key", "back".to_string()),
         Action::SwitchTab(t) => ("key", format!("tab:{t}")),
+        // NTI-133: the whole address in one spelling, so that "/careers" and "http://shop.test/careers" are one step.
         Action::Navigate(u) => (
             "open",
-            format!("url:{}", &sha256_hex(page_url(u).as_bytes())[..24]),
+            address_token(
+                &same_site_target(&state.url, u)
+                    .or_else(|| normalize_url(u))
+                    .unwrap_or_else(|| page_url(u).to_string()),
+            ),
         ),
         Action::Extract => ("key", "extract".to_string()),
         Action::Done(_) => return None,
@@ -226,7 +239,13 @@ fn plain_click(e: &Element) -> bool {
 /// Turns a remembered atlas action back into an agent action on the current page. `None` when the step cannot
 /// be replayed safely: a typed text (never stored), a form submit or risky click (left to the model and, where
 /// needed, the person), or an element that is missing or not unique.
-pub fn replay_action(key: &atlas::Action, state: &PageState) -> Option<Action> {
+///
+/// - `seen`: normalized addresses this run has seen (links of opened and scouted pages, `NTI-133`).
+pub fn replay_action(
+    key: &atlas::Action,
+    state: &PageState,
+    seen: &BTreeSet<String>,
+) -> Option<Action> {
     let unique = |tok: &str| {
         let mut hits = state.elements.iter().filter(|e| element_token(e) == tok);
         let first = hits.next()?;
@@ -253,13 +272,17 @@ pub fn replay_action(key: &atlas::Action, state: &PageState) -> Option<Action> {
         ("key", "extract") => Some(Action::Extract),
         ("key", t) if t.starts_with("tab:") => t[4..].parse().ok().map(Action::SwitchTab),
         ("open", t) if t.starts_with("url:") => {
-            // The URL is only stored as a hash: replay only when the current page links to exactly that URL.
-            let want = &t[4..];
-            let mut hits = state.elements.iter().filter(|e| {
-                !e.href.is_empty() && sha256_hex(page_url(&e.href).as_bytes())[..24] == *want
-            });
-            let href = hits.next()?.href.clone();
-            hits.next().is_none().then_some(Action::Navigate(href))
+            // SECURITY: the address is only stored as a hash. It is replayed only when the current page links to exactly
+            // that address, or this run has seen it on the same site; it then passes the broker's allow-list like
+            // any other `navigate` (CWE-918).
+            let here = normalize_url(&state.url)?;
+            state
+                .elements
+                .iter()
+                .filter_map(|e| normalize_url(&e.href))
+                .chain(seen.iter().cloned())
+                .find(|u| origin_of(u) == origin_of(&here) && address_token(u) == t)
+                .map(Action::Navigate)
         }
         _ => None,
     }
@@ -401,7 +424,14 @@ impl RouteMemory {
 
     /// The next step to replay from state `from` toward `goal` on `state`, or `None` (at the goal, no reliable
     /// route, or a first step that cannot be replayed).
-    pub fn next_step(&self, from: &str, goal: &str, state: &PageState) -> Option<ReplayStep> {
+    /// `seen` holds the addresses this run has seen ([`replay_action`]).
+    pub fn next_step(
+        &self,
+        from: &str,
+        goal: &str,
+        state: &PageState,
+        seen: &BTreeSet<String>,
+    ) -> Option<ReplayStep> {
         if from == goal {
             let affordances = self.atlas.affordances(from).ok()?;
             let extract_action = atlas::Action {
@@ -425,7 +455,7 @@ impl RouteMemory {
             .plan(from, goal, atlas::DEFAULT_MIN_RELIABILITY)
             .ok()??;
         let first = route.steps.first()?;
-        let action = replay_action(&first.action, state)?;
+        let action = replay_action(&first.action, state, seen)?;
         Some(ReplayStep {
             action,
             key: first.action.clone(),
@@ -482,6 +512,11 @@ impl RouteMemory {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// [`super::replay_action`] on a page alone, with no address seen elsewhere.
+    fn replay_action(key: &atlas::Action, state: &PageState) -> Option<Action> {
+        super::replay_action(key, state, &BTreeSet::new())
+    }
 
     fn el(i: u32, tag: &str, text: &str, href: &str) -> Element {
         Element {
@@ -625,6 +660,23 @@ mod tests {
             Some(Action::Navigate("http://shop.test/contact".into()))
         );
         assert_eq!(replay_action(&nav, &d), None);
+        // NTI-133: a relative link is the same step, and an address the scout saw can be replayed, on its own site only.
+        assert_eq!(
+            key_of(&Action::Navigate("/contact".into()), &a).unwrap(),
+            nav
+        );
+        let far = page("http://shop.test/", vec![]);
+        let seen = |u: &str| BTreeSet::from([u.to_string()]);
+        assert_eq!(super::replay_action(&nav, &far, &BTreeSet::new()), None);
+        assert_eq!(
+            super::replay_action(&nav, &far, &seen("http://shop.test/contact")),
+            Some(Action::Navigate("http://shop.test/contact".into()))
+        );
+        let evil = key_of(&Action::Navigate("http://evil.test/contact".into()), &a).unwrap();
+        assert_eq!(
+            super::replay_action(&evil, &far, &seen("http://evil.test/contact")),
+            None
+        );
     }
 
     #[test]
@@ -665,10 +717,10 @@ mod tests {
             .unwrap();
         assert_eq!(m.goal("What are the opening hours?", None), None);
         let a = m.state_id(&home).unwrap();
-        let step = m.next_step(&a, &goal, &home).unwrap();
+        let step = m.next_step(&a, &goal, &home, &BTreeSet::new()).unwrap();
         assert_eq!(step.action, Action::Click(1));
         assert_eq!(step.to, goal);
-        assert_eq!(m.next_step(&goal, &goal, &contact), None);
+        assert_eq!(m.next_step(&goal, &goal, &contact, &BTreeSet::new()), None);
         assert!(m
             .forget("What are the opening hours?", Some("http://shop.test/"))
             .unwrap());
@@ -737,7 +789,7 @@ mod tests {
             .unwrap();
         let goal = mem.goal("what is Plan A price?", Some(&st.url)).unwrap();
         let step = mem
-            .next_step(&id, &goal, &st)
+            .next_step(&id, &goal, &st, &BTreeSet::new())
             .expect("same-page extract should replay");
         assert!(matches!(step.action, Action::Extract));
     }

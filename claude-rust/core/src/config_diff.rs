@@ -195,6 +195,16 @@ pub fn config_changes(prev: &DesktopConfig, next: &DesktopConfig) -> Vec<ConfigC
         };
         add("hfMirrorTrustHashes".into(), label.into(), next.hf_mirror_trust_hashes);
     }
+    // SECURITY: NTI-110: letting agents put browser requests in front of the person is confirmed in the native dialog
+    // (NIST CM-5); switching it off only takes that away.
+    if prev.agent_browser_runs != next.agent_browser_runs {
+        let label = if next.agent_browser_runs {
+            "Agents may ask for browser runs (each run still waits for your Start)"
+        } else {
+            "Agents may no longer ask for browser runs"
+        };
+        add("agentBrowserRuns".into(), label.into(), next.agent_browser_runs);
+    }
     if prev.setup_done != next.setup_done {
         let label = if next.setup_done {
             "First-run setup finished"

@@ -1,0 +1,11 @@
+id: 2026-12-26_180233Z_browser-agent-gate_2f94d22
+verdict: pass
+verdict_reason: not recorded
+passed: 20
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: 3444.0
+commit: 2f94d2209a38ddc77527a8440198952914b055ae
+machine: cloud

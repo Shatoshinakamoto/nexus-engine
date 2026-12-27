@@ -772,6 +772,9 @@ impl Bridge {
             "browse.start" => self.browse_start(&p).await,
             "browse.status" => self.browse_status().await,
             "browse.stop" => self.browse_stop().await,
+            // NTI-110: browser runs that an agent asks for: the list, and the person's no (a yes is browse.start).
+            "browse.requests" => self.browse_requests().await,
+            "browse.decline" => self.browse_decline(&p).await,
             "quality.plan" => self.audit_plan(&p).await,
             "quality.findings" => self.audit_findings(&p).await,
             "quality.head" => self.audit_head(&p).await,
@@ -2215,6 +2218,9 @@ mod usage_run_bridge;
 // NTI-78: browser agent runs (nexus-browse --approval-pipe); remove with its three match arms to drop it.
 #[path = "browse_bridge.rs"]
 mod browse_bridge;
+// NTI-110: browser runs that an agent asks for; remove with its two match arms and `requestId` in browse_bridge.rs.
+#[path = "browse_requests_bridge.rs"]
+mod browse_requests_bridge;
 
 // Documenter panel (plan DOC-10); remove with its two match arms to drop it.
 #[path = "docs_bridge.rs"]
@@ -7145,6 +7151,210 @@ echo '{{"type":"report","report":{{"stop":"done"}}}}'
         assert!(log.contains("Declined in Activity"), "{log}");
     }
 
+    /// NTI-110: the switch "Agents may ask for browser runs" on, and a proxy that this session started.
+    fn agents_may_ask(s: &Setup) {
+        let cfg = validate_config(&json!({ "agentBrowserRuns": true })).unwrap();
+        s.config.save(&cfg.to_value()).unwrap();
+        *s.services.proxy_approver.lock().unwrap() = Some("p".repeat(64));
+    }
+
+    /// The proxy's list with one waiting request.
+    fn agents_ask(task: &str, start_url: &str) -> Reply {
+        reply(
+            200,
+            json!({"count": 1, "requests": [{"id": HELD_ID, "task": task, "start_url": start_url, "created_at": 1, "expires_at": 9}]}),
+        )
+    }
+
+    /// The state changes that the shell sent to the proxy, in order.
+    fn told(s: &Setup) -> Vec<Value> {
+        let sent = s.http.sent.lock().unwrap();
+        sent.iter()
+            .filter(|r| r.path == "/v1/nexus/browser-agent/requests/update")
+            .map(|r| r.body.clone().unwrap())
+            .collect()
+    }
+
+    /// NTI-110: the list is read only when the switch is on, with the proxy's own approver token, and every problem is
+    /// said in plain words. A "no" goes to the proxy and into the activity log without the task's words.
+    #[tokio::test]
+    async fn agents_browser_requests_are_listed_and_declined() {
+        let s = setup("bridge-browse-asks", vec![]);
+        // Off (the default): nothing is asked of the proxy, and neither a yes nor a no does anything.
+        assert_eq!(
+            s.ok("browse.requests", json!({})).await,
+            json!({"ok": true, "enabled": false, "requests": []})
+        );
+        for (method, p) in [("browse.start", json!({"requestId": HELD_ID})), ("browse.decline", json!({"id": HELD_ID}))] {
+            assert_eq!(code(&s.ok(method, p).await), "E_UNAVAILABLE", "{method}");
+        }
+        assert!(s.http.sent.lock().unwrap().is_empty());
+
+        agents_may_ask(&s);
+        // SECURITY: words that could reorder or hide text are cleaned (CWE-451); markup stays plain text.
+        s.http.replies.lock().unwrap().push_back(agents_ask("Read\u{202e} the <b>hours</b>", "https://shop.example/"));
+        let l = s.ok("browse.requests", json!({})).await;
+        assert_eq!(
+            l,
+            json!({"ok": true, "enabled": true, "requests": [
+                {"id": HELD_ID, "task": "Read  the <b>hours</b>", "startUrl": "https://shop.example/", "expiresAt": 9.0}
+            ]})
+        );
+        {
+            let sent = s.http.sent.lock().unwrap();
+            assert_eq!(
+                (sent[0].port, sent[0].method, sent[0].path.as_str()),
+                (21435, "GET", "/v1/nexus/browser-agent/requests")
+            );
+            assert_eq!(
+                sent[0].headers,
+                vec![("authorization".to_string(), format!("Bearer {}", "p".repeat(64)))]
+            );
+        }
+
+        for (answer, words) in [
+            (reply(404, json!({})), "Restart the NEXUS proxy"),
+            (reply(401, json!({})), "earlier session"),
+            (reply(500, json!({})), "HTTP 500"),
+            (reply(200, json!({"requests": [{"id": "../x"}]})), "could not be read"),
+        ] {
+            s.http.replies.lock().unwrap().push_back(answer);
+            let r = s.ok("browse.requests", json!({})).await;
+            assert_eq!(code(&r), "E_UNAVAILABLE", "{r}");
+            assert!(r["error"].as_str().unwrap().contains(words), "{r}");
+        }
+
+        // A no: only for a request that waits, told to the proxy, with a record of the site.
+        s.http.replies.lock().unwrap().push_back(agents_ask("my secret plan", "https://shop.example/a"));
+        assert_eq!(code(&s.ok("browse.decline", json!({"id": "f".repeat(32)})).await), "E_UNAVAILABLE");
+        assert!(told(&s).is_empty());
+        s.http.replies.lock().unwrap().push_back(agents_ask("my secret plan", "https://shop.example/a"));
+        assert_eq!(s.ok("browse.decline", json!({"id": HELD_ID})).await, json!({"ok": true}));
+        assert_eq!(told(&s), vec![json!({"id": HELD_ID, "state": "declined"})]);
+        let log = std::fs::read_to_string(s.dir.join("audit.jsonl")).unwrap();
+        assert!(log.contains("browse.decline") && log.contains("shop.example"), "{log}");
+        assert!(!log.contains("secret plan"), "the task's words stay out of the log (CWE-532): {log}");
+        assert_eq!(s.asked(), 0, "a no needs no dialog");
+
+        // No proxy, or a shell that holds no token for it.
+        *s.services.proxy_approver.lock().unwrap() = None;
+        assert_eq!(code(&s.ok("browse.requests", json!({})).await), "E_UNAVAILABLE");
+        s.services.list.lock().unwrap()[0].state = ServiceState::Stopped;
+        let down = s.ok("browse.requests", json!({})).await;
+        assert!(down["error"].as_str().unwrap().contains("not running"), "{down}");
+    }
+
+    /// NTI-110: an agent's request starts a run only after the person's "Start", with the agent's own task and page
+    /// (never the window's), once; the agent then gets the answer and three counts.
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn an_agents_browser_request_runs_only_after_start() {
+        let _g = BROWSE_LOCK.lock().await;
+        let s = setup("bridge-browse-agent", vec![]);
+        agents_may_ask(&s);
+        let d = s.dir.to_string_lossy().into_owned();
+        let bin = fake_browse(
+            &s.dir,
+            "agent-nexus-browse",
+            &format!(
+                r#"printf '%s\n' "$@" > '{d}/args.txt'
+echo '{{"type":"approval","n":1,"kind":"form_submit","url":"http://localhost:9/contact","element":"[3] button Send","detail":"POST /contact","card":"abcd1234"}}'
+read -r a1
+echo '{{"type":"report","report":{{"stop":"done","answer":"open until 5","steps":[{{"n":1,"action":"navigate http://localhost:9/private"}},{{"n":2}}]}}}}'
+"#
+            ),
+        );
+        std::env::set_var(super::browse_bridge::BIN_ENV, &bin);
+        std::env::set_var(super::browse_bridge::CHROMIUM_ENV, &bin);
+        let ask = || agents_ask("Send the contact form", "http://localhost:9/shop");
+        let queue = |r: Vec<Reply>| {
+            s.http.sent.lock().unwrap().clear();
+            *s.http.replies.lock().unwrap() = r.into();
+        };
+        let started = |s: &Setup| s.dir.join("args.txt").exists();
+
+        // SECURITY: the window cannot put its own task or site under an agent's request (CWE-345).
+        for extra in [json!({"task": "other"}), json!({"hosts": ["evil.example"]}), json!({"startUrl": "https://evil.example/"})] {
+            let mut p = json!({"requestId": HELD_ID});
+            p.as_object_mut().unwrap().extend(extra.as_object().unwrap().clone());
+            queue(vec![ask()]);
+            assert_eq!(code(&s.ok("browse.start", p).await), "E_BAD_REQUEST", "{extra}");
+        }
+        // A request that is gone.
+        queue(vec![ask()]);
+        assert_eq!(code(&s.ok("browse.start", json!({"requestId": "f".repeat(32)})).await), "E_UNAVAILABLE");
+        assert_eq!(s.asked(), 0, "nothing reached the dialog");
+
+        // Cancel: nothing runs, and the agent learns the no at once.
+        s.answers(Some(false));
+        queue(vec![ask()]);
+        let no = s.ok("browse.start", json!({"requestId": HELD_ID, "model": "m"})).await;
+        assert_eq!(no["declined"], true, "{no}");
+        assert_eq!(told(&s), vec![json!({"id": HELD_ID, "state": "declined"})]);
+        assert!(!started(&s));
+        {
+            let asked = s.dialog.asked.lock().unwrap();
+            assert!(asked[0].message.starts_with("An agent asks for a browser run."), "{}", asked[0].message);
+            for want in [
+                "wrote the task below",
+                "The answer goes back to that agent",
+                "Send the contact form",
+                "http://localhost:9/shop",
+                "localhost = 127.0.0.1:9",
+            ] {
+                assert!(asked[0].detail.contains(want), "{want}: {}", asked[0].detail);
+            }
+        }
+
+        // Start, but the request ran out while the dialog was open: nothing runs.
+        s.answers(Some(true));
+        queue(vec![ask(), reply(409, json!({"error": "conflict"}))]);
+        let late = s.ok("browse.start", json!({"requestId": HELD_ID, "model": "m"})).await;
+        assert_eq!(code(&late), "E_UNAVAILABLE", "{late}");
+        assert!(!started(&s));
+        assert_eq!(s.ok("browse.status", json!({})).await["run"]["state"], "failed");
+
+        // Start: the run begins once, asks for its form, and its end goes to the agent.
+        s.dialog.queue.lock().unwrap().extend([true, false]);
+        queue(vec![ask()]);
+        let go = s.ok("browse.start", json!({"requestId": HELD_ID, "model": "m", "maxSteps": 5, "readMenus": false})).await;
+        assert_eq!(go["ok"], true, "{go}");
+        let run = browse_wait(&s).await;
+        assert_eq!((&run["state"], &run["byAgent"]), (&json!("done"), &json!(true)), "{run}");
+        for _ in 0..200 {
+            if told(&s).len() == 2 {
+                break;
+            }
+            tokio::time::sleep(Duration::from_millis(25)).await;
+        }
+        assert_eq!(
+            told(&s),
+            vec![
+                json!({"id": HELD_ID, "state": "running"}),
+                json!({"id": HELD_ID, "state": "done", "answer": "open until 5", "stop": "done", "steps": 2,
+                       "approvals_asked": 1, "approvals_allowed": 0}),
+            ]
+        );
+        let args = std::fs::read_to_string(s.dir.join("args.txt")).unwrap();
+        for want in [
+            "--task=Send the contact form",
+            "--allow=localhost",
+            "--start=http://localhost:9/shop",
+            "--private=localhost=127.0.0.1:9",
+            "--allow-http",
+            "--max-steps=5",
+            "--no-scout",
+        ] {
+            assert!(args.lines().any(|l| l == want), "{want} missing in {args}");
+        }
+        // A run of the person's own says nothing to the proxy.
+        s.answers(Some(true));
+        queue(vec![]);
+        assert_eq!(s.ok("browse.start", browse_request()).await["ok"], true);
+        assert_eq!(browse_wait(&s).await["byAgent"], false);
+        assert!(told(&s).is_empty());
+    }
+
     /// A tiny HTTP/1.1 server on loopback for the NTI-78 real test: `answer(method, path, body)` gives the reply
     /// (content type, body). One request per connection.
     #[cfg(unix)]
@@ -7190,26 +7400,27 @@ echo '{{"type":"report","report":{{"stop":"done"}}}}'
         port
     }
 
-    /// NTI-78 desktop click-through without a window: the real `nexus-browse` and a real headless Chromium on a
-    /// loopback site, driven by a scripted planner. The person allows the first form ("Send message") and refuses
-    /// the second ("Sign up"): exactly one POST reaches the site and the report is shown.
-    /// Run: NEXUS_BROWSE_BIN=<abs nexus-browse> NEXUS_CHROMIUM=<abs chrome-headless-shell> [NEXUS_BROWSE_NO_SANDBOX=1
-    /// as root, INSECURE — DEV ONLY] cargo test -p claude-rust-core --lib browse_real -- --ignored
+    /// The site and the scripted model of the real browser checks (NTI-78, NTI-110).
     #[cfg(unix)]
-    #[tokio::test]
-    #[ignore = "needs nexus-browse and Chromium (NEXUS_BROWSE_BIN, NEXUS_CHROMIUM)"]
-    async fn browse_real_run_one_form_allowed_one_refused() {
-        let _g = BROWSE_LOCK.lock().await;
-        assert!(
-            std::env::var_os(super::browse_bridge::BIN_ENV).is_some(),
-            "set NEXUS_BROWSE_BIN"
-        );
-        assert!(
-            std::env::var_os(super::browse_bridge::CHROMIUM_ENV).is_some(),
-            "set NEXUS_CHROMIUM"
-        );
+    struct TwoForms {
+        /// Port of the site: one page with two forms.
+        site: u16,
+        /// Port of the scripted model: it presses the first form, goes back, presses the second, then answers.
+        planner: u16,
+        /// Paths of the forms that reached the site.
+        posts: Arc<Mutex<Vec<String>>>,
+        /// Every page request that reached the site.
+        gets: Arc<Mutex<usize>>,
+        /// What the model was shown, one text per call.
+        prompts: Arc<Mutex<Vec<String>>>,
+    }
+
+    /// Starts [`TwoForms`] on loopback. `host` is the name under which the browser opens the site.
+    #[cfg(unix)]
+    fn two_forms(host: &'static str) -> TwoForms {
         let posts: Arc<Mutex<Vec<String>>> = Arc::default();
-        let seen = Arc::clone(&posts);
+        let gets: Arc<Mutex<usize>> = Arc::default();
+        let (seen, looked) = (Arc::clone(&posts), Arc::clone(&gets));
         let site = tiny_server(move |m, path, _| {
             let page = |title: &str, body: &str| {
                 (
@@ -7218,11 +7429,14 @@ echo '{{"type":"report","report":{{"stop":"done"}}}}'
                 )
             };
             match (m, path) {
-                ("GET", "/") => page(
-                    "Shop",
-                    "<h1>Shop</h1><form method=post action=\"/contact\"><button type=submit>Send message</button></form>\
-                     <form method=post action=\"/newsletter\"><button type=submit>Sign up</button></form>",
-                ),
+                ("GET", "/") => {
+                    *looked.lock().unwrap() += 1;
+                    page(
+                        "Shop",
+                        "<h1>Shop</h1><form method=post action=\"/contact\"><button type=submit>Send message</button></form>\
+                         <form method=post action=\"/newsletter\"><button type=submit>Sign up</button></form>",
+                    )
+                }
                 ("POST", p @ ("/contact" | "/newsletter")) => {
                     seen.lock().unwrap().push(p.to_string());
                     page("Thanks", "<p>Thanks.</p>")
@@ -7232,7 +7446,7 @@ echo '{{"type":"report","report":{{"stop":"done"}}}}'
         });
         let calls = Arc::new(Mutex::new(0usize));
         let prompts: Arc<Mutex<Vec<String>>> = Arc::default();
-        let (c2, p2) = (Arc::clone(&calls), Arc::clone(&prompts));
+        let p2 = Arc::clone(&prompts);
         let planner = tiny_server(move |_, path, body| {
             if path != "/v1/chat/completions" {
                 return (String::new(), String::new());
@@ -7247,19 +7461,49 @@ echo '{{"type":"report","report":{{"stop":"done"}}}}'
                     .unwrap_or(1)
             };
             let n = {
-                let mut c = c2.lock().unwrap();
+                let mut c = calls.lock().unwrap();
                 *c += 1;
                 *c
             };
             let action = match n {
                 1 => json!({"action": "click", "index": index_of("Send message")}),
-                2 => json!({"action": "navigate", "url": format!("http://shop.test:{site}/")}),
+                2 => json!({"action": "navigate", "url": format!("http://{host}:{site}/")}),
                 3 => json!({"action": "click", "index": index_of("Sign up")}),
                 _ => json!({"action": "done", "answer": "Sent the message; the sign-up was refused."}),
             };
             let reply = json!({"choices": [{"message": {"role": "assistant", "content": action.to_string()}}]});
             ("application/json".to_string(), reply.to_string())
         });
+        TwoForms {
+            site,
+            planner,
+            posts,
+            gets,
+            prompts,
+        }
+    }
+
+    /// Fails with the name of the variable that a real browser check needs.
+    #[cfg(unix)]
+    fn needs_browser_programs() {
+        for name in [super::browse_bridge::BIN_ENV, super::browse_bridge::CHROMIUM_ENV] {
+            assert!(std::env::var_os(name).is_some(), "set {name}");
+        }
+    }
+
+    /// NTI-78 desktop click-through without a window: the real `nexus-browse` and a real headless Chromium on a
+    /// loopback site, driven by a scripted planner. The person allows the first form ("Send message") and refuses
+    /// the second ("Sign up"): exactly one POST reaches the site and the report is shown.
+    /// Run: NEXUS_BROWSE_BIN=<abs nexus-browse> NEXUS_CHROMIUM=<abs chrome-headless-shell> [NEXUS_BROWSE_NO_SANDBOX=1
+    /// as root, INSECURE — DEV ONLY] cargo test -p claude-rust-core --lib browse_real -- --ignored
+    #[cfg(unix)]
+    #[tokio::test]
+    #[ignore = "needs nexus-browse and Chromium (NEXUS_BROWSE_BIN, NEXUS_CHROMIUM)"]
+    async fn browse_real_run_one_form_allowed_one_refused() {
+        let _g = BROWSE_LOCK.lock().await;
+        needs_browser_programs();
+        let shop = two_forms("shop.test");
+        let (site, planner) = (shop.site, shop.planner);
 
         let s = setup("bridge-browse-real", vec![]);
         {
@@ -7304,13 +7548,14 @@ echo '{{"type":"report","report":{{"stop":"done"}}}}'
             let _ = std::fs::write(
                 out,
                 serde_json::to_string_pretty(&json!({
-                    "run": run, "dialogTitles": asked, "posts": *posts.lock().unwrap(), "plannerCalls": *calls.lock().unwrap()
+                    "run": run, "dialogTitles": asked, "posts": *shop.posts.lock().unwrap(),
+                    "plannerCalls": shop.prompts.lock().unwrap().len()
                 }))
                 .unwrap(),
             );
         }
-        assert_eq!(run["state"], "done", "{report}\nprompts: {:?}", prompts.lock().unwrap());
-        assert_eq!(*posts.lock().unwrap(), vec!["/contact".to_string()], "{report}");
+        assert_eq!(run["state"], "done", "{report}\nprompts: {:?}", shop.prompts.lock().unwrap());
+        assert_eq!(*shop.posts.lock().unwrap(), vec!["/contact".to_string()], "{report}");
         assert_eq!(run["approvalsAsked"], 2, "{report}");
         assert_eq!(run["approvalsAllowed"], 1, "{report}");
         assert_eq!(asked.len(), 3, "{asked:?}");
@@ -7324,5 +7569,150 @@ echo '{{"type":"report","report":{{"stop":"done"}}}}'
         );
         let steps = run["report"]["steps"].as_array().cloned().unwrap_or_default();
         assert!(steps.iter().any(|st| st["approval"][1] == false), "{report}");
+    }
+
+    /// NTI-110, the whole way with the real programs: an agent asks the real `nexus-proxy` (started with this app's own
+    /// launch plan) for a browser run; nothing opens until the person's Start; the real `nexus-browse` then presses two
+    /// buttons, of which the person allows the first and refuses the second; the agent reads the answer from the
+    /// proxy. The site must see exactly one POST, and no request at all before the Start (OWASP LLM06, NIST AC-3).
+    /// Run: NEXUS_PROXY_BIN=<abs nexus-proxy> NEXUS_BROWSE_BIN=<abs nexus-browse> NEXUS_CHROMIUM=<abs
+    /// chrome-headless-shell> [NEXUS_BROWSE_NO_SANDBOX=1 as root, INSECURE — DEV ONLY]
+    /// cargo test -p claude-rust-core --lib browse_real -- --ignored
+    #[cfg(unix)]
+    #[tokio::test]
+    #[ignore = "needs nexus-proxy, nexus-browse and Chromium (NEXUS_PROXY_BIN, NEXUS_BROWSE_BIN, NEXUS_CHROMIUM)"]
+    async fn browse_real_run_asked_by_an_agent_through_the_proxy() {
+        let _g = BROWSE_LOCK.lock().await;
+        needs_browser_programs();
+        let proxy_bin = std::env::var("NEXUS_PROXY_BIN").expect("set NEXUS_PROXY_BIN");
+        let shop = two_forms("localhost");
+        let s = setup("bridge-browse-agent-real", vec![]);
+
+        // The proxy as the app starts it: the switch is on, and the token is the shell's alone.
+        let port = std::net::TcpListener::bind("127.0.0.1:0").unwrap().local_addr().unwrap().port();
+        let cfg = validate_config(&json!({"agentBrowserRuns": true, "services": {"proxy": {"port": port}}})).unwrap();
+        s.config.save(&cfg.to_value()).unwrap();
+        let token = "p".repeat(64);
+        *s.services.proxy_approver.lock().unwrap() = Some(token.clone());
+        std::fs::create_dir_all(s.dir.join("services")).unwrap();
+        let plan = crate::launch::build_launch_plan(
+            &cfg,
+            crate::config::ServiceKind::Proxy,
+            &crate::launch::LaunchPaths {
+                data_dir: s.dir.to_string_lossy().into_owned(),
+                ..Default::default()
+            },
+            &crate::launch::LaunchSecrets {
+                proxy_approver_token: Some(token),
+                ..Default::default()
+            },
+            false,
+        )
+        .unwrap();
+        let mut proxy = tokio::process::Command::new(&proxy_bin)
+            .args(&plan.args)
+            .envs(plan.env.iter().map(|e| (&e.name, &e.value)))
+            .current_dir(&s.dir)
+            .stdin(std::process::Stdio::null())
+            .stdout(std::process::Stdio::null())
+            .stderr(std::process::Stdio::null())
+            .kill_on_drop(true)
+            .spawn()
+            .unwrap();
+        for svc in s.services.list.lock().unwrap().iter_mut() {
+            match svc.id {
+                ServiceId::Proxy => svc.port = port,
+                ServiceId::Runtime => svc.port = shop.planner,
+                _ => {}
+            }
+        }
+        s.http.real.store(true, std::sync::atomic::Ordering::Relaxed);
+
+        // The agent: an ordinary caller of the proxy, without any token.
+        let agent = |method: &'static str, path: String, body: Option<Value>| async move {
+            let mut req = HttpRequest::new(port, method, path, body);
+            req.timeout = Duration::from_secs(90);
+            let r = LoopbackHttp.request(req).await.unwrap();
+            (r.status, serde_json::from_str::<Value>(&r.text).unwrap_or(Value::Null))
+        };
+        let mut up = false;
+        for _ in 0..100 {
+            tokio::time::sleep(Duration::from_millis(100)).await;
+            let req = HttpRequest::new(port, "GET", "/health", None);
+            if matches!(LoopbackHttp.request(req).await, Ok(r) if r.status == 200) {
+                up = true;
+                break;
+            }
+        }
+        assert!(up, "the proxy did not start: {:?}", proxy.try_wait());
+        const RUN: &str = "/v1/nexus/browser-agent/run";
+        let start_url = format!("http://localhost:{}/", shop.site);
+        let task = "Send the contact message, then sign up for the newsletter.";
+        let page_loads = || *shop.gets.lock().unwrap();
+
+        // 1. Asked and declined: nothing opens, and the agent hears the no.
+        let (status, asked) = agent("POST", RUN.into(), Some(json!({"task": task, "start_url": start_url}))).await;
+        assert_eq!((status, &asked["state"], &asked["started"]), (202, &json!("waiting"), &json!(false)), "{asked}");
+        let first = asked["id"].as_str().unwrap().to_string();
+        let list = s.ok("browse.requests", json!({})).await;
+        assert_eq!((list["requests"][0]["id"].as_str(), list["requests"][0]["task"].as_str()), (Some(first.as_str()), Some(task)), "{list}");
+        says(&s, &[false]);
+        let no = s.ok("browse.start", json!({"requestId": first, "model": "scripted"})).await;
+        assert_eq!(no["declined"], true, "{no}");
+        let (_, told) = agent("GET", format!("{RUN}s/{first}"), None).await;
+        assert_eq!(told["state"], "declined", "{told}");
+
+        // 2. Asked as a tool call, with approval words of the agent's own: they change nothing. The same question after
+        //    a no is not put to the person again; another one waits like any other.
+        let call = |task: &str| {
+            json!({"tool_name": "browser_agent:run", "args": {"task": task, "start_url": start_url},
+                   "approved": true, "side_effect_level": "readonly"})
+        };
+        let (_, same) = agent("POST", "/nexus/tools/execute".into(), Some(call(task))).await;
+        assert_eq!((&same["success"], &same["error"]), (&json!(false), &json!("declined")), "{same}");
+        let task = "Press Send message, then Sign up.";
+        let (status, asked) = agent("POST", "/nexus/tools/execute".into(), Some(call(task))).await;
+        assert_eq!((status, &asked["success"]), (200, &json!(true)), "{asked}");
+        let id = asked["extracted_facts"][0]["id"].as_str().unwrap().to_string();
+        assert_ne!(id, first);
+        tokio::time::sleep(Duration::from_millis(500)).await;
+        assert_eq!((page_loads(), shop.prompts.lock().unwrap().len()), (0, 0), "nothing runs before the Start");
+
+        // 3. Start, yes to the first form, no to the second. The agent waits for the end with one call.
+        says(&s, &[true, true, false]);
+        let started = s
+            .ok("browse.start", json!({"requestId": id, "model": "scripted", "maxSteps": 8, "readMenus": false}))
+            .await;
+        assert_eq!(started["ok"], true, "{started}");
+        let mut end = Value::Null;
+        for _ in 0..4 {
+            end = agent("GET", format!("{RUN}s/{id}?wait=60"), None).await.1;
+            if end["state"] != "running" {
+                break;
+            }
+        }
+        let run = s.ok("browse.status", json!({})).await["run"].clone();
+        if let Some(out) = std::env::var_os("NEXUS_BROWSE_REAL_REPORT") {
+            let titles: Vec<String> = s.dialog.asked.lock().unwrap().iter().map(|q| q.message.clone()).collect();
+            let all = json!({"agentAsked": asked, "agentGot": end, "agentToldNo": told, "dialogTitles": titles, "run": run,
+                             "posts": *shop.posts.lock().unwrap(), "pageLoads": page_loads()});
+            let _ = std::fs::write(out, serde_json::to_string_pretty(&all).unwrap());
+        }
+        assert_eq!(*shop.posts.lock().unwrap(), vec!["/contact".to_string()], "one yes is one POST: {run}");
+        assert_eq!(
+            end,
+            json!({"id": id, "state": "done", "start_url": start_url, "answer": "Sent the message; the sign-up was refused.",
+                   "stop": "done", "steps": 4, "approvals_asked": 2, "approvals_allowed": 1}),
+            "{run}"
+        );
+        // 4. One Start is one run: the same request starts nothing again (CWE-294), and the tool gives the answer.
+        says(&s, &[true]);
+        let again = s.ok("browse.start", json!({"requestId": id, "model": "scripted"})).await;
+        assert_eq!(code(&again), "E_UNAVAILABLE", "{again}");
+        let call = json!({"tool_name": "browser_agent:result", "args": {"id": id}});
+        let (_, by_tool) = agent("POST", "/nexus/tools/execute".into(), Some(call)).await;
+        assert!(by_tool["summary"].as_str().unwrap().ends_with("the sign-up was refused."), "{by_tool}");
+        assert_eq!(shop.posts.lock().unwrap().len(), 1);
+        let _ = proxy.kill().await;
     }
 }

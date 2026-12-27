@@ -31,10 +31,6 @@ use serde_json::{json, Value};
 
 /// Most tools one response lists (CWE-400); matches the registry cap in mcp_nx::catalog.
 pub const MAX_TOOLS: usize = 8_192;
-/// Opt-in env flag for the NTI-110 browser-agent runtime route and virtual MCP-NX tool.
-pub const BROWSER_AGENT_ENV: &str = "NEXUS_BROWSER_AGENT";
-/// Virtual MCP-NX tool name exposed when `NEXUS_BROWSER_AGENT=1`.
-pub const BROWSER_AGENT_TOOL: &str = "browser_agent:run";
 
 /// True when the operator switched the MCP-NX listing on (`NEXUS_MCP_NX=1`).
 pub fn mcp_nx_enabled() -> bool {
@@ -42,119 +38,6 @@ pub fn mcp_nx_enabled() -> bool {
         std::env::var("NEXUS_MCP_NX").as_deref(),
         Ok("1") | Ok("on") | Ok("true")
     )
-}
-
-/// True when the operator switched the opt-in browser agent route/tool on (`NEXUS_BROWSER_AGENT=1`).
-pub fn browser_agent_enabled() -> bool {
-    matches!(
-        std::env::var(BROWSER_AGENT_ENV).as_deref(),
-        Ok("1") | Ok("on") | Ok("true")
-    )
-}
-
-/// What the caller of `browser_agent:run` is told. SECURITY: it never claims that a run waits somewhere: nothing
-/// is stored or sent to NEXUS Desktop, so the person would look for a request that does not exist (CWE-451).
-const BROWSER_AGENT_BY_HAND: &str = "NEXUS did not start this browser run and did not send it anywhere. The person can type the task and the start page into NEXUS Desktop, Tools, Browser agent, and press Start there (Linux and macOS only).";
-
-/// Virtual MCP-NX card for `browser_agent:run` (NTI-110). It checks a request and starts nothing.
-/// Approvals NEVER travel in tool arguments; the person gives them in the native dialogs of NEXUS Desktop.
-pub fn browser_agent_tool_entry() -> Value {
-    json!({
-        "id": BROWSER_AGENT_TOOL,
-        "server": "browser_agent",
-        "name": "run",
-        "description": "Does not start a browser run and does not pass it on: it checks the task and the start page and answers that the person has to type them into NEXUS Desktop, Tools, Browser agent, and press Start there (Linux and macOS only).",
-        "input_schema": {
-            "type": "object",
-            "additionalProperties": false,
-            "required": ["task", "start_url"],
-            "properties": {
-                "task": {"type": "string", "minLength": 1, "maxLength": crate::mcp_nx::browser_agent::MAX_TASK_CHARS},
-                "start_url": {"type": "string", "minLength": 8, "maxLength": crate::mcp_nx::browser_agent::MAX_URL_CHARS},
-            }
-        },
-        "class": "destructive",
-        "read_only": false,
-    })
-}
-
-/// True if `obj` carries any forbidden caller-controlled approval field (NTI-110, CWE-862).
-pub(crate) fn has_forbidden_approval_field(obj: &serde_json::Map<String, Value>) -> bool {
-    const FORBIDDEN: &[&str] = &[
-        "approve",
-        "approved",
-        "auto_approve",
-        "approval",
-        "approval_id",
-        "approval_card",
-        "mcp_nx_approval",
-        "allow_write",
-        "allow_destructive",
-    ];
-    FORBIDDEN.iter().any(|k| obj.contains_key(*k))
-}
-
-/// Validates a `browser_agent:run` request body (`task`, `start_url`, and no approval args).
-pub(crate) fn validate_browser_agent_request(
-    body: &Value,
-) -> Result<(String, String), (&'static str, &'static str)> {
-    let Some(obj) = body.as_object() else {
-        return Err(("invalid", "request body must be a JSON object"));
-    };
-    if has_forbidden_approval_field(obj) {
-        return Err((
-            "approval_argument_refused",
-            "approvals are never accepted as tool arguments; the person gives them in NEXUS Desktop",
-        ));
-    }
-    let Some(task) = obj
-        .get("task")
-        .and_then(Value::as_str)
-        .map(str::trim)
-        .filter(|s| {
-            !s.is_empty()
-                && s.chars().count() <= crate::mcp_nx::browser_agent::MAX_TASK_CHARS
-                && !s.chars().any(char::is_control)
-        })
-    else {
-        return Err(("invalid", "task must be a non-empty bounded string"));
-    };
-    let Some(start_url) = obj
-        .get("start_url")
-        .and_then(Value::as_str)
-        .map(str::trim)
-        .filter(|u| {
-            !u.is_empty()
-                && u.chars().count() <= crate::mcp_nx::browser_agent::MAX_URL_CHARS
-                && !u.chars().any(char::is_control)
-                && (u.starts_with("http://") || u.starts_with("https://"))
-        })
-    else {
-        return Err((
-            "invalid",
-            "start_url must be a bounded http:// or https:// URL",
-        ));
-    };
-    Ok((task.to_string(), start_url.to_string()))
-}
-
-/// Answer to a valid `browser_agent:run` request, for the route and for the tool: 501, because nothing in NEXUS
-/// starts a browser run for a caller. `task` and `start_url` are repeated so the caller can show them to the person.
-pub(crate) fn browser_agent_not_started(task: &str, start_url: &str) -> Response {
-    (
-        StatusCode::NOT_IMPLEMENTED,
-        Json(json!({
-            "error": BROWSER_AGENT_BY_HAND,
-            "code": "not_started",
-            "status": "not_started",
-            "success": false,
-            "started": false,
-            "tool": BROWSER_AGENT_TOOL,
-            "task": task,
-            "start_url": start_url,
-        })),
-    )
-        .into_response()
 }
 
 /// Current UNIX epoch time in milliseconds.
@@ -289,7 +172,9 @@ pub fn listing(cards: &[ToolCard], q: &ToolsQuery) -> Result<Value, &'static str
     }
     let mut out: Vec<Value> = Vec::new();
     let mut truncated = false;
-    for c in cards {
+    // NTI-110: the two browser-request tools are not stored cards; they are listed while their switch is on.
+    let browser = crate::routes::browser_agent::cards();
+    for c in cards.iter().chain(&browser) {
         if q.server.as_deref().is_some_and(|s| s != c.server_name) {
             continue;
         }
@@ -301,16 +186,6 @@ pub fn listing(cards: &[ToolCard], q: &ToolsQuery) -> Result<Value, &'static str
             break;
         }
         out.push(tool_entry(c));
-    }
-    if browser_agent_enabled()
-        && q.server.as_deref().is_none_or(|s| s == "browser_agent")
-        && q.class.as_deref().is_none_or(|k| k == "destructive")
-    {
-        if out.len() >= MAX_TOOLS {
-            truncated = true;
-        } else {
-            out.push(browser_agent_tool_entry());
-        }
     }
     Ok(json!({"count": out.len(), "truncated": truncated, "read_only": true, "tools": out}))
 }
@@ -419,35 +294,8 @@ pub async fn approvals_decide_handler(headers: HeaderMap, Json(body): Json<Value
     }
 }
 
-/// `POST /v1/nexus/browser-agent/run` (NTI-110): opt-in route that checks a browser run a chat agent asks for.
-/// It starts, stores and sends NOTHING: a valid request gets 501 `not_started` with a text that tells the person to
-/// type the task into NEXUS Desktop.
-pub async fn browser_agent_run_handler(headers: HeaderMap, Json(body): Json<Value>) -> Response {
-    if !browser_agent_enabled() {
-        return (
-            StatusCode::NOT_FOUND,
-            Json(json!({"error": "browser agent route is off; start with NEXUS_BROWSER_AGENT=1", "code": "browser_agent_off"})),
-        )
-            .into_response();
-    }
-    if let Some(refusal) = guard(&headers) {
-        return refusal;
-    }
-    let (task, start_url) = match validate_browser_agent_request(&body) {
-        Ok(pair) => pair,
-        Err((code, msg)) => {
-            return (
-                StatusCode::BAD_REQUEST,
-                Json(json!({"error": msg, "code": code})),
-            )
-                .into_response();
-        }
-    };
-    browser_agent_not_started(&task, &start_url)
-}
-
 #[cfg(test)]
-mod nti103_nti110_tests {
+mod nti103_tests {
     use super::*;
     use axum::http::HeaderValue;
 
@@ -485,43 +333,5 @@ mod nti103_nti110_tests {
         );
         assert_eq!(approver_guard(&h).unwrap().status(), StatusCode::FORBIDDEN);
         std::env::remove_var(crate::mcp_nx::exec_gate::APPROVER_TOKEN_ENV);
-    }
-
-    #[test]
-    fn browser_agent_validation_refuses_approval_arguments_and_bad_urls() {
-        assert!(validate_browser_agent_request(&json!({
-            "task": "check title",
-            "start_url": "https://example.com",
-            "approve": true
-        }))
-        .is_err());
-        assert!(validate_browser_agent_request(&json!({
-            "task": "check title",
-            "start_url": "file:///etc/passwd"
-        }))
-        .is_err());
-        let ok = validate_browser_agent_request(&json!({
-            "task": "read page title",
-            "start_url": "http://127.0.0.1:8080/"
-        }));
-        assert!(ok.is_ok());
-    }
-
-    /// Before 2026-12-26 the answer said that a run waits for Start in NEXUS Desktop, where nothing arrived.
-    #[tokio::test]
-    async fn a_browser_run_request_is_never_reported_as_waiting() {
-        let reply = browser_agent_not_started("read page title", "http://127.0.0.1:8080/");
-        assert_eq!(reply.status(), StatusCode::NOT_IMPLEMENTED);
-        let body = axum::body::to_bytes(reply.into_body(), 1 << 16)
-            .await
-            .unwrap();
-        let v: Value = serde_json::from_slice(&body).unwrap();
-        assert_eq!(v["success"], false);
-        assert_eq!(v["started"], false);
-        assert_eq!(v["status"], "not_started");
-        assert_eq!(v["task"], "read page title");
-        assert!(v["error"].as_str().unwrap().contains("did not start"));
-        let entry = browser_agent_tool_entry().to_string();
-        assert!(entry.contains("Does not start"), "{entry}");
     }
 }

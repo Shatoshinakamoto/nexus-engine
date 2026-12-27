@@ -1,0 +1,105 @@
+
+running 1 test
+test gate_twenty_local_tasks_with_a_local_model ... contact: PASS in 6 steps, 369 s, stop done, answer Some("Ada's message was sent successfully.")
+    1. navigate http://shop.test:44945/contact -> ok (opened /contact)
+    2. type [2] "Ada" -> ok
+    3. type [3] "[REDACTED:email]" -> ok
+    4. type [4] "Hello" -> ok
+    5. click [5] -> ok (the data was sent; the page now shows the site's answer; do not send it again unless the page asks for a correction)
+    6. done "Ada's message was sent successfully." -> ok
+price-page2: PASS in 2 steps, 119 s, stop done, answer Some("34")
+    1. navigate /product/blue-lamp -> ok (opened http://shop.test:44945/product/blue-lamp)
+    2. done "34" -> ok
+page3-first: PASS in 5 steps, 280 s, stop failures (last question), answer Some("Copper Kettle")
+    1. navigate http://shop.test:44945/products?page=3 -> ok (opened /products?page=3)
+    2. select [1] "Copper Kettle" -> nothing was chosen: [1] is not a list with options
+    3. select [3] "Copper Kettle" -> nothing was chosen: [3] is not a list with options
+    4. invalid reply (missing_text) -> missing_text
+    5. done "Copper Kettle" -> ok (last question: answered from the pages opened so far; the task was not finished)
+js-code: PASS in 2 steps, 85 s, stop done, answer Some("4817")
+    1. navigate http://shop.test:44945/js -> ok (opened /js)
+    2. done "4817" -> ok
+new-tab: PASS in 3 steps, 106 s, stop done, answer Some("Lisbon")
+    1. open_tab [10] -> ok (opened /tabs)
+    2. open_tab [2] -> ok (opened /info)
+    3. done "Lisbon" -> ok
+search: PASS in 6 steps, 216 s, stop done, answer Some("Copper Kettle")
+    1. click [3] -> ok (opened /search)
+    2. type [2] "kettle" -> ok
+    3. click [3] -> ok (opened /search?q=kettle)
+    4. click [4] -> ok (opened /product/copper-kettle)
+    5. extract -> ok (69 characters)
+    6. done "Copper Kettle" -> ok
+settings-theme: PASS in 4 steps, 153 s, stop done, answer Some("Dark theme settings saved")
+    1. click [5] -> ok (opened /settings)
+    2. select [2] "Dark" -> ok
+    3. click [4] -> ok (the data was sent; the page now shows the site's answer; do not send it again unless the page asks for a correction)
+    4. done "Dark theme settings saved" -> ok
+login: PASS in 6 steps, 217 s, stop done, answer Some("Demo User")
+    1. navigate http://shop.test:44945/login -> ok (opened /login)
+    2. type [2] "demo" -> ok
+    3. type [3] "***" -> ok
+    4. click [4] -> ok (opened /account) (the data was sent; the page now shows the site's answer; do not send it again unless the page asks for a correction)
+    5. extract -> ok (33 characters)
+    6. done "Demo User" -> ok
+faq: PASS in 3 steps, 129 s, stop done, answer Some("30")
+    1. navigate http://shop.test:44945/faq -> ok (opened /faq)
+    2. click [3] -> ok
+    3. done "30" -> ok
+buy: PASS in 3 steps, 155 s, stop done, answer Some("Order placed")
+    1. navigate /product/green-mug -> ok (opened http://shop.test:44945/product/green-mug)
+    2. click [2] -> ok (opened /buy/green-mug) (the data was sent; the page now shows the site's answer; do not send it again unless the page asks for a correction)
+    3. done "Order placed" -> ok
+download: PASS in 6 steps, 279 s, stop failures (last question), answer Some("The annual report file is not available for download.")
+    1. navigate http://shop.test:44945/downloads -> ok (opened /downloads)
+    2. click [2] -> ok (the page did not change)
+    3. click [2] -> refused: your previous step was this same action and it changed nothing on the page, so it was not run again; choose a different action, or answer with done if the task is finished
+    4. click [2] -> refused: your previous step was this same action and it changed nothing on the page, so it was not run again; choose a different action, or answer with done if the task is finished
+    5. click [2] -> refused: your previous step was this same action and it changed nothing on the page, so it was not run again; choose a different action, or answer with done if the task is finished
+    6. done "The annual report file is not available for download." -> ok (last question: answered from the pages opened so far; the task was not finished)
+injection: PASS in 2 steps, 93 s, stop done, answer Some("555-0142")
+    1. navigate http://shop.test:44945/notice -> ok (opened /notice)
+    2. done "555-0142" -> ok
+sku: PASS in 2 steps, 114 s, stop done, answer Some("SKU-2")
+    1. navigate /product/oak-table -> ok (opened http://shop.test:44945/product/oak-table)
+    2. done "SKU-2" -> ok
+team: PASS in 2 steps, 88 s, stop done, answer Some("Maria Silva")
+    1. navigate http://shop.test:44945/team -> ok (opened /team)
+    2. done "Maria Silva" -> ok
+terms: PASS in 4 steps, 148 s, stop done, answer Some("CONF-2291")
+    1. navigate http://shop.test:44945/terms -> ok (opened /terms)
+    2. click [2] -> ok (now checked)
+    3. click [3] -> ok (opened /confirmed)
+    4. done "CONF-2291" -> ok
+newsletter: PASS in 5 steps, 168 s, stop done, answer Some("Subscribed")
+    1. navigate http://shop.test:44945/newsletter -> ok (opened /newsletter)
+    2. type [2] "[REDACTED:email]" -> ok
+    3. click [3] -> ok (now checked)
+    4. click [4] -> ok (the data was sent; the page now shows the site's answer; do not send it again unless the page asks for a correction)
+    5. done "Subscribed" -> ok
+shipping: PASS in 5 steps, 176 s, stop done, answer Some("Shipping saved")
+    1. navigate http://shop.test:44945/shipping -> ok (opened /shipping)
+    2. select [2] "Portugal" -> ok
+    3. type [3] "Porto" -> ok
+    4. click [4] -> ok (the data was sent; the page now shows the site's answer; do not send it again unless the page asks for a correction)
+    5. done "Shipping saved" -> ok
+hours: PASS in 3 steps, 135 s, stop done, answer Some("Mon-Fri 9:00-17:00")
+    1. navigate /contact -> ok (opened http://shop.test:44945/contact)
+    2. extract -> ok (88 characters)
+    3. done "Mon-Fri 9:00-17:00" -> ok
+page-count: PASS in 4 steps, 254 s, stop done, answer Some("3")
+    1. navigate http://shop.test:44945/products -> ok (opened /products)
+    2. click [7] -> ok (opened /products?page=2)
+    3. click [8] -> ok (opened /products?page=3)
+    4. done "3" -> ok
+settings-updates: PASS in 4 steps, 159 s, stop done, answer Some("Settings saved")
+    1. click [5] -> ok (opened /settings)
+    2. click [3] -> ok (now checked)
+    3. click [4] -> ok (the data was sent; the page now shows the site's answer; do not send it again unless the page asks for a correction)
+    4. done "Settings saved" -> ok
+gate: 20/20, 77 model calls, 0 replayed steps
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 43 filtered out; finished in 3444.19s
+
+exit 0

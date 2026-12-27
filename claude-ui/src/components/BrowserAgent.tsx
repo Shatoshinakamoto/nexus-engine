@@ -6,6 +6,9 @@
  *          (`nexus-browse`, NTI-10) run. While it works, every form that sends data, sign-in, purchase, download or
  *          password asks again in its own native dialog. The panel shows the state, the approvals asked and allowed,
  *          and at the end the agent's answer and every step with its outcome, approval and refused writes.
+ *          NTI-134: a switch "Read the site's menus first" (on by default) lets the agent read the start site's
+ *          menu pages itself before its first step; the report then lists every page it read that way.
+ *          NTI-110: the card above the form (BrowserRequests.tsx) lists the runs that agents ask for.
  * Inputs: the person's typing; `browse.status` (polled while a run goes).
  * Outputs: `browse.start` and `browse.stop` calls.
  * Security:
@@ -21,12 +24,13 @@
 import { useCallback, useEffect, useState } from "react";
 import { useBridge } from "../lib/bridge-context";
 import { toast } from "../lib/store";
-import { MAX_TASK_CHARS, notHere, startRequest, stateLabel, stepRows, stopLabel, type BrowseForm } from "../lib/browse";
+import { answerCard, MAX_TASK_CHARS, notHere, scoutNote, startRequest, stateLabel, stepRows, type BrowseForm } from "../lib/browse";
 import type { BrowseRun } from "../bridge/browse-types";
-import { Badge, Button, Callout, Card, Field, Input, KeyValues, Switch, TableWrap, TextArea } from "./ui";
+import { Badge, Button, Callout, Card, Field, Input, KeyValues, SettingRow, Switch, TableWrap, TextArea } from "./ui";
+import { BrowserRequests } from "./BrowserRequests";
 import { ModelPicker, useLocalModelSpecs } from "./ModelPicker";
 
-const EMPTY: BrowseForm = { task: "", sites: "", startUrl: "", allowHttp: false, privateLines: "", model: "", maxSteps: 15 };
+const EMPTY: BrowseForm = { task: "", sites: "", startUrl: "", allowHttp: false, privateLines: "", model: "", maxSteps: 15, maxMinutes: 15, readMenus: true };
 
 /** The Browser agent section of the Tools page. */
 export function BrowserAgent() {
@@ -80,10 +84,14 @@ export function BrowserAgent() {
   }
 
   const rows = stepRows(run?.report ?? null);
+  // NTI-134: the pages the agent read by itself before its first step (shown so nothing it opened is hidden).
+  const scout = scoutNote(run?.report ?? null);
+  const ended = run?.report ? answerCard(run.report) : null;
   const st = run ? stateLabel(run.state) : null;
 
   return (
     <div className="stack">
+      <BrowserRequests options={form} blocked={blocked} going={going} onChanged={() => void refresh()} />
       <Card
         title="Browser agent"
         subtitle="A local model drives a private, throw-away browser on the sites you list. Other sites stay blocked."
@@ -115,14 +123,29 @@ export function BrowserAgent() {
             <Field label="Most steps" htmlFor="browse-steps">
               <Input id="browse-steps" type="number" min={1} max={50} value={form.maxSteps} onChange={(e) => set("maxSteps", Number(e.target.value))} />
             </Field>
+            <Field label="Most minutes" hint="A large model on a slow computer needs more." htmlFor="browse-minutes">
+              <Input id="browse-minutes" type="number" min={1} max={60} value={form.maxMinutes} onChange={(e) => set("maxMinutes", Number(e.target.value))} />
+            </Field>
           </div>
-          <Switch checked={showPrivate} onChange={setShowPrivate} label="A site is a server on this computer or my network" />
+          {/* NTI-134: on by default (better answers on sites with menus); the person can turn it off (it costs time). */}
+          <SettingRow
+            title="Read the site's menus first"
+            description="With a start page, the agent first reads up to 60 pages of that site by itself, so it finds pages that sit behind menus. It only reads: nothing is clicked, typed or sent. This can take up to 30 seconds."
+            help="On gives better answers on sites that keep pages behind menus. Turn it off for a faster start, or when the agent should open no page on its own."
+          >
+            <Switch checked={form.readMenus} onChange={(v) => set("readMenus", v)} label="Read the site's menus first" />
+          </SettingRow>
+          <SettingRow title="A site is a server on this computer or my network" description="For a dev server: give its private address below.">
+            <Switch checked={showPrivate} onChange={setShowPrivate} label="A site is a server on this computer or my network" />
+          </SettingRow>
           {showPrivate ? (
             <>
               <Field label="Private addresses" hint="One per line: site=IP:port, for a site on the list." htmlFor="browse-private">
                 <TextArea id="browse-private" rows={2} maxLength={2000} value={form.privateLines} onChange={(e) => set("privateLines", e.target.value)} placeholder="shop.test=127.0.0.1:8080" />
               </Field>
-              <Switch checked={form.allowHttp} onChange={(v) => set("allowHttp", v)} label="Allow plain http:// (not encrypted)" />
+              <SettingRow title="Allow plain http:// (not encrypted)" description="Plain http can be read or changed on the way. Use it for local dev servers only.">
+                <Switch checked={form.allowHttp} onChange={(v) => set("allowHttp", v)} label="Allow plain http:// (not encrypted)" />
+              </SettingRow>
             </>
           ) : null}
           <Callout tone="info">
@@ -147,18 +170,28 @@ export function BrowserAgent() {
           <div className="stack">
             <KeyValues
               items={[
-                ["Task", run.task],
+                [run.byAgent ? "Task, written by an agent" : "Task", run.task],
                 ["Sites", run.hosts.join(", ")],
                 ["Model", run.model],
                 ["Approvals", `${run.approvalsAllowed} allowed of ${run.approvalsAsked} asked`],
               ]}
             />
             {run.error ? <Callout tone="danger">{run.error}</Callout> : null}
-            {run.report ? (
+            {ended ? (
               <>
-                <Callout tone={run.report.stop === "done" ? "ok" : "warn"} title={stopLabel(run.report.stop)}>
-                  {run.report.answer ? run.report.answer : "No answer."}
+                <Callout tone={ended.tone} title={ended.title}>
+                  {ended.answer}
                 </Callout>
+                {ended.note ? <div className="small muted">{ended.note}</div> : null}
+                {scout ? (
+                  <KeyValues
+                    items={[
+                      [`Pages it read by itself first (${scout.count})`, scout.pages],
+                      ...(scout.best ? ([["Page it pointed the model to", scout.best]] as [string, string][]) : []),
+                      ...(scout.blocked ? ([["What those pages tried to send (all refused)", scout.blocked]] as [string, string][]) : []),
+                    ]}
+                  />
+                ) : null}
                 <TableWrap label="Steps">
                   <table className="table">
                     <thead>

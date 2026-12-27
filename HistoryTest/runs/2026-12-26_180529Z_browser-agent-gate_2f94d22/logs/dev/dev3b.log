@@ -1,0 +1,102 @@
+warning: unused workspace dependency `nexus-ir`
+  --> Cargo.toml:96:1
+   |
+96 | nexus-ir = { path = "crates/nexus-ir" }
+   | ^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_dependencies` is set to `warn` by default
+help: consider removing the workspace dependency `nexus-ir`
+warning: unused workspace dependency `nexus-proxy`
+  --> Cargo.toml:95:1
+   |
+95 | nexus-proxy = { path = "crates/nexus-proxy" }
+   | ^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `nexus-proxy`
+warning: unused field `authors` in `workspace.package`
+  --> Cargo.toml:88:1
+   |
+88 | authors = ["NEXUS Engine Contributors"]
+   | ^^^^^^^
+   |
+   = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
+help: consider removing the field `workspace.package.authors`
+warning: workspace (manifest) generated 3 warnings
+warning: use of deprecated method `std::sync::atomic::Atomic::<u64>::fetch_update`: renamed to `try_update` for consistency
+   --> /home/user/nexus-database/crates/nxdb/src/mcp.rs:690:14
+    |
+690 |             .fetch_update(Ordering::SeqCst, Ordering::SeqCst, |n| {
+    |              ^^^^^^^^^^^^
+    |
+    = note: `#[warn(deprecated)]` on by default
+help: replace the use of the deprecated method
+    |
+690 -             .fetch_update(Ordering::SeqCst, Ordering::SeqCst, |n| {
+690 +             .try_update(Ordering::SeqCst, Ordering::SeqCst, |n| {
+    |
+
+warning: `nxdb` (lib) generated 1 warning (run `cargo fix --lib -p nxdb` to apply 1 suggestion)
+    Finished `test` profile [unoptimized] target(s) in 0.37s
+     Running tests/nti10_browser_agent.rs (target/debug/build/nexus-proxy/952369db4c8bd6cd/out/nti10_browser_agent-952369db4c8bd6cd)
+
+running 1 test
+test gate_held_out_three_ten_tasks_with_a_local_model ... pottery-date: PASS in 2 steps, 296 s, stop done, answer Some("9 May")
+    1. navigate /community/workshops/pottery -> ok (opened http://shop.test:35301/community/workshops/pottery)
+    2. done "9 May" -> ok
+knitting-room: PASS in 2 steps, 133 s, stop done, answer Some("A1")
+    1. navigate /community/workshops/knitting -> ok (opened http://shop.test:35301/community/workshops/knitting)
+    2. done "A1" -> ok
+volunteer-driver: PASS in 2 steps, 115 s, stop done, answer Some("Tomas")
+    1. navigate /community/volunteers -> ok (opened http://shop.test:35301/community/volunteers)
+    2. done "Tomas" -> ok
+lena-city: PASS in 3 steps, 147 s, stop done, answer Some("Vienna")
+    1. navigate /community/volunteers -> ok (opened http://shop.test:35301/community/volunteers)
+    2. extract -> ok (89 characters)
+    3. done "Vienna" -> ok
+stars-pages: PASS in 2 steps, 133 s, stop done, answer Some("304")
+    1. navigate /community/library/stars -> ok (opened http://shop.test:35301/community/library/stars)
+    2. done "304" -> ok
+book-count: FAIL in 12 steps, 683 s, stop failures, answer None
+    1. navigate /community -> ok (opened http://shop.test:35301/community)
+    2. navigate http://shop.test:35301/community/library?page=1 -> ok
+    3. navigate http://shop.test:35301/community/library?page=2 -> ok
+    4. back -> ok
+    5. click [4] -> ok
+    6. scroll down -> ok
+    7. click [4] -> ok (you have now opened this page 3 times; the pages you opened are listed below; follow a link you have not opened yet, or answer with done)
+    8. click [4] -> ok (same as your previous step; if the task is not finished, try a different action) (you have now opened this page 3 times; the pages you opened are listed below; follow a link you have not opened yet, or answer with done)
+    9. back -> ok (you have now opened this page 4 times; the pages you opened are listed below; follow a link you have not opened yet, or answer with done)
+    10. click [4] -> refused: you already opened that page 3 times in this task; the pages you opened are listed below; follow a link you have not opened yet, or answer with done
+    11. click [4] -> refused: you already opened that page 3 times in this task; the pages you opened are listed below; follow a link you have not opened yet, or answer with done
+    12. navigate /community/library?page=2 -> refused: you already opened that page 3 times in this task; the pages you opened are listed below; follow a link you have not opened yet, or answer with done
+green-prize-year: PASS in 3 steps, 165 s, stop done, answer Some("2023")
+    1. navigate /community/awards -> ok (opened http://shop.test:35301/community/awards)
+    2. click [3] -> ok
+    3. done "2023" -> ok
+member-level: PASS in 5 steps, 215 s, stop done, answer Some("Gold")
+    1. navigate /community/member -> ok (opened http://shop.test:35301/community/member)
+    2. type [2] "member" -> ok
+    3. type [3] "***" -> ok
+    4. click [4] -> ok
+    5. done "Gold" -> ok
+desk-close: PASS in 2 steps, 124 s, stop done, answer Some("16:00")
+    1. navigate /community/desk -> ok (opened http://shop.test:35301/community/desk)
+    2. done "16:00" -> ok
+alerts: PASS in 12 steps, 504 s, stop step_budget, answer None
+    1. navigate /community/alerts -> ok (opened http://shop.test:35301/community/alerts)
+    2. select [2] "SMS" -> ok
+    3. click [3] -> ok (now checked)
+    4. click [4] -> ok
+    5. click [4] -> no such element: use a number from 1 to 1 from the current page
+    6. click [1] -> ok
+    7. navigate /settings -> ok (opened http://shop.test:35301/settings)
+    8. click [2] -> ok (the page did not change)
+    9. click [3] -> ok (now checked)
+    10. click [2] -> ok (the page did not change)
+    11. select [2] "SMS" -> no_option
+    12. select [2] "SMS" -> refused: your previous step was this same action and it changed nothing on the page, so it was not run again; choose a different action, or answer with done if the task is finished
+gate: 9/10, 45 model calls, 0 replayed steps
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 27 filtered out; finished in 2517.40s
+

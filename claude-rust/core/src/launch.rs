@@ -300,6 +300,16 @@ pub fn build_launch_plan(
                     });
                 }
             }
+            // NTI-110: agents may ask for browser runs only when the person switched it on. SECURITY: the switch opens
+            // the asking alone; the proxy hands requests only to this shell, which holds the approver token above, and
+            // each run waits for the person's Start (NIST AC-3, CM-7).
+            if config.agent_browser_runs {
+                env.push(LaunchEnv {
+                    name: "NEXUS_BROWSER_AGENT".into(),
+                    value: "1".into(),
+                    secret: false,
+                });
+            }
             if config.services.gateway.enabled {
                 let token = token_env("NEXUS_MCP_GATEWAY_TOKEN", secrets, preview)?;
                 env.push(LaunchEnv {
@@ -848,5 +858,25 @@ mod write_grant_tests {
                 build_launch_plan(&default_config(), ServiceKind::Proxy, &paths, &bad_secrets, false).is_err()
             );
         }
+    }
+
+    /// NTI-110: agents' browser requests: off by default, and the switch reaches the proxy only.
+    #[test]
+    fn nti110_the_switch_for_agents_browser_runs_reaches_the_proxy_only() {
+        use crate::config::{default_config, validate_config};
+        let paths = LaunchPaths {
+            data_dir: "/d".into(),
+            ..Default::default()
+        };
+        let on = validate_config(&json!({"agentBrowserRuns": true, "services": {"gateway": {"enabled": true}}, "mcp": {
+            "servers": [{"name": "fs", "type": "sse", "url": "http://127.0.0.1:1/sse"}], "allowedTools": ["fs:read"]}}))
+        .unwrap();
+        let has = |cfg: &DesktopConfig, kind: ServiceKind| {
+            let plan = launch_preview(cfg, kind, &paths).unwrap();
+            plan.env.iter().any(|e| e.name == "NEXUS_BROWSER_AGENT" && e.value == "1" && !e.secret)
+        };
+        assert!(!has(&default_config(), ServiceKind::Proxy));
+        assert!(has(&on, ServiceKind::Proxy));
+        assert!(!has(&on, ServiceKind::Runtime) && !has(&on, ServiceKind::Gateway));
     }
 }

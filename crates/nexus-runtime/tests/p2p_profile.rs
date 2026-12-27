@@ -68,6 +68,7 @@ async fn start(extra: &[&str], dir: &std::path::Path, port: u16) -> Child {
 async fn p2p_profile_conformance() {
     let dir = std::env::temp_dir().join(format!("nexus-runtime-p2p-{}", std::process::id()));
     std::fs::create_dir_all(dir.join("models")).unwrap();
+    nexus_ollama::build_synthetic_transformer_gguf(&dir.join("models/tiny.gguf")).unwrap();
     // The random source of the operating system, on every platform (CWE-338).
     let mut b = [0u8; 24];
     getrandom::getrandom(&mut b).unwrap();
@@ -150,6 +151,28 @@ async fn p2p_profile_conformance() {
             .unwrap();
         assert_eq!(r.status(), 404, "{path}");
     }
+    // Model details for the node: with the token only, and without a path of this computer (CWE-200).
+    let show = |token: bool, model: &str| {
+        let r = c
+            .post(format!("{base}/api/show"))
+            .json(&serde_json::json!({ "model": model }));
+        if token {
+            r.header("authorization", &auth)
+        } else {
+            r
+        }
+    };
+    assert_eq!(show(false, "tiny").send().await.unwrap().status(), 401);
+    let r = show(true, "tiny").send().await.unwrap();
+    assert_eq!(r.status(), 200);
+    let details: Value = r.json().await.unwrap();
+    assert_eq!(details["details"]["family"], "llama", "{details}");
+    assert!(
+        !details.to_string().contains(dir.to_str().unwrap()),
+        "no absolute path in the answer"
+    );
+    assert_eq!(show(true, "nope").send().await.unwrap().status(), 404);
+    assert_eq!(show(true, "../token").send().await.unwrap().status(), 400);
     let pull = c
         .post(format!("{base}/api/pull"))
         .header("authorization", &auth)

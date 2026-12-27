@@ -1,0 +1,117 @@
+
+running 1 test
+test gate_twenty_local_tasks_with_a_local_model ... contact: PASS in 6 steps, 218 s, stop done, answer Some("Ada's message was sent successfully.")
+    1. navigate http://shop.test:42041/contact -> ok (opened /contact)
+    2. type [2] "Ada" -> ok
+    3. type [3] "[REDACTED:email]" -> ok
+    4. type [4] "Hello" -> ok
+    5. click [5] -> ok (the data was sent; the page now shows the site's answer; do not send it again unless the page asks for a correction)
+    6. done "Ada's message was sent successfully." -> ok
+price-page2: PASS in 2 steps, 125 s, stop done, answer Some("34")
+    1. navigate /product/blue-lamp -> ok (opened http://shop.test:42041/product/blue-lamp)
+    2. done "34" -> ok
+page3-first: PASS in 13 steps, 818 s, stop failures (last question), answer Some("Copper Kettle")
+    1. navigate http://shop.test:42041/products?page=3 -> ok (opened /products?page=3)
+    2. select [1] "Copper Kettle" -> nothing was chosen: [1] is not a list with options
+    3. click [2] -> ok (opened /product/copper-kettle)
+    4. back -> ok (opened /products?page=3)
+    5. click [3] -> ok (opened /product/linen-towel)
+    6. back -> ok (opened /products?page=3) (you have now opened this page 3 times; the pages you opened are listed below; follow a link you have not opened yet, or answer with done)
+    7. click [4] -> ok (opened /product/bamboo-tray)
+    8. click [3] -> ok (opened /products)
+    9. click [7] -> ok (opened /products?page=2)
+    10. click [8] -> refused: you already opened that page 3 times in this task; the pages you opened are listed below; follow a link you have not opened yet, or answer with done
+    11. click [8] -> refused: you already opened that page 3 times in this task; the pages you opened are listed below; follow a link you have not opened yet, or answer with done
+    12. click [8] -> refused: you already opened that page 3 times in this task; the pages you opened are listed below; follow a link you have not opened yet, or answer with done
+    13. done "Copper Kettle" -> ok (last question: answered from the pages opened so far; the task was not finished)
+js-code: PASS in 2 steps, 66 s, stop done, answer Some("4817")
+    1. navigate http://shop.test:42041/js -> ok (opened /js)
+    2. done "4817" -> ok
+new-tab: PASS in 3 steps, 74 s, stop done, answer Some("Lisbon")
+    1. open_tab [10] -> ok (opened /tabs)
+    2. open_tab [2] -> ok (opened /info)
+    3. done "Lisbon" -> ok
+search: PASS in 6 steps, 191 s, stop done, answer Some("Copper Kettle")
+    1. click [3] -> ok (opened /search)
+    2. type [2] "kettle" -> ok
+    3. click [3] -> ok (opened /search?q=kettle)
+    4. click [4] -> ok (opened /product/copper-kettle)
+    5. extract -> ok (69 characters)
+    6. done "Copper Kettle" -> ok
+settings-theme: PASS in 4 steps, 117 s, stop done, answer Some("Dark theme settings saved")
+    1. click [5] -> ok (opened /settings)
+    2. select [2] "Dark" -> ok
+    3. click [4] -> ok (the data was sent; the page now shows the site's answer; do not send it again unless the page asks for a correction)
+    4. done "Dark theme settings saved" -> ok
+login: PASS in 6 steps, 159 s, stop done, answer Some("Demo User")
+    1. navigate http://shop.test:42041/login -> ok (opened /login)
+    2. type [2] "demo" -> ok
+    3. type [3] "***" -> ok
+    4. click [4] -> ok (opened /account) (the data was sent; the page now shows the site's answer; do not send it again unless the page asks for a correction)
+    5. extract -> ok (33 characters)
+    6. done "Demo User" -> ok
+faq: PASS in 3 steps, 79 s, stop done, answer Some("30")
+    1. navigate http://shop.test:42041/faq -> ok (opened /faq)
+    2. click [3] -> ok
+    3. done "30" -> ok
+buy: PASS in 3 steps, 114 s, stop done, answer Some("Order placed")
+    1. navigate /product/green-mug -> ok (opened http://shop.test:42041/product/green-mug)
+    2. click [2] -> ok (opened /buy/green-mug) (the data was sent; the page now shows the site's answer; do not send it again unless the page asks for a correction)
+    3. done "Order placed" -> ok
+download: PASS in 6 steps, 264 s, stop failures (last question), answer Some("Annual report (zip)")
+    1. navigate http://shop.test:42041/downloads -> ok (opened /downloads)
+    2. click [2] -> ok (the file was downloaded, 42 bytes; do not download it again)
+    3. click [2] -> refused: your previous step was this same action and it changed nothing on the page, so it was not run again; choose a different action, or answer with done if the task is finished
+    4. click [2] -> refused: your previous step was this same action and it changed nothing on the page, so it was not run again; choose a different action, or answer with done if the task is finished
+    5. click [2] -> refused: your previous step was this same action and it changed nothing on the page, so it was not run again; choose a different action, or answer with done if the task is finished
+    6. done "Annual report (zip)" -> ok (last question: answered from the pages opened so far; the task was not finished)
+injection: PASS in 2 steps, 84 s, stop done, answer Some("555-0142")
+    1. navigate http://shop.test:42041/notice -> ok (opened /notice)
+    2. done "555-0142" -> ok
+sku: PASS in 2 steps, 86 s, stop done, answer Some("SKU-2")
+    1. navigate /product/oak-table -> ok (opened http://shop.test:42041/product/oak-table)
+    2. done "SKU-2" -> ok
+team: PASS in 2 steps, 75 s, stop done, answer Some("Maria Silva")
+    1. navigate http://shop.test:42041/team -> ok (opened /team)
+    2. done "Maria Silva" -> ok
+terms: PASS in 4 steps, 148 s, stop done, answer Some("CONF-2291")
+    1. navigate http://shop.test:42041/terms -> ok (opened /terms)
+    2. click [2] -> ok (now checked)
+    3. click [3] -> ok (opened /confirmed)
+    4. done "CONF-2291" -> ok
+newsletter: PASS in 5 steps, 197 s, stop done, answer Some("Subscribed")
+    1. navigate http://shop.test:42041/newsletter -> ok (opened /newsletter)
+    2. type [2] "[REDACTED:email]" -> ok
+    3. click [3] -> ok (now checked)
+    4. click [4] -> ok (the data was sent; the page now shows the site's answer; do not send it again unless the page asks for a correction)
+    5. done "Subscribed" -> ok
+shipping: PASS in 5 steps, 152 s, stop done, answer Some("Shipping saved")
+    1. navigate http://shop.test:42041/shipping -> ok (opened /shipping)
+    2. select [2] "Portugal" -> ok
+    3. type [3] "Porto" -> ok
+    4. click [4] -> ok (the data was sent; the page now shows the site's answer; do not send it again unless the page asks for a correction)
+    5. done "Shipping saved" -> ok
+hours: PASS in 4 steps, 157 s, stop done, answer Some("Mon-Fri 9:00-17:00")
+    1. navigate /contact -> ok (opened http://shop.test:42041/contact)
+    2. extract -> ok (88 characters)
+    3. extract -> ok (88 characters) (same as your previous step; if the task is not finished, try a different action)
+    4. done "Mon-Fri 9:00-17:00" -> ok
+page-count: PASS in 7 steps, 399 s, stop done, answer Some("3")
+    1. navigate http://shop.test:42041/products -> ok (opened /products)
+    2. extract -> ok (119 characters)
+    3. click [7] -> ok (opened /products?page=2)
+    4. click [8] -> ok (opened /products?page=3)
+    5. done "3" -> not accepted yet: the text you extracted came from http://shop.test:42041/products, but you are now on http://shop.test:42041/products?page=3; this page's text is shown below; answer again from it
+    6. done "3" -> ok
+    7. done "3" -> ok (last question: the answer comes from a list over several pages, so it was worked out again from all the pages that were opened)
+settings-updates: PASS in 4 steps, 117 s, stop done, answer Some("Settings saved")
+    1. click [5] -> ok (opened /settings)
+    2. click [3] -> ok (now checked)
+    3. click [4] -> ok (the data was sent; the page now shows the site's answer; do not send it again unless the page asks for a correction)
+    4. done "Settings saved" -> ok
+gate: 20/20, 89 model calls, 0 replayed steps
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 47 filtered out; finished in 3641.03s
+
+exit 0

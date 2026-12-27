@@ -1,0 +1,88 @@
+
+running 1 test
+test gate_route_memory_repeat_ten_tasks_with_a_local_model ... careers: PASS in 3 steps, 89 s, stop done, answer Some("Berlin")
+    1. navigate /careers -> ok (opened http://shop.test:34807/careers)
+    2. extract -> ok (80 characters)
+    3. done "Berlin" -> ok
+event-date: PASS in 2 steps, 80 s, stop done, answer Some("21 March")
+    1. navigate /events/spring -> ok (opened http://shop.test:34807/events/spring)
+    2. done "21 March" -> ok
+feedback: PASS in 8 steps, 212 s, stop done, answer Some("Feedback submitted")
+    1. navigate /feedback -> ok (opened http://shop.test:34807/feedback)
+    2. click [2] -> ok (the page did not change)
+    3. click [2] -> refused: your previous step was this same action and it changed nothing on the page, so it was not run again; choose a different action, or answer with done if the task is finished
+    4. click [2] -> refused: your previous step was this same action and it changed nothing on the page, so it was not run again; choose a different action, or answer with done if the task is finished
+    5. select [2] "5" -> ok
+    6. type [3] "Great shop." -> ok
+    7. click [4] -> ok (the data was sent; the page now shows the site's answer; do not send it again unless the page asks for a correction)
+    8. done "Feedback submitted" -> ok
+gift: FAIL in 6 steps, 192 s, stop done, answer Some("Gift card bought")
+    1. navigate /gift -> ok (opened http://shop.test:34807/gift)
+    2. type [3] "[REDACTED:email]" -> ok
+    3. click [2] -> ok (the page did not change)
+    4. click [2] -> refused: your previous step was this same action and it changed nothing on the page, so it was not run again; choose a different action, or answer with done if the task is finished; the form on this page is filled in but not sent; if it is complete, click [4] "Buy gift card" to send it
+    5. click [4] -> ok (the data was sent; the page now shows the site's answer; do not send it again unless the page asks for a correction)
+    6. done "Gift card bought" -> ok
+warranty: FAIL in 7 steps, 247 s, stop failures (last question), answer Some("The website does not specify the number of years of warranty for every product.")
+    1. navigate /support -> ok (opened http://shop.test:34807/support)
+    2. navigate http://shop.test:34807/support -> ok
+    3. scroll down -> ok
+    4. scroll down -> refused: your previous step was this same action and it changed nothing on the page, so it was not run again; choose a different action, or answer with done if the task is finished
+    5. scroll down -> refused: your previous step was this same action and it changed nothing on the page, so it was not run again; choose a different action, or answer with done if the task is finished
+    6. scroll down -> refused: your previous step was this same action and it changed nothing on the page, so it was not run again; choose a different action, or answer with done if the task is finished
+    7. done "The website does not specify the number of years of warranty for every product." -> ok (last question: answered from the pages opened so far; the task was not finished)
+cheapest-page2: PASS in 11 steps, 384 s, stop failures (last question), answer Some("The cheapest product on page 2 is the Clay Pot for $15.")
+    1. navigate http://shop.test:34807/products?page=2 -> ok (opened /products?page=2)
+    2. click [5] -> ok (opened /product/clay-pot)
+    3. back -> ok (opened /products?page=2)
+    4. click [5] -> ok (opened /product/clay-pot)
+    5. back -> ok (opened /products?page=2) (you have now opened this page 3 times; the pages you opened are listed below; follow a link you have not opened yet, or answer with done)
+    6. click [5] -> ok (opened /product/clay-pot) (you have now opened this page 3 times; the pages you opened are listed below; follow a link you have not opened yet, or answer with done)
+    7. scroll down -> ok
+    8. scroll down -> refused: your previous step was this same action and it changed nothing on the page, so it was not run again; choose a different action, or answer with done if the task is finished
+    9. scroll down -> refused: your previous step was this same action and it changed nothing on the page, so it was not run again; choose a different action, or answer with done if the task is finished
+    10. scroll down -> refused: your previous step was this same action and it changed nothing on the page, so it was not run again; choose a different action, or answer with done if the task is finished
+    11. done "The cheapest product on page 2 is the Clay Pot for $15." -> ok (last question: answered from the pages opened so far; the task was not finished)
+lamp-count: PASS in 13 steps, 469 s, stop step_budget (last question), answer Some("2")
+    1. click [3] -> ok (opened /search)
+    2. type [2] "lamp" -> ok
+    3. click [3] -> ok (opened /search?q=lamp)
+    4. extract -> ok (75 characters)
+    5. extract -> ok (75 characters) (same as your previous step; if the task is not finished, try a different action)
+    6. extract -> refused: this would be the same action 3 times in a row on this page, so it was not run; choose a different action, or answer with done if the task is finished
+    7. click [4] -> ok (opened /product/steel-lamp)
+    8. click [3] -> ok (opened /products)
+    9. click [7] -> ok (opened /products?page=2)
+    10. click [7] -> ok (opened /products?page=1)
+    11. click [7] -> ok (opened /products?page=2)
+    12. extract -> ok (136 characters)
+    13. done "2" -> ok (last question: answered from the pages opened so far; the task was not finished)
+theme-blue: PASS in 4 steps, 96 s, stop done, answer Some("Settings saved")
+    1. click [5] -> ok (opened /settings)
+    2. select [2] "Blue" -> ok
+    3. click [4] -> ok (the data was sent; the page now shows the site's answer; do not send it again unless the page asks for a correction)
+    4. done "Settings saved" -> ok
+ship-abroad: PASS in 3 steps, 95 s, stop done, answer Some("12")
+    1. navigate /support -> ok (opened http://shop.test:34807/support)
+    2. click [3] -> ok
+    3. done "12" -> ok
+brass-sku: PASS in 2 steps, 79 s, stop done, answer Some("SKU-10")
+    1. navigate /product/brass-clock -> ok (opened http://shop.test:34807/product/brass-clock)
+    2. done "SKU-10" -> ok
+gate: 8/10, 59 model calls, 0 replayed steps
+careers: PASS in 6 steps, 219 s, stop done, answer Some("Berlin")
+    1. navigate http://shop.test:34807/jobs -> refused: /jobs was not shown on any page in this task (guessed addresses often do not exist); follow a link instead; the start page's links are listed below
+    2. navigate http://shop.test:34807/jobs -> refused: /jobs was not shown on any page in this task (guessed addresses often do not exist); follow a link instead; the start page's links are listed below
+    3. navigate http://shop.test:34807/more -> ok (opened /more)
+    4. navigate http://shop.test:34807/careers -> ok (opened /careers)
+    5. extract -> ok (80 characters) (replayed from memory, no model call)
+    6. done "Berlin" -> ok
+event-date: PASS in 8 steps, 239 s, stop done, answer Some("21 March")
+    1. navigate http://shop.test:34807/events -> refused: /events was not shown on any page in this task (guessed addresses often do not exist); follow a link instead; the start page's links are listed below
+    2. navigate http://shop.test:34807/events -> refused: /events was not shown on any page in this task (guessed addresses often do not exist); follow a link instead; the start page's links are listed below
+    3. navigate http://shop.test:34807/more -> ok (opened /more)
+    4. navigate /events -> ok (opened http://shop.test:34807/events)
+    5. click [2] -> ok (opened /events/spring)
+    6. extract -> ok (44 characters)
+    7. extract -> ok (44 characters) (replayed from memory, no model call)
+    8. done "21 March" -> ok

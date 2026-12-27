@@ -4,7 +4,7 @@ description: A local model drives a throw-away browser on sites you list, with a
 group: Agents and tools
 order: 40
 status: partial
-status_note: The browser controls are tested on Linux, but a 7B model solved 0 of 10 tasks on two sets of new pages; Windows is refused, and no Mac run and no hands-on desktop test is archived.
+status_note: The browser controls are tested on Linux, but on pages it had never seen a 7B model solved 8 of 10 tasks, and one of the misses was a wrong answer; Windows is refused, and no Mac run and no hands-on desktop test is archived.
 ref: docs/features/browser-agent.md, docs/features/remote-hands-presence.md, docs/features/command-risk.md
 ---
 # The browser agent and remote hands
@@ -30,22 +30,25 @@ this page is a separate switch, "I'm here". It tells a remote-control program to
 | Memory of routes that worked | Off, terminal only | `--memory FOLDER` |
 | **I'm here** switch | Off until you use it. No archived test in the Windows desktop | **Tools › Toolkits**, card **Remote hands** |
 
-No chat tool and no web route starts the browser agent. A program can only ask, and only if you started the
-NEXUS proxy by hand with `NEXUS_BROWSER_AGENT=1`. The route `POST /v1/nexus/browser-agent/run` and the tool
-`browser_agent:run` then check the task and the start address, start nothing and pass nothing on. The answer is error 501
-with the code `not_started`. It says that a person has to type the task and the start page into **Tools › Browser
-agent** and press **Start** there. A build from before 26 December 2026 answers as if a request were waiting in the
-desktop, which was never the case.
+An agent in a chat can ask for a browser run, but it can never start one. This is off until you switch on
+**Tools › Browser agent › Requests from agents** and restart the proxy on **Home**. An agent then uses the tool
+`browser_agent:run` or the route `POST /v1/nexus/browser-agent/run`, and its request waits in the desktop for up to 10
+minutes. You see the task and the page, and only your **Start** begins the run. The agent gets the answer and three
+counts, not the pages that were visited.
+[A test with the real programs](repo:HistoryTest/runs/2026-12-26_183424Z_claude-desktop_61e999a/RUN.md), a scripted model and no window passed.
 
 ## How the browser agent works
 
 1. **You give a task and a list of sites.** The task may have up to 4,000 characters. Up to 8 sites in the desktop.
 2. **An empty browser starts.** It is Chromium with a fresh profile: no cookies, no saved passwords, none of your tabs.
    Chromium is not part of NEXUS. Install it yourself.
-3. **The model sees the page as text.** Links, buttons and fields are numbered, at most 150 of them (`MAX_ELEMENTS`),
+3. **It looks around first.** Before the first step it reads up to 60 pages of the start page's own site, for at most 30
+   seconds, to find out which menu leads where. It only opens pages, it sends nothing. `--no-scout` turns this off.
+4. **The model sees the page as text.** Links, buttons and fields are numbered, at most 150 of them (`MAX_ELEMENTS`),
    with a piece of the page's text.
-4. **It answers with one action**, such as "click 7" or "type into 3". NEXUS checks the action and carries it out.
-5. **It repeats** until it has an answer or a limit is reached: 15 steps, 300 seconds or 3 failures in a row by default.
+5. **It answers with one action**, such as "click 7" or "type into 3". NEXUS checks the action and carries it out.
+6. **It repeats** until it has an answer or a limit is reached: 15 steps, 900 seconds or 3 failures in a row by default.
+   If the steps or the time run out, the model gets one last question about the pages it opened. The report marks such an answer.
 
 You get a report with the answer and every step.
 
@@ -69,7 +72,7 @@ You get a report with the answer and every step.
 
 ## How well does it do with small models?
 
-Not well enough to rely on. All runs below used a small test website and a cloud computer without a GPU, with 12 steps
+Better than before, and still not well enough to rely on. All runs below used a small test website and a cloud computer without a GPU, with 12 steps
 per task. The first line used a 1.5B model, all others Qwen2.5 7B in a 4-bit file.
 
 | Task set | Solved |
@@ -80,13 +83,19 @@ per task. The first line used a 1.5B model, all others Qwen2.5 7B in a 4-bit fil
 | First set of 10 new tasks, with an earlier version | [6 of 10](repo:HistoryTest/runs/2026-12-13_055307Z_browser-agent-gate_444373c/RUN.md) |
 | Second set of 10 new tasks | [0 of 10](repo:HistoryTest/runs/2026-12-13_071854Z_browser-agent-gate_75f6a44/RUN.md) |
 | Third set of 10 new tasks | [0 of 10](repo:HistoryTest/runs/2026-12-22_124242Z_browser-agent-nti134_403a716/RUN.md) |
+| The 20 practice tasks, now that it looks around first | [20 of 20](repo:HistoryTest/runs/2026-12-26_180233Z_browser-agent-gate_2f94d22/RUN.md) |
+| Fourth set of 10 new tasks | [7 of 10](repo:HistoryTest/runs/2026-12-26_180234Z_browser-agent-gate_2f94d22/RUN.md) |
+| The 20 practice tasks after three more fixes | [20 of 20](repo:HistoryTest/runs/2026-12-26_210919Z_browser-agent-gate_fc83fa9/RUN.md) |
+| Fifth set of 10 new tasks | [8 of 10](repo:HistoryTest/runs/2026-12-26_200842Z_browser-agent-gate_fc83fa9/RUN.md) |
 
-The 18 of 20 is the best number and the least useful one, because the agent had been improved on those same tasks. The new
-sets show what to expect on a site it does not know. In the last two sets the facts were behind a menu inside a menu. In
-the third set the model never followed that path. It opened pages with similar names or repeated itself.
+The 20 of 20 is the best number and the least useful one, because the agent had been improved on those same tasks. The new
+sets show what to expect on a site it does not know. In the last four sets the facts were behind a menu inside a menu. In
+the third set the model never followed that path. In the fourth it reached the right page in 9 of 10 tasks. It
+then counted only the second half of a list, missed one page, and filled in a form without saving it. Those three faults were fixed before the fifth set, which met the
+goal of 8. Its two misses: it never found the page about bird vets, and it named an older notice as the latest one.
 
 The limits held even when the tasks failed. In the third set, a planted link to a site that was not on the list was
-refused every time. A task took about 2.8 minutes on average in the first run of the 20.
+refused every time. A task took about 3 minutes on average in the last run of the 20.
 
 :::honest What does not work yet
 - Do not trust an answer without checking the page. Some failed tasks ended with a wrong answer, not with an error.
@@ -97,7 +106,7 @@ refused every time. A task took about 2.8 minutes on average in the first run of
   shows in the list of running programs while the task runs and stays in your command history.
 - There is no archived score for a model larger than 7B.
 - Route memory was meant to save 30 percent of the model calls on a repeated task set. It
-  [saved 5.5 percent](repo:HistoryTest/runs/2026-12-13_055307Z_browser-agent-gate_444373c/RUN.md): 73 calls became 69.
+  [saved 17 percent](repo:HistoryTest/runs/2026-12-26_233454Z_browser-agent-gate_ac644a2/RUN.md): 54 calls became 45.
 - Requests that only read a page are never held for a yes. A badly built site can still change something on such a
   request, and a page can put data into the address of one, to a site on your list. The locks lower the risk, they do
   not remove it: list only sites you trust, and use an account that can do little.
@@ -145,7 +154,7 @@ your path. If it finds none, set `NEXUS_CHROMIUM` to the browser's full path.
 :::code Where it lives in the code
 - The agent and its limits: [`browser_agent.rs`](repo:crates/nexus-proxy/src/mcp_nx/browser_agent.rs)
 - The browser, the site filter and the lock on sending: [`browser.rs`](repo:crates/nexus-proxy/src/mcp_nx/browser.rs)
-- The route that only checks requests and starts nothing: [`mcp_nx.rs`](repo:crates/nexus-proxy/src/routes/mcp_nx.rs)
+- The requests of agents: [`browser_agent.rs`](repo:crates/nexus-proxy/src/routes/browser_agent.rs), looking around first: [`browser_scout.rs`](repo:crates/nexus-proxy/src/mcp_nx/browser_scout.rs)
 - The command: [`nexus-browse.rs`](repo:crates/nexus-proxy/src/bin/nexus-browse.rs), the desktop side: [`browse_bridge.rs`](repo:claude-rust/core/src/browse_bridge.rs)
 - The switch: [`hands_presence_routes.rs`](repo:crates/nexus-runtime/src/hands_presence_routes.rs), [`RemoteHands.tsx`](repo:claude-ui/src/components/RemoteHands.tsx)
 :::

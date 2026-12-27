@@ -17,7 +17,15 @@ import type { DocsAction, DocsActResult, DocsFail, DocsView } from "./docs-types
 import type { SheetCalc, SheetEdit } from "./sheets-types";
 import type { RosterFail, RosterList, RosterProfileView } from "./roster-types";
 import type { A2AAgentAction, A2AAgentsResult, A2ADirectory, A2AFail, A2AList, A2ATaskAction, A2ATaskView } from "./a2a-types";
-import type { BrowseStartRequest, BrowseStartResult, BrowseStatusResult, BrowseStopResult } from "./browse-types";
+import type {
+  BrowseDeclineResult,
+  BrowseRequestsResult,
+  BrowseRequestStart,
+  BrowseStartRequest,
+  BrowseStartResult,
+  BrowseStatusResult,
+  BrowseStopResult,
+} from "./browse-types";
 
 /** One row of the usage summary (plan NTI-88); `cost` is present only when a price is known. */
 export interface UsageRow {
@@ -739,6 +747,8 @@ export interface DesktopConfig {
   hfMirror?: string;
   /** NTI-137: when true, file SHA-256 hashes are also read from the mirror instead of huggingface.co. */
   hfMirrorTrustHashes?: boolean;
+  /** NTI-110: agents may ask for browser runs (Tools › Browser agent); left out while off. Each run waits for Start. */
+  agentBrowserRuns?: boolean;
 }
 
 /** The proxy's live tuning keys (`/nexus/config`), with the ranges the proxy itself enforces. */
@@ -1304,11 +1314,16 @@ export interface Bridge extends HubBridgeParts {
    * Browser agent (plan NTI-78): `start` asks the person in a native dialog that lists the task and every site, then
    * runs `nexus-browse`; each risky action (form, sign-in, purchase, download, password) asks again in its own native
    * dialog. The window can only ask, read the status and stop; nothing here approves anything.
+   *
+   * NTI-110: `requests` lists the runs that agents ask for (while the setting is on), `start` with a `requestId` opens
+   * the same native dialog for one of them, and `decline` tells the agent no.
    */
   browse: {
-    start(req: BrowseStartRequest): Promise<BrowseStartResult>;
+    start(req: BrowseStartRequest | BrowseRequestStart): Promise<BrowseStartResult>;
     status(): Promise<BrowseStatusResult>;
     stop(): Promise<BrowseStopResult>;
+    requests(): Promise<BrowseRequestsResult>;
+    decline(id: string): Promise<BrowseDeclineResult>;
   };
   docs: {
     get(id: string, projectId?: string): Promise<DocsView | DocsFail>;

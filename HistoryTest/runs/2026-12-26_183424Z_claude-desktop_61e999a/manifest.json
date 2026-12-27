@@ -1,0 +1,94 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "9a06d3fe3b780c2961224f9c568907ba80ab41de88109e443c93980ea2d17408",
+   "size": 2911
+  },
+  "command.txt": {
+   "sha256": "4c98ef2ac8656c8e92992d03cd404a5a6c222bda2374b9a4e0e137afa9a96ffe",
+   "size": 21
+  },
+  "environment.md": {
+   "sha256": "7bd15a58487162699e27f3be3c5e44d1fb92d4eb17509406fb7d61d6a73c18e3",
+   "size": 133
+  },
+  "logs/deskrun/cr_all2.log": {
+   "sha256": "cab1c11842f8e26e96135f28cda447c81ba494713deaa2f553bcbca127e5c699",
+   "size": 71979
+  },
+  "logs/deskrun/crjs.log": {
+   "sha256": "2cf672dc4b9da6dba28346f602c781ead622e2fe7a9736b91d982ee6eabe3157",
+   "size": 10428
+  },
+  "logs/deskrun/nti110_real2.log": {
+   "sha256": "b9683f6ae777ef16055e9fbd616bde5a7b535ee4f6b20225ea95f612d7203bca",
+   "size": 381
+  },
+  "logs/deskrun/nti78_real2.log": {
+   "sha256": "ebd93c7f05b8c2d22dc7ddccb0a58129b074c954c6c14a649e167790b080bb76",
+   "size": 374
+  },
+  "logs/deskrun/rt2.log": {
+   "sha256": "801f453743e031abdc74369a1d97c16b5eaca89f370a3ed124da5c7a9da4cc4c",
+   "size": 2991
+  },
+  "logs/deskrun/ui_all2.log": {
+   "sha256": "f32d5dee73b7658d4e0c20f77125bf3865387b5c289b57e02d829330f9f50329",
+   "size": 176412
+  },
+  "logs/deskrun/ui_tc.log": {
+   "sha256": "9de475cab8236cdeda262471edfc1e1f0e9e50ff751b10530efa4f0e8ad7429b",
+   "size": 76
+  },
+  "results/nti110_real2.json": {
+   "sha256": "6e7a8f48381e10245a738adb41cb337a288465b3afeb5c44de64c1268282a83a",
+   "size": 3453
+  },
+  "results/nti78_real2.json": {
+   "sha256": "090fb7527e443328975d5b2b351d4b20efb54fe9b5ade9cfdc2805be34019f38",
+   "size": 2279
+  },
+  "results/summary.txt": {
+   "sha256": "6bab0c46a5897ac8acbefdcd9b0f352eb79e0bb88a287408eb34510dac6b9236",
+   "size": 272
+  }
+ },
+ "previous": {
+  "manifest_sha256": "9c0013dfd1d60ad8dc90a75d313c63a83f0fabde851276d399fd9378ec79a894",
+  "run_id": "2026-12-26_183423Z_browser-agent_61e999a"
+ },
+ "run": {
+  "area": "claude-desktop",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-26T18:34:24Z",
+  "commit": "61e999a04720d0f48b44d3045ce97eec1c234750",
+  "count_unit": "",
+  "date_utc": "2026-12-26T18:34:24Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-26_183424Z_claude-desktop_61e999a",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 1686,
+  "record": "imported",
+  "redactions": {
+   "logs/deskrun/cr_all2.log": {
+    "secret": 1
+   }
+  },
+  "requested_by": "Claude (NTI thread)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "An agent asks for a browser run through the real programs; desktop core, window and runtime profile suites (NTI-110, NTI",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

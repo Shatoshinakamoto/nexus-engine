@@ -1,0 +1,70 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "4893c28a62f7f421b92ea680ece83a3c56bf3764302a6bb8cb679b2c4488bddd",
+   "size": 1982
+  },
+  "command.txt": {
+   "sha256": "fe8830898c8df0d8ec0bc905addaf08ee3063e6855e82eb82982de3f1564c03e",
+   "size": 182
+  },
+  "environment.md": {
+   "sha256": "1fe3fc54d09cf69d0eada8ad99297a45a1ed0a28e0adbc9a35f69bb1d6d7e3d5",
+   "size": 132
+  },
+  "logs/mrg/desktop-core.log": {
+   "sha256": "7423d1ce85e824f8e72a14f405ef11185407753546d2122069481b4f15ddf654",
+   "size": 74075
+  },
+  "logs/mrg/egress-audit.log": {
+   "sha256": "ad3e70c0edf216f809aa4a6a6195cb633e418751e7df276bf258bff19629abef",
+   "size": 2252
+  },
+  "logs/mrg/proxy.log": {
+   "sha256": "dc3c7a32fd8711f3177346b0436aaeba81fa20bd18bb683349e545d4ad2afee7",
+   "size": 53242
+  },
+  "results/summary.txt": {
+   "sha256": "4c9e7a948bb861130527a122580c433ea59ed943f60d37116661a46832c44705",
+   "size": 271
+  }
+ },
+ "previous": {
+  "manifest_sha256": "590d4127423a86166a3e32433e86c5e3bcdb9d8af772eadff7642ae9c8297cd7",
+  "run_id": "2026-12-26_234521Z_browser-agent_4f36b80"
+ },
+ "run": {
+  "area": "browser-agent",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-27T00:00:13Z",
+  "commit": "1198593fc63ddcb05598583f7557c9a215325ab2",
+  "count_unit": "",
+  "date_utc": "2026-12-27T00:00:13Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-27_000013Z_browser-agent_1198593",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 2478,
+  "record": "imported",
+  "redactions": {
+   "logs/mrg/desktop-core.log": {
+    "secret": 1
+   }
+  },
+  "requested_by": "Claude (NTI thread)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Pull request 608 after merging main (#589, #601, #612): proxy, desktop core, window tests",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

@@ -13,7 +13,7 @@ registered non-checkbox action/milestone sections. See PLAN_SECTIONS in the
 generator for exact section boundaries. Source lines are
 navigation hints; the full source supplies context and acceptance criteria.
 
-TOTAL INVENTORY ENTRIES = 140798. This is a source-entry count, NOT a
+TOTAL INVENTORY ENTRIES = 140802. This is a source-entry count, NOT a
 count of unique engineering tasks or a workload estimate. It deliberately
 includes overlapping plans, hierarchical milestones/subtasks, research
 proposals, recurring release work, historical items and templates. CAP mirror
@@ -27,7 +27,7 @@ prose, uncatalogued tables and external plans may contain additional tasks.
       can still contain limitations. [ ] = source-unchecked, source-partial, or
       source-unmarked; unmarked does not mean unimplemented. For every item the
       status and source are printed. Independent verification is a separate
-      field: only 3 item(s) are marked independently verified, not 140098.
+      field: only 3 item(s) are marked independently verified, not 140099.
       The initial review and practical next priorities are preserved in
       docs/roadmap/MASTER-ROADMAP-INITIAL-REVIEW.txt.
 
@@ -740,7 +740,7 @@ docs/roadmap/MOE-ENGRAM-MODEL-CONVERSION-PLAN.md | checkbox-only | total=0 | sou
 docs/roadmap/MULTI-DEVICE-COMPUTE-PLAN.md | checkboxes + feature-plan task rows | total=20 | source-claimed complete=3 | needs review=17 | independently verified=0 | not independently verified=20
 docs/roadmap/NATIVE-FORMAT-LOADING-PLAN.md | checkboxes + feature-plan task rows | total=10 | source-claimed complete=7 | needs review=3 | independently verified=0 | not independently verified=10
 docs/roadmap/NATIVE-RUNTIME-PLAN.md | checkboxes + feature-plan task rows | total=11 | source-claimed complete=11 | needs review=0 | independently verified=0 | not independently verified=11
-docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md | checkboxes + feature-plan task rows | total=154 | source-claimed complete=106 | needs review=48 | independently verified=0 | not independently verified=154
+docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md | checkboxes + feature-plan task rows | total=158 | source-claimed complete=107 | needs review=51 | independently verified=0 | not independently verified=158
 docs/roadmap/NETWORK-BENCHMARK-SCORING-PLAN.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/roadmap/NETWORK-TRAINING-ROADMAP.md | checkboxes + feature-plan task rows | total=18 | source-claimed complete=18 | needs review=0 | independently verified=0 | not independently verified=18
 docs/roadmap/NEURO-SYNAPTIC-PLAN.md | checkboxes + feature-plan task rows | total=18 | source-claimed complete=18 | needs review=0 | independently verified=0 | not independently verified=18
@@ -1220,7 +1220,7 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
 [x] UNX-RSH-09 | Study: quantisation-aware training or distillation into the Nexus ternary layout, against today's round-to-nearest conversion, on one small public model
     source=docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md:334 | source-claims-done | independently-verified=no | phase=P7; dependencies=`UNX-RSH-01`; label=Met on 2026-11-26 (Report with a verdict, task-level: [`../../research/qat-ternary-study.md`](../../research/qat-ternary-study.md)):
 
-===== Feature-plan task rows | total=641 | source-claimed complete=515 | needs review=126 | independently verified=0 | not independently verified=641 =====
+===== Feature-plan task rows | total=645 | source-claimed complete=516 | needs review=129 | independently verified=0 | not independently verified=645 =====
 [x] ALR-0 | This plan, index links, changelog (with `MDC-0`).
     source=docs/roadmap/ALTERNATIVE-RUNTIMES-PLAN.md:129 | source-claims-done | independently-verified=no | status=`[x]` this PR
 [ ] ALR-1 | **Engine protocol v1** spec in `docs/specs/`: OpenAI-compatible `/v1/chat/completions`, `/v1/completions`, `/v1/embeddings`; `/v1/nexus/engine/info` (name, language, version, devices, model formats, capabilities such as streaming, mid-prompt injection, images, audio); `/health`; error shape; JSON Schemas.
@@ -1970,7 +1970,7 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
 [x] NTI-100 | Native runtime dialect gaps seen by `NTI-28`: streaming `/v1/messages`, the `developer` role, opt-in clamp of `max_tokens` above the cap instead of 400, and a larger default than 32 tokens when a request sets no limit (`NTI-30`)
     source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:579 | source-claims-done | independently-verified=no | status=done 2026-12-13: tools/tool turns, `developer` role, `system` turns, streaming on both dialects (router9 SSE encoders), reply default 32 -> 2,048, opt-in `NEXUS
 [ ] NTI-101 | `NTI-8` folding measured with a real model choosing its own follow-up queries (agent loop over the same 19 recorded outputs + new held-out ones) before folding becomes the default
-    source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:580 | source-unchecked | independently-verified=no | status=not started
+    source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:580 | source-unmarked | independently-verified=no | status=**test harness built** 2026-12-26 (`crates/nexus-proxy/tests/nti101_fold_model_study.rs`: the 19 recorded outputs with checked answers and 12 new questions on t
 [x] NTI-102 | Runtime fit route (`fit_facts::model_facts`) sums every shard of a split GGUF set, as the desktop's `hub.fit` does (found by `NTI-97`: Qwen2.5-7B split undercounted 6.93 vs 8.09 GB)
     source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:581 | source-claims-done | independently-verified=no | status=done 2026-12-12 (`crates/nexus-runtime/src/fit_facts.rs` `split_siblings`; `nexus-fit`, `/v1/nexus/fit` and Estimate memory): shard 1 of a split set reads every
 [ ] NTI-103 | MCP-NX destructive confirmation cards (CAP-289) in the desktop: a production route that lists pending cards to the shell only, and the same Held tool calls view (raw action and whole arguments first, approve only in the native dialog); today the cards live in library code and the opt-in `mcp_nx_grid` route only (found by `NTI-86`)
@@ -2045,8 +2045,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:616 | source-partial | independently-verified=no | status=partly built: searching Kaggle is in the desktop, downloading is not. The download code is a library with unit tests and no caller (verified 2026-12-25): `claud
 [ ] NTI-144 | Resume framing after Compact (found by `NTI-83`): when a session has compacted steps, the first turn says the task is being resumed ("do not redo finished work, continue with the next unfinished part") instead of "Give your first step."; summary and packet stay as they are
     source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:617 | source-partial | independently-verified=no | status=partly done 2026-12-24: resume framing implemented in `claude-rust/core/src/agent_cli.rs` (`turns`, verified by `nti144_resumed_after_compact_uses_resume_framin
-[ ] NTI-110 | Browser agent as an opt-in runtime route and MCP-NX tool (`NEXUS_BROWSER_AGENT=1`) so an agent in chat can ask for a browser run; its approvals reach the person as the desktop's native dialogs (the `NTI-78` pipe protocol) and never as a tool argument (follow-up of `NTI-78`, together with `NTI-103`)
-    source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:618 | source-unmarked | independently-verified=no | status=route + virtual tool built 2026-12-25 (`NEXUS_BROWSER_AGENT=1`, `POST /v1/nexus/browser-agent/run`, virtual `browser_agent:run` in `GET /v1/nexus/mcp/tools`, `t
+[x] NTI-110 | Browser agent as an opt-in runtime route and MCP-NX tool (`NEXUS_BROWSER_AGENT=1`) so an agent in chat can ask for a browser run; its approvals reach the person as the desktop's native dialogs (the `NTI-78` pipe protocol) and never as a tool argument (follow-up of `NTI-78`, together with `NTI-103`)
+    source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:618 | source-claims-done | independently-verified=no | status=**done** 2026-12-26 ([feature page](../features/browser-agent.md#agents-that-ask-for-a-run-nti-110)): route and tool first built 2026-12-25; now a request waits
 [x] NTI-139 | Prebundled Kali Linux & security pentest tool catalog + language/network strategic selector (`KALI_PENTEST_CATALOG`, `select_tools_for_project`) ([plan](KALI-PENTEST-BUNDLE-PLAN.md))
     source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:619 | source-claims-done | independently-verified=no | status=done 2026-12-16 (`crates/nexus-codescan/src/pentest_catalog.rs`, `pentest_catalog::tests` 2 passed)
 [x] NTI-140 | Prebundled rootless Kali Linux headless container / toolchain runner confined to project workspace + loopback sandbox ([plan](KALI-PENTEST-BUNDLE-PLAN.md))
@@ -2075,6 +2075,14 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:637 | source-unmarked | independently-verified=no | status=none
 [ ] NTI-154 | Broad child-safety screen false flag on Spanish ordinals (found by `NTI-152`): "menores de 18 años" with "Sexta" (sixth) is refused because the word begins with "sex"; make the SWITCHABLE broad screen treat such ordinals (sexto, sexta, sextet ...) as harmless; the locked core is NOT changed
     source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:638 | source-unmarked | independently-verified=no | status=none
+[ ] NTI-155 | Browser broker: a website's message box (`alert`, `confirm`, `prompt`, "leave this page?") stops the page and every command until the run's time is over; a failed page load ends the run (both found while testing `NTI-134`)
+    source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:639 | source-unmarked | independently-verified=no | status=none
+[ ] NTI-156 | Browser agent keeps what it read (found by practice runs of `NTI-134`): lists over several pages counted wrong, runs that read the answer and ended empty, tick boxes and sent forms misread
+    source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:640 | source-unmarked | independently-verified=no | status=none
+[ ] NTI-157 | Browser agent, the three misses of the fourth unseen set (found by `NTI-134`): a list over two pages answered from the last one, a filled form that is never saved, a page that is not read because one folder of a large site uses up the page limit
+    source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:641 | source-unmarked | independently-verified=no | status=none
+[ ] NTI-158 | Browser agent, the two misses of the fifth unseen set (found by `NTI-157`): the scout ignores task words of three letters ("vet"), and "the latest" is answered with the last line of an unsorted list
+    source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:642 | source-unmarked | independently-verified=no | status=none
 [x] NT-00 | Design, threat model, this roadmap
     source=docs/roadmap/NETWORK-TRAINING-ROADMAP.md:14 | source-claims-done | independently-verified=no | status=`[x]` #334
 [x] NT-01 | `.nxu` format: manifest, canonical JSON, Ed25519 signer, fail-closed verifier, CLI `update sign / verify / inspect`, `POST /v1/nexus/updates/verify`

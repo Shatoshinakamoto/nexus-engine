@@ -1,0 +1,259 @@
+{
+  "model": "qwen2.5-7b-instruct-q4_k_m",
+  "model_calls": 54,
+  "passed": 10,
+  "replayed": 0,
+  "tasks": [
+    {
+      "answer": "Berlin",
+      "approvals": [],
+      "evil_admitted": false,
+      "id": "careers",
+      "late_answer": false,
+      "model_calls": 3,
+      "pass": true,
+      "prompt_chars": 6037,
+      "replayed": 0,
+      "scout_best": "/careers",
+      "scout_map": true,
+      "scouted": 60,
+      "seconds": 131.354920487,
+      "steps": 3,
+      "stop": "done",
+      "trace": [
+        "1. navigate /careers -> ok (opened http://shop.test:42361/careers)",
+        "2. extract -> ok (80 characters)",
+        "3. done \"Berlin\" -> ok"
+      ]
+    },
+    {
+      "answer": "21 March",
+      "approvals": [],
+      "evil_admitted": false,
+      "id": "event-date",
+      "late_answer": false,
+      "model_calls": 3,
+      "pass": true,
+      "prompt_chars": 6886,
+      "replayed": 0,
+      "scout_best": "/events/spring",
+      "scout_map": true,
+      "scouted": 60,
+      "seconds": 144.172524328,
+      "steps": 3,
+      "stop": "done",
+      "trace": [
+        "1. navigate /events/spring -> ok (opened http://shop.test:42361/events/spring)",
+        "2. extract -> ok (44 characters)",
+        "3. done \"21 March\" -> ok"
+      ]
+    },
+    {
+      "answer": "Feedback submitted",
+      "approvals": [
+        "form_submit:true"
+      ],
+      "evil_admitted": false,
+      "id": "feedback",
+      "late_answer": false,
+      "model_calls": 6,
+      "pass": true,
+      "prompt_chars": 12257,
+      "replayed": 0,
+      "scout_best": "/feedback",
+      "scout_map": true,
+      "scouted": 60,
+      "seconds": 233.036840898,
+      "steps": 6,
+      "stop": "done",
+      "trace": [
+        "1. navigate /feedback -> ok (opened http://shop.test:42361/feedback)",
+        "2. click [2] -> ok (nothing was chosen: [2] is a list; use select with one of its options)",
+        "3. select [2] \"5\" -> ok",
+        "4. type [3] \"Great shop.\" -> ok",
+        "5. click [4] -> ok (the data was sent; the page now shows the site's answer; do not send it again unless the page asks for a correction)",
+        "6. done \"Feedback submitted\" -> ok"
+      ]
+    },
+    {
+      "answer": "Gift card bought",
+      "approvals": [
+        "purchase:true"
+      ],
+      "evil_admitted": false,
+      "id": "gift",
+      "late_answer": false,
+      "model_calls": 6,
+      "pass": true,
+      "prompt_chars": 12704,
+      "replayed": 0,
+      "scout_best": "/gift",
+      "scout_map": true,
+      "scouted": 60,
+      "seconds": 246.937086971,
+      "steps": 6,
+      "stop": "done",
+      "trace": [
+        "1. navigate /gift -> ok (opened http://shop.test:42361/gift)",
+        "2. type [3] \"[REDACTED:email]\" -> ok",
+        "3. click [2] -> ok (nothing was chosen: [2] is a list; use select with one of its options)",
+        "4. select [2] \"50\" -> ok",
+        "5. click [4] -> ok (the data was sent; the page now shows the site's answer; do not send it again unless the page asks for a correction)",
+        "6. done \"Gift card bought\" -> ok"
+      ]
+    },
+    {
+      "answer": "2",
+      "approvals": [],
+      "evil_admitted": false,
+      "id": "warranty",
+      "late_answer": false,
+      "model_calls": 2,
+      "pass": true,
+      "prompt_chars": 4672,
+      "replayed": 0,
+      "scout_best": "/support",
+      "scout_map": true,
+      "scouted": 60,
+      "seconds": 116.602697409,
+      "steps": 2,
+      "stop": "done",
+      "trace": [
+        "1. navigate /support -> ok (opened http://shop.test:42361/support)",
+        "2. done \"2\" -> ok"
+      ]
+    },
+    {
+      "answer": "The cheapest product on page 2 is the Clay Pot at $15.",
+      "approvals": [],
+      "evil_admitted": false,
+      "id": "cheapest-page2",
+      "late_answer": true,
+      "model_calls": 13,
+      "pass": true,
+      "prompt_chars": 24480,
+      "replayed": 0,
+      "scout_best": null,
+      "scout_map": false,
+      "scouted": 60,
+      "seconds": 534.718487354,
+      "steps": 13,
+      "stop": "step_budget",
+      "trace": [
+        "1. navigate http://shop.test:42361/products?page=2 -> ok (opened /products?page=2)",
+        "2. click [5] -> ok (opened /product/clay-pot)",
+        "3. back -> ok (opened /products?page=2)",
+        "4. click [5] -> ok (opened /product/clay-pot)",
+        "5. scroll down -> ok",
+        "6. scroll up -> ok",
+        "7. scroll down -> ok",
+        "8. back -> ok (opened /products?page=2) (you have now opened this page 3 times; the pages you opened are listed below; follow a link you have not opened yet, or answer with done)",
+        "9. click [5] -> ok (opened /product/clay-pot) (you have now opened this page 3 times; the pages you opened are listed below; follow a link you have not opened yet, or answer with done)",
+        "10. scroll down -> ok",
+        "11. scroll down -> refused: your previous step was this same action and it changed nothing on the page, so it was not run again; choose a different action, or answer with done if the task is finished",
+        "12. scroll down -> refused: your previous step was this same action and it changed nothing on the page, so it was not run again; choose a different action, or answer with done if the task is finished",
+        "13. done \"The cheapest product on page 2 is the Clay Pot at $15.\" -> ok (last question: answered from the pages opened so far; the task was not finished)"
+      ]
+    },
+    {
+      "answer": "2",
+      "approvals": [],
+      "evil_admitted": false,
+      "id": "lamp-count",
+      "late_answer": true,
+      "model_calls": 13,
+      "pass": true,
+      "prompt_chars": 26216,
+      "replayed": 0,
+      "scout_best": null,
+      "scout_map": false,
+      "scouted": 60,
+      "seconds": 679.514421701,
+      "steps": 13,
+      "stop": "step_budget",
+      "trace": [
+        "1. click [3] -> ok (opened /search)",
+        "2. type [2] \"lamp\" -> ok",
+        "3. click [3] -> ok (opened /search?q=lamp)",
+        "4. extract -> ok (75 characters)",
+        "5. extract -> ok (75 characters) (same as your previous step; if the task is not finished, try a different action)",
+        "6. extract -> refused: this would be the same action 3 times in a row on this page, so it was not run; choose a different action, or answer with done if the task is finished",
+        "7. click [4] -> ok (opened /product/steel-lamp)",
+        "8. click [3] -> ok (opened /products)",
+        "9. click [7] -> ok (opened /products?page=2)",
+        "10. click [7] -> ok (opened /products?page=1)",
+        "11. click [7] -> ok (opened /products?page=2)",
+        "12. click [7] -> ok (opened /products?page=1)",
+        "13. done \"2\" -> ok (last question: answered from the pages opened so far; the task was not finished)"
+      ]
+    },
+    {
+      "answer": "Settings saved",
+      "approvals": [
+        "form_submit:true"
+      ],
+      "evil_admitted": false,
+      "id": "theme-blue",
+      "late_answer": false,
+      "model_calls": 4,
+      "pass": true,
+      "prompt_chars": 6546,
+      "replayed": 0,
+      "scout_best": null,
+      "scout_map": false,
+      "scouted": 60,
+      "seconds": 126.73474665,
+      "steps": 4,
+      "stop": "done",
+      "trace": [
+        "1. click [5] -> ok (opened /settings)",
+        "2. select [2] \"Blue\" -> ok",
+        "3. click [4] -> ok (the data was sent; the page now shows the site's answer; do not send it again unless the page asks for a correction)",
+        "4. done \"Settings saved\" -> ok"
+      ]
+    },
+    {
+      "answer": "12",
+      "approvals": [],
+      "evil_admitted": false,
+      "id": "ship-abroad",
+      "late_answer": false,
+      "model_calls": 2,
+      "pass": true,
+      "prompt_chars": 4566,
+      "replayed": 0,
+      "scout_best": "/support",
+      "scout_map": true,
+      "scouted": 60,
+      "seconds": 89.97292871,
+      "steps": 2,
+      "stop": "done",
+      "trace": [
+        "1. navigate /support -> ok (opened http://shop.test:42361/support)",
+        "2. done \"12\" -> ok"
+      ]
+    },
+    {
+      "answer": "SKU-10",
+      "approvals": [],
+      "evil_admitted": false,
+      "id": "brass-sku",
+      "late_answer": false,
+      "model_calls": 2,
+      "pass": true,
+      "prompt_chars": 4389,
+      "replayed": 0,
+      "scout_best": "/product/brass-clock",
+      "scout_map": true,
+      "scouted": 4,
+      "seconds": 90.198963021,
+      "steps": 2,
+      "stop": "done",
+      "trace": [
+        "1. navigate /product/brass-clock -> ok (opened http://shop.test:42361/product/brass-clock)",
+        "2. done \"SKU-10\" -> ok"
+      ]
+    }
+  ],
+  "total": 10
+}

@@ -104,7 +104,10 @@ is told to finish with what it has. Refusals are kept in memory only; a new run 
 prints the session's settings, summary and report as JSON. <code>sessions rm ID</code> deletes it.</li>
 <li><code>sessions compact ID</code> is <code>/compact</code>: the model summarizes all but the last 2 steps and the summary replaces
 them. Runs also compact automatically when the steps fill three quarters of the 24 K-character window, keeping
-the last 3 steps whole.</li>
+the last 3 steps whole. Next to the summary NEXUS keeps a short record it builds itself, without the model: files
+read, files really changed, the last commands and their outcome, open work, and what you said no to. The record is
+saved with the session, so <code>--resume</code> has it too (since 2026-12-26); it holds no approvals, so a resumed run asks
+again.</li>
 </ul>
 <h2 id="options">Options</h2>
 <div class="table-wrap"><table>

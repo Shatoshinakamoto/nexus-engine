@@ -1,0 +1,11 @@
+id: 2026-12-26_180529Z_browser-agent-gate_2f94d22
+verdict: partial
+verdict_reason: not recorded
+passed: 21
+failed: 9
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 2f94d2209a38ddc77527a8440198952914b055ae
+machine: cloud

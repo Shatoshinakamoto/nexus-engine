@@ -1,7 +1,8 @@
 /**
  * File: claude-ui/src/lib/browse.ts
  * Purpose: pure helpers of the Tools › Browser agent panel (plan NTI-78): turn the person's typing (task, sites, start
- *          page, private addresses) into a `browse.start` request, and turn a run report into rows to show.
+ *          page, private addresses) into a `browse.start` request, and turn a run report into rows to show; for a run
+ *          that an agent asks for (NTI-110), the start request with the person's options only.
  * Inputs: form text typed by the person; run reports from the core (page- and model-derived text, untrusted).
  * Outputs: a checked request or a plain-words problem; view rows.
  * Security:
@@ -14,7 +15,7 @@
  * Dependencies: bridge/browse-types.ts.
  */
 
-import type { BrowseReport, BrowseStartRequest, BrowseState } from "../bridge/browse-types";
+import type { BrowseReport, BrowseRequestStart, BrowseStartRequest, BrowseState } from "../bridge/browse-types";
 
 /** The same limit as in the shell, the `nexus-browse` program and the proxy's tool route. */
 export const MAX_TASK_CHARS = 4000;
@@ -73,6 +74,9 @@ export interface BrowseForm {
   privateLines: string;
   model: string;
   maxSteps: number;
+  maxMinutes: number;
+  /** NTI-134: let the agent read the site's menu pages itself first (finds pages behind menus). */
+  readMenus: boolean;
 }
 
 /** Builds the `browse.start` request, or says what to fix. */
@@ -118,7 +122,36 @@ export function startRequest(f: BrowseForm): { ok: true; req: BrowseStartRequest
   if (model) req.model = model.slice(0, 128);
   if (!Number.isInteger(f.maxSteps) || f.maxSteps < 1 || f.maxSteps > 50) return { ok: false, error: "Steps must be from 1 to 50." };
   req.maxSteps = f.maxSteps;
+  if (!Number.isInteger(f.maxMinutes) || f.maxMinutes < 1 || f.maxMinutes > 60) return { ok: false, error: "Minutes must be from 1 to 60." };
+  req.maxMinutes = f.maxMinutes;
+  // NTI-134: on is the default, so only "off" is sent.
+  if (!f.readMenus) req.readMenus = false;
   return { ok: true, req };
+}
+
+/** The form's options that also apply to a run an agent asked for (NTI-110). */
+export type BrowseOptions = Pick<BrowseForm, "model" | "maxSteps" | "maxMinutes" | "readMenus">;
+
+/**
+ * NTI-110: the `browse.start` request for an agent's request: its id and the person's options, never a task or a site
+ * (the core reads those from the agent's request, CWE-345). Steps or minutes the form would refuse are left out, so
+ * the core's default applies.
+ */
+export function requestStart(id: string, o: BrowseOptions): BrowseRequestStart {
+  const req: BrowseRequestStart = { requestId: id };
+  const model = o.model.trim();
+  if (model) req.model = model.slice(0, 128);
+  if (Number.isInteger(o.maxSteps) && o.maxSteps >= 1 && o.maxSteps <= 50) req.maxSteps = o.maxSteps;
+  if (Number.isInteger(o.maxMinutes) && o.maxMinutes >= 1 && o.maxMinutes <= 60) req.maxMinutes = o.maxMinutes;
+  if (!o.readMenus) req.readMenus = false;
+  return req;
+}
+
+/** NTI-110: how long a request still waits, in plain words. */
+export function waitsFor(expiresAt: number, now: number): string {
+  const min = Math.ceil((expiresAt - now) / 60_000);
+  if (!Number.isFinite(min) || min <= 0) return "It has run out.";
+  return min === 1 ? "Less than a minute more" : `About ${min} more minutes`;
 }
 
 /** Plain-words label and tone of a run state. */
@@ -152,6 +185,25 @@ export function stopLabel(stop: string): string {
   return known[stop] ?? "It stopped.";
 }
 
+/**
+ * What the last-run card says about the answer: its tone, its title and its text. NTI-156: an answer of a run that did
+ * not finish is not presented as a finished task: the title says why it stopped, and a note says where the answer
+ * comes from.
+ */
+export function answerCard(r: BrowseReport): { tone: "ok" | "warn"; title: string; answer: string; note: string | null } {
+  const finished = r.stop === "done";
+  const answer = typeof r.answer === "string" && r.answer.trim() !== "" ? r.answer : null;
+  return {
+    tone: finished ? "ok" : "warn",
+    title: stopLabel(r.stop),
+    answer: answer ?? "No answer.",
+    note:
+      !finished && answer
+        ? "The task was not finished. The model gave this answer from the pages it had opened until then, so check it before you rely on it."
+        : null,
+  };
+}
+
 /** One row of the steps table. */
 export interface StepRow {
   n: number;
@@ -161,10 +213,45 @@ export interface StepRow {
   blocked: string;
 }
 
+/** Report text as a capped plain string; anything that is not a string becomes "" (CWE-400, CWE-20). */
+function cap(s: unknown, n: number): string {
+  return typeof s === "string" ? (s.length > n ? `${s.slice(0, n)}…` : s) : "";
+}
+
+/** NTI-134: what the agent read by itself before its first step, as capped plain text for the panel. */
+export interface ScoutNote {
+  /** How many pages it read. */
+  count: number;
+  /** Their paths, comma-separated (the first 60). */
+  pages: string;
+  /** The page it pointed the model to, or "". */
+  best: string;
+  /** What those pages tried to send by themselves (all refused), or "". */
+  blocked: string;
+}
+
+/**
+ * NTI-134: the agent's own page reading of a run, or null when it read nothing (switched off, no start page, or
+ * a program from before NTI-134).
+ * Security: paths and URLs come from websites, so they stay plain capped strings for React text (CWE-79, CWE-400).
+ */
+export function scoutNote(r: BrowseReport | null): ScoutNote | null {
+  if (!r || !Array.isArray(r.scouted)) return null;
+  const paths = r.scouted.filter((p): p is string => typeof p === "string" && p !== "");
+  if (paths.length === 0) return null;
+  const more = paths.length > 60 ? ` … (${paths.length - 60} more)` : "";
+  const writes = Array.isArray(r.scout_blocked_writes) ? r.scout_blocked_writes.filter((w): w is string => typeof w === "string") : [];
+  return {
+    count: paths.length,
+    pages: paths.slice(0, 60).map((p) => cap(p, 120)).join(", ") + more,
+    best: cap(r.scout_best, 120),
+    blocked: writes.slice(0, 10).map((w) => cap(w, 120)).join("; ") + (writes.length > 10 ? ` … (${writes.length - 10} more)` : ""),
+  };
+}
+
 /** The report's steps as rows (text capped so one long page string cannot stretch the panel, CWE-400). */
 export function stepRows(r: BrowseReport | null): StepRow[] {
   if (!r || !Array.isArray(r.steps)) return [];
-  const cap = (s: unknown, n: number) => (typeof s === "string" ? (s.length > n ? `${s.slice(0, n)}…` : s) : "");
   return r.steps.slice(0, 200).map((s) => ({
     n: typeof s.n === "number" ? s.n : 0,
     action: cap(s.action, 300),

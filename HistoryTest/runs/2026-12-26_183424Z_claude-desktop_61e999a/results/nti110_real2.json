@@ -1,0 +1,120 @@
+{
+  "agentAsked": {
+    "tool_call_id": "call_1798309823592",
+    "success": true,
+    "summary": "Nothing has started yet. The person must press Start for this request in NEXUS Desktop (Tools > Browser agent); tell them so. Then call browser_agent:result with {\"id\": \"c93f0f906ed0ee0c85af2bf6d6235c70\"} to wait for the answer.",
+    "extracted_facts": [
+      {
+        "id": "c93f0f906ed0ee0c85af2bf6d6235c70",
+        "state": "waiting"
+      }
+    ],
+    "error": null,
+    "raw_artifact_id": null,
+    "next_capabilities": [],
+    "cache_hit": false
+  },
+  "agentGot": {
+    "answer": "Sent the message; the sign-up was refused.",
+    "approvals_allowed": 1,
+    "approvals_asked": 2,
+    "id": "c93f0f906ed0ee0c85af2bf6d6235c70",
+    "start_url": "http://localhost:40035/",
+    "state": "done",
+    "steps": 4,
+    "stop": "done"
+  },
+  "agentToldNo": {
+    "answer": null,
+    "approvals_allowed": 0,
+    "approvals_asked": 0,
+    "id": "aa340afb1cfdaeb924363b8336b1f5f3",
+    "start_url": "http://localhost:40035/",
+    "state": "declined",
+    "steps": 0,
+    "stop": ""
+  },
+  "dialogTitles": [
+    "An agent asks for a browser run. Let the browser agent work on these sites?",
+    "An agent asks for a browser run. Let the browser agent work on these sites?",
+    "Let the browser agent send a form on localhost?",
+    "Let the browser agent send a form on localhost?"
+  ],
+  "run": {
+    "id": "c174d449a6095744",
+    "state": "done",
+    "task": "Press Send message, then Sign up.",
+    "hosts": [
+      "localhost"
+    ],
+    "model": "scripted",
+    "startedAt": 1800000000000.0,
+    "approvalsAsked": 2,
+    "approvalsAllowed": 1,
+    "report": {
+      "answer": "Sent the message; the sign-up was refused.",
+      "approvals_asked": 2,
+      "approvals_granted": 1,
+      "downloads": [],
+      "late_answer": false,
+      "model_calls": 4,
+      "popups_closed": 0,
+      "replayed": 0,
+      "scout_best": null,
+      "scout_blocked_writes": [],
+      "scout_map": false,
+      "scouted": [],
+      "seconds": 0.273439842,
+      "steps": [
+        {
+          "action": "click [1]",
+          "approval": [
+            "form_submit",
+            true
+          ],
+          "blocked_writes": [],
+          "n": 1,
+          "outcome": "ok (opened /contact) (the data was sent; the page now shows the site's answer; do not send it again unless the page asks for a correction)",
+          "url": "http://localhost:40035/contact"
+        },
+        {
+          "action": "navigate http://localhost:40035/",
+          "approval": null,
+          "blocked_writes": [],
+          "n": 2,
+          "outcome": "ok (opened /)",
+          "url": "http://localhost:40035/"
+        },
+        {
+          "action": "click [2]",
+          "approval": [
+            "form_submit",
+            false
+          ],
+          "blocked_writes": [],
+          "n": 3,
+          "outcome": "refused: the person did not approve this action",
+          "url": "http://localhost:40035/"
+        },
+        {
+          "action": "done \"Sent the message; the sign-up was refused.\"",
+          "approval": null,
+          "blocked_writes": [],
+          "n": 4,
+          "outcome": "ok",
+          "url": "http://localhost:40035/"
+        }
+      ],
+      "stop": "done",
+      "writes_passed": [
+        "POST http://localhost:40035/contact"
+      ]
+    },
+    "error": null,
+    "byAgent": true
+  },
+  "posts": [
+    "/contact"
+  ],
+  "pageLoads": 2
+}

@@ -1,0 +1,11 @@
+id: 2026-12-26_222004Z_browser-agent-gate_565292a
+verdict: fail
+verdict_reason: not recorded
+passed: 11
+failed: 3
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 565292a726c49b1087efbf8c64b0c16ed04da4d3
+machine: cloud

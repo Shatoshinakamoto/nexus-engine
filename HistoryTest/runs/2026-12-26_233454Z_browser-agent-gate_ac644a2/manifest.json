@@ -1,0 +1,80 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "172e698e1a31d1480d2b64e910c6058e8ed39cf3f408246804cd36829f028541",
+   "size": 2389
+  },
+  "command.txt": {
+   "sha256": "cb5bcb94e6b1d406dbc723bbfe91015f28e0fe147dbf808167cfadabf09a8116",
+   "size": 104
+  },
+  "environment.md": {
+   "sha256": "5dbe7f6cca63a6b0cdceb3b6f682da303786cfafaa112735c55acf77d76b8cb0",
+   "size": 137
+  },
+  "logs/mem.log": {
+   "sha256": "f9cd7364d1b8d5c1de98e4b54078d84a7cfbf01de6899a493259599a8d33df3a",
+   "size": 10511
+  },
+  "results/mem.json": {
+   "sha256": "c116ba83e9a5ca80ff70201abe7678b50f8e2772e16e5a6f094148f106af5b96",
+   "size": 218
+  },
+  "results/mem.json.pass1.json": {
+   "sha256": "f0aa846ce57c59d6d1346c2205900fe209f02f6570dcef782e54da1cd098b4c0",
+   "size": 8619
+  },
+  "results/mem.json.pass2.json": {
+   "sha256": "d6c53384fd0361370e74b2b1924353889193163b04e36ada645ca5a253bc9a55",
+   "size": 9042
+  },
+  "results/summary.txt": {
+   "sha256": "51866a8a3166332a1e7f40f67c8f55741b67e77a01a4c33983da74d9261df3da",
+   "size": 274
+  }
+ },
+ "previous": {
+  "manifest_sha256": "6832505fe46199651c4d5c8eb9fab5f63858f03b5c8eb5599d698d932416a51c",
+  "run_id": "2026-12-26_222648Z_browser-agent-gate_ac644a2"
+ },
+ "run": {
+  "area": "browser-agent-gate",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-26T23:34:54Z",
+  "commit": "ac644a268f538644961008ed0dcda2d4a4ef2ce7",
+  "count_unit": "",
+  "date_utc": "2026-12-26T23:34:54Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-26_233454Z_browser-agent-gate_ac644a2",
+  "kind": "eval",
+  "machine": "cloud",
+  "passed": 20,
+  "record": "imported",
+  "redactions": {
+   "logs/mem.log": {
+    "email": 2
+   },
+   "results/mem.json.pass1.json": {
+    "email": 1
+   },
+   "results/mem.json.pass2.json": {
+    "email": 1
+   }
+  },
+  "requested_by": "Claude (NTI thread)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Route memory gate (NTI-133) with the 7B: 10 of 10 twice, 17% fewer model calls, gate of 30% not met",
+  "verdict": "fail",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

@@ -3,9 +3,12 @@
 //! Purpose: NTI-78, the native browser agent (NTI-10, `nexus-browse`) in NEXUS Desktop. The person types a task,
 //! picks the sites the run may reach, and watches a report of every step, approval and refused write. Bridge
 //! methods:
-//! - `browse.start {task, hosts[], startUrl?, allowHttp?, private[]?, model?, maxSteps?}`: checks the request,
-//!   asks in a native dialog that names the task, every site and the model ("Start"), then starts `nexus-browse
-//!   --approval-pipe` with a fixed argument list and a cleared environment;
+//! - `browse.start {task, hosts[], startUrl?, allowHttp?, private[]?, model?, maxSteps?, maxMinutes?, readMenus?}`:
+//!   checks the request, asks in a native dialog that names the task, every site and the model ("Start"), then starts
+//!   `nexus-browse --approval-pipe` with a fixed argument list and a cleared environment. `readMenus` (NTI-134, on
+//!   unless false) lets the agent read the start site's menu pages itself before its first step; the dialog says so;
+//! - `browse.start {requestId, ...}`: the same for a run that an agent asked for (NTI-110, browse_requests_bridge.rs):
+//!   the task and the page come from the agent's request, the dialog says so, and the agent gets the answer;
 //! - `browse.status`: the current or last run (state, counts, the report when it finished);
 //! - `browse.stop`: stops the run (the browser and the program end).
 //!
@@ -54,6 +57,12 @@ const MAX_PRIVATE: usize = 4;
 const MAX_LINE_BYTES: usize = 1 << 20;
 /// Most questions answered in one run; more ends the run (a looping program cannot flood the person).
 const MAX_QUESTIONS: usize = 256;
+/// NTI-156: minutes for one run when the window names none: enough for 15 steps of a 7B model without a graphics card,
+/// where one reply takes half a minute to a minute (the program ran for 5 minutes at most before).
+const DEFAULT_MINUTES: u16 = 15;
+/// Most seconds for one model reply. A model that was not loaded yet, on a computer without a graphics card, can need
+/// several minutes for its first one.
+const REPLY_SECS: u64 = 600;
 /// Longest page-derived text accepted in one question field.
 const MAX_FIELD_CHARS: usize = 400;
 /// Absolute path of the `nexus-browse` program, when set (tests, unusual installs).
@@ -83,6 +92,11 @@ pub(crate) struct StartPlan {
     pub private: Vec<(String, std::net::SocketAddr)>,
     pub model: Option<String>,
     pub max_steps: u16,
+    /// Most minutes of the run (1 to 60).
+    pub max_minutes: u16,
+    /// NTI-134: let the agent read the start site's menu pages itself before the first model call (read only),
+    /// so it finds pages behind menus. On unless the window turns it off (`readMenus: false`).
+    pub read_menus: bool,
 }
 
 /// What the window sees of a run.
@@ -99,6 +113,8 @@ struct RunView {
     allowed: usize,
     report: Option<Value>,
     error: Option<String>,
+    /// NTI-110: the id of the agent's request this run answers; the proxy hands its end to that agent.
+    request: Option<String>,
 }
 
 impl RunView {
@@ -114,6 +130,7 @@ impl RunView {
             "approvalsAllowed": self.allowed,
             "report": self.report,
             "error": self.error,
+            "byAgent": self.request.is_some(),
         })
     }
 }
@@ -175,7 +192,17 @@ fn valid_model(m: &str) -> bool {
 /// characters other than line breaks and tabs, every site is a plain host name, the start page is on a listed site
 /// with an allowed scheme, private addresses only for listed exact hosts.
 pub(crate) fn check_start(p: &Value) -> Result<StartPlan, &'static str> {
-    const KEYS: [&str; 7] = ["task", "hosts", "startUrl", "allowHttp", "private", "model", "maxSteps"];
+    const KEYS: [&str; 9] = [
+        "task",
+        "hosts",
+        "startUrl",
+        "allowHttp",
+        "private",
+        "model",
+        "maxSteps",
+        "maxMinutes",
+        "readMenus",
+    ];
     let obj = p.as_object().ok_or("Send the task and the sites.")?;
     if obj.keys().any(|k| !KEYS.contains(&k.as_str())) {
         return Err("Unknown field in the request.");
@@ -264,6 +291,19 @@ pub(crate) fn check_start(p: &Value) -> Result<StartPlan, &'static str> {
             _ => return Err("Steps must be a whole number from 1 to 50."),
         },
     };
+    let max_minutes = match obj.get("maxMinutes") {
+        None | Some(Value::Null) => DEFAULT_MINUTES,
+        Some(v) => match v.as_u64() {
+            Some(n @ 1..=60) => n as u16,
+            _ => return Err("Minutes must be a whole number from 1 to 60."),
+        },
+    };
+    // NTI-134: a plain switch; anything but true or false is refused (CWE-20).
+    let read_menus = match obj.get("readMenus") {
+        None | Some(Value::Null) => true,
+        Some(Value::Bool(b)) => *b,
+        Some(_) => return Err("Reading the menus first is either on or off."),
+    };
     Ok(StartPlan {
         task: task.to_string(),
         hosts,
@@ -272,6 +312,8 @@ pub(crate) fn check_start(p: &Value) -> Result<StartPlan, &'static str> {
         private,
         model,
         max_steps,
+        max_minutes,
+        read_menus,
     })
 }
 
@@ -327,6 +369,11 @@ pub(crate) fn browse_args(
     let mut a: Vec<String> = vec!["--approval-pipe".into(), format!("--task={}", plan.task)];
     for h in &plan.hosts {
         a.push(format!("--allow={h}"));
+        // `*.example.com` stands for the name itself too, here and in the window (host_allowed). The program's own
+        // rule covers sub-domains only, so the name is given as well; until 2026-12-26 a start page on it was refused.
+        if let Some(name) = h.strip_prefix("*.").filter(|n| !plan.hosts.iter().any(|x| x == n)) {
+            a.push(format!("--allow={name}"));
+        }
     }
     if let Some(u) = &plan.start_url {
         a.push(format!("--start={u}"));
@@ -342,7 +389,13 @@ pub(crate) fn browse_args(
         format!("--model={model}"),
         format!("--chromium={}", chromium.to_string_lossy()),
         format!("--max-steps={}", plan.max_steps),
+        format!("--max-seconds={}", u64::from(plan.max_minutes) * 60),
+        format!("--model-timeout={REPLY_SECS}"),
     ]);
+    if !plan.read_menus {
+        // NTI-134: the person turned the agent's own page reading off; the agent then opens no page by itself.
+        a.push("--no-scout".into());
+    }
     if no_sandbox {
         // SECURITY-WARNING: INSECURE — DEV ONLY (root in a throw-away container; see NO_SANDBOX_ENV).
         a.push("--insecure-no-sandbox".into());
@@ -380,7 +433,7 @@ pub(crate) fn parse_question(v: &Value) -> Option<Question> {
 }
 
 /// The site of a page address, for the dialog title.
-fn site_of(url: &str) -> String {
+pub(super) fn site_of(url: &str) -> String {
     Url::parse(url)
         .ok()
         .and_then(|u| u.host_str().map(str::to_string))
@@ -430,7 +483,20 @@ impl Bridge {
                 "The browser agent runs on Linux and macOS for now (on Windows, use it inside WSL).",
             ));
         }
-        let plan = match check_start(p) {
+        // NTI-110: a start for an agent's request. SECURITY: the window sends the request's id only; the task and the
+        // page are read from the proxy's list, so the dialog shows what the agent asked for (CWE-345, CWE-451).
+        let request = match p.get("requestId") {
+            None => None,
+            Some(id) => match self.agent_request(id).await {
+                Ok(r) => Some(r),
+                Err(v) => return Ok(v),
+            },
+        };
+        let checked = match &request {
+            None => check_start(p),
+            Some(r) => super::browse_requests_bridge::start_payload(r, p).and_then(|v| check_start(&v)),
+        };
+        let plan = match checked {
             Ok(x) => x,
             Err(m) => return Ok(bad(m)),
         };
@@ -489,12 +555,22 @@ impl Bridge {
                     hosts: plan.hosts.clone(),
                     model: model.clone(),
                     started_at: (self.deps.now)(),
+                    request: request.as_ref().map(|r| r.id.clone()),
                     ..RunView::default()
                 },
                 stop: None,
             });
         }
-        let mut detail = vec![
+        let mut detail = Vec::new();
+        if request.is_some() {
+            // SECURITY: the person must know that these are not their own words, and where the answer goes (CWE-451,
+            // CWE-359).
+            detail.push(
+                "An agent on this computer asks for this run and wrote the task below. The answer goes back to that agent; the pages and steps do not."
+                    .to_string(),
+            );
+        }
+        detail.extend([
             format!("Task: {}", crate::describe::quote(&plan.task, crate::describe::FULL)),
             format!(
                 "Sites it may visit: {}",
@@ -508,7 +584,7 @@ impl Bridge {
                         crate::describe::quote(u, crate::describe::FULL)
                     })
             ),
-        ];
+        ]);
         for (h, a) in &plan.private {
             detail.push(format!(
                 "Private address: {} = {} (a server on this computer or your network)",
@@ -520,25 +596,41 @@ impl Bridge {
             detail.push("Plain http:// is allowed (pages are not encrypted).".into());
         }
         detail.push(format!(
-            "Model: {} on the NEXUS runtime; at most {} steps.",
+            "Model: {} on the NEXUS runtime; at most {} steps and {} minutes.",
             crate::describe::quote(&model, 128),
-            plan.max_steps
+            plan.max_steps,
+            plan.max_minutes
         ));
+        if plan.read_menus && plan.start_url.is_some() {
+            // NTI-134: the person is told before the start that the agent opens pages by itself (NIST AU-2).
+            detail.push(
+                "Before its first step it reads up to 60 pages of the start page's site by itself, to find pages behind menus. It only reads: nothing is clicked, typed or sent."
+                    .into(),
+            );
+        }
         if offline {
             detail.push("Offline Mode is on: starting this run is a one-time exception for the sites above.".into());
         }
         detail.push(
             "Every form that sends data, sign-in, purchase, download or password asks you again. Other sites stay blocked.".into(),
         );
-        let body = json!({
+        let mut body = json!({
             "task": plan.task, "hosts": plan.hosts, "startUrl": plan.start_url, "allowHttp": plan.allow_http,
             "private": plan.private.iter().map(|(h, a)| json!({"host": h, "address": a.to_string()})).collect::<Vec<_>>(),
-            "model": model, "maxSteps": plan.max_steps,
+            "model": model, "maxSteps": plan.max_steps, "maxMinutes": plan.max_minutes, "readMenus": plan.read_menus,
         });
+        if let Some(r) = &request {
+            body["requestId"] = json!(r.id);
+        }
+        let title = if request.is_some() {
+            "An agent asks for a browser run. Let the browser agent work on these sites?"
+        } else {
+            "Let the browser agent work on these sites?"
+        };
         let req = ApprovalRequest {
             action: "browse.start".into(),
             target: utf16_prefix(&plan.hosts.join(", "), 200),
-            title: "Let the browser agent work on these sites?".into(),
+            title: title.into(),
             detail,
             body,
             allow_label: Some("Start".into()),
@@ -554,7 +646,24 @@ impl Bridge {
         };
         if answer.decision != Decision::Allowed {
             update(&id, |v| v.state = "declined");
+            // Cancel is the person's no, and the agent learns it at once; without an answer the request keeps waiting
+            // (the same rule as for held tool calls, NTI-86).
+            if let (Some(r), Decision::Declined) = (&request, answer.decision) {
+                self.tell_agent(&r.id, "declined", Value::Null).await;
+            }
             return Ok(declined(answer.decision, "The browser agent did not start."));
+        }
+        if let Some(r) = &request {
+            // SECURITY: one yes is one run: the proxy marks a request as started once, and a request that ran out or
+            // was answered meanwhile starts nothing (CWE-294, CWE-367).
+            if !self.tell_agent(&r.id, "running", Value::Null).await {
+                let gone = "This request ran out or was answered already, so nothing was started.";
+                update(&id, |v| {
+                    v.state = "failed";
+                    v.error = Some(gone.into());
+                });
+                return Ok(unavailable(gone));
+            }
         }
         let no_sandbox = running_as_root() && std::env::var(NO_SANDBOX_ENV).is_ok_and(|v| v == "1");
         let endpoint = format!("http://127.0.0.1:{}", runtime.port);
@@ -574,6 +683,9 @@ impl Bridge {
                     v.state = "failed";
                     v.error = Some("nexus-browse did not start.".into());
                 });
+                if let Some(r) = &request {
+                    self.tell_agent(&r.id, "failed", Value::Null).await;
+                }
                 return Ok(unavailable("nexus-browse did not start."));
             }
         };
@@ -589,8 +701,9 @@ impl Bridge {
                 None => Value::Null,
             }
         };
-        // A run may take its step budget's time plus the person's dialog time; past that it is stopped.
-        let limit = Duration::from_secs(300 + 10 * 60);
+        // The program ends by itself: its minutes, then at most two model replies (the one that had started and the last
+        // question, NTI-156). Past that, and ten minutes for questions to the person, it is stopped (CWE-400).
+        let limit = Duration::from_secs(u64::from(plan.max_minutes) * 60 + 2 * REPLY_SECS + 10 * 60);
         let me = Arc::clone(self);
         tokio::spawn(async move { me.browse_watch(child, id, rx, limit).await });
         Ok(json!({ "ok": true, "run": view }))
@@ -717,9 +830,26 @@ impl Bridge {
             let _ = child.wait().await;
         }
         let err = err_task.await.unwrap_or_default();
+        let ended = self.browse_finish(&id, ended_by, err);
+        // NTI-110: the agent that asked gets the answer. Nothing is lost for the person when the proxy is gone.
+        if let Some((request, state, run)) = ended {
+            self.tell_agent(&request, state, super::browse_requests_bridge::outcome(&run))
+                .await;
+        }
+    }
+
+    /// Writes the final state of run `id` into the slot. Returns the agent's request, the state and the run's view when
+    /// an agent asked for this run.
+    fn browse_finish(
+        &self,
+        id: &str,
+        ended_by: Option<&'static str>,
+        err: String,
+    ) -> Option<(String, &'static str, Value)> {
         // One lock for the final state and the stop handle (update() holds the lock while its closure runs).
         let mut g = slot().lock().unwrap_or_else(|e| e.into_inner());
-        if let Some(s) = g.as_mut().filter(|s| s.view.id == id) {
+        let s = g.as_mut().filter(|s| s.view.id == id)?;
+        {
             let v = &mut s.view;
             v.state = match ended_by {
                 Some("stopped") => "stopped",
@@ -740,8 +870,10 @@ impl Bridge {
                 }),
                 None => None,
             };
-            s.stop = None;
         }
+        s.stop = None;
+        let request = s.view.request.clone()?;
+        Some((request, s.view.state, s.view.to_value()))
     }
 
     /// `browse.status`: the current or last run.
@@ -796,8 +928,14 @@ mod tests {
         .unwrap();
         assert_eq!(ok.hosts, vec!["shop.example", "*.docs.example"]);
         assert_eq!(ok.start_url.as_deref(), Some("https://www.docs.example/hours"));
-        assert_eq!(ok.max_steps, 20);
+        assert_eq!((ok.max_steps, ok.max_minutes), (20, DEFAULT_MINUTES));
         assert!(!ok.allow_http && ok.private.is_empty() && ok.model.is_none());
+        // NTI-134: reading the menus first is on unless the window says false; only true or false is taken.
+        assert!(ok.read_menus);
+        let off = check_start(&json!({"task": "x", "hosts": ["a.example"], "readMenus": false})).unwrap();
+        assert!(!off.read_menus);
+        assert!(check_start(&json!({"task": "x", "hosts": ["a.example"], "readMenus": "no"})).is_err());
+        assert!(check_start(&json!({"task": "x", "hosts": ["a.example"], "readMenus": 0})).is_err());
         let bad = |v: Value| check_start(&v).is_err();
         assert!(bad(json!({"task": "x", "hosts": ["a.example"], "extra": 1})));
         assert!(bad(json!({"task": " ", "hosts": ["a.example"]})));
@@ -835,6 +973,9 @@ mod tests {
         ));
         assert!(bad(json!({"task": "x", "hosts": ["a.example"], "maxSteps": 0})));
         assert!(bad(json!({"task": "x", "hosts": ["a.example"], "maxSteps": 51})));
+        for minutes in [json!(0), json!(61), json!(2.5), json!("5"), json!(-1)] {
+            assert!(bad(json!({"task": "x", "hosts": ["a.example"], "maxMinutes": minutes})));
+        }
         assert!(bad(json!({"task": "x", "hosts": ["a.example"], "allowHttp": "yes"})));
         let http = check_start(&json!({
             "task": "x", "hosts": ["shop.test"], "startUrl": "http://shop.test:8080/", "allowHttp": true,
@@ -851,9 +992,17 @@ mod tests {
     fn the_argument_list_is_fixed_and_complete() {
         let plan = check_start(&json!({
             "task": "--deny-all is just text", "hosts": ["shop.test"], "startUrl": "http://shop.test/", "allowHttp": true,
-            "private": [{"host": "shop.test", "address": "127.0.0.1:9"}], "maxSteps": 4
+            "private": [{"host": "shop.test", "address": "127.0.0.1:9"}], "maxSteps": 4, "maxMinutes": 30
         }))
         .unwrap();
+        let wide = check_start(&json!({"task": "x", "hosts": ["*.a.example", "b.example", "*.b.example"]})).unwrap();
+        let w = browse_args(&wide, "http://127.0.0.1:11436", "m-1", Path::new("/opt/chrome"), false);
+        let allowed: Vec<&str> = w.iter().filter_map(|x| x.strip_prefix("--allow=")).collect();
+        assert_eq!(
+            allowed,
+            ["*.a.example", "a.example", "b.example", "*.b.example"],
+            "a wildcard covers its own name"
+        );
         let a = browse_args(&plan, "http://127.0.0.1:11436", "m-1", Path::new("/opt/chrome"), false);
         assert_eq!(a[0], "--approval-pipe");
         // The task is always the value of --task, never read as a flag.
@@ -867,6 +1016,8 @@ mod tests {
             "--model=m-1",
             "--chromium=/opt/chrome",
             "--max-steps=4",
+            "--max-seconds=1800",
+            "--model-timeout=600",
         ] {
             assert!(a.iter().any(|x| x == want), "{want} in {a:?}");
         }
@@ -874,6 +1025,12 @@ mod tests {
         assert!(browse_args(&plan, "e", "m", Path::new("/c"), true)
             .iter()
             .any(|x| x == "--insecure-no-sandbox"));
+        // NTI-134: `--no-scout` is passed only when the person turned the page reading off.
+        assert!(!a.iter().any(|x| x == "--no-scout"));
+        let mut quiet = plan.clone();
+        quiet.read_menus = false;
+        let b = browse_args(&quiet, "e", "m", Path::new("/c"), false);
+        assert_eq!(b.iter().filter(|x| *x == "--no-scout").count(), 1, "{b:?}");
     }
 
     #[test]

@@ -1,0 +1,8 @@
+    Finished `test` profile [unoptimized] target(s) in 0.18s
+     Running unittests src/lib.rs (target/debug/build/claude-rust-core/fe7d222df4ba022c/out/claude_rust_core-fe7d222df4ba022c)
+
+running 1 test
+test bridge::tests::browse_real_run_one_form_allowed_one_refused ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 830 filtered out; finished in 0.52s
+
