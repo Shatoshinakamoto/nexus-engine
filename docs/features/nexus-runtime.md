@@ -189,7 +189,8 @@ Since 2026-11-24, `serve` accepts the P2P-AI profile (`--profile p2p-ai`, `--p2p
 token is on (NIST SC-7). Another address is refused at once: no folder is made and no background task starts. The line
 `listening on http://...` is printed only when the port is open.
 
-`GET /health` reports `version`, `api_version` and `build` (the `NEXUS_BUILD_COMMIT` set at compile time, else
+`GET /health` reports `version`, `api_version` and `build` (the first 12 digits of the Git
+commit it was built from; `NEXUS_BUILD_COMMIT` names it for a build without a Git folder, such as the container image; else
 `unknown`) beside the model counts, and `serve` stops gracefully on SIGTERM or Ctrl-C: it stops accepting
 connections, lets in-flight requests finish and exits with status 0 (backend ideas 12 and 59, 2026-11-24;
 `tests/graceful_shutdown.rs`).
@@ -219,7 +220,7 @@ disk. Tests: `tests/ephemeral_keeps_no_prompt.rs`, `tests/fourth_mode_ix_x_ephem
 
 HTTP management and configuration endpoints exposed on `nexus-runtime`:
 - `GET /v1/nexus/runtime/config` & `POST /v1/nexus/runtime/config`: Read or save the runtime's settings. A request with one bad value changes nothing. What a saved value does:
-  - `default_max_tokens`, `default_temperature`, `default_top_k`, `default_top_p` and `default_repetition_penalty` fill in what a request leaves out, from the next request on.
+  - `default_max_tokens`, `default_temperature`, `default_top_k`, `default_top_p` and `default_repetition_penalty` fill in what a request leaves out, from the next request on. `auto-configure` and `tune-for-device` do not change the temperature, top-k and top-p (since 2026-12-26).
   - `speculative_decoding` turns prompt-lookup drafting on or off for greedy answers from the next request on, while `NEXUS_SPECULATIVE` is not set and continuous batching is off. The answer stays the same.
   - `threads` counts from the next start, when neither `--cpu-threads` nor `NEXUS_MATVEC_THREADS` or `NEXUS_ECO=1` sets the count. `threads_set` says whether a count was saved; the count 4 in older state files does not count.
   - `active_mode` and `quality_tier` are labels in answers, and `model_size_b_hint` is the size the suggestions are made for.
@@ -245,6 +246,26 @@ not prove matching inference. The CLI's `bench` command also reports raw IDs.
 
 Building requires Rust and the workspace dependencies; serving requires a
 supported compiled `.nexus` model and sufficient memory.
+
+## Ollama and OpenAI requests
+
+Changed on 2026-12-26, so that programs written for Ollama work without changes:
+
+| Field | Rule |
+|---|---|
+| `stream` missing in `/api/chat` or `/api/generate` | The answer is a stream, as with Ollama. Send `"stream": false` for one JSON object. |
+| `num_predict` below 0 | No limit of its own; the runtime's limit of 4,096 tokens still ends the answer. |
+| `seed` missing or below 0 | A new random seed for each request. A fixed `seed` still gives the same answer again. |
+| `stop` | One text or a list. |
+| `content: null` beside `tool_calls` | Read as empty text. |
+
+- The last chunk of a streamed `/v1/chat/completions` or `/v1/completions` carries `usage`.
+- When a stream fails after its start, the last chunk has `finish_reason: "error"` and an `error` object with the reason.
+- A closed connection also stops an answer whose text the content check still holds back.
+- `POST /v1/embeddings` and `/api/embed` say in `nexus_truncated_inputs` how many inputs were longer than the model reads.
+- The receipt of a quorum (version 2) covers every vote, weight and the threshold. Receipts of version 1 covered the result only.
+- "listening on" is printed once the port is taken. A split model with a missing part is named once in the log.
+- `tune-for-device` prefers the mode you ask for when it fits, and counts ternary models with their real size.
 
 ## Limitations
 

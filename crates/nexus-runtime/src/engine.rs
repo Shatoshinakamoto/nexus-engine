@@ -4495,8 +4495,12 @@ impl NexusEngine {
         enc.as_ref().map_err(|e| RuntimeError::Format(e.clone()))
     }
 
-    /// True when this model is a cross-encoder reranker (an encoder with a classification head, PRC-14).
+    /// True when this model scores query/document pairs: a cross-encoder (PRC-14) or a decoder reranker
+    /// (Qwen3-Reranker, [`Self::is_yes_no_reranker`]).
     pub fn is_reranker(&self) -> bool {
+        if self.is_yes_no_reranker() {
+            return true;
+        }
         self.file
             .manifest()
             .architecture
@@ -4504,6 +4508,72 @@ impl NexusEngine {
             .encoder
             .as_ref()
             .is_some_and(|e| e.rank_head.is_some())
+    }
+
+    /// True for a decoder that judges a pair with "yes" or "no" (Qwen3-Reranker). Its score is the probability of
+    /// "yes", from 0 to 1, where a cross-encoder gives a raw logit.
+    pub fn is_yes_no_reranker(&self) -> bool {
+        self.embedding_spec()
+            .is_some_and(|s| s.rank_template.is_some())
+    }
+
+    /// Scores one pair with a decoder reranker: the model's own prompt with the query and the document in it, the
+    /// final norm of the last token, the two-row head, and the softmax over "yes" and "no". Returns the probability
+    /// of "yes", the tokens used and whether the document was shortened to fit.
+    ///
+    /// # Errors
+    /// A template the vocabulary cannot spell, a query too long to leave room for a document (CWE-400), or a
+    /// non-finite score (CWE-754).
+    fn rerank_pair_yes_no(
+        &self,
+        template: &str,
+        max_tokens: usize,
+        query: &str,
+        document: &str,
+    ) -> Result<(Vec<f32>, usize, bool)> {
+        let (mut ids, mut doc, tail) = self
+            .tokenizer
+            .encode_rank_prompt(template, query, document)
+            .ok_or_else(|| {
+                RuntimeError::Format("reranker prompt does not fit the vocabulary".into())
+            })?;
+        let limit = max_tokens.min(MAX_EMBED_BLOCK);
+        let room = limit
+            .checked_sub(ids.len() + tail.len())
+            .filter(|&r| r > 0)
+            .ok_or_else(|| {
+                RuntimeError::InvalidInput(format!(
+                    "the query is too long for this reranker ({limit} tokens for the whole prompt)"
+                ))
+            })?;
+        let truncated = doc.len() > room;
+        doc.truncate(room);
+        ids.extend(doc);
+        ids.extend(tail);
+        let embeds: Vec<Vec<f32>> = ids
+            .iter()
+            .map(|&t| self.token_embedding(t))
+            .collect::<Result<_>>()?;
+        let mut state = self.new_state()?;
+        let hidden = self.embeddings_block_hidden(&embeds, 0, &mut state, false)?;
+        let last = hidden
+            .last()
+            .ok_or_else(|| RuntimeError::Format("reranker prompt is empty".into()))?;
+        let out_norm = self.norm_cache.get("output_norm.weight").ok_or_else(|| {
+            RuntimeError::Format("missing required tensor 'output_norm.weight'".into())
+        })?;
+        let mut h = vec![0.0f32; last.len()];
+        let eps = self.file.manifest().architecture.rms_norm_eps;
+        rmsnorm(last, out_norm, eps, &mut h)?;
+        // Row 0 is "yes", row 1 "no" (checked at conversion).
+        let mut logits = [0.0f32; 2];
+        matvec_tensor(&self.file, nexus_ollama::DECODER_RANK_HEAD, &h, &mut logits)?;
+        let yes = 1.0 / (1.0 + (logits[1] - logits[0]).exp());
+        // SECURITY: a non-finite score is refused rather than ranked (CWE-754).
+        if !yes.is_finite() {
+            return Err(RuntimeError::Format("reranker score is not finite".into()));
+        }
+        Ok((vec![yes], ids.len(), truncated))
     }
 
     /// Scores one query/document pair with a cross-encoder reranker (PRC-14, 2026-12-12): builds the pair input
@@ -4514,6 +4584,18 @@ impl NexusEngine {
     /// # Errors
     /// The model is not a reranker; either text exceeds `MAX_PROMPT_BYTES` (CWE-400); a non-finite score.
     pub fn rerank_pair(&self, query: &str, document: &str) -> Result<(Vec<f32>, usize, bool)> {
+        // SECURITY: both texts are bounded before tokenisation (CWE-400).
+        if query.len() > MAX_PROMPT_BYTES || document.len() > MAX_PROMPT_BYTES {
+            return Err(RuntimeError::Security(
+                "rerank input exceeds safety limit".into(),
+            ));
+        }
+        if let Some((template, max_tokens)) = self
+            .embedding_spec()
+            .and_then(|s| Some((s.rank_template.as_deref()?, s.max_tokens)))
+        {
+            return self.rerank_pair_yes_no(template, max_tokens, query, document);
+        }
         let arch = &self.file.manifest().architecture;
         let (Some(enc_spec), Some(spec)) = (
             arch.variant.encoder.as_ref(),
@@ -4528,12 +4610,6 @@ impl NexusEngine {
                 "this model is not a reranker".into(),
             ));
         };
-        // SECURITY: both texts are bounded before tokenisation (CWE-400).
-        if query.len() > MAX_PROMPT_BYTES || document.len() > MAX_PROMPT_BYTES {
-            return Err(RuntimeError::Security(
-                "rerank input exceeds safety limit".into(),
-            ));
-        }
         let bos = self.tokenizer.bos_token_id().unwrap_or(0);
         let sep = self.tokenizer.eos_token_id().ok_or_else(|| {
             RuntimeError::Format("reranker tokenizer has no separator token".into())
@@ -4581,6 +4657,11 @@ impl NexusEngine {
         let spec = self.embedding_spec().ok_or_else(|| {
             RuntimeError::InvalidInput("this model is not an embedding model".into())
         })?;
+        if spec.pooling == "rank" {
+            return Err(RuntimeError::InvalidInput(
+                "this model is a reranker: score query/document pairs with /v1/rerank".into(),
+            ));
+        }
         if text.len() > MAX_PROMPT_BYTES {
             return Err(RuntimeError::Security(
                 "embedding input exceeds safety limit".into(),
@@ -4605,11 +4686,6 @@ impl NexusEngine {
         // NRT-2b: BERT-family encoders run their own post-LayerNorm graph; the last block's LayerNorm is the final
         // norm, so the hidden states are pooled as they are.
         if let Some(enc_spec) = self.file.manifest().architecture.variant.encoder.as_ref() {
-            if enc_spec.rank_head.is_some() {
-                return Err(RuntimeError::InvalidInput(
-                    "this model is a reranker: score query/document pairs with /v1/rerank".into(),
-                ));
-            }
             let enc = self.bert_encoder(enc_spec)?;
             let hidden = enc.forward(&embeds)?;
             let mut v = match spec.pooling.as_str() {
@@ -13353,6 +13429,17 @@ impl<'e> GenSession<'e> {
             0.0
         };
         let eng = self.engine;
+        // For the Auto panel: only plain CPU decoding reads the planned number of weight bytes per token.
+        if self.finish_reason != "cancelled"
+            && self.spec_report.rounds == 0
+            && self.state.gpu_q8_matvecs == 0
+        {
+            crate::decode_rate::note(
+                generated,
+                total_ms - self.ttft_ms,
+                eng.tier_plan.estimated_active_bytes_per_token,
+            );
+        }
         GenerationResult {
             text: self.output.text,
             generated_tokens: generated,

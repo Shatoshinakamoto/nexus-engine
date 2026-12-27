@@ -395,7 +395,7 @@ pub struct SweepReport {
     pub slices_visited: usize,
     /// `slices_visited / slices_total`.
     pub coverage: f64,
-    /// Set when the sweep used up its cycles and slices were left unread: says after how many cycles it stopped and
+    /// Set when the sweep used up its cycles (also the number asked for with `cycles`) and slices were left unread: says after how many cycles it stopped and
     /// how many slices nobody read. Left out otherwise.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub stopped_early: Option<String>,
@@ -1613,7 +1613,12 @@ pub fn run_sweep_observed<M: CycleModel>(
     let stopped_early = if opts.mode.stops_early() && state.answer.is_some() {
         None
     } else {
-        stopped_early_note(&state, n, cycle_cap)
+        // `cycles` runs the number that was asked for; the parts behind it are unread all the same.
+        let cap = match opts.mode {
+            SweepMode::Cycles if !stopped => cycle_cap.min(ran),
+            _ => cycle_cap,
+        };
+        stopped_early_note(&state, n, cap)
     };
     Ok(SweepReport {
         options: opts.clone(),
@@ -1897,7 +1902,7 @@ mod tests {
         }
     }
 
-    /// The other modes: an answer or a chosen number of cycles is not an early stop, the cycle limit is.
+    /// The other modes: an answer is not an early stop; the cycle limit and a chosen number of cycles with parts left are.
     #[test]
     fn stopped_early_is_only_the_cycle_limit() {
         let mut o = SweepOptions::new(SweepMode::UntilAnswered);
@@ -1915,7 +1920,15 @@ mod tests {
         o.mode = SweepMode::Cycles;
         o.cycles = Some(2);
         let asked = run_sweep(&mut model(false), Q, &corpus(10, 8), &o, None).unwrap();
-        assert_eq!(asked.stopped_early, None, "two cycles were asked for");
+        assert_eq!(asked.status, SweepStatus::CycleLimit);
+        let note = asked.stopped_early.unwrap();
+        assert!(
+            note.contains("limit of 2 cycles") && note.contains("8 slices were not read"),
+            "{note}"
+        );
+        o.cycles = Some(10);
+        let all = run_sweep(&mut model(false), Q, &corpus(10, 8), &o, None).unwrap();
+        assert_eq!(all.stopped_early, None, "every slice was read");
     }
 
     /// 8 MiB of text must fit the slice count when the caller names no slice size, wherever the cuts fall.

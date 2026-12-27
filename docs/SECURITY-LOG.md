@@ -197,6 +197,17 @@
   [HistoryTest/runs/2026-12-26_195814Z_body-and-catdb-runtime_388859d](../HistoryTest/runs/2026-12-26_195814Z_body-and-catdb-runtime_388859d/RUN.md)
   (27 of its tests stopped because the drive was nearly full; they pass in [HistoryTest/runs/2026-12-26_202823Z_body-and-catdb-runtime-disk_388859d](../HistoryTest/runs/2026-12-26_202823Z_body-and-catdb-runtime-disk_388859d/RUN.md); the 5 with real models in the release run) and [HistoryTest/runs/2026-12-26_202048Z_body-and-catdb-proxy_388859d](../HistoryTest/runs/2026-12-26_202048Z_body-and-catdb-proxy_388859d/RUN.md).
 
+## 2026-12-26 — New model files are checked before their tables are used, and quorum receipts cover the votes
+- **Type:** hardening (controls of new features, and integrity fixes)
+- **CVE / CWE / advisory:** none. CWE-502 (PyTorch files are pickles), CWE-125 (character map of a tokenizer), CWE-74 (control tokens in documents), CWE-345 (receipts, space ids, sealed entries), CWE-362 (scheduled tasks), CWE-190 and CWE-407 (`nexus-sheet`); NIST SP 800-53 SC-39, SI-10, AU-10.
+- **Severity:** not scored; found in the project's own review, no known exploitation; KEV listed: no.
+- **Affected:** `crates/nexus-ollama/src/{charsmap,encoder,arch,gguf,compiler}.rs`, `crates/nexus-runtime/src/{torch_source,sandboxed_converter,tokenizer,engine,embed_rerank,fourth_mode,xiv_routes2,server}.rs`, `crates/nexus-sheet/src/*.rs`, `crates/nexus-store/src/lib.rs`, `claude-rust/core/src/schedule.rs`.
+- **What changed:** (1) A PyTorch checkpoint is opened only by the pinned converter in its sandbox, through a private folder that is always removed. (2) The character map of a SentencePiece tokenizer is walked completely before the tokenizer library follows its offsets, because the library does not check them. (3) Text of a query or document can never become a control token. (4) A quorum receipt covers every vote, weight and the threshold; before, a changed vote with the same outcome kept a valid receipt. (5) The space id of a search model without a recorded digest is a digest of its tensors, not one fixed text. (6) Sealed workspace entries are read back after a restart, and a changed one is refused. (7) One process at a time runs scheduled tasks.
+- **Why it is secure now:** untrusted model files are parsed behind a sandbox or after a full check (SC-39, SI-10), and a receipt no longer matches a report whose votes were changed (AU-10).
+- **Residual risk:** the digest of (5) identifies a model by the first bytes of each tensor; it does not prove that a file is unchanged. A receipt is a hash, not a signature. Receipts of version 1 stay as weak as they were.
+- **Dependencies:** no new package. `tokenizers` 0.23.2 and `base64` 0.22.1 were already pinned; the Unigram and Precompiled parts of `tokenizers` are used for the first time.
+- **Verification:** see "Test evidence" in `docs/features/native-embeddings.md`, `docs/features/native-rerank.md` and `docs/features/pytorch-conversion.md`.
+
 ## 2026-12-26 — Loaded models cannot fill the RAM any more, and an eject says what it did
 - **Type:** hardening (resource limits on by default)
 - **CVE / CWE / advisory:** none. CWE-400 / CWE-770 (memory without a limit), CWE-1188 (a limit that was off by default and that a typing mistake switched off), CWE-362 (which model is unloaded), CWE-345 (list cache); NIST SP 800-53 SC-5, SC-6, SI-10.

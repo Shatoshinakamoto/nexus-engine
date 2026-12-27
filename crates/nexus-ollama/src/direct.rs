@@ -750,7 +750,11 @@ fn gemma3n_audio_source(model: &Path) -> Option<(SafetensorsModel, &'static str)
 
 /// The one `mmproj*.gguf` file next to `model`, if exactly one exists.
 pub fn sibling_mmproj(model: &Path) -> Option<PathBuf> {
-    let dir = model.parent()?;
+    // A bare file name has the parent "", which `read_dir` cannot open: it means the current folder.
+    let dir = match model.parent()? {
+        d if d.as_os_str().is_empty() => Path::new("."),
+        d => d,
+    };
     let mut found = Vec::new();
     for e in std::fs::read_dir(dir).ok()?.flatten().take(10_000) {
         let p = e.path();

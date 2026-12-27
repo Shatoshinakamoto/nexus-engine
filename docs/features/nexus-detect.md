@@ -54,7 +54,7 @@ flowchart TD
 - Two structures, or more than one page of bytes a `.nexus`/`.nxm` header does not account for, make the file a **polyglot**. A polyglot gets trust `guessed` and safety class S2.
 - The reported `format` is the match with the highest safety class, so the worst case wins.
 - An archive whose directory and headers disagree, or whose member names leave the archive folder, gets **no format**, class S2 and the finding `inconsistent-archive`.
-- When no bytes match, a registry format that has no byte signature in this version (`onnx`, `flax-msgpack`, `tensorrt-engine`) is reported from the extension with trust `guessed` and the finding `not-byte-verified`. Otherwise the file is `unknown`.
+- When no bytes match, a registry format that has no byte signature in this version (`onnx`, `flax-msgpack`, `tensorrt-engine`) is reported from the extension with trust `guessed` and the finding `not-byte-verified`. For `onnx` the first fields must at least be fields that an ONNX model has (`onnx::could_be_onnx`), so random bytes named `.onnx` are `unknown`. Otherwise the file is `unknown`.
 - `extension_mismatch` is set when the extension claims formats that none of the matches are.
 
 **Refinements in code.** Three registry rules need more than a fixed magic.

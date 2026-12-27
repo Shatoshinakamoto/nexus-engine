@@ -347,7 +347,7 @@ setting; it is never read as if it had the default unit (CWE-1284, NIST SI-10).
 
 | Variable | Bare number means | Example | A refused value |
 |---|---|---|---|
-| `NEXUS_RESIDENCY_BUDGET_MB` | MiB | `24GiB` | warning, no budget |
+| `NEXUS_RESIDENCY_BUDGET_MB` | MiB | `24GiB` | warning, the default budget |
 | `NEXUS_DIRECT_MAX_RAM_MB` | MiB | `2GiB` | warning, setting ignored |
 | `NEXUS_EXPERT_TIER_MB` | MiB | `8GiB` | warning, tier off |
 | `NEXUS_PIN_MAX_BYTES` | bytes | `512MiB` | default (256 MiB) |

@@ -311,6 +311,53 @@ Security log: [2026-12-22](SECURITY-LOG.md).
   ([how](features/site-learning.md#3-how-it-is-secure)). One page that the store cannot take no longer stops the whole site
   (`not_storable`).
 
+## 2026-12-26 - Functional faults from the review: search models, PyTorch files, chat settings and Ollama requests
+
+### Added
+- bge-m3, bge-reranker-v2-m3, nomic-embed-text v2, Qwen3-Reranker and EmbeddingGemma as llama.cpp writes it load and run
+  ([search models](features/native-embeddings.md), [rerankers](features/native-rerank.md)). The real files give the scores on
+  their model pages.
+- PyTorch checkpoints can be converted, in the desktop and with `POST /nexus/models/convert` ([page](features/pytorch-conversion.md)).
+- `nexus_truncated_inputs` in the answers of `/v1/embeddings` and `/api/embed`.
+
+### Changed
+- **`/api/chat` and `/api/generate` stream when `stream` is missing**, in the runtime and the proxy, as Ollama does. Send
+  `"stream": false` for one JSON object.
+- Without a `seed` every answer uses a new random one. It was always 0, so "ask again" gave the same words.
+- The receipt of a quorum covers the votes, weights and the threshold (version 2).
+- The proof session that is removed when there are too many is the oldest one, not the first by name.
+- An old document index of a model without a recorded digest has to be built again, because the space id changed.
+
+### Fixed
+- System prompt, temperature and top-p saved for a model were never used in the chat. Retry and Regenerate forgot them too.
+- Models from Docker Hub did not appear in My Models or Chat.
+- `num_predict: -1`, `seed: -1`, `stop` as one text and `content: null` were answered with 422.
+- Streamed answers had no `usage`, so the 9router counted 0 tokens. A stream that failed gave no reason.
+- A closed connection was noticed late while the content check held text back.
+- Two search models could share one space id, so an index could mix their vectors.
+- The one-click Add of the found runtime in the 9router wrote no output limit, so Claude Code and Qwen Code were refused.
+- `nexus schedule run-due` could start a task twice.
+- `run model.gguf --image x.png` inside the folder of the model did not find the vision file.
+- A split model with a missing part disappeared from the list without a message. "listening on" was printed before the port was taken.
+- `train-lora --lr auto` could repeat a run exactly; a rate that is too high was reported only after the last step; the memory
+  line did not say that it counts the base weights only.
+- Sealed workspace entries were not read back after a restart.
+- `sweep --state-out` with an existing file failed only after the whole sweep. `decide` stopped at a bad item in the middle of a list.
+- `tune-for-device` ignored the wanted mode and counted ternary models as 16-bit.
+- Tool search called a card confident because of one shared word.
+- `nexus-sheet`: overflow of unit exponents, `0 ± u` in products, names defined twice, slow long columns
+  ([page](commands/nexus-sheet.md)).
+- Fit answers: Q2_K files count with their stored size where they run from the file; macOS reads its free memory.
+- `composites/operate` with `create`, `import_folder` or `import_ollama` asked for an output file that was there already.
+- `nexus-runtime grow-scan .` skipped every file, because the path was relative.
+- Random bytes in a file named `.onnx` were called ONNX, so the memory check said "Fits in memory".
+- `GET /health` always said `"build":"unknown"`; `nexus-proxy --version` and `nexus-settings --version` name the build now.
+- The Auto panel could never turn prompt lookup on. The runtime now measures the decode speed that decides it.
+- Auto-configure and tune-for-device saved a temperature of 0.7 for every program that names none. They leave it alone now.
+- A sweep in mode `cycles` that left parts unread did not say so.
+- `nexus-bench ... | head` ended in a panic.
+- Wrong kind of message for a missing swarm consent, a refused `.nxu` file and a model name with an ending.
+
 ## 2026-12-26 - NEXUS Desktop shows and ejects every loaded model, and models give their memory back
 
 ### Added

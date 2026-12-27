@@ -111,7 +111,11 @@ streaming), so the output text and finish reason are the same.
 `NEXUS_SPEC_DRAFT` (1..=64 draft length); invalid values keep the defaults. While `NEXUS_SPECULATIVE` is not set, the
 saved setting `speculative_decoding` (`POST /v1/nexus/runtime/config`, or the desktop's Auto panel) turns
 `prompt-lookup` on or off from the next request on; `NEXUS_SPECULATIVE=off` wins over it. It does nothing while
-continuous batching is on, because the batching scheduler never drafts. Responses and `run --json` carry a
+continuous batching is on, because the batching scheduler never drafts. It drafts only for answers at temperature 0.
+The Auto panel turns it on when the computer waits for its memory: the runtime notes how fast its last answers were
+written (three answers of 17 tokens or more, on the CPU, by a model that reads 256 MiB or more per token), measures the
+memory bandwidth once, and compares both. From 65 % of the bandwidth on, drafting is switched on. Before that the panel says
+what is still missing. Only numbers are kept, in memory, until the runtime stops (`crates/nexus-runtime/src/decode_rate.rs`). Responses and `run --json` carry a
 `speculative` object: `rounds`, `proposed`, `accepted`, `rolled_back`, `auto_off`.
 
 **Auto-off (AR-10, 2026-12-06).** After a session has proposed 24 draft tokens, if fewer than 15% were accepted it

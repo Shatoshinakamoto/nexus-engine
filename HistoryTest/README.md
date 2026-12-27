@@ -170,6 +170,7 @@ runs.
 | 2026-12-26 23:29:20 | share | `2e65cdb` | pass | [Real hub and signed-record checks with main fa822c1b9](runs/2026-12-26_232920Z_share_2e65cdb/RUN.md) |
 | 2026-12-26 23:29:19 | share | `2e65cdb` | pass | [PR 595 with main fa822c1b9: tests of the touched packages](runs/2026-12-26_232919Z_share_2e65cdb/RUN.md) |
 | 2026-12-26 23:21:16 | body-and-catdb-for-joint | `a73b677` | pass | [Embodied, category and site databases after merging main again](runs/2026-12-26_232116Z_body-and-catdb-for-joint_a73b677/RUN.md) |
+| 2026-12-26 23:19:06 | review-faults | `1d5d1cf` | pass | [31 functional review faults on main with 589: Rust workspace, desktop core, release build, E2E tiers, real and search mo](runs/2026-12-26_231906Z_review-faults_1d5d1cf/RUN.md) |
 | 2026-12-26 22:47:56 | runtime-memory | `bddefc7` | pass | [PR 589 with main (601 and 612) in: Rust workspace, desktop core, release build, E2E tiers, real models](runs/2026-12-26_224756Z_runtime-memory_bddefc7/RUN.md) |
 | 2026-12-26 22:39:43 | sheets | `783b6b2` | pass | [PR 601: the workflow's commands on the final tree with main through 612](runs/2026-12-26_223943Z_sheets_783b6b2/RUN.md) |
 | 2026-12-26 22:36:13 | runtime-bml | `0c84ddb` | pass | [Kept prompts are not reused across tenants (on main cf06d37b1)](runs/2026-12-26_223613Z_runtime-bml_0c84ddb/RUN.md) |

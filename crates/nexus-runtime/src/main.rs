@@ -1144,6 +1144,12 @@ fn run_decide(
     compare_generate: Option<usize>,
 ) -> nexus_runtime::Result<()> {
     use nexus_runtime::decision as dc;
+    // The whole list is checked before the first answer, so one bad item is named at once instead of ending a long
+    // run in the middle.
+    for (id, req, _) in &items {
+        dc::validate(req)
+            .map_err(|e| nexus_runtime::RuntimeError::InvalidInput(format!("item {id}: {e}")))?;
+    }
     let mut out = io::stdout().lock();
     // Warm-up: one untimed decision (and generation) on the first item, so the first timed item does not pay for
     // paging the weights in.
@@ -3367,7 +3373,8 @@ fn train_lora_command(
         )));
     }
     eprintln!(
-        "[nexus-runtime] train-lora: base needs about {} MiB resident, {} MiB per swept layer + head; mode {:?}",
+        "[nexus-runtime] train-lora: base weights need about {} MiB resident, {} MiB per swept layer + head; mode {:?}. \
+         The training steps come on top and grow with the text length and --batch (the report has the measured peak).",
         resident / (1024 * 1024),
         swept / (1024 * 1024),
         mode
@@ -3481,6 +3488,37 @@ fn train_lora_command(
         }
         None => (None, None),
     };
+    // The largest relative weight change of the adapter as it is now, measured by the verifier itself with its limit
+    // lifted. Nothing is written from this.
+    let measure_norm = |tr: &LoraTrainer<'_>| -> nexus_runtime::Result<f64> {
+        let base = NexusBase::new(engine.file(), base_sha.clone());
+        let req = nxu::SignRequest {
+            base: nxu::BaseRef {
+                sha256: nxu::BaseView::sha256(&base).to_string(),
+                arch: base.arch_id().to_string(),
+                params: base.param_count(),
+            },
+            alpha_milli: (tr.config().alpha as f64 * 1000.0).round() as u64,
+            parent: None,
+            stats: nxu::Stats {
+                rows: tr.rows(),
+                steps: tr.steps(),
+                dp_epsilon_milli: None,
+                clip_norm_milli: 0,
+            },
+            issued_at: nxu::unix_now(),
+            lifetime_s: 3600,
+        };
+        let bytes = nxu::build_update(&signing, &tr.adapter_tensors()?, &req)
+            .map_err(RuntimeError::InvalidInput)?;
+        let mut open = nxu::VerifyPolicy::at(nxu::unix_now());
+        open.max_rel_norm = f64::MAX;
+        Ok(match nxu::verify(&bytes, &base, &open) {
+            Ok(v) => v.rel_norms.values().fold(0f64, |m, x| m.max(*x)),
+            // Any other refusal is reported by the check on the finished update.
+            Err(_) => 0.0,
+        })
+    };
     let t0 = std::time::Instant::now();
     let mut losses = Vec::with_capacity(steps);
     for step in 0..steps {
@@ -3521,6 +3559,21 @@ fn train_lora_command(
             step + 1,
             t0.elapsed().as_secs_f64()
         );
+        // Looked at after 1, 2, 4, 8, ... steps: a rate that is too high ends the run early, not after the last step.
+        let done = step + 1;
+        if done < steps && done.is_power_of_two() {
+            let rel = measure_norm(&tr)?;
+            if rel > norm_cap {
+                record(&tuning, &tr, loss, rel)?;
+                let lr = tr.config().lr;
+                return Err(RuntimeError::InvalidInput(format!(
+                    "norm_too_large after {done} of {steps} steps: the update already changes a weight matrix by {rel:.2} \
+                     of its size (the limit is {norm_cap:.2}), so it would be refused. Use a lower --lr (about {:.1e} for \
+                     {steps} steps) or fewer --steps; --lr auto finds a rate by itself",
+                    lr * (norm_cap * 0.7 / rel) * (done as f64 / steps as f64)
+                )));
+            }
+        }
     }
     let eval_after = mean_eval(&tr)?;
     let score_after = match (&tuning, eval_after) {
@@ -4673,6 +4726,14 @@ async fn dispatch(cli: Cli) -> nexus_runtime::Result<()> {
             no_settings,
         } => {
             use nexus_runtime::{retrieval_settings as rs, sweep_exec as sx};
+            // Said before the sweep, which can take hours. The file is still created with `create_new` at the end,
+            // so one that appears meanwhile is not overwritten either (CWE-73, CWE-367).
+            if let Some(out) = state_out.as_ref().filter(|p| p.symlink_metadata().is_ok()) {
+                return Err(nexus_runtime::RuntimeError::InvalidInput(format!(
+                    "'{}' already exists; give --state-out a new file name",
+                    out.display()
+                )));
+            }
             let fail = |m: String| nexus_runtime::RuntimeError::InvalidInput(m);
             // Small, regular files only (CWE-59, CWE-400).
             let read_small =
@@ -4957,13 +5018,13 @@ async fn dispatch(cli: Cli) -> nexus_runtime::Result<()> {
             policy,
             state,
             action,
-        } => run_passive(policy, state, action).map_err(nexus_runtime::RuntimeError::Format),
+        } => run_passive(policy, state, action).map_err(nexus_runtime::RuntimeError::InvalidInput),
         // SECURITY: the stage command owns its own exit codes (documented in docs/commands/stage.md).
         Commands::Stage { args } => {
             std::process::exit(nexus_runtime::p2pg_stage::main_stage(&args))
         }
         Commands::Swarm { settings, action } => {
-            run_swarm(settings, action).map_err(nexus_runtime::RuntimeError::Format)
+            run_swarm(settings, action).map_err(nexus_runtime::RuntimeError::InvalidInput)
         }
         Commands::DiagCollect {
             out,
@@ -4985,7 +5046,7 @@ async fn dispatch(cli: Cli) -> nexus_runtime::Result<()> {
                 .map_err(nexus_runtime::RuntimeError::Format)
         }
         Commands::Update { action } => {
-            run_update(action).map_err(nexus_runtime::RuntimeError::Format)
+            run_update(action).map_err(nexus_runtime::RuntimeError::InvalidInput)
         }
         Commands::NetworkTraining {
             policy,
@@ -4994,7 +5055,7 @@ async fn dispatch(cli: Cli) -> nexus_runtime::Result<()> {
         } => run_network_training(policy, &models_dir, action)
             .map_err(nexus_runtime::RuntimeError::Format),
         Commands::Generations { models_dir, action } => {
-            run_generations(&models_dir, action).map_err(nexus_runtime::RuntimeError::Format)
+            run_generations(&models_dir, action).map_err(nexus_runtime::RuntimeError::InvalidInput)
         }
         Commands::Elastic { action } => match run_elastic(action) {
             Ok(true) => Ok(()),
@@ -5015,7 +5076,8 @@ async fn dispatch(cli: Cli) -> nexus_runtime::Result<()> {
                 },
         } => {
             use nexus_runtime::telemetry_tail::TailSource;
-            let source = TailSource::parse(&source).map_err(nexus_runtime::RuntimeError::Format)?;
+            let source =
+                TailSource::parse(&source).map_err(nexus_runtime::RuntimeError::InvalidInput)?;
             let url = url.unwrap_or_else(|| source.default_url().to_string());
             let opts = nexus_runtime::telemetry_tail::TailOptions {
                 url,
@@ -5049,7 +5111,10 @@ async fn dispatch(cli: Cli) -> nexus_runtime::Result<()> {
         } => {
             let mut files = Vec::new();
             for p in paths {
-                collect_gguf(&p, 0, &mut files);
+                // The reader takes full paths only (it refuses `..`), so `grow-scan .` is resolved first. A folder that
+                // is not there finds nothing, as before.
+                let full = std::fs::canonicalize(&p).unwrap_or(p);
+                collect_gguf(&full, 0, &mut files);
             }
             // Readable names for store files (Ollama blobs are sha256-<hex>).
             let mut names: std::collections::HashMap<PathBuf, String> = Default::default();

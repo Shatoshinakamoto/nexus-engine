@@ -386,6 +386,21 @@ impl SandboxedConverter {
         models_dir: &Path,
         scratch_dir: &Path,
     ) -> Result<SandboxOutcome, SandboxRefusal> {
+        self.run_between(source, models_dir, output, models_dir, format, scratch_dir)
+    }
+
+    /// [`Self::run`] with one approved folder for the source and another for the output. A conversion job reads a
+    /// checkpoint that the person chose anywhere on the disk and writes into its own staging folder
+    /// (torch_source.rs). Every other check is the same.
+    pub fn run_between(
+        &self,
+        source: &Path,
+        source_root: &Path,
+        output: &Path,
+        output_root: &Path,
+        format: &str,
+        scratch_dir: &Path,
+    ) -> Result<SandboxOutcome, SandboxRefusal> {
         // Platform: fail closed where the profile cannot be applied.
         if let PlatformProfile::Unsupported { platform } = platform_profile() {
             return Err(SandboxRefusal {
@@ -422,15 +437,15 @@ impl SandboxedConverter {
                 ),
             });
         }
-        // Paths stay inside models_dir (defence in depth; the route already
+        // Paths stay inside their approved folder (defence in depth; the route already
         // confines them with `UNX-SR-04`).
-        if !Self::confine(source, models_dir) {
+        if !Self::confine(source, source_root) {
             return Err(SandboxRefusal {
                 outcome: "source-outside-models-dir",
                 reason: "the source is not inside the approved models folder".to_string(),
             });
         }
-        if !Self::confine(output, models_dir) {
+        if !Self::confine(output, output_root) {
             return Err(SandboxRefusal {
                 outcome: "output-outside-models-dir",
                 reason: "the output is not inside the approved models folder".to_string(),
@@ -476,7 +491,7 @@ impl SandboxedConverter {
         let output_dir = output
             .parent()
             .map(|p| p.to_path_buf())
-            .unwrap_or_else(|| models_dir.to_path_buf());
+            .unwrap_or_else(|| output_root.to_path_buf());
         if let Err(e) = std::fs::create_dir_all(&output_dir) {
             return Err(SandboxRefusal {
                 outcome: "output-outside-models-dir",
