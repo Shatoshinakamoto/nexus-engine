@@ -1,0 +1,11 @@
+id: 2026-12-26_215600Z_distil_2ba04ca
+verdict: pass
+verdict_reason: The job ended by itself and the lesson did no harm by the rule fixed beforehand. This is not a proof of a gain.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 2ba04cac6236ee7c77cae050e0aa37105801fb70
+machine: cloud

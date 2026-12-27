@@ -1,0 +1,82 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "a9b9861c8520a83b8cff6aa895a1c11cd7b37fa5bf9f0fa2b03e1f1c5a294f72",
+   "size": 2804
+  },
+  "artifacts/gen_s.py": {
+   "sha256": "e9710a78d9bb1e4446cde9c9c2fc555cdc2bb660e90d177693356d8f04a48b1f",
+   "size": 1925
+  },
+  "artifacts/rows/heldout.jsonl": {
+   "sha256": "40e9edfd5461c234da13c55151069a64f7a3c324f90bd4c6fadb1e958a4ba057",
+   "size": 92937
+  },
+  "artifacts/rows/train.jsonl": {
+   "sha256": "4d1df5eae359337b60c445f8b58665b603fcc17653f02a5ffa0bd6d28ad4f033",
+   "size": 199511
+  },
+  "artifacts/run_trial.sh": {
+   "sha256": "b59d3a080d45f1b68c84a8ae70059d147d2611d2bc583544581cf12eadd04099",
+   "size": 910
+  },
+  "artifacts/trial.sh": {
+   "sha256": "e3568b2e1f29096d47a4ed49f44bda9ef61637de782747f81d55688bba1b6243",
+   "size": 1676
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "5a9c7652ccfa88b7a111bb23932ae5e3bcb0e6e481a4d2beb61ad1d919d7b238",
+   "size": 125
+  },
+  "logs/output.log": {
+   "sha256": "9dde36ced7e8b883801563b75d02a5041671732fe7561511ae4e5bf79f36c30e",
+   "size": 4250
+  },
+  "results/run.json": {
+   "sha256": "2627e3b7da060dd8c9e1e30a4bc58482ec4f7fb1a18b9a034c1f3c63824b67ce",
+   "size": 994
+  },
+  "results/summary.txt": {
+   "sha256": "a59e24856166d8d5f5c8b9ea40c47114ee7db2704c1205672574566468c3c580",
+   "size": 382
+  }
+ },
+ "previous": {
+  "manifest_sha256": "6768d243cd3835f63d0f72abff975b9f67638a8ab1f6ba3026f860cd3ae4c00e",
+  "run_id": "2026-12-26_211445Z_lint_a4d7a51"
+ },
+ "run": {
+  "area": "distil",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-27T00:11:32Z",
+  "commit": "2ba04cac6236ee7c77cae050e0aa37105801fb70",
+  "count_unit": "",
+  "date_utc": "2026-12-26T21:56:00Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-26_215600Z_distil_2ba04ca",
+  "kind": "eval",
+  "machine": "cloud",
+  "passed": null,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "Plan autonomous decentralized distillation training",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Trial: a lesson on the student's own answers (DST-16)",
+  "verdict": "pass",
+  "verdict_reason": "The job ended by itself and the lesson did no harm by the rule fixed beforehand. This is not a proof of a gain."
+ },
+ "schema": 1
+}
