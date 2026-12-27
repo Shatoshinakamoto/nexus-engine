@@ -1,0 +1,27 @@
+test result: ok. 34 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 55 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.17s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 14.15s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 12.07s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 9.05s
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 20.11s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 1898 filtered out; finished in 0.09s
+    Finished `dev` profile [unoptimized] target(s) in 1m 18s
+> tsc -p tsconfig.json --noEmit
+
+# tests 954
+# pass 951
+# fail 0
+claude-rust-core: passed 918 failed 0 ignored 23
+OK   38 features, 612 routes (86 proxy + 526 runtime), 13 CLI commands covered.
+PASS test_t2_f20_04_docs_relative_links_and_index_completeness
+[VALIDATION PASSED] All 234 E2E tests and F-01..F-20 contracts verified.
+mend: 0 tracked file(s) with conflict markers
+[PASS] T2-F20-01 (1906.2ms) - Verify static source scan finds 0 instances of string-interp
+[PASS] T2-F20-02 (12683.2ms) - Verify static scan finds 0 instances of weak crypto (MD5, S
+[PASS] T2-F20-03 (1549.4ms) - Verify static scan finds 0 hardcoded private keys or live AP
+[PASS] T2-F20-04 (282.2ms) - Verify zero broken relative markdown links and zero unindexed
