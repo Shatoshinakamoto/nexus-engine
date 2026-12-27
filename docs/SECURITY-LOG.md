@@ -7,6 +7,15 @@
 - **Why it is secure now:** not on the open-writes list, so it needs the management token; unknown names are refused; no I/O.
 - **Verification:** `cargo test -p nexus-runtime --test answer_check_route` (401 without token, 400 for unknown or oversized).
 
+## 2026-12-26 — Optional outlined chat answers
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-20, CWE-200, CWE-345, CWE-400, CWE-359; NIST SP 800-53 SI-7, AC-3
+- **Severity:** not scored; only a request with the header gets it.
+- **Affected:** `crates/nexus-runtime/src/{answer_outline.rs,server.rs}`
+- **What changed:** answer sections are kept in memory and served by content hash.
+- **Why it is secure now:** the read route needs the management token when one is set, handles are checked and re-hashed, the archive is bounded, and zero-retention mode refuses the header.
+- **Verification:** `cargo test -p nexus-runtime --test answer_outline_chat` passed.
+
 ## 2026-12-26 — Lean checker: the verdict rests on what the kernel checked, and a statement keeps its meaning
 - **Type:** patch
 - **CVE / CWE / advisory:** none; CWE-345, CWE-697, CWE-502, CWE-427; NIST SP 800-53 SI-7

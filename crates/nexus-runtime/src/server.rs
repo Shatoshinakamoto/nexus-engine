@@ -1620,6 +1620,8 @@ const OPEN_WRITE_PREFIXES: &[&str] = &[
 /// The production read route families that require the management token
 /// (`UNX-API-16`).
 const MANAGEMENT_READ_PREFIXES: &[&str] = &[
+    // CAP-433: sections of an outlined answer are model output (CWE-200).
+    "/v1/nexus/answer/proof/",
     // SECURITY: document search and counts show the text that the person stored (CWE-200, 2026-12-26).
     "/v1/nexus/documents/",
     // SECURITY: slice telemetry reports process and host memory (CWE-200).
@@ -2424,6 +2426,10 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         // OpenAI-compatible endpoints
         .route("/v1/models", get(handle_v1_models))
         .route("/v1/chat/completions", post(route_v1_chat_completions))
+        .route(
+            "/v1/nexus/answer/proof/:handle",
+            get(crate::answer_outline::handle_proof),
+        )
         .route("/v1/completions", post(handle_v1_completions))
         // NTI-73: token counts with the model's own tokenizer (`nexus pack --tokenizer MODEL`).
         .route(
@@ -2511,7 +2517,7 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
             post(crate::media_inject::handle_media_inject),
         )
         .route("/api/show", post(crate::unx_routes::handle_api_show))
-        .route("/api/chat", post(handle_api_chat))
+        .route("/api/chat", post(route_api_chat))
         .route("/api/generate", post(handle_api_generate))
         // NEXUS management & hardware telemetry endpoints
         .route("/nexus/models/list", get(handle_nexus_models_list))
@@ -5254,7 +5260,17 @@ async fn route_v1_chat_completions(
     Json(mut req): Json<OpenAiChatRequest>,
 ) -> std::result::Result<Response, ApiError> {
     req.think_budget = think_budget_header(&headers)?;
-    handle_v1_chat_completions(State(state), Json(req)).await
+    // CAP-433: `x-nexus-outline: 1` returns the answer as a short part and section handles.
+    let outline = match crate::answer_outline::wanted(&headers, req.stream) {
+        Ok(wanted) => wanted,
+        Err(refusal) => return Ok(refusal),
+    };
+    let response = handle_v1_chat_completions(State(state), Json(req)).await?;
+    Ok(if outline {
+        crate::answer_outline::outline_response(response).await
+    } else {
+        response
+    })
 }
 
 /// The chat handler behind `POST /v1/chat/completions` and the routes that translate to it.
@@ -7082,6 +7098,24 @@ fn ollama_message(
         message["tool_calls"] = ollama_tool_calls_json(&calls);
     }
     (message, !calls.is_empty())
+}
+
+async fn route_api_chat(
+    State(state): State<Arc<RuntimeAppState>>,
+    headers: axum::http::HeaderMap,
+    Json(req): Json<OllamaChatRequest>,
+) -> std::result::Result<Response, ApiError> {
+    // CAP-433: the same header as on `/v1/chat/completions`.
+    let outline = match crate::answer_outline::wanted(&headers, req.stream.unwrap_or(true)) {
+        Ok(wanted) => wanted,
+        Err(refusal) => return Ok(refusal),
+    };
+    let response = handle_api_chat(State(state), headers, Json(req)).await?;
+    Ok(if outline {
+        crate::answer_outline::outline_response(response).await
+    } else {
+        response
+    })
 }
 
 async fn handle_api_chat(

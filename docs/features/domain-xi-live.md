@@ -8,6 +8,7 @@ switch is off by default: without it the runtime behaves as before.
 | Row | What it does | Switch |
 |---|---|---|
 | CAP-425 | The proxy's packing size follows the question: 250 words for a short one, up to 2,000 for work over several files | `NEXUS_PACK_AUTO_BUDGET=1` (proxy) |
+| CAP-433 | A chat answer comes back as its first paragraph plus a handle for each further section | request header `x-nexus-outline: 1` |
 | CAP-434 | Adds one line with the operating system, shell, path separator, time zone, locale and local time to chat requests | `NEXUS_ENV_CONTEXT=1` |
 | CAP-437 | A long last message ("material, blank line, question") is cut to the lines the question is about | `NEXUS_CONTEXT_FOLD_WORDS=<n>` |
 | CAP-415 | A long history keeps the last 3 turns, tagged facts and the older lines the last message is about | `NEXUS_CONTEXT_FOLD_WORDS=<n>` |
@@ -21,6 +22,12 @@ comes from the operating system. Elsewhere the line says UTC.
 Folding happens only when a request has more than `<n>` words (at least 64). Every message has
 passed the content gate first. The working copy is an in-memory database that is dropped with the
 request.
+
+With `x-nexus-outline: 1` on a non-streamed chat request, the whole answer is generated as usual,
+then the content is cut to its first block and `nexus_proofs` lists the other sections.
+`GET /v1/nexus/answer/proof/<id>` returns one (management token when one is set). Sections are held
+in memory, at most 32 MiB, and the header is refused in zero-retention mode. It saves what the client
+has to show and send back, not generation time. The desktop chat does not use it yet.
 
 ## Measured
 
@@ -77,7 +84,6 @@ further back than about 250 words may lose it: that was not measured here.
 | CAP-422 typing-time prefetch | Nothing in the product reads its cache, so connecting it would speed nothing up. |
 | CAP-428 scheduler plugins | No running path picks slices step by step, so there is nothing to schedule. |
 | CAP-432 shadow-clone test | The engine does not apply an `.nxdelta` overlay while it generates. |
-| CAP-433 streaming with proof handles | It needs a chat client that shows the handles and opens them; none does yet. |
 | CAP-438 overnight goal runner | It needs an agent that proposes and runs tool actions under the envelope. The `nexus` terminal agent could, but is not wired to it. |
 | CAP-440 degradation ladder | A chat request has no lower sweep modes or evidence store to fall back to. |
 
