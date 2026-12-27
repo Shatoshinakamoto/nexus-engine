@@ -192,6 +192,7 @@ One page per shipped feature: what it does, how to run it, and which guarantees 
 - [Review service: the Quality hub over MCP (SHP-10)](../features/review-service.md)
 - [Rewind and fork of a session or chat (SHP-9)](../features/rewind-and-fork.md)
 - [Test rail: live test results beside the work (SHP-8)](../features/test-rail.md)
+- [nexus teleport: move a checkout to another of your machines (SHP-18)](../commands/nexus-teleport.md)
 - [Command catalog: one table for the terminal, MCP and the palette (SHP-22)](../features/command-catalog.md)
 - [Automations: approved steps with limits (SHP-20)](../features/automations.md)
 - [Usage limit: switch with the saved context or stay (SHP-15)](../features/usage-limit-switch.md)
