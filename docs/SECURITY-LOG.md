@@ -1,14 +1,3 @@
-## 2026-12-26 — Payment headers pass the proxy only when well formed, within the cap, and to one upstream (RLC-07)
-- **Type:** hardening (new feature with its controls)
-- **CVE / CWE / advisory:** none; CWE-345 (no false claim of a verified payment), CWE-601 / CWE-522 (no redirect with a proof), CWE-294 (a proof is sent once), CWE-113 / CWE-436 (one clean value per header), CWE-400 (bounded length), CWE-532 (values marked sensitive), CWE-190 (sums checked)
-- **Severity:** not scored; no existing weakness is fixed
-- **Affected:** `crates/nexus-proxy/src/{payment.rs,server.rs,error.rs,routes/chat.rs}`
-- **What changed:** chat routes read the payment headers and the passport, refuse bad or conflicting values with 400 and values over the limits with 402, and forward the rest. Requests with payment headers use a client that follows no redirect, and cannot be combined with `nexus_inject`, which may send a request twice.
-- **Why it is secure now:** all checks run before the request leaves the proxy, so it fails closed. The answer header says `format`, never "verified".
-- **Residual risk:** the passport is the caller's own statement, and no signature, balance or earlier use is checked. The cap helps an honest agent and does not stop a dishonest one. The payee must verify and settle (`RLC-08`, `RLC-09`).
-- **Dependencies:** none added
-- **Verification:** `cargo test -p nexus-proxy` on Windows: 604 passed, 5 failed, 10 ignored, with the 9 payment tests among the passed. The same 5 fail on `main` without this change on that PC (`nexus-render` is Unix-only; the others are `cap292`, `cap320` and two `xiv_proxy_layer_sla_header` tests). Clippy without warnings
-
 ## 2026-12-26 — LoRA training of Mamba layers computes the engine's model, or refuses (PRC-22c)
 - **Type:** patch
 - **CVE / CWE / advisory:** none; CWE-754 (an unknown part must not be left out silently), CWE-674 / CWE-400 (deep recursion), CWE-682 (wrong formula), CWE-125 (shapes checked at load)
