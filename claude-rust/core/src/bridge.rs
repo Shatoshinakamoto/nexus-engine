@@ -4458,6 +4458,13 @@ mod tests {
             let mut j = turns.open(key, Origin::Person).unwrap();
             let id = j.begin(What { kind: kind.into(), text: "[\"make\"]".into(), ..Default::default() }).unwrap();
             j.mark(&id, State::Sent).unwrap();
+            drop(j);
+            // Another test that starts a program at this moment keeps a copy of the journal's lock until the program is
+            // loaded, so the turn can still look busy for an instant.
+            let end = std::time::Instant::now() + std::time::Duration::from_secs(10);
+            while !turns.held().iter().any(|e| e.id == id) && std::time::Instant::now() < end {
+                std::thread::sleep(std::time::Duration::from_millis(20));
+            }
             id
         };
         let id = hold("command");
