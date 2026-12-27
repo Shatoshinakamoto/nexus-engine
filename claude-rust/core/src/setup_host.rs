@@ -81,6 +81,46 @@ pub struct SetupEnv {
     pub other_app: String,
     /// The app's own user id on POSIX, None on Windows.
     pub uid: Option<u32>,
+    /// The app's own program file, to find the NEXUS checkout it was built in (PRC-77). None when unknown.
+    pub app_file: Option<String>,
+}
+
+/// How many folders above the app's own program are looked at (`claude-rust/target/release/claude-rust` needs four).
+const MAX_CHECKOUT_LEVELS: usize = 6;
+
+/// The NEXUS checkout that this app was built in, when an engine built there exists (PRC-77): a folder above the app's
+/// own program that holds the engine's sources and at least one of the two programs in `target/release`.
+/// The answer is a suggestion for the person, who has to press a button before that folder is searched.
+///
+/// Security: nothing is started here. A folder that somebody else could have filled may lie above a downloaded app, so
+/// the folder is never searched by itself, and a program from it runs only after the native confirmation names its exact
+/// path (CWE-426, CWE-427). An app from a release has its own copies, so nothing is suggested there. At most
+/// 6 x 5 file checks (CWE-400).
+fn suggested_checkout(env: &SetupEnv) -> Option<String> {
+    if env.bundled_dir.is_some() {
+        return None;
+    }
+    let app = Path::new(env.app_file.as_deref()?);
+    app.ancestors()
+        .skip(1)
+        .take(MAX_CHECKOUT_LEVELS)
+        .find(|dir| {
+            let sources = [
+                "Cargo.toml",
+                "crates/nexus-proxy/Cargo.toml",
+                "crates/nexus-runtime/Cargo.toml",
+            ];
+            let built = |name: &str| {
+                let file = format!("{name}{}", if env.windows { ".exe" } else { "" });
+                crate::spawn::is_executable_file(&dir.join("target").join("release").join(file))
+            };
+            sources
+                .iter()
+                .all(|f| is_regular_file(&dir.join(f).to_string_lossy()))
+                && (built("nexus-proxy") || built("nexus-runtime"))
+        })
+        // The same rule as for a folder that the person types: absolute, no hidden characters, no network folder.
+        .and_then(|dir| crate::setup::check_folder(dir.to_str()?, env.windows).ok())
 }
 
 /// Runs `<path> --version` (crate::spawn::version_output in the app, a script in tests).
@@ -164,7 +204,7 @@ fn bad_request(error: &str) -> Value {
 /// Looks for the two programs and for settings to import (bridge `setup.find`).
 /// @param env facts about this computer.
 /// @param checkout_raw the nexus-engine checkout folder the person typed (untrusted); None, null or "" for none.
-/// @returns `{ok: true, programs, skippedPathEntries, checkout, imports}` with only the programs and import files
+/// @returns `{ok: true, programs, skippedPathEntries, checkout, suggestedCheckout, imports}` with only the programs and import files
 ///          that exist, in the wizard's order; or `{ok: false, error, code}` when the folder is refused.
 /// Security: the folder passes crate::setup::check_folder (absolute, no "..", no hidden characters, no network
 /// folder on Windows); only fixed file names inside it are looked at (CWE-22, CWE-427).
@@ -197,6 +237,8 @@ pub fn find_setup(env: &SetupEnv, checkout_raw: Option<&Value>) -> Value {
         "ok": true,
         "programs": programs,
         "skippedPathEntries": skipped,
+        // Offered only while no folder is named.
+        "suggestedCheckout": checkout.is_none().then(|| suggested_checkout(env)).flatten(),
         "checkout": checkout.map(|path| json!({ "path": path, "exists": checkout_exists })),
         "imports": { "studio": studio, "other": other },
     })
@@ -762,6 +804,9 @@ pub fn this_computer(home: &Path, bundled_dir: Option<PathBuf>) -> SetupEnv {
         other_path,
         other_app,
         uid: current_uid(),
+        app_file: std::env::current_exe()
+            .ok()
+            .map(|p| p.to_string_lossy().into_owned()),
     }
 }
 
@@ -842,6 +887,7 @@ mod tests {
             other_path: format!("{d}/other/claude-desktop.json"),
             other_app: "NEXUS Desktop (Electron version)".into(),
             uid: current_uid(),
+            app_file: None,
         }
     }
 
@@ -941,6 +987,50 @@ mod tests {
             assert_eq!(r["ok"], false, "{bad}");
             assert_eq!(r["code"], "E_BAD_REQUEST");
         }
+    }
+
+    /// PRC-77: the checkout that the app was built in is offered, never searched by itself.
+    #[cfg(unix)]
+    #[test]
+    fn the_checkout_of_a_self_built_app_is_only_suggested() {
+        let tmp = Tmp::new("setup-suggest");
+        let dir = tmp.path();
+        let d = dir.to_string_lossy().into_owned();
+        for f in [
+            "Cargo.toml",
+            "crates/nexus-proxy/Cargo.toml",
+            "crates/nexus-runtime/Cargo.toml",
+        ] {
+            fs::create_dir_all(dir.join(f).parent().unwrap()).unwrap();
+            fs::write(dir.join(f), "").unwrap();
+        }
+        fs::create_dir_all(dir.join("target/release")).unwrap();
+        let mut env = env_for(dir);
+        env.app_file = Some(format!("{d}/claude-rust/target/release/claude-rust"));
+        assert_eq!(
+            find_setup(&env, None)["suggestedCheckout"],
+            Value::Null,
+            "nothing is built there yet"
+        );
+        program(&dir.join("target/release/nexus-proxy"));
+        let r = find_setup(&env, None);
+        assert_eq!(r["suggestedCheckout"], json!(d));
+        assert_eq!(
+            r["programs"],
+            json!([]),
+            "SECURITY: the folder is not searched before the person says so"
+        );
+        // Said yes: now it is searched, and not offered again.
+        let r = find_setup(&env, Some(&json!(d)));
+        assert_eq!(r["programs"].as_array().unwrap().len(), 1);
+        assert_eq!(r["suggestedCheckout"], Value::Null);
+        // An app from a release has its own copies.
+        env.bundled_dir = Some(format!("{d}/bin"));
+        assert_eq!(find_setup(&env, None)["suggestedCheckout"], Value::Null);
+        env.bundled_dir = None;
+        // A folder that only looks a little like the project is not offered.
+        fs::remove_file(dir.join("crates/nexus-runtime/Cargo.toml")).unwrap();
+        assert_eq!(find_setup(&env, None)["suggestedCheckout"], Value::Null);
     }
 
     /// Unix only: owner and mode checks. The Windows rule is tested in

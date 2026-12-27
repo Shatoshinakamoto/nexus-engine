@@ -1,0 +1,11 @@
+id: 2026-12-26_223613Z_runtime-bml_0c84ddb
+verdict: pass
+verdict_reason: not recorded
+passed: 1917
+failed: 0
+skipped: 13
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 0c84ddb64416ef4b1f8adbcb1b28277803ff81d9
+machine: cloud

@@ -87,7 +87,7 @@ const ENDPOINTS: &[(usize, &str, &str)] = &[
     (78, "GET", "/v1/nexus/atlas/map"),
     (79, "POST", "/v1/nexus/engrams/mount"),
 ];
-/// Endpoints whose success answer is a stream (SSE): body transforms (wire, deterministic lock) are not applied to them.
+/// Endpoints whose success answer is a stream (SSE or NDJSON): the whole-answer columns have their own tests below.
 const STREAMING: &[usize] = &[11, 36, 70];
 
 const XIV_SOL_A: &str =
@@ -892,7 +892,7 @@ async fn xiv_engine_deterministic_every_endpoint() {
     let mut bad = Vec::new();
     let mut checked = Vec::new();
     for (idx, m, p) in ENDPOINTS {
-        // Streams are not buffered; `slices/telemetry` (idx 1) reports live process memory, which no lock can make
+        // Streams have their own test below; `slices/telemetry` (idx 1) reports live process memory, which no lock can make
         // reproducible, so its cell stays open.
         if STREAMING.contains(idx) || *idx == 1 {
             continue;
@@ -1016,8 +1016,6 @@ async fn xiv_engine_canary_every_endpoint() {
     let mut bad = Vec::new();
     let mut checked = Vec::new();
     for (idx, m, p) in ENDPOINTS {
-        // A successful stream cannot be held back for the gate: canary + stream is rolled back and refused (fail
-        // closed), so the streaming endpoints' cells stay open.
         if STREAMING.contains(idx) {
             continue;
         }
@@ -1101,4 +1099,433 @@ async fn xiv_engine_canary_every_endpoint() {
         501
     );
     assert_eq!(checked.len(), ENDPOINTS.len() - STREAMING.len());
+}
+
+// -------------------------------------------------------------------------------------------------------------------
+// Columns 6, 17 and 19 on the streaming endpoints (heatmap SSE, convert/stream SSE, state-patch NDJSON): the layer
+// stores and forwards the stream, so the whole-answer qualities apply to it.
+// -------------------------------------------------------------------------------------------------------------------
+
+/// A server with a model, a source to convert (`t.gguf`) and a started sweep `probe1`.
+async fn stream_server(tag: &str) -> Srv {
+    let s = server(tag, true, |_, dir| {
+        nexus_ollama::build_synthetic_transformer_gguf(&dir.join("t.gguf")).unwrap();
+    })
+    .await;
+    let start = serde_json::json!({"sweep_id": "probe1", "workspace_id": "ws", "config": {"total_model_b": 20.0,
+        "core_trunk_b": 0.5, "slice_size_b": 1.0, "concurrency_m": 2, "quorum_mode": "parallel_sweep"},
+        "policy": "incremental_turns"});
+    let (r, v) = post_json(&s.base, "/v1/nexus/sweeps/start", start, &[]).await;
+    assert_eq!(r.status, 200, "{v}");
+    s
+}
+
+/// (grid index, method, path with query, body) of the three streaming endpoints.
+fn stream_calls(stream_id: &str) -> [(usize, &'static str, &'static str, Vec<u8>); 3] {
+    let patch = serde_json::json!({"stream_id": stream_id, "schema": {"type": "object", "required": ["step"],
+        "properties": {"step": {"type": "integer"}}}, "base": {"step": 0},
+        "batches": [{"ops": [{"op": "replace", "path": "/step", "value": 1}]}]});
+    [
+        (
+            11,
+            "GET",
+            "/v1/nexus/sweeps/{id}/heatmap?max_events=1&interval_ms=50",
+            Vec::new(),
+        ),
+        (
+            36,
+            "POST",
+            "/v1/nexus/convert/stream",
+            br#"{"source":"t.gguf","out":"r.nxm"}"#.to_vec(),
+        ),
+        (
+            70,
+            "POST",
+            "/v1/nexus/stream/state-patch",
+            patch.to_string().into_bytes(),
+        ),
+    ]
+}
+
+/// The frame a complete answer of each streaming endpoint ends with or contains.
+fn stream_marker(idx: usize) -> &'static str {
+    match idx {
+        11 => "event: heatmap",
+        36 => "event: done",
+        _ => "\"done\":true",
+    }
+}
+
+/// CAP-15141 CAP-15766 CAP-16616: Zero-copy NEXUS-Wire shared-memory transport on the three streaming endpoints: the
+/// complete stream is stored once in a content-addressed artifact and the HTTP answer is the descriptor, with the
+/// stream's own content type, length and SHA-256.
+#[tokio::test]
+async fn xiv_engine_wire_streaming_endpoints() {
+    let wire = std::env::temp_dir().join(format!("nexus_fmv_xivwirestream_{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&wire);
+    let s = stream_server("wirestream").await;
+    s.layer.engine.set_wire_dir(&wire).unwrap();
+    for (idx, m, p, body) in stream_calls("wire-1") {
+        let r = call(&s.base, m, p, &body, &[("x-nexus-wire", "shm")]).await;
+        assert_eq!(r.status, 200, "{idx}: {}", String::from_utf8_lossy(&r.body));
+        assert_eq!(
+            h(&r, "content-type"),
+            Some("application/vnd.nexus.wire+json"),
+            "{idx}"
+        );
+        let d: serde_json::Value = serde_json::from_slice(&r.body).unwrap();
+        let file = std::fs::read(wire.join(d["art"].as_str().unwrap())).unwrap();
+        assert_eq!(art(&file), d["art"].as_str().unwrap(), "{idx}");
+        assert_eq!(d["len"].as_u64(), Some(file.len() as u64), "{idx}");
+        assert_eq!(
+            d["sha256"].as_str(),
+            Some(hex::encode(Sha256::digest(&file)).as_str())
+        );
+        let text = String::from_utf8(file).unwrap();
+        assert!(text.contains(stream_marker(idx)), "{idx}: {text}");
+        let ct = d["content_type"].as_str().unwrap();
+        assert!(
+            ct.starts_with(if idx == 70 {
+                "application/x-ndjson"
+            } else {
+                "text/event-stream"
+            }),
+            "{ct}"
+        );
+    }
+}
+
+/// CAP-15152 CAP-15777 CAP-16627: Deterministic lock on the three streaming endpoints: two independent servers given
+/// the same calls return byte-identical streams and digests (documents canonical, wall-clock and memory measurements
+/// and timer-driven progress frames left out, the conversion's job id derived from what it converts).
+#[tokio::test]
+async fn xiv_engine_deterministic_streaming_endpoints() {
+    let a = stream_server("detstream1").await;
+    let b = stream_server("detstream2").await;
+    let hdrs = [("x-nexus-deterministic", "1"), ("x-nexus-seed", "7")];
+    for (idx, m, p, body) in stream_calls("det-1") {
+        let x = call(&a.base, m, p, &body, &hdrs).await;
+        let y = call(&b.base, m, p, &body, &hdrs).await;
+        assert_eq!((x.status, y.status), (200, 200), "{idx}");
+        let text = String::from_utf8_lossy(&x.body).to_string();
+        assert!(text.contains(stream_marker(idx)), "{idx}: {text}");
+        assert_eq!(text, String::from_utf8_lossy(&y.body), "{idx}");
+        assert_eq!(h(&x, "x-nexus-deterministic"), Some("fixed-q24"), "{idx}");
+        let dig = hex::encode(Sha256::digest(&x.body));
+        assert_eq!(h(&x, "x-nexus-output-digest"), Some(dig.as_str()), "{idx}");
+        assert_eq!(h(&y, "x-nexus-output-digest"), Some(dig.as_str()), "{idx}");
+        assert!(
+            !text.contains("elapsed_ms") && !text.contains("peak_rss"),
+            "{idx}: {text}"
+        );
+    }
+}
+
+/// CAP-15154 CAP-15779 CAP-16629: Canary pre-commit gate on the three streaming endpoints: the stream is held back
+/// until the sealed 128-prompt suite has run. With a passing suite it is delivered and committed; with a regressed
+/// suite the client gets `409 canary_regression` and no frame, the state digest is unchanged, a converted model is
+/// never published (an existing one keeps its bytes) and no state patch is stored.
+#[tokio::test]
+async fn xiv_engine_canary_streaming_endpoints() {
+    use nexus_runtime::xiv_engine_host::install_canary;
+    let s = stream_server("canarystream").await;
+    let engine = nexus_runtime::NexusEngine::load_universal(s.dir.join("m.nexus"), None).unwrap();
+    let params = nexus_runtime::GenParams {
+        max_tokens: 2,
+        temperature: 0.0,
+        top_k: 0,
+        top_p: 1.0,
+        seed: 0,
+        ..nexus_runtime::GenParams::default()
+    };
+    let good: Vec<(String, String)> = (0..128)
+        .map(|i| {
+            let p = format!("w{} x{} page {i}", i % 7, i % 5);
+            let e = engine.generate(&p, &params, |_, _| true).unwrap().text;
+            (p, e)
+        })
+        .collect();
+    let mut bad = good.clone();
+    for (_, e) in bad.iter_mut().take(64) {
+        e.push_str(" <regressed>");
+    }
+    let digest = || async { s.layer.engine.host_digest().await.unwrap() };
+    let canary = [("x-nexus-canary", "1")];
+    let out = s.dir.join("r.nxm");
+    std::fs::write(&out, b"previous model").unwrap();
+
+    install_canary(&s.state, "m.nexus", bad, 1.0, 0.0, 2, None).unwrap();
+    for (idx, m, p, body) in stream_calls("can-1") {
+        let before = digest().await;
+        let r = call(&s.base, m, p, &body, &canary).await;
+        let text = String::from_utf8_lossy(&r.body).to_string();
+        assert_eq!(r.status, 409, "{idx}: {text}");
+        assert!(
+            text.contains("canary_regression") && !text.contains(stream_marker(idx)),
+            "{idx}: {text}"
+        );
+        assert!(
+            h(&r, "x-nexus-savepoint").is_some_and(|v| v.starts_with("rolled-back")),
+            "{idx}"
+        );
+        assert_eq!(digest().await, before, "{idx}");
+    }
+    assert_eq!(std::fs::read(&out).unwrap(), b"previous model");
+    let leftovers = std::fs::read_dir(&s.dir)
+        .unwrap()
+        .flatten()
+        .filter(|e| e.file_name().to_string_lossy().contains("xivstage"))
+        .count();
+    assert_eq!(leftovers, 0);
+
+    install_canary(&s.state, "m.nexus", good, 1.0, 0.0, 2, None).unwrap();
+    for (idx, m, p, body) in stream_calls("can-1") {
+        let r = call(&s.base, m, p, &body, &canary).await;
+        let text = String::from_utf8_lossy(&r.body).to_string();
+        assert_eq!(r.status, 200, "{idx}: {text}");
+        assert!(text.contains(stream_marker(idx)), "{idx}: {text}");
+        assert!(
+            h(&r, "x-nexus-canary").is_some_and(|v| v.starts_with("pass;rate=1.0000")),
+            "{idx}"
+        );
+    }
+    // The same stream id was accepted as new, so the rolled-back call really had stored nothing; the model is published.
+    assert!(std::fs::read(&out).unwrap().len() > 1000);
+}
+
+// -------------------------------------------------------------------------------------------------------------------
+// Column 25 on the GET and streaming endpoints: a background call is cancellable while its request is still arriving
+// and, for a streamed answer, while the stream runs.
+// -------------------------------------------------------------------------------------------------------------------
+
+/// Sends a request whose body never finishes arriving (4096 bytes declared, 2 sent) and returns the raw answer.
+fn held_request(
+    base: &str,
+    method: &str,
+    path: &str,
+    extra: &[(&str, &str)],
+) -> tokio::task::JoinHandle<String> {
+    use tokio::io::{AsyncReadExt, AsyncWriteExt};
+    let addr = base.trim_start_matches("http://").to_string();
+    let path = path.replace("{id}", "probe1").replace("{job_id}", "probe1");
+    let mut head = format!("{method} {path} HTTP/1.1\r\nhost: {addr}\r\nauthorization: Bearer {TOKEN}\r\ncontent-type: application/json\r\ncontent-length: 4096\r\nconnection: close\r\n");
+    for (k, v) in extra {
+        head.push_str(&format!("{k}: {v}\r\n"));
+    }
+    head.push_str("\r\n{\"");
+    tokio::spawn(async move {
+        let mut c = tokio::net::TcpStream::connect(&addr).await.unwrap();
+        c.write_all(head.as_bytes()).await.unwrap();
+        let mut out = Vec::new();
+        let _ =
+            tokio::time::timeout(std::time::Duration::from_secs(10), c.read_to_end(&mut out)).await;
+        String::from_utf8_lossy(&out).to_string()
+    })
+}
+
+/// The number after `key` in `text` (a latency header or field).
+fn number_after(text: &str, key: &str) -> u64 {
+    text.split_once(key)
+        .and_then(|(_, r)| {
+            r.trim_start_matches([':', ' ', '"'])
+                .split(|c: char| !c.is_ascii_digit())
+                .next()
+                .and_then(|n| n.parse().ok())
+        })
+        .unwrap_or(u64::MAX)
+}
+
+/// CAP-14910 CAP-15035 CAP-15160 CAP-15260 CAP-15410 CAP-15485 CAP-15685 CAP-15760 CAP-15785 CAP-15810 CAP-15985 CAP-16110 CAP-16635 CAP-16710 CAP-16835: Instant cancellation and preemptive QoS yield on every runtime GET endpoint and on the
+/// two streamed POSTs the earlier POST test leaves out: a `x-nexus-priority: background` call still in flight is
+/// dropped when an interactive call of the same tenant arrives (`503 preempted` with `retry-after`) or when it is
+/// cancelled by id (`409 cancelled`), another tenant cannot preempt it, its handler never runs, the median
+/// signal-to-answer time is under 2 ms, and a malformed priority is 400.
+#[test]
+fn xiv_engine_cancel_preempt_get_and_streamed_endpoints() {
+    tokio::runtime::Builder::new_multi_thread()
+        .worker_threads(4)
+        .enable_all()
+        .build()
+        .unwrap()
+        .block_on(async {
+            let s = stream_server("cancelget").await;
+            let base = &s.base;
+            let settle = || tokio::time::sleep(std::time::Duration::from_millis(30));
+            let answer = |t: tokio::task::JoinHandle<String>| async move {
+                tokio::time::timeout(std::time::Duration::from_secs(2), t)
+                    .await
+                    .map(|r| r.unwrap())
+                    .unwrap_or_default()
+            };
+            let mut bad = Vec::new();
+            let mut lats = Vec::new();
+            let mut checked = 0;
+            for (idx, m, p) in ENDPOINTS
+                .iter()
+                .filter(|e| e.1 == "GET" || matches!(e.0, 36 | 70))
+            {
+                checked += 1;
+                let before = runs(base).await;
+                let id = format!("bg-{idx}");
+                let bg = held_request(
+                    base,
+                    m,
+                    p,
+                    &[
+                        ("x-nexus-priority", "background"),
+                        ("x-nexus-tenant", "t1"),
+                        ("x-nexus-request-id", &id),
+                    ],
+                );
+                settle().await;
+                let other = call(
+                    base,
+                    "GET",
+                    "/v1/nexus/mesh/config",
+                    b"",
+                    &[
+                        ("x-nexus-priority", "interactive"),
+                        ("x-nexus-tenant", "t2"),
+                    ],
+                )
+                .await;
+                let still = !bg.is_finished();
+                let inter = call(
+                    base,
+                    "GET",
+                    "/v1/nexus/mesh/config",
+                    b"",
+                    &[
+                        ("x-nexus-priority", "interactive"),
+                        ("x-nexus-tenant", "t1"),
+                    ],
+                )
+                .await;
+                let ans = answer(bg).await;
+                let lat = number_after(&ans, "x-nexus-cancel-latency-us");
+                lats.push(lat);
+                let mut ok = still
+                    && h(&other, "x-nexus-preempted") == Some("0")
+                    && h(&inter, "x-nexus-preempted") == Some("1")
+                    && ans.starts_with("HTTP/1.1 503")
+                    && ans.contains("preempted")
+                    && ans.contains("retry-after: 1")
+                    && lat < 20_000;
+                let id2 = format!("c-{idx}");
+                let bg2 = held_request(
+                    base,
+                    m,
+                    p,
+                    &[
+                        ("x-nexus-priority", "background"),
+                        ("x-nexus-request-id", &id2),
+                    ],
+                );
+                settle().await;
+                let (c, v) = post_json(
+                    base,
+                    "/v1/nexus/layer/cancel",
+                    serde_json::json!({"request_id": id2}),
+                    &[],
+                )
+                .await;
+                let ans2 = answer(bg2).await;
+                ok &= c.status == 200
+                    && v["cancelled"] == 1
+                    && ans2.starts_with("HTTP/1.1 409")
+                    && ans2.contains("cancelled");
+                // Only the two interactive calls reached a handler.
+                ok &= runs(base).await - before == 2;
+                ok &= call(base, m, p, &body_for(m), &[("x-nexus-priority", "urgent")])
+                    .await
+                    .status
+                    == 400;
+                if !ok {
+                    bad.push(format!(
+                        "{idx} {p}: still={still} lat={lat} ans={:?} ans2={:?} cancel={v}",
+                        ans.lines().next(),
+                        ans2.lines().next()
+                    ));
+                }
+            }
+            assert!(bad.is_empty(), "{bad:?}");
+            assert_eq!(checked, 15);
+            lats.sort_unstable();
+            println!(
+                "preemption latency us: median {} max {}",
+                lats[lats.len() / 2],
+                lats[lats.len() - 1]
+            );
+            assert!(
+                lats[lats.len() / 2] < 2000,
+                "median {} us",
+                lats[lats.len() / 2]
+            );
+
+            // Mid-stream: the heatmap has sent its first frame and waits for the sweep to change. It ends at once,
+            // with a `cancelled` event, when cancelled by id and when an interactive call preempts it.
+            let url = format!("{base}/v1/nexus/sweeps/probe1/heatmap?max_events=5&interval_ms=50");
+            for (n, by_id) in [true, false].into_iter().enumerate() {
+                let id = format!("mid-{n}");
+                let mut r = nexus_tls::http_client()
+                    .get(&url)
+                    .bearer_auth(TOKEN)
+                    .header("x-nexus-priority", "background")
+                    .header("x-nexus-request-id", &id)
+                    .send()
+                    .await
+                    .unwrap();
+                assert_eq!(r.status().as_u16(), 200);
+                let first = r.chunk().await.unwrap().unwrap();
+                assert!(String::from_utf8_lossy(&first).contains("event: heatmap"));
+                if by_id {
+                    let (c, v) = post_json(
+                        base,
+                        "/v1/nexus/layer/cancel",
+                        serde_json::json!({"request_id": id}),
+                        &[],
+                    )
+                    .await;
+                    assert_eq!((c.status, v["cancelled"].as_u64()), (200, Some(1)), "{v}");
+                } else {
+                    let i = call(
+                        base,
+                        "GET",
+                        "/v1/nexus/mesh/config",
+                        b"",
+                        &[("x-nexus-priority", "interactive")],
+                    )
+                    .await;
+                    assert_eq!(h(&i, "x-nexus-preempted"), Some("1"));
+                }
+                let mut rest = Vec::new();
+                while let Some(c) =
+                    tokio::time::timeout(std::time::Duration::from_secs(2), r.chunk())
+                        .await
+                        .expect("the cancelled stream ends")
+                        .unwrap()
+                {
+                    rest.extend_from_slice(&c);
+                }
+                let rest = String::from_utf8(rest).unwrap();
+                let want = if by_id { "cancelled" } else { "preempted" };
+                assert!(
+                    rest.contains("event: cancelled") && rest.contains(want),
+                    "{rest}"
+                );
+                assert!(
+                    number_after(&rest, "cancel_latency_us\"") < 20_000,
+                    "{rest}"
+                );
+                // The call left the table: a second cancel finds nothing.
+                let (_, v) = post_json(
+                    base,
+                    "/v1/nexus/layer/cancel",
+                    serde_json::json!({"request_id": id}),
+                    &[],
+                )
+                .await;
+                assert_eq!(v["cancelled"], 0, "{v}");
+            }
+        });
 }

@@ -448,7 +448,9 @@ impl Store {
     fn model_dir(&self, model: &str) -> Result<PathBuf, String> {
         let clean = crate::server::validate_model_name(model).map_err(|e| e.to_string())?;
         if clean != model {
-            return Err("give the model name without surrounding spaces".into());
+            return Err(format!(
+                "give the model name as `list` shows it: '{clean}' (no spaces around it, no .nexus/.nxm/.dbrt ending)"
+            ));
         }
         Ok(self.root.join(&nxu::sha256_hex(model.as_bytes())[..32]))
     }

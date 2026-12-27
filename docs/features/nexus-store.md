@@ -76,6 +76,9 @@ The Rust changes and their integration tests require a Cargo build to validate.
 - **`route_tools` Rank Fusion (`F-12`, `EC-02`)**:
   $$\text{score} = 0.50 \cdot \text{BM25}_{\text{norm}} + 0.35 \cdot \cos(\vec{q}, \vec{t}) + 0.15 \cdot \text{tag\_boost}$$
   Returns up to `top_k` `ScoredToolCard` items and sets `low_confidence = true` if `score < 0.15` (`LOW_ROUTING_CONFIDENCE_THRESHOLD`).
+  Since 2026-12-26 a card is also low-confidence when it shares neither a tag nor its name with the request and holds less than
+  40 % of the request's words (`MIN_WORD_COVERAGE`; words such as "a" or "with" do not count). The BM25 part is relative to the
+  best card, so one shared word used to be enough.
 
 ---
 

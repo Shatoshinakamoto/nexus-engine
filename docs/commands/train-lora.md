@@ -62,11 +62,20 @@ norm cap (refused before writing). Keep the signing key private: anyone holding 
 
 ## Output and exit codes
 
+Before the training and again before the write, `train-lora` keeps the free-space floor of
+[`growth-limits`](growth-limits.md) (10 GiB unless you change it) on the drive of `--out`, and refuses with
+`disk-floor:` without writing.
+
 `train-lora` prints progress to stderr (`step N loss X (T s)`) and one JSON report to stdout: `update_id`, `targets`,
 `rank`, `steps`, `first_loss`, `last_loss`, `eval_loss_before`, `eval_loss_after`, `max_rel_norm`, `bytes`,
 `seconds`, `lr`, `alpha`, `export_dtype`, `mode` (`resident` / `swept`), `resident_estimate_mb`, `swept_estimate_mb`, `peak_heap_mb` (sampled heap,
 without the memory-mapped model file) and `peak_rss_mb` (includes mapped file pages). With `--lr auto` it adds `auto_tune`: `phase` (`probe` / `refine` / `exploit`), `earlier_runs`, `score_before`, `score_after`. With `--dp-noise` it adds `dp`: `noise_multiplier`, `clip_norm`, `delta`, `sample_rate`,
 `epsilon` (this run), `epsilon_total` (all DP runs on this data, this one included), `max_epsilon`, `loss_note` (the loss values carry no noise and are not covered by ε; do not share them); progress lines read `step N dp loss X` (or `dp (empty sample)` when Poisson sampling drew no row). Exit code 0 on success, 1 on any refusal or error (fixed messages, no data echoed).
+
+A learning rate that is too high ends the run early: after 1, 2, 4, 8, ... steps the size of the update is compared with
+the limit of the update check, and the message names the step and the reason (`norm_too_large`). `--lr auto` tries the
+highest rate that the limit allows when it lies between two of its probe rates. The memory line printed at the start counts
+the base weights only.
 
 ## Examples
 

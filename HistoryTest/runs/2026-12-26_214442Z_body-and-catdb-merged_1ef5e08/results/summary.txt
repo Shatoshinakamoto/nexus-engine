@@ -1,0 +1,11 @@
+id: 2026-12-26_214442Z_body-and-catdb-merged_1ef5e08
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 697
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 212.6
+commit: 1ef5e0870e053a4e9796427201ae53dcf76671b8
+machine: cloud

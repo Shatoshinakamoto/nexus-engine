@@ -1,0 +1,44 @@
+[
+ {
+  "answer": "The birthplace of the lighthouse keeper famous for is the village of Kestrel Bay.",
+  "cycle": 0,
+  "generated_tokens": 38,
+  "ms": 24789.996336,
+  "outcome": "confirm_failed",
+  "prompt_tokens": 496,
+  "raw": "ANSWER: The birthplace of the lighthouse keeper famous for is the village of Kestrel Bay.\nEVIDENCE: In May, the mountain trail received new funding.",
+  "slice_ids": [
+   "s00",
+   "s01",
+   "s02"
+  ]
+ },
+ {
+  "answer": "The birthplace of the lighthouse keeper famous for is the village of Kestrel Bay.",
+  "cycle": 1,
+  "generated_tokens": 48,
+  "ms": 11862.122562999999,
+  "outcome": "ungrounded",
+  "prompt_tokens": 154,
+  "raw": "ANSWER: The birthplace of the lighthouse keeper famous for is the village of Kestrel Bay.\nEVIDENCE: In May, the lighthouse keeper, Mara Lind, was born in the village of Kestrel Bay.",
+  "slice_ids": [
+   "s03",
+   "s04",
+   "s05"
+  ]
+ },
+ {
+  "answer": "Section 2",
+  "cycle": 2,
+  "generated_tokens": 57,
+  "ms": 13421.453087,
+  "outcome": "grounded",
+  "prompt_tokens": 144,
+  "raw": "ANSWER: Section 2\nEVIDENCE: \"The lighthouse keeper, Mara Lind, was born in the village of Kestrel Bay.\"\n\nNOTE: The lighthouse keeper's birthplace is mentioned in Section 2 of the excerpt, which is about the city library.",
+  "slice_ids": [
+   "s06",
+   "s07",
+   "s08"
+  ]
+ }
+]

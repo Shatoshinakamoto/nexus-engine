@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "0df59af7baab95586a5cabe12f48c6f16ce4a250e7331f8f7ddc38eb7d25a21c",
+   "size": 1956
+  },
+  "artifacts/ws-tests.sh": {
+   "sha256": "47580b5f51a5108d447040fb695772d112ea91d67e58373b2352c1b7e847cba5",
+   "size": 2007
+  },
+  "command.txt": {
+   "sha256": "e702f8740a5fb553501c162bbafbc075f521e038391423b3fecb684ba64964b8",
+   "size": 37
+  },
+  "environment.md": {
+   "sha256": "84c632448c565a57aefa6be270778ac3a720effaedac588b89a822e62db70147",
+   "size": 126
+  },
+  "logs/ws-runtime.log": {
+   "sha256": "1981994f5030a41c1ae4a060af3c6749334311c1d8448e0ceee86f708d766a40",
+   "size": 330097
+  },
+  "results/summary.txt": {
+   "sha256": "82af6965765b30ef37edf2ae3416942d73dc9f707a1cdcb9d6321310afa01a1b",
+   "size": 304
+  }
+ },
+ "previous": {
+  "manifest_sha256": "50d3cdfad85514627ee067026ba0c39dcdd16e833e038cdcae03e1293d0f67b6",
+  "run_id": "2026-12-26_201545Z_workspace_2b10ed4"
+ },
+ "run": {
+  "area": "runtime",
+  "branch_or_pr": "claude/project-thread-1v2ag8",
+  "collected_utc": "2026-12-26T20:15:45Z",
+  "commit": "2b10ed4d0030b0796bb2a355c2f74e2c89fbc74f",
+  "count_unit": "",
+  "date_utc": "2026-12-26T20:15:45Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 27,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-26_201545Z_runtime_2b10ed4",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 3731,
+  "record": "imported",
+  "redactions": {
+   "logs/ws-runtime.log": {
+    "secret": 54
+   }
+  },
+  "requested_by": "community-hub",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "cargo test -p nexus-runtime, all of it, in five parts",
+  "verdict": "partial",
+  "verdict_reason": "27 tests could not run with so little free disk"
+ },
+ "schema": 1
+}

@@ -6,7 +6,8 @@
 //          transcription (real-run finding W5-F12).
 // Inputs:  A WAV file (untrusted bytes) and a model folder that holds the
 //          Hugging Face files `config.json`, `tokenizer.json` and
-//          `model.safetensors`.
+//          `model.safetensors`, or one whisper.cpp file (`ggml-*.bin`, NFL-7,
+//          read by `speech_whisper_ggml.rs`).
 // Outputs: The transcript text, the model digest, the audio duration.
 // Trust boundary: the WAV bytes come from a client; the model folder is a local
 //          folder the person installed (read only).
@@ -256,17 +257,54 @@ impl std::fmt::Debug for WhisperAsr {
     }
 }
 
-/// True when the folder holds the three files a whisper load needs.
+/// True for a whisper.cpp model: a `.bin` file that starts with its magic number. The magic is checked because a
+/// PyTorch `.bin` is a pickle, which is never opened (CWE-502).
+pub fn is_whisper_ggml(path: &Path) -> bool {
+    let mut head = [0u8; 4];
+    path.extension().is_some_and(|e| e == "bin")
+        && std::fs::File::open(path)
+            .and_then(|mut f| std::io::Read::read_exact(&mut f, &mut head))
+            .is_ok_and(|()| crate::speech_whisper_ggml::has_ggml_magic(&head))
+}
+
+/// The one whisper.cpp file of a folder. With several, none is chosen: the caller names the file.
+fn ggml_in_folder(dir: &Path) -> Option<std::path::PathBuf> {
+    let mut found = std::fs::read_dir(dir)
+        .ok()?
+        .flatten()
+        .take(1000)
+        .map(|e| e.path())
+        .filter(|p| is_whisper_ggml(p));
+    let first = found.next()?;
+    found.next().is_none().then_some(first)
+}
+
+/// True when `dir` can be loaded: a folder with the three Hugging Face files or one whisper.cpp file, or such a file
+/// itself.
 pub fn is_whisper_folder(dir: &Path) -> bool {
+    is_whisper_ggml(dir) || has_hf_files(dir) || ggml_in_folder(dir).is_some()
+}
+
+fn has_hf_files(dir: &Path) -> bool {
     ["config.json", "tokenizer.json", "model.safetensors"]
         .iter()
         .all(|f| dir.join(f).is_file())
 }
 
 impl WhisperAsr {
-    /// Loads a model folder. SECURITY: size-capped, safetensors only, no unsafe.
+    /// Loads a model folder or a whisper.cpp file. SECURITY: size-capped, safetensors or GGML only (never pickle), no
+    /// unsafe.
     pub fn load(dir: &Path) -> Result<Self, String> {
-        let weights_path = dir.join("model.safetensors");
+        let ggml = if is_whisper_ggml(dir) {
+            Some(dir.to_path_buf())
+        } else if has_hf_files(dir) {
+            None
+        } else {
+            ggml_in_folder(dir)
+        };
+        let weights_path = ggml
+            .clone()
+            .unwrap_or_else(|| dir.join("model.safetensors"));
         let size = std::fs::metadata(&weights_path)
             .map_err(|_| "weights-missing".to_string())?
             .len();
@@ -275,20 +313,28 @@ impl WhisperAsr {
         }
         let weights = std::fs::read(&weights_path).map_err(|_| "weights-unreadable".to_string())?;
         let model_sha256 = hex::encode(Sha256::digest(&weights));
-        let config: Config = serde_json::from_slice(
-            &std::fs::read(dir.join("config.json")).map_err(|_| "config-missing".to_string())?,
-        )
-        .map_err(|_| "config-invalid".to_string())?;
-        let tokenizer = Tokenizer::from_file(dir.join("tokenizer.json"))
-            .map_err(|_| "tokenizer-invalid".to_string())?;
         let device = Device::Cpu;
-        let vb =
-            VarBuilder::from_buffered_safetensors(weights, m::DTYPE, &device).map_err(|e| {
-                format!(
-                    "weights-invalid:{}",
-                    e.to_string().chars().take(80).collect::<String>()
-                )
-            })?;
+        let (config, tokenizer, vb) = if ggml.is_some() {
+            let g = crate::speech_whisper_ggml::read_ggml(&weights)?;
+            let vb = VarBuilder::from_tensors(g.weights, m::DTYPE, &device);
+            (g.config, g.tokenizer, vb)
+        } else {
+            let config: Config = serde_json::from_slice(
+                &std::fs::read(dir.join("config.json"))
+                    .map_err(|_| "config-missing".to_string())?,
+            )
+            .map_err(|_| "config-invalid".to_string())?;
+            let tokenizer = Tokenizer::from_file(dir.join("tokenizer.json"))
+                .map_err(|_| "tokenizer-invalid".to_string())?;
+            let vb =
+                VarBuilder::from_buffered_safetensors(weights, m::DTYPE, &device).map_err(|e| {
+                    format!(
+                        "weights-invalid:{}",
+                        e.to_string().chars().take(80).collect::<String>()
+                    )
+                })?;
+            (config, tokenizer, vb)
+        };
         let model = Whisper::load(&vb, config.clone()).map_err(|e| {
             format!(
                 "model-load-failed:{}",

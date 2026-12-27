@@ -60,8 +60,8 @@ lines exercise the scaffold (a hash of a JSON description), so they are not evid
 | F3 | medium | **fixed** | `nexus-ollama composite-verify` printed `"valid": false` for a tampered container but exited 0, so scripts accepted it (CWE-754). Now exits 1. RR-W3-206. |
 | F4 | low | **fixed** | `composite-verify` used the file's folder as the store, not the `--store` the mutating commands wrote the anti-rollback ledger to, so an older copy passed. New optional `--store`. RR-W3-207. |
 | F5 | low | **fixed** | `qat_ternary_study.py` needs scikit-learn, which `research/weight-compiler/requirements.txt` did not list. |
-| F6 | medium | open | The runtime cannot load a component of a `.nxm` v2.1 composite for inference (`nexus-runtime run fused.nxm` fails with a segment-bounds error), so selective loading and the partial-load memory check are not testable. |
-| F7 | low | open | `compile` guesses an architecture when `config.json` is missing (wrong KV head count) and fails only at load. Refusing at compile time would be safer. |
+| F6 | medium | fixed 2026-12-26 (`RRB-013`) | The runtime cannot load a component of a `.nxm` v2.1 composite for inference (`nexus-runtime run fused.nxm` fails with a segment-bounds error), so selective loading and the partial-load memory check are not testable. |
+| F7 | low | fixed (checked 2026-12-26) | `compile` guesses an architecture when `config.json` is missing (wrong KV head count) and fails only at load. Refusing at compile time would be safer. |
 | F8 | info | n/a | Post-training ternary of SmolLM2 gets cosine 0.879, so the gate holds it; ternary needs QAT or the hybrid tuning measured by `UNX-RSH-09`. |
 | F9 | gap | open (a synthetic adapter on a real base tensor is still the LoRA evidence; the native LoRA merge is tested exactly) | No public LoRA is pinned, so RR-W3-030 uses a synthetic adapter on a real base tensor. No perplexity or task eval of merged models yet (one prompt only). |
 

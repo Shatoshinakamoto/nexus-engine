@@ -93,6 +93,7 @@ pub mod agent_cli;
 // OMS-E6: checkers for structured files (`.nxs`, JSON, YAML, sweep settings): the agent's DONE gate and `nexus check`.
 pub mod checkers;
 pub mod agent_media;
+pub mod agent_media_tools;
 pub mod agent_stream;
 pub mod agent_tools;
 pub mod develop_channel;
@@ -200,6 +201,10 @@ pub mod setup_host;
 /// CSH-11: `nexus share` (community packages from the main CLI).
 pub mod share_cli;
 pub mod teleport_cli; // SHP-18: `nexus teleport`, the node program's workspace teleport
+/// CSH-31, 50, 51, 54, 55, 57: `nexus share trust`, `works`, `keep`, `report` and their relatives.
+pub mod share_people_cli;
+/// CSH-47: the two texts of `nexus share updates` and `nexus share changes`.
+pub mod share_updates;
 pub mod source_civitai;
 pub mod source_docker;
 pub mod source_kaggle;

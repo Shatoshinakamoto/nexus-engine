@@ -552,7 +552,7 @@ impl Bridge {
         if source == SourceId::DockerHub && !crate::source_docker::in_namespace(&repo) {
             return Ok(hub_bad("NEXUS offers Docker Hub models from the ai/ namespace only."));
         }
-        let details = match source {
+        let mut details = match source {
             SourceId::Civitai => match self.civitai_model(&repo).await {
                 Ok(m) => match crate::source_civitai::normalize_info(&repo, &m, self.deps.config.get().privacy.allow_mature_models) {
                     Ok((d, _)) => d,
@@ -576,6 +576,9 @@ impl Bridge {
                 Err(e) => return Ok(e),
             },
         };
+        // LTX-E26: a revenue or user limit is shown before the download. First-party registry text, never the card's.
+        let notice = details["license"].as_str().and_then(crate::discover_filters::licence).map_or("", |l| &l.notice);
+        details["licenceNotice"] = json!(notice);
         if details["gated"] == true {
             return Ok(
                 json!({ "ok": true, "repo": details, "variants": [], "note": "This repository is gated: accept its terms on huggingface.co. NEXUS downloads public repositories only." }),
@@ -998,7 +1001,7 @@ impl Bridge {
         }
     }
 
-    async fn runtime_post(&self, path: &str, body: Value, timeout_ms: u64) -> Value {
+    pub(super) async fn runtime_post(&self, path: &str, body: Value, timeout_ms: u64) -> Value {
         self.service_post(ServiceId::Runtime, path, body, timeout_ms).await
     }
 

@@ -89,6 +89,11 @@ fn list_files(models: &Path) -> Result<Vec<PathBuf>, String> {
             }
         }
     }
+    // The state-patch database (`/v1/nexus/stream/state-patch`) is state too: a rolled-back call leaves no patch row.
+    let db = crate::fourth_mode_xiv_api::data_dir_for(models).join("state_patch.db");
+    if std::fs::symlink_metadata(&db).is_ok_and(|m| m.file_type().is_file()) {
+        out.push(db);
+    }
     out.sort();
     Ok(out)
 }

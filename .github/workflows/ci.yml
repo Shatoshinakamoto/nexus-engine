@@ -395,6 +395,11 @@ jobs:
       - name: Scope coverage audit
         run: python3 scripts/coverage-audit.py --check
 
+      # A module that nothing calls must say so in its header, or a person takes it for a finished feature (PRC-78).
+      # Reads the sources only; -I keeps Python from loading code from the checkout by accident (CWE-427).
+      - name: Modules that nothing uses are marked
+        run: python3 -I scripts/unused-modules.py --check
+
       - name: Fourth Mode capability checklist verification
         run: python3 scripts/verify-fourth-mode-checklist.py
 
@@ -603,6 +608,13 @@ jobs:
 
       - name: Install Rust toolchain (cargo metadata is exercised by F-01 tests)
         uses: dtolnay/rust-toolchain@stable
+
+      # The step above installs the newest stable release; the checkout pins its own (rust-toolchain.toml), and rustup
+      # installs that one at the first `cargo` call. The checks of a tier start side by side, and two first calls at once
+      # got in each other's way ("detected conflict: 'bin/cargo-clippy'", run 51963995672). So the first call is made
+      # here, alone.
+      - name: Install the release pinned in rust-toolchain.toml
+        run: cargo --version
 
       - name: Install Track 2 Python dependencies
         run: |
