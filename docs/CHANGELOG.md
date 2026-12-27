@@ -1,3 +1,11 @@
+## 2026-12-27 - The memory clause of the SLA header works on Windows
+
+### Fixed
+- `nexus-proxy` on Windows refused every request with `max_ram_mb` in `x-nexus-sla-contract` (503, "violated"), because
+  it could not measure its own memory. It reads it now. On macOS the proxy still refuses the clause.
+- Three tests failed on Windows although the code was right (the output form of newer Node, and a helper that exists on
+  Unix only).
+
 ## 2026-12-26 - `update` and `train-lora` keep the free-space floor
 
 ### Fixed
