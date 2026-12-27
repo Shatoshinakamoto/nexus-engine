@@ -1,0 +1,11 @@
+id: 2026-12-27_012002Z_ci_44c03e7
+verdict: fail
+verdict_reason: The command ended with exit code 1.
+passed: 355
+failed: 1
+skipped: 6
+count_unit: tests
+exit_code: 1
+duration_s: 508.6
+commit: 44c03e71e6f0be5db1c397ca971ce5aeecde10ec
+machine: cloud

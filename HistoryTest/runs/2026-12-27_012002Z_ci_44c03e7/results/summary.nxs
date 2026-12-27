@@ -1,0 +1,21 @@
+// Workflow replay: Sheprd engine batch on the joint merge 905be3f345db
+// Recalculate: nexus-sheet print results/summary.nxs
+
+sheet Runs
+
+Seconds : Number s
+Exit    : Number
+
+| Run | Seconds | Exit | Passed |
+| --- | --- | --- | --- |
+| 1 | 508.3 | 1 | * |
+
+Passed := Exit == 0
+
+sheet Summary
+
+| Label | Value |
+| --- | --- |
+| Duration | = Runs.Seconds.mean() |
+| Passed | = Runs.Passed.trues() |
+| Runs | = Runs.Run.count() |
