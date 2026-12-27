@@ -5,9 +5,9 @@
  *          view in light and dark themes, drives the main flows (chat, runtime tabs, audit check, help links,
  *          settings draft) and the first-run setup wizard (finish with a NEXUS Studio import, skip, and close a
  *          wizard opened again without saving), the Develop chat `@` palette and chat delete (NTI-38), the board's
- *          "Explain the changes" card (NTI-108), Develop › Teams with an answer that ends while its chat is closed, the
- *          installed community items (CSH-46/48: use, stop, remove, attach a skill in Develop), and fails on console
- *          errors, page errors,
+ *          "Explain the changes" card (NTI-108), Models > Loaded (Eject on every row, Eject all), Develop › Teams with an
+ *          answer that ends while its chat is closed, the installed community items (CSH-46/48: use, stop, remove,
+ *          attach a skill in Develop), and fails on console errors, page errors,
  *          Content-Security-Policy violations or serious/critical axe-core accessibility findings (WCAG 2.2 A/AA
  *          rule tags).
  * Usage:   npm run build && node tests/ui-smoke.mjs [--out <dir>] [--shots]
@@ -140,6 +140,39 @@ async function run(theme) {
     if (shots) await page.screenshot({ path: join(out, `${theme}-${view.toLowerCase().replace(" / ", "-")}.png`), fullPage: false });
     await axe(page, `[${theme}] ${view}`);
   }
+
+  // The whole menu can be reached with the mouse wheel, and its footer stays. Playwright's own click cannot show a fault
+  // here: it also scrolls a box that a person cannot scroll (overflow: hidden cut off Settings until 2026-12-26).
+  const menu = page.getByRole("navigation", { name: "Main" });
+  const hit = (name) =>
+    menu.getByRole("button", { name, exact: false }).last().evaluate((button) => {
+      const box = button.getBoundingClientRect();
+      return button.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
+    });
+  await menu.hover();
+  await page.mouse.wheel(0, -100_000);
+  await page.waitForTimeout(200);
+  const atTop = [await hit("Home"), await hit("Collapse")];
+  await page.mouse.wheel(0, 100_000);
+  await page.waitForTimeout(200);
+  const atEnd = [await hit("Activity"), await hit("Help"), await hit("Settings"), await hit("Collapse")];
+  check(`[${theme}] the mouse wheel reaches every entry of the menu`, [...atTop, ...atEnd].every(Boolean), `top ${atTop}, end ${atEnd}`);
+
+  // Models › Loaded: every loaded model has its own Eject button, and ejecting takes the row away.
+  await openView(page, "Models");
+  await page.getByRole("tab", { name: "Loaded", exact: true }).click();
+  const loaded = page.getByTestId("loaded-models");
+  const ejects = loaded.getByRole("button", { name: /^Eject / });
+  await shows(ejects.first());
+  const before = await ejects.count();
+  check(`[${theme}] every loaded model has an Eject button`, before > 1 && before === (await loaded.locator("strong").count()), `${before} models`);
+  await axe(page, `[${theme}] Models › Loaded`);
+  if (shots) await page.screenshot({ path: join(out, `${theme}-models-loaded.png`), fullPage: false });
+  const first = (await ejects.first().getAttribute("aria-label")) ?? "";
+  await ejects.first().click();
+  check(`[${theme}] ejecting takes the model off the list`, (await hides(loaded.getByRole("button", { name: first, exact: true }))) && (await ejects.count()) === before - 1, first);
+  await page.getByRole("button", { name: "Eject all" }).or(ejects.first()).first().click();
+  check(`[${theme}] nothing is left after ejecting all`, await shows(loaded.getByText("No model is loaded")));
 
   // Chat: a streamed demo reply arrives.
   await openView(page, "Chat");
@@ -610,7 +643,7 @@ async function developPalette(browser, theme) {
   check(`[${theme}] deleting the open chat shows the empty state`, await shows(page.getByText("Open or start a chat")));
   // NTI-108: the board's "Explain the changes" card: an option-like range is refused, a range gives the outline
   // (the preview's fixed example), and "Code" shows the symbol's lines read from the attached folder.
-  await page.getByRole("tab", { name: /^Work · Teams · Plan · Ideas/ }).click();
+  await page.getByRole("tab", { name: /^Work · / }).click();
   await page.getByRole("tab", { name: /Plan · Todos · Goals · Roadmap/ }).click();
   const range = page.getByLabel("Commit range");
   await range.waitFor({ timeout: 5000 });

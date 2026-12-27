@@ -147,6 +147,10 @@ fn a_redirect_never_receives_the_chat() {
         }
     });
     let answer = chat("redirect", model, None);
+    // An error that says what happened, without the address that the model's server named.
+    assert!(answer.starts_with("HTTP/1.1 502"), "{answer}");
+    assert!(answer.contains("307"), "{answer}");
+    assert!(!answer.contains(&format!(":{away}")), "{answer}");
     assert!(!answer.contains("hello"), "{answer}");
     assert!(model_got.lock().unwrap().contains(MARKER));
     assert_eq!(

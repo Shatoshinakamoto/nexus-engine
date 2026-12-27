@@ -2,9 +2,10 @@
 // File: crates/nexus-runtime/src/sandboxed_converter.rs
 // Security: NIST SP 800-53 AC-3, SC-7, CWE-22, CWE-78, CWE-502 (seccomp/rlimit/env_clear isolation, fixed argv, fd-only S2 flow).
 // Purpose: The sandboxed S2 converter runner (`UNX-SEC-03`, `UNX-D5`): the
-//          process that turns unsafe formats (PyTorch pickle archives and
-//          friends) into safe formats while the trusted runtime never parses
-//          a byte of the S2 input. The runner spawns the pinned converter
+//          process that turns files written by PyTorch's `torch.save` (pickle
+//          inside, so unsafe to load) into a safe format while the trusted
+//          runtime never parses a byte of the S2 input. TorchScript and Keras
+//          files are refused by name. The runner spawns the pinned converter
 //          binary under the isolation profile of
 //          `docs/specs/unx-backend-protocol-and-isolation.md`, with the data
 //          flowing through inherited file descriptors only.
@@ -69,8 +70,15 @@ use std::path::{Path, PathBuf};
 #[cfg(not(windows))]
 use std::process::{Command, Stdio};
 
-/// The S2 format labels the sandboxed converter accepts (`UNX-SEC-06`).
-pub const S2_FORMATS: &[&str] = &["pickle", "pytorch-bin", "torchscript", "keras-h5"];
+/// The format labels the sandboxed converter accepts (`UNX-SEC-06`). Both name a file that PyTorch's `torch.save`
+/// wrote, because that is all the converter (`torch_convert.rs`) can read.
+pub const S2_FORMATS: &[&str] = &["pickle", "pytorch-bin"];
+
+/// Unsafe formats that no converter here can read. Until 2026-12-26 these labels were accepted, although such a file
+/// cannot be converted: a Keras file failed inside the sandbox after it had been hashed completely, and of a
+/// TorchScript file candle's reader takes at most the tensors of the outermost module. Now the label is refused before
+/// the file is opened, with a reason that names what the converter reads.
+pub const S2_FORMATS_NOT_READ: &[&str] = &["torchscript", "keras-h5"];
 
 /// Hard cap on the input file (`CWE-400`): 8 GiB.
 pub const MAX_INPUT_BYTES: u64 = 8 * 1024 * 1024 * 1024;
@@ -250,9 +258,10 @@ pub fn platform_profile() -> PlatformProfile {
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct SandboxRefusal {
     /// `unsupported-platform` | `converter-not-allow-listed` | `format-not-s2`
-    /// | `source-outside-models-dir` | `output-outside-models-dir`
-    /// | `input-unreadable` | `output-exists` | `input-too-large`
-    /// | `converter-failed` | `output-not-a-safe-format`.
+    /// | `format-not-readable` | `source-outside-models-dir`
+    /// | `output-outside-models-dir` | `input-unreadable` | `output-exists`
+    /// | `input-too-large` | `converter-failed` | `converter-timeout`
+    /// | `output-not-a-safe-format`.
     pub outcome: &'static str,
     /// Fixed reason, display-safe.
     pub reason: String,
@@ -387,14 +396,28 @@ impl SandboxedConverter {
                 ),
             });
         }
+        // These two are unsafe formats as well, so "not an S2 format" would be
+        // wrong for them: the reason is that nothing here can read them.
+        if S2_FORMATS_NOT_READ.contains(&format) {
+            return Err(SandboxRefusal {
+                outcome: "format-not-readable",
+                reason: format!(
+                    "'{format}' files cannot be converted here: the converter reads only PyTorch \
+                     files written by torch.save (formats: {}). Save the weights as safetensors \
+                     in the program that made the file",
+                    S2_FORMATS.join(", ")
+                ),
+            });
+        }
         // Format must be one of the S2 labels; safe formats belong to the
         // in-process converter, never to the sandbox.
         if !S2_FORMATS.contains(&format) {
             return Err(SandboxRefusal {
                 outcome: "format-not-s2",
                 reason: format!(
-                    "format '{format}' is not an S2 format (allowed: {}); safe formats \
-                     convert in-process at /nexus/models/convert",
+                    "format '{format}' is not one this converter takes: it reads only PyTorch \
+                     files written by torch.save (formats: {}); safe formats convert in-process \
+                     at /nexus/models/convert",
                     S2_FORMATS.join(", ")
                 ),
             });
@@ -1045,6 +1068,24 @@ mod tests {
             .unwrap_err();
         assert_eq!(err.outcome, "format-not-s2");
         assert!(err.reason.contains("safe formats convert in-process"));
+
+        // TorchScript and Keras files are unsafe too, but nothing here reads them. The refusal names what the
+        // converter reads, and it comes before the source is looked at: the missing file is not what it reports.
+        for label in ["torchscript", "keras-h5"] {
+            let err = runner
+                .run(
+                    &models.join("missing.pth"),
+                    &out,
+                    label,
+                    &models,
+                    &scratch_dir,
+                )
+                .unwrap_err();
+            assert_eq!(err.outcome, "format-not-readable", "{label}");
+            assert!(err.reason.contains(label), "{}", err.reason);
+            assert!(err.reason.contains("torch.save"), "{}", err.reason);
+            assert!(!out.exists(), "{label}: a refusal writes no output");
+        }
 
         // An output outside models_dir is refused.
         let err = runner

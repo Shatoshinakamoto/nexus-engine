@@ -89,7 +89,8 @@ person anywhere (CWE-601).
 `CATALOG_HOSTS` in [`claude-ui/src/shared/catalog.ts`](../../claude-ui/src/shared/catalog.ts). Read by
 `catalog.search` in the shell and by the shell's own request filter (section 5). A catalog request is made only when the
 person types a search in Models › Get models, and only while Settings › Privacy › Search model catalogs
-(`privacy.allowCatalogSearch`, on by default) is on; with the switch off the shell refuses every catalog request.
+(`privacy.allowCatalogSearch`, off by default since 2026-11-23) is on; with the switch off the shell refuses every
+catalog request.
 
 | Source | Host | Why | Added |
 |---|---|---|---|
@@ -99,6 +100,24 @@ person types a search in Models › Get models, and only while Settings › Priv
 Rules: `https:` only, exact host, no credentials or port, redirects refused, the query trimmed to 100 characters and
 URL-encoded, answers capped in size and time and normalised to at most 50 rows with links rebuilt from the model id
 (CWE-918, CWE-601).
+
+Models › Discover asks more catalogs, under the same switch. Its hosts are in `SourceId::allows_host`
+([`claude-rust/core/src/model_sources.rs`](../../claude-rust/core/src/model_sources.rs)); a search sends:
+
+| Source | Host of the search | What is sent |
+|---|---|---|
+| Hugging Face | `huggingface.co`, or the mirror from the settings | the words and filters |
+| Docker Hub | `hub.docker.com` | the words |
+| ModelScope | `www.modelscope.cn` | the words and filters |
+| Civitai | `civitai.com` | the words and filters |
+| Kaggle | `www.kaggle.com` | the words |
+| Ollama | `registry.ollama.ai` | the model name that was typed |
+| Cloud | `openrouter.ai` | nothing; the whole list is loaded and searched on this computer |
+| LocalAI gallery | none | nothing; a copy of the gallery is searched on this computer |
+
+"All sources" asks Hugging Face, Docker Hub and ModelScope at once. The text of the switch in Settings and in the first
+setup is `CATALOG_SEARCH_SENDS` in `claude-ui/src/lib/hubModels.ts`; a test keeps every source in it, so change the text
+when you add a source (CWE-359).
 
 ## 3. Content-Security-Policy of the app window
 
@@ -283,6 +302,7 @@ skip consent or swap the request after approval (CWE-862, NIST AC-3, AU-2).
 | `runtime.passiveSet` | Turns background (passive) training of a listed model on or off: the machine trains while idle. Same request. | 2026-11-30 |
 | `runtime.aggregateStart` | Combines received `.nxu` updates for a model into one new update signed with this computer's key (aggregate job). Same request. | 2026-11-30 |
 | `runtime.networkTrainingSet` | Turns network training of a model on or off, and its sharing: the machine receives signed updates from other computers for that model and, with sharing on, publishes its merged rounds and its own enabled update. Owner request, thread "Plan passive and public network training" (NT-09). | 2026-12-02 |
+| `runtime.lessonsSet` | Changes the level of lessons between the models of this computer, or starts one lesson now: the machine trains while idle and signs the results with its key. Only `level` and `run` are forwarded; models, folders and limits stay in the person's file. Owner request, thread "Plan autonomous decentralized distillation training" (DST-7). | 2026-12-26 |
 | `runtime.generationsSet` | Enables, disables or deletes a stored adapter generation of a model: every later answer of that model changes. Only `enable`, `disable` and `delete` are accepted from the window; `add` (a path or job id) is refused by the endpoint table. Same request (NT-09). | 2026-12-02 |
 
 Also confirmed by the bridge (`claude-electron/src/main/bridge.ts`): `models.pull`; `config.reset`;

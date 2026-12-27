@@ -6,8 +6,9 @@
 // Inputs:  the JSON list from `--registered-engines` (no tokens allowed there) or
 //          from the environment variable NEXUS_REGISTERED_ENGINES.
 // Security references: NIST SP 800-53 SC-7 / AC-3 / IA-5, OWASP ASVS V5/V13,
-//                      CWE-20, CWE-214 (no token on a command line), CWE-532,
-//                      CWE-918.
+//                      CWE-20, CWE-214 (no token on a command line), CWE-319 (no
+//                      plain HTTP to another computer without a word that says
+//                      so), CWE-532, CWE-918.
 // =============================================================================
 
 use serde::{Deserialize, Serialize};
@@ -16,10 +17,61 @@ use std::sync::OnceLock;
 
 static CLI_REGISTERED_ENGINES: OnceLock<String> = OnceLock::new();
 
-pub fn allow_remote_from_env() -> bool {
-    std::env::var("NEXUS_ALLOW_REMOTE_OLLAMA")
-        .map(|v| matches!(v.trim().to_ascii_lowercase().as_str(), "1" | "true" | "yes"))
-        .unwrap_or(false)
+/// Which addresses beyond this computer an operator allows for model servers: Ollama, the runtime and every
+/// registered engine. The choice comes from `NEXUS_ALLOW_REMOTE_OLLAMA`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum RemoteUpstreams {
+    /// Only this computer (the default, and the meaning of every value that is not listed here).
+    #[default]
+    Refused,
+    /// `1`, `true` or `yes`: also other computers, over HTTPS only.
+    HttpsOnly,
+    /// `plain-http`: also other computers over unencrypted HTTP. For a network that nobody else can read, such as the
+    /// private network between two containers of one computer.
+    PlainHttpToo,
+}
+
+impl RemoteUpstreams {
+    /// The operator's choice from the environment.
+    pub fn from_env() -> Self {
+        Self::parse(&std::env::var("NEXUS_ALLOW_REMOTE_OLLAMA").unwrap_or_default())
+    }
+
+    /// Reads one value of the variable. SECURITY: an unknown value allows nothing (CWE-636).
+    pub fn parse(value: &str) -> Self {
+        match value.trim().to_ascii_lowercase().as_str() {
+            "1" | "true" | "yes" => Self::HttpsOnly,
+            "plain-http" => Self::PlainHttpToo,
+            _ => Self::Refused,
+        }
+    }
+
+    /// Whether chats may be sent to `url`.
+    ///
+    /// # Errors
+    /// A fixed text that says what is missing and how to allow it.
+    ///
+    /// # Security
+    /// Questions, answers and an engine's token travel to this address. Over plain HTTP everyone on the way can read
+    /// and change them, so that needs its own word and does not come along with "remote is allowed" (CWE-319, NIST
+    /// SC-8). Without any permission only this computer can be named (CWE-918, NIST SC-7).
+    pub fn check(self, url: &reqwest::Url) -> Result<(), &'static str> {
+        let host = url.host_str().unwrap_or("").to_ascii_lowercase();
+        if matches!(host.as_str(), "localhost" | "127.0.0.1" | "::1" | "[::1]") {
+            return Ok(());
+        }
+        match self {
+            Self::Refused => Err(
+                "must target loopback (NEXUS_ALLOW_REMOTE_OLLAMA=1 allows another computer over https, \
+                 plain-http also over http in a network that nobody else can read)",
+            ),
+            Self::HttpsOnly if url.scheme() != "https" => Err(
+                "must use https for another computer, because chats would travel unencrypted; \
+                 NEXUS_ALLOW_REMOTE_OLLAMA=plain-http allows http in a network that nobody else can read",
+            ),
+            Self::HttpsOnly | Self::PlainHttpToo => Ok(()),
+        }
+    }
 }
 
 /// Redacted public view of one registered engine (`token` never serialized).
@@ -59,8 +111,9 @@ pub struct EngineRegistry {
     engines: Vec<RegisteredEngine>,
 }
 
-/// Validates an engine URL as HTTP(S) without credentials/query/fragment, loopback-only unless remote allowed (CWE-918).
-pub fn validate_engine_url(raw_url: &str, allow_remote: bool) -> Result<(), String> {
+/// Validates an engine URL: HTTP(S) without credentials, query or fragment, on this computer unless `remote` allows
+/// more (CWE-918, CWE-319).
+pub fn validate_engine_url(raw_url: &str, remote: RemoteUpstreams) -> Result<(), String> {
     let parsed =
         reqwest::Url::parse(raw_url.trim()).map_err(|_| "invalid engine URL".to_string())?;
     if !matches!(parsed.scheme(), "http" | "https")
@@ -71,20 +124,13 @@ pub fn validate_engine_url(raw_url: &str, allow_remote: bool) -> Result<(), Stri
     {
         return Err("engine URL must be HTTP(S) without credentials, query, or fragment".into());
     }
-    if !allow_remote {
-        let host = parsed.host_str().unwrap_or("").to_ascii_lowercase();
-        let is_loopback = matches!(host.as_str(), "localhost" | "127.0.0.1" | "::1" | "[::1]");
-        if !is_loopback {
-            return Err(
-                "engine URL must target loopback unless remote is explicitly allowed".into(),
-            );
-        }
-    }
-    Ok(())
+    remote
+        .check(&parsed)
+        .map_err(|why| format!("engine URL {why}"))
 }
 
 impl EngineRegistry {
-    pub fn new(engines: Vec<RegisteredEngine>, allow_remote: bool) -> Result<Self, String> {
+    pub fn new(engines: Vec<RegisteredEngine>, remote: RemoteUpstreams) -> Result<Self, String> {
         let mut labels = BTreeSet::new();
         for eng in &engines {
             let lbl = eng.label.trim();
@@ -94,7 +140,7 @@ impl EngineRegistry {
             if !labels.insert(lbl.to_string()) {
                 return Err(format!("duplicate engine label: {lbl}"));
             }
-            validate_engine_url(&eng.url, allow_remote)?;
+            validate_engine_url(&eng.url, remote)?;
         }
         Ok(Self { engines })
     }
@@ -114,17 +160,21 @@ impl EngineRegistry {
     }
 
     /// Parses and validates raw JSON into an `EngineRegistry` (fail closed on malformed JSON, duplicate labels, or SSRF).
-    pub fn from_raw(raw: &str, allow_remote: bool) -> Result<Option<Self>, String> {
+    ///
+    /// # Errors
+    /// What is wrong with the list. The caller names where the list came from (variable or option), so that the name
+    /// stands in the message once.
+    pub fn from_raw(raw: &str, remote: RemoteUpstreams) -> Result<Option<Self>, String> {
         let trimmed = raw.trim();
         if trimmed.is_empty() {
             return Ok(None);
         }
         let engines: Vec<RegisteredEngine> = serde_json::from_str(trimmed)
-            .map_err(|e| format!("invalid NEXUS_REGISTERED_ENGINES JSON: {e}"))?;
+            .map_err(|e| format!("not a JSON list of engines: {e}"))?;
         if engines.len() > 64 {
-            return Err("NEXUS_REGISTERED_ENGINES exceeds 64-engine cap".into());
+            return Err("more than 64 engines".into());
         }
-        Self::new(engines, allow_remote).map(Some)
+        Self::new(engines, remote).map(Some)
     }
 
     /// Parses the value of the `--registered-engines` option: like [`Self::from_raw`], but an entry with a `token` is
@@ -137,8 +187,8 @@ impl EngineRegistry {
     /// # Security
     /// Every user of the computer can read the command line of a running program, so a secret does not belong there
     /// (CWE-214, NIST IA-5).
-    pub fn from_command_line(raw: &str, allow_remote: bool) -> Result<Option<Self>, String> {
-        let registry = Self::from_raw(raw, allow_remote)?;
+    pub fn from_command_line(raw: &str, remote: RemoteUpstreams) -> Result<Option<Self>, String> {
+        let registry = Self::from_raw(raw, remote)?;
         let has_token = registry
             .as_ref()
             .is_some_and(|r| r.summaries().iter().any(|e| e.has_token));
@@ -155,17 +205,21 @@ impl EngineRegistry {
 
     /// Loads and validates `--registered-engines` CLI override or `NEXUS_REGISTERED_ENGINES` env JSON array.
     /// Returns `Ok(None)` when unset or blank; fails closed on invalid JSON, duplicate labels, or SSRF URLs.
+    ///
+    /// # Errors
+    /// `invalid <option or variable>: <what is wrong>`, ready to be shown.
     pub fn from_env() -> Result<Option<Self>, String> {
         let raw_owned;
-        let raw = if let Some(cli) = CLI_REGISTERED_ENGINES.get() {
-            cli.as_str()
+        let (source, raw) = if let Some(cli) = CLI_REGISTERED_ENGINES.get() {
+            ("--registered-engines", cli.as_str())
         } else if let Ok(env_val) = std::env::var("NEXUS_REGISTERED_ENGINES") {
             raw_owned = env_val;
-            raw_owned.as_str()
+            ("NEXUS_REGISTERED_ENGINES", raw_owned.as_str())
         } else {
             return Ok(None);
         };
-        Self::from_raw(raw, allow_remote_from_env())
+        Self::from_raw(raw, RemoteUpstreams::from_env())
+            .map_err(|e| format!("invalid {source}: {e}"))
     }
 
     /// Returns a redacted list of engines (safe for Desktop Settings UI; tokens never returned).
@@ -211,7 +265,8 @@ mod tests {
             token: None,
             models: vec!["nexus-3b.nexus".into()],
         };
-        let reg = EngineRegistry::new(vec![eng_a, eng_b], false).expect("valid registry");
+        let reg = EngineRegistry::new(vec![eng_a, eng_b], RemoteUpstreams::Refused)
+            .expect("valid registry");
         assert_eq!(
             reg.route_model("nexus-3b.nexus").map(|e| e.label.as_str()),
             Some("nexus-runtime")
@@ -228,7 +283,7 @@ mod tests {
             token: None,
             models: vec![],
         };
-        assert!(EngineRegistry::new(vec![remote], false).is_err());
+        assert!(EngineRegistry::new(vec![remote], RemoteUpstreams::Refused).is_err());
 
         // Summaries redact bearer tokens (has_token only).
         let summaries = reg.summaries();
@@ -243,28 +298,70 @@ mod tests {
     #[test]
     fn a_token_is_refused_on_the_command_line_only() {
         let with_token = r#"[{"label":"a","url":"http://127.0.0.1:8000","token":"secret-tok-2"}]"#;
-        let env = EngineRegistry::from_raw(with_token, false)
+        let env = EngineRegistry::from_raw(with_token, RemoteUpstreams::Refused)
             .unwrap()
             .unwrap();
         assert!(env.summaries()[0].has_token);
-        let refused = EngineRegistry::from_command_line(with_token, false).unwrap_err();
+        let refused =
+            EngineRegistry::from_command_line(with_token, RemoteUpstreams::Refused).unwrap_err();
         assert!(refused.contains("NEXUS_REGISTERED_ENGINES"));
         assert!(!refused.contains("secret-tok-2"));
+        // The list itself does not name the variable: `from_env` and the command line put their own name in front.
+        let broken = EngineRegistry::from_raw("[{", RemoteUpstreams::Refused).unwrap_err();
+        assert!(broken.starts_with("not a JSON list of engines"), "{broken}");
         // The same list without a token, or with an empty one, stays fine; other refusals stay the same.
         for ok in [
             r#"[{"label":"a","url":"http://127.0.0.1:8000","models":["m"]}]"#,
             r#"[{"label":"a","url":"http://127.0.0.1:8000","token":"","models":["m"]}]"#,
         ] {
-            let list = EngineRegistry::from_command_line(ok, false)
+            let list = EngineRegistry::from_command_line(ok, RemoteUpstreams::Refused)
                 .unwrap()
                 .unwrap();
             assert_eq!(list.engines().len(), 1);
         }
-        assert_eq!(EngineRegistry::from_command_line("  ", false), Ok(None));
+        assert_eq!(
+            EngineRegistry::from_command_line("  ", RemoteUpstreams::Refused),
+            Ok(None)
+        );
         assert!(EngineRegistry::from_command_line(
             r#"[{"label":"a","url":"http://169.254.169.254/x","models":[]}]"#,
-            false
+            RemoteUpstreams::Refused
         )
         .is_err());
+    }
+
+    /// CWE-319: "remote is allowed" means HTTPS; plain HTTP to another computer needs its own word; this computer is
+    /// always allowed; a value that nobody knows allows nothing.
+    #[test]
+    fn plain_http_to_another_computer_needs_its_own_word() {
+        for v in ["1", "true", " YES "] {
+            assert_eq!(RemoteUpstreams::parse(v), RemoteUpstreams::HttpsOnly, "{v}");
+        }
+        for v in ["", "0", "no", "http", "2", "https"] {
+            assert_eq!(RemoteUpstreams::parse(v), RemoteUpstreams::Refused, "{v}");
+        }
+        assert_eq!(
+            RemoteUpstreams::parse("Plain-HTTP"),
+            RemoteUpstreams::PlainHttpToo
+        );
+        let http = "http://192.0.2.7:11434";
+        let https = "https://models.example:11434";
+        for (choice, http_ok, https_ok) in [
+            (RemoteUpstreams::Refused, false, false),
+            (RemoteUpstreams::HttpsOnly, false, true),
+            (RemoteUpstreams::PlainHttpToo, true, true),
+        ] {
+            assert_eq!(validate_engine_url(http, choice).is_ok(), http_ok);
+            assert_eq!(validate_engine_url(https, choice).is_ok(), https_ok);
+            assert!(validate_engine_url("http://127.0.0.1:11434", choice).is_ok());
+            assert!(validate_engine_url("http://[::1]:11434", choice).is_ok());
+            // Names that only look like this computer stay another computer.
+            assert_eq!(
+                validate_engine_url("http://localhost.example:1", choice).is_ok(),
+                http_ok
+            );
+        }
+        let why = validate_engine_url(http, RemoteUpstreams::HttpsOnly).unwrap_err();
+        assert!(why.contains("https") && why.contains("plain-http"), "{why}");
     }
 }

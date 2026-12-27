@@ -1,0 +1,44 @@
+warning: unused workspace dependency `nexus-ir`
+  --> Cargo.toml:96:1
+   |
+96 | nexus-ir = { path = "crates/nexus-ir" }
+   | ^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_dependencies` is set to `warn` by default
+help: consider removing the workspace dependency `nexus-ir`
+warning: unused workspace dependency `nexus-proxy`
+  --> Cargo.toml:95:1
+   |
+95 | nexus-proxy = { path = "crates/nexus-proxy" }
+   | ^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `nexus-proxy`
+warning: unused field `authors` in `workspace.package`
+  --> Cargo.toml:88:1
+   |
+88 | authors = ["NEXUS Engine Contributors"]
+   | ^^^^^^^
+   |
+   = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
+help: consider removing the field `workspace.package.authors`
+warning: workspace (manifest) generated 3 warnings
+   Compiling nexus-runtime v0.1.0 (/home/user/nexus-engine/crates/nexus-runtime)
+   Compiling yasna v0.6.0
+   Compiling rcgen v0.14.12
+    Finished `release` profile [optimized] target(s) in 8m 43s
+     Running tests/fourth_mode_ix_x_real.rs (target/release/build/nexus-runtime/33b5daf487f6fd86/out/fourth_mode_ix_x_real-33b5daf487f6fd86)
+
+running 5 tests
+test cap340_contrastive_decoding_on_a_real_model_pair has been running for over 60 seconds
+test cap358_confidence_colours_stream_from_a_real_model has been running for over 60 seconds
+test cap376_citation_entailment_on_a_real_nli_model has been running for over 60 seconds
+test cap382_orthogonal_advocate_slice_real_model has been running for over 60 seconds
+test cap358_confidence_colours_stream_from_a_real_model ... ok
+test cap382_orthogonal_advocate_slice_real_model ... ok
+test swp_r10_evidence_check_rejects_the_bridge_and_accepts_the_answer ... ok
+test cap376_citation_entailment_on_a_real_nli_model ... ok
+test cap340_contrastive_decoding_on_a_real_model_pair ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 291.20s
+
+exit 0

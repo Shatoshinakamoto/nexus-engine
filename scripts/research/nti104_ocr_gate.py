@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""NTI-104 gate: the scanned-PDF OCR fallback of `nexus-docconv` on scanned fixture PDFs.
+"""Gate: the scanned-PDF OCR fallback of `nexus-docconv` on scanned fixture PDFs.
 
 Purpose
     Plan row NTI-104 (docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md). Gate:

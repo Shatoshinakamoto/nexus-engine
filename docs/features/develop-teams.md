@@ -116,7 +116,7 @@ No new dependency. The page uses the React version `claude-ui` already has, the 
 
 ## 8. Test evidence
 
-No archived run in `HistoryTest/` covers this view yet, on any system. The rules above are written as tests in
-`claude-ui/tests/teams.test.ts`, `claude-ui/tests/develop-replies.test.ts` and `claude-ui/tests/thread-activity.test.ts`,
-and `claude-ui/tests/ui-smoke.mjs` opens the view in a browser with demo data. A click-through in the desktop app still
-has to be done and archived.
+The rules above are written as tests in `claude-ui/tests/teams.test.ts`, `claude-ui/tests/develop-replies.test.ts` and
+`claude-ui/tests/thread-activity.test.ts`, and `claude-ui/tests/ui-smoke.mjs` opens the view in a browser with demo data.
+The run `HistoryTest/runs/2026-12-26_170050Z_claude-desktop_1b55740/` archives both on Linux: 804 tests of the page passed
+and 351 browser checks passed. A click-through in the desktop app still has to be done and archived.

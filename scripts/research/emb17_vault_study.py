@@ -248,7 +248,8 @@ def main():
         with open(tr, "w") as f:
             f.write("\n".join(transcript)[:65536])
         rc, out, err = cli(a.bin, "vault-scan", "--vault", vault, "--key-dir", kd, "--file", tr)
-        assert rc == 0, err
+        # exit code 1 with `fields_leaked` is a result of the study, not a failure of the command
+        assert rc == 0 or "fields_leaked" in err, err
         v_leak = len(json.loads(out)["leaked_fields"])
         rc, out, _ = cli(a.bin, "vault-list", "--vault", vault, "--key-dir", kd)
         listing_leak = sum(1 for v, _ in FACTS.values() if v in out)

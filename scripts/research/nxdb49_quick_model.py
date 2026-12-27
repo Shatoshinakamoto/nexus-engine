@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""scripts/research/nxdb49_quick_model.py -- NXDB-49-1 driver: a quick model MERGED BY THE STORE from two real
+"""scripts/research/nxdb49_quick_model.py -- driver: a quick model MERGED BY THE STORE from two real
 same-parent models, scored LCB-style against both sources (nexus-database plan row NXDB-49, PC check PC-NXDB-49-1).
 
 Stages (each resumable; outputs under --work):

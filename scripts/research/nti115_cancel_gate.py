@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""NTI-115 gate: does nexus-runtime stop generating when the client disconnects, and how fast is prefill?
+"""Gate: does nexus-runtime stop generating when the client disconnects, and how fast is prefill?
 
 Purpose
     Measures, against a running `nexus-runtime serve` on loopback:

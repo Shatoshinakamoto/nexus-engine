@@ -34,7 +34,7 @@ No key holds a secret. The management token is never stored here (`NEXUS_MANAGEM
 |---|---|
 | `NEXUS_DIRECT_LOAD` | `0`, `off`, `false`, `no` turn direct loading off; anything else on. |
 | `NEXUS_DIRECT_TRANSCODE` | `q8_0`, `q4_0` or `f16`; an invalid value is ignored with a warning. |
-| `NEXUS_DIRECT_MAX_RAM_MB` | Positive whole number of MiB (`max_transcoded_mb`); an invalid value is ignored with a warning. |
+| `NEXUS_DIRECT_MAX_RAM_MB` | Positive whole number of MiB, or a size with its unit such as `2GiB` (`max_transcoded_mb`); an invalid value is ignored with a warning. |
 | `NEXUS_DIRECT_IDENTITY` | `off`, `digest` or `verify` (NFL-6); an invalid value is ignored with a warning. |
 | `NEXUS_DIRECT_DIRS` | Up to 8 more model folders (`:` between them on Linux and macOS, `;` on Windows); added to `extra_dirs`. A network folder named here is used, so name only one that you trust. |
 | `OLLAMA_MODELS`, `LMSTUDIO_MODELS` | Where the Ollama and LM Studio models are (existing variables, read by the listings). |

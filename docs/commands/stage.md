@@ -79,7 +79,7 @@ Byte-compatible with the C++ head (used by P2P-AI's `p2pshard`):
 - head to parent once: `P2PHEAD1 READY <layer_begin> <layer_end>\n`
 - parent to head: `P2PHEAD1 RUN <plan_bytes> <prompt_bytes> <max_new_tokens>\n` then the plan text and the prompt
 - head to parent: `P2PHEAD1 OK <text_bytes> <tokens> <hit_eos 0|1> <prompt_tokens>\n` + text, or
-  `P2PHEAD1 ERR <1|2> <detail_bytes>\n` + detail (1 runtime, 2 plan or request)
+  `P2PHEAD1 ERR <1|2> <detail_bytes>\n` + detail (1 runtime, 2 plan, request or refused text)
 
 A malformed request line ends the head with exit 2; EOF on stdin ends it with exit 0.
 
@@ -94,7 +94,10 @@ A malformed request line ends the head with exit 2; EOF on stdin ends it with ex
 - Output: `head --mode once` prints the generated text (terminal control characters removed) on stdout; status lines
   with UTC epoch timestamps go to stderr. The worker logs one line per session and per failed handshake (peer ids
   sanitized, CWE-117).
-- Exit codes: 0 success; 1 runtime failure (head: session or model error); 2 bad flags, files or plan.
+- The head asks the same content check as the server, for the prompt (before the model is loaded) and for the whole answer
+  (before any of it is written). A refused text is `content-blocked:...` on stderr, or an `ERR 2` reply in serve mode
+  ([details](../features/child-safety-broad-screen.md)). The tail sees numbers only, never text.
+- Exit codes: 0 success; 1 runtime failure (head: session or model error); 2 bad flags, files or plan, or a refused text.
 
 ## Examples
 

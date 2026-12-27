@@ -1,0 +1,1 @@
+cargo fmt -- --check; cargo clippy --locked --workspace --all-targets -- -D warnings; cargo build --release --workspace; python3 tests/e2e/run_e2e.py --tier 1..4; cargo test --workspace --no-fail-fast; node and repository checks

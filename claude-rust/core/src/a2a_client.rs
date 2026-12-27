@@ -81,8 +81,8 @@ Options for every command:
 Network commands need NEXUS_A2A_CLIENT=1 and Offline Mode off. Only agents on the allow-list are contacted, and
 only when their Agent Card is signed with the pinned key (--key: the agent's Ed25519 public key, 64 hex digits).
 A bearer token, when the agent needs one, is read from the named NEXUS_A2A_TOKEN_* variable and never saved.
-Everything an agent sends back is untrusted text. A hub's directory (A2A-4a) is checked with the hub's pinned key
-and must not be expired; adopt still checks the member's own card with the listed key before saving it.
+Everything an agent sends back is untrusted text. A hub's directory is checked with the hub's pinned key and must
+not be expired; adopt still checks the member's own card with the listed key before saving it.
 ";
 
 // ---------------------------------------------------------------------------------------------------------------
