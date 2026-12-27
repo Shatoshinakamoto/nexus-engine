@@ -1,0 +1,11 @@
+id: 2026-12-26_213030Z_windows-checks_cf06d37
+verdict: partial
+verdict_reason: One check failed and some are open.
+passed: 8
+failed: 1
+skipped: 7
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: cf06d37b1
+machine: pc

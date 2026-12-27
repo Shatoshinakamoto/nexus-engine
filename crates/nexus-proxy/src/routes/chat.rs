@@ -8,7 +8,7 @@
 //   - FIPS 140-3 (SHA-256 KV-Prefix Stabilizer verification)
 // =============================================================================
 
-use std::collections::{HashSet, VecDeque};
+use std::collections::{HashMap, HashSet, VecDeque};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use axum::body::Body;
@@ -720,6 +720,24 @@ fn maybe_mock_tool_calls(
     }
 }
 
+/// How often each picture of a request occurs in it, by SHA-256.
+fn count_images(raw_messages: &[Value]) -> Result<HashMap<String, usize>, ProxyError> {
+    let mut left = HashMap::new();
+    for msg in raw_messages.iter().filter_map(Value::as_object) {
+        for payload in extract_raw_images_and_text(msg)?.1 {
+            *left.entry(sha256_hex(payload.as_bytes())).or_insert(0) += 1;
+        }
+    }
+    Ok(left)
+}
+
+/// Reads the messages of a chat request and prepares their pictures and long tool results.
+///
+/// A picture that occurs several times in ONE request is sent once, at its last place (the newest messages are the ones
+/// the packer keeps), with a short note at the other places. It is never left out because an earlier request had it:
+/// the model remembers nothing between requests, so until 2026-12-26 it stopped seeing a picture from the second
+/// question on, and, as clients without a `session_id` share one, even in a new chat.
+/// `session_id` only decides whether the picture still has to be stored in the airlock.
 async fn normalize_messages_with_vision_airlock(
     state: &AppState,
     session_id: &str,
@@ -728,7 +746,12 @@ async fn normalize_messages_with_vision_airlock(
 ) -> Result<(Vec<NormalizedMessage>, usize, Vec<PendingVisionCommit>), ProxyError> {
     let tuning = state.current_tuning().await;
     let dynamic_airlock = nexus_airlock::Airlock::with_threshold(tuning.airlock_threshold);
-    let mut request_seen: HashSet<String> = HashSet::new();
+    // Places of each picture that are still to come; empty when de-duplication is off.
+    let mut left = if tuning.vision_dedup_enabled {
+        count_images(raw_messages)?
+    } else {
+        HashMap::new()
+    };
     let mut pending_seen: HashSet<String> = HashSet::new();
     let mut pending_commits: Vec<PendingVisionCommit> = Vec::new();
     let mut normalized = Vec::with_capacity(raw_messages.len());
@@ -795,10 +818,11 @@ async fn normalize_messages_with_vision_airlock(
             msg_tokens = msg_tokens.saturating_add(byte_len.div_ceil(4).max(1));
             let digest = sha256_hex(payload.as_bytes());
 
-            let seen_in_session = tuning.vision_dedup_enabled
-                && vision_contains_digest(state, session_id, &digest).await;
-            let seen_in_req = tuning.vision_dedup_enabled && !request_seen.insert(digest.clone());
-            let is_deduped = seen_in_session || seen_in_req;
+            let is_deduped = left.get_mut(&digest).is_some_and(|n| {
+                *n = n.saturating_sub(1);
+                *n > 0
+            });
+            let stored = vision_contains_digest(state, session_id, &digest).await;
 
             let artifact_id = if !is_deduped && !read_only {
                 let args_json = format!(r#"{{"sha256":"{digest}"}}"#);
@@ -818,7 +842,7 @@ async fn normalize_messages_with_vision_airlock(
 
             if is_deduped {
                 vision_images_deduped = vision_images_deduped.saturating_add(1);
-            } else if !read_only && pending_seen.insert(digest.clone()) {
+            } else if !read_only && !stored && pending_seen.insert(digest.clone()) {
                 pending_commits.push(PendingVisionCommit {
                     sha256: digest.clone(),
                     payload: payload.clone(),
@@ -2195,11 +2219,13 @@ mod tests {
             .unwrap();
         assert_eq!(resp1.headers()["x-nexus-vision-images-deduped"], "0");
 
-        // Turn 2: re-submits exact same image in history and via Ollama images array
+        // Turn 2: the same image in the history and again in the new message (Ollama images array): sent once.
         let req2 = json!({
             "model": "llava:latest",
             "session_id": "vision-sess-1",
             "messages": [
+                {"role": "user", "content": "Inspect diagram 1", "images": [big_b64]},
+                {"role": "assistant", "content": "A diagram."},
                 {"role": "user", "content": "Follow up on diagram 1", "images": [big_b64]}
             ],
             "stream": false
@@ -2365,15 +2391,54 @@ mod tests {
         assert_eq!(ok1.status(), StatusCode::OK);
         assert_eq!(ok1.headers()["x-nexus-vision-images-deduped"], "0");
 
-        // Attempt 3: Subsequent turn repeating image NOW deduplicates cleanly!
+        // Attempt 3: the model has no memory of the last request, so the picture goes again.
         let ok2 = api_chat_handler(State(st.clone()), Json(req))
             .await
             .unwrap();
-        assert_eq!(ok2.headers()["x-nexus-vision-images-deduped"], "1");
+        assert_eq!(ok2.headers()["x-nexus-vision-images-deduped"], "0");
+
+        // Attempt 4: a new chat of a client that sends no session, with the picture twice: it goes once, at its last
+        // place.
+        let twice = json!({
+            "model": "llava:latest",
+            "messages": [
+                { "role": "user", "content": "Read chart", "images": [big_img] },
+                { "role": "assistant", "content": "OK" },
+                { "role": "user", "content": "And now?", "images": [big_img] }
+            ],
+            "stream": false
+        });
+        for _ in 0..2 {
+            let ok3 = api_chat_handler(State(st.clone()), Json(twice.clone()))
+                .await
+                .unwrap();
+            assert_eq!(ok3.headers()["x-nexus-vision-images-deduped"], "1");
+        }
         task.abort();
 
         let bodies = captured.lock().await;
-        assert_eq!(bodies.len(), 3);
+        assert_eq!(bodies.len(), 5);
+        let pictures = |b: &Value| -> Vec<(String, usize)> {
+            b["messages"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .filter_map(|m| {
+                    let n = m["images"].as_array()?.len();
+                    (n > 0).then(|| (m["content"].as_str().unwrap_or_default().to_string(), n))
+                })
+                .collect()
+        };
+        for b in &bodies[1..3] {
+            assert_eq!(pictures(b).len(), 1, "sent on every request: {b}");
+        }
+        for b in &bodies[3..5] {
+            let p = pictures(b);
+            assert!(
+                p.len() == 1 && p[0].1 == 1 && p[0].0.contains("And now?"),
+                "{p:?}"
+            );
+        }
         let first_body = &bodies[0];
         // Proxy-only session_id must be stripped before upstream forwarding
         assert!(first_body.get("session_id").is_none());

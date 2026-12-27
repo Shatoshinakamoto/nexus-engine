@@ -62,6 +62,10 @@ norm cap (refused before writing). Keep the signing key private: anyone holding 
 
 ## Output and exit codes
 
+Before the training and again before the write, `train-lora` keeps the free-space floor of
+[`growth-limits`](growth-limits.md) (10 GiB unless you change it) on the drive of `--out`, and refuses with
+`disk-floor:` without writing.
+
 `train-lora` prints progress to stderr (`step N loss X (T s)`) and one JSON report to stdout: `update_id`, `targets`,
 `rank`, `steps`, `first_loss`, `last_loss`, `eval_loss_before`, `eval_loss_after`, `max_rel_norm`, `bytes`,
 `seconds`, `lr`, `alpha`, `export_dtype`, `mode` (`resident` / `swept`), `resident_estimate_mb`, `swept_estimate_mb`, `peak_heap_mb` (sampled heap,

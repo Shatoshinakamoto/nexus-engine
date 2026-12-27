@@ -1,0 +1,11 @@
+id: 2026-12-26_223943Z_sheets_783b6b2
+verdict: pass
+verdict_reason: not recorded
+passed: 8180
+failed: 0
+skipped: 175
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 783b6b20eff52231ea0e5548d5da6e9770ebb4c0
+machine: cloud

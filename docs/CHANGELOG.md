@@ -20,6 +20,77 @@
 - `nexus-distil claims` with a folder that does not exist names the folder, and `run --adapter` with a missing file says so and not `malformed`.
 - Documentation: the port in [`distil-auto`](commands/distil-auto.md) (11436), the program that runs benchmarks with `--model-cid`, a complete [`job-spec.json`](files/distil-record-formats.md), the systems whose power state is read, and two entries under "Files that move with it".
 
+## 2026-12-26 - `update` and `train-lora` keep the free-space floor
+
+### Fixed
+- `nexus-runtime update sign`, `update aggregate`, `update pack`, `update unpack` and `train-lora` did not check the
+  free space of the drive before they wrote their file. They now keep the floor of `nexus-runtime growth-limits`
+  (10 GiB unless you change it, 0 turns it off) and refuse with `disk-floor:`, without leaving a file. `train-lora`
+  also refuses before it starts when the drive is at the floor already. The earlier entry about an output without a
+  folder held for jobs only.
+
+## 2026-12-26 - NEXUS Desktop shows and ejects every loaded model, and models give their memory back
+
+### Added
+- **Models > Loaded** in NEXUS Desktop: all models in memory, from the runtime and from Ollama, with an Eject button on every
+  row, "Eject all", the time until each one is unloaded, and a memory bar. The status bar opens it, also when RAM is not low
+  ([page](features/lm-studio-model-management.md)).
+- The runtime unloads a model after 30 minutes without use (`NEXUS_MODEL_IDLE_SECS`) and unloads idle models when the
+  computer runs short of RAM (`NEXUS_MODEL_FREE_FLOOR_MB`) ([page](features/model-residency-budget.md)).
+- `GET /api/ps` of the runtime: names, memory, use and idle time of each model, the loaded image, music and speech engines,
+  and memory totals (`nexus_*` fields). An unload answers `nexus_unloaded` and `nexus_in_use`.
+
+### Changed
+- `NEXUS_RESIDENCY_BUDGET_MB` is on by default: loaded models share 60 % of the RAM. An invalid value keeps this default
+  (before: no limit). `0` or `off` removes the budget.
+- Old models are unloaded before the new one is read, not after.
+- `GET /api/ps` of the proxy lists the runtime's models together with Ollama's.
+
+### Fixed
+- Ejecting a model under its listed name (`foo.nxm`) answered "done" but unloaded nothing, and a time limit set under that
+  name had no effect.
+- No Eject button appeared for models whose listed name differs from their loaded name.
+- "Loaded in memory" asked only Ollama, and kept showing an old model when a refresh failed.
+- The weight pages of idle models were never released while the desktop was open, because its own status questions counted
+  as use ([page](features/idle-suspension.md)).
+- Freed memory stayed with the process after an eject. Three small models left 539 MiB behind; now 63 MiB.
+- Each model planned its private copy as if no other model was loaded.
+- Every model list read every `.nxm` file completely from the disk.
+- A picture in a chat reached the model only with the first question. The proxy left it out of every later request, also in a
+  new chat. Every request sends its pictures now; a picture that is in one request several times still goes once
+  ([page](features/nexus-proxy.md)).
+- Saving a quorum from the designer failed with 422, because the desktop sent `seats` and the runtime reads `members`. The
+  designer and the import now also say which ids and members the runtime accepts.
+
+## 2026-12-26 - Plain-text sheets in results, settings, reports, the agent and the Develop tab (OMS-E2 to OMS-E10)
+
+### Added
+- **Result sheets.** `nexus-bench sheet` ([page](commands/nexus-bench.md#sheet-results-that-anyone-can-recalculate)) writes signed
+  records as an `.nxs` sheet with targets; `history_test.py run --repeat N --target-seconds X` ([page](commands/history-test.md))
+  writes `results/summary.nxs`. `nexus-sheet print` recalculates every mean and standard error.
+- **Reports.** `nexus-sheet render` ([page](commands/nexus-sheet.md)) fills Markdown templates from sheets; `--check` finds a stale
+  page. First page: [the speed predictor against measured runs](reports/fit-predictor-measured.md).
+- **Checkers.** `nexus check` ([page](features/file-checkers.md)), and the `nexus` agent cannot finish while a structured
+  file it wrote has a problem.
+- **Sheets panel** in Develop › Quality ([page](features/nxs-sheets.md#the-sheets-panel)): inputs can be edited, formulas are
+  read-only and show what they read; saving asks in the native dialog.
+- **Golden outputs** of `nexus-sheet print`, `nexus-bench block` and `nexus explain`: `scripts/cli_golden.py`
+  ([page](commands/cli-golden.md)), also in CI.
+- **Dated catalogs.** `nexus-catalog lists` and `update` ([page](commands/nexus-catalog.md)); the shipped lists are compiled in.
+- `nexus-sheet`: `--concise`, `--json`.
+
+### Changed
+- Seven size and time settings of the runtime and the proxy accept a unit (`24GiB`, `10min`) and refuse a value of another
+  kind ([table](configuration/environment-variables.md#sizes-and-times-with-units)). A bare number means what it meant before.
+- The MCP unit check of the proxy uses the same table of units and exact conversion: 0.1 s is 100 ms, not
+  100.00000000000001.
+- Imported benchmark scores, the provider list on the Connections page and `nexus-catalog search` say the day the data was
+  taken.
+- Debug builds leave out the debug information of outside crates: 1.97 GB instead of 2.98 GB and 126 s instead of 140 s for
+  `cargo build -p nexus-proxy` (one clean build each, 2026-12-26).
+
+Run: [`2026-12-26_164643Z_sheets_0ad2ec0`](../HistoryTest/runs/2026-12-26_164643Z_sheets_0ad2ec0/RUN.md).
+
 ## 2026-12-26 - Proofs, commands, key files and addresses: the checks hold on every way in
 
 Items 81 to 89, 105 to 109, 121 to 126, 130, 131, 133, 135, 136, 139 and 140 of the review list. Every sentence that
@@ -89,7 +160,8 @@ was corrected was compared with the code first.
 - Plan numbers are gone from the help texts and messages of the programs and scripts.
 
 ### Fixed
-- The free-space floor holds for an output that is named without a folder (`--out model.nxu`), too.
+- The free-space check of a job holds for an output that is named without a folder, too. (The commands of the line did
+  not check at all; see the entry above.)
 - A workflow step that waits for approval is stored with its state. The run paused before as well, but the answer said
   that it could not be stored.
 - `workflow-v1` names the reason of a refusal. Before, a wrong tenant was reported as a cross-origin request.
@@ -107,6 +179,13 @@ was corrected was compared with the code first.
 
 ### Security
 - `hono` 4.13.23 to 4.13.28 in `package-lock.json` (GHSA-fchq-xxfc-3c5m, low). See the [security log](SECURITY-LOG.md).
+
+## 2026-12-26 - Kept prompts are not reused across tenants
+
+### Fixed
+- A runtime used with `x-nexus-tenant` or `x-nexus-workspace` headers reused kept prompts across them, which shows in the
+  answer time. The first such request now ends the default reuse until restart
+  ([rules](features/serving-runtime.md#8-prefix-sharing-nexus_prefix_cache---implemented-tested-with-a-real-model)).
 
 ## 2026-12-26 - Public site: pages follow the texts, switches and limits of main
 

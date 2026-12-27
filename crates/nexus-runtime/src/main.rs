@@ -2476,6 +2476,43 @@ enum UpdateAction {
     },
 }
 
+/// The free-space floor of the growth limits (policy file, then `NEXUS_GROWTH_MIN_FREE_GIB`) for a command that
+/// writes `bytes` to `out`.
+///
+/// Errors start with `disk-floor:`. A limits file that is broken, or a drive whose free space cannot be read while a
+/// floor is set, refuses the write (fail closed, CWE-636). A floor of 0 only asks that the file itself fits.
+///
+/// # Security
+/// CWE-400, NIST SC-5: a command cannot fill the drive past what the person keeps free. `write_update_file` checks a
+/// floor only inside a job's write scope, which no command of the line opens.
+fn check_update_floor(out: &std::path::Path, bytes: u64) -> Result<(), String> {
+    use nexus_runtime::growth_limits as gl;
+    let (limits, _) = gl::resolve(None, &Default::default())?;
+    // The folder of the output may not be there yet (`train-lora` makes it later), so the drive is asked about its
+    // nearest folder that is.
+    let mut dir = gl::volume_probe_dir(out);
+    while !dir.exists() {
+        match dir.parent().filter(|p| !p.as_os_str().is_empty()) {
+            Some(p) => dir = p.to_path_buf(),
+            None => dir = ".".into(),
+        }
+    }
+    limits
+        .check_free(bytes, gl::free_disk_bytes(&dir))
+        .map_err(|e| {
+            format!(
+                "disk-floor: {}",
+                e.replacen("growth refused", "update refused", 1)
+            )
+        })
+}
+
+/// Writes the output of a command that makes an update file, after [`check_update_floor`]: a refusal leaves no file.
+fn write_update_output(out: &std::path::Path, bytes: &[u8]) -> Result<(), String> {
+    check_update_floor(out, bytes.len() as u64)?;
+    nexus_runtime::nxu::write_update_file(out, bytes)
+}
+
 /// Runs one `update` action. Prints JSON on stdout; a refusal is an error so
 /// the exit code is 1.
 ///
@@ -2559,7 +2596,7 @@ fn run_update(action: UpdateAction) -> Result<(), String> {
             // The signer checks its own output against the base before writing.
             let verified = nxu::verify(&bytes, &st, &nxu::VerifyPolicy::at(nxu::unix_now()))
                 .map_err(|e| e.to_string())?;
-            nxu::write_update_file(&out, &bytes)?;
+            write_update_output(&out, &bytes)?;
             println!("{}", serde_json::to_string_pretty(&serde_json::json!({"ok": true, "written": out.display().to_string(), "update": verified})).unwrap_or_default());
             Ok(())
         }
@@ -2713,7 +2750,7 @@ fn run_update(action: UpdateAction) -> Result<(), String> {
                 &settings,
                 &signing,
             )?;
-            nxu::write_update_file(&out, &combined.bytes)?;
+            write_update_output(&out, &combined.bytes)?;
             let mut report = combined.report;
             report["ok"] = serde_json::json!(true);
             report["written"] = serde_json::json!(out.display().to_string());
@@ -2752,7 +2789,7 @@ fn run_update(action: UpdateAction) -> Result<(), String> {
                 wire::Codec::Shuffle { stride }
             };
             let packed = wire::pack(&bytes, codec, prev.as_deref())?;
-            nxu::write_update_file(&out, &packed)?;
+            write_update_output(&out, &packed)?;
             println!(
                 "{}",
                 serde_json::to_string_pretty(&serde_json::json!({
@@ -2800,7 +2837,7 @@ fn run_update(action: UpdateAction) -> Result<(), String> {
             })();
             match res {
                 Ok((bytes, parsed)) => {
-                    nxu::write_update_file(&out, &bytes)?;
+                    write_update_output(&out, &bytes)?;
                     println!(
                         "{}",
                         serde_json::to_string_pretty(&serde_json::json!({
@@ -3232,6 +3269,9 @@ fn train_lora_command(
             "the output file already exists".into(),
         ));
     }
+    // SECURITY: refuse before the hours of training when the drive is already at the floor (CWE-400); the write asks
+    // again with the size of the file.
+    check_update_floor(out, 0).map_err(RuntimeError::InvalidInput)?;
     if let Some(r) = receipt {
         // A DP run's noise comes from the OS CSPRNG and cannot be re-created, so a receipt would promise a replay
         // that can never match (NT-16).
@@ -3535,7 +3575,7 @@ fn train_lora_command(
             r.code()
         ))
     })?;
-    nxu::write_update_file(out, &bytes).map_err(RuntimeError::InvalidInput)?;
+    write_update_output(out, &bytes).map_err(RuntimeError::InvalidInput)?;
     if let Some(r) = receipt {
         let settings = nexus_runtime::replay_receipt::ReplaySettings {
             data_sha256: file_sha256(data)?,

@@ -2829,6 +2829,10 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-26_134434Z_lora-service_b736f35,2026-12-26T13:44:34Z,lora-service,b736f35,,cloud container,pass,,,,LTS-3/LTS-4 gate: a LoRA job from request to accepted adapter with a real model
 2026-12-26_135903Z_distil_b736f35,2026-12-26T13:59:03Z,distil,b736f35,,cloud container,pass,83,0,0,"nexus-distil: unit and program tests with claims, results, verdicts and the choice of a provider"
 2026-12-26_135908Z_runtime_b736f35,2026-12-26T13:59:08Z,runtime,b736f35,,cloud container,invalid,,,,"INVALID (The container's disk was full while the test programs were linked (No space left on device), so the build ended before any test ran. The run says nothing about the code. The package is tested"
+2026-12-26_141323Z_runtime-memory_e41fda3,2026-12-26T14:13:23Z,runtime-memory,e41fda3,claude/project-thread-b7mhkm,cloud container,pass,,,,Loaded-model memory before and after
+2026-12-26_141326Z_e2e-tiers_e41fda3,2026-12-26T14:13:26Z,e2e-tiers,e41fda3,claude/project-thread-b7mhkm,cloud container,pass,234,0,,E2E tiers 1-4 and gateway integration
+2026-12-26_142123Z_rust-workspace_e41fda3,2026-12-26T14:21:23Z,rust-workspace,e41fda3,claude/project-thread-b7mhkm,cloud container,pass,6059,0,148,Whole Rust workspace and real-model tests
+2026-12-26_142124Z_claude-ui_e41fda3,2026-12-26T14:21:24Z,claude-ui,e41fda3,claude/project-thread-b7mhkm,cloud container,pass,,,,NEXUS Desktop UI tests and the Models > Loaded page
 2026-12-26_142130Z_federation_ce4944a,2026-12-26T14:21:30Z,federation,ce4944a,,cloud container,pass,8,0,0,"Federated databases with real Postgres and MariaDB servers, after the longer start time"
 2026-12-26_142216Z_claude-rust-installer_0392c51,2026-12-26T14:22:16Z,claude-rust-installer,0392c51,claude/engine-release-files-179829004319080,cloud container,pass,31,0,0,"Linux steps of claude-desktop.yml: installer, installed-app window check, glibc check"
 2026-12-26_142415Z_distil_e692ed2,2026-12-26T14:24:15Z,distil,e692ed2,,cloud container,pass,86,0,0,nexus-distil: unit and program tests with the provider's offer for a training board
@@ -2849,6 +2853,7 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-26_163921Z_e2e_1b4a4da,2026-12-26T16:39:21Z,e2e,1b4a4da,,cloud container,pass,5,0,0,"JavaScript job and four end-to-end tiers of the GitHub workflow, run locally before the site pull request"
 2026-12-26_164041Z_site_1b4a4da,2026-12-26T16:40:41Z,site,1b4a4da,,cloud container,pass,68,0,0,"Whole engine site at desktop and phone size, final content of the large site pull request"
 2026-12-26_164220Z_distil-effect_64beeaf,2026-12-26T16:42:20Z,distil-effect,64beeaf,,cloud container,pass,5,0,,Public benchmarks without and with the adapter of the kept pilot lesson: worse at maths
+2026-12-26_164643Z_sheets_0ad2ec0,2026-12-26T16:46:43Z,sheets,0ad2ec0,claude/project-thread-atmgfo,cloud container,pass,4362,0,57,"Sheets in results, settings, reports, the agent and the Develop tab"
 2026-12-26_170049Z_engine_1b55740,2026-12-26T17:00:49Z,engine,1b55740,claude/safety-claims-2-179828845032059,cloud container,pass,6879,0,,"Engine, proxy and repository checks of the large safety-claims branch"
 2026-12-26_170050Z_claude-desktop_1b55740,2026-12-26T17:00:50Z,claude-desktop,1b55740,claude/safety-claims-2-179828845032059,cloud container,pass,2085,0,23,"Desktop core, page, packaging and browser checks of the large safety-claims branch"
 2026-12-26_170159Z_desktop_2421b5a,2026-12-26T17:01:59Z,desktop,2421b5a,,cloud container,pass,51,0,0,NEXUS Desktop: card Lessons between your models
@@ -2868,10 +2873,13 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-26_182752Z_e2e_64beeaf,2026-12-26T18:27:52Z,e2e,64beeaf,,cloud container,pass,338,0,4,"E2E tiers 1 and 2, script tests, documentation and coverage checks"
 2026-12-26_182939Z_lint_64beeaf,2026-12-26T18:29:39Z,lint,64beeaf,,cloud container,pass,,,,Format and clippy for the whole workspace
 2026-12-26_183121Z_site_85fcc6b,2026-12-26T18:31:21Z,site,85fcc6b,,cloud container,pass,68,0,0,"Whole engine site at desktop and phone size, after the comparison with main of 26 December 17:00 UTC"
+2026-12-26_183124Z_sheets_67ebe46,2026-12-26T18:31:24Z,sheets,67ebe46,,cloud container,pass,4738,0,57,Sheet rows after merging main with 602
 2026-12-26_183509Z_scan_c10647e,2026-12-26T18:35:09Z,scan,c10647e,,cloud container,fail,,,,Secret scan of the engine batch
 2026-12-26_183606Z_e2e_85fcc6b,2026-12-26T18:36:06Z,e2e,85fcc6b,,cloud container,fail,5,0,0,"JavaScript job and four end-to-end tiers of the GitHub workflow, run locally before the site pull request"
 2026-12-26_183610Z_scan_c10647e,2026-12-26T18:36:10Z,scan,c10647e,,cloud container,pass,,,,"Secret scan of the engine batch, public test key ignored"
 2026-12-26_183803Z_e2e_fdb4fbf,2026-12-26T18:38:03Z,e2e,fdb4fbf,,cloud container,pass,121,0,0,"Rest of the js job and the four end-to-end tiers, after the roadmap link and the contract test were repaired"
+2026-12-26_185958Z_runtime-memory_e9fc09d,2026-12-26T18:59:58Z,runtime-memory,e9fc09d,589,cloud container,pass,6519,0,0,"PR 589 with main merged twice: Rust workspace, release build, E2E tiers, real models"
+2026-12-26_191710Z_sheets_33053cb,2026-12-26T19:17:10Z,sheets,33053cb,601,cloud container,pass,4001,0,42,PR 601 after merging main e6627d6a (606)
 2026-12-26_194500Z_distil_e6627d6,2026-12-26T19:45:00Z,distil,e6627d6,,user PC (Windows),pass,106,0,,nexus-distil on Windows
 2026-12-26_195500Z_lora-service_e6627d6,2026-12-26T19:55:00Z,lora-service,e6627d6,,user PC (Windows),pass,2,0,,LTS-PC-2: the same LoRA training on the cloud machine and on the Windows PC
 2026-12-26_200146Z_windows-checks_e6627d6,2026-12-26T20:01:46Z,windows-checks,e6627d6,main (#602),user PC (Windows),partial,16,1,1,Windows checks of the safety-claims branch (W-1 to W-18)
@@ -2882,4 +2890,10 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-26_210844Z_distil_51eb04a,2026-12-26T21:08:44Z,distil,51eb04a,,cloud container,pass,427,0,0,"nexus-distil, nexus-swarm and nexus-bench"
 2026-12-26_211022Z_desktop_51eb04a,2026-12-26T21:10:22Z,desktop,51eb04a,,cloud container,pass,51,0,0,"NEXUS Desktop: the share-records switch, lessons with 100 answers, orders of 2 hours"
 2026-12-26_211445Z_lint_a4d7a51,2026-12-26T21:14:45Z,lint,a4d7a51,,cloud container,pass,,,,Format and clippy for the whole workspace
+2026-12-26_213030Z_windows-checks_cf06d37,2026-12-26T21:30:30Z,windows-checks,cf06d37,main (#612),user PC (Windows),partial,8,1,7,"Windows checks of the second safety-claims branch (X-1 to X-15), first results"
+2026-12-26_213034Z_engine_a4af680,2026-12-26T21:30:34Z,engine,a4af680,not pushed yet,cloud container,pass,122,0,0,Free-space floor of the update commands: tests through the real program
 2026-12-26_215600Z_distil_2ba04ca,2026-12-26T21:56:00Z,distil,2ba04ca,,cloud container,pass,,,,Trial: a lesson on the student's own answers (DST-16)
+2026-12-26_223613Z_runtime-bml_0c84ddb,2026-12-26T22:36:13Z,runtime-bml,0c84ddb,prefix-callers-main (not pushed yet),cloud container,pass,1917,0,13,Kept prompts are not reused across tenants (on main cf06d37b1)
+2026-12-26_223943Z_sheets_783b6b2,2026-12-26T22:39:43Z,sheets,783b6b2,601,cloud container,pass,8180,0,175,PR 601: the workflow's commands on the final tree with main through 612
+2026-12-26_224756Z_runtime-memory_bddefc7,2026-12-26T22:47:56Z,runtime-memory,bddefc7,589,cloud container,pass,7261,0,0,"PR 589 with main (601 and 612) in: Rust workspace, desktop core, release build, E2E tiers, real models"
+2026-12-27_001116Z_engine_58efc87,2026-12-27T00:11:16Z,engine,58efc87,claude/safety-repairs-1798325400,cloud container,pass,6493,0,,Workflow run on the merge of main (fa822c1b9) into two safety repairs
