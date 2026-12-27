@@ -509,10 +509,10 @@ Two parts of `supervisor.rs` existed but no route reached them: the isolation pr
 ```bash
 export NEXUS_SUPERVISOR_DIR=/opt/nexus/helpers   # absolute, operator-owned
 nexus-runtime ...                                 # sweeps an earlier run's helpers at start
-curl -s -X POST localhost:11434/v1/nexus/supervisor/start \
+curl -s -X POST localhost:11436/v1/nexus/supervisor/start \
   -H "Authorization: Bearer $NEXUS_MANAGEMENT_TOKEN" -H 'content-type: application/json' \
   -d '{"name":"asr","program":"whisper-worker","isolation":"gpu-helper"}'
-curl -s -X POST localhost:11434/v1/nexus/supervisor/sweep -H "Authorization: Bearer $NEXUS_MANAGEMENT_TOKEN"
+curl -s -X POST localhost:11436/v1/nexus/supervisor/sweep -H "Authorization: Bearer $NEXUS_MANAGEMENT_TOKEN"
 ```
 `NEXUS_SUPERVISOR_SWEEP=0` turns the start-up sweep off (the manual route stays).
 

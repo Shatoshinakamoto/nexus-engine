@@ -24,7 +24,8 @@
 //   - CWE-330: root key and nonces from the OS CSPRNG (`getrandom` / `ring::rand`).
 //   - CWE-276/CWE-732: a new root key file is owner-only before any key byte is written (0600 on Unix, a
 //     protected DACL for the current user on Windows, `key_file::create_private`); refused if it is not exactly
-//     32 bytes. A key file made by an older version on Windows keeps the permissions it got from its folder.
+//     32 bytes. An existing key file that another account can read or change is refused, not tightened quietly:
+//     whoever had access may already hold a copy (`key_file::check_private`).
 //   - CWE-400: at most MAX_VALUE bytes per value and MAX_ENTRIES entries per vault.
 //   - Keys never logged; Debug of `RootKey` is redacted (CWE-532).
 // Dependencies: hmac 0.12 + sha2 (already used), ring (already used, AES-GCM), getrandom 0.2.
@@ -76,10 +77,15 @@ impl RootKey {
 
     /// Loads the key at `path`, or creates it (readable by its owner only, on Unix and on Windows) when missing.
     ///
-    /// Errors: unreadable file, wrong length, or creation failure.
+    /// Errors: a file that another account can read or change, an unreadable file, wrong length, or creation failure.
     pub fn load_or_create(path: &Path) -> Result<Self> {
         match std::fs::read(path) {
             Ok(b) => {
+                // SECURITY: every tenant's keys come from this one; a file that others can read or replace is refused
+                // before its content is used (CWE-732, CWE-345).
+                crate::key_file::check_private(path).map_err(|_| {
+                    bad("tenancy root key file is not private to its owner; treat the key as copied")
+                })?;
                 let arr: [u8; 32] = b
                     .try_into()
                     .map_err(|_| bad("tenancy root key must be 32 bytes"))?;
@@ -98,6 +104,31 @@ impl RootKey {
             }
             Err(_) => Err(bad("cannot read tenancy root key")),
         }
+    }
+
+    /// [`Self::load_or_create`] for the key `tenancy.key` in a folder that belongs to NEXUS alone: the folder is made,
+    /// and it is made private to its owner, also when an older version left it open.
+    ///
+    /// SECURITY: a key that is already there is checked first. On Windows the new rights of the folder also reach the
+    /// files in it, so an open key would look private afterwards and would be used, although it may have been copied
+    /// (CWE-732, NIST SC-12).
+    ///
+    /// Errors: those of [`Self::load_or_create`], and a folder that cannot be made or made private.
+    pub fn load_or_create_in(dir: &Path) -> Result<Self> {
+        let key = dir.join("tenancy.key");
+        if std::fs::symlink_metadata(&key).is_ok() {
+            crate::key_file::check_private(&key).map_err(|_| {
+                bad("tenancy root key file is not private to its owner; treat the key as copied")
+            })?;
+        }
+        crate::key_file::private_dir(dir).map_err(|e| {
+            bad(if e == "folder-permissions" {
+                "cannot make the workspaces folder private"
+            } else {
+                "cannot create the workspaces folder"
+            })
+        })?;
+        Self::load_or_create(&key)
     }
 }
 
@@ -302,8 +333,71 @@ mod tests {
         let made = RootKey::load_or_create(&p).unwrap();
         assert_eq!(crate::key_file::check_private(&p), Ok(()));
         assert_eq!(RootKey::load_or_create(&p).unwrap().0, made.0);
+        // A file that other accounts can read is refused and left as it is.
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            std::fs::set_permissions(&p, std::fs::Permissions::from_mode(0o640)).unwrap();
+            let e = RootKey::load_or_create(&p).unwrap_err().to_string();
+            assert!(e.contains("not private"), "{e}");
+            std::fs::set_permissions(&p, std::fs::Permissions::from_mode(0o600)).unwrap();
+            assert_eq!(RootKey::load_or_create(&p).unwrap().0, made.0);
+        }
         // A folder that does not exist is a plain refusal, not a key kept somewhere else.
         assert!(RootKey::load_or_create(&d.join("missing").join("k")).is_err());
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    /// The folder of the workspaces: an open folder is closed, but an open key in it is refused and stays recognisable.
+    #[test]
+    fn an_open_key_is_refused_before_its_folder_is_made_private() {
+        let d = std::env::temp_dir().join(format!("nexus-tenancy-dir-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        std::fs::create_dir_all(&d).unwrap();
+        // Opens the folder, or the key in it, to other accounts. On Windows the entry of the folder reaches the key too,
+        // as on a drive that several accounts use (S-1-1-0 is Everyone in every language).
+        #[cfg(unix)]
+        let open = |p: &Path, mode: u32| {
+            use std::os::unix::fs::PermissionsExt;
+            std::fs::set_permissions(p, std::fs::Permissions::from_mode(mode)).unwrap();
+        };
+        #[cfg(windows)]
+        let icacls = |p: &Path, args: &[&str]| {
+            let out = std::process::Command::new("icacls")
+                .arg(p)
+                .args(args)
+                .output()
+                .unwrap();
+            assert!(out.status.success(), "{out:?}");
+        };
+        let key = d.join("tenancy.key");
+        #[cfg(unix)]
+        open(&d, 0o755);
+        #[cfg(windows)]
+        icacls(&d, &["/grant", "*S-1-1-0:(OI)(CI)(R)"]);
+        let made = RootKey::load_or_create_in(&d).unwrap();
+        assert_eq!(crate::key_file::check_private(&d), Ok(()), "folder closed");
+        assert_eq!(RootKey::load_or_create_in(&d).unwrap().0, made.0);
+
+        #[cfg(unix)]
+        {
+            open(&d, 0o755);
+            open(&key, 0o644);
+        }
+        #[cfg(windows)]
+        {
+            icacls(&d, &["/grant", "*S-1-1-0:(OI)(CI)(R)"]);
+            // The key takes over the entries of the folder, as a key of an older version did.
+            icacls(&key, &["/reset"]);
+        }
+        for _ in 0..2 {
+            let e = RootKey::load_or_create_in(&d).unwrap_err().to_string();
+            assert!(e.contains("not private"), "{e}");
+            assert!(
+                crate::key_file::check_private(&key).is_err(),
+                "the refusal does not hide that the key was open"
+            );
+        }
         let _ = std::fs::remove_dir_all(&d);
     }
 }

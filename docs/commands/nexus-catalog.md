@@ -10,8 +10,11 @@ Feature: [tool catalog](../features/tool-catalog.md) (plan rows `NTI-22`, `NTI-6
 nexus-catalog import-selfhosted <awesome-selfhosted-data dir> --commit <sha> [--out <file>]
 nexus-catalog import-markdown <list.md> --list <owner/name> --list-licence <SPDX> --commit <sha> --path <file in repo>
                               --kind <mcp-server|list|tool> [--licences <cache dir>] [--out <file>]
-nexus-catalog search <catalog.jsonl> <words...> [--kind <k>] [--allow <SPDX,SPDX>] [--limit <n>]
-nexus-catalog stats <catalog.jsonl>
+nexus-catalog search <list|catalog.jsonl> <words...> [--kind <k>] [--allow <SPDX,SPDX>] [--limit <n>] [--cache <dir>]
+nexus-catalog stats <list|catalog.jsonl> [--cache <dir>]
+nexus-catalog lists [--cache <dir>]
+nexus-catalog update <list> --from <catalog.jsonl> --as-of <YYYY-MM-DD> [--cache <dir>]
+lists: mcp-servers, selfhosted-apps, awesome-lists
 ```
 
 **Privileges:** none; run as a normal user. The command never uses the network and never runs anything it reads: a
@@ -32,13 +35,27 @@ catalog entry has no install command.
 | | `--kind` | `mcp-server`, `list`, `tool` | required | Kind given to every entry |
 | | `--licences` | dir | none | Licence-text cache written by `scripts/research/nti22_fetch_licences.py`; without it every entry is `NOASSERTION` |
 | | `--out` | path | stdout | Output file |
-| `search` | `<catalog.jsonl> <words...>` | path, words | required | Ranks entries by word hits in name, tags and description |
+| `search` | `<list\|catalog.jsonl> <words...>` | list name or path, words | required | Ranks entries by word hits in name, tags and description |
 | | `--kind` | string | any | Keep one kind only |
 | | `--allow` | comma list of SPDX ids | any | Keep only entries whose licence is in the list (the accepted-licence selector) |
 | | `--limit` | 1..1000 | 10 | Maximum results (values above 1000 are lowered to 1000) |
-| `stats` | `<catalog.jsonl>` | path | required | Prints entry count, missing licence/source count and licence totals as JSON |
+| `stats` | `<list\|catalog.jsonl>` | list name or path | required | Prints the day of the data, whether it is an updated copy, entry count, missing licence/source count and licence totals as JSON |
 
-No environment variables are read.
+| `lists` | none | | | Prints each shipped list with its number of entries and the day it was taken |
+| `update` | `<list>` | list name | required | Which shipped list to replace by a newer copy |
+| | `--from` | path | required | A catalog file written by one of the import commands. Every line is checked first |
+| | `--as-of` | `YYYY-MM-DD` | required | The day the outside list was taken. Must be a past day and newer than the copy in use |
+| all four | `--cache` | folder | `.nexus/catalog` in your home folder | Where updated copies are kept |
+
+`HOME` (`USERPROFILE` on Windows) is read to find the default cache folder; no other variable is.
+
+### How old is the data?
+
+The three shipped lists are compiled into the program (row OMS-E9), so `search mcp-servers postgres` works in any
+folder and without a network. Before its results, `search` prints the day of the data on the error stream, for example
+`mcp-servers as of 2026-12-12 (built in)`. `update` is the only way to change it, reads a local file and never fetches
+one. An updated copy whose checksum or date is wrong is not used: the built-in list is, with a warning. For your own
+file the program says that the day is not known.
 
 **Exit codes:** 0 ok; 1 refused list licence or bad input file (size cap, bad JSON, unreadable); 2 usage error.
 

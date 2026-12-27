@@ -53,6 +53,7 @@ use crate::sampler::GenParams;
 use crate::tokenizer::ChatMessageInput;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
+use std::borrow::Cow;
 use std::collections::HashMap;
 use std::time::Instant;
 use tracing::debug;
@@ -416,6 +417,74 @@ pub struct SweepReport {
     pub total_ms: f64,
     /// State to send back for the next incremental call (also set for other modes so a sweep can be continued).
     pub state: SweepState,
+}
+
+/// Every text that a sweep puts in front of the model: the question, the slices with their names, and what a saved state
+/// brings back (notes and an answer), because all of it ends up in the prompt.
+///
+/// SECURITY: the server and the command check exactly this list, so neither can forget a part (CWE-693).
+pub fn prompt_texts<'a>(
+    question: &'a str,
+    slices: &'a [SweepSlice],
+    resume: Option<&'a SweepState>,
+) -> Vec<Cow<'a, str>> {
+    let mut all = vec![Cow::Borrowed(question)];
+    // One text for all names: a name alone is often a single word.
+    all.push(Cow::Owned(
+        slices
+            .iter()
+            .map(|s| s.id.as_str())
+            .collect::<Vec<_>>()
+            .join("\n"),
+    ));
+    all.extend(slices.iter().map(|s| Cow::Borrowed(s.text.as_str())));
+    if let Some(state) = resume {
+        // The notes go into one prompt together, so they are read together.
+        all.push(Cow::Owned(state.notes.join("\n")));
+        all.extend(state.answer.iter().flat_map(SweepAnswer::texts));
+    }
+    all
+}
+
+impl SweepAnswer {
+    /// The parts that the model wrote.
+    fn texts(&self) -> [Cow<'_, str>; 2] {
+        [Cow::Borrowed(&self.text), Cow::Borrowed(&self.evidence)]
+    }
+}
+
+impl CycleRecord {
+    /// The parts that the model wrote. `raw` can be cut short, so the answer is listed on its own.
+    pub fn model_texts(&self) -> Vec<Cow<'_, str>> {
+        std::iter::once(&self.raw)
+            .chain(&self.answer)
+            .map(|t| Cow::Borrowed(t.as_str()))
+            .collect()
+    }
+}
+
+impl SweepReport {
+    /// Every text of the report that a model wrote, in full: answers with their evidence, the candidate, the notes that
+    /// the state carries, and each cycle.
+    ///
+    /// SECURITY: the server and the command check exactly this list before the report leaves them (CWE-693).
+    pub fn model_texts(&self) -> Vec<Cow<'_, str>> {
+        let mut all: Vec<Cow<'_, str>> = Vec::new();
+        all.extend(
+            self.answer
+                .iter()
+                .chain(&self.state.answer)
+                .flat_map(SweepAnswer::texts),
+        );
+        all.extend(
+            self.unverified_candidate
+                .iter()
+                .map(|t| Cow::Borrowed(t.as_str())),
+        );
+        all.push(Cow::Owned(self.state.notes.join("\n")));
+        all.extend(self.cycles.iter().flat_map(CycleRecord::model_texts));
+        all
+    }
 }
 
 /// Output of one model call.
@@ -1703,6 +1772,91 @@ mod tests {
     //! Controller tests with a scripted [`CycleModel`] (a unit-test double; real-model runs are in
     //! `tests/real/runtime/sweep_bench.py` and archived under HistoryTest/).
     use super::*;
+
+    /// SECURITY: the content check of the server and of the command reads these two lists, so a text that is missing
+    /// here would leave without a check (CWE-693). Every text field of the data carries its own marker.
+    #[test]
+    fn the_lists_for_the_content_check_hold_every_text() {
+        let slice = |id: &str, text: &str| SweepSlice {
+            id: id.into(),
+            text: text.into(),
+        };
+        let slices = [slice("ID-1", "TEXT-1"), slice("ID-2", "TEXT-2")];
+        let answer = |n: u8| SweepAnswer {
+            text: format!("ANSWER-{n}"),
+            evidence: format!("EVIDENCE-{n}"),
+            slice_id: "ID-1".into(),
+            cycle: 0,
+            confirmed: true,
+            votes: 1,
+        };
+        let state = SweepState {
+            version: STATE_VERSION,
+            question_sha256: String::new(),
+            corpus_sha256: String::new(),
+            order: vec![0, 1],
+            next: 2,
+            cycles_done: 1,
+            notes: vec!["NOTE-1".into(), "NOTE-2".into()],
+            carried_from: 0,
+            status: SweepStatus::Answered,
+            answer: Some(answer(1)),
+        };
+        let all = |texts: Vec<Cow<'_, str>>| texts.join("\n");
+        let asked = all(prompt_texts("QUESTION", &slices, Some(&state)));
+        for part in [
+            "QUESTION",
+            "ID-1",
+            "ID-2",
+            "TEXT-1",
+            "TEXT-2",
+            "NOTE-1",
+            "NOTE-2",
+            "ANSWER-1",
+            "EVIDENCE-1",
+        ] {
+            assert!(asked.contains(part), "{part} is missing in {asked}");
+        }
+        let report = SweepReport {
+            options: SweepOptions::new(SweepMode::Full),
+            status: SweepStatus::Answered,
+            answer: Some(answer(2)),
+            unverified_candidate: Some("CANDIDATE".into()),
+            cycles: vec![CycleRecord {
+                cycle: 0,
+                slice_ids: vec!["ID-1".into()],
+                outcome: CycleOutcome::Grounded,
+                answer: Some("CYCLE-ANSWER".into()),
+                prompt_tokens: 0,
+                generated_tokens: 0,
+                ms: 0.0,
+                raw: "RAW".into(),
+                evidence: None,
+            }],
+            slices_total: 2,
+            slices_visited: 2,
+            coverage: 1.0,
+            stopped_early: None,
+            prompt_tokens_total: 0,
+            generated_tokens_total: 0,
+            total_ms: 0.0,
+            state,
+        };
+        let written = all(report.model_texts());
+        for part in [
+            "ANSWER-1",
+            "EVIDENCE-1",
+            "ANSWER-2",
+            "EVIDENCE-2",
+            "CANDIDATE",
+            "CYCLE-ANSWER",
+            "RAW",
+            "NOTE-1",
+            "NOTE-2",
+        ] {
+            assert!(written.contains(part), "{part} is missing in {written}");
+        }
+    }
 
     /// RR-SWEEP-01 regression: a quoted sentence followed by an excerpt citation must still ground.
     #[test]

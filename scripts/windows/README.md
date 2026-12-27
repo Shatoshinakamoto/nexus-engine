@@ -8,7 +8,7 @@ you need a shorter Rust/Gateway pass.
 
 ### Prerequisites
 
-- Windows 11 with Python 3.10+, Node.js 22.5+ / npm, Git, and the Rust stable
+- Windows 11 with Python 3.10+, Node.js 22.13+ (in the 23 line 23.4+) / npm, Git, and the Rust stable
 toolchain (`cargo`, `rustfmt`, and `clippy`).
 - Network access for npm/Python dependencies and Cargo crates that are not
 already cached.

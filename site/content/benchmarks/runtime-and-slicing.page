@@ -35,6 +35,10 @@ Key takeaways from `docs/reports/20261201-rubiks-cube-benchmarks.md`:
 
 Notice the engineering discovery captured by the benchmark: on Granite 3 MoE 1B, cutting into 8 slices initially outperformed the whole batched pass by **1.9×** (`33.2` vs `17.5 tok/s`) because MoE experts were executing serially on one core. Parallelizing expert execution inside the batched pass immediately boosted the whole pass from `15.7 → 28.7 tok/s`, matching the 8-slice ring bit-for-bit (`2026-12-01_160040Z_runtime-cube_2d137b9`).
 
+:::honest The server does not use the slices
+The sliced pipeline is a library with tests. The runtime's server always uses the whole batched pass, and no flag, variable or setting switches the slices on. They brought no gain in speed on one computer, so they were not connected ([details](doc:docs/features/rubiks-cube-runtime.md)).
+:::
+
 ## 3. Dynamic size-ladder slicing under memory budgets
 
 Measured by `nexus-ollama` / `nexus-runtime` size-ladder runs (`bench__m07`, `bench__m18`, `bench__m19`) across `slice-auto` and tight `slice-pressure` budgets:

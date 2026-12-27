@@ -1,0 +1,11 @@
+id: 2026-12-26_171409Z_lora-service_e98924c
+verdict: fail
+verdict_reason: The command ended with exit code 101.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 101
+duration_s: 271.8
+commit: e98924cf682b0bf9fbdb40bb0bcef52bb509507e
+machine: cloud

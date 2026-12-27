@@ -101,6 +101,14 @@ kbd,
   overflow: hidden;
 }
 
+/* The part of the sidebar with the entries (layout/Shell.tsx). */
+.nav-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
 .brand {
   display: flex;
   align-items: center;
@@ -3551,6 +3559,22 @@ button.unstyled {
 }
 .statusbar .spacer {
   flex: 1;
+}
+/* The loaded-models text is a button (opens Models > Loaded) that looks like the text around it. */
+.statusbar-link {
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+.statusbar-link:hover {
+  color: var(--text);
+  text-decoration: underline;
 }
 
 /* NTI-31/32/33: Discover page layout (results list beside the detail pane). */

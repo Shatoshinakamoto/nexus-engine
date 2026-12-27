@@ -49,7 +49,7 @@ const DEFAULT_ORDER: ViewId[] = NAV.map((n) => n.id);
 export const PRESET_DEFINITIONS: Record<LayoutPreset, { label: string; description: string; displayMode: DisplayMode; order: ViewId[]; hidden: ViewId[] }> = {
   balanced: {
     label: "Balanced Studio",
-    description: "Default 17-tab NEXUS layout with Work, Engine, and App groups.",
+    description: "The default layout: every view, in the groups Work, Engine, and App.",
     displayMode: "advanced",
     order: [...DEFAULT_ORDER],
     hidden: [],

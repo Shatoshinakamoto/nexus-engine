@@ -32,17 +32,18 @@ has more numbers, but they know nothing new until somebody trains them.
 
 ## What is on and what is off
 
-Nothing here runs by itself. You start each job.
+Nothing here runs by itself. You start each job. Parts marked **new** are on the main branch since 26 December 2026 and not
+in the download.
 
 | Part | State | How to start it |
 |---|---|---|
 | Merge | Ready to use | Desktop: **Models › Model Workshop**, step **Merge (was Fuse)** |
 | Grow | Ready to use | Step **Grow**, or `nexus-runtime grow --plan PLAN.json --out NEW.gguf` |
-| Train an add-on | Ready to use, on the processor only | Step **Train LoRA**, or `nexus-runtime train-lora` |
+| Train an add-on | Ready to use, on the processor only | Step **Train LoRA**, or `nexus-runtime train-lora`. Or [another computer](training-on-other-computers.html) does it (new) |
 | Noise for privacy | Off | Switch **Differential privacy** in that step, or `--dp-noise` |
-| Combine updates | Ready to use | Step **Updates (.nxu)**, or `nexus-runtime update aggregate` (the command wants the model as `.safetensors`) |
-| Limits for size and disk | Keep 10 GiB free. No other cap until you set one | Step **Growth limits**, or `nexus-runtime growth-limits` |
-| Remove a learned behaviour | Plan only: it shows a job description and starts nothing | Step **Variant (Abliterate)**, newer than the download |
+| Combine updates | Ready to use | Step **Updates (.nxu)**, or `nexus-runtime update aggregate`. The base model is a single `.safetensors` file or a `.nexus` file (new) |
+| Limits for size and disk | Keep 10 GiB free. No other cap until you set one. They count for growing, for training jobs of the server and for merging (new) | Step **Growth limits**, or `nexus-runtime growth-limits` |
+| Remove a learned behaviour | Plan only: it shows a job description and starts nothing | Step **Variant (Abliterate)**, not in the download |
 
 ## How it works, step by step
 
@@ -75,11 +76,12 @@ the results below show why you should leave it alone. Experts work for the Llama
 
 ### Training an add-on
 
-You give a `.nexus` model and a text file with one line per example: `{"prompt": "...", "answer": "..."}`. Training
+In the desktop, **Where to train** shows who can read your lines (new). You give a
+`.nexus` model and a text file with one line per example: `{"prompt": "...", "answer": "..."}`. Training
 changes only the small extra tables. The result is a signed `.nxu` file, which you use with
 `nexus-runtime run MODEL.nexus --adapter FILE.nxu`. The program refuses an add-on that would change
-a table of the model too strongly (more than 5 percent, by a measure of size called the norm). With **Slice-swept training** it holds
-one layer in memory at a time, which is slower but needs far less memory. It also switches to this by itself when memory is short.
+a table of the model by more than 5 percent. With **Slice-swept training** it holds
+one layer in memory at a time: slower, with far less memory. When memory is short it does this by itself.
 
 ### Noise for privacy
 
@@ -87,6 +89,10 @@ An add-on can remember its training lines. **Differential privacy** limits that.
 on the model, then adds random noise. An account called **epsilon** (ε) says how much one line
 can still show: smaller is more private. Each data file has a budget, 8 unless you change it, and a run that would go over
 the budget is refused before it starts.
+
+New: the whole planned run is written to a ledger before its first step. So a run whose add-on is refused at the end, or
+whose program is killed, still counts in full. A run that you cancel, or that fails, counts with the steps it started. If
+the ledger cannot be written, the run does not start.
 
 ### Combining updates from several people
 
@@ -97,9 +103,11 @@ the group down to that size. Then it uses one of three methods:
 - **median** takes the middle value,
 - **Multi-Krum** leaves out the updates that lie farthest from the others.
 
-It needs at least three updates (Multi-Krum at least five), and counts only one per signing key. If you add an update of
-your own, updates that point the opposite way count for nothing. For very large tables it saves memory: there, trimmed
-mean and median also leave out whole updates, as Multi-Krum does.
+The trimmed mean drops one fifth at each end, and always at least one update (new). In the download nothing is dropped
+with three or four updates, so one bad update keeps its vote there. Combining needs at least three updates (Multi-Krum at
+least five), and counts only one per signing key. If you add an update of your own, updates that point the opposite way
+count for nothing. For very large tables it saves memory: there, trimmed mean and median also leave out whole updates, as
+Multi-Krum does.
 
 ## Results, also the bad ones
 
@@ -155,23 +163,28 @@ median 0.077 and Multi-Krum 0.0024.
   token too. Without it, only calls that name this computer are accepted.
 - Results go to new files. An existing file is not overwritten. The runtime also notes which files went in, with their
   fingerprints and licences. A licence it cannot find stays unknown.
-- Growing checks your size and disk limits before it writes, and checks the free space again while it writes.
+- Growing checks your size and disk limits before it writes, and checks the free space again while it writes. Merging and
+  putting an add-on into a model check the same limits before they write (new, CWE-770).
 - Add-ons are signed (Ed25519), and signature, base model, shape and size are checked before an add-on is used.
 - The privacy account gave the same values as [Google's dp-accounting library](repo:HistoryTest/runs/2026-12-01_101309Z_dp-accountant_04453c8/RUN.md)
   for five fixed inputs.
 :::
 
 :::honest What does not work yet
-- **No quality test is built in.** A finished merge or growth job does not say whether the model is good. Ask it
-  questions before you use it.
-- **The growth limits do not cover merging.** A merge has its own disk limit, set per job.
+- **No quality test is built in.** A finished job says nothing about quality. [One kept add-on](distillation.html)
+  made a model worse. Ask it questions first.
+- **The growth limits have gaps.** A merge checks the free space once, before it starts. The commands `nexus-ollama
+  slice-fuse`, `train-lora` and `distil` do not read them. In the download they do not cover merging.
+- **The loss values of a private run are not private.** They come from your lines without noise, and epsilon does not cover
+  them. The program and the desktop say so. Do not publish them with the add-on.
 - **Privacy covers one line of the training file at a time.** Somebody who wrote many lines is protected less, and what the
-  base model already knew is not hidden. The account is a plain file on your computer: if you delete it, or change one
-  letter in the data file, the count starts again.
+  base model already knew is not hidden. The account is a plain file: if you delete it, or change one
+  letter in the data file, the count starts again. Two runs that start at the same moment can overwrite each other's entry.
 - **An epsilon in an update from someone else is only a claim.** Nobody can check it from the file.
 - **Combining updates does not help when most of them are bad**, or when one person sends many under different keys.
-- **Training needs a `.nexus` file** of a supported family, and it does not use the graphics card.
-- **Different model families cannot be merged.** The shapes must be the same.
+- **`train-lora` needs a `.nexus` file** of a supported family. It does not use the graphics card.
+- **Different model families cannot be merged.** The shapes must match. Conflicting [licences](licences-and-routing.html)
+  do not stop a merge.
 :::
 
 ## Try it
@@ -181,6 +194,7 @@ and see which of your files could grow together. Both commands only read:
 
 ```bash
 nexus-runtime growth-limits
+# write the full path of the folder: with a short one such as . every file is skipped
 nexus-runtime grow-scan /path/to/your/models
 ```
 

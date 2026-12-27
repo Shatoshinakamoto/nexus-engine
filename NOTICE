@@ -42,6 +42,14 @@ Copyright (c) 2024-2026 decolua and contributors
   derived from its provider list. The full MIT licence text is in
   third_party/licenses/9router-MIT.txt.
 
+models.dev (https://github.com/anomalyco/models.dev), MIT License
+Copyright (c) 2025 models.dev
+
+  Provider names, base URLs and key names in
+  claude-ui/src/lib/providerCatalog.ts come from the models.dev catalogue
+  (written by scripts/gen-provider-catalog.py). The full MIT licence text is
+  in third_party/licenses/models.dev-MIT.txt.
+
 Basalt (https://github.com/jesdga95/basalt), MIT License
 Copyright (c) 2026 Jesús Gulfo
 

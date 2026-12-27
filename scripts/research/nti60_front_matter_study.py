@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""NTI-60 study: structured-field front matter for converted documents - rules vs a local model.
+"""Study: structured-field front matter for converted documents - rules vs a local model.
 
 Purpose
     Plan row NTI-60: after `nexus-docconv` turns a file into Markdown, NEXUS could add YAML front matter with

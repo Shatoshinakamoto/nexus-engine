@@ -641,7 +641,7 @@ def main(argv=None) -> int:
     c = sp.add_parser("score"); c.add_argument("--results", required=True); c.add_argument("--k", type=int, nargs="+", default=[1]); c.add_argument("--out")
     m = sp.add_parser("compare"); m.add_argument("--a", required=True); m.add_argument("--b", required=True)
     m.add_argument("--bootstrap", type=int, default=2000); m.add_argument("--seed", type=int, default=0)
-    v = sp.add_parser("speed", help="BSL-0: tokens/s and completion identity of samples B vs samples A")
+    v = sp.add_parser("speed", help="compare tokens/s and completion identity of samples B vs samples A")
     v.add_argument("--a", required=True); v.add_argument("--b", required=True)
     v.add_argument("--bootstrap", type=int, default=2000); v.add_argument("--seed", type=int, default=0)
     a = ap.parse_args(argv)

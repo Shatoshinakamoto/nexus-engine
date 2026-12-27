@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""NTI-47 study: OCR for scanned PDFs on CPU - character error rate (CER) of candidate engines on a fixture set.
+"""Study: OCR for scanned PDFs on CPU - character error rate (CER) of candidate engines on a fixture set.
 
 Purpose
     Plan row NTI-47: `nexus-docconv` reads a PDF's text layer (NTI-2); a scanned PDF has no text layer, so nothing

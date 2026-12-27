@@ -61,12 +61,16 @@ In the added text, passages of a category database are numbered `[K1]`, `[K2]` a
 `[1]`, `[2]`, so an answer can name both.
 
 **Lessons**: an error message is stripped of numbers, paths and other changing parts, so the same kind of error usually
-lands in the same lesson. You or an agent record the fix. When the tool later succeeds, the lesson counts as verified
-and the raw error texts are deleted. When a new session repeats the failing call and is blocked, the known fix is shown
-as text. NEXUS never runs it.
+lands in the same lesson. A call that was held for your yes, or not run because the gateway was busy, is no error and
+teaches nothing. You or an agent record the fix. When the tool later succeeds, the lesson counts as verified and the raw
+error texts are deleted. Raw errors of a lesson that is never verified stay until you run
+`nexus-catdb --db FILE lessons compact`. It settles lessons without a new failure for 30 days and never starts by itself. When a new
+session repeats the failing call and is blocked, the known fix is shown as text. NEXUS never runs it.
 
 **Sites** are read one page every 5 seconds at most, up to 300 pages and three links deep, unless you change it, and
-again by themselves after 30 days. Asking sooner fetches nothing.
+again by themselves after 30 days. Asking sooner fetches nothing. A site can ask for a longer pause in its `robots.txt`,
+up to one hour, and gets it. If it asks for more, it is not read at all. The time you are shown at the start counts that pause only when NEXUS has read the file
+before.
 
 ## What is stored, and how to forget it
 
@@ -124,8 +128,9 @@ category and a fingerprint (SHA-256) of the text. Your backups are not touched.
   NXDB store refused it.
 - **Learned code does not reach your chats.** You search it with a command. No archived run shows a real repository
   being fetched, and passwords inside code are stored too.
-- **Word, Excel and PDF files** need a separate document reader that you build yourself. It works on 64-bit Linux. The
-  newest source also has a Windows version, which no archived run covers yet. Text and Markdown work everywhere. See
+- **Word, Excel and PDF files** need a separate document reader. No installer contains it, so you build it yourself. It
+  works on 64-bit Linux. Since 25 December 2026 there is also a Windows version, which no archived run covers yet. Text and
+  Markdown work everywhere. See
   [Documents and the notebook](documents-and-notebook.html).
 - **Learning is not training.** No model is changed. See [Network training](network-training.html).
 :::
