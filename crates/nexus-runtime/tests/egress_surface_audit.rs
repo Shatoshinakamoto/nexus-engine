@@ -69,6 +69,7 @@ const ALLOWED_NET_IO_FILES: &[&str] = &[
     "crates/nexus-p2p-core/src/admin.rs",
     "crates/nexus-p2p-core/src/master_list.rs",
     "crates/nexus-p2p-core/src/tls.rs",
+    "crates/nexus-p2p-profile/src/peer_account.rs",
     "crates/nexus-proxy/src/artex.rs",
     "crates/nexus-proxy/src/bin/nexus-artex.rs",
     "crates/nexus-proxy/src/decepticon.rs",
