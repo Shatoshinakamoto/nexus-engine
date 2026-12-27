@@ -1,0 +1,11 @@
+id: 2026-12-27_012137Z_library_4fd4de0
+verdict: fail
+verdict_reason: The command ended with exit code 124 (stopped at the time limit).
+passed: 951
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 124
+duration_s: 560.0
+commit: 4fd4de0e9823301ec6f2a0dba658759981c5cf92
+machine: cloud

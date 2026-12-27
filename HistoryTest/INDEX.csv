@@ -3019,3 +3019,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-27_002818Z_library_f00a899,2026-12-27T00:28:18Z,library,f00a899,591,cloud container,pass,833,0,0,"Open library after second merge of main: unit, lint, desktop and docs checks"
 2026-12-27_004305Z_proxy_619dc48,2026-12-27T00:43:05Z,proxy,619dc48,claude/windows-proxy-tests,cloud container,pass,42,0,,Repairs for five nexus-proxy tests that fail on Windows
 2026-12-27_011956Z_library_2016117,2026-12-27T01:19:56Z,library,2016117,591,cloud container,fail,,,,"Open library on the first joint merge: unit, lint, desktop, docs and static-scan checks"
+2026-12-27_012137Z_library_4fd4de0,2026-12-27T01:21:37Z,library,4fd4de0,591,cloud container,fail,951,0,0,"Open library on the first joint merge: unit, lint, desktop, docs and static-scan checks (rerun)"
