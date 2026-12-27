@@ -1,0 +1,21 @@
+// Media tools on the first joint merge
+// Recalculate: nexus-sheet print results/summary.nxs
+
+sheet Runs
+
+Seconds : Number s
+Exit    : Number
+
+| Run | Seconds | Exit | Passed |
+| --- | --- | --- | --- |
+| 1 | 256.8 | 101 | * |
+
+Passed := Exit == 0
+
+sheet Summary
+
+| Label | Value |
+| --- | --- |
+| Duration | = Runs.Seconds.mean() |
+| Passed | = Runs.Passed.trues() |
+| Runs | = Runs.Run.count() |

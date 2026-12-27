@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash -c set -e; npm run build >/dev/null; npm test 2>&1 | grep -E "^# (tests|pass|fail)"; for t in 1 2 3 4; do /tmp/e2evenv/bin/python tests/e2e/run_e2e.py --tier $t 2>&1 | tail -25; done

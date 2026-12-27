@@ -1,0 +1,102 @@
+# tests 121
+# pass 121
+# fail 0
+# tests 9
+# pass 9
+# fail 0
+# tests 6
+# pass 6
+# fail 0
+# tests 34
+# pass 34
+# fail 0
+[PASS] T1-F18-02 (209.9ms) - Verify analytical Absmean alpha = 0.775 and ternary rounding on known 2x4 matrix
+[PASS] T1-F18-03 (308.8ms) - Verify --calibrate mode performs SVD low-rank analysis and reports per-layer cosine similarity
+[PASS] T1-F18-04 (206.1ms) - Verify --profile-sparsity mode generates 3D Concept Graph domain clusters across 4 domains
+[PASS] T1-F18-05 (208.9ms) - Verify combined --calibrate --profile-sparsity end-to-end export on 4-layer fixture
+[PASS] T1-F19-01 (153.3ms) - Verify nexus-ternary quantize computes Absmean alpha and 2-bit physical packing (4 weights/byte)
+[PASS] T1-F19-02 (3.6ms) - Verify nexus-ternary matmul --backend cpu performs exact zero-skipping addition/subtraction
+[PASS] T1-F19-03 (8.3ms) - Verify nexus-ternary matmul --backend simd matches scalar --backend cpu on 64x128 matrix
+[PASS] T1-F19-04 (12.4ms) - Verify nexus-ternary matmul --backend wgpu and --backend auto portable execution / CPU fallback
+[PASS] T1-F19-05 (5.1ms) - Verify high-sparsity (90% zeros) quantized weight execution via nexus-ternary matmul
+[PASS] T1-F20-01 (9.6ms) - Verify docs/README.md, docs/CHANGELOG.md, docs/SECURITY-LOG.md, and docs/specs/ mirror
+[PASS] T1-F20-02 (94.2ms) - Verify docs/features/*.md 7-section completeness and NIST/OWASP/STIG/CWE citations
+[PASS] T1-F20-03 (1.0ms) - Verify docs/commands/*.md, docs/configuration/*.md, and docs/files/*.md completeness
+[FAIL] T1-F20-04 (27.9ms) - Verify source file security headers, docstrings, and inline SECURITY: annotations across tracks: Source file crates/nexus-runtime/src/overload.rs missing security standard citation in header
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier1_f11_f20.py", line 1424, in test_t1_f20_04_source_security_headers_and_annotations
+    assert any(tag in header_slice for tag in ("CWE-", "NIST", "OWASP", "ASVS", "STIG", "@security")), (
+           ~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Source file crates/nexus-runtime/src/overload.rs missing security standard citation in header
+
+[PASS] T1-F20-05 (59.8ms) - Verify supply-chain lockfiles (Cargo.lock, package-lock.json) and FIPS 140-3 SHA-256 hashing
+------------------------------------------------------------------------------
+E2E Run Complete: total=100, passed=99, failed=1, duration=16798.9ms
+[PASS] T2-F16-03 (301.8ms) - Verify nexus-cli airlock query rejects non-existent artifact_id and inverted line range
+[PASS] T2-F16-04 (434.1ms) - Verify nexus-cli tools route rejects invalid --top-k values (0, -3, 'abc')
+[PASS] T2-F16-05 (147.3ms) - Verify nexus-cli redacts embedded secrets in terminal output
+[PASS] T2-F17-01 (4.0ms) - Verify nexus-ir inspect rejects 0-byte empty and 4-byte truncated files without panicking (EC-09)
+[PASS] T2-F17-02 (3.6ms) - Verify nexus-ir inspect rejects invalid GGUF magic bytes and unsupported GGUF version 99
+[PASS] T2-F17-03 (1.9ms) - Verify nexus-ir inspect rejects .safetensors with out-of-bounds header length (N > file_size)
+[PASS] T2-F17-04 (3.5ms) - Verify nexus-ir inspect rejects .safetensors with out-of-bounds or inverted tensor data_offsets
+[PASS] T2-F17-05 (5.5ms) - Verify nexus-ir route rejects invalid --domain enum ('astrophysics') and corrupt manifest JSON
+[PASS] T2-F18-01 (183.5ms) - Verify all-zero weight matrix boundary (W_ij = 0 -> alpha = 0) succeeds without ZeroDivisionError or NaN
+[PASS] T2-F18-02 (178.6ms) - Verify extreme outlier weight matrix clips ternary values to [-1, +1] and flags low cosine similarity
+[PASS] T2-F18-03 (176.9ms) - Verify non-multiple-of-4 element count ([3, 3] = 9 elements) packs into ceil(9/4) = 3 bytes
+[PASS] T2-F18-04 (199.5ms) - Verify NaN or Inf weight values in .safetensors are rejected cleanly with non-zero exit code
+[PASS] T2-F18-05 (396.4ms) - Verify compile_weights.py rejects non-existent --input file and corrupt binary input cleanly
+[PASS] T2-F19-01 (4.7ms) - Verify all-zero matrix boundary (alpha = 0) in nexus-ternary quantize and matmul produces 0.0 without NaN
+[PASS] T2-F19-02 (4.2ms) - Verify nexus-ternary matmul rejects dimension mismatch between --rows/--cols, weights, and input vector
+[PASS] T2-F19-03 (6.8ms) - Verify non-SIMD-aligned prime dimensions (rows=7, cols=13) match across cpu, simd, and wgpu
+[PASS] T2-F19-04 (1.9ms) - Verify reserved 2-bit code 0b11 (byte 0xFF) in packed weight input is handled safely without crash
+[PASS] T2-F19-05 (3.9ms) - Verify nexus-ternary rejects zero dimensions (--rows 0) and unknown --backend flag
+[PASS] T2-F20-01 (1773.5ms) - Verify static source scan finds 0 instances of string-interpolated dynamic SQL queries (CWE-89)
+[PASS] T2-F20-02 (11651.4ms) - Verify static scan finds 0 instances of weak crypto (MD5, SHA-1) or unsafe eval/pickle.loads
+[PASS] T2-F20-03 (1847.4ms) - Verify static scan finds 0 hardcoded private keys or live API tokens across repository (CWE-798)
+[PASS] T2-F20-04 (295.2ms) - Verify zero broken relative markdown links and zero unindexed orphan pages in docs/ (F-20, F-28)
+[PASS] T2-F20-05 (208.7ms) - Verify fail-closed error responses across HTTP and CLI never leak internal stack traces
+------------------------------------------------------------------------------
+E2E Run Complete: total=100, passed=100, failed=0, duration=29881.3ms
+Starting NEXUS Engine E2E Test Run (22 test(s), run_id=run_1798335533649_24668)...
+[PASS] T3-01 (330.7ms) - mcp-gateway tool compilation -> nexus-store (tool_cards + tool_cards_fts) -> nexus-cli tools route ranking
+[PASS] T3-02 (230.9ms) - nexus-cli tools register -> nexus-proxy /api/chat top-k engram injection -> capability.find lazy expansion
+[PASS] T3-03 (73.7ms) - nexus-proxy /nexus/tools/execute (>250 tokens) -> Airlock -> artifacts table -> artifact.query jsonpath & lines
+[PASS] T3-04 (354.6ms) - nexus-proxy /nexus/airlock/ingest (<=250 vs >250 tokens) -> nexus-cli airlock query (section: & regex:)
+[PASS] T3-05 (64.8ms) - Airlock artifact creation -> task.update(status='completed') -> Scrubber -> Fact node & derived_from edge
+[PASS] T3-06 (64.2ms) - Multi-turn /api/chat -> task.update Working Memory scrubbing -> KV-cache prefix_hash stability
+[PASS] T3-07 (74.5ms) - Airlock artifact -> episodic_memories (source_artifact_id) -> memory.recall hybrid rank fusion within budget_tokens
+[PASS] T3-08 (65.5ms) - nexus-proxy /api/embed deterministic vector generation -> nexus-store tool_cards & episodic_memories retrieval
+[PASS] T3-09 (674.7ms) - nexus-proxy /nexus/tools/execute on readonly tool -> normalized args_hash cache hit -> TTL expiry miss
+[PASS] T3-10 (229.7ms) - nexus-proxy write cache bypass, unsupported idempotency rejection, and permission gate
+[PASS] T3-11 (66.7ms) - Repeated broken tool call on /nexus/tools/execute -> Failure Memory loop prevention + Error node in task_nodes
+[PASS] T3-12 (63.0ms) - Verifier schema validation + provenance enforcement + contradicts/supersedes edges in task_edges
+[PASS] T3-13 (69.8ms) - Declarative workflow (/nexus/workflows/execute) -> chained readonly + Airlock -> pause on write/destructive
+[PASS] T3-14 (65.9ms) - nexus-proxy OpenAI /v1/chat/completions (stream: false & true SSE) + Context Packer + Hybrid Tool Router
+[PASS] T3-15 (587.8ms) - Full state lifecycle across all 5 tables -> GET /nexus/state/summary <-> nexus-cli status & graph inspect parity
+[PASS] T3-16 (157.7ms) - mcp-gateway secret redaction (API_KEY, TOKEN, PASSWORD, SECRET, Bearer) -> nexus-proxy Airlock & SQLite audit
+[PASS] T3-17 (217.9ms) - Synthetic .safetensors -> compile_weights.py (--calibrate --profile-sparsity) -> nexus-ir inspect & route (2%-15%)
+[PASS] T3-18 (12.7ms) - Synthetic .gguf (v3) -> nexus-ir inspect manifest -> nexus-ternary quantize & matmul (cpu, simd, wgpu equivalence)
+[PASS] T3-19 (232.4ms) - compile_weights.py Absmean 1.58-bit ternary quantization -> nexus-ternary matmul numerical verification
+[PASS] T3-20 (317.6ms) - nexus-cli benchmark --mode mock <-> benchmarks/baseline-runner -> Track 1 & Track 2 metrics verification
+[PASS] T3-21 (48.4ms) - Monorepo workspace build & cross-track decoupling + CLAUDE.md security headers & docs/ cross-check
+[PASS] T3-22 (449.3ms) - Cross-component SQL injection & ReDoS resilience across mcp-gateway -> nexus-store -> nexus-airlock -> nexus-cli
+------------------------------------------------------------------------------
+E2E Run Complete: total=22, passed=22, failed=0, duration=5485.2ms
+Starting NEXUS Engine E2E Test Run (12 test(s), run_id=run_1798335539266_24881)...
+[PASS] T4-01 (377.4ms) - Multi-turn Software Engineering agent session with 20 MCP tools, Airlock slicing, and subgoal scrubbing
+[PASS] T4-02 (65.1ms) - Production incident log investigation: 3,000-token log Airlock -> regex & section slicing -> episodic recall
+[PASS] T4-03 (219.0ms) - Agent loop recovery & contradiction resolution: Failure Memory blocks retry -> fallback tool -> supersedes edge
+[PASS] T4-04 (71.4ms) - Declarative multi-step data pipeline with Airlock intermediate step and destructive gate pause
+[PASS] T4-05 (213.8ms) - Streaming OpenAI (/v1/chat/completions SSE) and Ollama (/api/chat NDJSON) client session with secret redaction (F-24)
+[PASS] T4-06 (235.0ms) - Full Track 2 model compilation and ternary runtime pipeline (.safetensors & .gguf -> compile_weights.py -> nexus-ir -> nexus-ternary)
+[PASS] T4-07 (287.4ms) - Track 1 + Track 2 unified helper workflow: ternary helper inference powering tool routing and Airlock
+[PASS] T4-08 (1300.3ms) - DevOps operator full lifecycle via nexus-cli (status -> tools register -> tools route -> airlock query -> graph inspect -> benchmark)
+[PASS] T4-09 (162.9ms) - Full comparative benchmark evaluation (benchmarks/baseline-runner): Vanilla Ollama vs NEXUS-CT vs Track 2 Ternary
+[PASS] T4-10 (137.3ms) - End-to-end security, compliance, and audit scenario (CLAUDE.md NIST/STIG/OWASP/CWE verification)
+[PASS] T4-11 (620.2ms) - Session-scoped episodic recall and artifact TTL lifecycle across two sequential sessions
+[PASS] T4-12 (237.9ms) - High-concurrency multi-agent proxy stress and transactional SQLite WAL integrity scenario (8 workers)
+------------------------------------------------------------------------------
+E2E Run Complete: total=12, passed=12, failed=0, duration=4293.1ms

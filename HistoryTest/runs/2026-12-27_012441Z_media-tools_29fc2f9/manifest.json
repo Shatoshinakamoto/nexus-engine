@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "d4ff83c6015352150f0dfc63b52ac60cf4e33b6d95fdd25864b98ff9f0fa244d",
+   "size": 1736
+  },
+  "command.txt": {
+   "sha256": "2d158db8ea4a573476c07ffc2b94c935e64e9874497279253509ae1e3a092f79",
+   "size": 310
+  },
+  "environment.md": {
+   "sha256": "31c6beb1ec30d74a81a662fa6078b088ac9be306bb2d897abc111a689efccf3b",
+   "size": 201
+  },
+  "logs/output.log": {
+   "sha256": "2876fa393b9f2efb91776b25fc65657a61ab16586885b0866c3f37dfe9f61042",
+   "size": 159953
+  },
+  "results/summary.nxs": {
+   "sha256": "ef9e56b03f24ce21ca753a0ede6123490da7c04e0af8034b3d3b22edbdae6d7f",
+   "size": 399
+  },
+  "results/summary.txt": {
+   "sha256": "0175edc04c0c2240e449c79f8fbe306836561435055dcfee2d23b11513c1d9d0",
+   "size": 261
+  }
+ },
+ "previous": {
+  "manifest_sha256": "ce8f68c305dfe9d2ab4a7e20cb0877b8000870ec1b03aed49ec2eb5630d6323d",
+  "run_id": "2026-12-27_004305Z_proxy_619dc48"
+ },
+ "run": {
+  "area": "media-tools",
+  "branch_or_pr": "claude/project-thread-teq3go",
+  "collected_utc": "",
+  "commit": "29fc2f91b4453fb1b262023ac8ec265b735146f6",
+  "count_unit": "tests",
+  "date_utc": "2026-12-27T01:24:41Z",
+  "dirty": false,
+  "duration_s": 256.9,
+  "exit_code": 101,
+  "failed": 5,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-27_012441Z_media-tools_29fc2f9",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 1965,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "secret": 54
+   }
+  },
+  "requested_by": "claude",
+  "shortened_logs": [],
+  "skipped": 14,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Media tools on the first joint merge",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 101."
+ },
+ "schema": 1
+}

@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "fbf265c3436e68c2ebd0060f6ddf24663bd73ad6c6fdb4f1ec852ce178923719",
+   "size": 1576
+  },
+  "command.txt": {
+   "sha256": "115440adc41cf8074b2ea9fc271a3e94039676278618a39c9cd5f49afa20f20b",
+   "size": 117
+  },
+  "environment.md": {
+   "sha256": "a7fd1877870197a9c84adfe038261ed21a1e5f944d4af0b4ba3287f02476d14f",
+   "size": 201
+  },
+  "logs/output.log": {
+   "sha256": "939477e9c7237b1ee18f3607733141b780ebe0437f75574105446b7d6fdd43dc",
+   "size": 1548
+  },
+  "results/summary.nxs": {
+   "sha256": "bc37248da68ff321b0a9cf96ef374f4fcdba176ce630269b7697a868596e8653",
+   "size": 400
+  },
+  "results/summary.txt": {
+   "sha256": "f786f60abef8aa8d3d00ac295775390493db422835fab9d33419309c23833121",
+   "size": 251
+  }
+ },
+ "previous": {
+  "manifest_sha256": "8a3711b227821a212f3db737ca7adf8522ead95cd1586b311e4bafaefcb3921f",
+  "run_id": "2026-12-27_012441Z_media-tools_29fc2f9"
+ },
+ "run": {
+  "area": "media-tools",
+  "branch_or_pr": "claude/project-thread-teq3go",
+  "collected_utc": "",
+  "commit": "29fc2f91b4453fb1b262023ac8ec265b735146f6",
+  "count_unit": "tests",
+  "date_utc": "2026-12-27T01:29:23Z",
+  "dirty": false,
+  "duration_s": 0.9,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-27_012923Z_media-tools_29fc2f9",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 6,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "claude",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Keep-list tests again with more free disk",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
