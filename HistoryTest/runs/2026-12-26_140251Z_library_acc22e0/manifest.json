@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "1928e9b32ff8cb3b253014b1b4746440cee3f1ed3a7ca66aa4225c928fddef07",
+   "size": 1785
+  },
+  "command.txt": {
+   "sha256": "93bfb0db443eae11b7b3007668260ef7210abb50d6c38338a6dcbd4aad5743d8",
+   "size": 88
+  },
+  "environment.md": {
+   "sha256": "cc799a382d11aa86a5052b713a68efb1015682cba33c415bdebfb1c8d3811009",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "0d7d470c9950deb21c1d966ccc15c4738e5084831184276706dd94740dd2fcfc",
+   "size": 1479
+  },
+  "results/summary.txt": {
+   "sha256": "120ec43ebe28c47fabd0b79b738942832382ab60b373bbe7c8db7686150812fd",
+   "size": 251
+  }
+ },
+ "previous": {
+  "manifest_sha256": "ec52d951e5f538f46ccddc6a5c4c29a435d7aca5da33b372c56c63bc9fc98ad2",
+  "run_id": "2026-12-26_135430Z_library_1e3b6c9"
+ },
+ "run": {
+  "area": "library",
+  "branch_or_pr": "claude/project-thread-68pavo",
+  "collected_utc": "",
+  "commit": "acc22e06c2820471036ad677b6fcb5f13f23eb75",
+  "count_unit": "tests",
+  "date_utc": "2026-12-26T14:02:51Z",
+  "dirty": false,
+  "duration_s": 442.6,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-26_140251Z_library_acc22e0",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 736,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "thread: Build a public book and dataset library",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Open library: unit, lint, desktop and docs checks, final",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

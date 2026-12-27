@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "edab75eb47d0c31dd7d86f9969f5f132bf101ccbf546f0d33dc2282a98bf026f",
+   "size": 1742
+  },
+  "command.txt": {
+   "sha256": "d2514fbb66f64c98ccfabff64f4abc518a8fea22f75f596c54efccd17efadc5e",
+   "size": 116
+  },
+  "environment.md": {
+   "sha256": "ff7bad2dbf484c040583731fc474f8cbbf697ce814cfc45e390c18355c7ba10c",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "12489cf8478eb24f827240bee2dd8309a35e7dd5c095a59180238e446c87c419",
+   "size": 1831
+  },
+  "results/summary.txt": {
+   "sha256": "c13f78b8b90900519dd67eb1fa60fcfd797fcb10b5f9575fbf90569c049e27e3",
+   "size": 291
+  }
+ },
+ "previous": {
+  "manifest_sha256": "ebcf9e2d426c953ca09a59e47e76f92535e22290d0d701671ab301c735633777",
+  "run_id": "2026-12-26_142029Z_library_4cf5b44"
+ },
+ "run": {
+  "area": "library",
+  "branch_or_pr": "591",
+  "collected_utc": "",
+  "commit": "253aec76b96dbc1a493fa4a40d2611d95d117f3d",
+  "count_unit": "",
+  "date_utc": "2026-12-26T17:10:01Z",
+  "dirty": false,
+  "duration_s": 19.8,
+  "exit_code": 1,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-26_171001Z_library_253aec7",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "thread: Build a public book and dataset library",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "E2E tier 2 F-20 static scans after the CWE-89 comment fix",
+  "verdict": "partial",
+  "verdict_reason": "The command ended with exit code 1."
+ },
+ "schema": 1
+}

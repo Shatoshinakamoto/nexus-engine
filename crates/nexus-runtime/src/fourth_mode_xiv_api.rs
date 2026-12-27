@@ -97,9 +97,14 @@ fn runtime_err(e: RuntimeError) -> Response {
 /// Where the XIV routes keep their small databases: `NEXUS_XIV_DATA_DIR`, else
 /// `<models_dir>/.nexus-xiv/`.
 fn data_dir(state: &RuntimeAppState) -> std::path::PathBuf {
+    data_dir_for(&state.models_dir)
+}
+
+/// The Domain XIV data folder for `models` (the operator's `NEXUS_XIV_DATA_DIR`, else `<models>/.nexus-xiv`).
+pub(crate) fn data_dir_for(models: &std::path::Path) -> std::path::PathBuf {
     std::env::var_os("NEXUS_XIV_DATA_DIR")
         .map(std::path::PathBuf::from)
-        .unwrap_or_else(|| state.models_dir.join(".nexus-xiv"))
+        .unwrap_or_else(|| models.join(".nexus-xiv"))
 }
 
 // =================================================================================================

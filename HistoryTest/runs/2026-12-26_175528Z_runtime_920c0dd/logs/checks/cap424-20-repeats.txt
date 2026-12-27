@@ -1,0 +1,26 @@
+target/debug/build/nexus-runtime/9092314a97b0fd65/out/fourth_mode_cap_contracts-9092314a97b0fd65
+test cap424_interactive_chat_preempts_background_sweep ... cap424 yield latency 632.613 us (max 632.613 us) test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 124 filtered out; finished in 0.31s 
+test cap424_interactive_chat_preempts_background_sweep ... cap424 yield latency 375.779 us (max 375.779 us) test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 124 filtered out; finished in 0.31s 
+test cap424_interactive_chat_preempts_background_sweep ... cap424 yield latency 589.787 us (max 589.787 us) test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 124 filtered out; finished in 0.32s 
+test cap424_interactive_chat_preempts_background_sweep ... cap424 yield latency 5.402 us (max 5.402 us) test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 124 filtered out; finished in 0.31s 
+test cap424_interactive_chat_preempts_background_sweep ... cap424 yield latency 614.224 us (max 614.224 us) test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 124 filtered out; finished in 0.31s 
+test cap424_interactive_chat_preempts_background_sweep ... cap424 yield latency 572.494 us (max 572.494 us) test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 124 filtered out; finished in 0.31s 
+test cap424_interactive_chat_preempts_background_sweep ... cap424 yield latency 542.909 us (max 542.909 us) test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 124 filtered out; finished in 0.31s 
+test cap424_interactive_chat_preempts_background_sweep ... cap424 yield latency 78.404 us (max 78.404 us) test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 124 filtered out; finished in 0.31s 
+test cap424_interactive_chat_preempts_background_sweep ... cap424 yield latency 188.257 us (max 188.257 us) test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 124 filtered out; finished in 0.31s 
+test cap424_interactive_chat_preempts_background_sweep ... cap424 yield latency 660.061 us (max 0 us) test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 124 filtered out; finished in 0.31s 
+test cap424_interactive_chat_preempts_background_sweep ... cap424 yield latency 595.225 us (max 595.225 us) test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 124 filtered out; finished in 0.31s 
+test cap424_interactive_chat_preempts_background_sweep ... cap424 yield latency 251.794 us (max 251.794 us) test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 124 filtered out; finished in 0.31s 
+test cap424_interactive_chat_preempts_background_sweep ... cap424 yield latency 363.295 us (max 363.295 us) test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 124 filtered out; finished in 0.31s 
+test cap424_interactive_chat_preempts_background_sweep ... cap424 yield latency 142.392 us (max 142.392 us) test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 124 filtered out; finished in 0.31s 
+test cap424_interactive_chat_preempts_background_sweep ... cap424 yield latency 46.574 us (max 46.574 us) test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 124 filtered out; finished in 0.32s 
+test cap424_interactive_chat_preempts_background_sweep ... cap424 yield latency 17.969 us (max 17.969 us) test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 124 filtered out; finished in 0.31s 
+test cap424_interactive_chat_preempts_background_sweep ... cap424 yield latency 100.19 us (max 100.19 us) test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 124 filtered out; finished in 0.31s 
+test cap424_interactive_chat_preempts_background_sweep ... cap424 yield latency 320.98 us (max 320.98 us) test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 124 filtered out; finished in 0.31s 
+test cap424_interactive_chat_preempts_background_sweep ... cap424 yield latency 69.718 us (max 69.718 us) test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 124 filtered out; finished in 0.31s 
+test cap424_interactive_chat_preempts_background_sweep ... cap424 yield latency 509.556 us (max 509.556 us) test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 124 filtered out; finished in 0.31s 
+test cap405_calibrated_anchor_subspace ... ok
+
+test result: ok. 125 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 65.27s
+
+C12DONE

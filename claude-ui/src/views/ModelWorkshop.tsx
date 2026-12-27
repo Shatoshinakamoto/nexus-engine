@@ -44,6 +44,7 @@ import { UpdatePackaging } from "../components/UpdatePackaging";
 import { CategoryDatabase } from "../components/CategoryDatabase";
 import { NxdbStores } from "../components/NxdbStores";
 import { OpenKnowledgePanel } from "../components/OpenKnowledgePanel";
+import { LibraryPanel } from "../components/LibraryPanel";
 import { AbliterationCard } from "../components/AbliterationCard";
 import { PathPicker } from "../components/PathPicker";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -1445,7 +1446,7 @@ export function ModelWorkshop() {
           <UpdateTools models={models} />
           <UpdatePackaging />
         </>
-      ) : activeStep === "compose" ? <Compose models={models} /> : activeStep === "limits" ? <GrowthLimitsCard /> : activeStep === "retrieval" ? <ModelDefaultsCard /> : activeStep === "catdb" ? <CategoryDatabase models={models} /> : activeStep === "nxdb" ? <NxdbStores models={models} /> : activeStep === "knowledge" ? <OpenKnowledgePanel /> : <Provenance />}
+      ) : activeStep === "compose" ? <Compose models={models} /> : activeStep === "limits" ? <GrowthLimitsCard /> : activeStep === "retrieval" ? <ModelDefaultsCard /> : activeStep === "catdb" ? <CategoryDatabase models={models} /> : activeStep === "nxdb" ? <NxdbStores models={models} /> : activeStep === "knowledge" ? <><LibraryPanel /><OpenKnowledgePanel /></> : <Provenance />}
     </div>
   );
 }

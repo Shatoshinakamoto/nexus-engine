@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "afe2077fa3ef6bebd0131ce375a7f6a22792203350ada354c46169d5067887da",
+   "size": 1695
+  },
+  "command.txt": {
+   "sha256": "a2f215530dc1e05d40c430f0e827249f5bf486c2858e14f71730104227860353",
+   "size": 89
+  },
+  "environment.md": {
+   "sha256": "ff1e37209936d7dc4675427918770eaf8c7d69629e7a31ca0628822bab07eed0",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "03d29ffdcf7ab15b195fd1f691ba60149aebf4b46c64be32ec7ed24f54b88c3f",
+   "size": 1939
+  },
+  "results/summary.nxs": {
+   "sha256": "b69b84128d2b79d19c6ab763fe379d74bd3dbcda39095c0428ed42fea25fd89f",
+   "size": 460
+  },
+  "results/summary.txt": {
+   "sha256": "73cb7db7a69c6cfb9bbd38c81e7ad5a9645aeb8eb4e2119b54fce9c05dea4539",
+   "size": 251
+  }
+ },
+ "previous": {
+  "manifest_sha256": "bbbee0afce3638372f9c3f0738c01ad4765d6f395dd73d29d4e11cb39ceba307",
+  "run_id": "2026-12-27_012137Z_library_4fd4de0"
+ },
+ "run": {
+  "area": "library",
+  "branch_or_pr": "591",
+  "collected_utc": "",
+  "commit": "cbc9597b31675f21484793ca3b51d5d7a5fd9329",
+  "count_unit": "tests",
+  "date_utc": "2026-12-27T01:31:03Z",
+  "dirty": false,
+  "duration_s": 422.3,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-27_013103Z_library_cbc9597",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 951,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "thread: Build a public book and dataset library",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Open library on the first joint merge: unit, lint, desktop, docs and static-scan checks (third run)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

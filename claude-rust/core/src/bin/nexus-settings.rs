@@ -951,6 +951,11 @@ fn main() -> ExitCode {
             ExitCode::SUCCESS
         };
     }
+    // The same form as `nexus-develop --version`.
+    if raw.len() == 1 && (raw[0] == "--version" || raw[0] == "-V") {
+        println!("nexus-settings {} ({})", env!("CARGO_PKG_VERSION"), claude_rust_core::BUILD_ID);
+        return ExitCode::SUCCESS;
+    }
     let a = match parse(&raw) {
         Ok(a) => a,
         Err(e) => {

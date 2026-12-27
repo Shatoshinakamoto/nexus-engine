@@ -1,0 +1,59 @@
+# =============================================================================
+# File: crates/nexus-library/Cargo.toml
+# Purpose: Cargo manifest for `nexus-library`, the open library (Section A-8, KNOW-13..KNOW-23): live keyword
+#          search over public book, paper and dataset sources, per-item licence and allowed-use decisions, polite
+#          downloads with provenance, teaching into a category database (catdb), a rule-based automatic mode and
+#          read-only queries to published public database servers.
+# Inputs/Outputs: compiles the `nexus_library` library and the `nexus-library` CLI (docs/commands/nexus-library.md).
+# Security Controls:
+#   - CWE-918 (SSRF): every web call goes through nexus-sitelearn's fetch (public addresses only, pinned address,
+#     redirects re-checked) and the source's own host allow-list.
+#   - robots.txt honoured, per-source pacing from registry/open-library-terms-v1.json (politeness, not optional).
+#   - CWE-400: byte, row, item and time caps everywhere; gzip decode capped (zip-bomb guard).
+#   - CWE-89: public SQL only through a lexical read-only gate, READ ONLY transaction and a LIMIT wrapper.
+#   - NIST SP 800-218 PW.4 / SP 800-161: no new third-party crate download; every dependency is already in
+#     Cargo.lock at the pinned version (mysql 28.0.4 and flate2 1.1.11 come from nexus-federation).
+# =============================================================================
+
+[package]
+name = "nexus-library"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[[bin]]
+# The `nexus-library` CLI; runs as the normal user, never needs root.
+name = "nexus-library"
+path = "src/bin/nexus_library.rs"
+required-features = ["public-sql"]
+
+[features]
+default = ["public-sql"]
+# Read-only queries to the published public database servers listed in the terms registry (KNOW-20).
+public-sql = ["dep:mysql"]
+
+[dependencies]
+# Polite fetch (robots, SSRF guard, pacing helpers) shared with site learning.
+nexus-sitelearn.workspace = true
+# Category database the "learn" step teaches into.
+nexus-catdb.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+# SHA-256 (FIPS 180-4) content addresses for downloaded files.
+sha2.workspace = true
+hex.workspace = true
+# Published-checksum checks (SHA-1 from Internet Archive, MD5 from Zenodo/Internet Archive). Used only to verify
+# integrity against what the source publishes, never as a security hash (that is SHA-256). Both already in
+# Cargo.lock (sha1 0.10.7 shares digest 0.10 with sha2; md-5 0.11.0); no new download.
+sha1 = "=0.10.7"
+md5 = { package = "md-5", version = "=0.11.0" }
+tokio.workspace = true
+clap.workspace = true
+# Same exact pin as nexus-sitelearn (already in Cargo.lock through reqwest). OSV checked 2026-12-08: no advisories.
+url = "=2.5.9"
+# Gzip decoder for the Project Gutenberg offline catalogue (pure-Rust backend, already locked at 1.1.11).
+# It also gives mysql_common the flate2 backend it needs when mysql's default features are off.
+flate2 = { version = "=1.1.11", default-features = false, features = ["rust_backend"] }
+# Optional MySQL/MariaDB client for the public SQL servers (same exact pin as nexus-federation).
+mysql = { version = "=28.0.4", default-features = false, features = ["rustls-tls"], optional = true }

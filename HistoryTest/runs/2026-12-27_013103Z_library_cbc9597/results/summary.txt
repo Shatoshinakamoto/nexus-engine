@@ -1,0 +1,11 @@
+id: 2026-12-27_013103Z_library_cbc9597
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 951
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 422.3
+commit: cbc9597b31675f21484793ca3b51d5d7a5fd9329
+machine: cloud

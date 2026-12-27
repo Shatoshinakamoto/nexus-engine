@@ -1,0 +1,106 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "42c460438fc2c5c0cc22640c7d488e69e845eb396624ead665adebd1d7811f88",
+   "size": 2935
+  },
+  "command.txt": {
+   "sha256": "6bfdae39395695afcc5fd7b0ab83cf7c17e7a33a51bcfcbd4a0f80062cd33e66",
+   "size": 253
+  },
+  "environment.md": {
+   "sha256": "c0a22f29def45a0af756b78c59bc1a70b7838f1006bc89d6d4e34fb6a018dab2",
+   "size": 132
+  },
+  "logs/ev2/c5_clippy.log": {
+   "sha256": "4fbf8012c8e33f3e75ab672ca99fe6b7a2350ab43baa97965dacdeff4d024b51",
+   "size": 13043
+  },
+  "logs/ev2/claude-rust-node.log": {
+   "sha256": "94a7aac68c3b70616cb6b8e4cfca9aec0f554ed9d5a929723000506865935cab",
+   "size": 10794
+  },
+  "logs/ev2/desktop-core.log": {
+   "sha256": "306e14b1d3df02a20b574c548accc621c514720a25ea7633741157e167a50e9b",
+   "size": 2732
+  },
+  "logs/ev2/e2e1.log": {
+   "sha256": "0a49c7124168c0faaf13b377f444767a536fda1b324f42ac1bc60b990685fa16",
+   "size": 11753
+  },
+  "logs/ev2/e2e2.log": {
+   "sha256": "e8ed20e0a056680404f75afa8ae18ab497a51d0a52741d563c80b74b0ee71c13",
+   "size": 11895
+  },
+  "logs/ev2/e2e3.log": {
+   "sha256": "28497a7724022e3649459737cf8d9c4acc178db520560c03d088d57697d5de30",
+   "size": 3111
+  },
+  "logs/ev2/e2e4.log": {
+   "sha256": "b2d90b401d04fbd5e3fca96771c1238a0f484afcfb9fb9f8be8f5a0a530859c5",
+   "size": 1839
+  },
+  "logs/ev2/js.log": {
+   "sha256": "0e0efb7a4be84a20296ca5af01a905cf2508336659c350c4584e33cb2ab8eec0",
+   "size": 50789
+  },
+  "logs/ev2/real.log": {
+   "sha256": "25814babd0108dc36302ea623342ad3d8c24aa98c3632df43ffb3902c2146d25",
+   "size": 3262
+  },
+  "logs/ev2/rust-workspace.log": {
+   "sha256": "9f74121d2c727bd7638e64fcc0e9a6b2832d3a109b92d8ebc1d1bce927df8dfb",
+   "size": 562536
+  },
+  "logs/ev2/search-models.log": {
+   "sha256": "e37ac9474fd6df91315447eff825de49a204cbaf6b7ec39f8110100329e33eeb",
+   "size": 2155
+  },
+  "logs/ev2/ui.log": {
+   "sha256": "3567f5c8e4dd26fb6748c01d6a1e04307cbbb92b7ba1e7d96668d118c388a22c",
+   "size": 179998
+  },
+  "results/summary.txt": {
+   "sha256": "e3879b3455e0a208b14f0e4138562f52b0b217639fc7b830158d347372246fea",
+   "size": 260
+  }
+ },
+ "previous": {
+  "manifest_sha256": "81114604e216169df0ed5042cab6448585f2f13265de262dd07c409992ccc2eb",
+  "run_id": "2026-12-26_224756Z_runtime-memory_bddefc7"
+ },
+ "run": {
+  "area": "review-faults",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-26T23:19:07Z",
+  "commit": "1d5d1cfbfde085b4cff20fac1a1b7ace195734c5",
+  "count_unit": "",
+  "date_utc": "2026-12-26T23:19:06Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-26_231906Z_review-faults_1d5d1cf",
+  "kind": "other",
+  "machine": "cloud",
+  "passed": 7292,
+  "record": "imported",
+  "redactions": {
+   "logs/ev2/rust-workspace.log": {
+    "secret": 54
+   }
+  },
+  "requested_by": "Fix Desktop RAM spike and model eject",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "31 functional review faults on main with 589: Rust workspace, desktop core, release build, E2E tiers, real and search mo",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

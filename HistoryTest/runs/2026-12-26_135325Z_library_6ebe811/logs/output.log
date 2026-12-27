@@ -1,0 +1,202 @@
+
+$ nexus-library sources
+internet-archive       api              every  2.0 s, max 20/min (nexus-default) automatic: yes
+    terms: https://archive.org/help/aboutsearch.htm (checked 2026-12-26)
+arxiv                  api              every  3.0 s, max 20/min (published) automatic: yes
+    terms: https://info.arxiv.org/help/api/tou.html (checked 2026-12-26)
+huggingface-datasets   api              every  1.0 s, max 60/min (published) automatic: yes
+    terms: https://huggingface.co/docs/hub/en/rate-limits (checked 2026-12-26)
+zenodo                 api              every  2.0 s, max 30/min (published) automatic: yes
+    terms: https://blog.zenodo.org/2025/11/25/2025-11-14-search-api-updates/ (checked 2026-12-26)
+github-repos           api              every  6.0 s, max 10/min (published) automatic: yes
+    terms: https://docs.github.com/en/rest/search/search (checked 2026-12-26)
+europe-pmc             api              every  1.0 s, max 30/min (nexus-default) automatic: yes
+    terms: https://europepmc.org/Copyright (checked 2026-12-26)
+project-gutenberg      official-export  every  2.0 s, max 10/min (published) automatic: yes
+    terms: https://www.gutenberg.org/policy/robot_access (checked 2026-12-26)
+openalex               key-needed       every  1.0 s, max 30/min (published) automatic: no
+    terms: https://developers.openalex.org/api-reference/authentication (checked 2026-12-26)
+ensembl-mysql          public SQL, user anonymous, automatic: yes
+    terms: https://www.ensembl.org/info/data/mysql.html (checked 2026-12-26)
+ucsc-genome-mysql      public SQL, user genome, automatic: no
+    terms: https://genome.ucsc.edu/goldenPath/help/mysql.html (checked 2026-12-26)
+[exit 0]
+
+$ nexus-library search internet-archive computer organization assembly --per-page 3
+3 results from internet-archive (terms: https://archive.org/help/aboutsearch.htm). At most one call each 2 s and 20 a minute (NEXUS default; the source publishes no limit).
+- [computerorganiza0000patt_s7a8] Computer organization and design: the hardware/software interface (2012)
+    licence unknown | download no | keep no | share no | teach/train no
+    https://archive.org/details/computerorganiza0000patt_s7a8
+    note: The licence is unknown, so only the source's page can be opened.
+- [crs-if13099.3] China Primer: China’s Global Development Initiative (IF13099, v3, September 8, 2025) (2025)
+    licence LicenseRef-Public-Domain-Mark | download yes | keep yes | share yes | teach/train yes
+    https://archive.org/details/crs-if13099.3
+- [computer-organization-and-assembly-language-programming] Computer Organization And Assembly Language Programming (1989)
+    licence unknown | download no | keep no | share no | teach/train no
+    https://archive.org/details/computer-organization-and-assembly-language-programming
+    note: The licence is unknown, so only the source's page can be opened.
+[exit 0]
+
+$ nexus-library search arxiv computer organization assembly --per-page 3
+3 results from arxiv (terms: https://info.arxiv.org/help/api/tou.html). At most one call each 3 s and 20 a minute (the source's published limit).
+- [2406.12176v3] Assembly Theory and its Relationship with Computational Complexity (2024)
+    licence LicenseRef-arXiv-nonexclusive-distrib-1.0 | download yes | keep yes | share no | teach/train no
+    https://arxiv.org/abs/2406.12176v3
+    note: The licence does not allow passing copies on.
+    note: Pick papers with an open licence (such as CC BY) to teach or train.
+    file: 2406.12176v3.pdf (pdf)
+- [1002.2191v1] Vision Based Game Development Using Human Computer Interaction (2010)
+    licence LicenseRef-arXiv-nonexclusive-distrib-1.0 | download yes | keep yes | share no | teach/train no
+    https://arxiv.org/abs/1002.2191v1
+    note: The licence does not allow passing copies on.
+    note: Pick papers with an open licence (such as CC BY) to teach or train.
+    file: 1002.2191v1.pdf (pdf)
+- [2103.01773v1] Conceptual Modeling for Computer Organization and Architecture (2021)
+    licence LicenseRef-arXiv-nonexclusive-distrib-1.0 | download yes | keep yes | share no | teach/train no
+    https://arxiv.org/abs/2103.01773v1
+    note: The licence does not allow passing copies on.
+    note: Pick papers with an open licence (such as CC BY) to teach or train.
+    file: 2103.01773v1.pdf (pdf)
+[exit 0]
+
+$ nexus-library search zenodo assembly language --per-page 3
+3 results from zenodo (terms: https://blog.zenodo.org/2025/11/25/2025-11-14-search-api-updates/). At most one call each 2 s and 30 a minute (the source's published limit).
+- [22958760] Oeneye Assembly Language Specification sett:oeneye (2026)
+    licence CC-BY-4.0 | download yes | keep yes | share yes | teach/train yes
+    https://zenodo.org/records/22958760
+    file: oeneye_peripherals_daemon.pdf (pdf, 17656 bytes)
+    file: fatcheck.py (other, 3544 bytes)
+    file: oeneyeDongle.img (other, 16777216 bytes)
+    file: oeneyec-test-tree.zip (zip, 3566 bytes)
+    file: mosfetq-dos-reconstructed.s (other, 7824 bytes)
+- [20745322] Flexible tabber-stringer compatible with new cell formats, Zebra technology and ECA-based tabber stringer compatible with black ribbon technology, complying with specifications (2026)
+    licence CC-BY-4.0 | download yes | keep yes | share yes | teach/train yes
+    https://zenodo.org/records/20745322
+    file: D3.2 seamless-pv.pdf (pdf, 2191369 bytes)
+- [20745381] Flexible in-line pre-lamination machine compatible with flexible tabber-stringer (2026)
+    licence CC-BY-4.0 | download yes | keep yes | share yes | teach/train yes
+    https://zenodo.org/records/20745381
+    file: D3.4 seamless-pv.pdf (pdf, 1268569 bytes)
+[exit 0]
+
+$ nexus-library search github-repos assembly language textbook --per-page 3
+3 results from github-repos (terms: https://docs.github.com/en/rest/search/search). At most one call each 6 s and 10 a minute (the source's published limit).
+- [maxild/AssemblyLanguageProgramming] maxild/AssemblyLanguageProgramming (2018)
+    licence unknown | download no | keep no | share no | teach/train no
+    https://github.com/maxild/AssemblyLanguageProgramming
+    note: The licence is unknown, so only the source's page can be opened.
+    file: README.md (md)
+- [ArturoRivera/AssemblyLanguageTextbook] ArturoRivera/AssemblyLanguageTextbook (2018)
+    licence unknown | download no | keep no | share no | teach/train no
+    https://github.com/ArturoRivera/AssemblyLanguageTextbook
+    note: The licence is unknown, so only the source's page can be opened.
+    file: README.md (md)
+- [mpallone/sparc-architecture-book] mpallone/sparc-architecture-book (2019)
+    licence unknown | download no | keep no | share no | teach/train no
+    https://github.com/mpallone/sparc-architecture-book
+    note: The licence is unknown, so only the source's page can be opened.
+    file: README.md (md)
+[exit 0]
+
+$ nexus-library search europe-pmc open access genome database --per-page 3
+3 results from europe-pmc (terms: https://europepmc.org/Copyright). At most one call each 1 s and 30 a minute (NEXUS default; the source publishes no limit).
+- [PMC13898971] Correction to "Genomic insights into trichome and inflorescence evolution of the palaeopolyploid tree genus Greyia". (2026)
+    licence CC-BY | download yes | keep yes | share yes | teach/train yes
+    https://europepmc.org/article/PMC/PMC13898971
+    file: PMC13898971.html (html)
+    file: PMC13898971.pdf (pdf)
+    file: PMC13898971.xml (xml)
+- [PMC13898528] Regulatory barriers to food system innovation: genome editing governance, smallholder access, and food security in South Africa. (2027)
+    licence CC-BY | download yes | keep yes | share yes | teach/train yes
+    https://europepmc.org/article/PMC/PMC13898528
+    file: PMC13898528.html (html)
+    file: PMC13898528.pdf (pdf)
+    file: PMC13898528.xml (xml)
+- [PMC13853424] plantGIR-v2: an enhanced integrated platform for multispecies plant genomics research. (2026)
+    licence CC-BY | download yes | keep yes | share yes | teach/train yes
+    https://europepmc.org/article/PMC/PMC13853424
+    file: PMC13853424.html (html)
+    file: PMC13853424.pdf (pdf)
+    file: PMC13853424.xml (xml)
+[exit 0]
+
+$ nexus-library search project-gutenberg pride prejudice --per-page 3
+3 results from project-gutenberg (terms: https://www.gutenberg.org/policy/robot_access). At most one call each 2 s and 10 a minute (the source's published limit).
+- [1342] Pride and Prejudice (n.d.)
+    licence LicenseRef-PG-US-public-domain | download yes | keep yes | share yes | teach/train yes
+    https://www.gutenberg.org/ebooks/1342
+- [37431] Pride and Prejudice, a play founded on Jane Austen's novel (n.d.)
+    licence LicenseRef-PG-US-public-domain | download yes | keep yes | share yes | teach/train yes
+    https://www.gutenberg.org/ebooks/37431
+- [42671] Pride and Prejudice (n.d.)
+    licence LicenseRef-PG-US-public-domain | download yes | keep yes | share yes | teach/train yes
+    https://www.gutenberg.org/ebooks/42671
+[exit 0]
+
+$ nexus-library search huggingface-datasets wikipedia --per-page 3
+3 results from huggingface-datasets (terms: https://huggingface.co/docs/hub/en/rate-limits). At most one call each 1 s and 60 a minute (the source's published limit).
+- [wikimedia/wikipedia] wikimedia/wikipedia (2022)
+    licence CC-BY-SA-3.0 | download yes | keep yes | share no | teach/train no
+    https://huggingface.co/datasets/wikimedia/wikipedia
+    note: Share-alike licence: accept share-alike duties to teach or train on it.
+    note: Share-alike licence: accept share-alike duties to pass copies on.
+- [0xDing/wikipedia-cn-20230720-filtered] 0xDing/wikipedia-cn-20230720-filtered (2023)
+    licence CC-BY-SA-3.0 | download yes | keep yes | share no | teach/train no
+    https://huggingface.co/datasets/0xDing/wikipedia-cn-20230720-filtered
+    note: Share-alike licence: accept share-alike duties to teach or train on it.
+    note: Share-alike licence: accept share-alike duties to pass copies on.
+- [somewheresystems/dataclysm-wikipedia] dataclysm-wikipedia-titles (2024)
+    licence CC-BY-SA-3.0 | download yes | keep yes | share no | teach/train no
+    https://huggingface.co/datasets/somewheresystems/dataclysm-wikipedia
+    note: Share-alike licence: accept share-alike duties to teach or train on it.
+    note: Share-alike licence: accept share-alike duties to pass copies on.
+[exit 0]
+
+$ nexus-library preview europe-pmc PMC13888820
+- [PMC13888820] Haplotype assembly reveals unequal transcript contributions in tetraploid Dendrobium officinale. (2026)
+    licence CC-BY | download yes | keep yes | share yes | teach/train yes
+    https://europepmc.org/article/PMC/PMC13888820
+    file: PMC13888820.html (html)
+    file: PMC13888820.pdf (pdf)
+    file: PMC13888820.xml (xml)
+    3 files listed
+[exit 0]
+
+$ nexus-library get europe-pmc PMC13888820
+PMC13888820.xml 63538 bytes sha256 cd9fcc6b16e9e90e07c087791b489b755a05b9dbada7da055dcffa2a6c2ad9ed checksum not published
+PMC13888820.html skipped: access_denied
+PMC13888820.pdf skipped: access_denied
+[exit 0]
+
+$ nexus-library learn europe-pmc PMC13888820 --catdb /tmp/tmp.2Fj0Q007U9/notes.catdb --category papers/biology
+taught 1 files, 16 new passages into papers/biology
+[exit 0]
+
+$ nexus-library get github-repos jerrylzy/CS33
+README.md 1728 bytes sha256 13c202dea96b70ba7f55374bd01a23d74329a705082f88320b58163577278db0 checksum not published
+[exit 0]
+
+$ nexus-library learn github-repos jerrylzy/CS33 --catdb /tmp/tmp.2Fj0Q007U9/notes.catdb --category code/assembly
+nexus-library: licence_forbids_training
+[exit 1]
+
+$ nexus-library --accept-share-alike learn github-repos jerrylzy/CS33 --catdb /tmp/tmp.2Fj0Q007U9/notes.catdb --category code/assembly
+taught 1 files, 3 new passages into code/assembly
+[exit 0]
+
+$ nexus-library list
+github-repos:jerrylzy/CS33 jerrylzy/CS33 | licence GPL-3.0 | 1 files | taught ["code/assembly"]
+europe-pmc:PMC13888820 Haplotype assembly reveals unequal transcript contributions in tetraploid Dendrobium officinale. | licence CC-BY | 1 files | taught ["papers/biology"]
+[exit 0]
+
+$ nexus-library sql --service ensembl-mysql --database ensembl_ontology_115 --query SELECT name FROM ontology LIMIT 3
+nexus-library: sql_backend
+[exit 1]
+
+$ nexus-library forget europe-pmc PMC13888820
+forgotten; 1 unreferenced files removed
+[exit 0]
+
+$ nexus-library list
+github-repos:jerrylzy/CS33 jerrylzy/CS33 | licence GPL-3.0 | 1 files | taught ["code/assembly"]
+[exit 0]

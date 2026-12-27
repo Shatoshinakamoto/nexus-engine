@@ -480,9 +480,10 @@ const BODY_SAMPLES: unknown[] = [
   // CSH-44/45: every community search filter and the fit calls, well-formed and hostile.
   {
     q: "sql", fits: "mine", licence: "MIT OR Apache-2.0", max_bytes: 4294967296, min_score: 700, min_type_score: "5000", sort: "smallest",
-    pq: true, bench_verified: true, latest: false, publisher: "ab".repeat(32), score_type: "t2t", cid: "bafkreigh2akiscaildcqabsyg3dfr6chu3fgpregiymsck7e7aqa4s52zy", model: "a.gguf",
+    pq: true, bench_verified: true, with_proof: true, latest: false, publisher: "ab".repeat(32), score_type: "t2t", cid: "bafkreigh2akiscaildcqabsyg3dfr6chu3fgpregiymsck7e7aqa4s52zy", model: "a.gguf",
+    from: "bafkreiaya54vyvocu4f6fmz75vtimubcpvoqeuyhxx2cbpo7gqzdyrmdoa", to: "bafkreiep4m5nib5unoks3ccazkjaib2dy47uz4xlquaijc7iudszm52vsq",
   },
-  { max_bytes: -5, min_score: "abc", min_type_score: 1e9, pq: "true", bench_verified: 1, latest: 0, sort: "a&b=c#", licence: " x/../y ", fits: 7, publisher: null, cid: "a&model=../x", model: ["../x"] },
+  { max_bytes: -5, min_score: "abc", min_type_score: 1e9, pq: "true", bench_verified: 1, with_proof: "true", latest: 0, sort: "a&b=c#", licence: " x/../y ", fits: 7, publisher: null, cid: "a&model=../x", model: ["../x"], from: "a&to=../x#", to: { cid: 1 } },
 ];
 const endpointCases: unknown[] = [];
 /** Proxy & runtime actions added after frozen-electron.json was recorded (2026-11-24); their approval wording exists only in the Rust core. */
@@ -600,10 +601,33 @@ const POST_FREEZE_ACTIONS: ReadonlySet<string> = new Set([
   "shareManifest",
   "shareFit",
   "shareFitHash",
+  // CSH-28: the signed test records of an item.
+  "shareProof",
+  // CSH-47: what a newer version changes.
+  "shareChanges",
   "shareInstalled",
   "shareUse",
   "shareStopUse",
   "shareRemove",
+  // CSH-54/57/50: trusted publishers, one publisher's page, votes.
+  "sharePublishers",
+  "sharePublisherSet",
+  "sharePublisher",
+  "shareVotes",
+  "shareVotesAsk",
+  "shareVote",
+  // CSH-51/52: keeping items available and the space for them.
+  "shareKeeps",
+  "shareKeep",
+  "shareKeepStop",
+  "shareKeepers",
+  "shareNeeded",
+  "shareHelp",
+  "shareSpace",
+  "shareReport",
+  "shareRelated",
+  "shareCollection",
+  "shareHardware",
   "shareList",
   "benchPick",
   "sharePack",
@@ -662,6 +686,13 @@ const POST_FREEZE_ACTIONS: ReadonlySet<string> = new Set([
   "musicStart",
   "speechStart",
   "imageStart",
+  "mediaRecipes",
+  "mediaTurnQueue",
+  "mediaTurnGet",
+  "mediaPlan",
+  "generatorsGet",
+  "outputsList",
+  "outputGet",
   "tasksList",
   "taskGet",
   "taskCancel",
@@ -715,6 +746,12 @@ const POST_FREEZE_ACTIONS: ReadonlySet<string> = new Set([
   "openKnowledgeSources",
   "openKnowledgeSearch",
   "openKnowledgeSqlCheck",
+  // KNOW-15..21 (Section A-8): the open library (switches, sources, items, allow-listed operations).
+  "libraryConfig",
+  "libraryConfigSet",
+  "librarySources",
+  "libraryItems",
+  "libraryOp",
 ]);
 // SECURITY: hostile bodies for the new actions too: a path-like session id, a non-string root, extra keys that must be dropped.
 const POST_FREEZE_BODIES: unknown[] = [
@@ -756,6 +793,12 @@ const POST_FREEZE_BODIES: unknown[] = [
   { topics: "mesh.sync", after: "9" }, { topics: "mesh.sync", after: 2 ** 53 },
   // Neural firing bodies (CAP-114): booleans pass, anything else for `enabled` is refused; extra keys are dropped.
   { enabled: false }, { enabled: "true" }, { enabled: 1 }, { enabled: true, after: 5, path: "/etc/passwd" },
+  // Studio bodies (LTX-D1, LTX-E7): extra keys dropped at both levels, a wrong `ask` and `job`, turn ids and numbers of the
+  // wrong shape refused.
+  { turn: "studio-1", key: "job-1", recipe: "quick-picture", ask: { prompt: "a", seed: 1, consent_id: "c" }, details: { model: "m" }, path: "/x" },
+  { turn: "studio-1", ask: ["a"], from: { output: "out_00" } }, { turn: "studio-1", number: 3 }, { turn: "a&number=2" }, { turn: "x", number: 0 },
+  { turn: "x", number: 1.5 }, { turn: "x", number: "1" }, { turn: "x", number: 65 }, { turn: "t".repeat(65) }, { turn: 7 }, { turn: "x", number: null },
+  { job: { engine: "sd-turbo", width: 512, height: 512, steps: 1, path: "/x" }, mode: "brave", confirmed: true, resident: true }, { job: "x" },
   // Media safety rule bodies: the switchable broad screen, the locked core (the runtime refuses it, the bridge passes
   // it), refused ids (traversal, upper case, no ms- prefix, too long, non-string) and extra keys that must be dropped.
   { rule_id: "ms-child-safety-broad-screen", enabled: false }, { rule_id: "ms-child-safety-broad-screen", enabled: true, path: "/x" },
@@ -778,6 +821,11 @@ const POST_FREEZE_BODIES: unknown[] = [
   // KNOW-04 open-knowledge bodies: extra keys dropped, read-only SQL check payload.
   { query: "rust", category: "programming", destination: "index_knowledge_db", allow_non_commercial: false, require_verified_license: true, selected_ids: ["openstax-calculus-bundle"], extra: "drop" },
   { query: "SELECT gene_id FROM genes LIMIT 10", extra: "drop" },
+  // KNOW-21 open library bodies: an allowed op with extra keys (an `item` or `url` must be dropped), a refused op,
+  // and a config body with an unknown switch that must be dropped.
+  { op: "get", source: "zenodo", id: "7081411", files: ["a.pdf"], item: { licence_raw: "CC0-1.0" }, url: "http://10.0.0.1/" },
+  { op: "download_anything", source: "zenodo" },
+  { enabled: true, non_commercial: false, allow_private_hosts: ["10.0.0.1"] },
 ];
 const resolve = (table: "proxy" | "runtime", action: unknown, body: unknown) => {
   try {

@@ -2523,3 +2523,56 @@ async fn xiv_proxy_layer_error_envelope_schema_triggered() {
     }
     assert!(bad.is_empty(), "{bad:?}");
 }
+
+/// CAP-16325: Fail-closed sanitised error envelope on `POST /v1/nexus/airlock/ingest`, which archives any bytes and so needs its own
+/// error triggers: a label outside the allow-list, a lifetime out of range and an empty payload are each refused `400`; with
+/// `x-nexus-error-envelope: 1` the answer is the fixed four-field envelope and the planted marker never appears; without the header
+/// nothing is rewritten, and a valid archive call is untouched by the header.
+#[tokio::test]
+async fn xiv_proxy_layer_error_envelope_airlock_ingest() {
+    let (base, _dir) = server("envelope_ingest").await;
+    let p = "/v1/nexus/airlock/ingest";
+    let marker = b"SECRET-MARKER-9f3 payload";
+    let cases: [(&str, &[u8]); 3] = [
+        ("?source=SECRET-MARKER-9f3%21", marker),
+        ("?source=ok&ttl_ms=0", marker),
+        ("?source=SECRET-MARKER-9f3", b""),
+    ];
+    for (query, body) in cases {
+        let plain = call(&base, "POST", p, body, &[], query, true).await;
+        assert_eq!(plain.status, 400, "{query}");
+        assert!(h(&plain, "x-nexus-error-envelope").is_none(), "{query}");
+        let a = call(
+            &base,
+            "POST",
+            p,
+            body,
+            &[("x-nexus-error-envelope", "1")],
+            query,
+            true,
+        )
+        .await;
+        let text = String::from_utf8_lossy(&a.body);
+        let v: serde_json::Value = serde_json::from_slice(&a.body).unwrap();
+        assert_eq!(a.status, 400, "{query}: {text}");
+        assert_eq!(h(&a, "x-nexus-error-envelope"), Some("sanitized"));
+        assert_eq!(v["error"]["status"], 400, "{text}");
+        assert_eq!(v["error"].as_object().unwrap().len(), 4, "{text}");
+        assert!(
+            !text.contains("SECRET-MARKER") && !text.contains("src/"),
+            "{text}"
+        );
+    }
+    let ok = call(
+        &base,
+        "POST",
+        p,
+        marker,
+        &[("x-nexus-error-envelope", "1")],
+        "?source=ok",
+        true,
+    )
+    .await;
+    assert_eq!(ok.status, 200, "{}", String::from_utf8_lossy(&ok.body));
+    assert!(h(&ok, "x-nexus-error-envelope").is_none());
+}

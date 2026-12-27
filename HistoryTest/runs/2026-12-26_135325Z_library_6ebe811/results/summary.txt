@@ -1,0 +1,11 @@
+id: 2026-12-26_135325Z_library_6ebe811
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 46.9
+commit: 6ebe8116d94abe964b15759f02bb04360f900697
+machine: cloud

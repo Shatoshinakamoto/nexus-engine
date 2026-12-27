@@ -1,0 +1,41 @@
+{
+ "metadata": {
+  "identifier": "gov.uscourts.wiwb.159019",
+  "title": "Merle S. Rust",
+  "licenseurl": "https://www.usa.gov/government-works",
+  "mediatype": "texts"
+ },
+ "files": [
+  {
+   "name": "gov.uscourts.wiwb.159019.15.0.pdf",
+   "source": "original",
+   "mtime": "1771198626",
+   "size": "353547",
+   "md5": "f03225d4044c2787ec96d2b96afbdf73",
+   "crc32": "1373823d",
+   "sha1": "fae3b6df9ba451b9520d33040bd2bd49b77fe197",
+   "format": "Text PDF"
+  },
+  {
+   "name": "gov.uscourts.wiwb.159019.61.0.pdf",
+   "source": "original",
+   "mtime": "1771173354",
+   "size": "266418",
+   "md5": "b19dbfbad83f5f298efd26f3529188d3",
+   "crc32": "056b07a5",
+   "sha1": "5ab95ec11d316f991482fb65a8933766498d6816",
+   "format": "Text PDF"
+  },
+  {
+   "name": "gov.uscourts.wiwb.159019_archive.torrent",
+   "source": "metadata",
+   "btih": "90b9958260bbd90f2f823ac76d577091ae4c54df",
+   "mtime": "1771198664",
+   "size": "1984",
+   "md5": "578562bc103e965ff548101f0cd0d65a",
+   "crc32": "7e5afd80",
+   "sha1": "8d57a20c8760bde54782ce3227ca974696c5da64",
+   "format": "Archive BitTorrent"
+  }
+ ]
+}

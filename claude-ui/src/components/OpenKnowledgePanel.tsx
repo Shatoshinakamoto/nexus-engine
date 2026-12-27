@@ -1,12 +1,15 @@
 /**
  * File: claude-ui/src/components/OpenKnowledgePanel.tsx
  * Purpose: Section A-8 / KNOW-04 — Open-Knowledge Catalog search, preview, hand-picked confirmation
- *          (or explicit opt-in Auto-Queue), and one-button destination planner (`Download only` |
- *          `Index into Knowledge DB (catdb / NXDB)` | `Prepare Training JSONL`).
+ *          (or opt-in auto mode), and a planner that MAKES A LIST (JSONL manifest) for one destination
+ *          (`Download only` | `Index into Knowledge DB (catdb / NXDB)` | `Prepare Training JSONL`).
+ *          KNOW-14 (2026-12-26): this card fetches nothing. Live search and downloads of single items are in
+ *          the Library card (nexus-library, KNOW-15..21); the wording here says so.
  * Security:
  *  - Renders all titles, URLs, notes, and JSONL manifests as plain React text (CWE-79).
  *  - Fails closed on `verify-per-file`, `unknown`, and `NoDerivs` licences for training (`NXDB-79`).
- *  - Polite crawling rules (`robots.txt`, rate limits, no paywall/DRM/CAPTCHA bypass) enforced by runtime `nexus-sitelearn`.
+ *  - Licence badges say what a recorded licence covers (`list` vs content) and when it was read; nothing is
+ *    called "verified" unless the catalogue records it (no overclaiming, CWE-1059 honest documentation).
  */
 import { useEffect, useMemo, useState } from "react";
 import { useBridge } from "../lib/bridge-context";
@@ -16,6 +19,8 @@ import {
   buildKnowledgeIngestPlan,
   checkKnowledgeLicense,
   defaultLicensePolicy,
+  describeCatalogLicences,
+  licenceBadgeText,
   exportKnowledgeManifestJsonl,
   searchKnowledgeSources,
   type IngestDestination,
@@ -143,13 +148,14 @@ export function OpenKnowledgePanel() {
   return (
     <Card
       title="Open-knowledge catalog & one-button dataset planner"
-      subtitle="Search verified public textbooks, ebooks, and open LLM corpora across programming, math, sciences, humanities, and datasets"
+      subtitle="Search public textbooks, ebooks and open LLM corpora (programming, math, sciences, humanities, datasets) with the licence each one records"
     >
       <div className="stack">
-        <Callout tone="info" title="Licence & polite-crawling gate">
-          Every source carries an SPDX licence badge. Unverified collections (<code>verify-per-file</code>) and{" "}
-          <code>NoDerivs</code> works are automatically blocked from training and hub sharing. Fetching honours{" "}
-          <code>robots.txt</code>, host rate limits, and byte caps through <code>nexus-sitelearn</code>.
+        <Callout tone="info" title="This card makes a list only">
+          The button below writes a JSONL list of the sources you picked, with their licences. It downloads nothing
+          and indexes nothing. To search the sources live and download single items, use the Library card. Licences
+          are shown as recorded in the catalogue: a list's licence covers the list, not the books it links to, and{" "}
+          <code>verify-per-file</code> or <code>NoDerivs</code> entries are kept out of training lists.
         </Callout>
 
         <div className="grid cols-2">
@@ -161,7 +167,7 @@ export function OpenKnowledgePanel() {
               onChange={(e) => setQuery(e.target.value)}
             />
           </Field>
-          <Field label="Category" htmlFor="ok-category" hint={`${catalog.sources.length} verified sources (${catalogOrigin === "live" ? "live runtime" : "bundled offline"})`}>
+          <Field label="Category" htmlFor="ok-category" hint={`${describeCatalogLicences(catalog)} (${catalogOrigin === "live" ? "live runtime" : "bundled offline"})`}>
             <Select id="ok-category" value={category} onChange={(e) => setCategory(e.target.value)} options={KNOWLEDGE_CATEGORIES} />
           </Field>
         </div>
@@ -199,9 +205,9 @@ export function OpenKnowledgePanel() {
               setRequireVerified(v);
               setConfirmedJsonl(null);
             }}
-            label="Require verified licence"
+            label="Require a recorded licence"
           />
-          <span className="small">Require verified licence (always locked on for training)</span>
+          <span className="small">Require a recorded licence (always on for training lists)</span>
         </div>
 
         <div className="row" style={{ gap: 16, flexWrap: "wrap", alignItems: "center" }}>
@@ -211,14 +217,14 @@ export function OpenKnowledgePanel() {
               setAutoQueue(v);
               setConfirmedJsonl(null);
             }}
-            label="Auto-queue mode (opt-in)"
+            label="Auto mode (opt-in)"
           />
           <span className="small">
-            {autoQueue ? "Auto-Queue on: runs paced background queue up to daily source cap" : "Search & Confirm (default): review and confirm hand-picked sources"}
+            {autoQueue ? "Auto mode on: the list skips the confirm step, up to the cap. It is still only a list." : "Search & Confirm (default): review and confirm hand-picked sources"}
           </span>
           {autoQueue ? (
             <Input
-              aria-label="Auto-queue source cap"
+              aria-label="Auto mode source cap"
               style={{ width: 90 }}
               inputMode="numeric"
               value={autoCap}
@@ -273,7 +279,7 @@ export function OpenKnowledgePanel() {
                   <div className="small muted">{`${s.category} · ${s.format}`}</div>
                 </div>
                 <Badge tone={s.license_verified && s.commercial_ok ? "ok" : s.license_verified ? "warn" : "danger"}>
-                  {s.license}
+                  {licenceBadgeText(s)}
                 </Badge>
                 {blockReason ? <Badge tone="warn">{blockReason}</Badge> : <Badge tone="info">eligible</Badge>}
                 <Button size="sm" variant="ghost" onClick={() => setPreviewId(s.id)}>
@@ -290,7 +296,10 @@ export function OpenKnowledgePanel() {
               <div className="row" style={{ gap: 6, flexWrap: "wrap" }}>
                 <Badge>{previewSource.category}</Badge>
                 <Badge tone="info">{previewSource.format}</Badge>
-                <Badge tone={previewSource.license_verified ? "ok" : "warn"}>{previewSource.license}</Badge>
+                <Badge tone={previewSource.license_verified ? "ok" : "warn"}>{licenceBadgeText(previewSource)}</Badge>
+                {previewSource.tool_licence ? (
+                  <Badge tone="neutral">{`code licence ${previewSource.tool_licence} (not the content's)`}</Badge>
+                ) : null}
                 <Badge tone={previewSource.commercial_ok ? "ok" : "neutral"}>
                   {previewSource.commercial_ok ? "Commercial OK" : "Non-commercial / verify"}
                 </Badge>
@@ -310,8 +319,8 @@ export function OpenKnowledgePanel() {
         <div className="row" style={{ gap: 8, alignItems: "center", flexWrap: "wrap" }}>
           <Button variant="primary" icon="play" disabled={plan.acceptedIds.length === 0} onClick={generateManifest}>
             {autoQueue
-              ? `Queue ${plan.acceptedIds.length} source(s) → ${DEST_LABELS[destination]}`
-              : `Confirm ${plan.acceptedIds.length} source(s) → ${DEST_LABELS[destination]}`}
+              ? `Make a list of ${plan.acceptedIds.length} source(s) for: ${DEST_LABELS[destination]}`
+              : `Confirm and make a list of ${plan.acceptedIds.length} source(s) for: ${DEST_LABELS[destination]}`}
           </Button>
           <Button size="sm" variant="ghost" onClick={() => void verifyWithRuntime()}>
             Verify with live runtime
@@ -343,7 +352,7 @@ export function OpenKnowledgePanel() {
         {confirmedJsonl !== null ? (
           <CodeBlock
             code={confirmedJsonl}
-            label={`Verified ${DEST_LABELS[destination]} manifest (${plan.acceptedIds.length} JSONL row(s))`}
+            label={`List for ${DEST_LABELS[destination]}: ${plan.acceptedIds.length} JSONL row(s), nothing downloaded yet`}
           />
         ) : null}
       </div>

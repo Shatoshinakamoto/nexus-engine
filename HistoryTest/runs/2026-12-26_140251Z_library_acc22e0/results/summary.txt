@@ -1,0 +1,11 @@
+id: 2026-12-26_140251Z_library_acc22e0
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 736
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 442.6
+commit: acc22e06c2820471036ad677b6fcb5f13f23eb75
+machine: cloud
