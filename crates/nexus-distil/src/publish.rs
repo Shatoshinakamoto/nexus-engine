@@ -857,7 +857,7 @@ mod tests {
         );
         assert!(!readme.contains("PROVIDER-TEXT"));
 
-        // The hub's own packer takes the folder and reads base and rank from the adapter.
+        // The hub's own packer takes the folder and reads base and rank from the adapter, with and without the records.
         let plain = w.at("plain");
         write(
             &w.store,
@@ -873,30 +873,38 @@ mod tests {
             .contains("evidence/"));
         let cmd = f.pack_command(&plain);
         let after = |k: &str| cmd[cmd.iter().position(|x| x == k).unwrap() + 1].clone();
-        let staged = nexus_share::publish::stage(
-            &plain,
-            &w.at("staged"),
-            &nexus_share::publish::PackOptions {
-                kind: nexus_share::kinds::Kind::Lora,
-                name: "maths-helper".into(),
-                version: after("--version"),
-                title: after("--title"),
-                summary: after("--summary"),
-                licence: after("--licence"),
-                categories: vec![],
-                tags: vec![],
-                readme: None,
-                publisher: None,
-                parent: None,
-                pointer_only: false,
-                source_urls: vec![],
-                mature: false,
-                apply_redaction: false,
-                created_at: String::new(),
-            },
-        )
-        .unwrap();
+        let pack = |from: &Path, to: &str| {
+            nexus_share::publish::stage(
+                from,
+                &w.at(to),
+                &nexus_share::publish::PackOptions {
+                    kind: nexus_share::kinds::Kind::Lora,
+                    name: "maths-helper".into(),
+                    version: after("--version"),
+                    title: after("--title"),
+                    summary: after("--summary"),
+                    licence: after("--licence"),
+                    categories: vec![],
+                    tags: vec![],
+                    readme: None,
+                    publisher: None,
+                    parent: None,
+                    pointer_only: false,
+                    source_urls: vec![],
+                    mature: false,
+                    apply_redaction: false,
+                    created_at: String::new(),
+                },
+            )
+            .unwrap()
+        };
+        let staged = pack(&plain, "staged");
         assert_eq!(staged.manifest.compat.unwrap()["base"]["sha256"], BASE);
+        // The same folder with its signed records: the hub knows both formats and finds them about this adapter.
+        let kept: Vec<_> = pack(&out, "staged-records").manifest.files;
+        for rel in ["evidence/result.json", "evidence/verdict.json"] {
+            assert!(kept.iter().any(|f| f.path == rel), "{rel}");
+        }
     }
 
     #[test]
