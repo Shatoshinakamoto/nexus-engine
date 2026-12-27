@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "7931e15605a9175595598cfc636bb951f74b895acf7a38a456a67ab1f8787a07",
+   "size": 1437
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "ba064ce08d9d992bcdd324b60c8032a4983ecc17e496e2b26a6c93b56a5369cf",
+   "size": 122
+  },
+  "logs/e2e-tiers.log": {
+   "sha256": "8a4fd855d141258504e6adde22a115ebdb89103fff01048b0df050138514d392",
+   "size": 28654
+  },
+  "results/summary.txt": {
+   "sha256": "53b02250735dbb27432b4b55785b262631325d37398da68b84840009d05842cc",
+   "size": 260
+  }
+ },
+ "previous": {
+  "manifest_sha256": "53641682991390e3cf73f43c5ce53c8e8a75159a9eb17d411e3d7536fd072973",
+  "run_id": "2026-12-27_000052Z_bench_70de4e6"
+ },
+ "run": {
+  "area": "e2e",
+  "branch_or_pr": "claude/project-thread-6wg5kf",
+  "collected_utc": "2026-12-27T00:00:53Z",
+  "commit": "70de4e66c1a1b17687418af28211346f45565f77",
+  "count_unit": "",
+  "date_utc": "2026-12-27T00:00:53Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-27_000053Z_e2e_70de4e6",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 234,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "Claude (cloud thread)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "E2E tiers 1-4",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "a4228354032e16268d7b42cff1ddc7776d8e6569bbabee8e007788b4d8ca92e7",
+   "size": 1652
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "797626d7bdb7fdc18ec754505f4a1d04fcf73eba2288f42a51dfd829e436a1e7",
+   "size": 132
+  },
+  "logs/scan.log": {
+   "sha256": "bc661690ce9cecf7ccde4204874e2a446c58ebf5bbc81aff6a3092037d031416",
+   "size": 776
+  },
+  "results/summary.txt": {
+   "sha256": "6bf02ad7ec4352d88b95a63fc4775156568dbeaefc264c9c81236cc271f38769",
+   "size": 293
+  }
+ },
+ "previous": {
+  "manifest_sha256": "967ace4b836392c0cde52f85f290c14cd6c7f0625be85c784acea747e10f9eae",
+  "run_id": "2026-12-27_000053Z_e2e_70de4e6"
+ },
+ "run": {
+  "area": "security-scan",
+  "branch_or_pr": "claude/project-thread-6wg5kf",
+  "collected_utc": "2026-12-27T00:00:56Z",
+  "commit": "70de4e66c1a1b17687418af28211346f45565f77",
+  "count_unit": "",
+  "date_utc": "2026-12-27T00:00:55Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-27_000055Z_security-scan_70de4e6",
+  "kind": "scan",
+  "machine": "cloud",
+  "passed": null,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "Claude (cloud thread)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Secret scan of the branch and cargo audit",
+  "verdict": "partial",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

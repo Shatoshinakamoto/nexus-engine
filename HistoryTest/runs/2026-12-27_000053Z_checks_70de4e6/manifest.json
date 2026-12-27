@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "8d83b0b0e11112156d48d17637eb0afec3d007dc5a7ae2ad219f71d577097937",
+   "size": 1746
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "693d695a5f7d0a38fb0e8f729242f61c1e2d53194ff69c2ededb373a3c5386e2",
+   "size": 125
+  },
+  "logs/static.log": {
+   "sha256": "b88c4ad813717193032b37ef9492260193b2d9bd2ddab2649a61edd3d77a7060",
+   "size": 852
+  },
+  "results/summary.txt": {
+   "sha256": "14abbb8831d7977c6eaff415bca8a24bb5fcb0625559ead4ee4abbb1edc49f80",
+   "size": 283
+  }
+ },
+ "previous": {
+  "manifest_sha256": "967ace4b836392c0cde52f85f290c14cd6c7f0625be85c784acea747e10f9eae",
+  "run_id": "2026-12-27_000053Z_e2e_70de4e6"
+ },
+ "run": {
+  "area": "checks",
+  "branch_or_pr": "claude/project-thread-6wg5kf",
+  "collected_utc": "2026-12-27T00:00:53Z",
+  "commit": "70de4e66c1a1b17687418af28211346f45565f77",
+  "count_unit": "",
+  "date_utc": "2026-12-27T00:00:53Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-27_000053Z_checks_70de4e6",
+  "kind": "build",
+  "machine": "cloud",
+  "passed": null,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "Claude (cloud thread)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Format, clippy, release build, command output, document and contract checks, npm tests",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

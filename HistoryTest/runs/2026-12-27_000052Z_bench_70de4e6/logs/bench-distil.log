@@ -1,0 +1,22 @@
+     Running unittests src/lib.rs (target/debug/build/nexus-bench/846b76f1a8ada049/out/nexus_bench-846b76f1a8ada049)
+test result: ok. 168 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.34s
+     Running unittests src/bin/nexus-bench.rs (target/debug/build/nexus-bench/70bc61b786ddf629/out/nexus_bench-70bc61b786ddf629)
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/cli_options.rs (target/debug/build/nexus-bench/210c4047523ed36d/out/cli_options-210c4047523ed36d)
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.19s
+     Running tests/evidence_vectors.rs (target/debug/build/nexus-bench/7a64b4ea394b58be/out/evidence_vectors-7a64b4ea394b58be)
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+     Running tests/hardware_export.rs (target/debug/build/nexus-bench/1a1e54980691998b/out/hardware_export-1a1e54980691998b)
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/host_vectors.rs (target/debug/build/nexus-bench/6c4c4f3be60c9733/out/host_vectors-6c4c4f3be60c9733)
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
+     Running tests/job_parts.rs (target/debug/build/nexus-bench/d3613eef85ab93ed/out/job_parts-d3613eef85ab93ed)
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.28s
+     Running unittests src/lib.rs (target/debug/build/nexus-distil/a50994dbdfab2ab5/out/nexus_distil-a50994dbdfab2ab5)
+test result: ok. 96 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.69s
+     Running unittests src/bin/nexus-distil.rs (target/debug/build/nexus-distil/b214e0eef8394a0e/out/nexus_distil-b214e0eef8394a0e)
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/cli.rs (target/debug/build/nexus-distil/fd56a711c59e24c7/out/cli-fd56a711c59e24c7)
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.34s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s

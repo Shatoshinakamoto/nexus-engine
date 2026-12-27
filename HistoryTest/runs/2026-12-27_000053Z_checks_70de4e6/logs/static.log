@@ -1,0 +1,22 @@
+cargo fmt -- --check: pass
+warning: `nexus-pq-sign` (manifest) generated 1 warning
+    Finished `dev` profile [unoptimized] target(s) in 8m 10s
+    Finished `release` profile [optimized] target(s) in 13m 29s
+release exit 0
+mend: 0 tracked file(s) with conflict markers
+OK   38 features, 588 routes (86 proxy + 502 runtime), 13 CLI commands covered.
+PASS: 16860 capabilities listed in .md and .txt; 16577 ticked, each backed by an archived HistoryTest run.
+local HTTP check: 30 uses in 15 files, all reviewed
+workflow-v1 schema valid; 1 positive fixture accepted; 4 schema-negative fixtures rejected; duplicate keys rejected; cyclic DAG left to semantic validators.
+ok   sheet-print
+ok   sheet-print-exact
+ok   sheet-print-concise
+ok   sheet-print-json
+ok   sheet-print-history
+ok   bench-block
+# tests 6
+# pass 6
+# fail 0
+# tests 34
+# pass 34
+# fail 0

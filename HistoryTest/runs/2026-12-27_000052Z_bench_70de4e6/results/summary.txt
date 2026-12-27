@@ -1,0 +1,11 @@
+id: 2026-12-27_000052Z_bench_70de4e6
+verdict: pass
+verdict_reason: not recorded
+passed: 2099
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 70de4e66c1a1b17687418af28211346f45565f77
+machine: cloud
