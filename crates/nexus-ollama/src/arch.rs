@@ -3117,6 +3117,15 @@ pub fn classify_safetensors(
     // SECURITY: fail closed (CWE-754, mock audit MA-23). Hugging Face Gemma checkpoints store RMSNorm weights as `w`
     // (the model computes `1 + w`), scale the embedding and use GeGLU. Gemma 2 is handled (names above, variant below,
     // `1 + w` in the compiler); the other generations would compile to a model that writes nonsense.
+    // SECURITY: fail closed (CWE-754): a BERT-type folder has no decoder layers, so it would load and answer nothing.
+    if matches!(
+        family.as_str(),
+        "bert" | "roberta" | "xlm-roberta" | "distilbert" | "modernbert" | "nomic_bert"
+    ) {
+        return Err(Error::Unsupported(format!(
+            "'{family}' encoders load from GGUF only; use the GGUF build of this model"
+        )));
+    }
     if family.starts_with("gemma") && !gemma2 {
         return Err(Error::Unsupported(format!(
             "architecture '{family}' from safetensors is not supported yet (its norms and embedding need Gemma \

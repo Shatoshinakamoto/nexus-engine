@@ -2919,6 +2919,7 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-26_174318Z_distil_d615c74,2026-12-26T17:43:18Z,distil,d615c74,,cloud container,pass,103,0,0,Distillation and LoRA records: one release for the command and the desktop
 2026-12-26_174333Z_lora-service_d615c74,2026-12-26T17:43:33Z,lora-service,d615c74,,cloud container,invalid,1875,6,13,"INVALID (The test machine had less than 16 GiB of free disk, so the drive safeguard of the runtime refused every step that writes a model: four of the six failed tests name disk-floor, the other two a"
 2026-12-26_174500Z_runtime-ltx-studio_465aee1,2026-12-26T17:45:00Z,runtime-ltx-studio,465aee1,claude/project-thread-uc50h4,cloud container,pass,9295,0,176,"LTX batch 2: media recipes, the assistant's queue, Studio's gallery and stored files, room before a refusal, licence lis"
+2026-12-26_175528Z_runtime_920c0dd,2026-12-26T17:55:28Z,runtime,920c0dd,,cloud container,pass,6184,0,150,"Sweep, runtime and loading rows: measurements and full local replay of the checks"
 2026-12-26_180808Z_distil_64beeaf,2026-12-26T18:08:08Z,distil,64beeaf,,cloud container,pass,105,0,0,Distillation and LoRA records with the gateway's demand
 2026-12-26_181328Z_lora-service_64beeaf,2026-12-26T18:13:28Z,lora-service,64beeaf,,cloud container,pass,1881,0,13,"nexus-runtime: LoRA jobs for other machines from the desktop (LTS-8), lessons by demand"
 2026-12-26_182324Z_desktop_64beeaf,2026-12-26T18:23:24Z,desktop,64beeaf,,cloud container,pass,51,0,0,NEXUS Desktop: where to train a LoRA adapter (LTS-8)

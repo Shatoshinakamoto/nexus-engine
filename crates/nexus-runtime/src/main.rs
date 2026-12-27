@@ -785,6 +785,9 @@ enum Commands {
         /// Do not carry NOTE: lines between cycles.
         #[arg(long)]
         no_notes: bool,
+        /// Keep the model's memory of earlier slices, so each cycle reads only the new ones (replaces notes).
+        #[arg(long)]
+        carry_state: bool,
         /// Prompt-token cap per cycle (256..=1048576).
         #[arg(long)]
         max_prompt_tokens: Option<usize>,
@@ -4719,6 +4722,7 @@ async fn dispatch(cli: Cli) -> nexus_runtime::Result<()> {
             max_new_tokens,
             confirm,
             no_notes,
+            carry_state,
             max_prompt_tokens,
             state,
             state_out,
@@ -4799,6 +4803,9 @@ async fn dispatch(cli: Cli) -> nexus_runtime::Result<()> {
             }
             if no_notes {
                 req.insert("carry_notes".into(), false.into());
+            }
+            if carry_state {
+                req.insert("carry_state".into(), true.into());
             }
             let request: rs::RetrievalProfile =
                 serde_json::from_value(serde_json::Value::Object(req))

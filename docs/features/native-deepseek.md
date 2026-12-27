@@ -104,6 +104,12 @@ reference implementation of the Hugging Face DeepSeek-V2 model; the tokenizer fi
 - **Ordered reader (DRV-6, opt-in)**: `NEXUS_ORDERED_READER=1` instead uses ONE background reader that pages the next
   layer and the chosen experts in, in file order, so it does not compete with the demand faults; it replaces the
   prefetch above when both are set. Not yet timed on the 671B (see [drive safeguards](drive-safeguards.md)).
+- **Guessing the next experts (SWP-W5, opt-in)**: `NEXUS_EXPERT_GUESS=1` together with the ordered reader. Before a
+  layer's attention runs, its router is asked which experts it would pick for the state so far, and the reader starts on
+  those. The real choice comes after attention as always, so the output cannot change. On Granite 3.1 1B-A400M the guess
+  holds 92.2% of the experts that are then used ([run](../../HistoryTest/runs/2026-12-26_175528Z_runtime_920c0dd/RUN.md)). It is no gain on a fast drive: Granite in
+  Q8_0 (1.42 GB) with 800 MB of memory took 113 to 120 ms per token, against 96 to 101 ms with the ordered reader alone
+  and 108 to 110 ms with neither. Try it only on a slow drive.
 - **Hot expert copies (DRV-5, opt-in)**: `NEXUS_HOT_EXPERT_CACHE=<GiB>` keeps RAM copies of experts read at least
   3 times, so a model larger than RAM stops re-reading its hot experts from the drive. Not with elastic precision.
 - **Profiling**: `NEXUS_LAYER_PROFILE=1` prints the time spent in attention, MoE blocks, routed experts and dense FFNs.
