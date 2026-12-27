@@ -162,6 +162,12 @@ pub struct SupervisedSpec {
     /// `None` keeps the sanitized-environment baseline.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub isolation: Option<crate::isolation::IsolationTarget>,
+    /// ALR-3 provenance: the normalized basename of an engine that passed
+    /// `engine_allowlist::validate_engine_launch_spec`, when this spec was
+    /// built through `engine_allowlist::to_supervised`. `None` for ordinary
+    /// backend specs, so the field does not affect any other caller.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub allowlist_stem: Option<String>,
 }
 
 impl SupervisedSpec {
@@ -713,6 +719,7 @@ mod tests {
             policy: policy(),
             memory_limit_mb: Some(256),
             isolation: None,
+            allowlist_stem: None,
         };
         assert!(good.validate().is_ok());
         // A shell string is refused: argv vector only (`CWE-78`).
