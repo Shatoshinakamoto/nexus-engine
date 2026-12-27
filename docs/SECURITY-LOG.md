@@ -7,6 +7,15 @@
 - **Why it is secure now:** not on the open-writes list, so it needs the management token; unknown names are refused; no I/O.
 - **Verification:** `cargo test -p nexus-runtime --test answer_check_route` (401 without token, 400 for unknown or oversized).
 
+## 2026-12-27 — Optional fallback models for a failing chat
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-400, CWE-117, CWE-532; NIST SP 800-53 SC-5
+- **Severity:** not scored; the switch is off by default.
+- **Affected:** `crates/nexus-proxy/src/{degrade.rs,server.rs}`, `crates/nexus-store/src/degradation.rs`
+- **What changed:** an upstream failure is retried on named models and may be answered from stored memories.
+- **Why it is secure now:** retries go through the same route and checks, the response names what answered, and stored memories go only to a caller who could already chat.
+- **Verification:** `cargo test -p nexus-proxy --test degrade_chat` passed.
+
 ## 2026-12-26 — Optional outlined chat answers
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-20, CWE-200, CWE-345, CWE-400, CWE-359; NIST SP 800-53 SI-7, AC-3

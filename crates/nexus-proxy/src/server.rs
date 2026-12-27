@@ -397,6 +397,7 @@ pub const CHAT_MAX_BODY_BYTES: usize = 24 * 1024 * 1024;
 
 /// Builds the configured Axum router with all middleware and routes.
 pub fn build_router(state: AppState) -> Router {
+    let degrade_state = state.clone();
     // Captured before `.with_state(state)` consumes state, for the opt-in ARTEX nest below.
     let artex_http = state.http_client.clone();
     // Domain XIV quality layer (opt-in per request through headers; untouched pass-through otherwise).
@@ -711,6 +712,11 @@ pub fn build_router(state: AppState) -> Router {
         .merge(xiv_api_shape_routes(Arc::clone(&api_shape)))
         .fallback(not_found_handler)
         .with_state(state)
+        // CAP-440: opt-in fallback models and evidence answer for a chat whose model fails (degrade.rs).
+        .layer(middleware::from_fn_with_state(
+            degrade_state,
+            crate::degrade::layer,
+        ))
         // Opt-in 9router port (crates/nexus-router9) under /r9, only with --router9 or NEXUS_ROUTER9=1 (owner rule:
         // unstable code stays opt-in). It keeps its own state and config file; the gates and CORS layers below apply
         // to it too.

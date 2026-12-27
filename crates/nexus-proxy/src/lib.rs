@@ -26,6 +26,7 @@
 pub mod artex;
 pub mod cache;
 pub mod decepticon;
+pub mod degrade;
 pub mod engine_registry;
 pub mod error;
 pub mod events;

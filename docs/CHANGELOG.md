@@ -3,6 +3,12 @@
 ### Added
 - `POST /v1/nexus/answer/check` ([page](features/answer-check.md)): run named fourth-mode checks (diagrams, quotes, numbers, contradictions, requirements, calibration, request load, hidden characters, deep-grid records) on a finished answer. Test: `crates/nexus-runtime/tests/answer_check_route.rs`.
 
+## 2026-12-27 - Fallback models for a failing chat
+
+### Added
+- `NEXUS_DEGRADE_MODELS` on the proxy (off by default): fallback models, then the memory store, when a chat's model
+  fails (CAP-440). The ladder moved to `nexus-store`; the runtime re-exports it.
+
 ## 2026-12-26 - Outlined chat answers
 
 ### Added

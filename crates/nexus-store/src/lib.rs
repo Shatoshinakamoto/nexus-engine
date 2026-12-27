@@ -48,6 +48,7 @@ pub mod capsule;
 pub mod conncell;
 /// Multi-agent coordination on the task graph (fourth mode CAP-418..420): CAS, leases, hypothesis gate.
 pub mod coordination;
+pub mod degradation;
 pub mod failure_memory;
 /// Fourth-mode embedded database engine (Domain VII); opt-in with the `sqlite-nx` feature.
 #[cfg(feature = "sqlite-nx")]

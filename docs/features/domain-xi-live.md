@@ -9,6 +9,7 @@ switch is off by default: without it the runtime behaves as before.
 |---|---|---|
 | CAP-425 | The proxy's packing size follows the question: 250 words for a short one, up to 2,000 for work over several files | `NEXUS_PACK_AUTO_BUDGET=1` (proxy) |
 | CAP-433 | A chat answer comes back as its first paragraph plus a handle for each further section | request header `x-nexus-outline: 1` |
+| CAP-440 | A chat whose model fails is answered by a smaller one, or from the memory store | `NEXUS_DEGRADE_MODELS=a,b` (proxy) |
 | CAP-434 | Adds one line with the operating system, shell, path separator, time zone, locale and local time to chat requests | `NEXUS_ENV_CONTEXT=1` |
 | CAP-437 | A long last message ("material, blank line, question") is cut to the lines the question is about | `NEXUS_CONTEXT_FOLD_WORDS=<n>` |
 | CAP-415 | A long history keeps the last 3 turns, tagged facts and the older lines the last message is about | `NEXUS_CONTEXT_FOLD_WORDS=<n>` |
@@ -77,6 +78,14 @@ CAP-425, proxy in front of the runtime, same model, one run of `scripts/real/mea
 The sums are within what this small model gets wrong by chance. A short question about something
 further back than about 250 words may lose it: that was not measured here.
 
+CAP-440, proxy: with `NEXUS_DEGRADE_MODELS=mid,small` (up to three, largest first), a chat on
+`/api/chat` or `/v1/chat/completions` whose model fails upstream is retried with those models. A
+model larger than the free RAM is not started (read on Linux). If none answers, a non-streamed
+request gets the matching entries of the proxy's memory store, labelled `nexus-evidence`. The
+response header `x-nexus-degraded` says what answered. A mistyped model name also fails upstream, so
+it is answered by a fallback too: read the header. Not measured for answer quality; it only replaces
+an error.
+
 ## Domain XI rows not connected here, and why
 
 | Row | Why not |
@@ -85,7 +94,6 @@ further back than about 250 words may lose it: that was not measured here.
 | CAP-428 scheduler plugins | No running path picks slices step by step, so there is nothing to schedule. |
 | CAP-432 shadow-clone test | The engine does not apply an `.nxdelta` overlay while it generates. |
 | CAP-438 overnight goal runner | It needs an agent that proposes and runs tool actions under the envelope. The `nexus` terminal agent could, but is not wired to it. |
-| CAP-440 degradation ladder | A chat request has no lower sweep modes or evidence store to fall back to. |
 
 CAP-426, 427, 431 and 436 were already partly reached and are not changed here. CAP-407 to 411 and
 418 to 420 are handled with the engine rows.
