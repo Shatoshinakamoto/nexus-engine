@@ -2900,3 +2900,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-26_224756Z_runtime-memory_bddefc7,2026-12-26T22:47:56Z,runtime-memory,bddefc7,589,cloud container,pass,7261,0,0,"PR 589 with main (601 and 612) in: Rust workspace, desktop core, release build, E2E tiers, real models"
 2026-12-26_233454Z_browser-agent-gate_ac644a2,2026-12-26T23:34:54Z,browser-agent-gate,ac644a2,,cloud container,fail,20,0,,"Route memory gate (NTI-133) with the 7B: 10 of 10 twice, 17% fewer model calls, gate of 30% not met"
 2026-12-26_234521Z_browser-agent_4f36b80,2026-12-26T23:45:21Z,browser-agent,4f36b80,,cloud container,pass,697,0,,"nexus-proxy suite and the egress surface audit after NTI-133, NTI-158 and the fix for pull request 608"
+2026-12-27_000013Z_browser-agent_1198593,2026-12-27T00:00:13Z,browser-agent,1198593,,cloud container,pass,2478,0,,"Pull request 608 after merging main (#589, #601, #612): proxy, desktop core, window tests"

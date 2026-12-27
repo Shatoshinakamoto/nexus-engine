@@ -1,0 +1,11 @@
+id: 2026-12-27_000013Z_browser-agent_1198593
+verdict: pass
+verdict_reason: not recorded
+passed: 2478
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 1198593fc63ddcb05598583f7557c9a215325ab2
+machine: cloud

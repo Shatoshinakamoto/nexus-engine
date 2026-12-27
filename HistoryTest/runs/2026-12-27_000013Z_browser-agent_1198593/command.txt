@@ -1,0 +1,1 @@
+cargo test --locked -p nexus-proxy --no-fail-fast; cargo test --locked -p nexus-runtime --test egress_surface_audit; cargo test --locked -p claude-rust-core --no-fail-fast; npm test
