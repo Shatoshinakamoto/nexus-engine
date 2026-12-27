@@ -1,0 +1,19 @@
+# engines/python/requirements.lock
+# PINNED, SHA-256 locked dependencies for the ALR-5 Python reference engine.
+# Verified 2026-12-27 against PyPI wheels (see docs/SECURITY-LOG.md entry).
+#
+# Install with:  python -m pip install --require-hashes -r engines/python/requirements.lock
+# Re-resolve / re-hash with:
+#   pip download --no-deps -d /tmp/lockcheck <pins>
+#   sha256sum /tmp/lockcheck/*.whl
+#
+# torch ships a very large wheel; the CUDA/ROCm variants come from their own
+# index (see docs/features/python-engine.md) and are NOT pinned here because
+# this CPU wheel is what the CI/conformance runs use.
+5303c67415fde762889ca337db79d27b755b8bd09cef314fa7a4340bb30bfd2b  fastapi==0.162.5
+70bcd10edfe697fb2dad6e40af2234b9d8ece9a41a99761405121ebda1c3c1cd  gguf==0.19.0
+42ecfd93ede47bdd333daebbf66a32d7bfe2e18752754fe4d2d4f98a0179d801  huggingface_hub==2.4.0
+096ec1a98435df7beb08853bb5aa9081a84f23d0adc67ed1a0a10550f608373f  safetensors==0.8.0
+cf02d11e13819807389e172ecb8f400f6135969af860e2a9f677f67a011e6194  torch==2.15.0
+505b39d3e45a3715f3acb81b858eb245ce1a462373b7f99e26f0dcd41ed4cd0f  transformers==5.24.1
+505bdb0f318731d45f1f712071fc781a8981f6847a31c902c9f5e652d4f67faf  uvicorn==0.54.0
