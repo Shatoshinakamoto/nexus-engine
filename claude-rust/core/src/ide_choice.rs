@@ -24,6 +24,7 @@ use serde_json::{json, Value};
 use crate::external_ide;
 use crate::fsutil::{ensure_private_dir, read_text_capped, write_file_atomic};
 use crate::ide_program::{self, Checked, Problem};
+use crate::ide_registry;
 
 /// Our own IDE, the default.
 pub const NEXUS_P2P_IDE: &str = "nexus-p2p-ide";
@@ -173,20 +174,28 @@ pub fn status(choice: &Choice, usual: Option<PathBuf>, home: &Path, others: bool
 /// The Kairos tile: on Windows whether its command file lies at the default place, elsewhere "unknown", because
 /// looking for it there is not built yet (row FQK-4). NEXUS never starts it, so `canOpen` is always false, and on
 /// Windows it cannot be chosen (plan 4.1).
+///
+/// When a build has the contract's registry reader (FQK-43) and a row is registered, the state and the path come
+/// from the registry value instead: the file itself is only checked at the start, never here, so this reads the
+/// registry and does not look at the file. Without a registered row, and before the names of section 2 are
+/// approved, the tile stays as it was.
 fn kairos_tile(stored: &Stored, home: &Path) -> Value {
     let chosen = stored.chosen == KAIROS;
-    let state = if !cfg!(windows) {
-        "unknown"
-    } else {
-        let show = stored.show_other;
-        if !show {
-            // The contract's rows don't appear when the switch is off.
-            "notShowing"
-        } else if plain_file_below(home, &external_ide::KAIROS_WINDOWS_COMMAND) {
-            "commandFound"
-        } else {
-            "notFound"
+    let (state, path) = if cfg!(windows) && !external_ide::REGISTERED.is_empty() {
+        // FQK-43: the registry value is the only place to look. The text is not checked here; the check runs
+        // when the person presses Open, and "Installed, not checked yet" is the state until then.
+        let row = &external_ide::REGISTERED[0];
+        match ide_registry::control_path(row) {
+            ide_registry::Read::Missing => ("notFound", Value::Null),
+            ide_registry::Read::Unusable => ("unsafe", Value::Null),
+            ide_registry::Read::Text(p) => ("found", json!(p)),
         }
+    } else if !stored.show_other {
+        ("notShowing", Value::Null)
+    } else if plain_file_below(home, &external_ide::KAIROS_WINDOWS_COMMAND) {
+        ("commandFound", Value::Null)
+    } else {
+        ("notFound", Value::Null)
     };
     json!({
         "id": KAIROS,
@@ -194,7 +203,7 @@ fn kairos_tile(stored: &Stored, home: &Path) -> Value {
         "canChoose": !chosen && !cfg!(windows),
         "state": state,
         "reason": Value::Null,
-        "path": Value::Null,
+        "path": path,
         "picked": false,
         "canOpen": false,
     })

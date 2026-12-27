@@ -138,6 +138,7 @@ mod tests {
         assert!(matches!(control_path(&ide), Read::Missing | Read::Unusable | Read::Text(_)));
     }
 
+
     /// A full round trip through the real registry of the signed-in person, under a key of this test only. The key is
     /// removed at the end, and the value is never a real program path, so no test can point NEXUS at a file.
     #[cfg(windows)]
