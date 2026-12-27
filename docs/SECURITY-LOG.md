@@ -1,3 +1,14 @@
+## 2026-12-26 — The commands that write updates keep the free-space floor
+- **Type:** patch
+- **CVE / CWE / advisory:** none; CWE-400, CWE-636; NIST SP 800-53 SC-5
+- **Severity:** own estimate, not an official score: CVSS 3.1 3.3 (AV:L/AC:L/PR:N/UI:R/S:U/C:N/I:N/A:L). No EPSS and no KEV entry, because there is no CVE.
+- **Affected:** `crates/nexus-runtime/src/main.rs` (`update sign`, `aggregate`, `pack`, `unpack`, `train-lora`)
+- **What changed:** the file writer asks for the floor only inside a job's write scope, and no command opens one, so these commands wrote however full the drive was. Each of them now checks the floor of the growth limits (policy file, then `NEXUS_GROWTH_MIN_FREE_GIB`) before it writes. A limits file that cannot be read, or free space that cannot be read while a floor is set, refuses the write.
+- **Why it is secure now:** a command cannot fill the drive past what the person keeps free (SC-5), and it fails closed (CWE-636).
+- **Correction:** the entry below about a bare file name said that `--out model.nxu` was checked. That was true for jobs, not for these commands. A check on Windows found it.
+- **Residual risk:** the figure is taken before the write, so another program can still use the space in the meantime. The small sidecar files of `nxn` are not checked.
+- **Verification:** [`2026-12-26_213034Z_engine_a4af680`](../HistoryTest/runs/2026-12-26_213034Z_engine_a4af680/RUN.md). Windows: compiled only, not run there yet.
+
 ## 2026-12-26 — Loaded models cannot fill the RAM any more, and an eject says what it did
 - **Type:** hardening (resource limits on by default)
 - **CVE / CWE / advisory:** none. CWE-400 / CWE-770 (memory without a limit), CWE-1188 (a limit that was off by default and that a typing mistake switched off), CWE-362 (which model is unloaded), CWE-345 (list cache); NIST SP 800-53 SC-5, SC-6, SI-10.
@@ -28,6 +39,17 @@
 - **Why it is secure now:** a pass needs the same statement and the same meaning of every word in it, compared on terms that the checker made itself (SI-7). The kernel checks everything that the solution adds.
 - **Residual risk:** `lean`, its libraries and the folders that the person adds are trusted as found. The run that turns the solution's compiled file into text loads that file, and only the sandbox holds a file that attacks Lean's loader; with `--sandbox off` nothing does. The verdict says nothing about whether the task states what a person meant. Receipts of older versions (`nexus-lean-check/1`) should be checked again.
 - **Verification:** [`2026-12-26_203320Z_claude-desktop_6808b3c`](../HistoryTest/runs/2026-12-26_203320Z_claude-desktop_6808b3c/RUN.md) with Lean 4.22.0: changed meanings, forged compiled files, imports by path and hidden open statements refused, unchanged tasks with own types passed.
+
+## 2026-12-26 — Kept prompts were reused across tenants
+- **Type:** patch
+- **CVE / CWE / advisory:** none; CWE-524, CWE-208; NIST SP 800-53 AC-4, SC-4
+- **Severity:** not scored. It needs a runtime that several callers use, and a caller who measures answer times. No CVE, so no EPSS or KEV entry.
+- **Affected:** `crates/nexus-runtime/src/{engine,server}.rs`, since the server turns the prompt prefix cache on by itself (`LC-40`, 2026-12-07)
+- **What changed:** a request with `x-nexus-tenant` or `x-nexus-workspace` ends the default reuse of prompts for the whole process and drops what was kept; nothing more is read from the disk prefix folder, and no later prompt is written to it. Before, a second tenant's prompt could be answered from what a first tenant had sent.
+- **Why it is secure now:** the runtime cannot check who a caller is, so it does not share between named callers at all. The `p2p-ai` profile and the zero-retention mode kept the cache off before and still do.
+- **Residual risk:** several people who send neither header cannot be told apart; [the page](features/serving-runtime.md#8-prefix-sharing-nexus_prefix_cache---implemented-tested-with-a-real-model) says to set `NEXUS_PREFIX_CACHE=0` there. A set `NEXUS_PREFIX_CACHE` keeps reuse on, also on a `p2p-ai` node. One caller can switch the gain off for all until restart (`BML-16`). Memory that is freed is not overwritten.
+- **Dependencies:** none added or raised.
+- **Verification:** `prefix_callers_apart` (a second caller gets no reuse) and `lc40_prefix_cache_default` (off in the `p2p-ai` profile): [`2026-12-26_223613Z_runtime-bml_0c84ddb`](../HistoryTest/runs/2026-12-26_223613Z_runtime-bml_0c84ddb/RUN.md).
 
 ## 2026-12-26 — Commands and some routes went around the content check
 - **Type:** patch

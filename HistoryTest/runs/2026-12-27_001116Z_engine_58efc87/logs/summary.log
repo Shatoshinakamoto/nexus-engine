@@ -1,0 +1,302 @@
+lock exit 0 22:53 free=21G
+fmt exit 0 22:53 free=21G
+clippy exit 0 22:55 free=21G
+release build exit 0 23:16 free=20G
+golden exit 0 23:16 free=20G
+release build exit 0
+tier 4 exit 0 E2E Run Complete: total=12, passed=12, failed=0, duration=6168.2ms
+tier 3 exit 0 E2E Run Complete: total=22, passed=22, failed=0, duration=6414.3ms
+tier 1 exit 0 E2E Run Complete: total=100, passed=100, failed=0, duration=17312.5ms
+tier 2 exit 0 E2E Run Complete: total=100, passed=100, failed=0, duration=35207.3ms
+real models exit 0
+test cap340_contrastive_decoding_on_a_real_model_pair has been running for over 60 seconds
+test cap358_confidence_colours_stream_from_a_real_model has been running for over 60 seconds
+test cap376_citation_entailment_on_a_real_nli_model has been running for over 60 seconds
+test cap382_orthogonal_advocate_slice_real_model has been running for over 60 seconds
+test cap376_citation_entailment_on_a_real_nli_model ... ok
+test swp_r10_evidence_check_rejects_the_bridge_and_accepts_the_answer ... ok
+test cap358_confidence_colours_stream_from_a_real_model ... ok
+test cap382_orthogonal_advocate_slice_real_model ... ok
+test cap340_contrastive_decoding_on_a_real_model_pair ... ok
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 150.31s
+/dev/vda        252G   52G   18G  75% /
+SEQR-DONE
+tiers and real models done 23:35 free=18G
+desktop exit 0 23:36 free=23G
+=== ui-types: exit 0
+=== ui-test: exit 0
+=== i18n: exit 0
+=== pack: exit 0
+=== core: exit 0
+OVERALL exit 0
+nexus golden exit 0 23:37 free=23G
+checks exit 0 23:38 free=23G
+fmt: exit 0 
+coverage: exit 0 OK   38 features, 588 routes (86 proxy + 502 runtime), 13 CLI commands covered.;
+fourth: exit 0 
+markers: exit 0 
+local-http: exit 0 
+validate: exit 0 NEXUS ENGINE — OPAQUE-BOX E2E SUITE VALIDATION SUMMARY;
+py-unit: exit 0 Ran 350 tests in 44.174s;OK (skipped=6);
+tier1: exit 0 E2E Run Complete: total=100, passed=100, failed=0, duration=29818.5ms;
+tier2: exit 0 [PASS] T2-F02-03 (898.3ms) - Verify baseline-runner rejects a directory path passed to --output;E2E Run Complete: total=100, passed=100, failed=0, duration=48105.8ms;
+js-mcp-gateway: exit 0 # pass 121;# fail 0;# skipped 0;
+js-nexus-cli: exit 0 # pass 9;# fail 0;# skipped 0;
+js-baseline-runner: exit 0 # pass 6;# fail 0;# skipped 0;
+js-nexus-desktop: exit 0 # pass 34;# fail 0;# skipped 0;
+bridge: exit 0       "status": "passed";      "status": "passed";      "status": "passed";      "status": "passed";
+history: exit 0 
+OVERALL exit 0
+workflow schema exit 1 23:38 free=23G
+rest exit 0 1858 passed 0 failed 23:45 free=20G
+101 fourth_mode_cap_contracts-d3d1c8994110b048 test result: FAILED. 124 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished
+101 fourth_mode_ix_x_real-09aeb88663f8e970 test result: FAILED. 0 passed; 5 failed; 0 ignored; 0 measured; 0 filtered out; finished i
+236 binaries, passed 3748, failed 6, ignored 122
+finished
+runtime done 00:05 free=21G
+33 binaries, passed 648, failed 0, ignored 15
+finished
+proxy done 00:09 free=18G
+deprecated/desktop-rust exit 0 00:10 free=20G
+deprecated/nexus-desktop/src-tauri exit 0 00:10 free=20G
+SEQL-DONE
+0 batched_mla_moe-3cfb1fb71b1f8029 test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.
+0 bench_swarm_lab-212dd084318923d3 test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.
+0 audio_voxtral_real-a35d9cbfca30f9a9 test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.
+0 api_ollama_durations_http-ccc6eb056dd8eb84 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.
+0 adapter_generations_http-7e6048c731a6dd12 test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.
+0 aggregate_cli-e54d9829a8f0b55a test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.
+0 bml12_copy_over_memory-e52c1420444b39a5 test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.
+0 adapter_bind-a2f9c1d78265bb99 test result: ok. 8 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 6.
+0 bml1_lowbit_native-0caadffe7b7796b3 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.
+0 bml3_short_chain_verify-3ffacce14a7cf44c test result: ok. 2 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.
+0 bsl17_prefix_media-5b184743602c9a9b test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.
+0 convert_dbrt_catdb_http-4f178211f9589845 test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.
+0 bml1_default_q2k-479ca921d5370d3c test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.
+0 catdb_snapshot_http-af561ba9c66d8fe2 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.
+0 bml1_lowbit_matvec-c323d5615a94bf98 test result: ok. 8 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.
+0 bsl19_batch_identity-8e2ca25960289325 test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.
+0 coord_wake_real-1cf7e44ab0bcbccc test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.
+0 cpu_threads_flag-4d9dda3fa6873e6c test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.
+0 cube_inject_http-b6da17790d07d6bb test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.
+0 cube_moe_batch-5db86835b4a8e67d test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.
+0 cube_inject-ca0b47ae3612e1ee test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.
+0 cube_inject_real-fcb48f9402db6ad8 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.
+0 cube_folding-14cf990b5a433ff0 test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.
+0 cube_adapters-e128e8d37d44e062 test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.
+0 desktop_tasks_server-1777550923daf459 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.
+0 cube_rollback-0f4b1bc4a9f6c14f test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.
+0 dbrt_load-3be3d2f169e32aa2 test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0
+0 desktop_routes-2dc4e2e1d2c5511f test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.
+0 cube_sessions_flag-a7a68c8b3b7e7d67 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.
+0 diag_public_lab-564933279097641c test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.
+0 cube_slices-51820a6d38196c24 test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.
+0 cube_undo-b3744c73ad270cc2 test result: ok. 5 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 2.
+0 direct_load-28282686c91d5311 test result: ok. 20 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0
+0 egress_surface_audit-28d03e48e0894187 test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.
+0 embeddings_native-5f9eef4dbc03f58b test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.
+0 diagnostics_routes-851679e5c52cd4de test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.
+0 embodb_http_nxdb-901afc688201435f test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.
+0 draft_model_speculation-45c385e5fe941ef9 test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.
+0 embodb_http-9bfb5b4beb9083b9 test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.
+0 distil-07040f45bf52c58f test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.
+0 encoder_bert_real-92f82f8ee7adeca2 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.
+0 fourth_mode_deep_grid_harness-20a3a82dd62b4172 test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.
+0 embodb_swarm_lab_nxdb-bc8a201ff00f3c56 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.
+0 ephemeral_keeps_no_prompt-a6d2524856c3d4e3 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.
+0 fit_route_http-de0d833b08451f73 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.
+0 embodb_swarm_lab-fce41d5ea94d7eab test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.
+0 fourth_mode_deep_i_ii_caps-25a9caa1afb24907 test result: ok. 244 passed; 0 failed; 10 ignored; 0 measured; 0 filtered out; finished in
+101 fourth_mode_cap_contracts-d3d1c8994110b048 test result: FAILED. 124 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished
+0 fourth_mode_iii_v_caps-095bb167129e188c test result: ok. 141 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 
+0 fourth_mode_ix_x_deep-19f42cef35216e46 test result: ok. 82 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5
+0 fourth_mode_ix_x_contracts-2e1f0f6bd769774f test result: ok. 59 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1
+0 fourth_mode_ix_x_close-0d9049f236fbcde8 test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.
+0 fourth_mode_gpu_cells-e134a07cec6dddbd test result: ok. 0 passed; 0 failed; 35 ignored; 0 measured; 0 filtered out; finished in 0
+0 fourth_mode_ix_x_ephemeral-e973d8baa4834c58 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.
+0 fourth_mode_iii_v_deep-a44ccbeb33a97868 test result: ok. 122 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 
+0 fourth_mode_domain_i_ii_finish-217c6e761a4ee296 test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2
+101 fourth_mode_ix_x_real-09aeb88663f8e970 test result: FAILED. 0 passed; 5 failed; 0 ignored; 0 measured; 0 filtered out; finished i
+0 fourth_mode_ix_x_slices-7e2a8cffe58cb1c2 test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.
+0 fourth_mode_pcie_caps-86454775249fdd80 test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.
+0 fourth_mode_ix_x_hoare-3e14bffa3674423e test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.
+0 fourth_mode_pcie_pc-a01868d121c1781c test result: ok. 0 passed; 0 failed; 3 ignored; 0 measured; 0 filtered out; finished in 0.
+0 fourth_mode_ix_x_profiles-92dfc0901a80ccde test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0
+0 fourth_mode_mesh_profiles-f8d120267445e1b3 test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2
+0 fourth_mode_mesh_deep-3a4aacd8a60e6cc6 test result: ok. 118 passed; 0 failed; 5 ignored; 0 measured; 0 filtered out; finished in 
+0 fourth_mode_xiv_api-550c2f5168bc6fe2 test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.
+0 fourth_mode_swarm_sweep_caps-67d9ea58bb2c11b7 test result: ok. 98 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0
+0 fourth_mode_xii_xiii_contracts-1db51025f29c8d59 test result: ok. 56 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6
+0 fourth_mode_xii_xiii_more-9138daf2baf15888 test result: ok. 18 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4
+0 fourth_mode_xii_xiii_profiles-77d03df7535f20cc test result: ok. 12 passed; 0 failed; 20 ignored; 0 measured; 0 filtered out; finished in 
+0 fourth_mode_xi_deep-bd9d5c34bf90a537 test result: ok. 42 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 9
+0 fourth_mode_xii_xiii_deep-c6e2a8d7737f099e test result: ok. 75 passed; 0 failed; 22 ignored; 0 measured; 0 filtered out; finished in 
+0 fourth_mode_xiv_engine_layer-2593e1237c8b1963 test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 10
+0 gemma4_e2b_native-0a97dbb524bc0a20 test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.
+0 gemma3n_audio_native-21b6d6150085a35a test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.
+0 front_matter_stays_local-8f85e9effd35014a test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.
+0 fuse_native-7522f72d6e3df726 test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.
+0 gemma3_pan_scan_real-c438ca8fa4d509b5 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.
+0 gemma3n_native-f73fcae7f8427224 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.
+0 fourth_mode_xiv_layer-7bf84b4c6afdbb85 test result: ok. 33 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2
+0 fourth_mode_xiv_profile_rows-9f7b9480a9c39c28 test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 35
+0 kquant_native-25bb95258899d9db test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.
+0 hot_expert_cache-1c93e63b033a2fbf test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.
+0 hands_presence_http-b113382e29cc60db test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.
+0 grow_native-c8c3262543d4030c test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0
+0 gemma4_moe_synthetic-ab81a20cb08d45b4 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.
+0 lat11_prefill_attention-6b46c598af80a5de test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.
+0 graceful_shutdown-fabd23782cc44ce7 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.
+0 integrity_watch_task-ce6e4475e5cc4848 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.
+0 library_dirs-6403e4f134d5f5b3 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.
+0 lat_prefill_logits-121652b0de0975e0 test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.
+0 lc40_prefix_cache_default-23af12c5e09d1c6a test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.
+0 lfm2_native-87d5cec04dd4282d test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.
+0 load_singleflight-7a566a1f55dcff38 test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.
+0 loaded_models_memory-c5d498c522965020 test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.
+0 lessons_share_lab-6535e4774f1c37f3 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.
+0 lora_deepseek-c9762ccdc87f87da test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 18
+0 ministral3_real-3dadcad19ae3d811 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.
+0 lora_native-5ab3d3dbcd2e5036 test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8
+0 lora_dp-459db035269fe8dd test result: ok. 5 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 20
+0 memory_arbiter_engine_loads-7d16cc1060cdaa71 test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.
+0 media_plan_route-7fa96b7899e14714 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.
+0 mla_kv_compressed-f42f43cce24fe045 test result: ok. 4 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.
+0 lora_moe_gemma-5f925438cb9e85a5 test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 22
+0 lora_service-348786a25e728ca0 test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 31
+0 mpi_inject_real-0d9444c8399caf9b test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.
+0 mpx_authors_real-3a81d5215456d9a2 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.
+0 mpi_media_real-12140884c9d42a3f test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.
+0 mpi_inject_families-c51f62077793cc4f test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.
+0 mla_native-c78da0c0d618b3de test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.
+0 mpi_inject_image-db08a3f196e533bb test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.
+0 mpi_inject_http-68dd5540a3272baf test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2
+0 mpx_compact-05e24fafa0d52af9 test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.
+0 mpx_compact_real-39b03510d887dacb test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.
+0 mpx_linger_real-163ea3f054d4b85c test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.
+0 mpx_real-7e38c4d6e522e5c1 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.
+0 mpx_linger-8da800ac7fa2f714 test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.
+0 mpx_live_params_real-907307ca7a22635a test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.
+0 mpx_rewind_branch-6c42ea2f9f42f286 test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.
+0 mpx_live_params-4da2924b08723c4e test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.
+0 mpx_follow_up-c1a3be9b4d62d360 test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2
+0 mpx_rewind_branch_real-76ee6b89a38426d0 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.
+0 network_training_desktop_contract-84dd7676d04abe07 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.
+0 mpx_tool_result-a1bc7315be8e67cb test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.
+0 mpx_think-516aec1ceddb3bd4 test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.
+0 network_training_lab-9fc0473bd66a9fe4 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.
+0 network_training_relay_lab-bb4550fb232aef33 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.
+0 network_training_sybil_lab-d4d94e92d10639f9 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.
+0 native_backends-f1885938f9c416e8 test result: ok. 18 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3
+0 nns_matvec_pool_real-11bd44001a6271b6 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.
+0 nns_audio_reuse_real-0937f2c6f58de689 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.
+0 nns_frame_reuse_real-58fb49364b2c0418 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.
+0 nns_moe-471ddeb995191bde test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.
+0 nns_plasticity_real-c87042c4b354c434 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.
+0 nns_duplex_voice_real-e6c30d3e065fe3d0 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.
+0 nns_gate-38dedbc8e1b793ec test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.
+0 nns_nxn-7515449d8a7c23e8 test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 13
+0 nti104_ocr-8cafc4298e060e65 test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.
+0 nns_reuse-8fbed29542ddca1a test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.
+0 nns_server-b0f2276091091d94 test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.
+0 nns_step_cache_real-c15aad03a7239624 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.
+0 nns_token_reuse_real-efdc8e5780c82119 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.
+0 nns_tpred-f40c73cba3bd58c4 test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.
+0 nns_recover-ac6e5325b263d5aa test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.
+0 nrt11_adapter_export-0cd8032442e2654b test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.
+0 nti34_model_ttl-82f52b743e68a0c6 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.
+0 nti97_header_facts-83c8152c34d2c978 test result: ok. 0 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 0.
+0 nti14_lmstudio_api-c6e6553ecbdf3ba8 test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.
+0 nti45_docconv-c87fba95aacbe1eb test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.
+0 nti73_token_count-d27657844b010ef0 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.
+0 nti71_documents_in_catdb-f34010e98f09613d test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.
+0 nti79_lmstudio_ws-43f8ec7cfe730a80 test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.
+0 nti1_html_json-1db5158078bb9dba test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.
+0 nxdb48_selftrain_round_real-0b8ed9fe71c50f8c test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.
+0 nxdb47_lineage_real-1ca2f8775a8be776 test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.
+0 nxdb45_bundle_real-1d57ab45a28eb431 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.
+0 nxdb49_heal_vs_scratch_real-4fd71bdd7263f181 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.
+0 nxdb41_sd_partitions_real-e0028ad647fbe610 test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.
+0 nxdb49_distil_savings_real-b3ca81fb22a31af6 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.
+0 nxdb32_prefix_disk-f6f99e0046f106a2 test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.
+0 nxdb80_repack_lowbit-f918cba2b3745d29 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.
+0 nxdb_nxm_real-2c85032c81e68b15 test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.
+0 nxdb_api_chat_http-18c8bc6c307a2b4e test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.
+0 nxdb_projector_real-6687159040a63c58 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.
+0 nxdb_direct_load-315029490cf55979 test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.
+0 nxz_cli-9063cdab280a7422 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.
+0 nxdb_vision_cache_real-a4835852a007ceb5 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.
+0 nxu_cli-8ed554f54a80f104 test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.
+0 nxdb_model_families-459bb3e2f6e669a1 test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.
+0 p2p_node_live-04729defe4cc7e9b test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.
+0 ollama_direct_compat-3d044dccec123339 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.
+0 ogec_text_clock_http-7ea50fd8263c3281 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.
+0 p2p_control_routes-a9b9d5f147e07aa1 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.
+0 ordered_reader-dec117d02e789ced test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.
+0 p2p_files_routes-ed87cdc7d92f6544 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.
+0 p2p_account_routes-3034da3b8031130e test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.
+0 ollama_tools_stream_http-52a4308317335d27 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.
+0 p2p_node_routes-25c09c0c3378c7c1 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.
+0 prc12b_llamafile-65cc0d86d3cc6154 test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.
+0 p2p_split_routes-66a36c055d1a815e test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.
+0 p2pg_stage-a8ba4f39ce4157de test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0
+0 passive_cli-b73f91f046e748b0 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.
+0 p2p_profile-45f8dd6564051cfc test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.
+0 prc45b_batch_width-ba9d5bf4c67262f1 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.
+0 passive_server-669378b8da09cd0c test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 60
+0 qwen2_audio_real-386d76f7a61b004a test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.
+0 qwen35_native-207ca43286c83598 test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.
+0 real_merge_quant-85f757243d01d87c test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.
+0 qwen35_token_trace-91bf34c024ee78c9 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.
+0 qwen35_synthetic-39e7c62596aea58c test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.
+0 qos_batched_prefill-fc33b0a2d57f7f2a test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.
+0 prefix_callers_apart-b847baf9f512e18f test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.
+0 request_gate-d6b8821239e8846d test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 12
+0 residency_budget-9ddfe747cfd7b185 test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.
+0 rtm2_fit_facts_formats-9e410b2b674a7149 test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.
+0 rtm6_width_costs-50b5837c2c5b7e1f test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.
+0 rerank_real-afaaab3aecc15ec8 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.
+0 sandbox_refusals-e154d099b7232576 test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.
+0 rtm4_nxm_model_card-d7e4baff383964d9 test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.
+0 saved_speculation-f63c53326d61d04a test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.
+0 runtime_integration-8ecc7e077714ecbd test result: ok. 67 passed; 0 failed; 3 ignored; 0 measured; 0 filtered out; finished in 4
+0 sd_multistep_real-384b1f26d301fd5b test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.
+0 share_hub_lab-44b729e37cc29ba6 test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.
+0 share_community_lab-3081c46533d1b0d7 test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.
+0 share_ipfs_lab-1432ef9504d0828b test result: ok. 2 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.
+0 share_use_http-5d053e08aff874ef test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.
+0 saved_threads-d96c3dfcbbe737a3 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.
+0 sitelearn_http-586f5581dfb3aa31 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.
+0 sitelearn_swarm_lab-712a32482d319fa6 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.
+0 strict_offline_switch-2070c5fe6d6b0541 test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.
+0 swarm_profile_lab-210829990d0c8e9a test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.
+0 swarm_real_model-5050853cc05c9634 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.
+0 swa_reclaim-4303edf81ee2f2b9 test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.
+0 storage_reports_route-cb035f6f7d4a6d05 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.
+0 swarm_routes-d60aab1db6225c5e test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.
+0 swarm_stage_lab-18c2c9afe81e5366 test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2
+0 swarm_shard_ring_lab-eb9035c08e407ef8 test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.
+0 tag_routes-4cb99b19f0219f22 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.
+0 unit_settings-5f93062a2660c54d test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.
+0 telemetry_recent_tail-786c74784ac8a30c test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.
+0 tool_share_flow-40f925be0fbd23ea test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.
+0 twil_dbrt_parity_real-9b25efc586cfacf5 test result: ok. 0 passed; 0 failed; 3 ignored; 0 measured; 0 filtered out; finished in 0.
+0 unified_loader-97068d916ed08e33 test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.
+0 vad_real_speech-d5ccb45c3bac6dbe test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.
+0 sweep_routes_http-35fc064b15f8bfdd test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.
+0 vision_qwen2vl_real-55eac4f1d4742873 test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.
+0 nexus_runtime-6c7ac5462a46f635 test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.
+0 nexus_s2_converter-770fcbea4d1d943c test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.
+0 vision_qwen25vl_real-89caa9e2b7dac124 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.
+0 vision_pixtral_real-b0a28619f949bd01 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.
+0 nexus_mirage-ceb8d375bebc4ff7 test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.
+0 nexus_fit-e308c82dd278a3a1 test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.
+0 vision_qwen3vl_real-e66ae7f49007d815 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.
+0 voice_clone_real-6e1587bc365bea73 test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.
+0 vision_native-f0f990c27af25f3b test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.
+0 vision_smolvlm_real-fdbec00b1c61cc29 test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.
+0 nexus_runtime-70f43d6dbbbaf4b9 test result: ok. 1808 passed; 0 failed; 10 ignored; 0 measured; 0 filtered out; finished i
+33 binaries, passed 648, failed 0, ignored 15
+finished
+cap421 alone: 1 passed
+workflow schema with jsonschema[format-nongpl]==4.25.1: valid

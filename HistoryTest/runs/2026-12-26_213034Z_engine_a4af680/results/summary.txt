@@ -1,0 +1,11 @@
+id: 2026-12-26_213034Z_engine_a4af680
+verdict: pass
+verdict_reason: Everything passed at the end.
+passed: 122
+failed: 0
+skipped: 0
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: a4af68036
+machine: cloud

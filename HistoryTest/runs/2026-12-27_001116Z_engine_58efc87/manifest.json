@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "7befd9e446ba501dd5bbeb5cddb4cbc81b7ce79f0bf862a5f9b9915290741efd",
+   "size": 2406
+  },
+  "command.txt": {
+   "sha256": "28d13195664c84c7b74c18004a3a9aae86b57bea08d707f7e3160068984046a7",
+   "size": 229
+  },
+  "environment.md": {
+   "sha256": "3a8c687b915c572a39e2107529d882dd185bceec6f4b51daa2473a6460b4c0f5",
+   "size": 125
+  },
+  "logs/summary.log": {
+   "sha256": "5d12179612cf59c894be57185ae411738e1f8e829e739f53ac06e13a84e24a85",
+   "size": 33579
+  },
+  "results/summary.txt": {
+   "sha256": "fe6b7b60675d3f4c4c77810d1276bdea3b6a7246f0256d118836c8fb1ec67da5",
+   "size": 294
+  }
+ },
+ "previous": {
+  "manifest_sha256": "81114604e216169df0ed5042cab6448585f2f13265de262dd07c409992ccc2eb",
+  "run_id": "2026-12-26_224756Z_runtime-memory_bddefc7"
+ },
+ "run": {
+  "area": "engine",
+  "branch_or_pr": "claude/safety-repairs-1798325400",
+  "collected_utc": "2026-12-27T00:11:16Z",
+  "commit": "58efc87a747058dcd0575523eb965a896539335f",
+  "count_unit": "",
+  "date_utc": "2026-12-27T00:11:16Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-27_001116Z_engine_58efc87",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 6493,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "Fix false safety claims in NEXUS",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Workflow run on the merge of main (fa822c1b9) into two safety repairs",
+  "verdict": "pass",
+  "verdict_reason": "Every check passes in the form CI runs it."
+ },
+ "schema": 1
+}

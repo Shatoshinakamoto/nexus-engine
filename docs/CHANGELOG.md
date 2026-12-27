@@ -1,3 +1,12 @@
+## 2026-12-26 - `update` and `train-lora` keep the free-space floor
+
+### Fixed
+- `nexus-runtime update sign`, `update aggregate`, `update pack`, `update unpack` and `train-lora` did not check the
+  free space of the drive before they wrote their file. They now keep the floor of `nexus-runtime growth-limits`
+  (10 GiB unless you change it, 0 turns it off) and refuse with `disk-floor:`, without leaving a file. `train-lora`
+  also refuses before it starts when the drive is at the floor already. The earlier entry about an output without a
+  folder held for jobs only.
+
 ## 2026-12-26 - NEXUS Desktop shows and ejects every loaded model, and models give their memory back
 
 ### Added
@@ -129,7 +138,8 @@ was corrected was compared with the code first.
 - Plan numbers are gone from the help texts and messages of the programs and scripts.
 
 ### Fixed
-- The free-space floor holds for an output that is named without a folder (`--out model.nxu`), too.
+- The free-space check of a job holds for an output that is named without a folder, too. (The commands of the line did
+  not check at all; see the entry above.)
 - A workflow step that waits for approval is stored with its state. The run paused before as well, but the answer said
   that it could not be stored.
 - `workflow-v1` names the reason of a refusal. Before, a wrong tenant was reported as a cross-origin request.
@@ -147,6 +157,13 @@ was corrected was compared with the code first.
 
 ### Security
 - `hono` 4.13.23 to 4.13.28 in `package-lock.json` (GHSA-fchq-xxfc-3c5m, low). See the [security log](SECURITY-LOG.md).
+
+## 2026-12-26 - Kept prompts are not reused across tenants
+
+### Fixed
+- A runtime used with `x-nexus-tenant` or `x-nexus-workspace` headers reused kept prompts across them, which shows in the
+  answer time. The first such request now ends the default reuse until restart
+  ([rules](features/serving-runtime.md#8-prefix-sharing-nexus_prefix_cache---implemented-tested-with-a-real-model)).
 
 ## 2026-12-26 - Public site: pages follow the texts, switches and limits of main
 
