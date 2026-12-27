@@ -19,7 +19,7 @@ The model can be any OpenAI-compatible `/v1/chat/completions` server:
 
 ```
 nexus --endpoint URL --model NAME [--mode ask|auto-edit|plan] [--root DIR] [--check 'JSON']
-      [--project ID] [--max-steps N] [--max-tokens N] [--command-timeout S] [--sandbox auto|on|off] [--allow-net] [--live] [--tools URL] [--auto | --auto-refresh] [--warm] [--show-answers]
+      [--project ID] [--max-steps N] [--max-tokens N] [--command-timeout S] [--sandbox auto|on|off] [--allow-net] [--live] [--tools URL] [--media URL] [--auto | --auto-refresh] [--warm] [--show-answers]
       [--nexus-data-dir=PATH] "TASK"
 nexus [options] -                 # NTI-40: read TASK from standard input
 nexus fast ARGS...                # NTI-40: run fast-anything (pinned fork) with ARGS
@@ -34,6 +34,7 @@ nexus lean check --challenge FILE --solution FILE [options] | nexus lean mcp [op
 nexus run-code [FILE | -] [--block N] [--lang python|js|sh] [--sandbox on|auto|off] [--allow-net] [--timeout S] [--yes]  # NTI-64
 nexus schedule add|list|log|pause|resume|rm|run-due|loop ...                           # NTI-63
 nexus usage [--days N] [--prices FILE] [--local-free]                                  # NTI-20
+nexus check FILE... [--json] | --list                    # OMS-E6 structured files
 nexus explain [BASE..HEAD | BASE | --diff FILE|- [--message FILE]] [--folder DIR] [--json] [-o FILE]  # NTI-108
 nexus explain BASE..HEAD --prove --test "CMD" [--prove-path DIR]... [--sample N] [--test-timeout S]  # NTI-108 prove
 nexus explain [RANGE] --summarize --model M [--endpoint URL] [--no-changes]  # NTI-135 plain-English summaries
@@ -87,6 +88,7 @@ is printed when the run starts and is also in the JSON report.
 | `--no-save` | flag | off | — | Does not save this run as a session. | Use it when the task touches data you do not want kept on disk. |
 | `--live` | flag | off | — | CLI-4: the answer streams to the terminal, and lines you type go into the running answer. Plain text adds context and the model keeps going (MPX-3 `as: context`). `!text` interrupts now with a new user turn. `>text` is sent after this answer (MPX-1). Uses `POST /api/chat` with `nexus_inject` on nexus-runtime or the NEXUS proxy (Ollama models through the proxy use cancel-and-resume). What you typed is added to that step's record. | Needs a terminal. One reader serves typed lines and yes/no questions; lines typed before a question are dropped, so an early `y` cannot approve it. Lines are capped at 32 KiB. The stream session id is never printed. |
 | `--tools URL` | URL | off | https, or http to 127.0.0.1/localhost | CLI-6: MCP tools through a NEXUS proxy. The task is sent to the proxy's tool router (`GET /nexus/tools/route`) once at the start, and the 8 best-matching tools are listed in the prompt (id, side effect, compact signature, purpose). The model calls one with `TOOL:` and asks for others with `TOOLS:`. Calls go to `POST /nexus/tools/execute`, which applies the proxy's own policy and forwards to the MCP gateway. | You approve every call; plan mode calls readonly tools only; only tools a route returned can be called. A call that waits for an approval did not run: the terminal names who holds it and the approval id. The MCP gateway's calls are approved in NEXUS Desktop. Calls held by the proxy's own gate (`NEXUS_MCP_NX_EXEC=1`, HTTP 202) are approved with the proxy's approver token (`POST /v1/nexus/mcp/approvals/decide`). The call is sent again with that id only after you answer yes; after a no, the same call is not sent again in that run. |
+| `--media URL` | URL | off | https, or http to 127.0.0.1/localhost | LTX-E14: pictures, clips and music through the job queue of a NEXUS runtime that was started with `NEXUS_MEDIA_STUDIO=1`. Adds the tools `nexus:media-recipes`, `nexus:media-queue` and `nexus:media-status`, before those of `--tools`. A job runs in the background; the answer gives its number ([page](../features/media-assistant-queue.md)). | You approve every call; plan mode may only list. The model can name a recipe, words and numbers, never a file. A tool of another server with these names is dropped. `NEXUS_MANAGEMENT_TOKEN` goes to this address only. |
 | `--auto` | flag | off | — | CLI-7: picks the model from the endpoint's `/api/tags`. Only chat models whose file size plus a fifth plus 512 MiB fits in free memory are kept; coder models come first, then the largest. It measures tokens per second once, and if the speed is under 1.5 tokens/s it tries the next model (up to 3). It sets `--max-tokens` (1024 under 3 GiB, else 2048) and `--warm` on nexus-runtime. The pick is cached in `<data>/cli/auto.json` per endpoint and model list. | The model list is bounded untrusted JSON; the cache file is owner-only. |
 | `--auto-refresh` | flag | off | — | Like `--auto`, but measures again. | — |
 | `--warm` | flag | off | — | Asks `nexus-runtime` to keep the conversation's KV cache between steps. The answers are the same, with less prefill. | It uses single-use ids issued by the runtime. |
@@ -105,6 +107,7 @@ is printed when the run starts and is also in the JSON report.
 |---|---|
 | `NEXUS_API_KEY` | A bearer key for the endpoint, if it needs one. It is read only from the environment, never from a flag, so it does not appear in shell history or process lists (CWE-214). It is never printed. |
 | `NEXUS_TOOLS_KEY` | A bearer key for the `--tools` proxy, if it needs one: the value of `NEXUS_MANAGEMENT_TOKEN` that nexus-proxy was started with ([page](../features/local-request-gate.md)). Same rules as `NEXUS_API_KEY`. |
+| `NEXUS_MANAGEMENT_TOKEN` | The management token of the runtime, for `--media` and for `nexus image`, `music`, `voice` and `video`, if the runtime has one. Same rules as `NEXUS_API_KEY`; it goes to that address only. |
 | `NEXUS_FAST_ANYTHING_BIN` | `nexus fast` only: absolute path of the fast-anything program. A relative or missing path is an error, never a fallback. Without it, `nexus fast` looks next to the `nexus` program, then in the absolute folders of `PATH` (relative entries such as `.` are skipped, CWE-426). |
 
 ### Exit codes
@@ -310,6 +313,26 @@ nexus pack . --include "crates/**/*.rs" --signatures \
   --max-tokens 120000 --exclude "**/tests/**" -o api.md         # advanced
 nexus pack . --tokenizer qwen2.5-1.5b-instruct-q4_k_m \
   --max-tokens 30000 -o fits-qwen.md                            # exact counts for one model (NTI-73)
+```
+
+## `nexus check` (OMS-E6)
+
+`nexus check FILE...` checks structured files with the same [checkers](../features/file-checkers.md) that the agent has to
+pass, and prints every problem with its line and what to write instead. It only reads the named files (at most 1,000,
+4 MiB each); it never runs or changes them and uses no network. No special rights are needed.
+
+| Option | Meaning |
+|---|---|
+| `--json` | One JSON object ([`nxs-checkers-v1`](../files/checker-results.md)) instead of text |
+| `--list` | The checkers and what each covers; takes no files |
+| `--help` | Usage |
+
+Exit codes: `0` clean, `1` a file has problems or could not be read, `2` wrong usage. A file that no checker covers is
+named on the error stream and does not fail the check.
+
+```sh
+nexus check results.nxs
+nexus check --json registry/*.json | python3 -m json.tool
 ```
 
 ## `nexus explain` (NTI-108)

@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "bad7fb69553f71d0d21b31e72f3902030c1180c5e596a4c05d07143a959d22fa",
+   "size": 1389
+  },
+  "command.txt": {
+   "sha256": "d22c80ede6fa1b0dd8e767de99d29b32c0e74421f1932411d896d1447b6fe003",
+   "size": 302
+  },
+  "environment.md": {
+   "sha256": "78e44002ce1bd16a21f6993881570023c3dad5debf44d1cb77751af4d7ceabb2",
+   "size": 195
+  },
+  "logs/output.log": {
+   "sha256": "1e843a861ca5775401f23b6b2f6dd389589edb3f39b50890195016344c2c382e",
+   "size": 1924
+  },
+  "results/summary.txt": {
+   "sha256": "ff6b76f9693245d6609a8a4b78c85a24ee082fc367d6f523b59e89e2b9abba64",
+   "size": 250
+  }
+ },
+ "previous": {
+  "manifest_sha256": "443e346f446976d307c854eccef7a83258856a9ff3476696f057e8d70f850b13",
+  "run_id": "2026-12-26_190110Z_desktop_31256c5"
+ },
+ "run": {
+  "area": "share",
+  "branch_or_pr": "claude/project-thread-1v2ag8",
+  "collected_utc": "",
+  "commit": "31256c534757e9abb85c2a880d133bd9191f7761",
+  "count_unit": "packages",
+  "date_utc": "2026-12-26T19:03:31Z",
+  "dirty": false,
+  "duration_s": 55.7,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-26_190331Z_share_31256c5",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 43,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "community-hub",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Signed test records and scores by hardware, real adapter and programs",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

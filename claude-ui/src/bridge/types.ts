@@ -14,6 +14,7 @@ import type { HubBridgeParts, LinkDraft } from "./hub-types";
 import type { DevBoard, DevelopAction, DevelopActResult, DevelopFail } from "./develop-types";
 import type { CoordAction, CoordActResult, CoordFail, CoordView } from "./coord-types";
 import type { DocsAction, DocsActResult, DocsFail, DocsView } from "./docs-types";
+import type { SheetCalc, SheetEdit } from "./sheets-types";
 import type { RosterFail, RosterList, RosterProfileView } from "./roster-types";
 import type { A2AAgentAction, A2AAgentsResult, A2ADirectory, A2AFail, A2AList, A2ATaskAction, A2ATaskView } from "./a2a-types";
 import type { BrowseStartRequest, BrowseStartResult, BrowseStatusResult, BrowseStopResult } from "./browse-types";
@@ -269,11 +270,37 @@ export const RUNTIME_ACTIONS = [
   "shareManifest",
   "shareFit",
   "shareFitHash",
+  // CSH-28: read the signed test records of an item (read only).
+  "shareProof",
+  // CSH-47: what a newer version of an installed item changes (read only).
+  "shareChanges",
   // CSH-46/48: installed community items: list them, use one, stop using it, remove it.
   "shareInstalled",
   "shareUse",
   "shareStopUse",
   "shareRemove",
+  // CSH-54/57: the publisher keys the person trusts, and what this computer knows about one key.
+  "sharePublishers",
+  "sharePublisherSet",
+  "sharePublisher",
+  // CSH-50: "it works here" votes: what is known here, asking the hub, and sending one.
+  "shareVotes",
+  "shareVotesAsk",
+  "shareVote",
+  // CSH-51/52: items this computer keeps available, who else does, and the space for shared items.
+  "shareKeeps",
+  "shareKeep",
+  "shareKeepStop",
+  "shareKeepers",
+  "shareNeeded",
+  "shareHelp",
+  "shareSpace",
+  "shareReport",
+  "shareRelated",
+  // CSH-53: the items of a collection (read only).
+  "shareCollection",
+  // CSH-31: what others measured for an item, by kind of computer (read only).
+  "shareHardware",
   "shareList",
   "benchPick",
   "openKnowledgeSources",
@@ -334,6 +361,15 @@ export const RUNTIME_ACTIONS = [
   "musicStart",
   "speechStart",
   "imageStart",
+  // Studio recipes and the memory plan (LTX-D1, LTX-E7): list, queue one job, read a turn, price a size.
+  "mediaRecipes",
+  "mediaTurnQueue",
+  "mediaTurnGet",
+  "mediaPlan",
+  "generatorsGet",
+  // Studio's stored files (LTX-D2): the list, and one file as `{media_type, base64}`.
+  "outputsList",
+  "outputGet",
   "tasksList",
   "taskGet",
   "taskCancel",
@@ -492,6 +528,16 @@ export const SENSITIVE_RUNTIME_ACTIONS: readonly RuntimeAction[] = [
   // `shareStopUse` is not here: it only ends such a use, and one click brings it back.
   "shareUse",
   "shareRemove",
+  // CSH-50: a vote is signed with this computer's publisher key and is public. `sharePublisherSet` is not here: a
+  // trusted key only filters the search and gives notices, and every check stays the same.
+  "shareVote",
+  // CSH-51: keeping an item serves it to others, and the announced promise is public. Stopping only ends that, and
+  // `shareSpace` only limits copies that can be fetched again.
+  "shareKeep",
+  // CSH-51: promises are then made, and shown on the hub, without a click.
+  "shareHelp",
+  // CSH-55: sends the person's words to the moderators of their hub.
+  "shareReport",
   // CSH-10 hub: each of these sends to, or changes, the community hub this computer talks to.
   "shareHubSettings",
   "shareHubSync",
@@ -842,6 +888,8 @@ export type BridgeEvent =
   | { type: "navigate"; view: string }
   /** NTI-96: the OS opened a nexus://add_mcp link (already shape-checked by the shell; never saved by this). */
   | { type: "link"; kind: "addMcp"; link: string }
+  /** LTX-D1: the OS opened a nexus://studio/<recipe> link (shape-checked by the shell; it only preselects). */
+  | { type: "link"; kind: "studio"; link: string }
   | { type: "pull"; progress: PullProgress }
   /** Files or folders dropped on the window, already validated by the shell. */
   | { type: "drop"; result: IntakeResult }
@@ -878,6 +926,11 @@ export interface SetupFindResult {
   skippedPathEntries: number;
   /** The checkout folder that was searched (null when none was named); `exists` is false when it is not a folder. */
   checkout: { path: string; exists: boolean } | null;
+  /**
+   * The NEXUS checkout that this app was built in, when an engine was built there too (PRC-77). It was not searched:
+   * the person has to say so first. Null in an installed app and while a folder is named.
+   */
+  suggestedCheckout: string | null;
   /** Settings the wizard can import, when their files exist: NEXUS Studio's and the other NEXUS Desktop variant's. */
   imports: { studio: string | null; other: { path: string; app: string } | null };
 }
@@ -1312,6 +1365,13 @@ export interface Bridge extends HubBridgeParts {
   docs: {
     get(id: string, projectId?: string): Promise<DocsView | DocsFail>;
     act(id: string, projectId: string, action: DocsAction, payload?: Record<string, unknown>): Promise<DocsActResult>;
+  };
+  /**
+   * Sheets panel (plan OMS-E8): calculates `.nxs` text, after one edit when given. It touches no file: read with
+   * `workspace.read` and save with `workspace.apply` (native dialog).
+   */
+  sheets: {
+    calc(text: string, edit?: SheetEdit): Promise<SheetCalc>;
   };
   /**
    * Security, optimization and latency auditor (plan QAH-4, 2026-12-07) for an attached folder (`id` = workspace id).

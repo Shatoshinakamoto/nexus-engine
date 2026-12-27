@@ -7,9 +7,9 @@
 //          (`get_or_load_engine`) resets its clock; a background task unloads expired models every few seconds.
 //          `GET /api/ps` shows each model's `expires_at` (Ollama shape) when a TTL is set.
 //
-//          Ollama's own `keep_alive` keeps its old meaning here (only "unload now" is acted on), so existing Ollama
-//          clients that send `keep_alive: "5m"` by habit do not start unloading models: only NEXUS's explicit
-//          field sets a TTL.
+//          Of Ollama's own `keep_alive` only "unload now" is acted on, not the `5m` that its clients send by habit.
+//          Without a TTL a model gets the default idle time (`memory_release::default_idle`, 2026-12-26);
+//          `nexus_ttl_secs: 0` keeps it until it is ejected.
 // Inputs:  the TTL from the load request (bounded); model names (already validated by the server).
 // Outputs: unload calls on the server state; `expires_at` strings.
 // Trust boundaries: request field `nexus_ttl_secs` (untrusted, range-checked).
@@ -78,6 +78,13 @@ pub fn set(name: &str, ttl: Option<Duration>) {
             m.remove(name);
         }
     });
+}
+
+/// Gives a model the default idle time when it has no TTL of its own (called once, when it loads).
+pub fn set_default(name: &str, ttl: Duration) {
+    if !with(|m| m.contains_key(name)) {
+        set(name, Some(ttl));
+    }
 }
 
 /// Records a use of the model (resets its idle clock).
@@ -153,6 +160,10 @@ pub fn spawn_sweep(state: std::sync::Arc<crate::server::RuntimeAppState>) {
     tokio::spawn(async move {
         loop {
             tokio::time::sleep(SWEEP_EVERY).await;
+            // A long answer is use, not idle time: its model's clock restarts when the answer ends.
+            for name in state.engines_in_use().await {
+                touch(&name);
+            }
             for name in take_expired(Instant::now()) {
                 state.unload_engine(&name).await;
                 // Names are validated model names (no paths, CWE-532).

@@ -41,6 +41,9 @@ flowchart LR
 * **Recommendation (normative, stated).** Among models that fit and reach the speed floor (default 8 tok/s), the
   one with the most parameters. A quality probe replaces "most parameters" in `RTM-3`.
 
+**How good is it?** [Measured against real runs](../reports/fit-predictor-measured.md): a page calculated from one
+[sheet](../sheets/fit-predictor.nxs) that states the uncertainty and that you can fill with your own computer's row.
+
 ### 2b. Predict-then-confirm recommender (`RTM-3`, arena `AR-19`)
 
 `crates/nexus-runtime/src/fit_recommend.rs`, driven by `nexus-fit --recommend` and `nexus-fit --confirm`. It works

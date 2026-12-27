@@ -1,3 +1,5 @@
+//! **Not connected (PRC-78):** no program, route or page uses this module yet; only its tests or examples do.
+//!
 //! NorthPole-Colibri v2 Deep Optimization Engine (Round-2 Waves R2W01..R2W10):
 //! 1. Adaptive Quantization-Per-Residency-Tier (Hot=Q4/Q8, Warm=1.58-bit Ternary, Cold=2-bit GSQ-RCO)
 //!    to slash memory-bus traffic by 4-8x on warm/cold tiers.

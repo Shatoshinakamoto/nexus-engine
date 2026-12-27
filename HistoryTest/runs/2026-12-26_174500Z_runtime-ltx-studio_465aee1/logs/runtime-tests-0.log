@@ -1,0 +1,461 @@
+warning: unused workspace dependency `nexus-ir`
+  --> Cargo.toml:96:1
+   |
+96 | nexus-ir = { path = "crates/nexus-ir" }
+   | ^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_dependencies` is set to `warn` by default
+help: consider removing the workspace dependency `nexus-ir`
+warning: unused workspace dependency `nexus-proxy`
+  --> Cargo.toml:95:1
+   |
+95 | nexus-proxy = { path = "crates/nexus-proxy" }
+   | ^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `nexus-proxy`
+warning: unused field `authors` in `workspace.package`
+  --> Cargo.toml:88:1
+   |
+88 | authors = ["NEXUS Engine Contributors"]
+   | ^^^^^^^
+   |
+   = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
+help: consider removing the field `workspace.package.authors`
+warning: workspace (manifest) generated 3 warnings
+   Compiling nexus-runtime v0.1.0 (/home/user/nexus-engine/crates/nexus-runtime)
+    Finished `test` profile [unoptimized] target(s) in 3m 26s
+     Running tests/adapter_bind.rs (target/debug/build/nexus-runtime/ba714acd1305880b/out/adapter_bind-ba714acd1305880b)
+
+running 9 tests
+test an_adapter_larger_than_the_limit_is_refused ... ok
+test an_update_is_bound_again_for_the_exact_file ... ok
+test adapters_of_fused_layers_are_split_exactly ... ok
+test a_very_strong_or_weak_alpha_keeps_its_effect ... ok
+test real_adapter_equals_its_merged_model ... ignored, needs a downloaded model and adapter
+test an_adapter_that_does_not_fit_is_refused_as_a_whole ... ok
+test the_wrong_row_order_would_not_be_noticed_by_any_size_check ... ok
+test every_pairing_of_formats_equals_the_merged_model ... ok
+test no_accepted_layer_is_ignored_by_the_engine ... ok
+
+test result: ok. 8 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 6.65s
+
+     Running tests/adapter_generations_http.rs (target/debug/build/nexus-runtime/48215c85041843c1/out/adapter_generations_http-48215c85041843c1)
+
+running 2 tests
+test generations_cli_manages_the_store ... ok
+test generations_persist_apply_on_load_and_fail_closed ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.74s
+
+     Running tests/aggregate_cli.rs (target/debug/build/nexus-runtime/68a8c3544e82821b/out/aggregate_cli-68a8c3544e82821b)
+
+running 1 test
+test aggregate_refuses_junk_drops_the_crafted_update_and_writes_a_verified_nxu ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.30s
+
+     Running tests/api_ollama_durations_http.rs (target/debug/build/nexus-runtime/41a58de99762d59e/out/api_ollama_durations_http-41a58de99762d59e)
+
+running 1 test
+test api_chat_and_generate_report_prompt_and_eval_durations ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.22s
+
+     Running tests/audio_voxtral_real.rs (target/debug/build/nexus-runtime/3cf4f44f91de340e/out/audio_voxtral_real-3cf4f44f91de340e)
+
+running 2 tests
+test voxtral_listens_natively ... ok
+test features_and_tokens_match_the_reference ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/batched_mla_moe.rs (target/debug/build/nexus-runtime/8847fc696c89307e/out/batched_mla_moe-8847fc696c89307e)
+
+running 6 tests
+test real_deepseek_batched_prefill_is_bit_identical ... ok
+test real_deepseek_prefill_speed ... ok
+test expert_mass_trim_still_matches_token_by_token ... ok
+test packed_moe_loaded_directly_batches_bit_identically ... ok
+test several_sequences_in_one_deepseek_batch ... ok
+test deepseek_batched_prefill_is_bit_identical ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.25s
+
+     Running tests/bench_swarm_lab.rs (target/debug/build/nexus-runtime/0f086a268db2f062/out/bench_swarm_lab-0f086a268db2f062)
+
+running 3 tests
+test records_reach_every_node_without_a_gateway ... ok
+test a_node_that_alters_records_is_refused ... ok
+test a_node_with_the_switch_off_shares_nothing_and_is_not_blamed ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.42s
+
+     Running tests/bml12_copy_over_memory.rs (target/debug/build/nexus-runtime/20d1f0434fc3288d/out/bml12_copy_over_memory-20d1f0434fc3288d)
+
+running 2 tests
+test a_real_model_too_big_for_a_copy_loads_without_a_switch ... ok
+test a_file_whose_copy_does_not_fit_runs_on_its_stored_blocks ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.22s
+
+     Running tests/bml1_default_q2k.rs (target/debug/build/nexus-runtime/58c4481a60b7cd16/out/bml1_default_q2k-58c4481a60b7cd16)
+
+running 1 test
+test q2k_files_run_in_place_by_default_and_one_switch_goes_back ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.49s
+
+     Running tests/bml1_lowbit_matvec.rs (target/debug/build/nexus-runtime/2e8bf02ac0b81cc0/out/bml1_lowbit_matvec-2e8bf02ac0b81cc0)
+
+running 9 tests
+test hostile_shapes_and_lengths_fail_closed ... ok
+test iq_groups_rebuild_the_decoder_weights ... ok
+test kinds_report_the_ggml_block_geometry ... ok
+test lab_kernel_speed ... ignored
+test decode_row_matches_whole_tensor_dequantization ... ok
+test kernels_give_the_bits_of_decode_then_lanes ... ok
+test every_kind_matches_the_dequantize_reference ... ok
+test multi_input_gives_the_one_input_bits ... ok
+test raw_random_blocks_give_the_decoder_bits_for_any_rows_and_inputs ... ok
+
+test result: ok. 8 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.19s
+
+     Running tests/bml1_lowbit_native.rs (target/debug/build/nexus-runtime/27caa00499f3dd44/out/bml1_lowbit_native-27caa00499f3dd44)
+
+running 1 test
+test real_lowbit_model_runs_in_place ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/bml3_short_chain_verify.rs (target/debug/build/nexus-runtime/47455e8317e5e75d/out/bml3_short_chain_verify-47455e8317e5e75d)
+
+running 3 tests
+test lab_expert_passes_for_one_verify_window ... ignored
+test rule_batches_short_chains_only_when_asked ... ok
+test short_verify_window_batched_is_bit_identical ... ok
+
+test result: ok. 2 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.05s
+
+     Running tests/bsl17_prefix_media.rs (target/debug/build/nexus-runtime/b1a0d84a01b7faaa/out/bsl17_prefix_media-b1a0d84a01b7faaa)
+
+running 1 test
+test media_prefix_reuses_whole_pictures_only_and_keeps_logits ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.24s
+
+     Running tests/bsl19_batch_identity.rs (target/debug/build/nexus-runtime/16b476b3620d77a0/out/bsl19_batch_identity-16b476b3620d77a0)
+
+running 4 tests
+test real_models_are_batch_invariant ... ok
+test real_models_prefill_chain_matches_token_path ... ok
+test row_bits_do_not_depend_on_batch_width ... ok
+test synthetic_models_are_batch_invariant ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.86s
+
+     Running tests/catdb_snapshot_http.rs (target/debug/build/nexus-runtime/eac0cf362f7a506f/out/catdb_snapshot_http-eac0cf362f7a506f)
+
+running 1 test
+test public_snapshot_lifecycle_signing_range_rate_limit_and_privacy ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.21s
+
+     Running tests/convert_dbrt_catdb_http.rs (target/debug/build/nexus-runtime/2c665aeb295a9534/out/convert_dbrt_catdb_http-2c665aeb295a9534)
+
+running 3 tests
+test desktop_convert_to_and_from_an_nxdb_model_folder ... ok
+test desktop_convert_to_dbrt_and_repack_between_nexus_containers ... ok
+test catdb_is_opt_in_and_adds_routed_context_to_chats ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.55s
+
+     Running tests/coord_wake_real.rs (target/debug/build/nexus-runtime/b2ab134825a5c7ef/out/coord_wake_real-b2ab134825a5c7ef)
+
+running 1 test
+test coordinator_turn_message_changes_a_running_answer ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/cpu_threads_flag.rs (target/debug/build/nexus-runtime/89d880c8d5f59424/out/cpu_threads_flag-89d880c8d5f59424)
+
+running 1 test
+test cpu_threads_flag_decides_the_thread_count_once_and_refuses_bad_values ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/cube_adapters.rs (target/debug/build/nexus-runtime/f86dac0a8c2d836b/out/cube_adapters-f86dac0a8c2d836b)
+
+running 5 tests
+test one_batched_pass_serves_mixed_adapters ... ok
+test mla_session_adapter_merge_is_cached_per_digest ... ok
+test batching_scheduler_serves_mixed_adapters ... ok
+test session_adapters_equal_engine_wide_adapters ... ok
+test chat_requests_choose_a_library_adapter ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.34s
+
+     Running tests/cube_folding.rs (target/debug/build/nexus-runtime/7b8011acc7fdf277/out/cube_folding-7b8011acc7fdf277)
+
+running 3 tests
+test real_models_fold_losslessly ... ok
+test early_exit_falls_back_on_ssm_and_refuses_bad_depths ... ok
+test early_exit_drafts_keep_greedy_output ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.48s
+
+     Running tests/cube_inject.rs (target/debug/build/nexus-runtime/ca43ef2165db0a2b/out/cube_inject-ca43ef2165db0a2b)
+
+running 8 tests
+test batched_injection_misuse_fails_closed ... ok
+test batched_request_stops_when_its_client_is_gone ... ok
+test batched_request_cancels_from_another_thread ... ok
+test injection_does_not_touch_other_sessions ... ok
+test chat_injectable_matches_across_paths_and_a_longer_prompt ... ok
+test injection_misuse_fails_closed ... ok
+test injected_tokens_continue_exactly_like_a_longer_prompt ... ok
+test batched_injection_matches_serial_even_with_preemption ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.66s
+
+     Running tests/cube_inject_http.rs (target/debug/build/nexus-runtime/fa378e856c16c092/out/cube_inject_http-fa378e856c16c092)
+
+running 2 tests
+test injection_misuse_is_refused ... ok
+test streamed_chat_takes_an_injection_and_closes_its_session ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.29s
+
+     Running tests/cube_inject_real.rs (target/debug/build/nexus-runtime/a01b9758dea18a9b/out/cube_inject_real-a01b9758dea18a9b)
+
+running 1 test
+test injected_user_turn_redirects_a_real_chat_and_cannot_forge_markers ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/cube_moe_batch.rs (target/debug/build/nexus-runtime/50f230edd1016b13/out/cube_moe_batch-50f230edd1016b13)
+
+running 6 tests
+test moe_batch_misuse_fails_closed ... ok
+test real_models_batch_bit_identically ... ok
+test gated_dense_batches_match_token_path ... ok
+test gated_moe_batches_match_token_path ... ok
+test moe_models_batch_bit_identically ... ok
+test variant_models_batch_bit_identically ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.36s
+
+     Running tests/cube_rollback.rs (target/debug/build/nexus-runtime/cd7e866c16ad3208/out/cube_rollback-cd7e866c16ad3208)
+
+running 4 tests
+test real_models_roll_back_an_injected_turn ... ok
+test rollback_refuses_another_models_checkpoint ... ok
+test fork_branches_without_touching_the_original ... ok
+test rollback_undoes_an_injection_on_every_layer_family ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.87s
+
+     Running tests/cube_sessions_flag.rs (target/debug/build/nexus-runtime/576b865cf1fb8ff4/out/cube_sessions_flag-576b865cf1fb8ff4)
+
+running 1 test
+test max_sessions_flag_enables_batching_once_and_refuses_bad_values ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/cube_slices.rs (target/debug/build/nexus-runtime/3328519c5a119f71/out/cube_slices-3328519c5a119f71)
+
+running 7 tests
+test slice_misuse_fails_closed ... ok
+test slice_plan_covers_all_layers_with_byte_totals ... ok
+test embedding_blocks_slice_like_whole_blocks ... ok
+test directly_loaded_models_slice_like_compiled_ones ... ok
+test sliced_multi_session_tile_matches_forward_batch ... ok
+test sliced_staggered_sessions_match_whole_pass_for_every_layer_family ... ok
+test cube_scheduler_drives_sessions_to_the_same_greedy_output_as_serial_runs ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.54s
+
+     Running tests/cube_undo.rs (target/debug/build/nexus-runtime/516e540d15714230/out/cube_undo-516e540d15714230)
+
+running 6 tests
+test real_model_http_undo_restores_the_plain_answer ... ignored, needs NEXUS_REAL_UNDO_MODEL
+test undo_of_queued_or_missing_injection ... ok
+test undo_requests_are_bounded ... ok
+test serial_undo_continues_as_if_never_injected ... ok
+test batched_undo_continues_as_if_never_injected ... ok
+test http_undo_takes_back_an_injection ... ok
+
+test result: ok. 5 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 2.87s
+
+     Running tests/dbrt_load.rs (target/debug/build/nexus-runtime/91886de7464fc3cb/out/dbrt_load-91886de7464fc3cb)
+
+running 12 tests
+test flipped_manifest_byte_is_refused_at_open ... ok
+test flipped_weight_byte_is_refused_by_the_engine ... ok
+test direct_sources_pack_and_match_direct_load ... ok
+test nexus_extension_on_dbrt_bytes_is_refused ... ok
+test other_kinds_and_stray_extents_are_refused ... ok
+test gemma4_moe_from_direct_load ... ok
+test output_never_overwrites_its_input ... ok
+test dense_transformer_every_dtype ... ok
+test state_space_and_hybrid ... ok
+test moe_architectures ... ok
+test transformer_variants ... ok
+test qwen35_gated_delta_variants ... ok
+
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.64s
+
+     Running tests/desktop_routes.rs (target/debug/build/nexus-runtime/26b49c7ea50c790c/out/desktop_routes-26b49c7ea50c790c)
+
+running 4 tests
+test lora_job_trains_inspects_and_installs_an_adapter_over_http ... FAILED
+test update_aggregate_on_the_command_line_accepts_a_nexus_base ... ok
+test grow_scan_lists_a_model_and_a_grow_job_publishes_a_deeper_one ... FAILED
+test updates_verify_against_a_model_and_an_aggregate_job_combines_them ... FAILED
+
+failures:
+
+---- lora_job_trains_inspects_and_installs_an_adapter_over_http stdout ----
+
+thread 'lora_job_trains_inspects_and_installs_an_adapter_over_http' (20431) panicked at crates/nexus-runtime/tests/desktop_routes.rs:223:9:
+assertion `left == right` failed: {"error":"training refused: needs 1.00 GiB plus 10.00 GiB kept free, but only 5.38 GiB is free on the output drive"}
+  left: 422
+ right: 202
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- grow_scan_lists_a_model_and_a_grow_job_publishes_a_deeper_one stdout ----
+
+thread 'grow_scan_lists_a_model_and_a_grow_job_publishes_a_deeper_one' (20430) panicked at crates/nexus-runtime/tests/desktop_routes.rs:356:9:
+job: {"cancel_accepted":false,"created_at":"2026-12-26T18:33:20Z","device":"cpu","error":"growth refused: needs 0.00 GiB plus 10.00 GiB kept free, but only 5.38 GiB is free on the output drive","finished_at":"2026-12-26T18:33:20Z","id":"job_18f4e16aeed0fd83000000000001","kind":"merge","progress_done":3,"progress_total":4,"progress_unit":"stages","state":"failed","subject":"merge production","updated_at":"2026-12-26T18:33:20Z"} result: {"error":{"message":"Model not found: no result for that job","type":"model_not_found"}}
+
+---- updates_verify_against_a_model_and_an_aggregate_job_combines_them stdout ----
+
+thread 'updates_verify_against_a_model_and_an_aggregate_job_combines_them' (20433) panicked at crates/nexus-runtime/tests/desktop_routes.rs:628:9:
+job: {"cancel_accepted":false,"created_at":"2026-12-26T18:33:20Z","device":"cpu","error":"disk-floor: the output drive reached its free-space floor; free space and run again","finished_at":"2026-12-26T18:33:20Z","id":"job_18f4e16af276efd8000000000001","kind":"fine-tune","progress_done":3,"progress_total":4,"progress_unit":"stages","state":"failed","subject":"fine-tune production","updated_at":"2026-12-26T18:33:20Z"} result: {"error":{"message":"Model not found: no result for that job","type":"model_not_found"}}
+
+
+failures:
+    grow_scan_lists_a_model_and_a_grow_job_publishes_a_deeper_one
+    lora_job_trains_inspects_and_installs_an_adapter_over_http
+    updates_verify_against_a_model_and_an_aggregate_job_combines_them
+
+test result: FAILED. 1 passed; 3 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.60s
+
+error: test failed, to rerun pass `-p nexus-runtime --test desktop_routes`
+     Running tests/desktop_tasks_server.rs (target/debug/build/nexus-runtime/c9ec9c182d9b1fca/out/desktop_tasks_server-c9ec9c182d9b1fca)
+
+running 1 test
+test desktop_tasks_cover_slices_gpu_updates_and_media ... FAILED
+
+failures:
+
+---- desktop_tasks_cover_slices_gpu_updates_and_media stdout ----
+
+thread 'desktop_tasks_cover_slices_gpu_updates_and_media' (20487) panicked at crates/nexus-runtime/tests/desktop_tasks_server.rs:230:5:
+assertion `left == right` failed: {"chunk_count":0,"chunks":[],"elapsed_ms":1,"error":"merge refused: needs 0.00 GiB plus 10.00 GiB kept free, but only 5.38 GiB is free on the output drive","id":"task_0da008c367aee0c5d3e75966","kind":"slice-fuse","next":0,"progress":{"done":0,"note":"","total":null},"result":null,"state":"failed"}
+  left: String("failed")
+ right: "done"
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    desktop_tasks_cover_slices_gpu_updates_and_media
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.31s
+
+error: test failed, to rerun pass `-p nexus-runtime --test desktop_tasks_server`
+     Running tests/diag_public_lab.rs (target/debug/build/nexus-runtime/c417c90bd4db396a/out/diag_public_lab-c417c90bd4db396a)
+
+running 2 tests
+test diagnostics_need_their_own_switch ... ok
+test public_reports_are_collected_under_caps_and_hostile_ones_refused ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.47s
+
+     Running tests/diagnostics_routes.rs (target/debug/build/nexus-runtime/28ce76015ab00afd/out/diagnostics_routes-28ce76015ab00afd)
+
+running 1 test
+test diagnostics_log_is_opt_in_numbers_only_and_management_guarded ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+
+     Running tests/direct_load.rs (target/debug/build/nexus-runtime/c4daf1b4938057c7/out/direct_load-c4daf1b4938057c7)
+
+running 20 tests
+test bml1_split_set_keeps_the_same_types_in_place_as_the_single_file ... ok
+test engine_load_takes_a_gguf_path_directly ... ok
+test a_model_that_cannot_run_is_named_without_its_folder ... ok
+test links_leading_outside_the_models_folder_are_not_listed ... ok
+test non_model_files_are_not_direct_sources ... ok
+test incomplete_or_mixed_split_sets_are_refused ... ok
+test nti102_shard_linked_from_another_folder_is_refused ... ok
+test nti102_incomplete_split_set_is_refused_without_a_path ... ok
+test gguf_direct_transcoded_equals_compiled_file_exactly ... ok
+test nti102_split_set_fit_facts_equal_the_single_file ... ok
+test ram_cap_refuses_before_allocating ... ok
+test ollama_store_model_loads_directly_with_its_template ... ok
+test gguf_direct_zero_copy_uses_source_bytes_and_matches_compiled ... ok
+test server_lists_and_loads_a_gguf_by_name_and_refuses_paths ... ok
+test packed_moe_experts_are_borrowed_per_expert ... ok
+test split_sets_are_listed_once_and_a_linked_shard_hides_the_set ... ok
+test truncated_gguf_is_refused ... ok
+test split_gguf_set_loads_zero_copy_across_shards_and_matches_the_single_file ... ok
+test safetensors_folder_loads_directly_and_matches_compiled ... ok
+test run_refuses_a_model_whose_licence_is_not_accepted ... ok
+
+test result: ok. 20 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.14s
+
+     Running tests/distil.rs (target/debug/build/nexus-runtime/82c47203e7c9dea5/out/distil-82c47203e7c9dea5)
+
+running 6 tests
+test a_model_does_not_teach_itself_and_reference_text_needs_probabilities ... ok
+test nothing_trains_when_a_limit_or_a_check_says_no ... ok
+test a_run_without_a_gain_writes_no_adapter ... ok
+test an_unfinished_lesson_uses_up_the_daily_minutes ... ok
+test one_step_goes_from_signed_scores_to_a_signed_result_alone ... ok
+test a_teacher_improves_a_student_and_the_adapter_verifies ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.44s
+
+     Running tests/draft_model_speculation.rs (target/debug/build/nexus-runtime/ade359d247c941af/out/draft_model_speculation-ade359d247c941af)
+
+running 3 tests
+test self_drafts_and_chains_are_refused ... ok
+test an_identical_draft_is_accepted_and_the_output_is_unchanged ... ok
+test a_differing_draft_is_verified_and_rejections_roll_back ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.65s
+
+     Running tests/egress_surface_audit.rs (target/debug/build/nexus-runtime/c48efa6b9553de9e/out/egress_surface_audit-c48efa6b9553de9e)
+
+running 2 tests
+test allowlist_is_sorted_and_unique ... ok
+test network_io_surface_matches_reviewed_allowlist ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.40s
+
+     Running tests/embeddings_native.rs (target/debug/build/nexus-runtime/7e0670fee6bf0163/out/embeddings_native-7e0670fee6bf0163)
+
+running 2 tests
+test real_embedding_models_give_meaningful_unit_vectors ... ok
+test chat_model_is_not_an_embedding_model ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running tests/embodb_http.rs (target/debug/build/nexus-runtime/bbc5c78aa98dd127/out/embodb_http-bbc5c78aa98dd127)
+
+running 2 tests
+test off_by_default_and_token_required ... ok
+test agent_flow_over_http ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.40s
+
+     Running tests/embodb_http_nxdb.rs (target/debug/build/nexus-runtime/f24bb5f131b7c3d2/out/embodb_http_nxdb-f24bb5f131b7c3d2)
+
+running 1 test
+test agent_flow_over_http_on_the_nxdb_backend ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+error: 2 targets failed:
+    `-p nexus-runtime --test desktop_routes`
+    `-p nexus-runtime --test desktop_tasks_server`

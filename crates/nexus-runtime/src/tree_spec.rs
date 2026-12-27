@@ -1,3 +1,4 @@
+//! **Not connected (PRC-78):** no program, route or page uses this module yet; only its tests or examples do.
 // =============================================================================
 // File: crates/nexus-runtime/src/tree_spec.rs
 // Purpose: Tree-structured speculative verification (fourth mode CAP-409, Domain XI, 2026-12-08).

@@ -158,6 +158,10 @@ impl DirectLoadSettings {
             verify_digest: self.verify_ollama_digest,
             // Every load through these settings runs the model, so the measured choice per file applies (BML-1).
             measured_defaults: true,
+            // One model's copy may not be larger than what all loaded models share; a larger model runs from its file.
+            // The figure depends on the computer and the setting only, so a model gets the same rounding at every
+            // start (BML-12).
+            copy_limit: crate::residency::ResidencyPolicy::from_env().budget_bytes,
         }
     }
 
@@ -188,9 +192,12 @@ impl DirectLoadSettings {
             }
         }
         if let Ok(v) = std::env::var("NEXUS_DIRECT_MAX_RAM_MB") {
-            match v.trim().parse::<u64>() {
-                Ok(mb) if mb > 0 => s.max_transcoded_mb = Some(mb),
-                _ => eprintln!("[nexus-runtime] warning: NEXUS_DIRECT_MAX_RAM_MB ignored (expected a positive number)"),
+            // A bare number is MiB; other sizes carry their unit, other dimensions are refused (OMS-E4, CWE-1284).
+            match nexus_sheet::quantity::whole(&v, "MiB", "MiB", 1, u64::MAX >> 20) {
+                Ok(mb) => s.max_transcoded_mb = Some(mb),
+                Err(e) => {
+                    eprintln!("[nexus-runtime] warning: NEXUS_DIRECT_MAX_RAM_MB ignored: {e}")
+                }
             }
         }
         s
@@ -513,7 +520,10 @@ fn scan_dir(
                         }
                         match split_set_size(&path, &set_stem, total, &canon_dir) {
                             Some(n) => size = n,
-                            None => continue,
+                            None => {
+                                warn_incomplete_set(&path, &fname);
+                                continue;
+                            }
                         }
                         stem = set_stem;
                     }
@@ -617,6 +627,18 @@ pub fn extra_roots() -> Vec<PathBuf> {
     out
 }
 
+/// About how many bytes of weights the model will hold in memory: the file, or the wider copy a quantised GGUF is
+/// converted into when that is larger. Used to make room before the load; the header only is read.
+pub fn memory_estimate(m: &DirectModel) -> u64 {
+    let copy = match nexus_ollama::sniff_direct_source(&m.path) {
+        Some(nexus_ollama::DirectSourceKind::Gguf) => {
+            nexus_ollama::planned_copy_bytes(&m.path, &settings().options()).unwrap_or(0)
+        }
+        _ => 0,
+    };
+    m.size_bytes.max(copy)
+}
+
 /// Longest model text that is compared with the listing (CWE-400). A model with a longer path is asked for by name.
 const MAX_MODEL_TEXT: usize = 4_096;
 
@@ -703,12 +725,14 @@ fn same_path_text(listed: &str, text: &str, windows: bool) -> bool {
 }
 
 /// Areas of the NEXUS library the desktop writes: `imported` (NTI-128 `models.import`) and one folder per Discover
-/// source (NTI-32, NTI-118..122).
-const LIBRARY_AREAS: [&str; 6] = [
+/// source (NTI-32, NTI-118..122). The names are `SourceId::as_str` in `claude-rust/core/src/model_sources.rs`:
+/// Docker Hub saves below `dockerhub` (only `docker` was listed here, so its models never appeared).
+const LIBRARY_AREAS: [&str; 7] = [
     "imported",
     "hf",
     "modelscope",
     "docker",
+    "dockerhub",
     "ollama",
     "civitai",
 ];
@@ -928,6 +952,26 @@ fn split_set_size(first: &Path, stem: &str, total: usize, canon_dir: &Path) -> O
         size = size.saturating_add(meta.len());
     }
     Some(size)
+}
+
+/// Says once per file that a split model is left out of the list, and which command names the missing part.
+///
+/// Security: the file name is the only text from outside; control characters are replaced (CWE-117). At most 1,000
+/// files are remembered (CWE-400).
+fn warn_incomplete_set(path: &Path, fname: &str) {
+    static SAID: std::sync::Mutex<std::collections::BTreeSet<PathBuf>> =
+        std::sync::Mutex::new(std::collections::BTreeSet::new());
+    let mut said = SAID.lock().unwrap_or_else(|p| p.into_inner());
+    if said.len() < 1000 && said.insert(path.to_path_buf()) {
+        let shown: String = fname
+            .chars()
+            .map(|c| if c.is_control() { '?' } else { c })
+            .collect();
+        eprintln!(
+            "[nexus-runtime] warning: '{shown}' is not in the model list: a part of this split model is missing or is \
+             kept outside the models folder"
+        );
+    }
 }
 
 fn dir_size(dir: &Path) -> u64 {
@@ -1837,6 +1881,10 @@ mod tests {
         std::fs::create_dir_all(&two).unwrap();
         std::fs::write(two.join("a-q4.gguf"), b"GGUF-a").unwrap();
         std::fs::write(two.join("a-q8.gguf"), b"GGUF-b").unwrap();
+        // Docker Hub downloads are saved below the source's own name.
+        let hub = base.join("dockerhub/ai/smol");
+        std::fs::create_dir_all(&hub).unwrap();
+        std::fs::write(hub.join("smol-q4.gguf"), b"GGUF-d").unwrap();
         std::fs::create_dir_all(base.join("elsewhere/x/y")).unwrap();
         std::fs::write(base.join("elsewhere/x/y/z.gguf"), b"GGUF-z").unwrap();
         #[cfg(unix)]
@@ -1855,6 +1903,7 @@ mod tests {
         assert_eq!(
             names,
             vec![
+                "dockerhub--ai--smol",
                 "hf--acme--pair--a-q4",
                 "hf--acme--pair--a-q8",
                 "imported--local--tiny-q4"

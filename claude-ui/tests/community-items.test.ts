@@ -43,7 +43,7 @@ describe("installed items", () => {
     assert.equal(a.more, true);
     assert.deepEqual(a.items[0], {
       cid: CID, kind: "lora", name: "sql-adapter", version: "1.0.0", title: "SQL adapter", publisher: "ef".repeat(32), licence: "Apache-2.0", bytes: 9437184, installedAt: 1797926400,
-      withdrawn: false, containsScripts: false, mature: false, way: "adapter", folder: `/home/you/.nexus/swarm/share/installed/${CID}`,
+      withdrawn: false, containsScripts: false, mature: false, proofs: 0, update: null, way: "adapter", folder: `/home/you/.nexus/swarm/share/installed/${CID}`,
       uses: [{ target: "qwen2.5-0.5b", label: "qwen2.5-0.5b", enabled: true, state: "applied", reason: null, strongestPercent: 6.7 }],
     });
     assert.deepEqual(a.last, {
@@ -102,7 +102,7 @@ describe("installed items", () => {
     const job = (over: Record<string, unknown>) => parseUseJob({ state: "done", cid: CID, kind: "lora", ...over });
     for (const bad of [null, {}, { state: "done" }, { state: "ok", cid: CID }, { state: "done", cid: "x" }]) assert.equal(parseUseJob(bad), null, JSON.stringify(bad));
     assert.equal(job({ kind: "app" })?.kind, null);
-    assert.deepEqual(job({ kind: "quorum", result: { kind: "quorum", quorum: "hub-a-1a2b3c4d", name: "A" } })?.result, { kind: "quorum", quorum: "hub-a-1a2b3c4d", name: "A" });
+    assert.deepEqual(job({ kind: "quorum", result: { kind: "quorum", quorum: "hub-a-1a2b3c4d", name: "A" } })?.result, { kind: "quorum", quorum: "hub-a-1a2b3c4d", name: "A", kept: [] });
     assert.deepEqual(job({ kind: "skill", result: { kind: "skill", name: "a", folder: "../x", kept: ["/k/a-1", 5, ""] } })?.result, { kind: "skill", name: "a", folder: "", kept: ["/k/a-1"] });
     assert.deepEqual(job({ kind: "model", result: { kind: "model", models: ["hub--a", 5, ""] } })?.result, { kind: "model", models: ["hub--a"] });
     for (const bad of [null, { kind: "x" }, { kind: "lora", model: "m", state: "off" }, { kind: "lora", state: "applied" }, { kind: "quorum" }, { kind: "skill" }, { kind: "model", models: [] }, { kind: "model", models: "m" }])
@@ -118,7 +118,7 @@ describe("refusals in plain words", () => {
     "update_refused:bad_signature", "bad_adapter_config:r", "option_unsupported:use_dora", "base_changed_by_training:pissa", "adapter_unreadable", "not_plain_lora", "layer_unknown",
     "layer_not_allowed", "layer_missing", "shape_mismatch", "rank_mismatch", "rank_too_high:256", "row_order_unknown", "too_many_layers", "adapter_too_large:900", "bad_strength",
     "base_changed", "wrong_base", "hash_mismatch", "generation_unreadable",
-    "files_in_use", "bad_quorum", "direct_load_off", "stale_adapters", "used_unreadable", "hub_settings_unreadable", "revocations_unreadable",
+    "files_in_use", "bad_quorum", "direct_load_off", "stale_adapters", "used_unreadable", "hub_settings_unreadable", "revocations_unreadable", "not_an_update",
   ];
 
   it("has a sentence of its own for every code", () => {
@@ -196,7 +196,8 @@ describe("texts of an item", () => {
     for (const k of ["lora", "quorum", "skill", "model", "dataset", null] as const) assert.match(job(k), /^[A-Z].*\.$/);
     assert.deepEqual(doneText({ kind: "lora", model: "m", label: "l", layers: 48, rank: 16, strongestPercent: 6.7, state: "applied" }), { title: "m now uses the adapter", detail: "48 layers are changed. The strongest change to one layer is 6.7 percent." });
     assert.match(doneText({ kind: "lora", model: "m", label: "l", layers: 48, rank: 16, strongestPercent: null, state: "next_load" }).detail, /as soon as the model is loaded again\.$/);
-    assert.equal(doneText({ kind: "quorum", quorum: "hub-a", name: "A" }).title, "Added to your quorums");
+    assert.deepEqual(doneText({ kind: "quorum", quorum: "hub-a", name: "A", kept: [] }), { title: "Added to your quorums", detail: "A is in Runtime › Quorums." });
+    assert.match(doneText({ kind: "quorum", quorum: "hub-a", name: "A", kept: ["mine-a-1"] }).detail, /your copy stays there as mine-a-1\.$/);
     assert.equal(doneText({ kind: "skill", name: "a", folder: "/x", kept: [] }).title, "Added to your skills");
     assert.match(doneText({ kind: "skill", name: "a", folder: "/x", kept: [] }).detail, /to use it in a chat\.$/);
     assert.match(doneText({ kind: "skill", name: "a", folder: "/x", kept: ["/k/a-1"] }).detail, /your copy is kept in \/k\/a-1\.$/);

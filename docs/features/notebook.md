@@ -37,9 +37,11 @@ flowchart LR
 3. **Model**: the question and the shown passages (between fixed markers, as data) go to the local model with the
    instruction to answer only from them, or say "Not in the sources.".
 4. **Attribution** (`notebook::attribute`): model-written labels are stripped and ignored. A sentence is cited to a
-   shown passage only when that passage contains all of the sentence's exact spans (numbers with units, `code`,
-   "quoted text") and at least 60% of its claim words that the question did not already contain. Other sentences
-   are kept and marked.
+   shown passage only when that passage contains all of the sentence's exact values (numbers with sign and unit, dates,
+   clock times, `code`, "quoted text") and at least 60% of its claim words that the question did not already contain.
+   A number counts only as a whole: "4213" is not in "42137", and "200 kg" is not in "1,200 kg". Other sentences are
+   kept and marked. Since 2026-12-26 these rules are those of an NXDB store (`nexus_nxdb::notebook`), so both
+   databases mark the same sentence alike.
 5. **Overview**: the first passage of up to four picked documents, summarized and attributed the same way.
    `--speak FILE` sends the cited sentences (at most 600 characters) to the runtime's `/v1/audio/speech` and writes WAV.
 
@@ -58,7 +60,7 @@ Where it runs:
 | Threat | Control | Reference |
 |---|---|---|
 | The model invents a fact or a citation | citations attached by the system only; unsupported sentences marked, not presented as cited | OWASP LLM09 |
-| A passage carries instructions (prompt injection) | passages placed between fixed markers as data; attribution, not the prompt, decides what is cited | OWASP LLM01 |
+| A passage carries instructions (prompt injection) | passages placed between fixed markers as data, with chat-template marks broken up; attribution, not the prompt, decides what is cited | OWASP LLM01 |
 | Answer pulls from sources the person did not pick | retrieval reads only the picks (parameterized SQL); a runtime test checks an unpicked source never reaches the model | CWE-89, NIST AC-3 |
 | Documents leave the machine | model and voice calls are plain HTTP to 127.0.0.1 / localhost / [::1] only, no proxy, no redirects | NIST SC-7, CWE-918, CWE-601 |
 | Hostile answer text in the terminal or window | answer capped (4,000 chars) and stripped of control characters; the window renders React text only | CWE-117, CWE-150, CWE-79 |
@@ -126,6 +128,8 @@ route uses the same crate. Dependency check: no change to `Cargo.lock` (OSV.dev 
 
 ## 8. Test evidence
 
+- `tests/notebook_sources.rs` and `tests/shown_text_and_taught_state.rs` (2026-12-26): numbers, quotes and dates only with a
+  passage that holds them; stored text as data. Run: [HistoryTest/runs/2026-12-26_195510Z_body-and-catdb_388859d](../../HistoryTest/runs/2026-12-26_195510Z_body-and-catdb_388859d/RUN.md).
 - Unit tests: `nexus-catdb` `notebook::tests` (words, spans, sentence split, attribution, label stripping; 5),
   runtime `catdb_routes::tests::notebook_ops_answer_from_picked_sources_with_system_citations` (fake loopback chat:
   an unpicked source never reaches the model, a made-up sentence is not cited, the citation opens its passage, no

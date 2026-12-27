@@ -110,6 +110,9 @@ struct Hub {
     revocations: Option<String>,
     /// The answer of `GET /v1/embodied/hub`; `None` = this hub has no commons (404).
     commons: Option<Value>,
+    /// Report bodies the master received, and what it answers.
+    reports: Vec<String>,
+    report_answer: (u16, &'static str),
     /// Authorization headers the master saw (must stay empty).
     master_auth: usize,
     posted: Vec<String>,
@@ -222,6 +225,19 @@ async fn mock(s: Shared) -> String {
                     None => StatusCode::BAD_GATEWAY.into_response(),
                 }
             }),
+        )
+        .route(
+            "/v1/hub/reports",
+            post(
+                |State(s): State<Shared>, h: HeaderMap, b: String| async move {
+                    let mut s = s.lock().unwrap();
+                    s.master_auth += usize::from(h.contains_key("authorization"));
+                    assert_eq!(h["content-type"], "application/json");
+                    s.reports.push(b);
+                    let (code, text) = s.report_answer;
+                    (StatusCode::from_u16(code).unwrap(), text).into_response()
+                },
+            ),
         )
         .route(
             "/moved/v1/hub/manifests",
@@ -501,4 +517,57 @@ fn settings_keep_the_key_private_and_tied_to_its_address() {
     assert!(share_hub::check_revoked(&sd, "x", "y").is_err());
     assert_eq!(share_hub::apply_settings(&sd, req("", None)), Ok(false));
     assert_eq!(share_hub::load(&sd), Ok(None));
+}
+
+/// CSH-55: a report about a known listing goes to the authority, without the hub's key; nothing else is sent.
+#[tokio::test]
+async fn a_report_goes_to_the_authority_only() {
+    use nexus_runtime::share_report::{send, ReportRequest};
+    let (w, sd) = (tmp("report"), tmp("report_sd"));
+    let p = package(&w.join("1"), "alpha", &new_key(), false);
+    let s: Shared = Arc::default();
+    let base = mock(s.clone()).await;
+    let h = settings(&base, Some(&new_key()));
+    let ask = |cid: &str, reason: &str, note: &str| ReportRequest {
+        cid: cid.into(),
+        reason: reason.into(),
+        note: note.into(),
+    };
+    let ok = ask(&p.cid, "malware", "It asks for my password.");
+    assert_eq!(send(&sd, &h, &ok).await, Err("not_listed".into()));
+    index_add(&sd, p.text.as_bytes()).unwrap();
+    // Refused before anything is sent.
+    let none = settings(&base, None);
+    assert_eq!(send(&sd, &none, &ok).await, Err("no_authority".into()));
+    for (r, code) in [
+        (ask("../x", "malware", ""), "bad_cid"),
+        (ask(&p.cid, "rude", ""), "bad_reason"),
+        (ask(&p.cid, "other", "a\nb"), "bad_note"),
+    ] {
+        assert_eq!(send(&sd, &h, &r).await, Err(code.into()));
+    }
+    assert!(s.lock().unwrap().reports.is_empty());
+
+    s.lock().unwrap().report_answer = (201, r#"{"counted":true,"status":"open","x":"<b>"}"#);
+    let r = send(&sd, &h, &ok).await.unwrap();
+    assert_eq!(
+        r,
+        json!({"ok": true, "cid": p.cid, "counted": true, "status": "open"})
+    );
+    let sent: Value = serde_json::from_str(&s.lock().unwrap().reports[0]).unwrap();
+    assert_eq!(
+        sent,
+        json!({"cid": p.cid, "reason": "malware", "note": "It asks for my password."})
+    );
+    // SECURITY: the hub's access key does not go to the authority (CWE-522).
+    assert_eq!(s.lock().unwrap().master_auth, 0);
+    for (answer, code) in [
+        ((429, r#"{"error":"source_limit"}"#), "hub_refused:429"),
+        ((507, r#"{"error":"full"}"#), "hub_refused:507"),
+        ((404, "no"), "hub_refused:404"),
+        ((200, r#"{"counted":true}"#), "bad_report_answer"),
+    ] {
+        s.lock().unwrap().report_answer = answer;
+        assert_eq!(send(&sd, &h, &ok).await, Err(code.into()));
+    }
 }

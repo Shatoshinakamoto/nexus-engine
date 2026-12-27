@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "8f196ae88fff95f25b2aab6499caf525c37e319b66136d6a3669f7e3eb3da660",
+   "size": 1387
+  },
+  "command.txt": {
+   "sha256": "1e48f1deaa037f97140f0e4b899d90ef541ade11778b57e46590f612fa5618df",
+   "size": 103
+  },
+  "environment.md": {
+   "sha256": "ea227cac12bd5cd0e95a6c2a0af23e14a6d5ecd96655cf96f5aa7a2910d03c00",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "b151612a7a1ae56be3215ec96e77f575df08e53f28f89d89490a26c1d43b4a62",
+   "size": 203959
+  },
+  "results/summary.txt": {
+   "sha256": "77a3a427401628c22fd0539c012fabd600fa93647b19b3350cbb4fe0e8a96c67",
+   "size": 250
+  }
+ },
+ "previous": {
+  "manifest_sha256": "1c6fce156ccb5c8b1936a688c658f8bd2e31764f5e45bcc5dadf7ba9886bd91e",
+  "run_id": "2026-12-26_183610Z_scan_c10647e"
+ },
+ "run": {
+  "area": "desktop",
+  "branch_or_pr": "claude/project-thread-1v2ag8",
+  "collected_utc": "",
+  "commit": "6816b2bfee7a7752f381552d9366c8f58da891a0",
+  "count_unit": "tests",
+  "date_utc": "2026-12-26T18:46:31Z",
+  "dirty": false,
+  "duration_s": 41.7,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-26_184631Z_desktop_6816b2b",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 909,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "community-hub",
+  "shortened_logs": [],
+  "skipped": 2,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Desktop window: types, fixtures, translations and unit tests after the merge with #606",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

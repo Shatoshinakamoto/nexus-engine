@@ -21,7 +21,11 @@ use crate::error::ProxyError;
 use crate::server::AppState;
 
 /// Body of `POST /nexus/offline` - two booleans, nothing else.
+///
+/// SECURITY: unknown fields are refused (CWE-20). A misspelt `allow_lan_p2p` was dropped before, so a caller could
+/// believe that a network rule was set when it was not (RRB-037).
 #[derive(Debug, Clone, Copy, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct UpdateProxyOfflineRequest {
     pub offline_mode: bool,
     #[serde(default)]
@@ -45,4 +49,31 @@ pub async fn offline_post_handler(
     policy.allow_lan_p2p = req.allow_lan_p2p;
     crate::events::offline_policy_changed(policy.offline_mode, policy.allow_lan_p2p);
     Ok(Json(policy.clone()))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// RRB-037: exactly the two documented fields; anything else is an error, not a silent default.
+    #[test]
+    fn the_body_takes_two_booleans_and_nothing_else() {
+        let parse = |s: &str| serde_json::from_str::<UpdateProxyOfflineRequest>(s);
+        let ok = parse(r#"{"offline_mode": true}"#).unwrap();
+        assert!(ok.offline_mode && !ok.allow_lan_p2p);
+        assert!(
+            parse(r#"{"offline_mode": false, "allow_lan_p2p": true}"#)
+                .unwrap()
+                .allow_lan_p2p
+        );
+        for bad in [
+            r#"{}"#,
+            r#"{"allow_lan_p2p": true}"#,
+            r#"{"offline_mode": "yes"}"#,
+            r#"{"offline_mode": true, "allow_lan": true}"#,
+            r#"{"offline_mode": true, "offline_mode": false}"#,
+        ] {
+            assert!(parse(bad).is_err(), "{bad}");
+        }
+    }
 }

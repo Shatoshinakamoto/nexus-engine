@@ -1,0 +1,11 @@
+id: 2026-12-26_191750Z_body-and-catdb_d98c5a7
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 681
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 182.4
+commit: d98c5a75df63009252ddc9a8469d1644945d54e3
+machine: cloud

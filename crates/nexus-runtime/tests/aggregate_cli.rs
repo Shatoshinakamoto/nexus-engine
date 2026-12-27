@@ -49,6 +49,7 @@ fn run(args: &[&str], key: &Path) -> (bool, String) {
     let out = Command::new(env!("CARGO_BIN_EXE_nexus-runtime"))
         .args(args)
         .env("NEXUS_UPDATE_KEY", key)
+        .env("NEXUS_GROWTH_MIN_FREE_GIB", "0")
         .output()
         .unwrap();
     (
@@ -278,5 +279,30 @@ fn aggregate_refuses_junk_drops_the_crafted_update_and_writes_a_verified_nxu() {
     );
     assert!(!ok);
     assert!(!d.join("x.nxu").exists() && !d.join("y.nxu").exists());
+    // SECURITY: the free-space floor of the growth limits holds for the combined update too (CWE-400, SC-5).
+    let full = d.join("full.nxu");
+    let limits = d.join("growth-limits.json");
+    let set = Command::new(env!("CARGO_BIN_EXE_nexus-runtime"))
+        .args(["growth-limits", "--set-min-free-gib", "1000000", "--file"])
+        .arg(&limits)
+        .output()
+        .unwrap();
+    assert!(set.status.success());
+    let refused = Command::new(env!("CARGO_BIN_EXE_nexus-runtime"))
+        .args(["update", "aggregate", "--rank", "2", "--arch", "llama"])
+        .arg("--inbox")
+        .arg(&inbox)
+        .arg("--base")
+        .arg(&base)
+        .arg("--out")
+        .arg(&full)
+        .env("NEXUS_UPDATE_KEY", &key)
+        .env("NEXUS_GROWTH_LIMITS", &limits)
+        .env_remove("NEXUS_GROWTH_MIN_FREE_GIB")
+        .output()
+        .unwrap();
+    assert!(!refused.status.success());
+    assert!(String::from_utf8_lossy(&refused.stderr).contains("disk-floor:"));
+    assert!(!full.exists());
     let _ = std::fs::remove_dir_all(&d);
 }

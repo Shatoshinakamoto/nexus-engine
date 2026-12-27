@@ -20,7 +20,7 @@ High-performance Rust Axum reverse proxy connecting frontends and client tools t
 - `--host <ip>`: Local interface address to bind to (default: `127.0.0.1`).
 - `--port <u16>`: TCP port to listen on (default: `11435`).
 - `--ollama-url <url>`: Target upstream Ollama service URL (default: `http://127.0.0.1:11434`).
-- `--runtime-url <url>` (**added 2026-11-30**): optional second upstream, the native NEXUS runtime (for example `http://127.0.0.1:11436`). Chat, generate and `/api/show` requests for a model the runtime lists in its `/api/tags` go to the runtime; every other model still goes to `--ollama-url`, and so do all requests to `/api/embed` and `/api/ps`. `/api/tags` then lists both (runtime models first, each marked `"nexus_upstream": "runtime"` or `"ollama"`), and still lists the runtime's models when Ollama is down. Same checks as `--ollama-url`: HTTP(S), no credentials, query or fragment, loopback unless `NEXUS_ALLOW_REMOTE_OLLAMA=1` (then other computers over https; since 2026-12-26 plain http needs the value `plain-http`). The runtime's catalog is cached 5 s, read with a 3 s timeout, at most 4 MiB and 2,048 names. Unset (the default) keeps the single-upstream behaviour exactly. NEXUS Desktop sets it whenever the runtime service is enabled.
+- `--runtime-url <url>` (**added 2026-11-30**): optional second upstream, the native NEXUS runtime (for example `http://127.0.0.1:11436`). Chat, generate and `/api/show` requests for a model the runtime lists in its `/api/tags` go to the runtime; every other model still goes to `--ollama-url`, and so do all requests to `/api/embed`. `/api/ps` asks both. `/api/tags` then lists both (runtime models first, each marked `"nexus_upstream": "runtime"` or `"ollama"`), and still lists the runtime's models when Ollama is down. Same checks as `--ollama-url`: HTTP(S), no credentials, query or fragment, loopback unless `NEXUS_ALLOW_REMOTE_OLLAMA=1` (then other computers over https; since 2026-12-26 plain http needs the value `plain-http`). The runtime's catalog is cached 5 s, read with a 3 s timeout, at most 4 MiB and 2,048 names. Unset (the default) keeps the single-upstream behaviour exactly. NEXUS Desktop sets it whenever the runtime service is enabled.
 - `--db-path <path>`: SQLite database file (default: `./nexus_state.db`).
 - `--token-budget <usize>`: Active Working Memory token budget (default: `2048`).
 - `--airlock-threshold <usize>`: Token threshold for tool output interception (default: `250`).
@@ -54,7 +54,7 @@ Each option maps to an environment variable (flags win):
 | `--registered-engines` (JSON list of other engines, [description](../features/nexus-proxy.md#registered-multi-engine-upstreams-alr-2)) | `NEXUS_REGISTERED_ENGINES`. **Security:** an entry with a `token` is accepted only in the variable; on the command line it stops the start, because every user of the computer can read command lines (CWE-214) |
 | `--router9` | `NEXUS_ROUTER9` (`1` = on; the option or the variable is enough) |
 
-Also read: `NEXUS_UPSTREAM_TIMEOUT_SECS` (whole-request timeout towards the upstream in seconds, 1 to 3600, default 30; raise it for a slow CPU runtime, because the proxy packs several hundred tokens around each prompt; an invalid value stops the start. Since 2026-12-07 (LC-59) it applies to non-streamed requests only: a streamed chat has a 4 h cap, its first response bytes must arrive within 300 s, and then each chunk within 300 s), `NEXUS_FS_ROOT` (process-wide folder of the built-in file tools), `NEXUS_FS_ALLOWED_PARENTS` (folders under which `POST /nexus/sessions/fs-root` may set a per-session folder; unset means the route refuses).
+Also read: `NEXUS_UPSTREAM_TIMEOUT_SECS` (whole-request timeout towards the upstream in seconds, or with a unit such as `5min`; 1 s to 3600 s, default 30; raise it for a slow CPU runtime, because the proxy packs several hundred tokens around each prompt; an invalid value stops the start. Since 2026-12-07 (LC-59) it applies to non-streamed requests only: a streamed chat has a 4 h cap, its first response bytes must arrive within 300 s, and then each chunk within 300 s), `NEXUS_FS_ROOT` (process-wide folder of the built-in file tools), `NEXUS_FS_ALLOWED_PARENTS` (folders under which `POST /nexus/sessions/fs-root` may set a per-session folder; unset means the route refuses).
 
 ## Examples
 
@@ -81,7 +81,7 @@ curl -s localhost:11435/health
 
 | Method | Path | Purpose |
 |---|---|---|
-| GET | `/health` | Liveness (`{"status":"ok","service":"nexus-proxy","version":"<crate version>","api_version":1,"build":"<NEXUS_BUILD_COMMIT or unknown>"}`; SIGTERM or Ctrl-C stops it gracefully (in-flight requests finish, exit 0)) |
+| GET | `/health` | Liveness (`{"status":"ok","service":"nexus-proxy","version":"<crate version>","api_version":1,"build":"<Git commit or unknown>"}`; SIGTERM or Ctrl-C stops it gracefully (in-flight requests finish, exit 0)) |
 | GET | `/nexus/state/summary` | Row counts for the five core tables |
 | POST | `/nexus/airlock/ingest` | Archive a payload; returns Concept Map when intercepted |
 | POST | `/nexus/tools/execute` | Run a tool through verifier → cache → airlock |
@@ -89,7 +89,7 @@ curl -s localhost:11435/health
 | POST | `/api/chat` | Ollama chat (`stream=true` yields NDJSON) |
 | POST | `/v1/chat/completions` | OpenAI-shaped chat: a labeled synthetic fixture in mock mode (`stream=true` yields SSE + `[DONE]`); in live mode forwarded to `/v1/chat/completions` of the upstream that has the model (runtime, registered engine, else Ollama), HTTP 502 on upstream failure |
 | POST | `/api/embed` | Forwards live embeddings of Ollama (never of the runtime) or returns 502; mock mode returns labeled 64-dim feature hashes |
-| GET | `/api/ps` | The models that Ollama has in memory (not those of the runtime) or 502; an empty labeled list in mock mode |
+| GET | `/api/ps` | The models that the runtime and Ollama have in memory, each with `nexus_upstream`; a service that does not answer is named in `nexus_unavailable`, 502 when none answers; an empty labeled list in mock mode |
 | GET | `/api/tags` | Live catalogue of all upstreams, or 502 when none has one; labeled fixture in mock mode |
 
 Mock catalogs carry `nexus_execution_mode: "mock"`. Live `/api/tags` requires an upstream JSON object with an array-valued `models` field; this is not proof of accurate model metadata.

@@ -93,12 +93,17 @@ export interface LedgerDay {
   original: number;
 }
 
+/** The tabs of the Models page. */
+export type ModelsTab = "mine" | "loaded" | "discover" | "installed" | "disk" | "get" | "verify" | "workshop" | "backends";
+
 export interface AppState {
   view: ViewId;
   /** X5 option A: which menu the window shows. "p2p" swaps the sidebar for the P2P-AI Network menu. */
   workspace: "nexus" | "p2p";
   /** The P2P-AI Network page shown while `workspace` is "p2p". */
   p2pPage: P2pPageId;
+  /** The open tab of Models, kept here so the status bar can open Models > Loaded. */
+  modelsTab: ModelsTab;
   /** What this computer does in the P2P-AI network (node first). */
   p2pRole: P2pRole;
   services: ServiceStatus[];
@@ -118,6 +123,10 @@ export interface AppState {
   vaultAvailable: boolean;
   /** NTI-96: an "Add to NEXUS" link the OS opened the app with, waiting for the Local connectors card to read it. */
   pendingLink: string | null;
+  /** LTX-D1: the recipe a `nexus://studio/<recipe>` link names, until Studio has preselected it. */
+  studioRecipe: string | null;
+  /** LTX-D2: pictures from Studio for the next chat message; Chat takes them when it opens. */
+  chatPictures: import("./images").AttachedImage[];
   /** NTI-125: a Connection a Discover Cloud row asked to prefill; the Connections page reads it once. */
   pendingConnection: { name: string; baseUrl: string; keyName: string; model?: string } | null;
   /** Prompt handed from the palette's "route:" command to the Tools view. */
@@ -146,6 +155,7 @@ let state: AppState = {
   view: "home",
   workspace: "nexus",
   p2pPage: "setup",
+  modelsTab: "mine",
   p2pRole: "node",
   services: [],
   config: null,
@@ -162,6 +172,8 @@ let state: AppState = {
   sidebarCollapsed: typeof window === "undefined" ? false : readCollapsed(),
   vaultAvailable: true,
   pendingLink: null,
+  studioRecipe: null,
+  chatPictures: [],
   pendingConnection: null,
   routeQuery: null,
   setupOpen: false,
@@ -245,6 +257,12 @@ export function navigate(view: ViewId): void {
   // Going to a NEXUS view always returns to the NEXUS workspace (X5), so a palette entry or shell link never lands
   // on a hidden menu.
   setState({ view, workspace: "nexus", paletteOpen: false });
+}
+
+/** Opens Models > Loaded (what is in memory now, with Eject). */
+export function openLoadedModels(): void {
+  setState({ modelsTab: "loaded" });
+  navigate("models");
 }
 
 /** Opens a P2P-AI Network page (X5). SECURITY: the id is allow-listed and must exist for the current role (CWE-20). */
