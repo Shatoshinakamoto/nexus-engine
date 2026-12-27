@@ -3,7 +3,8 @@
 // Security summary: CWE-345, CWE-347, CWE-20, CWE-22, CWE-200, CWE-400; NIST SI-7, SI-10, AU-10 (details below).
 // Purpose: the format rule of proof records inside a package (community sharing hub plan row CSH-28). A `lora` or
 //          `model` package may hold a folder `evidence/` with signed records of what was measured: benchmark results
-//          (`nexus-bench-result-v1`) and distillation records (`nexus-distil-plan-v1`, `-result-v1`, `-check-v1`).
+//          (`nexus-bench-result-v1`), distillation records (`nexus-distil-plan-v1`, `-result-v1`, `-check-v1`) and the
+//          records of an adapter that another machine trained as a job (`nexus-lora-result-v1`, `-verdict-v1`).
 //          The people who made the measurement signed these records, not the publisher of the package, and each one
 //          names the exact file it is about. This module says which records a package may hold and whether they are
 //          about this package. What a record MEANS is not decided here: the runtime reads it with the verifier of the
@@ -16,7 +17,7 @@
 //     and one id, and a signature made for something else never fits.
 //   - CWE-345: `check_links` accepts a record only when it names a file of this package by its content id, or another
 //     record of the folder; a record about another model or adapter makes the package invalid.
-//   - CWE-20 / NIST SI-10: the four formats, the file names and the place in the package are allow-lists.
+//   - CWE-20 / NIST SI-10: the six formats, the file names and the place in the package are allow-lists.
 //   - CWE-22: one level of plain file names below `evidence/`; no path is ever built from the content of a record.
 //   - CWE-400: number of records, bytes per record and bytes together are capped before anything is parsed.
 //   - CWE-200: a record cannot be cleaned (the signature would break), so `publish` refuses one with personal data.
@@ -57,15 +58,22 @@ pub enum Format {
     Training,
     /// Another signer measured a training result again (`nexus-distil-check-v1`).
     Check,
+    /// What a provider's training job measured (`nexus-lora-result-v1`).
+    ServiceResult,
+    /// The requester's own measurement of a training job (`nexus-lora-verdict-v1`).
+    ServiceVerdict,
 }
 
 impl Format {
     /// Every format a package may carry.
-    pub const ALL: [Format; 4] = [
+    // SECURITY: the job and the claim of a training job stay out: they name the machines and the data (CWE-200).
+    pub const ALL: [Format; 6] = [
         Format::Benchmark,
         Format::Plan,
         Format::Training,
         Format::Check,
+        Format::ServiceResult,
+        Format::ServiceVerdict,
     ];
 
     /// The format id as written in the record.
@@ -75,6 +83,8 @@ impl Format {
             Format::Plan => "nexus-distil-plan-v1",
             Format::Training => "nexus-distil-result-v1",
             Format::Check => "nexus-distil-check-v1",
+            Format::ServiceResult => "nexus-lora-result-v1",
+            Format::ServiceVerdict => "nexus-lora-verdict-v1",
         }
     }
 
@@ -94,8 +104,8 @@ pub struct Record {
     pub id: String,
     /// Ed25519 key that signed it, lowercase hex.
     pub signer: String,
-    /// The content id the record is about: the measured file, or for a check the training record. `None` for a plan,
-    /// which is named by its training record instead.
+    /// The content id the record is about: the measured file, or for a check or a verdict the record that it
+    /// judges. `None` for a plan, which is named by its training record instead.
     pub about: Option<String>,
     /// The plan that a training record followed.
     pub plan: Option<String>,
@@ -190,7 +200,8 @@ pub fn parse(path: &str, bytes: &[u8]) -> Result<Record, String> {
             cid_at(&v, "/body/run/adapter_cid"),
             cid_at(&v, "/body/plan_cid"),
         ),
-        Format::Check => (cid_at(&v, "/body/result_cid"), None),
+        Format::ServiceResult => (cid_at(&v, "/body/adapter_cid"), None),
+        Format::Check | Format::ServiceVerdict => (cid_at(&v, "/body/result_cid"), None),
     };
     // A training record without an adapter is one whose adapter was dropped: nothing to share, nothing to prove.
     if about.is_none() && format != Format::Plan {
@@ -297,7 +308,8 @@ pub fn subject<'a>(kind: Kind, files: &'a [FileEntry], cid: &str) -> Option<&'a 
 }
 
 /// Checks that every record is about this package: a benchmark or training record names one of its files, a plan is
-/// the plan of a training record in the folder, and a check is about a training record in the folder.
+/// the plan of a training record in the folder, a check is about a training record in the folder, and a verdict is about
+/// the result of a training job in the folder.
 ///
 /// # Errors
 /// `proof_of_another_file:<path>`.
@@ -310,8 +322,14 @@ pub fn check_links(kind: Kind, files: &[FileEntry], records: &[Record]) -> Resul
         let ok = match (r.format, &r.about) {
             (Format::Benchmark, Some(c)) => subject(kind, files, c).is_some(),
             // Only an adapter is made by a training run of this kind.
-            (Format::Training, Some(c)) => kind == Kind::Lora && subject(kind, files, c).is_some(),
+            (Format::Training | Format::ServiceResult, Some(c)) => {
+                kind == Kind::Lora && subject(kind, files, c).is_some()
+            }
             (Format::Check, Some(c)) => training().any(|t| &t.id == c),
+            // SECURITY: a verdict judges a job's result, never a lesson's: the two have different rules (CWE-345).
+            (Format::ServiceVerdict, Some(c)) => records
+                .iter()
+                .any(|t| t.format == Format::ServiceResult && &t.id == c),
             (Format::Plan, _) => training().any(|t| t.plan.as_deref() == Some(&r.id)),
             _ => false,
         };
@@ -378,6 +396,14 @@ pub(crate) mod tests {
         json!({"format": "nexus-distil-check-v1", "chain": {"seq": 0}, "body": {"result_cid": result_cid}})
     }
 
+    fn job_result(adapter_cid: &str) -> Value {
+        json!({"format": "nexus-lora-result-v1", "chain": {"seq": 2}, "body": {"adapter_cid": adapter_cid}})
+    }
+
+    fn verdict(result_cid: &str) -> Value {
+        json!({"format": "nexus-lora-verdict-v1", "chain": {"seq": 1}, "body": {"result_cid": result_cid}})
+    }
+
     fn entry(path: &str, content: &str) -> FileEntry {
         use sha2::{Digest, Sha256};
         FileEntry {
@@ -431,6 +457,8 @@ pub(crate) mod tests {
         for f in [
             "nexus-bench-import-v1",
             "nexus-lora-job-v1",
+            "nexus-lora-claim-v1",
+            "nexus-lora-replay-v1",
             "nexus-share-v1",
             "nexus-bench-result-v2",
         ] {
@@ -546,6 +574,55 @@ pub(crate) mod tests {
         assert_eq!(
             refused(Kind::Model, &model, &[cfg]),
             "proof_of_another_file:evidence/c.json"
+        );
+    }
+
+    #[test]
+    fn a_job_result_names_the_adapter_and_a_verdict_names_the_job_result() {
+        let k = key();
+        let rec = |path: &str, v: Value| parse(path, &signed(v, &k)).unwrap();
+        let files = [entry("a.nxu", "adapter bytes")];
+        let raw = cid("adapter bytes");
+        let r = rec("evidence/r.json", job_result(&raw));
+        let v = rec("evidence/v.json", verdict(&r.id));
+        check_links(Kind::Lora, &files, &[v.clone(), r.clone()]).unwrap();
+        let refused =
+            |kind, files: &[FileEntry], r: &[Record]| check_links(kind, files, r).unwrap_err();
+        // Another adapter's job, and a verdict without its result.
+        let foreign = rec("evidence/f.json", job_result(&cid("other adapter")));
+        assert_eq!(
+            refused(Kind::Lora, &files, &[foreign]),
+            "proof_of_another_file:evidence/f.json"
+        );
+        assert_eq!(
+            refused(Kind::Lora, &files, &[v]),
+            "proof_of_another_file:evidence/v.json"
+        );
+        // SECURITY: the check of a lesson and the verdict on a job do not stand in for each other (CWE-345).
+        let t = rec("evidence/t.json", training(&cid("plan"), &raw));
+        let of_lesson = rec("evidence/w.json", verdict(&t.id));
+        assert_eq!(
+            refused(Kind::Lora, &files, &[t, of_lesson]),
+            "proof_of_another_file:evidence/w.json"
+        );
+        let of_job = rec("evidence/c.json", check(&r.id));
+        assert_eq!(
+            refused(Kind::Lora, &files, &[r, of_job]),
+            "proof_of_another_file:evidence/c.json"
+        );
+        // A model file is never the outcome of a job.
+        let model = [entry("m.gguf", "model bytes")];
+        let m = rec("evidence/m.json", job_result(&cid("model bytes")));
+        assert_eq!(
+            refused(Kind::Model, &model, &[m]),
+            "proof_of_another_file:evidence/m.json"
+        );
+        // A job that ended without an adapter names nothing.
+        let mut none = job_result(&raw);
+        none["body"].as_object_mut().unwrap().remove("adapter_cid");
+        assert_eq!(
+            parse("evidence/n.json", &signed(none, &k)).unwrap_err(),
+            "names_no_file"
         );
     }
 

@@ -2,7 +2,7 @@
  * File: claude-ui/src/lib/shareProof.ts
  * Purpose: pure logic of "What was measured" on the Swarm page (community sharing hub plan row CSH-28,
  *          docs/features/community-sharing-hub.md). A shared adapter or model may carry signed records: benchmark
- *          results, and the training run that made it. The runtime checks the signatures and decides what counts; this
+ *          results, the training run that made it, and the training job on another machine that made it (plan row LTS-5). The runtime checks the signatures and decides what counts; this
  *          file reads its answer and says in plain words what was measured, by whose key, and who measured it again.
  * Security: CWE-20 / NIST SP 800-53 SI-10 (every field is type-checked against an allow-list or a range), CWE-451 (a
  *          second key is never called a second person, a lone result is never called checked, and a row that cannot be
@@ -98,6 +98,35 @@ export interface ProofTraining {
   checks: ProofCheck[];
 }
 
+/** A requester's own measurement of a training job. */
+export interface ProofVerdict {
+  file: string;
+  accepted: boolean;
+  /** `accepted`, or a code that says why not. */
+  reason: string;
+  /** Null when the adapter was refused before anything was measured. */
+  loss: { beforeMicro: number; afterMicro: number } | null;
+  heldoutRows: number;
+  answers: ProofAnswers | null;
+  day: string;
+  signer: ProofSigner;
+}
+
+/** The training job on another machine that made an adapter. */
+export interface ProofService {
+  file: string;
+  lossBeforeMicro: number;
+  lossAfterMicro: number;
+  hardware: string;
+  day: string;
+  signer: ProofSigner;
+  /** Other keys that accepted the result, how many of those are on the person's own list, and how many refused it. */
+  accepted: number;
+  acceptedKnown: number;
+  refused: number;
+  verdicts: ProofVerdict[];
+}
+
 /** The checked answer of `shareProof`. */
 export interface ProofReport {
   /** Records that the signed file list names. */
@@ -106,6 +135,8 @@ export interface ProofReport {
   read: boolean;
   scores: ProofScore[];
   trainings: ProofTraining[];
+  /** Empty also for a runtime from before 2026-12-27, which does not send them. */
+  services: ProofService[];
   /** Records that do not count, with the reason as a code for {@link notCountedText}. */
   notCounted: { file: string; code: string }[];
   /** Rows of the answer that this page could not read. They are counted, so that nothing is hidden. */
@@ -206,6 +237,40 @@ function parseTraining(v: unknown): TrainingRow | null {
   };
 }
 
+function parseVerdict(v: unknown): ProofVerdict | null {
+  const o = rec(v);
+  const [file, signer, at, answers, reason] = [text(o.file, 200), parseSigner(o.signer), day(o.created_at), parseAnswers(o.answers), text(o.reason, 64)];
+  if (!file || !signer || !at || !reason || answers === undefined || typeof o.accepted !== "boolean" || !isCount(o.heldout_rows)) return null;
+  const loss = isMicro(o.loss_before_micro) && isMicro(o.loss_after_micro) ? { beforeMicro: o.loss_before_micro, afterMicro: o.loss_after_micro } : null;
+  // SECURITY: nobody accepts without numbers, so such a row is broken and is counted as unreadable (CWE-345).
+  if (o.accepted && !loss) return null;
+  return { file, accepted: o.accepted, reason, loss, heldoutRows: o.heldout_rows, answers, day: at, signer };
+}
+
+function parseService(v: unknown): { row: ProofService; lost: number } | null {
+  const o = rec(v);
+  const [file, signer, at] = [text(o.file, 200), parseSigner(o.signer), day(o.created_at)];
+  if (!file || !signer || !at || !isMicro(o.loss_before_micro) || !isMicro(o.loss_after_micro)) return null;
+  if (!isCount(o.accepted) || !isCount(o.accepted_known) || !isCount(o.refused) || o.accepted_known > o.accepted) return null;
+  const all = rows(o.verdicts).slice(0, MAX_PROOFS);
+  const verdicts = all.map(parseVerdict).filter((x): x is ProofVerdict => x !== null);
+  return {
+    row: {
+      file,
+      lossBeforeMicro: o.loss_before_micro,
+      lossAfterMicro: o.loss_after_micro,
+      hardware: text(o.hardware, 120) ?? "not stated",
+      day: at,
+      signer,
+      accepted: o.accepted,
+      acceptedKnown: o.accepted_known,
+      refused: o.refused,
+      verdicts,
+    },
+    lost: all.length - verdicts.length,
+  };
+}
+
 /**
  * Reads the answer of `shareProof`; null when it is not one (an older runtime, or a refusal).
  *
@@ -215,9 +280,10 @@ function parseTraining(v: unknown): TrainingRow | null {
 export function parseProof(v: unknown): ProofReport | null {
   const o = rec(v);
   if (o.ok !== true || typeof o.read !== "boolean" || !isCount(o.listed)) return null;
-  const [s, t, n] = [rows(o.scores), rows(o.trainings), rows(o.not_counted)].map((a) => a.slice(0, MAX_PROOFS));
+  const [s, t, j, n] = [rows(o.scores), rows(o.trainings), rows(o.services), rows(o.not_counted)].map((a) => a.slice(0, MAX_PROOFS));
   const scores = s.map(parseScore).filter((x): x is ProofScore => x !== null);
   const trainings = t.map(parseTraining).filter((x): x is TrainingRow => x !== null);
+  const services = j.map(parseService).filter((x) => x !== null);
   const notCounted = n
     .map((x) => ({ file: text(rec(x).file, 200), code: text(rec(x).code, 64) }))
     .filter((x): x is { file: string; code: string } => x.file !== null && x.code !== null);
@@ -226,9 +292,11 @@ export function parseProof(v: unknown): ProofReport | null {
     read: o.read,
     scores,
     trainings: trainings.map((x) => x.row),
+    services: services.map((x) => x.row),
     notCounted,
     unreadable:
-      s.length - scores.length + (t.length - trainings.length) + (n.length - notCounted.length) + trainings.reduce((sum, x) => sum + x.lost, 0),
+      s.length - scores.length + (t.length - trainings.length) + (j.length - services.length) + (n.length - notCounted.length) +
+      [...trainings, ...services].reduce((sum, x) => sum + x.lost, 0),
   };
 }
 
@@ -309,6 +377,25 @@ export function checksText(t: ProofTraining): string {
   return `Measured again with ${many(total, "other key")}: ${parts.filter((p) => p !== null).join(", ")}.`;
 }
 
+/** What the machine that trained as a job measured, on examples that were not part of the training. */
+export const serviceText = (j: ProofService): string => beforeAfter({ answers: null, lossBeforeMicro: j.lossBeforeMicro, lossAfterMicro: j.lossAfterMicro });
+
+/** Who judged a training job. The publisher's own verdict is not in here, and a refusal always shows. */
+export function verdictsText(j: ProofService): string {
+  const total = j.accepted + j.refused;
+  if (total === 0) return "The records hold no verdict with another key than the trainer's and the publisher's.";
+  const known = j.accepted === 0 ? "" : j.acceptedKnown === 0 ? " (none of them is on your list)" : ` (${j.acceptedKnown} of them on your list)`;
+  const parts = [j.accepted > 0 ? `${j.accepted} accepted it${known}` : null, j.refused > 0 ? `${j.refused} refused it` : null];
+  return `Judged with ${many(total, "other key")}: ${parts.filter((p) => p !== null).join(", ")}.`;
+}
+
+/** One verdict in words. */
+export function verdictText(v: ProofVerdict): string {
+  const what = v.accepted ? "Accepted" : `Refused (${v.reason})`;
+  if (!v.loss) return `${what}, signed with ${signerText(v.signer)}. Nothing was measured.`;
+  return `${what}, signed with ${signerText(v.signer)}. ${beforeAfter({ answers: v.answers, lossBeforeMicro: v.loss.beforeMicro, lossAfterMicro: v.loss.afterMicro })} Measured on ${many(v.heldoutRows, "example")}.`;
+}
+
 /** What a reader has to know about a training run before trusting its numbers. */
 export function trainingNotes(t: ProofTraining): string[] {
   const out: string[] = [];
@@ -322,7 +409,7 @@ const REASONS: Record<string, string> = {
   proof_of_another_file: "It is about another file than this item.",
   bad_value: "It states a number that this benchmark cannot give.",
   other_base: "It was measured on another base model than the one this adapter is for.",
-  own_check: "The trainer or the publisher signed this check, so it is no second opinion.",
+  own_check: "The trainer or the publisher signed this check or verdict, so it is no second opinion.",
   other_rows: "The check used other questions than the training run.",
   run_not_counted: "It belongs to a training run that is missing here or does not count.",
   unknown_format: "This version of NEXUS does not know this kind of record.",
@@ -343,6 +430,6 @@ export function notCountedText(code: string): string {
 export function proofSummary(r: ProofReport): string {
   if (r.listed === 0) return "This item has no signed test records.";
   if (!r.read) return `This item has ${many(r.listed, "signed test record")}. You can read ${r.listed === 1 ? "it" : "them"} when the item is on this computer.`;
-  if (r.scores.length === 0 && r.trainings.length === 0) return "None of the signed records of this item counts.";
+  if (r.scores.length === 0 && r.trainings.length === 0 && r.services.length === 0) return "None of the signed records of this item counts.";
   return "Every number here comes from a signed record about exactly this file. The words of the publisher are not used.";
 }

@@ -3,7 +3,8 @@
 //! Security summary: CWE-20, CWE-209, CWE-345, CWE-347, CWE-400, CWE-451, NIST SI-7, SI-10, AU-10 (details below).
 //!
 //! Purpose: what the signed records inside a community package say (community sharing hub plan row CSH-28). A `lora` or
-//! `model` package may carry `evidence/*.json`: benchmark results and distillation records that name exactly its file.
+//! `model` package may carry `evidence/*.json`: benchmark results, distillation records, and the result and verdict of a
+//! LoRA training job (plan row LTS-5), all about exactly its file.
 //! This module reads them with the verifier of the crate that owns each format (nexus-bench, nexus-distil), decides
 //! which ones count for this item, and hands plain numbers to the desktop and the command line.
 //! `nexus_share::proof` holds the format rule that every package has to meet; this module says what the records mean.
@@ -38,6 +39,7 @@ use axum::response::{IntoResponse, Response};
 use axum::Json;
 use nexus_bench::host::HostResult;
 use nexus_bench::registry::{MetricKind, Registry};
+use nexus_distil::claim::{LoraResult, LoraVerdict, Loss};
 use nexus_distil::record::{open, Answers, Body, Check, Entry, Mode, Model, Outcome, Plan};
 use nexus_pq_sign::hybrid::Policy;
 use nexus_share::kinds::Kind;
@@ -161,6 +163,46 @@ pub struct Training {
     pub checks: Vec<CheckRow>,
 }
 
+/// A requester's own measurement of a training job.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct VerdictRow {
+    pub file: String,
+    pub accepted: bool,
+    /// `accepted`, or a code that says why not.
+    pub reason: String,
+    pub heldout_rows: u64,
+    /// Absent when the adapter was refused before anything was measured.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub loss_before_micro: Option<i64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub loss_after_micro: Option<i64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub answers: Option<AnswersRow>,
+    pub created_at: String,
+    pub signer: Signer,
+}
+
+/// One training job on another machine that made the package's adapter.
+///
+/// The job itself is not in a package, because it names machines and data. So this record cannot say which base model
+/// or which rows were used, and the reader is told only what the provider measured and signed.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct Service {
+    pub file: String,
+    pub about: String,
+    /// Mean loss on the job's held-out rows, in millionths of a nat; smaller is better.
+    pub loss_before_micro: i64,
+    pub loss_after_micro: i64,
+    pub hardware: String,
+    pub created_at: String,
+    pub signer: Signer,
+    /// Other keys that accepted the result, how many of those are on the person's list, and how many refused it.
+    pub accepted: usize,
+    pub accepted_known: usize,
+    pub refused: usize,
+    pub verdicts: Vec<VerdictRow>,
+}
+
 /// A record of the package that does not count, and why.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct NotCounted {
@@ -173,6 +215,7 @@ pub struct NotCounted {
 pub struct Report {
     pub scores: Vec<Score>,
     pub trainings: Vec<Training>,
+    pub services: Vec<Service>,
     pub not_counted: Vec<NotCounted>,
 }
 
@@ -193,9 +236,11 @@ enum Opened {
 fn open_record(format: Format, bytes: &[u8], policy: Policy) -> Result<Opened, String> {
     match format {
         Format::Benchmark => HostResult::verify(bytes, policy).map(|r| Opened::Score(Box::new(r))),
-        Format::Plan | Format::Training | Format::Check => {
-            open(bytes, policy).map(|e| Opened::Distil(Box::new(e)))
-        }
+        Format::Plan
+        | Format::Training
+        | Format::Check
+        | Format::ServiceResult
+        | Format::ServiceVerdict => open(bytes, policy).map(|e| Opened::Distil(Box::new(e))),
     }
 }
 
@@ -266,6 +311,8 @@ pub fn read(
     let mut plans: BTreeMap<String, (Record, Plan)> = BTreeMap::new();
     let mut runs: Vec<(Record, Entry, Outcome, String)> = Vec::new();
     let mut checks: Vec<(Record, Entry, Check)> = Vec::new();
+    let mut jobs: Vec<(Record, Entry, LoraResult, Loss, String)> = Vec::new();
+    let mut verdicts: Vec<(Record, Entry, LoraVerdict)> = Vec::new();
     for (path, bytes) in texts {
         let opened = proof::parse(path, bytes)
             .and_then(|r| open_record(r.format, bytes, policy).map(|o| (r, o)));
@@ -327,15 +374,19 @@ pub fn read(
                     _ => refuse(&mut out, path, "proof_of_another_file"),
                 },
                 Body::Check(c) => checks.push((r, *e, c)),
-                // SECURITY: `proof::parse` lets only plans, results and checks through. The records of a training
-                // board (jobs, claims, their results, verdicts and replays) and the effect of a lesson are named here so
-                // that a new kind is a decision.
-                Body::Job(_)
-                | Body::Claim(_)
-                | Body::Trained(_)
-                | Body::Verdict(_)
-                | Body::Replay(_)
-                | Body::Effect(_) => refuse(&mut out, path, "unknown_format"),
+                // The verifier of the format lets a kept result pass only with its loss, so `None` is a refused one.
+                Body::Trained(t) => match (about, t.loss) {
+                    (Some(about), Some(loss)) if m.kind == Kind::Lora => {
+                        jobs.push((r, *e, t, loss, about));
+                    }
+                    _ => refuse(&mut out, path, "proof_of_another_file"),
+                },
+                Body::Verdict(v) => verdicts.push((r, *e, v)),
+                // SECURITY: `proof::parse` lets none of these through. The other records of a training board (jobs,
+                // claims and replays) and the effect of a lesson are named here so that a new kind is a decision.
+                Body::Job(_) | Body::Claim(_) | Body::Replay(_) | Body::Effect(_) => {
+                    refuse(&mut out, path, "unknown_format")
+                }
             },
         }
     }
@@ -410,9 +461,61 @@ pub fn read(
             checks: rows,
         });
     }
-    // A check or a plan whose training run is not here, or does not count itself, says nothing about this adapter.
-    for (r, _, _) in &checks {
-        refuse(&mut out, &r.path, "run_not_counted");
+    for (r, e, job, loss, about) in jobs {
+        let (mut rows, mut votes) = (Vec::new(), BTreeMap::<String, bool>::new());
+        verdicts.retain(|(vr, ve, v)| {
+            if v.result_cid != r.id {
+                return true;
+            }
+            // SECURITY: the provider can't accept their own work, and the publisher, who is often the requester, has an
+            // interest in a good verdict. Neither is a second opinion (CWE-345).
+            if ve.key == e.key || ve.key == publisher {
+                refuse(&mut out, &vr.path, "own_check");
+                return false;
+            }
+            // One vote per key; a refusal stands.
+            votes
+                .entry(ve.key.clone())
+                .and_modify(|a| *a &= v.accepted)
+                .or_insert(v.accepted);
+            rows.push(VerdictRow {
+                file: vr.path.clone(),
+                accepted: v.accepted,
+                reason: plain_code(&v.reason),
+                heldout_rows: v.heldout_rows,
+                loss_before_micro: v.loss.map(|l| l.before_micro),
+                loss_after_micro: v.loss.map(|l| l.after_micro),
+                answers: answers_row(v.answers.as_ref()),
+                created_at: ve.chain.created_at.clone(),
+                signer: signer(&ve.key),
+            });
+            false
+        });
+        let accepted = votes.values().filter(|v| **v).count();
+        out.services.push(Service {
+            file: r.path,
+            about,
+            loss_before_micro: loss.before_micro,
+            loss_after_micro: loss.after_micro,
+            hardware: shown_text(&job.hardware, false),
+            created_at: e.chain.created_at.clone(),
+            signer: signer(&e.key),
+            accepted,
+            accepted_known: votes
+                .iter()
+                .filter(|(k, v)| **v && known.contains(*k))
+                .count(),
+            refused: votes.len() - accepted,
+            verdicts: rows,
+        });
+    }
+    // A check, a verdict or a plan whose training is not here, or does not count itself, says nothing about this adapter.
+    for path in checks
+        .iter()
+        .map(|(r, _, _)| &r.path)
+        .chain(verdicts.iter().map(|(r, _, _)| &r.path))
+    {
+        refuse(&mut out, path, "run_not_counted");
     }
     for (id, (r, _)) in &plans {
         if !told.contains(id) {
@@ -494,6 +597,7 @@ pub fn report(
         "read": texts.is_some(),
         "scores": r.scores,
         "trainings": r.trainings,
+        "services": r.services,
         "not_counted": r.not_counted,
     })))
 }
@@ -715,6 +819,42 @@ pub(crate) mod tests {
         sealed(Body::Check(c), signer)
     }
 
+    /// The record of a training job that made `adapter`, signed by the provider that trained.
+    fn job_result(adapter: &[u8]) -> Vec<u8> {
+        let r = LoraResult {
+            job_cid: id(b"job"),
+            claim_cid: id(b"claim"),
+            loss: Some(Loss {
+                before_micro: 2_000_000,
+                after_micro: 1_500_000,
+            }),
+            kept: true,
+            reason: "kept".into(),
+            adapter_cid: Some(id(adapter)),
+            receipt_cid: Some(id(b"receipt")),
+            data_wiped: true,
+            hardware: "test \u{202e}cpu".into(),
+            wall_ms: 1000,
+        };
+        sealed(Body::Trained(r), TRAINER)
+    }
+
+    /// `signer` judged the job's result; a refusal is one without any measurement.
+    fn verdict(result: &[u8], signer: u8, accepted: bool) -> Vec<u8> {
+        let v = LoraVerdict {
+            result_cid: id(result),
+            heldout_rows: if accepted { 100 } else { 0 },
+            loss: accepted.then_some(Loss {
+                before_micro: 2_010_000,
+                after_micro: 1_520_000,
+            }),
+            answers: None,
+            accepted,
+            reason: if accepted { "accepted" } else { "bad_adapter" }.into(),
+        };
+        sealed(Body::Verdict(v), signer)
+    }
+
     fn score(file: &[u8], signer: u8, value_micro: i64) -> Vec<u8> {
         let mut r = ResultRecord {
             format: RESULT_FORMAT.into(),
@@ -895,6 +1035,67 @@ pub(crate) mod tests {
         assert_eq!(told(&[("a", &yes), ("b", &no)]), (0, 1, 2, none.clone()));
         assert_eq!(told(&[("a", &no), ("b", &yes)]), (0, 1, 2, none.clone()));
         assert_eq!(told(&[("a", &yes), ("b", &other)]), (2, 0, 2, none));
+    }
+
+    #[test]
+    fn a_training_job_counts_and_only_another_key_accepts_it() {
+        let d = Scratch::new("proof-job");
+        let a = adapter(Some(&base()));
+        let m = bare(&d, &a).v.manifest;
+        let (job, publisher) = (job_result(&a), hex_key(PUBLISHER));
+        let known = BTreeSet::from([hex_key(CHECKER)]);
+        let tell = |records: &[(&str, &Vec<u8>)]| {
+            read(&m, &publisher, &named(records), &known, Policy::default())
+        };
+        let by = |signer: u8, accepted: bool| verdict(&job, signer, accepted);
+
+        let good = by(CHECKER, true);
+        let r = tell(&[("job", &job), ("verdict", &good)]);
+        assert_eq!((r.trainings.len(), reasons(&r)), (0, vec![]));
+        let s = &r.services[0];
+        assert_eq!(s.about, "sql.nxu");
+        assert_eq!(
+            (s.loss_before_micro, s.loss_after_micro),
+            (2_000_000, 1_500_000)
+        );
+        assert_eq!((s.accepted, s.accepted_known, s.refused), (1, 1, 0));
+        // SECURITY: the signer's text cannot turn the line around (CWE-451).
+        assert_eq!(s.hardware, "test cpu");
+        assert_eq!(s.verdicts[0].loss_after_micro, Some(1_520_000));
+        // SECURITY: the ids of the job and of its claim are not told: they lead to the machines and the data (CWE-200).
+        let told = serde_json::to_string(&r).unwrap();
+        assert!(!told.contains(&id(b"job")) && !told.contains(&id(b"claim")));
+
+        // Neither the provider nor the publisher, who is often the requester, is a second opinion.
+        let (own, theirs) = (by(TRAINER, true), by(PUBLISHER, true));
+        let r = tell(&[("job", &job), ("own", &own), ("publisher", &theirs)]);
+        assert_eq!(
+            (r.services[0].accepted, r.services[0].verdicts.len()),
+            (0, 0)
+        );
+        assert_eq!(reasons(&r), ["own=own_check", "publisher=own_check"]);
+
+        // One key has one vote, and its refusal stands, whatever the order of the files.
+        let no = by(CHECKER, false);
+        for order in [[("a", &good), ("b", &no)], [("a", &no), ("b", &good)]] {
+            let r = tell(&[("job", &job), order[0], order[1]]);
+            assert_eq!((r.services[0].accepted, r.services[0].refused), (0, 1));
+        }
+
+        // A verdict alone, the job of another adapter, and numbers that do not add up.
+        let r = tell(&[("verdict", &good)]);
+        assert_eq!(reasons(&r), ["verdict=run_not_counted"]);
+        let other = job_result(b"another adapter");
+        let r = tell(&[("job", &other)]);
+        assert_eq!(reasons(&r), ["job=proof_of_another_file"]);
+        let bad = forged(&job, TRAINER, |v| {
+            v["body"]["loss"]["after_micro"] = json!(1_999_000);
+        });
+        let r = tell(&[("job", &bad)]);
+        assert_eq!(
+            (r.services.len(), reasons(&r)),
+            (0, vec!["job=gate_not_passed".into()])
+        );
     }
 
     #[test]

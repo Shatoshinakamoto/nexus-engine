@@ -642,6 +642,7 @@ such records in its folder `evidence/`. They travel with the item, and NEXUS che
 | Scores | the benchmark, the result with its range, how many questions, how they were asked (worked examples in the prompt, thinking, tools, program), the hardware, the date, and the key that signed it |
 | Training | which model taught, on how many examples, and what was measured before and after on examples that were not part of the training: right answers, and the loss (how surprised the model is by the correct text; lower is better) |
 | Measured again | how many other keys repeated the same training run, how many of them agree, and how many of these keys are on your own list |
+| Training as a job on another machine | what the machine that trained measured before and after, and how many other keys accepted or refused its work (row LTS-5) |
 | Records that do not count | each one with the reason; nothing is left out quietly |
 
 "More filters" has the switch "Only items with signed test records". When you publish an adapter or a model, the review
@@ -656,7 +657,12 @@ format and counts it only when:
 | Benchmark result | the score lies inside its own range (lowest to highest) and is possible for this benchmark; for example, never more than all answers right |
 | Training result | the run passed its own test (the numbers are recomputed), and it used the base model that the adapter says it is for |
 | Measured again | it was signed with another key than the trainer's and the publisher's, on the same examples, about a training result that counts. One key has one vote, and a disagreement stands |
+| Result of a training job (`nexus-lora-result-v1`) | the run passed its own test (the numbers are recomputed) and made exactly this adapter |
+| Verdict on a training job (`nexus-lora-verdict-v1`) | it was signed with another key than the trainer's and the publisher's, about a job result that counts. The person who ordered the job is often the publisher; then the verdict is listed as `own_check`. One key has one vote, and a refusal stands |
 | Plan (which model teaches which) | its training result counts. The names and licences in it are what the trainer stated |
+
+The job itself and the claim on it are not allowed in a package, because they name machines and data. So the records of a
+job cannot tell which base model or which training text was used, and the card says so.
 
 With `NEXUS_REQUIRE_PQ` set, a record without a post-quantum signature does not count either.
 
@@ -704,6 +710,7 @@ curl -s -H "Authorization: Bearer $NEXUS_API_KEY" "http://127.0.0.1:11434/v1/nex
 | `read` | `false` when the files are not on this computer yet; then only `listed` is known |
 | `scores[]` | `file`, `about` (the measured file), `benchmark`, `title`, `unit`, `lower_is_better`, `value_micro`, `low_micro`, `high_micro` (millionths), `items`, `shots`, `thinking`, `tools`, `harness`, `hardware`, `created_at`, `signer` |
 | `trainings[]` | `file`, `about`, `mode`, `teacher`, `student` (`name`, `licence`), `train_rows`, `heldout_rows`, `loss_before_micro`, `loss_after_micro`, `answers` (`n`, `before`, `after`, `verdict`), `overlap_checked` (the training text was searched for benchmark questions), `base_checked`, `hardware`, `created_at`, `signer`, `agree`, `agree_known`, `disagree`, `checks[]` |
+| `services[]` | training jobs on another machine: `file`, `about`, `loss_before_micro`, `loss_after_micro`, `hardware`, `created_at`, `signer`, `accepted`, `accepted_known`, `refused`, `verdicts[]` (`file`, `accepted`, `reason`, `heldout_rows`, `loss_before_micro`, `loss_after_micro`, `answers`, `created_at`, `signer`) |
 | `signer` | `key`, `publisher` (the same key signed the package), `known` (the key is on your list) |
 | `not_counted[]` | `file` and `code`; the codes are in section 7 |
 

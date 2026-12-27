@@ -2,7 +2,7 @@
  * File: claude-ui/src/components/ShareProof.tsx
  * Purpose: "What was measured" under a listing and under an installed item on the Swarm page (community sharing hub
  *          plan row CSH-28, docs/features/community-sharing-hub.md). An adapter or model may carry signed records of
- *          benchmark results and of the training run that made it. One click asks the runtime to read them and shows
+ *          benchmark results and of the training run, or the training job on another machine, that made it. One click asks the runtime to read them and shows
  *          the numbers, whose key signed them, and who measured the same thing again.
  * Inputs: the address and title of an item whose signed file list names records (already parsed); the answer of
  *         `shareProof` through the bridge (UNTRUSTED until lib/shareProof parses it).
@@ -19,8 +19,8 @@ import { useState } from "react";
 import { useBridge } from "../lib/bridge-context";
 import { itemRefusal } from "../lib/communityItems";
 import {
-  beforeAfter, checksText, notCountedText, parseProof, proofSummary, scoreHow, scoreText, signerText, trainedOn, trainingNotes,
-  type ProofReport, type ProofScore, type ProofTraining,
+  beforeAfter, checksText, notCountedText, parseProof, proofSummary, scoreHow, scoreText, serviceText, signerText, trainedOn, trainingNotes, verdictsText,
+  verdictText, type ProofReport, type ProofScore, type ProofService, type ProofTraining,
 } from "../lib/shareProof";
 import { Button, Callout } from "./ui";
 
@@ -65,6 +65,29 @@ function Training({ t }: { t: ProofTraining }) {
   );
 }
 
+/** The training job on another machine that made the adapter, with every verdict on it. */
+function Service({ j }: { j: ProofService }) {
+  return (
+    <li style={BLOCK}>
+      <strong>Training as a job on another machine</strong>: {serviceText(j)}
+      <div className="muted small">{`${j.hardware} · ${j.day}`}</div>
+      <div className="small">Signed with {signerText(j.signer)}.</div>
+      <div className="small">{verdictsText(j)}</div>
+      {j.verdicts.length ? (
+        <ul className="small" style={{ margin: "4px 0 0", paddingLeft: 20 }}>
+          {j.verdicts.map((v) => (
+            <li key={v.file}>
+              {verdictText(v)} <span className="muted">{v.day}</span>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      {/* The job record names machines and data, so it stays at home; a reader has to know what is missing because of it. */}
+      <div className="small">The records do not say which training text or which base model the job used.</div>
+    </li>
+  );
+}
+
 /** Everything the records say, and what NEXUS makes of them. Exported for the tests, which read its markup. */
 export function ProofReportView({ r }: { r: ProofReport }) {
   const list = { listStyle: "none", margin: 0, padding: 0 };
@@ -89,6 +112,13 @@ export function ProofReportView({ r }: { r: ProofReport }) {
           ))}
         </ul>
       ) : null}
+      {r.services.length ? (
+        <ul style={list}>
+          {r.services.map((j) => (
+            <Service key={j.file} j={j} />
+          ))}
+        </ul>
+      ) : null}
       {r.notCounted.length ? (
         <div style={BLOCK}>
           <strong className="small">Records that do not count</strong>
@@ -102,7 +132,7 @@ export function ProofReportView({ r }: { r: ProofReport }) {
         </div>
       ) : null}
       {r.unreadable ? <p className="small">{`This version of NEXUS could not show ${r.unreadable} more of the records.`}</p> : null}
-      {r.scores.length || r.trainings.length ? (
+      {r.scores.length || r.trainings.length || r.services.length ? (
         <p className="muted small">
           Everybody can make as many keys as they like, so several keys can belong to one person. A key says more when you know whose it is and have put it
           on your list (<code>bench_known_keys</code> in swarm.json).

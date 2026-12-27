@@ -12,8 +12,8 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import {
-  beforeAfter, checksText, notCountedText, parseProof, proofBadge, proofSummary, scoreHow, scoreText, signerText, trainedOn, trainingNotes,
-  type ProofReport, type ProofScore, type ProofTraining,
+  beforeAfter, checksText, notCountedText, parseProof, proofBadge, proofSummary, scoreHow, scoreText, serviceText, signerText, trainedOn, trainingNotes, verdictsText, verdictText,
+  type ProofReport, type ProofScore, type ProofService, type ProofTraining,
 } from "../src/lib/shareProof";
 import { MAX_PROOFS, parseListing, parseProofCount } from "../src/lib/sharePreview";
 import { itemRefusal, parseInstalled } from "../src/lib/communityItems";
@@ -42,6 +42,15 @@ const training = (over: Row = {}): Row => ({
   heldout_rows: 200, loss_before_micro: 1_912_000, loss_after_micro: 1_204_000, answers: answers(), overlap_checked: true, base_checked: true, hardware: "Test CPU",
   created_at: "2026-12-21T16:00:00Z", signer: signer({ key: "ef".repeat(32), publisher: true }), agree: 1, agree_known: 1, disagree: 0, checks: [check()], ...over,
 });
+/** One verdict on a training job, and the job, as the runtime sends them (LTS-5). */
+const verdict = (over: Row = {}): Row => ({
+  file: "evidence/verdict.json", accepted: true, reason: "accepted", heldout_rows: 40, loss_before_micro: 2_010_000, loss_after_micro: 1_520_000, created_at: "2026-12-26T18:00:00Z",
+  signer: signer({ key: "56".repeat(32), known: true }), ...over,
+});
+const service = (over: Row = {}): Row => ({
+  file: "evidence/result.json", about: "adapter.nxu", loss_before_micro: 2_000_000, loss_after_micro: 1_500_000, hardware: "Job CPU", created_at: "2026-12-26T17:00:00Z", signer: signer(),
+  accepted: 1, accepted_known: 1, refused: 0, verdicts: [verdict()], ...over,
+});
 const answer = (over: Row = {}): Row => ({ ok: true, cid: DEMO_LORA_CID, listed: 4, read: true, scores: [score()], trainings: [training()], not_counted: [], ...over });
 const read = (over: Row = {}): ProofReport => parseProof(answer(over)) as ProofReport;
 const oneScore = (over: Row = {}): ProofScore => read({ scores: [score(over)] }).scores[0];
@@ -69,7 +78,7 @@ describe("the reader of the answer", () => {
     for (const bad of [null, undefined, "x", 5, [], {}, { ok: true }, { ok: false, read: true, listed: 1 }, { ok: "true", read: true, listed: 1 }, answer({ read: "yes" }), answer({ listed: -1 }), answer({ listed: "4" })])
       assert.equal(parseProof(bad), null, JSON.stringify(bad));
     // An item without records is a normal answer.
-    assert.deepEqual(parseProof({ ok: true, cid: DEMO_LORA_CID, listed: 0, read: true, scores: [], trainings: [], not_counted: [] }), { listed: 0, read: true, scores: [], trainings: [], notCounted: [], unreadable: 0 });
+    assert.deepEqual(parseProof({ ok: true, cid: DEMO_LORA_CID, listed: 0, read: true, scores: [], trainings: [], not_counted: [] }), { listed: 0, read: true, scores: [], trainings: [], services: [], notCounted: [], unreadable: 0 });
   });
 
   it("counts every row that it cannot read instead of hiding it", () => {
@@ -109,6 +118,38 @@ describe("the reader of the answer", () => {
     const many = Array.from({ length: 100 }, () => score());
     const r = read({ listed: 5000, scores: many, trainings: [training({ checks: Array.from({ length: 100 }, () => check()) })] });
     assert.deepEqual([r.listed, r.scores.length, r.trainings[0].checks.length], [MAX_PROOFS, MAX_PROOFS, MAX_PROOFS]);
+  });
+});
+
+describe("a training job on another machine", () => {
+  const one = (over: Row = {}): ProofService => read({ services: [service(over)] }).services[0];
+
+  it("is read, and every row that is broken is counted", () => {
+    const s = one();
+    assert.deepEqual([s.lossBeforeMicro, s.lossAfterMicro, s.hardware, s.day, s.accepted, s.acceptedKnown, s.refused], [2_000_000, 1_500_000, "Job CPU", "2026-12-26", 1, 1, 0]);
+    assert.deepEqual([s.verdicts[0].accepted, s.verdicts[0].loss], [true, { beforeMicro: 2_010_000, afterMicro: 1_520_000 }]);
+    // A runtime from before this row sends no such field.
+    assert.deepEqual(read().services, []);
+    const bad = [null, service({ signer: {} }), service({ loss_after_micro: "1" }), service({ accepted: 0 }), service({ refused: -1 }), service({ created_at: 5 })];
+    const r = read({ services: [...bad, service({ verdicts: [verdict({ accepted: "yes" }), verdict({ loss_after_micro: undefined }), verdict({ reason: "" }), verdict()] })] });
+    assert.deepEqual([r.services.length, r.services[0].verdicts.length, r.unreadable], [1, 1, bad.length + 3]);
+    // A count of the records without scores and lessons is still an answer.
+    assert.match(proofSummary(read({ scores: [], trainings: [], services: [service()] })), /signed record about exactly this file/);
+  });
+
+  it("says who judged it, and a refusal always shows", () => {
+    assert.equal(serviceText(one()), "Loss: 2.000 before, 1.500 after. Lower is better.");
+    const at = (accepted: number, accepted_known: number, refused: number) => verdictsText(one({ accepted, accepted_known, refused }));
+    assert.equal(at(0, 0, 0), "The records hold no verdict with another key than the trainer's and the publisher's.");
+    assert.equal(at(1, 1, 0), "Judged with 1 other key: 1 accepted it (1 of them on your list).");
+    assert.equal(at(2, 0, 1), "Judged with 3 other keys: 2 accepted it (none of them is on your list), 1 refused it.");
+    assert.equal(
+      verdictText(one().verdicts[0]),
+      "Accepted, signed with key 5656565656565656…, which is on your list. Loss: 2.010 before, 1.520 after. Lower is better. Measured on 40 examples.",
+    );
+    const refused = one({ verdicts: [verdict({ accepted: false, reason: "bad_adapter", heldout_rows: 0, loss_before_micro: undefined, loss_after_micro: undefined })] }).verdicts[0];
+    assert.match(verdictText(refused), /^Refused \(bad_adapter\), signed with .* Nothing was measured\.$/);
+    assert.doesNotMatch([at(2, 1, 1), verdictText(refused)].join(" "), /independent|people|person|confirmed|verified|proven/i);
   });
 });
 
@@ -260,6 +301,16 @@ describe("the view", () => {
     assert.match(h, /aria-label="What was measured: SQL adapter"/);
   });
 
+  it("shows a training job with its verdicts and what its records leave out", async () => {
+    const h = await html(read({ scores: [], trainings: [], services: [service({ hardware: "<b>x</b>" })] }));
+    assert.match(h, /Training as a job on another machine/);
+    assert.match(h, /Judged with 1 other key/);
+    assert.match(h, /do not say which training text or which base model/);
+    assert.match(h, /Everybody can make as many keys/);
+    // SECURITY: a stranger's text is text (CWE-79).
+    assert.ok(h.includes("&lt;b&gt;x&lt;/b&gt;") && !h.includes("<b>x</b>"));
+  });
+
   it("names the key under every number and shows what does not count", async () => {
     const h = await html(read({ not_counted: [{ file: "evidence/own.json", code: "own_check" }], scores: [score(), null] }));
     assert.match(h, /48\.0 percent/);
@@ -309,8 +360,8 @@ describe("the demo", () => {
   it("has nothing to read before the item is here, for an item without records, or for an unknown one", async () => {
     const { b, proof } = await demo();
     assert.equal((await b.runtime.call("shareRemove", { cid: DEMO_LORA_CID })).ok, true);
-    assert.deepEqual(await proof(DEMO_LORA_CID), { listed: DEMO_PROOFS, read: false, scores: [], trainings: [], notCounted: [], unreadable: 0 });
-    assert.deepEqual(await proof(DEMO_SHARE_CID), { listed: 0, read: true, scores: [], trainings: [], notCounted: [], unreadable: 0 });
+    assert.deepEqual(await proof(DEMO_LORA_CID), { listed: DEMO_PROOFS, read: false, scores: [], trainings: [], services: [], notCounted: [], unreadable: 0 });
+    assert.deepEqual(await proof(DEMO_SHARE_CID), { listed: 0, read: true, scores: [], trainings: [], services: [], notCounted: [], unreadable: 0 });
     assert.match(String(await proof("bafkreix")), /not in the list of this computer/);
   });
 });

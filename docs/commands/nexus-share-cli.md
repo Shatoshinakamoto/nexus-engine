@@ -117,7 +117,7 @@ what you had changed yourself since and what therefore stays: a quorum in your l
 `skills-kept`.
 
 `proof` prints one line, for example
-`{"cid":"bafkrei...","listed":3,"not_counted":[],"ok":true,"read":true,"scores":[...],"trainings":[...]}`. It ends with
+`{"cid":"bafkrei...","listed":3,"not_counted":[],"ok":true,"read":true,"scores":[...],"services":[...],"trainings":[...]}`. It ends with
 exit code `0` also when no record counts: that is an answer, not a failure.
 
 The reason of a refusal is a code, sometimes with a detail after a colon:
