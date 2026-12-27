@@ -1,0 +1,70 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "6b0a3c1bcb9385e3f4cb58fd816d05c9be3c4f67f250736f230968aaa044305e",
+   "size": 2289
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "0e00761fb88a5c17674b6a3ea44f2d49e32fdb73d70aef9919d3c054b03584ef",
+   "size": 130
+  },
+  "logs/rec3/clippy.log": {
+   "sha256": "d24a1d49771540ce0596a56352bf184009f6d898857298c3b8cecf40b7897a27",
+   "size": 181
+  },
+  "logs/rec3/first-run.log": {
+   "sha256": "4a4aeff2581d043e3158d1d172a6b404af5e5a6516fd0cc448c3ae9f5ac8aa0d",
+   "size": 2778
+  },
+  "logs/rec3/runtime_integration-rerun.log": {
+   "sha256": "01e64abd496bce65dd83b8b5de4ec135deab5473f4bb594fd1914ccc50f721e0",
+   "size": 95
+  },
+  "logs/rec3/site.log": {
+   "sha256": "c89f387dd3be8f66683fc9033af3e31912d44f723cf87a52f4667a8f5f90f06b",
+   "size": 274
+  },
+  "results/summary.txt": {
+   "sha256": "a634f4768613b26188c1b78c17a345bf00bde27c58337deda0e8644dc4534022",
+   "size": 259
+  }
+ },
+ "previous": {
+  "manifest_sha256": "d7087b748901e341b17c5b8aaf4013e91fc34b21236e9dd8dd539cd77337d8ee",
+  "run_id": "2026-12-26_203320Z_engine_6808b3c"
+ },
+ "run": {
+  "area": "runtime-bml",
+  "branch_or_pr": "prefix-callers-main (not pushed yet)",
+  "collected_utc": "2026-12-26T22:36:13Z",
+  "commit": "0c84ddb64416ef4b1f8adbcb1b28277803ff81d9",
+  "count_unit": "",
+  "date_utc": "2026-12-26T22:36:13Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-26_223613Z_runtime-bml_0c84ddb",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 1917,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "thread: Learn big-model speed tricks from TPU video",
+  "shortened_logs": [],
+  "skipped": 13,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Kept prompts are not reused across tenants (on main cf06d37b1)",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

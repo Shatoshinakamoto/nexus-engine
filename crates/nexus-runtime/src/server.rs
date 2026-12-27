@@ -2173,6 +2173,19 @@ fn gate_refused(service: &'static str, cause: &'static str) {
     );
 }
 
+/// A request that names a tenant or a workspace closes the default prompt prefix cache for the whole process
+/// ([`crate::engine::keep_callers_apart`]), before the request reaches a model.
+///
+/// Security: callers that must stay apart never share cached prompts (CWE-524, CWE-208, NIST AC-4). A caller can only
+/// switch reuse off with these headers, never on.
+async fn keep_callers_apart_middleware(req: Request, next: Next) -> Response {
+    let headers = req.headers();
+    if headers.contains_key("x-nexus-tenant") || headers.contains_key("x-nexus-workspace") {
+        crate::engine::keep_callers_apart();
+    }
+    next.run(req).await
+}
+
 /// Management-route guard (`UNX-API-06`): management requests are refused
 /// with 403 when they carry a foreign `Origin`, and with 401 when a
 /// management token is configured and the call does not present it
@@ -4559,6 +4572,8 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
             Arc::clone(&state.passive),
             crate::passive_scheduler::activity_middleware,
         ))
+        // Tenant and workspace headers switch the shared prompt cache off.
+        .layer(middleware::from_fn(keep_callers_apart_middleware))
         // `UNX-API-06`: management routes refuse unauthorised and cross-origin calls.
         .layer(middleware::from_fn_with_state(
             Arc::clone(&state),
