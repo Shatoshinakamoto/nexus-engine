@@ -301,6 +301,7 @@ async fn recipes_and_an_assistants_jobs() {
             model_sha256: "00",
             backend: "test",
             consent_id: None,
+            edit: None,
             provenance_on: false,
         },
     )

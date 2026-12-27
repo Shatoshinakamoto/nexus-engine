@@ -793,6 +793,7 @@ async fn one(
             let file = state.models_dir.join(ENLARGE_MODEL);
             add(&mut story.models, &["realesr-general-x4v3".to_string()]);
             blocking(move || {
+                licensed(&file)?;
                 let m = image_tools::Upscaler::load(&file)?;
                 let big = m.run(&p, scale, &mut || !halt.load(Ordering::Relaxed))?;
                 Ok(vec![("picture", Thing::Picture(Arc::new(big)))])
@@ -805,6 +806,7 @@ async fn one(
             let file = state.models_dir.join(CUTOUT_MODEL);
             add(&mut story.models, &["isnet-general-use".to_string()]);
             blocking(move || {
+                licensed(&file)?;
                 let mask = image_tools::Cutter::load(&file)?.mask(&p)?;
                 let cut = image_tools::cut_out(&p, &mask, back)?;
                 let mask = Rgb {
@@ -892,6 +894,17 @@ struct Heard {
     model: String,
 }
 
+/// The licence gate's refusal as a sentence; any other message as it is.
+fn readable(e: String) -> String {
+    crate::licence_gate::media_answer(&e).map_or(e, |(_, refusal)| refusal)
+}
+
+/// The operator's licence list comes before the weights of a picture tool, as for every media model (LTX-E34,
+/// NIST AC-3, CWE-863).
+fn licensed(file: &std::path::Path) -> Result<(), String> {
+    crate::licence_gate::enforce_media("picture-tool-model", file, &[]).map_err(readable)
+}
+
 /// Writes down a recording: with word times, or (`english`) translated to English in timed lines.
 async fn listen(
     state: &Arc<RuntimeAppState>,
@@ -908,7 +921,7 @@ async fn listen(
         .unwrap_or_default();
     let engine = crate::speech_transcribe::load_asr(state, &dir, &key)
         .await
-        .map_err(|()| "the speech model could not be loaded")?;
+        .map_err(readable)?;
     let (p, stop) = (p.clone(), stop.clone());
     let lang = (language != "auto" && !language.is_empty()).then(|| language.to_string());
     let (tr, model) = blocking(move || {
