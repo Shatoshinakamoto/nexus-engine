@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""NTI-83 study: does a structured recovery packet help a coding agent continue after Compact?
+"""Study: does a structured recovery packet help a coding agent continue after Compact?
 
 Purpose
     The `nexus` terminal agent (claude-rust/core/src/agent_cli.rs, CLI-8 `/compact`) replaces old steps with a

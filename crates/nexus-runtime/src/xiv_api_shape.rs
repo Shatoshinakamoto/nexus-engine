@@ -1809,7 +1809,7 @@ pub async fn handle_openapi(State(st): State<Arc<ApiShapeState>>) -> Response {
     let doc = json!({
         "openapi": "3.1.0",
         "jsonSchemaDialect": "https://json-schema.org/draft/2020-12/schema",
-        "info": {"title": "NEXUS developer API (Domain XIV grid)", "version": env!("CARGO_PKG_VERSION")},
+        "info": {"title": "NEXUS developer API", "version": env!("CARGO_PKG_VERSION")},
         "components": {"securitySchemes": {"bearer": {"type": "http", "scheme": "bearer"}}},
         "security": [{"bearer": []}],
         "paths": paths,

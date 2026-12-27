@@ -34,6 +34,7 @@ import { Badge, Button, Callout, Card, Dialog, Input, Meter, SettingRow, Skeleto
 import { Toasts } from "../layout/Shell";
 import { useBridge } from "../lib/bridge-context";
 import { newConversation } from "../lib/chat";
+import { CATALOG_SEARCH_SENDS } from "../lib/hubModels";
 import { getState, navigate, setState, toast, useApp } from "../lib/store";
 import { canonicalJson } from "../shared/canonical";
 import { validateConfig, type ValidateResult } from "../shared/config";
@@ -563,10 +564,10 @@ function PrivacyStep({ draft, update }: { draft: DesktopConfig; update: (fn: (c:
   return (
     <div className="stack">
       <Card title="What may leave this computer">
-        <SettingRow title="Search model catalogs" description="Sends the words you type in Models › Get models to ollama.com or huggingface.co. Nothing else is sent.">
+        <SettingRow title="Search model catalogs" description={CATALOG_SEARCH_SENDS}>
           <Switch label="Search model catalogs" checked={draft.privacy.allowCatalogSearch} onChange={(v) => privacy({ allowCatalogSearch: v })} />
         </SettingRow>
-        <SettingRow title="Check for updates" description="Once a day, asks github.com for the latest release. Sends the app version and nothing about you.">
+        <SettingRow title="Check for updates" description="Only when you press Check now in Settings, asks the update feed for the newest release. Sends the app version and nothing about you. Nothing is downloaded until you confirm.">
           <Switch label="Check for updates" checked={draft.privacy.allowUpdateChecks} onChange={(v) => privacy({ allowUpdateChecks: v })} />
         </SettingRow>
       </Card>

@@ -1,0 +1,78 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "7fe5a2e45a6d90191ccbeac06745949c126ee7895a926c0b4e0f28ab6076b811",
+   "size": 2056
+  },
+  "command.txt": {
+   "sha256": "50d209b4bb8f69842d4017f70d76468cd726669939bfc36b1b5ee238bf765053",
+   "size": 239
+  },
+  "environment.md": {
+   "sha256": "058b433a66854be638e060ea8410f0690f385e87b70aed10ca09c744fb7fb6c6",
+   "size": 133
+  },
+  "logs/browser-smoke.log": {
+   "sha256": "58f5b7b20cdfceb7296dd720e8b1f4b8f6573d88cf3ef70c3041e9f75f2ddb4e",
+   "size": 18121
+  },
+  "logs/desktop-and-page-tests.log": {
+   "sha256": "d03713a4a04950bf16d125bf787bdd0a86065c5314472f371d625c1e6883d669",
+   "size": 262943
+  },
+  "logs/lean-real.log": {
+   "sha256": "1888d9f85e1a7ccb3f181d059e9bd54de2173783793ecf262855aa5cbf10e1d0",
+   "size": 596
+  },
+  "logs/page-tests-repeat.log": {
+   "sha256": "907db8e9c2d47f114da86f1a9b0e3598978b922cd989b52008a8d983738d8f32",
+   "size": 177839
+  },
+  "results/browser-smoke-report.json": {
+   "sha256": "cc3ce27b8ff1d7a5f851e08c9b0921bd6a89fc13e1a6af7c64df494cbba5307f",
+   "size": 39743
+  },
+  "results/summary.txt": {
+   "sha256": "adac87ef4700ba18709b5e08a6575552ea415c02fc87c2f98271d6d76ba7fdac",
+   "size": 247
+  }
+ },
+ "previous": {
+  "manifest_sha256": "d7087b748901e341b17c5b8aaf4013e91fc34b21236e9dd8dd539cd77337d8ee",
+  "run_id": "2026-12-26_203320Z_engine_6808b3c"
+ },
+ "run": {
+  "area": "claude-desktop",
+  "branch_or_pr": "claude/safety-claims-4-1798304686557",
+  "collected_utc": "2026-12-26T20:33:20Z",
+  "commit": "6808b3c1b",
+  "count_unit": "",
+  "date_utc": "2026-12-26T20:33:20Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-26_203320Z_claude-desktop_6808b3c",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 2060,
+  "record": "imported",
+  "redactions": {
+   "logs/desktop-and-page-tests.log": {
+    "secret": 1
+   }
+  },
+  "requested_by": "Fix false safety claims in NEXUS",
+  "shortened_logs": [],
+  "skipped": 2,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Desktop core, page, browser and Lean checks of the second safety-claims branch",
+  "verdict": "pass",
+  "verdict_reason": "Everything passed at the end."
+ },
+ "schema": 1
+}

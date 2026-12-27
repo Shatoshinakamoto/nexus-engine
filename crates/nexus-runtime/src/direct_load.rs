@@ -158,6 +158,10 @@ impl DirectLoadSettings {
             verify_digest: self.verify_ollama_digest,
             // Every load through these settings runs the model, so the measured choice per file applies (BML-1).
             measured_defaults: true,
+            // One model's copy may not be larger than what all loaded models share; a larger model runs from its file.
+            // The figure depends on the computer and the setting only, so a model gets the same rounding at every
+            // start (BML-12).
+            copy_limit: crate::residency::ResidencyPolicy::from_env().budget_bytes,
         }
     }
 
@@ -188,9 +192,12 @@ impl DirectLoadSettings {
             }
         }
         if let Ok(v) = std::env::var("NEXUS_DIRECT_MAX_RAM_MB") {
-            match v.trim().parse::<u64>() {
-                Ok(mb) if mb > 0 => s.max_transcoded_mb = Some(mb),
-                _ => eprintln!("[nexus-runtime] warning: NEXUS_DIRECT_MAX_RAM_MB ignored (expected a positive number)"),
+            // A bare number is MiB; other sizes carry their unit, other dimensions are refused (OMS-E4, CWE-1284).
+            match nexus_sheet::quantity::whole(&v, "MiB", "MiB", 1, u64::MAX >> 20) {
+                Ok(mb) => s.max_transcoded_mb = Some(mb),
+                Err(e) => {
+                    eprintln!("[nexus-runtime] warning: NEXUS_DIRECT_MAX_RAM_MB ignored: {e}")
+                }
             }
         }
         s
@@ -615,6 +622,18 @@ pub fn extra_roots() -> Vec<PathBuf> {
         }
     }
     out
+}
+
+/// About how many bytes of weights the model will hold in memory: the file, or the wider copy a quantised GGUF is
+/// converted into when that is larger. Used to make room before the load; the header only is read.
+pub fn memory_estimate(m: &DirectModel) -> u64 {
+    let copy = match nexus_ollama::sniff_direct_source(&m.path) {
+        Some(nexus_ollama::DirectSourceKind::Gguf) => {
+            nexus_ollama::planned_copy_bytes(&m.path, &settings().options()).unwrap_or(0)
+        }
+        _ => 0,
+    };
+    m.size_bytes.max(copy)
 }
 
 /// Longest model text that is compared with the listing (CWE-400). A model with a longer path is asked for by name.

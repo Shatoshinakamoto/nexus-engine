@@ -8,7 +8,7 @@
 
 ## 1. Overview
 
-`crates/nexus-proxy` is a Rust HTTP server listening by default on `127.0.0.1:11435`. In live mode both `/api/chat` and `/v1/chat/completions` forward packed prompts (including multimodal Vision Airlock deduplication) to the configured upstream (`ollama_url`, failing closed with HTTP 502 on upstream failure/malformed responses). Explicit mock mode returns labeled synthetic responses instead. `/api/embed` forwards live requests and returns HTTP 502 for upstream failures or malformed embeddings; deterministic feature-hash vectors are returned only in explicitly labeled mock mode. `/api/tags` similarly fails on upstream errors instead of inventing a live model catalog. See the [deep source audit](../reports/20261120-deep-source-followup.md) before deploying or interpreting results. The separate native runtime has its own distinct endpoints.
+`crates/nexus-proxy` is a Rust HTTP server listening by default on `127.0.0.1:11435`. In live mode both `/api/chat` and `/v1/chat/completions` forward packed prompts (including multimodal Vision Airlock deduplication) to the upstream that has the model: the native runtime when `--runtime-url` is set and it lists the model, then a registered engine, else Ollama (`--ollama-url`). They fail closed with HTTP 502 on upstream failure/malformed responses. Explicit mock mode returns labeled synthetic responses instead. `/api/embed` and `/api/ps` go to Ollama only, also when a runtime is configured. `/api/embed` returns HTTP 502 for upstream failures or malformed embeddings; deterministic feature-hash vectors are returned only in explicitly labeled mock mode. `/api/tags` answers HTTP 502 when no upstream has a catalog, instead of inventing one. See the [deep source audit](../reports/20261120-deep-source-followup.md) before deploying or interpreting results. The separate native runtime has its own distinct endpoints.
 
 It serves as the active execution gateway for Track 1, embedding:
 1. **Deterministic Mock Ollama Mode (`--mock-ollama`)** for headless CI/CD and VM testing.
@@ -34,12 +34,12 @@ It serves as the active execution gateway for Track 1, embedding:
 | `/health` | `GET` | Service liveness health check (`{"status":"ok","service":"nexus-proxy","version":"<crate version>","api_version":1,"build":"<NEXUS_BUILD_COMMIT or unknown>"}`; SIGTERM or Ctrl-C stops it gracefully (in-flight requests finish, exit 0)) |
 | `/api/chat` | `POST` | Primary Ollama chat streaming/non-streaming endpoint with Context Packer, Vision Airlock dedup (1-hour default TTL, deferred on live streams until stream completion), and `x-nexus-*` telemetry headers |
 | `/api/generate` | `POST` | Ollama single-prompt compatibility endpoint wrapped with full NEXUS Context Packer sections and `x-nexus-*` telemetry headers. Without a `prompt` (`LC-43`, 2026-12-07) it only loads the model, as Ollama does: just the model name (at most 256 characters, no control characters) goes to the model's upstream, the wait is capped at 900 s, and the answer is `{"model", "done": true, "done_reason": "load", "load_ms"}`. The desktop sends this when Chat opens (`modelWarm` action) |
-| `/v1/chat/completions` | `POST` | Live OpenAI-compatible forwarding (`{ollama_url}/v1/chat/completions`, fail-closed HTTP 502 on upstream failure) and labeled mock mode, with multimodal Vision Airlock dedup & `x-nexus-*` headers |
+| `/v1/chat/completions` | `POST` | Live OpenAI-compatible forwarding (to `/v1/chat/completions` of the upstream that has the model, fail-closed HTTP 502 on upstream failure) and labeled mock mode, with multimodal Vision Airlock dedup & `x-nexus-*` headers |
 | `/v1/models` | `GET` | OpenAI model catalog: the models of the runtime, of the registered engines and of Ollama (its `/v1/models`, or `/api/tags` for an older Ollama), or labeled mock fixtures |
-| `/api/embed` | `POST` | Live embedding proxy; labeled deterministic vectors in mock mode only |
-| `/api/tags` | `GET` | Live upstream model catalogue; labeled fixture in mock mode only |
-| `/api/show` | `POST` | Ollama model metadata inspection proxy (live forwarding or labeled mock fixture) |
-| `/api/ps` | `GET` | Ollama active loaded-model process listing proxy (live forwarding or labeled mock fixture) |
+| `/api/embed` | `POST` | Live embedding proxy to Ollama only (`{ollama_url}/api/embed`); labeled deterministic vectors in mock mode only. For an embedding model of the runtime, ask the runtime itself (port 11436, `/api/embed` or `/v1/embeddings`; the proxy has no `/v1/embeddings`) |
+| `/api/tags` | `GET` | Live model catalogue: Ollama's, together with the models of the runtime and of the registered engines when there are any; labeled fixture in mock mode only |
+| `/api/show` | `POST` | Ollama model metadata inspection proxy (live forwarding to the upstream that has the model, or labeled mock fixture) |
+| `/api/ps` | `GET` | Loaded models of the runtime and of Ollama in one list (each with `nexus_upstream`; a service that does not answer is named in `nexus_unavailable`), or a labeled mock fixture |
 | `/nexus/airlock/ingest` | `POST` | Ingests raw tool outputs into Data Airlock |
 | `/nexus/airlock/query` | `POST` | Executes bounded structural extraction (`lines:`, `jsonpath:`, `section:`, `regex:`) against archived Airlock artifacts; since 2026-12-07 also `head:N`, `tail:N`, `bbox:L1,C1,L2,C2` (char columns) and byte spans `bytes:S-E` / `<COPY_SPAN S E>` (max 1 MiB) |
 | `/nexus/artifacts` | `GET` | Lists lightweight Airlock artifact metadata rows without loading heavy BLOBs |
@@ -116,6 +116,9 @@ nexus-proxy --host 127.0.0.1 --port 11435 --mock-ollama --db-path ./nexus_state.
 
 # Start proxy forwarding to live upstream Ollama
 nexus-proxy --host 127.0.0.1 --port 11435 --ollama-url http://127.0.0.1:11434 --db-path ./nexus_state.db
+
+# The same, and chat with the models of the native runtime too (start it with: nexus-runtime serve --models-dir ~/models)
+nexus-proxy --ollama-url http://127.0.0.1:11434 --runtime-url http://127.0.0.1:11436 --db-path ./nexus_state.db
 ```
 
 ---
@@ -130,11 +133,12 @@ nexus-proxy --host 127.0.0.1 --port 11435 --ollama-url http://127.0.0.1:11434 --
 
 ## 6. Limitations & Known Risks
 
-- Chat answers (`/api/chat`, `/api/generate`, `/v1/chat/completions`) also carry `x-nexus-upstream` (`ollama`, `runtime` or `mock`: which upstream the proxy chose for the model) and `x-nexus-served-model` (the model name the proxy forwarded, at most 200 bytes, only when it is a valid header value; CWE-113). Both are exposed to the desktop window through CORS. The served model is the name the proxy routed, not a claim read back from the upstream's own reply (NSR-17).
+- Chat answers (`/api/chat`, `/api/generate`, `/v1/chat/completions`) also carry `x-nexus-upstream` (`ollama`, `runtime`, `registered` or `mock`: which upstream the proxy chose for the model) and `x-nexus-served-model` (the model name the proxy forwarded, at most 200 bytes, only when it is a valid header value; CWE-113). Both are exposed to the desktop window through CORS. The served model is the name the proxy routed, not a claim read back from the upstream's own reply (NSR-17).
 - Explicit mock `/api/chat`, `/api/generate`, and `/v1/chat/completions` JSON and streaming events carry `nexus_execution_mode: "mock"` and an `x-nexus-execution-mode: mock` header (live mode emits `x-nexus-execution-mode: live`). Older proxy versions and unrelated mock services may not label their outputs.
-- Live `/v1/chat/completions` forwarding requires the configured `ollama_url` upstream to expose an OpenAI-compatible `/v1/chat/completions` route (supported by Ollama and `nexus-runtime`); unreachable upstreams, non-2xx upstream statuses, or malformed non-JSON / `choices`-less responses fail closed with HTTP `502 Bad Gateway`.
-- Multimodal Vision Airlock deduplication computes SHA-256 over image payloads per session (`256` sessions x `64` hashes bounded FIFO) and replaces duplicate inline images in follow-up turns with compact token-saving markers; header metrics (`x-nexus-original-tokens`, `x-nexus-packed-tokens`, `x-nexus-tokens-saved`) use deterministic whitespace/char estimation rather than model-specific BPE counts.
-- Live `/api/tags`, `/api/ps`, `/api/show`, and `/v1/models` return HTTP 502 for upstream errors or invalid JSON/shapes. Mock catalogues carry `nexus_execution_mode: "mock"`. Catalog shape checks do not verify whether upstream model metadata is accurate.
+- Live `/v1/chat/completions` forwarding requires the upstream that has the model to expose an OpenAI-compatible `/v1/chat/completions` route (supported by Ollama and `nexus-runtime`); unreachable upstreams, non-2xx upstream statuses, or malformed non-JSON / `choices`-less responses fail closed with HTTP `502 Bad Gateway`.
+- Multimodal Vision Airlock deduplication computes SHA-256 over image payloads. An image that one request holds several times is sent once, at its last place, with a short marker at the others. Every request sends its images, because the model keeps nothing between requests (until 2026-12-26 an image of an earlier request was left out, also in a new chat). A list of hashes per session (`256` sessions x `64` hashes, bounded FIFO) only avoids storing an image twice; header metrics (`x-nexus-original-tokens`, `x-nexus-packed-tokens`, `x-nexus-tokens-saved`) use deterministic whitespace/char estimation rather than model-specific BPE counts.
+- `/api/embed` does not use `--runtime-url` or the registered engines (`embed_handler` in `routes/embed.rs`). Without a running Ollama it answers HTTP 502, also when the runtime runs.
+- Live `/api/show` returns HTTP 502 for upstream errors or invalid JSON/shapes. `/api/tags` and `/v1/models` do so only when no upstream has a catalog: while Ollama is down they still list the models of the runtime and of the registered engines. Mock catalogues carry `nexus_execution_mode: "mock"`. Catalog shape checks do not verify whether upstream model metadata is accurate.
 - Mock embedding vectors are 64-dimensional feature hashes, not model embeddings. Mock responses include `nexus_execution_mode: "mock"` and `nexus_embedding_kind: "deterministic-feature-hash-64"`; never mix them with live indexes. Live upstream errors, invalid JSON and invalid embedding shapes return HTTP 502; shape validation does not prove model identity or vector quality. An empty input array returns 400.
 - Events and token totals live in memory and start empty with each proxy start; events sent while no viewer is connected are not kept. The `airlock.captured` events of `/nexus/airlock/ingest` have an empty `session_id`, because that route has no session.
 - Loopback is not authentication. Session IDs are not tenant isolation; use separate trusted stores until authenticated workspace scoping exists.
@@ -152,6 +156,7 @@ nexus-proxy --host 127.0.0.1 --port 11435 --ollama-url http://127.0.0.1:11434 --
   - See [who may call the local services](local-request-gate.md#7-troubleshooting).
 - **Error: `Upstream Ollama unreachable`**:
   - Verify that upstream Ollama is running on the target URL or run with `--mock-ollama`.
+  - For a model of the native runtime, check that the runtime runs and that the proxy has its address (`--runtime-url`). While the runtime does not answer, the proxy sends requests for its models to Ollama.
 
 ---
 
@@ -180,8 +185,10 @@ nexus-proxy --host 127.0.0.1 --port 11435 --ollama-url http://127.0.0.1:11434 --
 | `POST` | `/v1/nexus/sessions/:id/inject` | Mounted in `crates/nexus-proxy/src/server.rs` |
 | `POST` | `/api/nexus/sessions/:id/undo` | Mounted in `crates/nexus-proxy/src/server.rs` |
 | `POST` | `/v1/nexus/sessions/:id/undo` | Mounted in `crates/nexus-proxy/src/server.rs` |
-| `POST` | `/api/nexus/sessions/:id/authors` | Mounted in `crates/nexus-proxy/src/server.rs` |
-| `POST` | `/v1/nexus/sessions/:id/authors` | Mounted in `crates/nexus-proxy/src/server.rs` |
+| `POST`, `GET` | `/api/nexus/sessions/:id/authors` | Adds an author or a context feed to a running stream, or lists the labels. No management token: only the program that opened the stream knows its session id (a random 128-bit secret) |
+| `POST`, `GET` | `/v1/nexus/sessions/:id/authors` | The same route under `/v1` |
+| `DELETE` | `/api/nexus/sessions/:id/authors/:author` | Takes back one author of that stream at once: 204, or 404 for an unknown stream or author ([mid-prompt extensions](mid-prompt-extensions.md)). No management token: only the program that opened the stream knows its session id (a random 128-bit secret) |
+| `DELETE` | `/v1/nexus/sessions/:id/authors/:author` | The same route under `/v1` |
 | `POST` | `/api/nexus/authors/:author/inject` | Mounted in `crates/nexus-proxy/src/server.rs` |
 | `POST` | `/v1/nexus/authors/:author/inject` | Mounted in `crates/nexus-proxy/src/server.rs` |
 | `POST` | `/api/nexus/sessions/:id/rewind` | Mounted in `crates/nexus-proxy/src/server.rs` |
@@ -196,6 +203,7 @@ nexus-proxy --host 127.0.0.1 --port 11435 --ollama-url http://127.0.0.1:11434 --
 | `GET` | `/v1/nexus/layer/events` | Mounted in `crates/nexus-proxy/src/server.rs` |
 | `GET` | `/v1/nexus/layer/audit/verify` | Mounted in `crates/nexus-proxy/src/server.rs` |
 | `GET` | `/v1/nexus/layer/savepoints` | Mounted in `crates/nexus-proxy/src/server.rs` |
+| `POST` | `/v1/nexus/layer/cancel` | Stops running background calls: body `{"request_id": "..."}` with the id that the call sent as `x-nexus-request-id` together with `x-nexus-priority: background`. Answers how many were stopped (`cancelled`). Needs the management token as `Authorization: Bearer`; while `NEXUS_MANAGEMENT_TOKEN` is not set, the route always answers 401 |
 | `GET` | `/v1/nexus/layer/openapi.json` | Mounted in `crates/nexus-proxy/src/server.rs` |
 | `GET` | `/v1/nexus/layer/ws` | Mounted in `crates/nexus-proxy/src/server.rs` |
 | `GET` | `/v1/nexus/layer/api-shape/stats` | Mounted in `crates/nexus-proxy/src/server.rs` |
@@ -228,7 +236,7 @@ The management token is a cluster-wide operator credential, not a tenant credent
 
 ### Registered multi-engine upstreams (`ALR-2`)
 
-Operators can configure the environment variable `NEXUS_REGISTERED_ENGINES` as a JSON array of `{ "label", "url", "token"?, "models" }` entries. The option `--registered-engines` takes the same list, but **without tokens**: since 2026-12-26 the proxy does not start when an entry there holds one, because every user of the computer can read command lines (CWE-214). An engine that needs a token therefore goes into the variable. The option wins when both are set, and a broken list stops the start in both forms (code: `crates/nexus-proxy/src/engine_registry.rs`, `upstream.rs`). URLs default to loopback-only (unless `NEXUS_ALLOW_REMOTE_OLLAMA=1`), bearer tokens are redacted from debug output and attached on upstream calls, declared models are listed in `/api/tags` and in `/v1/models` (there as `owned_by: "registered-engine"`, without the engine's address), and requests go to the runtime first, then to a registered engine, then to Ollama.
+Operators can configure the environment variable `NEXUS_REGISTERED_ENGINES` as a JSON array of `{ "label", "url", "token"?, "models" }` entries. The option `--registered-engines` takes the same list, but **without tokens**: since 2026-12-26 the proxy does not start when an entry there holds one, because every user of the computer can read command lines (CWE-214). An engine that needs a token therefore goes into the variable. The option wins when both are set, and a broken list stops the start in both forms (code: `crates/nexus-proxy/src/engine_registry.rs`, `upstream.rs`). URLs default to loopback-only (`NEXUS_ALLOW_REMOTE_OLLAMA=1` allows other computers over https, `plain-http` also over unencrypted http; see [environment variables](../configuration/environment-variables.md)), bearer tokens are redacted from debug output and attached on upstream calls, declared models are listed in `/api/tags` and in `/v1/models` (there as `owned_by: "registered-engine"`, without the engine's address), and requests go to the runtime first, then to a registered engine, then to Ollama.
 
 The proxy does not translate between API forms: a request to `/api/chat` goes to the engine's `/api/chat`, a request to `/v1/chat/completions` to the engine's `/v1/chat/completions`. NEXUS Desktop chats over `/api/chat`, so an engine that answers only in OpenAI form (for example `llama-server`) works for programs that call the proxy in OpenAI form, not for the desktop chat.
 

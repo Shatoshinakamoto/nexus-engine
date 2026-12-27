@@ -227,7 +227,7 @@ def main() -> int:
     parser.add_argument("--timeout", type=int, default=3600, help="Timeout per subprocess in seconds")
     parser.add_argument("--target-tps", type=positive_float, help="Desired end-to-end generated tokens per second")
     parser.add_argument("--hash-models", action="store_true", help="Hash model files before and after trials (reads each full file twice)")
-    parser.add_argument("--metrics-out", type=Path, help="BENCH-4: also write the standard benchmark metrics file here (must not exist)")
+    parser.add_argument("--metrics-out", type=Path, help="Also write the standard benchmark metrics file here (must not exist)")
     parser.add_argument("--recommend-variant", action="store_true", help="Compare existing variants against the first model's declared source and tokens for this prompt only")
     args = parser.parse_args()
     if not 1 <= args.tokens <= 4096 or not 0 <= args.warmups <= 5 or not 2 <= args.repetitions <= 10 or args.timeout <= 0 or not 0 <= args.seed <= 2**64 - 1:

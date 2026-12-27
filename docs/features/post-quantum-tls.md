@@ -89,6 +89,8 @@ nexus-runtime update verify u.nxu --base base.safetensors --trusted-pq-key <64 h
 nexus-runtime update sign ... --classical
 ```
 
+For every command and for the server: `NEXUS_REQUIRE_PQ=1` refuses v1 files, whatever the options and settings say.
+
 Network training: set `"require_pq": true` in `network-training.json` once every peer signs v2, and list the keys you
 accept in `"trusted_pq_keys"`
 ([configuration/network-training.md](../configuration/network-training.md)).
@@ -120,7 +122,8 @@ claude-rust apps already build it on Windows; the root workspace's Windows NSIS 
   and identities are still Ed25519-only.
 - Hybrid ClientHello is about 1.2 KB larger; a few old middleboxes drop large ClientHellos. rustls retries are not
   automatic for that case; report such a server.
-- `require_pq` defaults to off so older peers keep working; a node that never turns it on still accepts v1 files.
+- `require_pq` and `NEXUS_REQUIRE_PQ` are off by default so older peers keep working; a node that turns on neither
+  still accepts v1 files.
 - New code that calls `reqwest::Client::new()` directly panics at run time in a process that never installed the
   provider (tests included). Use the `nexus_tls` helpers.
 
@@ -130,7 +133,7 @@ claude-rust apps already build it on Windows; the root workspace's Windows NSIS 
 |---|---|---|
 | panic "No provider set" | A reqwest client was built with `reqwest::Client::new()` before any provider install | Use `nexus_tls::http_client()`, or call `nexus_tls::install_default_provider()` in `main` |
 | panic "no process-level CryptoProvider available" from ureq | A ureq agent with TLS built without `tls::tls_builder()` | Pass `.tls_config(nexus_p2p_core::tls::tls_builder().build())` |
-| `pq_required` refusal | Node requires PQ, file is v1 | Re-sign without `--classical`, or turn `require_pq` off for old peers |
+| `pq_required` refusal | Node requires PQ, file is v1 | Re-sign without `--classical`, or turn `require_pq` (or `NEXUS_REQUIRE_PQ`) off for old peers |
 | `signing-key-file-not-private` / `pq-key-file-not-private` | The key file can be read or changed by another account (Windows ACL with e.g. `Authenticated Users`, or Unix group/other bits), or is owned by another account | Treat the key as possibly copied: make a new key in a private folder (move the old files away first). Only if you are sure nobody used the access, lock it: Windows `icacls KEY /inheritance:r /grant:r "%USERNAME%:F"`, Unix `chmod 600 KEY` |
 | `pq-key-malformed` | `mldsa65.pk8` damaged | Restore it from backup; it is never replaced automatically (that would change your signer identity) |
 | Windows build fails in `aws-lc-sys` | Missing C toolchain pieces | Same requirements as claude-rust: MSVC build tools; NASM comes from `prebuilt-nasm` |
