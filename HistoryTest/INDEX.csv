@@ -2880,3 +2880,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-26_223601Z_runtime_a4d49c1,2026-12-26T22:36:01Z,runtime,a4d49c1,,cloud container,pass,,,,"CAP-415/437 context folding, switch off against on, Qwen2.5-0.5B"
 2026-12-26_230516Z_runtime_0966df4,2026-12-26T23:05:16Z,runtime,0966df4,,cloud container,pass,,,,CAP-415/437 context folding after keeping related older lines
 2026-12-26_233338Z_proxy_457c450,2026-12-26T23:33:38Z,proxy,457c450,,cloud container,pass,,,,"CAP-425 automatic packing size, switch off against on, Qwen2.5-0.5B"
+2026-12-27_003012Z_agent_09935e0,2026-12-27T00:30:12Z,agent,09935e0,,cloud container,pass,3,0,0,CAP-438 signed envelope through the nexus program

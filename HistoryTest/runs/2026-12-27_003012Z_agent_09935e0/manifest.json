@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "bf6ad58eed10483310a89b1c553ca06cd7b3e885a9de8da8afab92c561655975",
+   "size": 1470
+  },
+  "command.txt": {
+   "sha256": "93cea01c2fa6765122fc5017fc93e9a5450cc9b0180a493f016690ba08e9d121",
+   "size": 162
+  },
+  "environment.md": {
+   "sha256": "97ce12dc426c091b025e78d288bdb4f513112f9251d5de4107f313400976c45f",
+   "size": 195
+  },
+  "logs/output.log": {
+   "sha256": "2397ad2c2c53eec405249b43e71bb73b4d6859db7b3e7f525ff4d8e12188c7e6",
+   "size": 705
+  },
+  "results/summary.txt": {
+   "sha256": "51eab1e09b14b39b6c6d83fd7d26461dbb30f14caa93c7ce0fab8f1249a1d80f",
+   "size": 246
+  }
+ },
+ "previous": {
+  "manifest_sha256": "1627590cbd249a025ccb19084ee90ede28eaa8b0f2044e6ab965ec57e38bfef4",
+  "run_id": "2026-12-26_233338Z_proxy_457c450"
+ },
+ "run": {
+  "area": "agent",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "09935e06ef625e8d76a18010f764ad5258a6ff9d",
+  "count_unit": "tests",
+  "date_utc": "2026-12-27T00:30:12Z",
+  "dirty": true,
+  "duration_s": 22.7,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-27_003012Z_agent_09935e0",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 3,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "CAP-438 signed envelope through the nexus program",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -19,6 +19,7 @@ resolver = "2"
 exclude = ["third_party/fast-anything"]
 members = [
     "crates/nexus-store",
+    "crates/nexus-envelope",
     "crates/nexus-airlock",
     "crates/nexus-packer",
     "crates/nexus-proxy",

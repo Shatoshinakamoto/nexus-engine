@@ -650,6 +650,7 @@ dependencies = [
  "libc",
  "miniz_oxide 0.9.1",
  "nexus-codescan",
+ "nexus-envelope",
  "nexus-redact",
  "pbkdf2",
  "qrcodegen",
@@ -2757,6 +2758,15 @@ version = "0.1.0"
 dependencies = [
  "serde",
  "sha2 0.10.9",
+]
+
+[[package]]
+name = "nexus-envelope"
+version = "0.1.0"
+dependencies = [
+ "ring",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]

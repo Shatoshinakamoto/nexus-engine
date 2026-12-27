@@ -1,0 +1,15 @@
+# Overnight Goal Envelope (fourth mode CAP-438): the signed policy and its checks, shared by nexus-runtime and the
+# `nexus` terminal agent (claude-rust). Kept small so the terminal agent does not have to link the runtime.
+[package]
+name = "nexus-envelope"
+version = "0.1.0"
+edition = "2021"
+license = "MIT OR Apache-2.0"
+publish = false
+
+[dependencies]
+# Exact versions already in both lockfiles: no new third-party crate enters either build.
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+# SECURITY: Ed25519 and SHA-256 from ring, the same code that verifies the runtime's other provenance bindings.
+ring = "=0.17.14"

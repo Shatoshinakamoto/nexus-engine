@@ -450,6 +450,7 @@ mod tests {
         // The runner: a scripted model that tries a command and a file change.
         let mut runner = |s: &Schedule| {
             let spec = AgentSpec {
+                envelope: None,
                 task: s.task.clone(),
                 root: PathBuf::from(&s.root),
                 mode: Mode::parse(&s.mode).unwrap(),
@@ -516,6 +517,7 @@ mod tests {
     fn commands_refused_by_rule_are_recorded_as_unanswered() {
         let proj = tmp();
         let spec = AgentSpec {
+                envelope: None,
             task: "write b.txt".into(),
             root: proj.clone(),
             mode: Mode::parse("ask").unwrap(),

@@ -86,6 +86,9 @@ response header `x-nexus-degraded` says what answered. A mistyped model name als
 it is answered by a fallback too: read the header. Not measured for answer quality; it only replaces
 an error.
 
+CAP-438 (overnight goal envelope) is connected to the `nexus` terminal agent: see
+[goal-envelope.md](goal-envelope.md).
+
 ## Domain XI rows not connected here, and why
 
 | Row | Why not |
@@ -93,7 +96,6 @@ an error.
 | CAP-422 typing-time prefetch | Nothing in the product reads its cache, so connecting it would speed nothing up. |
 | CAP-428 scheduler plugins | No running path picks slices step by step, so there is nothing to schedule. |
 | CAP-432 shadow-clone test | The engine does not apply an `.nxdelta` overlay while it generates. |
-| CAP-438 overnight goal runner | It needs an agent that proposes and runs tool actions under the envelope. The `nexus` terminal agent could, but is not wired to it. |
 
 CAP-426, 427, 431 and 436 were already partly reached and are not changed here. CAP-407 to 411 and
 418 to 420 are handled with the engine rows.

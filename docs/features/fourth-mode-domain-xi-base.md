@@ -41,7 +41,8 @@ depends on the workspace crate `nexus-store`).
   `readonly|sandbox_test|edit_staging|network_fetch|shell`, writes only to `staging/...`, no `..`), CWE-400
   (wall, Wh, step caps; NaN energy counts as over budget).
 - **Limits:** the energy meter is supplied by the caller (RAPL/battery reader: PC check); no `/goal` slash
-  command UI yet.
+  command UI yet. The `nexus` terminal agent obeys the same envelope ([goal-envelope.md](goal-envelope.md)); the code
+  is in `crates/nexus-envelope`.
 
 ## CAP-440 Graceful degradation hierarchy (`degradation.rs`)
 - **What/how:** `Ladder::serve(request, free_mb, executor, store)` tries Mode 4 -> 3 -> 2 -> 1 (RAM needs

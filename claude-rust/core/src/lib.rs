@@ -79,6 +79,7 @@ pub mod coord;
 pub mod coord_runner;
 pub mod credit_match;
 pub mod develop;
+pub mod envelope_run;
 // NTI-82: Develop board "Converge" (compare the attached folder with acceptance lines, add what is left).
 pub mod agent_auto;
 pub mod agent_cli;

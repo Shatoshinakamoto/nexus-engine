@@ -3,6 +3,12 @@
 ### Added
 - `POST /v1/nexus/answer/check` ([page](features/answer-check.md)): run named fourth-mode checks (diagrams, quotes, numbers, contradictions, requirements, calibration, request load, hidden characters, deep-grid records) on a finished answer. Test: `crates/nexus-runtime/tests/answer_check_route.rs`.
 
+## 2026-12-27 - Signed limits for an unattended agent run
+
+### Added (overnight envelope, CAP-438)
+- `nexus envelope keygen|sign` and `nexus --envelope FILE --envelope-key HEX --watts N`: a signed envelope limits an
+  unattended agent run and approves nothing. See docs/features/goal-envelope.md.
+
 ## 2026-12-27 - Fallback models for a failing chat
 
 ### Added

@@ -1,0 +1,11 @@
+id: 2026-12-27_003012Z_agent_09935e0
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 3
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 22.7
+commit: 09935e06ef625e8d76a18010f764ad5258a6ff9d
+machine: cloud

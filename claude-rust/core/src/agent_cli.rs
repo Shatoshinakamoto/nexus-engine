@@ -370,6 +370,9 @@ pub struct AgentSpec {
     /// NTI-49 (`nexus --plan-files`): keep `.nexus-plan/{plan,progress,findings}.md` in the folder and show them at
     /// the top of every step (crate::plan_files), so a run survives compaction and `--resume`.
     pub plan_files: bool,
+    /// CAP-438 (`nexus --envelope`): the signed limits of an unattended run (crate::envelope_run). None = no limits
+    /// beyond the fields above. It only refuses; it never approves anything.
+    pub envelope: Option<crate::envelope_run::Limits>,
 }
 
 /// CLI-3: command isolation choice.
@@ -1177,7 +1180,7 @@ pub fn offline_crates_missing(output: &str) -> bool {
 /// NTI-PC-8: true when a model's RUN asks for the person's check: same program and, when the check has one, the
 /// same first argument (`cargo check` matches `["cargo","check","--offline"]`; `cargo run` does not). Only ever
 /// used to decide whether to run the CHECK's own argv, never the model's.
-fn check_matches(argv: &[String], check: &[String]) -> bool {
+pub(crate) fn check_matches(argv: &[String], check: &[String]) -> bool {
     !check.is_empty() && argv.first() == check.first() && (check.len() < 2 || argv.get(1) == check.get(1))
 }
 
@@ -1582,6 +1585,14 @@ pub fn run_state_tools(
         if goal.is_empty() {
             *goal = develop::tail_text(task_text.as_bytes(), 300);
         }
+        // CAP-438: the envelope's budgets are checked before the model is asked (CWE-400).
+        if let Some(stop) = spec.envelope.as_ref().and_then(|e| e.over_budget(rep.steps - start)) {
+            envelope_stop(rep, log, &stop);
+            break;
+        }
+        // A command may not run past the envelope's end.
+        let limited = spec.envelope.as_ref().map(|e| AgentSpec { command_timeout_secs: spec.command_timeout_secs.min(e.seconds_left()), ..spec.clone() });
+        let spec = limited.as_ref().unwrap_or(spec);
         rep.steps += 1;
         // NTI-49: the plan files are read fresh each step and sit right under the task, so they survive compaction.
         let task_now = if spec.plan_files { format!("{task_text}\n\n{}", crate::plan_files::snapshot(&root)) } else { task_text.clone() };
@@ -1600,6 +1611,18 @@ pub fn run_state_tools(
             // SECURITY: control characters stripped before the model's text reaches the terminal (CWE-150).
             let _ = writeln!(log, "--- model, step {} ---\n{}\n---", rep.steps, develop::tail_text(answer.as_bytes(), 8 * 1024));
         }
+        // CAP-438: the model may have answered late, or asked for something the envelope does not allow. Both are
+        // checked BEFORE anything is changed or run; a refusal ends the run (fail closed).
+        if let Some(env) = &spec.envelope {
+            let stop = env.over_budget(rep.steps - 1 - start).or_else(|| env.refuses_answer(&root, &answer, spec));
+            if let Some(stop) = stop {
+                envelope_stop(rep, log, &stop);
+                steps.push((answer, stop));
+                save(state);
+                break;
+            }
+        }
+        let written_before = (rep.files_written.len(), rep.edits_applied);
         let mut results = apply_changes(&root, &answer, spec, approver, rep);
         // CLI-4: what the person typed into this answer stays in the record the model sees next time.
         for n in model.take_notes() {
@@ -1703,10 +1726,30 @@ pub fn run_state_tools(
                 let _ = writeln!(log, "plan files: {e}");
             }
         }
+        // CAP-438 stop_on_all_tests_green: after a change, the person's own check decides.
+        let green = spec.envelope.as_ref().is_some_and(|e| e.stop_on_green())
+            && written_before != (rep.files_written.len(), rep.edits_applied)
+            && check_passes(&root, spec, rep, &mut results);
         steps.push((answer, develop::tail_text(results.join("\n").as_bytes(), 32 * 1024)));
+        if green {
+            rep.finished = true;
+            rep.summary = "stopped by the envelope: all tests are green".into();
+            let _ = writeln!(log, "{}", rep.summary);
+            save(state);
+            break;
+        }
         save(state);
     }
     Ok(())
+}
+
+/// Records that the signed envelope ended the run.
+fn envelope_stop(rep: &mut AgentReport, log: &mut dyn Write, why: &str) {
+    let why = format!("stopped by the envelope: {why}");
+    let _ = writeln!(log, "{why}");
+    rep.finished = false;
+    rep.summary = why.clone();
+    rep.refused.push(why);
 }
 
 /// CLI-8: saved sessions, one JSON file per session in `<data dir>/cli/sessions/` (owner-only folder and files,
@@ -1891,7 +1934,7 @@ mod tests {
         d
     }
     fn spec(root: &Path, mode: Mode) -> AgentSpec {
-        AgentSpec { task: "fix add".into(), root: root.into(), mode, max_steps: 10, project_id: None, command_timeout_secs: 30, check: vec![], show_answers: false, sandbox: Sandbox::Auto, allow_net: false, persona: None, plan_files: false, challenge: None }
+        AgentSpec { task: "fix add".into(), root: root.into(), mode, max_steps: 10, project_id: None, command_timeout_secs: 30, check: vec![], show_answers: false, sandbox: Sandbox::Auto, allow_net: false, persona: None, plan_files: false, challenge: None, envelope: None }
     }
 
     #[test]

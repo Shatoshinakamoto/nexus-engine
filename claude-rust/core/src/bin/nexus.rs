@@ -77,6 +77,9 @@ fn usage() -> &'static str {
      \x20 --root DIR              project folder (default: the current folder)\n\
      \x20 --project ID            Develop board project for TODO items (as the model actor)\n\
      \x20 --max-steps N           1..60 (default 30)\n\
+     \x20 --envelope FILE         run the signed goal in FILE inside its limits; it approves nothing\n\
+     \x20 --envelope-key HEX      public key that must have signed it (from: nexus envelope keygen KEY_FILE)\n\
+     \x20 --watts N               this computer's power draw, for the energy budget (1..5000)\n\
      \x20 --max-tokens N          answer length per step, 64..8192 (default 2048)\n\
      \x20 --command-timeout S     seconds per command, 1..3600 (default 300)\n\
      \x20 --check 'JSON'          your own check, argv as a JSON array (no shell): run when the model says DONE; if it\n\
@@ -1091,6 +1094,7 @@ fn schedule_cmd(rest: &[String], data_dir: Option<&std::path::Path>) -> ExitCode
         };
         let Some(mode) = Mode::parse(&s.mode) else { return rec(None, false, 0, vec![], Some("bad mode".into())) };
         let spec = AgentSpec {
+            envelope: None,
             task: s.task.clone(),
             root: PathBuf::from(&s.root),
             mode,
@@ -1362,12 +1366,27 @@ fn main() -> ExitCode {
         let rest: Vec<String> = args[1..].iter().filter(|a| !a.starts_with("--nexus-data-dir=")).cloned().collect();
         return schedule_cmd(&rest, data_dir.as_deref());
     }
+    // CAP-438: `nexus envelope keygen KEY` and `nexus envelope sign KEY POLICY OUT` make the signed limits that
+    // `--envelope` obeys. The key file is the person's own: nothing else reads it.
+    if args.first().map(String::as_str) == Some("envelope") {
+        use claude_rust_core::envelope_run;
+        let rest: Vec<&str> = args[1..].iter().map(String::as_str).filter(|a| !a.starts_with("--nexus-data-dir=")).collect();
+        let done = match rest.as_slice() {
+            ["keygen", key] => envelope_run::keygen(std::path::Path::new(key)).map(|public| println!("{public}")),
+            ["sign", key, policy, out] => envelope_run::sign(std::path::Path::new(key), std::path::Path::new(policy), std::path::Path::new(out)),
+            _ => Err("use: nexus envelope keygen KEY_FILE | nexus envelope sign KEY_FILE POLICY_FILE OUT_FILE".into()),
+        };
+        return match done {
+            Ok(()) => ExitCode::SUCCESS,
+            Err(e) => fail(&e),
+        };
+    }
     // NTI-57: `nexus agents [DIVISION] [--roster FILE]` lists the imported roster.
     if args.first().map(String::as_str) == Some("agents") {
         return agents_cmd(&args[1..], data_dir.as_deref());
     }
     // Flags with a value; the one argument left over is the task.
-    let valued = ["--resume", "--sandbox", "--check", "--challenge", "--challenge-sha256", "--endpoint", "--model", "--mode", "--root", "--project", "--max-steps", "--max-tokens", "--command-timeout", "--tools", "--agent", "--roster"];
+    let valued = ["--resume", "--sandbox", "--check", "--challenge", "--challenge-sha256", "--endpoint", "--model", "--mode", "--root", "--project", "--max-steps", "--max-tokens", "--command-timeout", "--tools", "--agent", "--roster", "--envelope", "--envelope-key", "--watts"];
     let mut opts: std::collections::HashMap<&str, String> = Default::default();
     let mut task: Option<String> = None;
     let (mut warm, mut show, mut net, mut no_save, mut auto, mut auto_refresh, mut live) = (false, false, false, false, false, false, false);
@@ -1450,6 +1469,26 @@ fn main() -> ExitCode {
             Err(e) => return fail(&e),
         }
     }
+    // CAP-438 --envelope: the signed goal IS the task, and the signed limits apply on top of every other setting.
+    let envelope = match opts.get("--envelope") {
+        None if opts.contains_key("--envelope-key") || opts.contains_key("--watts") => return fail("--envelope-key and --watts need --envelope FILE"),
+        None => None,
+        Some(path) => {
+            if task.is_some() || opts.contains_key("--resume") {
+                return fail("--envelope takes its task from the signed goal: give no task and no --resume");
+            }
+            let (Some(key), Some(watts)) = (opts.get("--envelope-key"), opts.get("--watts").and_then(|w| w.parse::<f64>().ok())) else {
+                return fail("--envelope needs --envelope-key PUBLIC_KEY_HEX and --watts N (this computer's power draw)");
+            };
+            match claude_rust_core::envelope_run::Limits::load(std::path::Path::new(path), key, watts) {
+                Ok(l) => {
+                    task = Some(l.goal().to_string());
+                    Some(l)
+                }
+                Err(e) => return fail(&e),
+            }
+        }
+    };
     let task = match (&meta, task) {
         // More instructions on resume are added to the task, so the model sees them first.
         (Some(m), Some(more)) => Some(format!("{}\n\nMORE FROM THE PERSON:\n{more}", m.task)),
@@ -1559,7 +1598,14 @@ fn main() -> ExitCode {
         show_answers: show,
         sandbox,
         allow_net: net,
+        envelope,
     };
+    if let Some(e) = &spec.envelope {
+        if let Err(why) = e.check_settings(&spec, opts.contains_key("--tools")) {
+            return fail(&why);
+        }
+        eprintln!("envelope: verified. It limits this run (up to {} steps) and approves nothing.", e.max_steps());
+    }
     // The check and the checkers start without a question on DONE, so what confines them is said before the run (a
     // command question has the same line). SECURITY: nobody relies on a sandbox that is not there (CWE-693).
     if !spec.check.is_empty() || spec.challenge.is_some() {

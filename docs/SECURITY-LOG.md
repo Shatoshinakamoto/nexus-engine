@@ -7,6 +7,17 @@
 - **Why it is secure now:** not on the open-writes list, so it needs the management token; unknown names are refused; no I/O.
 - **Verification:** `cargo test -p nexus-runtime --test answer_check_route` (401 without token, 400 for unknown or oversized).
 
+## 2026-12-27 — Signed limits for unattended `nexus` runs
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-347, CWE-862, CWE-400
+- **Severity:** not a vulnerability fix
+- **Affected:** `claude-rust/core` (`envelope_run.rs`, `agent_cli.rs`, `bin/nexus.rs`), new `crates/nexus-envelope`
+- **What changed:** `nexus --envelope` runs only a goal signed by the named key, within its time, energy, step, tool
+  and branch limits. It adds limits only and never approves a command or an edit.
+- **Why it is secure now:** off unless the option is given; deny by default (NIST AC-6); refusals end the run.
+  Accepted limits: no expiry date on an envelope; energy is computed from stated watts.
+- **Verification:** `cargo test -p claude-rust-core --test cap438_nexus_envelope` (3 passed).
+
 ## 2026-12-27 — Optional fallback models for a failing chat
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-400, CWE-117, CWE-532; NIST SP 800-53 SC-5

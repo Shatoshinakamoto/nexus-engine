@@ -1,0 +1,12 @@
+   Compiling nexus-envelope v0.1.0 (/home/user/nexus-engine/crates/nexus-envelope)
+   Compiling claude-rust-core v0.1.0 (/home/user/nexus-engine/claude-rust/core)
+    Finished `test` profile [unoptimized] target(s) in 22.54s
+     Running tests/cap438_nexus_envelope.rs (claude-rust/target/debug/build/claude-rust-core/1292d26e3fdbce32/out/cap438_nexus_envelope-1292d26e3fdbce32)
+
+running 3 tests
+test a_wrong_key_a_changed_envelope_and_the_step_budget_are_enforced ... ok
+test outside_the_envelope_nothing_is_changed_or_run ... ok
+test a_signed_envelope_runs_on_staging_and_stops_when_the_check_passes ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.11s
+

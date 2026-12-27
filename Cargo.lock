@@ -5274,6 +5274,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "nexus-envelope"
+version = "0.1.0"
+dependencies = [
+ "ring",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "nexus-federation"
 version = "0.1.0"
 dependencies = [
@@ -5538,6 +5547,7 @@ dependencies = [
  "nexus-detect",
  "nexus-distil",
  "nexus-embodb",
+ "nexus-envelope",
  "nexus-fm-sys",
  "nexus-gpu-backends",
  "nexus-mesh",
