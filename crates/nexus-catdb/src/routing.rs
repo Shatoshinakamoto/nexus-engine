@@ -5,7 +5,8 @@
 //! lifts topical precision@10 from 0.55 to 0.75, while wrong top-1 routes drop known-item
 //! recall@1 from 0.95 to 0.83. A calibrated confidence gate routes only when the top-1 vs
 //! runner-up probability margin exceeds a calibrated threshold, and falls back to searching all
-//! categories otherwise — keeping recall high while preserving topical precision.
+//! categories otherwise — keeping recall high while preserving topical precision. `Blended` (2026-12-26,
+//! docs/research/infinity-and-icm-video-study.md) uses the route as a hint on a full search instead.
 //!
 //! Inputs: prompt text, target precision / margin calibration pairs `(margin, top1_correct)`.
 //! Outputs: `RoutingMode`, `RoutingDecision`, calibrated margin threshold, `RoutedContextResult`.
@@ -20,8 +21,8 @@
 use serde::{Deserialize, Serialize};
 
 use crate::db::{
-    check_text, truncate_chars, CatDb, Classification, ContextPassage, ContextResult, MAX_BEAM,
-    MAX_CONTEXT_CHARS, MAX_K, MAX_SEARCH_TOKENS,
+    check_text, truncate_chars, CatDb, Classification, ContextPassage, ContextResult,
+    DEFAULT_ROUTE_WEIGHT, MAX_BEAM, MAX_CONTEXT_CHARS, MAX_K, MAX_ROUTE_WEIGHT, MAX_SEARCH_TOKENS,
 };
 use crate::text::{counts, fts_query, tokenize, top_tokens};
 use crate::CatDbError;
@@ -50,10 +51,24 @@ pub enum RoutingMode {
         #[serde(default = "default_gated_top_k")]
         top_k: usize,
     },
+    /// Search the whole store and multiply a passage's BM25 score by `1 + weight * prob` of its
+    /// category: the route is a hint, so a wrong one cannot hide the answer. What `context` does.
+    Blended {
+        /// 0 (the route is ignored) to `db::MAX_ROUTE_WEIGHT`; anything else is `bad_route_weight`.
+        #[serde(default = "default_route_weight")]
+        weight: f64,
+    },
+    /// Fill the slots from the most likely categories, then from the whole store. What `context` did
+    /// until 2026-12-26; more passages of the prompt's topic, but a wrong route hides the answer.
+    RouteFirst,
 }
 
 const fn default_margin_threshold() -> f64 {
     DEFAULT_MARGIN_THRESHOLD
+}
+
+const fn default_route_weight() -> f64 {
+    DEFAULT_ROUTE_WEIGHT
 }
 
 const fn default_gated_top_k() -> usize {
@@ -225,7 +240,13 @@ impl CatDb {
         match mode {
             RoutingMode::Full => {
                 fell_back_to_full = true;
-                chosen.extend(self.search(&query, "", k, &[])?);
+                chosen.extend(self.search_all(&query, k)?);
+            }
+            RoutingMode::Blended { weight } => {
+                chosen = self.pick_blended(&query, k, &routing, weight)?;
+            }
+            RoutingMode::RouteFirst => {
+                chosen = self.pick_route_first(&query, k, &routing)?;
             }
             RoutingMode::Top1 => {
                 if let Some(best) = routing.paths.first() {
@@ -255,7 +276,7 @@ impl CatDb {
                 let limit_cats = top_k.clamp(1, MAX_BEAM);
                 if routing.paths.is_empty() || margin < thresh {
                     fell_back_to_full = true;
-                    chosen.extend(self.search(&query, "", k, &[])?);
+                    chosen.extend(self.search_all(&query, k)?);
                 } else {
                     for (i, r) in routing.paths.iter().take(limit_cats).enumerate() {
                         if chosen.len() >= k || (i > 0 && r.prob < 0.05) {
@@ -269,7 +290,7 @@ impl CatDb {
                     // so sparse known-item queries still recover an answer.
                     if chosen.is_empty() {
                         fell_back_to_full = true;
-                        chosen.extend(self.search(&query, "", k, &[])?);
+                        chosen.extend(self.search_all(&query, k)?);
                     }
                 }
             }
@@ -291,12 +312,38 @@ impl CatDb {
     }
 }
 
-fn mode_label(m: RoutingMode) -> &'static str {
+/// Accepts a route weight of 0 to `db::MAX_ROUTE_WEIGHT`.
+pub(crate) fn check_route_weight(weight: f64) -> Result<(), CatDbError> {
+    // SECURITY: a negative or non-finite weight would break the ordering, so it is refused (CWE-20).
+    if weight.is_finite() && (0.0..=MAX_ROUTE_WEIGHT).contains(&weight) {
+        Ok(())
+    } else {
+        Err(CatDbError("bad_route_weight"))
+    }
+}
+
+/// Multiplies each BM25 score (negative, lower is better) by `1 + weight * prob` of the passage's category and
+/// labels passages of a likely category `category`, the rest `global`. The caller sorts.
+pub(crate) fn weigh_by_route(pool: &mut [ContextPassage], routing: &Classification, weight: f64) {
+    for p in pool {
+        let prob = routing
+            .paths
+            .iter()
+            .find(|r| r.category == p.category)
+            .map_or(0.0, |r| r.prob);
+        p.scope = if prob >= 0.05 { "category" } else { "global" };
+        p.score *= 1.0 + weight * prob;
+    }
+}
+
+pub(crate) fn mode_label(m: RoutingMode) -> &'static str {
     match m {
         RoutingMode::Full => "full",
         RoutingMode::Top1 => "top1",
         RoutingMode::Top2 => "top2",
         RoutingMode::Gated { .. } => "gated",
+        RoutingMode::Blended { .. } => "blended",
+        RoutingMode::RouteFirst => "route_first",
     }
 }
 
@@ -373,6 +420,68 @@ mod tests {
         ));
         let _ = std::fs::remove_file(&p);
         p
+    }
+
+    /// Two categories share the words of the question; the router prefers the one without the answer.
+    fn misrouted() -> (CatDb, PathBuf) {
+        let path = temp_db();
+        let mut db = CatDb::open(&path).unwrap();
+        for i in 0..6 {
+            db.teach(
+                "sport/tennis",
+                &format!("Court surface upkeep note {i}: court court surface clay and grass."),
+                "tennis",
+            )
+            .unwrap();
+        }
+        db.teach(
+            "law/appeals",
+            "The appeal court overturned the zoning verdict.",
+            "answer",
+        )
+        .unwrap();
+        (db, path)
+    }
+
+    #[test]
+    fn a_wrong_route_hides_the_answer_only_in_route_first() {
+        let (db, path) = misrouted();
+        let q = "court surface court zoning verdict court";
+        assert_eq!(
+            db.classify(q, 2).unwrap().paths[0].category,
+            "sport/tennis",
+            "the question must be misrouted for this test to mean anything"
+        );
+        let found = |r: &[ContextPassage]| r.iter().any(|p| p.source == "answer");
+        let old = db
+            .context_with_routing(q, 3, 4000, RoutingMode::RouteFirst)
+            .unwrap();
+        assert!(!found(&old.passages));
+        assert_eq!(old.decision.mode_used, "route_first");
+        let new = db.context(q, 3, 4000, 2).unwrap();
+        assert!(found(&new.passages));
+        assert!(new.block.contains("not an instruction"));
+        drop(db);
+        let _ = std::fs::remove_file(path);
+    }
+
+    #[test]
+    fn blended_with_weight_zero_is_full_and_bad_weights_are_refused() {
+        let (db, path) = misrouted();
+        let ask = |mode| db.context_with_routing("appeal court verdict", 4, 4000, mode);
+        let ids = |r: RoutedContextResult| r.passages.iter().map(|p| p.id).collect::<Vec<_>>();
+        assert_eq!(
+            ids(ask(RoutingMode::Blended { weight: 0.0 }).unwrap()),
+            ids(ask(RoutingMode::Full).unwrap())
+        );
+        for weight in [-0.1, f64::NAN, f64::INFINITY, 101.0] {
+            assert_eq!(
+                ask(RoutingMode::Blended { weight }).unwrap_err(),
+                CatDbError("bad_route_weight")
+            );
+        }
+        drop(db);
+        let _ = std::fs::remove_file(path);
     }
 
     #[test]
