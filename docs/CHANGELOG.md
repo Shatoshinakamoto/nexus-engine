@@ -222,6 +222,24 @@ Security log: [2026-12-26](SECURITY-LOG.md).
 Feature page: [community sharing hub, section 4h](features/community-sharing-hub.md#4h-what-was-measured-signed-test-records-csh-28).
 Security log: [2026-12-22](SECURITY-LOG.md).
 
+## 2026-12-26 - The category database finds the answer more often: a guessed folder is a hint, no longer a filter
+
+### Changed
+- `CatDb::context` (chats with a category database, `nexus-catdb context`, the `context` operation) ranks the best passages
+  of the whole store and lifts those of the likely category, instead of filling its slots from that category first. The
+  answer is among the first four passages for 85 to 99 % of the questions of six test sets, before 52 to 83 %. On three of
+  the sets fewer of the four passages are from the answer's category (2 to 9 points).
+- The public snapshot query without `routing_mode` and `confidence_margin` ranks the same way (was `gated`).
+
+### Added
+- Values `blended` (the new default of `context`) and `route_first` (the old rule) of `routing_mode`
+  ([page](features/catdb-context.md)).
+- `crates/nexus-catdb/examples/context_rank_bench.rs`: compares all routing modes on questions with a known answer.
+- [Study of the infinity video and the ICM video](research/infinity-and-icm-video-study.md): which claims hold, and which
+  3D, fractal and hyperbolic ideas were tested and rejected.
+
+Run: [`2026-12-26_142346Z_catdb_5e71a77`](../HistoryTest/runs/2026-12-26_142346Z_catdb_5e71a77/RUN.md) (pass).
+
 ## 2026-12-26 - `update` and `train-lora` keep the free-space floor
 
 ### Fixed

@@ -321,6 +321,7 @@ runs.
 | 2026-12-26 14:26:08 | runtime | `5231bc4` | pass | [Runtime library, share routes over HTTP and outgoing-connection audit (CSH-28, 47, 50, 54, 57)](runs/2026-12-26_142608Z_runtime_5231bc4/RUN.md) |
 | 2026-12-26 14:24:17 | runtime | `e692ed2` | fail | [nexus-runtime: the whole package with the LoRA provider, requester and offers](runs/2026-12-26_142417Z_runtime_e692ed2/RUN.md) |
 | 2026-12-26 14:24:15 | distil | `e692ed2` | pass | [nexus-distil: unit and program tests with the provider's offer for a training board](runs/2026-12-26_142415Z_distil_e692ed2/RUN.md) |
+| 2026-12-26 14:23:46 | catdb | `5e71a77` | pass | [Category database: folder guess as a hint; tests and routing-mode benchmark](runs/2026-12-26_142346Z_catdb_5e71a77/RUN.md) |
 | 2026-12-26 14:22:16 | claude-rust-installer | `0392c51` | pass | [Linux steps of claude-desktop.yml: installer, installed-app window check, glibc check](runs/2026-12-26_142216Z_claude-rust-installer_0392c51/RUN.md) |
 | 2026-12-26 14:21:30 | federation | `ce4944a` | pass | [Federated databases with real Postgres and MariaDB servers, after the longer start time](runs/2026-12-26_142130Z_federation_ce4944a/RUN.md) |
 | 2026-12-26 14:21:24 | claude-ui | `e41fda3` | pass | [NEXUS Desktop UI tests and the Models > Loaded page](runs/2026-12-26_142124Z_claude-ui_e41fda3/RUN.md) |
