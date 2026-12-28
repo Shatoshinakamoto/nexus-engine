@@ -165,6 +165,13 @@ ciborium = "=0.2.2"
 # the tray and companion devices. Same exact pin as nexus-mesh (already in Cargo.lock, no new crate); OSV query
 # 2026-12-08: no advisories for snow 0.10.3.
 snow = "=0.10.3"
+# NTI-93 (2026-12-27): ML-KEM-768 (FIPS 203) for the hybrid push-notify seal.
+# Already linked through nexus-pq-sign and nexus-tls, so only the dependency
+# edge is new; the `pq` feature in [features] is what compiles the code path
+# (option D of docs/research/nti93-noise-post-quantum.md, written by the
+# study for the mesh and reused here). No new third-party code, exact
+# workspace pin.
+aws-lc-rs.workspace = true
 
 # UNX-SEC-08 (c2pa_manifest.rs, 2026-12-08): opt-in C2PA Content Credentials on generated PNG/WAV/GIF outputs.
 # Feature `c2pa` only (the default build is unchanged). c2pa-rs is the Content Authenticity Initiative's reference
@@ -219,6 +226,16 @@ docconv = ["dep:anydoc", "dep:pdf-inspector", "dep:lopdf"]
 # adds the actual GPU kernel paths so a placement planner can compare a
 # device's measured parity, not just its listed capabilities.
 gpu-backends = []
+# NTI-93 push-notify half (2026-12-27): hybrid post-quantum sealed push events
+# (docs/research/nti93-noise-post-quantum.md, option D). Devices may register an
+# ML-KEM-768 encapsulation key (2 368 hex); when present the event's inner JSON
+# gets a second ChaCha20-Poly1305 layer keyed by HKDF-SHA256(ML-KEM shared
+# secret) on top of the classical Noise_N seal. Opt-in, mirrors nexus-mesh's
+# `pq` feature: with the feature off, a PQ-flagged event is refused and devices
+# get only the classical Noise_N path, exactly as before. No new crate:
+# aws-lc-rs 1.20.0 is already linked into this crate through nexus-pq-sign and
+# nexus-tls (workspace pin, NTI-92), so the feature is a pure code gate.
+pq = []
 
 [dev-dependencies]
 reqwest.workspace = true

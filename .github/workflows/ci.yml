@@ -354,6 +354,57 @@ jobs:
           if-no-files-found: ignore
 
   # ---------------------------------------------------------------------------
+  # ALR-6 kernel-plugin C ABI (docs/roadmap/ALTERNATIVE-RUNTIMES-PLAN.md): the
+  # C++ reference plugin and its fuzz harness have to pass under ASan + UBSan.
+  # On the owner's Windows host (MSYS2 MinGW 16.2.0) no GNU-target sanitizer
+  # runtimes exist (see docs/roadmap/ALR-6-fuzz-and-sanitizer-run.md), so this
+  # Linux job is the canonical sanitizer pass; the plain-build fuzz run is
+  # re-run here too so the archived results stay reproducible in CI
+  # (NIST SP 800-218 PW.8, RV.1; CWE-125 / CWE-190 are the threat classes).
+  # ---------------------------------------------------------------------------
+  cpp-plugin-sanitize:
+    name: C++ kernel plugin ASan/UBSan (ALR-6)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      # SECURITY: -fno-sanitize-recover=all turns UBSan findings into hard
+      # failures (default is log-and-continue, which would let a broken
+      # plugin pass); -fno-omit-frame-pointer and -O1 keep the stack traces
+      # that the sanitizers symbolize usable. The harness probes null
+      # pointers and out-of-range sizes on purpose; the plugin must reject
+      # them (fail-closed) before any dereference, so a sanitizer abort
+      # here is a real ABI bug, not a harness artifact.
+      - name: Build fuzz harness with ASan + UBSan
+        run: |
+          set -euo pipefail
+          g++ -std=c++17 -O1 -g -fno-omit-frame-pointer -Wall -Wextra \
+              -fsanitize=address,undefined -fno-sanitize-recover=all \
+              tests/engines/fuzz_cpp_plugin.cpp engines/cpp/reference_plugin.cpp \
+              -o fuzz_cpp_plugin_san
+
+      - name: Run fuzz harness under sanitizers (10k iterations + boundary probes)
+        # detect_leaks=1 is LeakSanitizer's Linux default; made explicit so a
+        # runner default change cannot silently weaken the job. halt_on_error
+        # fails at the first finding so the log shows the root cause.
+        env:
+          ASAN_OPTIONS: detect_leaks=1:halt_on_error=1
+          UBSAN_OPTIONS: print_stacktrace=1:halt_on_error=1
+        run: ./fuzz_cpp_plugin_san
+
+      - name: Build and run the deterministic parity self-test under sanitizers
+        run: |
+          set -euo pipefail
+          g++ -std=c++17 -O1 -g -fno-omit-frame-pointer -Wall -Wextra \
+              -fsanitize=address,undefined -fno-sanitize-recover=all \
+              tests/engines/test_cpp_plugin.cpp engines/cpp/reference_plugin.cpp \
+              -o test_cpp_plugin_san
+          ASAN_OPTIONS=detect_leaks=1:halt_on_error=1 UBSAN_OPTIONS=print_stacktrace=1:halt_on_error=1 \
+            ./test_cpp_plugin_san
+
+  # ---------------------------------------------------------------------------
   # TypeScript: gateway, CLI, benchmark runner
   # ---------------------------------------------------------------------------
   js:
@@ -735,7 +786,9 @@ jobs:
     name: Release gate
     if: always()
     # The default desktop app's tests (job desktop) gate a release too, since 2026-11-24.
-    needs: [rust, js, desktop, bridge-integration, e2e-validate, e2e, container-smoke, workflow-contract-schema]
+    # cpp-plugin-sanitize (ALR-6) gates since 2026-12-27: the kernel-plugin C ABI
+    # must be sanitizer-clean before a release.
+    needs: [rust, js, desktop, bridge-integration, e2e-validate, e2e, container-smoke, workflow-contract-schema, cpp-plugin-sanitize]
     runs-on: ubuntu-latest
     steps:
       - name: Evaluate dependency results
@@ -748,9 +801,10 @@ jobs:
           E2E: ${{ needs.e2e.result }}
           CONTAINER: ${{ needs.container-smoke.result }}
           WORKFLOW_SCHEMA: ${{ needs.workflow-contract-schema.result }}
+          CPP_PLUGIN_SAN: ${{ needs.cpp-plugin-sanitize.result }}
         run: |
-          echo "rust=$RUST js=$JS desktop=$DESKTOP bridge=$BRIDGE validate=$VALIDATE e2e=$E2E container=$CONTAINER workflow_schema=$WORKFLOW_SCHEMA"
-          for result in "$RUST" "$JS" "$DESKTOP" "$BRIDGE" "$VALIDATE" "$E2E" "$CONTAINER" "$WORKFLOW_SCHEMA"; do
+          echo "rust=$RUST js=$JS desktop=$DESKTOP bridge=$BRIDGE validate=$VALIDATE e2e=$E2E container=$CONTAINER workflow_schema=$WORKFLOW_SCHEMA cpp_plugin_san=$CPP_PLUGIN_SAN"
+          for result in "$RUST" "$JS" "$DESKTOP" "$BRIDGE" "$VALIDATE" "$E2E" "$CONTAINER" "$WORKFLOW_SCHEMA" "$CPP_PLUGIN_SAN"; do
             if [[ "$result" != "success" ]]; then
               echo "::error::one or more required jobs did not succeed"
               exit 1

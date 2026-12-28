@@ -83,10 +83,11 @@ roadmap's eventual ambition, and the gap is recorded here rather than hidden:
 - **Two engines, different models** — the native-vs-alternative labels (ALR-D7) and
   the native (Ollama) vs alternative (Python reference engine) axis are live; a
   model-matched native-runtime vs Python-engine cell is the natural next run.
-- **Archive ingestion** — `metrics.json` is `bench_metrics.py`-compatible; feeding it
-  into the sibling thread's `HistoryTest/benchmarks/` archive via `bench_archive.py
-  add` needs a recorded run id, which this session did not create (the bench harness
-  runs outside `history_test.py`). Listed as a follow-up.
+- **Archive ingestion** — `metrics.json` is `bench_metrics.py`-compatible (`nexus-bench-metrics/1`),
+  so it can be fed into the sibling thread's `HistoryTest/benchmarks/` archive with
+  `bench_archive.py add` (see `docs/commands/bench_archive.md` for flags). That step needs a
+  recorded run id, which this run did not create (the bench harness runs outside
+  `history_test.py`); recorded as a follow-up for the archive-owning thread.
 
 ## 6. Reproducing
 

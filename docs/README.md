@@ -309,7 +309,7 @@ Plan dated 2026-11-23 for model formats, automatic tagging, and combined `.nxm` 
 ---
 
 | [`docs/security/gpu-safety-rules.md`](./security/gpu-safety-rules.md) | Standing GPU safety rules for all GPU code (owner rule 2026-12-01): assume the GPU draws the screen, consent first, shared `gpu_safety` helpers, bounded jobs and waits, one job at a time. |
-| [`docs/security/fuzzing.md`](./security/fuzzing.md) | Fuzz targets and the hostile-file corpus for every `nexus-detect` parser (`UNX-SEC-02`) and for `.nxu` updates (NT-02): 11 libFuzzer targets, 107 committed seeds, the CI `fuzz` job and how to run and extend the corpus. |
+| [`docs/security/fuzzing.md`](./security/fuzzing.md) | Fuzz targets and the hostile-file corpus for every `nexus-detect` parser (`UNX-SEC-02`) and for `.nxu` updates (NT-02): 11 libFuzzer targets, 107 committed seeds, the CI `fuzz` job, plus the deterministic ALR-6 C++ kernel-plugin harness and the CI `cpp-plugin-sanitize` job, and how to run and extend the corpus. |
 | [`docs/security/audit-2026-12-05.md`](./security/audit-2026-12-05.md) | Security and source audit of 2026-12-05: scanners run, findings AUD-NEX-01..05 (DNS-rebinding guard fixed), open checklist. |
 | [`docs/security/runtime-flags-settings-inventory.md`](./security/runtime-flags-settings-inventory.md) | List of the `nexus-runtime` environment variables and `serve` flags: which ones the desktop can set and which ones exist only as a variable or a flag (`CCR-2`). |
 

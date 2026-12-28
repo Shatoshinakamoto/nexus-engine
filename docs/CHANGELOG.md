@@ -1,3 +1,24 @@
+## 2026-12-27 — ALR-6 sanitizer pass in CI, matrix ingestion helper, checklist status refresh
+
+### Added
+- **CI job `cpp-plugin-sanitize` in `.github/workflows/ci.yml`** (ubuntu-latest, 10 min): builds
+  `tests/engines/fuzz_cpp_plugin.cpp` and `tests/engines/test_cpp_plugin.cpp` against
+  `engines/cpp/reference_plugin.cpp` with `-fsanitize=address,undefined -fno-sanitize-recover=all`,
+  runs the full fuzz corpus (10k iterations + 16 boundary probes) and the parity self-test with
+  `detect_leaks=1:halt_on_error=1`, and is wired into the `release-gate` aggregate check. This is the
+  canonical ALR-6 sanitizer pass — the local MSYS2 MinGW 16.2.0 toolchain still lacks
+  `libasan`/`libubsan`, and the local plain-build run remains archived evidence.
+- **ALR-8 ingestion documented:** `docs/roadmap/ALR-8-first-matrix-archive.md` now carries the
+  `bench_archive.py` ingestion step (accepts the `nexus-bench-metrics/1` file written by
+  `scripts/alr8_cross_engine_bench.py --metrics-out`) as a recorded follow-up.
+
+### Changed
+- `docs/SECURITY-LOG.md` (ALR-6 entry): residual risk updated — the sanitizer gap is closed by the
+  CI job, with the caveat that ALR-6 moves to done when its first green run lands.
+- `docs/roadmap/ALTERNATIVE-RUNTIMES-PLAN.md` and `docs/roadmap/MASTER-ROADMAP-CHECKLIST.txt`:
+  ALR-6 status text updated for the CI sanitizer job; ALR-8 status text records the first live
+  matrix run with its remaining gaps (GPU column, model-matched cell).
+
 ## 2026-12-27 — ALR-6 fuzz archive + ALR-8 first live cross-engine matrix run
 
 ### Added

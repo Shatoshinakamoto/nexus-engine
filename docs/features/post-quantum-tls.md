@@ -115,7 +115,9 @@ claude-rust apps already build it on Windows; the root workspace's Windows NSIS 
 
 - The cloud cannot see which group a real internet server negotiates (the agent proxy re-terminates TLS): checked on
   the PC (`NTI-PC-24`, `NTI-PC-92`).
-- Noise channels (`nexus-mesh`, push notify) are still classical: row `NTI-93` (design done).
+- Noise channels (`nexus-mesh`, push notify) are classical by default: row `NTI-93` built the opt-in `pq` hybrid for
+  both (mesh `Noise_IK` handshake step 2026-12-27; push-notify hybrid sealed box 2026-12-27) — a deployment that does
+  not build with the `pq` feature keeps the classical channel exactly as before.
 - Since 2026-12-13 (`NTI-106`, [hybrid-signatures.md](hybrid-signatures.md)) lesson bundles, `.dbar` archives,
   catdb snapshot manifests, site bundles and embodied packs are hybrid too, and the ML-DSA-65 module lives in the
   shared crate `crates/nexus-pq-sign` (re-exported here as `nexus_runtime::pq_signing`). Media marks, swarm grants
@@ -148,3 +150,14 @@ What they cover: in-memory handshake
 (hybrid negotiated; classical-only peer falls back to X25519), `.nxu` v2 unit tests (round trip, tamper either
 signature, strip-to-v1 downgrade, key swap, pinned keys), CLI test, and the swarm / P2P core / stage / proxy suites
 on the new provider.
+
+### 8a. Push-notify hybrid sealed box (NTI-93, `nexus-runtime`, opt-in `pq` feature)
+
+2026-12-27, option D of the NTI-93 study (`../research/nti93-noise-post-quantum.md`): a device may register an
+ML-KEM-768 encapsulation key (`POST /v1/nexus/notify/devices`, field `pq_key_hex`, 2 368 hex). Events to it are
+sealed hybrid — a fresh per-event ML-KEM-768 encapsulation, secret mixed with HKDF-SHA256 (salt = the Noise prologue
+`nexus-notify-v1|<device>|<seq>`, info `nexus-notify-pq-v1`) into a ChaCha20-Poly1305 layer wrapping the classical
+Noise_N message; both layers must open. Devices without a PQ key (and builds without the `pq` feature) get the
+classical Noise_N seal exactly as before. Evidence: `crates/nexus-runtime/src/notify_pq.rs` and `notify_push.rs`
+unit tests, plus `cap439_encrypted_tray_and_companion_push` in
+`tests/fourth_mode_cap_contracts.rs` (classical path unchanged; hybrid exercised under `--features pq`).

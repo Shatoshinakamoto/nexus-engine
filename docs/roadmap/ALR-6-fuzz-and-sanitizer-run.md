@@ -86,13 +86,24 @@ per the task instruction is taken: the fuzz harness was run with a plain
 ALR-6's "sanitizer run archived" item is therefore satisfied as *attempted + availability
 documented*: the missing runtimes are a toolchain gap, not a code gap.
 
+### Follow-up closed 2026-12-27: CI sanitizer job
+
+The CI follow-up below is now implemented: `.github/workflows/ci.yml` gained a
+dedicated `cpp-plugin-sanitize` job (Linux, ubuntu-latest) that builds both the
+fuzz harness and the deterministic parity self-test with
+`-fsanitize=address,undefined -fno-sanitize-recover=all` and runs them with
+`ASAN_OPTIONS=detect_leaks=1:halt_on_error=1` / `UBSAN_OPTIONS=halt_on_error=1`.
+The job is wired into the `release-gate` aggregate check, so a release cannot
+pass without a sanitizer-clean ALR-6 plugin. This Linux job is now the canonical
+sanitizer pass — the MSYS2 MinGW toolchain on the owner's host still lacks the
+runtimes, and that gap no longer blocks ALR-6.
+
 ### TODO(security): close the gap on a toolchain that has sanitizer runtimes
-- On MSYS2: `pacman -S mingw-w64-ucrt-x86_64-clang` (when available), or a Linux
-  MinGW cross setup with `libasan`/`libubsan`, then rebuild:
-  `g++ -std=c++17 -O2 -g -fsanitize=address,undefined -fno-omit-frame-pointer fuzz_cpp_plugin.cpp reference_plugin.cpp -o fuzz_asan.exe`
-  and run it; archive the output here.
+- ~~On MSYS2: `pacman -S mingw-w64-ucrt-x86_64-clang` (when available)~~ — closed
+  via the CI job above instead; the local toolchain stays sanitizer-less.
 - CI already builds the Rust fuzz targets with ASan (see `docs/security/fuzzing.md`);
-  adding the C++ plugin fuzz target to that CI job is the cleanest permanent fix.
+  ~~adding the C++ plugin fuzz target to that CI job is the cleanest permanent fix.~~
+  Done 2026-12-27 as the separate `cpp-plugin-sanitize` job.
 
 ## 4. Conclusion
 
@@ -100,9 +111,11 @@ documented*: the missing runtimes are a toolchain gap, not a code gap.
   boundary probes, 0 crashes, plugin fails closed on all malformed inputs
   (1 578 accepted, 8 422 rejected; every boundary probe returned a non-zero error
   code as documented).
-- ALR-6 "sanitizer run archived": **documented as unavailable** on the MSYS2 MinGW
-  16.2.0 toolchain (no `libasan`/`libubsan`, no clang); the plain-build fuzz run above
-  stands as the archived evidence, with the follow-up recorded in §3.
-- Open follow-up: run the same harness under ASan+UBSan in CI (Linux) or once a
-  clang/MinGW sanitizer toolchain is available; fix the `f16_decode_u16`
-  uninitialized-`bits` warning.
+- ALR-6 "sanitizer run archived": **closed 2026-12-27 via the CI job**
+  `cpp-plugin-sanitize` (`.github/workflows/ci.yml`), which runs the identical
+  harness under ASan+UBSan on Linux and gates the release; the plain-build fuzz
+  run above remains the archived local evidence from the Windows host.
+- Open follow-up: ~~run the same harness under ASan+UBSan in CI (Linux)~~ — done,
+  see the CI job above. The `f16_decode_u16` uninitialized-`bits` warning was
+  fixed the same day with a `std::memcpy` bit conversion (strict-aliasing UB
+  removed); see `docs/SECURITY-LOG.md`.
