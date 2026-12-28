@@ -546,6 +546,14 @@ pub fn build_router(state: AppState) -> Router {
             post(crate::routes::workflows::workflow_lease_renew_handler),
         )
         .route(
+            "/v1/nexus/workflows/:job_id/scheduler/claim",
+            post(crate::routes::workflows::workflow_scheduler_claim_handler),
+        )
+        .route(
+            "/v1/nexus/workflows/:job_id/scheduler/queue",
+            get(crate::routes::workflows::workflow_scheduler_queue_handler),
+        )
+        .route(
             "/v1/nexus/workflows/:job_id/tasks/:task_id/complete",
             post(crate::routes::workflows::workflow_attempt_complete_handler),
         )

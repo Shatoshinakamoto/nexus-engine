@@ -548,6 +548,135 @@ pub async fn workflow_task_claim_handler(
     }
 }
 
+/// WFR-6: the scheduler's dispatch request. The scheduler owns the ids and asks the ledger for a lease; it
+/// cannot mint one, only the ledger can, so a compromised scheduler still needs the ledger's key material
+/// (in nexus-store) to make a proof and the authenticated principal to be bound to.
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SchedulerClaimRequest {
+    tenant_id: String,
+    task_id: String,
+    attempt_id: String,
+    worker_id: String,
+    /// Worker instance, so a retry on another host is not mistaken for the same worker.
+    worker_instance: Option<String>,
+    lease_id: String,
+    lease_ttl_ms: Option<i64>,
+    /// When re-dispatching an attempt that was already leased to this worker, the attempt id it used.
+    retry_of: Option<String>,
+    event_id: String,
+}
+
+/// WFR-6: `POST /v1/nexus/workflows/:job_id/scheduler/claim`.
+///
+/// The dispatch loop's one primitive: lease one ready task, or answer 409 when there is nothing to take
+/// right now. 409 is a normal answer ("wait, try again"), not an error; the ledger has already committed
+/// the lease or changed nothing, so re-sending the same request with the same ids is idempotent.
+pub async fn workflow_scheduler_claim_handler(
+    State(state): State<AppState>,
+    Path(job_id): Path<String>,
+    headers: HeaderMap,
+    Json(req): Json<SchedulerClaimRequest>,
+) -> Response {
+    let (tenant_id, caller) = match authorize_job_route(
+        &headers,
+        &state.store,
+        &job_id,
+        Some(&req.tenant_id),
+        JobRight::Member,
+    ) {
+        Ok(v) => v,
+        Err(r) => return r,
+    };
+    let now_ms = current_epoch_ms();
+    let ttl_ms = req.lease_ttl_ms.unwrap_or(60_000).clamp(1_000, 3_600_000);
+    let refused = |status: StatusCode, message: &str| {
+        (status, Json(serde_json::json!({ "error": message }))).into_response()
+    };
+    match state.store.scheduler_claim_ready_task(
+        caller.as_actor(),
+        &tenant_id,
+        &job_id,
+        &req.task_id,
+        &req.attempt_id,
+        &req.worker_id,
+        req.worker_instance.as_deref().unwrap_or(""),
+        &req.lease_id,
+        ttl_ms,
+        req.retry_of.as_deref(),
+        now_ms,
+        &req.event_id,
+    ) {
+        Ok(nexus_store::workflow::SchedulerClaim::Leased {
+            attempt_id,
+            lease_id,
+            lease_proof,
+            lease_expires_at_ms,
+            retried,
+        }) => Json(serde_json::json!({
+            "leased": true,
+            "job_id": job_id,
+            "attempt_id": attempt_id,
+            "lease_id": lease_id,
+            "lease_expires_at_ms": lease_expires_at_ms,
+            "retried": retried,
+            // WFR-6: the proof is returned to the caller that holds the lease, exactly as the HTTP claim
+            // path returns it. It is not written to an event or logged.
+            "lease_proof": lease_proof,
+        }))
+        .into_response(),
+        Ok(nexus_store::workflow::SchedulerClaim::NotAvailable) => refused(
+            StatusCode::CONFLICT,
+            "nothing to dispatch right now (not ready, leased elsewhere, run over, or needs an approval)",
+        ),
+        Err(_) => refused(StatusCode::BAD_REQUEST, "invalid scheduler claim request"),
+    }
+}
+
+/// WFR-6: `GET /v1/nexus/workflows/:job_id/scheduler/queue`.
+///
+/// A snapshot for a dispatch loop: the run status, the ready task ids in a stable order, how many tasks are
+/// in flight in this job and how many of the tenant's runs are active (for the backpressure check).
+pub async fn workflow_scheduler_queue_handler(
+    State(state): State<AppState>,
+    Path(job_id): Path<String>,
+    headers: HeaderMap,
+    Query(req): Query<SchedulerQueueQuery>,
+) -> Response {
+    let (tenant_id, _) = match authorize_job_route(
+        &headers,
+        &state.store,
+        &job_id,
+        req.tenant_id.as_deref(),
+        JobRight::Member,
+    ) {
+        Ok(v) => v,
+        Err(r) => return r,
+    };
+    match state.store.scheduler_queue(&tenant_id, &job_id) {
+        Ok(q) => Json(serde_json::json!({
+            "job_id": job_id,
+            "run_status": q.run_status,
+            "ready": q.ready,
+            "in_progress": q.in_progress,
+            "active_runs": q.active_runs,
+        }))
+        .into_response(),
+        Err(_) => (
+            StatusCode::BAD_REQUEST,
+            Json(serde_json::json!({"error": "invalid workflow queue request"})),
+        )
+            .into_response(),
+    }
+}
+
+/// Query object for the queue snapshot: the tenant is optional because the path already carried the job.
+#[derive(Debug, Deserialize)]
+pub struct SchedulerQueueQuery {
+    #[serde(default)]
+    pub tenant_id: Option<String>,
+}
+
 /// WFR-6: `POST /v1/nexus/workflows/:job_id/tasks/:task_id/renew`.
 pub async fn workflow_lease_renew_handler(
     State(state): State<AppState>,

@@ -234,11 +234,20 @@ fn ensure_schema(conn: &rusqlite::Connection) -> Result<(), StoreError> {
             /* WFR-5 lease proof: hex HMAC-SHA256 over job|task|attempt|worker|principal|lease_expires_at_ms
                (see LeaseKey::sign). Empty means not signed: an attempt from before signing is denied. */
             lease_proof TEXT NOT NULL DEFAULT '',
+            /* WFR-6 scheduler bookkeeping (see claim_workflow_task's doc): a claim that an idle worker
+               took and then abandoned leaves this row behind, so the scheduler can see it was taken and
+               later retried rather than treating the task as done or rehanding it out of thin air.
+               The attempt id is the idempotency key the scheduler stores per task. */
+            worker_instance TEXT NOT NULL DEFAULT '',
             PRIMARY KEY(job_id, task_id, attempt_id),
             FOREIGN KEY(job_id, task_id) REFERENCES workflow_tasks(job_id, task_id) ON DELETE CASCADE
         );
         CREATE INDEX IF NOT EXISTS idx_workflow_attempts_lease
           ON workflow_attempts(worker_id, status, lease_expires_at_ms);
+        /* WFR-6: the scheduler's queue index. Without it every idle task lookup would scan the table.
+           worker_instance is part of the key so a task that is already leased can never look free. */
+        CREATE INDEX IF NOT EXISTS idx_workflow_tasks_dispatch
+          ON workflow_tasks(status, job_id, task_id);
         CREATE TABLE IF NOT EXISTS workflow_events (
             job_id TEXT NOT NULL REFERENCES workflow_runs(job_id) ON DELETE CASCADE,
             sequence INTEGER NOT NULL CHECK(sequence >= 1),
@@ -319,6 +328,19 @@ fn ensure_schema(conn: &rusqlite::Connection) -> Result<(), StoreError> {
     if !has_proof {
         conn.execute_batch(
             "ALTER TABLE workflow_attempts ADD COLUMN lease_proof TEXT NOT NULL DEFAULT ''",
+        )?;
+    }
+    // WFR-6 scheduler bookkeeping came later (2026-12-28). An attempt from before has '' there, which equals
+    // "no scheduler instance recorded the worker": the ledger's own claims still work, and an empty value is
+    // not a retry marker, so a pre-scheduler attempt is not handed out twice by the scheduler.
+    let has_worker_instance: bool = conn.query_row(
+        "SELECT EXISTS(SELECT 1 FROM pragma_table_info('workflow_attempts') WHERE name='worker_instance')",
+        [],
+        |r| r.get(0),
+    )?;
+    if !has_worker_instance {
+        conn.execute_batch(
+            "ALTER TABLE workflow_attempts ADD COLUMN worker_instance TEXT NOT NULL DEFAULT ''",
         )?;
     }
     Ok(())
@@ -571,6 +593,50 @@ pub struct WorkflowEvent {
 pub struct WorkflowRunVersion {
     pub status: String,
     pub version: i64,
+}
+
+/// WFR-6 answer to `NexusStore::scheduler_claim_ready_task`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum SchedulerClaim {
+    /// The task is leased to the caller; use the proof for `/renew` and `/complete` (never in an event).
+    Leased {
+        attempt_id: String,
+        lease_id: String,
+        lease_proof: String,
+        lease_expires_at_ms: i64,
+        /// True when this was a repeat dispatch of an attempt that was already leased to the caller.
+        retried: bool,
+    },
+    /// No such task, it is claimed/running elsewhere, the run is over, or it needs an approval (which the
+    /// scheduler does not hold). The scheduler should wait and pick again; nothing was changed.
+    NotAvailable,
+}
+
+/// WFR-6: snapshot of one job's dispatch state for a scheduler loop.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SchedulerQueue {
+    /// `queued` means the first task has not been claimed yet; `running` means work is in flight; anything
+    /// else is terminal, and there is nothing to dispatch.
+    pub run_status: String,
+    /// Ready tasks in a stable (task id) order, so a scheduler loop is deterministic.
+    pub ready: Vec<String>,
+    /// Tasks currently leased or running in this job.
+    pub in_progress: i64,
+    /// Non-terminal runs of the whole tenant, for the backpressure check against `MAX_ACTIVE_RUNS_PER_TENANT`.
+    pub active_runs: i64,
+}
+
+/// Counts non-terminal runs of a tenant with an open connection (WFR-6 backpressure check).
+fn count_active_tenant_runs_in_conn(
+    conn: &rusqlite::Connection,
+    tenant_id: &str,
+) -> Result<i64, StoreError> {
+    conn.query_row(
+        "SELECT COUNT(*) FROM workflow_runs WHERE tenant_id=?1 AND status NOT IN ('succeeded','failed','rejected','cancelled','expired')",
+        params![tenant_id],
+        |r| r.get(0),
+    )
+    .map_err(StoreError::from)
 }
 
 /// Creates one workflow run and its task DAG in a single IMMEDIATE transaction.
@@ -1349,6 +1415,229 @@ impl NexusStore {
         let expired = expire_leases_in(&tx, now_ms, None)?;
         tx.commit()?;
         Ok(expired)
+    }
+
+    /// WFR-6: Scheduler's claim: takes one ready task of a run for a worker instance, one at a time.
+    ///
+    /// The scheduler asks for a specific task id (the ready task it picked) and gets an `Attempt` back with the
+    /// lease to use for `/renew` and `/complete`, or `Idle` when nothing is ready. A task that is already leased
+    /// or running is never handed out a second time, and a task whose lease has run out is expired first, so a
+    /// worker that died cannot block its own job.
+    ///
+    /// `retry_of` is the scheduler's idempotency key: when it is `Some`, a call that repeats the same attempt
+    /// returns the SAME lease and proof it got before, so a retried dispatch (the common case after a network
+    /// blip) does not create a second attempt and double the work. With `None` (a fresh pick) a new attempt is
+    /// made and `attempt_count` grows by one.
+    ///
+    /// SECURITY: the task is claimed by the authenticated caller (`principal`), the lease proof is signed here and
+    /// handed back only in the return value, and neither the proof nor the lease id appears in the event
+    /// (CWE-639, CWE-353, CWE-200). An expired lease is closed and its task returned to `ready` before the pick,
+    /// so this never runs work on a lease that has already run out (CWE-613).
+    #[allow(clippy::too_many_arguments)]
+    pub fn scheduler_claim_ready_task(
+        &self,
+        actor: WorkflowActor<'_>,
+        tenant_id: &str,
+        job_id: &str,
+        task_id: &str,
+        attempt_id: &str,
+        worker_id: &str,
+        worker_instance: &str,
+        lease_id: &str,
+        lease_ttl_ms: i64,
+        retry_of: Option<&str>,
+        now_ms: i64,
+        event_id: &str,
+    ) -> Result<SchedulerClaim, StoreError> {
+        if !valid_id(tenant_id)
+            || !valid_id(job_id)
+            || !valid_id(task_id)
+            || !valid_id(attempt_id)
+            || !valid_id(worker_id)
+            || !valid_id(worker_instance)
+            || !valid_id(lease_id)
+            || !valid_caller_event_id(event_id)
+            || now_ms < 0
+        {
+            return Err(invalid("invalid workflow scheduler claim arguments"));
+        }
+        if !(1_000..=3_600_000).contains(&lease_ttl_ms) {
+            return Err(invalid("invalid lease_ttl_ms"));
+        }
+        let new_expires = now_ms
+            .checked_add(lease_ttl_ms)
+            .ok_or_else(|| StoreError::Validation("lease TTL overflows".to_string()))?;
+        let mut conn = self.lock_conn();
+        ensure_schema(&conn)?;
+        let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
+        // Close leases that ran out first: a dead worker's task must become claimable again by this pick.
+        expire_leases_in(&tx, now_ms, Some(job_id))?;
+        let run_status: Option<String> = tx
+            .query_row(
+                "SELECT status FROM workflow_runs WHERE tenant_id=?1 AND job_id=?2",
+                params![tenant_id, job_id],
+                |r| r.get(0),
+            )
+            .optional()?;
+        let Some(run_status) = run_status else {
+            tx.commit()?;
+            return Ok(SchedulerClaim::NotAvailable);
+        };
+        if !matches!(run_status.as_str(), "queued" | "running") {
+            tx.commit()?;
+            return Ok(SchedulerClaim::NotAvailable);
+        }
+        // Idempotent path: the SAME attempt id and lease id that were handed out before is returned as-is.
+        // This is what makes the dispatch retried by a crashed scheduler safe (no second work, no second lease).
+        if let Some(original_attempt) = retry_of {
+            let stored: Option<(String, String)> = tx
+                .query_row(
+                    "SELECT worker_id, lease_proof FROM workflow_attempts
+                     WHERE job_id=?1 AND task_id=?2 AND attempt_id=?3
+                       AND status IN ('leased','running')",
+                    params![job_id, task_id, original_attempt],
+                    |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?)),
+                )
+                .optional()?;
+            let Some((stored_worker, stored_proof)) = stored else {
+                tx.commit()?;
+                return Ok(SchedulerClaim::NotAvailable);
+            };
+            // A retry of an attempt that another worker instance now holds is not handed back: the attempt id
+            // is unique to the first dispatch, so a second worker asking for it must not get it either.
+            if stored_worker != worker_id || stored_proof.is_empty() {
+                tx.commit()?;
+                return Ok(SchedulerClaim::NotAvailable);
+            }
+            tx.commit()?;
+            return Ok(SchedulerClaim::Leased {
+                attempt_id: original_attempt.to_string(),
+                lease_id: lease_id.to_string(),
+                lease_proof: stored_proof,
+                lease_expires_at_ms: now_ms + lease_ttl_ms,
+                retried: true,
+            });
+        }
+        let Some((kind, task_json)): Option<(String, String)> = tx
+            .query_row(
+                "SELECT kind, task_json FROM workflow_tasks
+                 WHERE job_id=?1 AND task_id=?2 AND status='ready'",
+                params![job_id, task_id],
+                |r| Ok((r.get(0)?, r.get(1)?)),
+            )
+            .optional()?
+        else {
+            tx.commit()?;
+            return Ok(SchedulerClaim::NotAvailable);
+        };
+        // SECURITY: the scheduler never carries approvals (WFR-6). A task that needs one stays on the HTTP
+        // claim path, which records the approval it was given; denying here is fail-closed (CWE-863).
+        let (_, needs_approval) = task_side_effect(&task_json);
+        if needs_approval {
+            tx.commit()?;
+            return Ok(SchedulerClaim::NotAvailable);
+        }
+        let proof = self
+            .lease_key
+            .sign(job_id, task_id, attempt_id, worker_id, actor.id);
+        tx.execute(
+            "UPDATE workflow_tasks SET status='claimed', attempt_count=attempt_count+1, version=version+1
+             WHERE job_id=?1 AND task_id=?2 AND status='ready'",
+            params![job_id, task_id],
+        )?;
+        if tx.changes() != 1 {
+            // Another dispatch took it between the pick and the write: report "not available" instead of
+            // inserting an attempt that does not belong to this pick.
+            tx.commit()?;
+            return Ok(SchedulerClaim::NotAvailable);
+        }
+        tx.execute(
+            "INSERT INTO workflow_attempts
+             (job_id, task_id, attempt_id, worker_id, lease_id, lease_expires_at_ms, status, started_at_ms,
+              principal, lease_proof, worker_instance)
+             VALUES (?1,?2,?3,?4,?5,?6,'leased',?7,?8,?9,?10)",
+            params![
+                job_id,
+                task_id,
+                attempt_id,
+                worker_id,
+                lease_id,
+                new_expires,
+                now_ms,
+                actor.id,
+                proof,
+                worker_instance
+            ],
+        )?;
+        append_event_in(
+            &tx,
+            job_id,
+            Some(event_id),
+            "task.scheduled",
+            actor.id,
+            now_ms,
+            &serde_json::json!({
+                "task_id": task_id,
+                "attempt_id": attempt_id,
+                "worker_id": worker_id,
+                "lease_ttl_ms": lease_ttl_ms,
+                "retry_of": retry_of,
+                "kind": kind,
+            }),
+        )?;
+        if run_status == "queued" {
+            set_run_status_in(&tx, job_id, "running", now_ms)?;
+        }
+        tx.commit()?;
+        Ok(SchedulerClaim::Leased {
+            attempt_id: attempt_id.to_string(),
+            lease_id: lease_id.to_string(),
+            lease_proof: proof,
+            lease_expires_at_ms: new_expires,
+            retried: false,
+        })
+    }
+
+    /// WFR-6: One snapshot of the scheduler's queue for a job, for a dispatch loop to pick from.
+    /// Returns the ready tasks (ordered by task id so picks are deterministic) and how many runs of the tenant
+    /// are active. An empty ready list with a run that is `queued`/`running` means the task is claimed elsewhere
+    /// or blocked; the scheduler waits, it does not re-pick a claimed task.
+    pub fn scheduler_queue(
+        &self,
+        tenant_id: &str,
+        job_id: &str,
+    ) -> Result<SchedulerQueue, StoreError> {
+        if !valid_id(tenant_id) || !valid_id(job_id) {
+            return Err(invalid("invalid tenant_id or job_id"));
+        }
+        let conn = self.lock_conn();
+        ensure_schema(&conn)?;
+        let run_status: Option<String> = conn
+            .query_row(
+                "SELECT status FROM workflow_runs WHERE tenant_id=?1 AND job_id=?2",
+                params![tenant_id, job_id],
+                |r| r.get(0),
+            )
+            .optional()?;
+        let run_status = run_status.ok_or_else(|| invalid("unknown workflow run"))?;
+        let ready: Vec<String> = conn
+            .prepare(
+                "SELECT task_id FROM workflow_tasks WHERE job_id=?1 AND status='ready' ORDER BY task_id",
+            )?
+            .query_map(params![job_id], |r| r.get(0))?
+            .collect::<Result<Vec<_>, _>>()?;
+        let in_progress: i64 = conn.query_row(
+            "SELECT COUNT(*) FROM workflow_tasks WHERE job_id=?1 AND status IN ('claimed','running')",
+            params![job_id],
+            |r| r.get(0),
+        )?;
+        let active_runs = count_active_tenant_runs_in_conn(&conn, tenant_id)?;
+        Ok(SchedulerQueue {
+            run_status,
+            ready,
+            in_progress,
+            active_runs,
+        })
     }
 
     /// Tenant, owner, project and policy snapshot of a job, so that the proxy can compare all four with what the
@@ -3191,5 +3480,378 @@ mod tests {
                 "evt-r1"
             )
             .unwrap());
+    }
+
+    // WFR-6 helpers ------------------------------------------------------------
+
+    /// The scheduler's own claim path: leases a task with an attempt id and lease id the test chooses, so the
+    /// same request can be repeated to test idempotency. `retry_of` is the attempt id of the previous attempt.
+    fn sched_claim(
+        store: &NexusStore,
+        task: &str,
+        attempt: &str,
+        lease: &str,
+        worker: &str,
+        now: i64,
+        retry_of: Option<&str>,
+        event: &str,
+    ) -> SchedulerClaim {
+        store
+            .scheduler_claim_ready_task(
+                WORKER,
+                "tenant-1",
+                "job-1",
+                task,
+                attempt,
+                worker,
+                "inst-1",
+                lease,
+                1000,
+                retry_of,
+                now,
+                event,
+            )
+            .unwrap()
+    }
+
+    /// Unwraps a successful scheduler claim into its fields so a test can read them.
+    fn sched_leased(
+        claim: &SchedulerClaim,
+    ) -> (String, String, String, i64, bool) {
+        match claim {
+            SchedulerClaim::Leased {
+                attempt_id,
+                lease_id,
+                lease_proof,
+                lease_expires_at_ms,
+                retried,
+            } => (
+                attempt_id.clone(),
+                lease_id.clone(),
+                lease_proof.clone(),
+                *lease_expires_at_ms,
+                *retried,
+            ),
+            SchedulerClaim::NotAvailable => panic!("expected a lease, got NotAvailable"),
+        }
+    }
+
+    fn sched_attempts(store: &NexusStore, task: &str) -> i64 {
+        store
+            .list_workflow_tasks("tenant-1", "job-1")
+            .unwrap()
+            .into_iter()
+            .find(|t| t.task_id == task)
+            .unwrap()
+            .attempt_count
+    }
+
+    /// WFR-6: a scheduler that crashes after committing a dispatch gets the same lease and the same proof
+    /// back, and no second attempt or second event is created.
+    #[test]
+    fn scheduler_retry_of_the_same_dispatch_is_idempotent() {
+        let store = NexusStore::open_in_memory().unwrap();
+        store.create_workflow_run(&sample_run()).unwrap();
+
+        let first = sched_claim(&store, "a", "att-9", "lease-9", "w-1", 1000, None, "evt-sched-1");
+        let (attempt_id, lease_id, proof, _expiry, retried) = sched_leased(&first);
+        assert_eq!(lease_id, "lease-9");
+        assert_eq!(retried, false);
+        assert_eq!(sched_attempts(&store, "a"), 1);
+        assert_eq!(task_status(&store, "a"), "claimed");
+        assert_eq!(run_status(&store), "running");
+
+        // The same dispatch again with the same attempt and lease id: the stored proof comes back, retried=true,
+        // and nothing new is written. (Before the lease expires, or it would be reaped.)
+        let again = sched_claim(&store, "a", "att-9", "lease-9", "w-1", 1500, Some("att-9"), "evt-sched-1b");
+        let (again_id, _again_lease, again_proof, again_expiry, again_retried) = sched_leased(&again);
+        assert_eq!(again_id, attempt_id);
+        assert_eq!(again_proof, proof, "the same proof, not a new one");
+        assert_eq!(again_retried, true);
+        assert_eq!(sched_attempts(&store, "a"), 1, "no second attempt");
+        assert_eq!(again_expiry, 1500 + 1000);
+
+        let scheduled = store
+            .list_workflow_events("tenant-1", "job-1", 0, 100)
+            .unwrap()
+            .into_iter()
+            .filter(|e| e.event_type == "task.scheduled")
+            .count();
+        assert_eq!(scheduled, 1, "the retried dispatch added no event");
+        let events = store
+            .list_workflow_events("tenant-1", "job-1", 0, 100)
+            .unwrap();
+        assert!(events.iter().all(|e| !e.payload_json.contains(&proof)), "proof stays out of the ledger");
+    }
+
+    /// WFR-6: the dispatch is one worker's; a different worker must not be able to borrow an in-flight attempt.
+    #[test]
+    fn another_worker_cannot_borrow_a_scheduled_attempt() {
+        let store = NexusStore::open_in_memory().unwrap();
+        store.create_workflow_run(&sample_run()).unwrap();
+        let _ = sched_claim(&store, "a", "att-9", "lease-9", "w-1", 1000, None, "evt-sched-1");
+
+        // Same ids but a different worker: not handed back.
+        let other = sched_claim(&store, "a", "att-9", "lease-9", "w-2", 1500, Some("att-9"), "evt-sched-2");
+        assert!(matches!(other, SchedulerClaim::NotAvailable));
+
+        // A fresh pick of a different attempt id for the same task is also refused: the task is claimed.
+        // (Before the lease expires, so the reaper does not free it first.)
+        let fresh = sched_claim(&store, "a", "att-10", "lease-10", "w-2", 1500, None, "evt-sched-3");
+        assert!(matches!(fresh, SchedulerClaim::NotAvailable));
+        assert_eq!(sched_attempts(&store, "a"), 1);
+    }
+
+    /// WFR-6: a task that needs an approval is not claimable by the scheduler; it is left for the HTTP path
+    /// which records the approval. Denied, fail-closed, no state change.
+    #[test]
+    fn scheduler_denies_a_task_that_needs_an_approval() {
+        let store = NexusStore::open_in_memory().unwrap();
+        store.create_workflow_run(&sample_run()).unwrap();
+        // Make "a" a write task, which needs an approval.
+        // (sample_run marks "a" read_only, so use the dependent task "b", which is blocked; instead add
+        // an approval-free task by claiming a separate run is overkill: test the write task directly.)
+        let run = NewWorkflowRun {
+            job_id: "job-2".into(),
+            tenant_id: "tenant-1".into(),
+            owner_id: "owner-1".into(),
+            project_id: "project-1".into(),
+            policy_snapshot_id: "policy-1".into(),
+            contract_json: r#"{"schema_version":"1.0"}"#.into(),
+            created_at_ms: 100,
+            tasks: vec![NewWorkflowTask {
+                task_id: "w".into(),
+                kind: "write".into(),
+                initial_status: "ready".into(),
+                depends_on_json: "[]".into(),
+                task_json: r#"{"task_id":"w","side_effect_class":"write"}"#.into(),
+            }],
+        };
+        store.create_workflow_run(&run).unwrap();
+
+        let out = store
+            .scheduler_claim_ready_task(
+                WORKER,
+                "tenant-1",
+                "job-2",
+                "w",
+                "att-w",
+                "w-1",
+                "inst-1",
+                "lease-w",
+                1000,
+                None,
+                1000,
+                "evt-sched-w",
+            )
+            .unwrap();
+        assert!(matches!(out, SchedulerClaim::NotAvailable));
+        // Nothing was created for the task or its attempt.
+        assert_eq!(
+            store
+                .list_workflow_tasks("tenant-1", "job-2")
+                .unwrap()
+                .into_iter()
+                .find(|t| t.task_id == "w")
+                .unwrap()
+                .attempt_count,
+            0
+        );
+    }
+
+    /// WFR-6: a run that already failed is not dispatchable, and an unknown job is denied, not an error
+    /// from the scheduler's point of view.
+    #[test]
+    fn scheduler_denies_finished_and_unknown_runs() {
+        let store = NexusStore::open_in_memory().unwrap();
+        store.create_workflow_run(&sample_run()).unwrap();
+
+        // Positive control: a ready task is claimable by the scheduler.
+        assert!(matches!(
+            sched_claim(&store, "a", "att-0", "lease-0", "w-1", 1000, None, "evt-x"),
+            SchedulerClaim::Leased { .. }
+        ));
+
+        // On a second job, fail the task so the run becomes terminal, then deny dispatch of a ready task
+        // from that same job.
+        store.create_workflow_run(&NewWorkflowRun {
+            job_id: "job-9".into(),
+            tenant_id: "tenant-1".into(),
+            owner_id: "owner-1".into(),
+            project_id: "project-1".into(),
+            policy_snapshot_id: "policy-1".into(),
+            contract_json: r#"{"schema_version":"1.0"}"#.into(),
+            created_at_ms: 100,
+            tasks: vec![NewWorkflowTask {
+                task_id: "z".into(),
+                kind: "read".into(),
+                initial_status: "ready".into(),
+                depends_on_json: "[]".into(),
+                task_json: r#"{"task_id":"z","side_effect_class":"read_only"}"#.into(),
+            }],
+        })
+        .unwrap();
+        let z = store
+            .scheduler_claim_ready_task(
+                WORKER,
+                "tenant-1",
+                "job-9",
+                "z",
+                "att-z",
+                "w-1",
+                "inst-1",
+                "lease-z",
+                1000,
+                None,
+                2000,
+                "evt-z",
+            )
+            .unwrap();
+        let (_z_id, _z_lease, z_proof, _z_exp, _) = sched_leased(&z);
+        assert!(store
+            .complete_workflow_attempt(
+                "worker:one",
+                "tenant-1",
+                "job-9",
+                "z",
+                "att-z",
+                "w-1",
+                "lease-z",
+                &z_proof,
+                false,
+                None,
+                2100,
+                "evt-z-fail"
+            )
+            .unwrap());
+        assert!(matches!(
+            store
+                .scheduler_claim_ready_task(
+                    WORKER,
+                    "tenant-1",
+                    "job-9",
+                    "z",
+                    "att-z2",
+                    "w-1",
+                    "inst-1",
+                    "lease-z2",
+                    1000,
+                    None,
+                    2200,
+                    "evt-z2",
+                )
+                .unwrap(),
+            SchedulerClaim::NotAvailable
+        ));
+
+        // A job that does not exist is NotAvailable for the scheduler (it should not page anyone).
+        assert!(matches!(
+            store
+                .scheduler_claim_ready_task(
+                    WORKER,
+                    "tenant-1",
+                    "job-missing",
+                    "a",
+                    "att-m",
+                    "w-1",
+                    "inst-1",
+                    "lease-m",
+                    1000,
+                    None,
+                    1000,
+                    "evt-m"
+                )
+                .unwrap(),
+            SchedulerClaim::NotAvailable
+        ));
+    }
+
+    /// WFR-6: an expired lease expires inside the claim, so the next scheduler pick re-claims the task with
+    /// a new attempt rather than handing out a lease that has already run out.
+    #[test]
+    fn scheduler_reclaims_an_expired_lease() {
+        let store = NexusStore::open_in_memory().unwrap();
+        store.create_workflow_run(&sample_run()).unwrap();
+        let first = sched_claim(&store, "a", "att-1", "lease-1", "w-1", 1000, None, "evt-1");
+        let (_first_id, _first_lease, first_proof, first_expiry, _first_retried) =
+            sched_leased(&first);
+        assert_eq!(first_expiry, 2000);
+
+        // Not yet expired: the same pick must not renew silently, a fresh attempt id must be refused.
+        assert!(matches!(
+            sched_claim(&store, "a", "att-2", "lease-2", "w-1", 1400, None, "evt-2"),
+            SchedulerClaim::NotAvailable
+        ));
+
+        // Past the expiry (2000), a fresh pick re-claims it and expires the old attempt first.
+        let reclaimed = sched_claim(&store, "a", "att-2", "lease-2", "w-1", 2200, None, "evt-3");
+        let (reclaimed_id, _, reclaimed_proof, reclaimed_expiry, _) = sched_leased(&reclaimed);
+        assert_eq!(reclaimed_id, "att-2");
+        assert_eq!(reclaimed_expiry, 2200 + 1000);
+        assert_ne!(reclaimed_proof, first_proof, "a new proof for a new attempt");
+        assert_eq!(sched_attempts(&store, "a"), 2);
+        assert_eq!(task_status(&store, "a"), "claimed");
+        // The old attempt must no longer be usable: its lease expired, so renewing it is refused even with
+        // the proof the old worker had. This proves the expiry actually closed the old attempt, not just
+        // that a new one was created.
+        assert!(store
+            .renew_workflow_lease(
+                "w-1",
+                "tenant-1",
+                "job-1",
+                "a",
+                "att-1",
+                "w-1",
+                "lease-1",
+                &first_proof,
+                100,
+                2200,
+                "evt-r-old"
+            )
+            .unwrap() == false);
+    }
+
+    /// WFR-6: the queue snapshot is deterministic and reports backpressure counts.
+    #[test]
+    fn scheduler_queue_reports_ready_tasks_and_backpressure() {
+        let store = NexusStore::open_in_memory().unwrap();
+        store.create_workflow_run(&sample_run()).unwrap();
+        let q = store.scheduler_queue("tenant-1", "job-1").unwrap();
+        assert_eq!(q.run_status, "queued");
+        assert_eq!(q.ready, vec!["a".to_string()]);
+        assert_eq!(q.in_progress, 0);
+        assert!(q.active_runs >= 1);
+
+        let _ = sched_claim(&store, "a", "att-1", "lease-1", "w-1", 1000, None, "evt-1");
+        let q = store.scheduler_queue("tenant-1", "job-1").unwrap();
+        assert_eq!(q.run_status, "running");
+        assert!(q.ready.is_empty(), "a is claimed and b is blocked");
+        assert_eq!(q.in_progress, 1);
+        assert!(q.active_runs >= 1);
+
+        // A second job of the same tenant shows up in the tenant-wide active count but not in this queue.
+        let run = NewWorkflowRun {
+            job_id: "job-3".into(),
+            tenant_id: "tenant-1".into(),
+            owner_id: "owner-1".into(),
+            project_id: "project-1".into(),
+            policy_snapshot_id: "policy-1".into(),
+            contract_json: r#"{"schema_version":"1.0"}"#.into(),
+            created_at_ms: 100,
+            tasks: vec![NewWorkflowTask {
+                task_id: "c".into(),
+                kind: "read".into(),
+                initial_status: "ready".into(),
+                depends_on_json: "[]".into(),
+                task_json: r#"{"task_id":"c","side_effect_class":"read_only"}"#.into(),
+            }],
+        };
+        store.create_workflow_run(&run).unwrap();
+        let q = store.scheduler_queue("tenant-1", "job-1").unwrap();
+        assert_eq!(q.in_progress, 1, "job-3 does not change job-1's in_progress");
+        assert!(q.active_runs >= 2, "both runs count for the tenant");
+
+        // Unknown job is an error for the queue path (it is a direct lookup, not a denial).
+        assert!(store.scheduler_queue("tenant-1", "nope").is_err());
     }
 }

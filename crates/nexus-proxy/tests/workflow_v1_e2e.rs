@@ -993,3 +993,144 @@ async fn a_job_reaches_succeeded_only_through_lease_approval_and_verdict() {
         Some(json!("system:workflow-ledger"))
     );
 }
+
+// =============================================================================
+// WFR-6 scheduler dispatch loop through the HTTP router.
+//
+// The scheduler owns attempt/lease ids and asks the ledger for a lease. It must get the lease and its proof
+// back (the worker needs the proof to renew/finish), must be idempotent when re-dispatching the same attempt,
+// and must report the queue for backpressure. 409 is the normal "wait, try again" answer.
+// Security: the scheduler route is tenant/project/policy authorized like the rest of the control plane
+// (JobRight::Member) and the lease proof is never written to an event payload (CWE-353, CWE-863).
+// =============================================================================
+#[tokio::test]
+async fn wfr6_scheduler_claim_is_idempotent_and_reports_queue() {
+    let _lock = ENV_LOCK.lock().await;
+    let principals = build_principals_json();
+    let _env = EnvGuard::set(&[
+        ("NEXUS_MANAGEMENT_TOKEN", Some("mgmt-operator-token")),
+        ("NEXUS_WORKFLOW_PRINCIPALS", Some(&principals)),
+    ]);
+
+    let (app, _store) = test_state();
+    let job = sample_job("job:s-1", "tenant:alpha", "user:alice", "project:one", "policy:v1");
+    let (st, created) = send_json(
+        &app,
+        Method::POST,
+        "/v1/nexus/workflows",
+        Some("alice-secret-token"),
+        None,
+        Some(job.clone()),
+    )
+    .await;
+    assert_eq!(st, StatusCode::ACCEPTED, "{created}");
+    assert_eq!(created["status"], "queued");
+
+    let claim_body = |attempt: &str, lease: &str, retry_of: Option<&str>, evt: &str| {
+        let mut body = json!({
+            "tenant_id": "tenant:alpha",
+            "task_id": "task:step-1",
+            "attempt_id": attempt,
+            "worker_id": "worker:alpha-1",
+            "worker_instance": "inst-1",
+            "lease_id": lease,
+            "lease_ttl_ms": 30000,
+            "event_id": evt
+        });
+        if let Some(r) = retry_of {
+            body["retry_of"] = json!(r);
+        }
+        body
+    };
+
+    // First dispatch: the worker principal gets the lease and the proof.
+    let (st, first) = send_json(
+        &app,
+        Method::POST,
+        "/v1/nexus/workflows/job:s-1/scheduler/claim",
+        Some("worker-secret-token"),
+        None,
+        Some(claim_body("att:s1", "lease:s1", None, "evt:s1")),
+    )
+    .await;
+    assert_eq!(st, StatusCode::OK, "first={first}");
+    assert_eq!(first["leased"], true);
+    assert_eq!(first["retried"], false);
+    let proof = first["lease_proof"].as_str().expect("scheduler claim carries the proof");
+    assert_eq!(first["attempt_id"], "att:s1");
+    assert_eq!(first["lease_id"], "lease:s1");
+
+    // Re-dispatch the same attempt: the same proof comes back, retried=true, no new attempt.
+    let (st, again) = send_json(
+        &app,
+        Method::POST,
+        "/v1/nexus/workflows/job:s-1/scheduler/claim",
+        Some("worker-secret-token"),
+        None,
+        Some(claim_body("att:s1", "lease:s1", Some("att:s1"), "evt:s1b")),
+    )
+    .await;
+    assert_eq!(st, StatusCode::OK, "again={again}");
+    assert_eq!(again["lease_proof"], proof, "the same proof, not a new one");
+    assert_eq!(again["retried"], true);
+    assert_eq!(again["attempt_id"], "att:s1");
+
+    // A different attempt id for the same task is refused: it is leased.
+    let (st, busy) = send_json(
+        &app,
+        Method::POST,
+        "/v1/nexus/workflows/job:s-1/scheduler/claim",
+        Some("worker-secret-token"),
+        None,
+        Some(claim_body("att:s2", "lease:s2", None, "evt:s2")),
+    )
+    .await;
+    assert_eq!(st, StatusCode::CONFLICT, "busy={busy}");
+
+    // The queue snapshot: the one ready task is now in flight, nothing ready, one active run.
+    let (st, queue) = send_json(
+        &app,
+        Method::GET,
+        "/v1/nexus/workflows/job:s-1/scheduler/queue",
+        Some("worker-secret-token"),
+        None,
+        None,
+    )
+    .await;
+    assert_eq!(st, StatusCode::OK, "queue={queue}");
+    assert_eq!(queue["run_status"], "running");
+    assert!(queue["ready"].as_array().unwrap().is_empty());
+    assert_eq!(queue["in_progress"], 1);
+    assert!(queue["active_runs"].as_i64().unwrap() >= 1);
+
+    // The proof never enters the event log.
+    let (_, events) = send_json(
+        &app,
+        Method::GET,
+        "/v1/nexus/workflows/job:s-1/events?tenant_id=tenant:alpha",
+        Some("alice-secret-token"),
+        None,
+        None,
+    )
+    .await;
+    let events = events["events"].as_array().unwrap();
+    assert!(events
+        .iter()
+        .all(|e| !e["payload_json"].as_str().unwrap().contains(proof)));
+    assert!(events.iter().all(|e| !e["payload_json"]
+        .as_str()
+        .unwrap()
+        .contains("lease:s1")));
+
+    // Another principal from a different tenant cannot claim the job.
+    let (st, denied) = send_json(
+        &app,
+        Method::POST,
+        "/v1/nexus/workflows/job:s-1/scheduler/claim",
+        Some("bob-secret-token"),
+        None,
+        Some(claim_body("att:s3", "lease:s3", None, "evt:s3")),
+    )
+    .await;
+    assert_eq!(st, StatusCode::FORBIDDEN, "denied={denied}");
+}

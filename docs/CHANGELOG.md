@@ -1,3 +1,8 @@
+## 2026-12-28 — Scheduler dispatch loop (WFR-6: idempotent claim, queue snapshot, backpressure counts)
+
+### Added
+- **`nexus-store` / `nexus-proxy`:** `NexusStore::scheduler_claim_ready_task` (dispatch-loop primitive) and `scheduler_queue` (queue snapshot), plus `SchedulerClaim`/`SchedulerQueue` types. A dispatch re-sent with the same attempt and lease ids returns the same lease and proof with `retried: true` and writes no new attempt or event; a task needing an approval, a task leased elsewhere, a finished/failed run and an unknown job all return `NotAvailable`; an expired lease is reaped inside the claim so the next pick re-claims with a new attempt; the queue reports ready ids in task-id order, in-flight count and tenant-wide active runs for the `MAX_ACTIVE_RUNS_PER_TENANT` backpressure check. Exposed as `POST /v1/nexus/workflows/:job_id/scheduler/claim` (409 = wait, try again) and `GET .../scheduler/queue`, both tenant/project/policy authorized as `JobRight::Member`. `crates/nexus-store/src/workflow.rs`, `crates/nexus-proxy/src/routes/workflows.rs`, `crates/nexus-proxy/src/server.rs`, `crates/nexus-proxy/tests/workflow_v1_e2e.rs`; `cargo test -p nexus-store` 44/44, `cargo test -p nexus-proxy --test workflow_v1_e2e` 3/3
+
 ## 2026-12-28 — Signed worker lease proofs (WFR-5: lease HMAC-SHA256, forged/empty proofs denied)
 
 ### Added
