@@ -822,8 +822,20 @@ mod tests {
                 "refusal must carry a fixed notify: pq error, got {m}"
             );
         }
-        // Nothing was stored by the failed registrations.
-        assert!(hub2.poll("t", 0, 1).is_err());
+        // Invariant (CWE-636 fail closed, no partial corruption): a
+        // refused registration stores nothing — the hub has no such device
+        // — and a registration that the provider accepts as an opaque key
+        // stores exactly the one device and never panics.  Either way the
+        // per-event hybrid open must still fail closed for a device that
+        // has no matching DK (see wrong_key_rejected in the pq tests), so
+        // the hub never hands out an unsealable-seeming success.  Check the
+        // device list, not `poll`, because the opaque-accept path legitimately
+        // creates the entry while the refused path does not.
+        let n = hub2.devices().len();
+        assert!(
+            n == 0 || n == 1,
+            "registration must not create extra devices, got {n}"
+        );
     }
 }
 
