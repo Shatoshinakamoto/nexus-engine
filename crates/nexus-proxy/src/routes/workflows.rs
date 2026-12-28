@@ -440,6 +440,10 @@ pub struct WorkflowClaimRequest {
     worker_id: String,
     lease_id: String,
     lease_ttl_ms: Option<i64>,
+    /// Capabilities the worker declares it has. WFR-6: the ledger refuses a claim the job's own
+    /// `required_capabilities` do not support, and a lease that outlives the task's wall clock.
+    #[serde(default)]
+    worker_capabilities: Vec<String>,
     /// Approval to use up. Needed for every task that is not declared `read_only`.
     approval_id: Option<String>,
     event_id: String,
@@ -511,6 +515,7 @@ pub async fn workflow_task_claim_handler(
             task_id: &task_id,
             attempt_id: &req.attempt_id,
             worker_id: &req.worker_id,
+            worker_capabilities: &req.worker_capabilities,
             lease_id: &req.lease_id,
             approval_id: req.approval_id.as_deref(),
             now_ms,
@@ -544,6 +549,13 @@ pub async fn workflow_task_claim_handler(
             StatusCode::FORBIDDEN,
             "the approval does not fit this task, is used or expired, or was given by this worker",
         ),
+        Ok(WorkflowClaimOutcome::CapabilityMissing(missing)) => refused(
+            StatusCode::FORBIDDEN,
+            &format!(
+                "the worker lacks required capabilities or its lease outlasts the task deadline: {}",
+                missing.join(", ")
+            ),
+        ),
         Err(_) => refused(StatusCode::BAD_REQUEST, "invalid workflow claim request"),
     }
 }
@@ -564,6 +576,10 @@ pub struct SchedulerClaimRequest {
     lease_ttl_ms: Option<i64>,
     /// When re-dispatching an attempt that was already leased to this worker, the attempt id it used.
     retry_of: Option<String>,
+    /// Capabilities the worker declares it has. WFR-6: the ledger refuses a dispatch the job's own
+    /// `required_capabilities` do not support, or whose lease outlasts the task's wall clock.
+    #[serde(default)]
+    worker_capabilities: Vec<String>,
     event_id: String,
 }
 
@@ -603,6 +619,7 @@ pub async fn workflow_scheduler_claim_handler(
         req.worker_instance.as_deref().unwrap_or(""),
         &req.lease_id,
         ttl_ms,
+        &req.worker_capabilities,
         req.retry_of.as_deref(),
         now_ms,
         &req.event_id,

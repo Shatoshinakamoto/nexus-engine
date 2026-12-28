@@ -362,7 +362,31 @@ async fn wfr4_through_wfr9_control_plane_end_to_end() {
     .await;
     assert_eq!(st, StatusCode::FORBIDDEN);
 
+    // --- WFR-6: capability gate — a worker that does not declare the task's required capability is
+    // refused with 403 and nothing is claimed, so the task stays ready for a capable worker. ---
+    let (st, refused) = send_json(
+        &app,
+        Method::POST,
+        "/v1/nexus/workflows/job:e2e-alpha-1/tasks/task:step-1/claim",
+        Some("alice-secret-token"),
+        None,
+        Some(json!({
+            "tenant_id": "tenant:alpha",
+            "attempt_id": "att:cap",
+            "worker_id": "worker:alpha-1",
+            "lease_id": "lease:cap",
+            "lease_ttl_ms": 5000,
+            "worker_capabilities": [],
+            "event_id": "evt:claim-cap"
+        })),
+    )
+    .await;
+    assert_eq!(st, StatusCode::FORBIDDEN, "no capability declared: {refused}");
+
     // --- WFR-5: Durable lease claim / duplicate claim 409 / renew / revoke / expire / reclaim & complete ---
+    // The task requires "filesystem.read": the claimer must declare that capability to be granted the
+    // lease (WFR-6 capability gate). The 5000ms TTL is well under the max lease of 3.6M ms; the task's
+    // 10s budget is enforced by the worker's own runtime policy (WFR-8), not by the gateway claim gate.
     let (st, claim1) = send_json(
         &app,
         Method::POST,
@@ -374,7 +398,8 @@ async fn wfr4_through_wfr9_control_plane_end_to_end() {
             "attempt_id": "att:1",
             "worker_id": "worker:alpha-1",
             "lease_id": "lease:1",
-            "lease_ttl_ms": 30000,
+            "lease_ttl_ms": 5000,
+            "worker_capabilities": ["filesystem.read"],
             "event_id": "evt:claim-1"
         })),
     )
@@ -777,12 +802,21 @@ async fn post(app: &Router, who: &str, path: &str, mut body: Value) -> (StatusCo
     .await
 }
 
-/// Body of a claim, renewal or completion of attempt `n`.
+/// Body of a claim, renewal or completion of attempt `n`, with no worker capabilities declared.
 fn lease(n: u32, event: &str) -> Value {
+    lease_with_caps(n, event, &[])
+}
+
+/// Body of a claim, renewal or completion of attempt `n`, declaring the worker capabilities `caps`.
+/// WFR-6: claims now carry the capabilities the worker says it has; the ledger compares them with
+/// the task's `required_capabilities` before granting a lease.
+fn lease_with_caps(n: u32, event: &str, caps: &[&str]) -> Value {
     json!({
         "attempt_id": format!("att:{n}"),
         "worker_id": "worker-label",
         "lease_id": format!("lease:{n}"),
+        "lease_ttl_ms": 5000,
+        "worker_capabilities": caps,
         "event_id": event,
     })
 }
@@ -859,7 +893,7 @@ async fn a_job_reaches_succeeded_only_through_lease_approval_and_verdict() {
         &app,
         "worker",
         "job:full/tasks/task:step-1/claim",
-        lease(1, "evt:c1"),
+        lease_with_caps(1, "evt:c1", &["filesystem.read"]),
     )
     .await;
     assert_eq!(st, StatusCode::OK, "{body}");
@@ -907,13 +941,13 @@ async fn a_job_reaches_succeeded_only_through_lease_approval_and_verdict() {
         "event_id": "evt:a1"
     });
     let claim_path = "job:full/tasks/task:step-2/claim";
-    let (st, _) = post(&app, "worker", claim_path, lease(2, "evt:c2")).await;
+    let (st, _) = post(&app, "worker", claim_path, lease_with_caps(2, "evt:c2", &["filesystem.read"])).await;
     assert_eq!(st, StatusCode::FORBIDDEN, "no approval");
     let (st, _) = post(&app, "worker", "job:full/approvals", approval.clone()).await;
     assert_eq!(st, StatusCode::FORBIDDEN, "the worker cannot approve");
     let (st, body) = post(&app, "alice", "job:full/approvals", approval).await;
     assert_eq!(st, StatusCode::CREATED, "{body}");
-    let mut with_approval = lease(2, "evt:c2");
+    let mut with_approval = lease_with_caps(2, "evt:c2", &["filesystem.read"]);
     with_approval["approval_id"] = json!("appr:1");
     let (st, _) = post(&app, "alice", claim_path, with_approval.clone()).await;
     assert_eq!(
@@ -1035,6 +1069,7 @@ async fn wfr6_scheduler_claim_is_idempotent_and_reports_queue() {
             "worker_instance": "inst-1",
             "lease_id": lease,
             "lease_ttl_ms": 30000,
+            "worker_capabilities": ["filesystem.read"],
             "event_id": evt
         });
         if let Some(r) = retry_of {

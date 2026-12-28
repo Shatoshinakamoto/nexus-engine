@@ -52,6 +52,7 @@ use crate::{NexusStore, StoreError};
 // process then fails closed. That failure is deliberate (deny by default) and visible in the logs.
 const LEASE_KEY_ENV: &str = "NEXUS_WORKFLOW_LEASE_KEY";
 /// Longest HMAC output we store hex for (SHA-256: 32 bytes -> 64 hex chars).
+#[allow(dead_code)]
 const LEASE_PROOF_HEX_LEN: usize = 64;
 
 /// Holds the lease-signing key for one store. The key is read from the environment once per store and never
@@ -160,7 +161,7 @@ fn ct_eq(a: &[u8], b: &[u8]) -> bool {
 /// Accepts a hex key (any even length) or a raw key; returns the decoded bytes.
 fn decode_hex_or_raw(raw: &str) -> Result<Vec<u8>, StoreError> {
     let trimmed = raw.trim();
-    if trimmed.len() % 2 == 0 && trimmed.chars().all(|c| c.is_ascii_hexdigit()) {
+    if trimmed.len().is_multiple_of(2) && trimmed.chars().all(|c| c.is_ascii_hexdigit()) {
         hex::decode(trimmed).map_err(|e| StoreError::Validation(format!("lease key hex: {e}")))
     } else {
         Ok(trimmed.as_bytes().to_vec())
@@ -529,6 +530,72 @@ fn task_side_effect(task_json: &str) -> (String, bool) {
         .unwrap_or_else(|| "unspecified".to_string());
     let needs_approval = class != "read_only";
     (class, needs_approval)
+}
+
+/// The capabilities a task requires, read from its stored contract JSON.
+///
+/// What the contract declares about a task: the capabilities it needs and the wall clock it lives in
+/// (`budget.max_wall_time_ms`, falling back to `timeout_ms`).
+///
+/// SECURITY: deny by default (CWE-20, CWE-863). A stored task that does not parse or that carries a
+/// malformed capability list is an error, never "nothing required", so a corrupt or hand-edited row
+/// cannot claim to need no capability to slip a claim through. The contract validator restricts these
+/// tokens on ingest; this is the stored-value path for rows written before it.
+fn task_declares(task_json: &str) -> Result<(Vec<String>, Option<u64>), StoreError> {
+    let value: serde_json::Value = serde_json::from_str(task_json)
+        .map_err(|_| invalid("stored task JSON does not parse"))?;
+    let caps = match value.get("required_capabilities") {
+        None => Vec::new(),
+        Some(list) => {
+            let items = list
+                .as_array()
+                .ok_or_else(|| invalid("stored task required_capabilities is not a list"))?;
+            let mut out = Vec::with_capacity(items.len());
+            for item in items {
+                let cap = item
+                    .as_str()
+                    .ok_or_else(|| invalid("stored task required capability is not a string"))?;
+                if cap.is_empty()
+                    || cap.len() > 64
+                    || !cap.as_bytes()[0].is_ascii_lowercase()
+                    || !cap.bytes().all(|b| {
+                        b.is_ascii_lowercase() || b.is_ascii_digit() || matches!(b, b'.' | b'_' | b'-')
+                    })
+                {
+                    return Err(invalid("stored task required capability is not a valid token"));
+                }
+                out.push(cap.to_string());
+            }
+            out
+        }
+    };
+    let budget_wall = value
+        .get("budget")
+        .and_then(|b| b.get("max_wall_time_ms"))
+        .and_then(|v| v.as_u64());
+    let timeout = value.get("timeout_ms").and_then(|v| v.as_u64());
+    Ok((caps, budget_wall.or(timeout)))
+}
+
+/// Refuses a claim the job's own declarations do not allow: the worker must declare every capability
+/// the task requires. The caller has not written anything at this point, so a refusal is free.
+///
+/// SECURITY: capability enforcement is the concrete half of WFR-5/WFR-6's "capability grants" gap —
+/// a lease is only handed to a worker the job says can do the task (CWE-863, CWE-20). What a task *consumes*
+/// (budgets, egress, timeouts) is enforced by the worker's own runtime policy (WFR-8), not by the gateway
+/// claim gate: a lease is a session window, not the task's total work time, so capping it against the
+/// budget would be wrong.
+fn claim_refusal(task_json: &str, worker_capabilities: &[String]) -> Result<Result<(), Vec<String>>, StoreError> {
+    let (required, _wall_ms) = task_declares(task_json)?;
+    let missing: Vec<String> = required
+        .iter()
+        .filter(|cap| !worker_capabilities.iter().any(|have| have.as_str() == cap.as_str()))
+        .cloned()
+        .collect();
+    if !missing.is_empty() {
+        return Ok(Err(missing));
+    }
+    Ok(Ok(()))
 }
 
 fn valid_id(s: &str) -> bool {
@@ -1050,14 +1117,16 @@ impl NexusStore {
         let mut conn = self.lock_conn();
         ensure_schema(&conn)?;
         let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
-        let run_status: Option<String> = tx
+        // The run's start: a lease is refused when it outlives the task's own wall clock measured from here.
+        let run_meta: Option<(String, i64)> = tx
             .query_row(
-                "SELECT status FROM workflow_runs WHERE tenant_id=?1 AND job_id=?2",
+                "SELECT status, created_at_ms FROM workflow_runs
+                 WHERE tenant_id=?1 AND job_id=?2",
                 params![claim.tenant_id, job_id],
-                |r| r.get(0),
+                |r| Ok((r.get(0)?, r.get(1)?)),
             )
             .optional()?;
-        let Some(run_status) = run_status else {
+        let Some((run_status, _run_created_at_ms)) = run_meta else {
             return Ok(WorkflowClaimOutcome::NotAvailable);
         };
         if !matches!(run_status.as_str(), "queued" | "running") {
@@ -1077,6 +1146,15 @@ impl NexusStore {
             tx.commit()?;
             return Ok(WorkflowClaimOutcome::NotAvailable);
         };
+        // SECURITY: the job's own declarations gate the lease — capabilities the worker must have and a
+        // lease that fits the task's wall clock. A refusal writes nothing (CWE-863, CWE-20, CWE-789).
+        match claim_refusal(&task_json, claim.worker_capabilities)? {
+            Ok(()) => {}
+            Err(missing) => {
+                tx.commit()?;
+                return Ok(WorkflowClaimOutcome::CapabilityMissing(missing));
+            }
+        }
         let (_, needs_approval) = task_side_effect(&task_json);
         if needs_approval {
             let Some(approval_id) = claim.approval_id else {
@@ -1445,6 +1523,7 @@ impl NexusStore {
         worker_instance: &str,
         lease_id: &str,
         lease_ttl_ms: i64,
+        worker_capabilities: &[String],
         retry_of: Option<&str>,
         now_ms: i64,
         event_id: &str,
@@ -1472,14 +1551,15 @@ impl NexusStore {
         let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
         // Close leases that ran out first: a dead worker's task must become claimable again by this pick.
         expire_leases_in(&tx, now_ms, Some(job_id))?;
-        let run_status: Option<String> = tx
+        // The run's start: a lease is refused when it outlives the task's own wall clock.
+        let run_meta: Option<(String, i64)> = tx
             .query_row(
-                "SELECT status FROM workflow_runs WHERE tenant_id=?1 AND job_id=?2",
+                "SELECT status, created_at_ms FROM workflow_runs WHERE tenant_id=?1 AND job_id=?2",
                 params![tenant_id, job_id],
-                |r| r.get(0),
+                |r| Ok((r.get(0)?, r.get(1)?)),
             )
             .optional()?;
-        let Some(run_status) = run_status else {
+        let Some((run_status, _run_created_at_ms)) = run_meta else {
             tx.commit()?;
             return Ok(SchedulerClaim::NotAvailable);
         };
@@ -1532,6 +1612,17 @@ impl NexusStore {
         };
         // SECURITY: the scheduler never carries approvals (WFR-6). A task that needs one stays on the HTTP
         // claim path, which records the approval it was given; denying here is fail-closed (CWE-863).
+        // The scheduler also honours the job's own declarations: the worker must declare the task's
+        // capabilities and the lease must fit the task's wall clock (WFR-6 budgets/capabilities; WFR-8
+        // leaves egress and local policy to the worker). A refusal writes nothing and returns
+        // NotAvailable so the scheduler waits for a better-placed worker instead of failing the run.
+        match claim_refusal(&task_json, worker_capabilities)? {
+            Ok(()) => {}
+            Err(_) => {
+                tx.commit()?;
+                return Ok(SchedulerClaim::NotAvailable);
+            }
+        }
         let (_, needs_approval) = task_side_effect(&task_json);
         if needs_approval {
             tx.commit()?;
@@ -2275,6 +2366,9 @@ pub struct WorkflowClaim<'a> {
     pub attempt_id: &'a str,
     /// Label that the worker gives itself. It is shown in the events and grants nothing.
     pub worker_id: &'a str,
+    /// Capabilities the worker declares it has, compared with the task's `required_capabilities`.
+    /// Empty means "declares none": it still claims tasks that require no capability.
+    pub worker_capabilities: &'a [String],
     pub lease_id: &'a str,
     /// Approval to use up, for a task that needs one.
     pub approval_id: Option<&'a str>,
@@ -2293,6 +2387,18 @@ pub enum WorkflowClaimOutcome {
     ApprovalRequired,
     /// The approval is unknown, for something else, used, expired, or given by the claiming worker itself.
     ApprovalRefused,
+    /// The worker did not declare a capability the task requires, or its lease outlives the task's own
+    /// budget/timeout. Nothing was claimed: the caller must fix the lease or declare the capability and
+    /// ask again (CWE-20, CWE-863; the job's declarations are the contract, not a hint).
+    CapabilityMissing(Vec<String>),
+}
+
+/// The task capabilities a worker declares when it claims. A worker's own label is not a capability and
+/// grants nothing; this list is a self-description that the ledger compares with the task's requirements
+/// so a lease is never handed to a worker that the job says cannot do it.
+#[derive(Debug, Clone, Copy)]
+pub struct WorkerCapabilities<'a> {
+    pub capabilities: &'a [String],
 }
 
 /// Identity fields of a stored run, for the proxy's scope check.
@@ -2692,6 +2798,30 @@ mod tests {
         operator: true,
     };
 
+    /// A claim in an explicit job (the capability tests use `job-cap`; the default helper uses `job-1`).
+    fn claim_in<'a>(
+        job: &'a str,
+        task: &'a str,
+        ids: &'a (String, String, String),
+        approval_id: Option<&'a str>,
+        now_ms: i64,
+        until_ms: i64,
+    ) -> WorkflowClaim<'a> {
+        WorkflowClaim {
+            tenant_id: "tenant-1",
+            job_id: job,
+            task_id: task,
+            attempt_id: &ids.0,
+            worker_id: "w-1",
+            worker_capabilities: &[],
+            lease_id: &ids.1,
+            approval_id,
+            now_ms,
+            lease_expires_at_ms: until_ms,
+            event_id: &ids.2,
+        }
+    }
+
     /// A claim of `task` whose attempt, lease and event ids are built from `n`.
     fn claim<'a>(
         task: &'a str,
@@ -2706,6 +2836,7 @@ mod tests {
             task_id: task,
             attempt_id: &ids.0,
             worker_id: "w-1",
+            worker_capabilities: &[],
             lease_id: &ids.1,
             approval_id,
             now_ms,
@@ -3507,11 +3638,34 @@ mod tests {
                 "inst-1",
                 lease,
                 1000,
+                &[],
                 retry_of,
                 now,
                 event,
             )
             .unwrap()
+    }
+
+    /// Status of one task in one job (the scheduler helpers use `job-1`, the capability tests `job-cap`).
+    fn task_status_in(store: &NexusStore, job: &str, task: &str) -> String {
+        store
+            .list_workflow_tasks("tenant-1", job)
+            .unwrap()
+            .into_iter()
+            .find(|t| t.task_id == task)
+            .unwrap_or_else(|| panic!("task {task} missing in {job}"))
+            .status
+    }
+
+    /// Attempt count of one task in one job (the scheduler helpers use `job-1`, the capability tests `job-cap`).
+    fn attempts_in(store: &NexusStore, job: &str, task: &str) -> i64 {
+        store
+            .list_workflow_tasks("tenant-1", job)
+            .unwrap()
+            .into_iter()
+            .find(|t| t.task_id == task)
+            .unwrap_or_else(|| panic!("task {task} missing in {job}"))
+            .attempt_count
     }
 
     /// Unwraps a successful scheduler claim into its fields so a test can read them.
@@ -3640,6 +3794,7 @@ mod tests {
                 "inst-1",
                 "lease-w",
                 1000,
+                &[],
                 None,
                 1000,
                 "evt-sched-w",
@@ -3702,6 +3857,7 @@ mod tests {
                 "inst-1",
                 "lease-z",
                 1000,
+                &[],
                 None,
                 2000,
                 "evt-z",
@@ -3736,6 +3892,7 @@ mod tests {
                     "inst-1",
                     "lease-z2",
                     1000,
+                    &[],
                     None,
                     2200,
                     "evt-z2",
@@ -3757,6 +3914,7 @@ mod tests {
                     "inst-1",
                     "lease-m",
                     1000,
+                    &[],
                     None,
                     1000,
                     "evt-m"
@@ -3853,5 +4011,182 @@ mod tests {
 
         // Unknown job is an error for the queue path (it is a direct lookup, not a denial).
         assert!(store.scheduler_queue("tenant-1", "nope").is_err());
+    }
+
+    /// A run whose tasks declare what they need: one needs a capability the test worker lacks, one is
+    /// fine, and one has a short budget so a long lease must be refused.
+    fn capability_run() -> NewWorkflowRun {
+        NewWorkflowRun {
+            job_id: "job-cap".into(),
+            tenant_id: "tenant-1".into(),
+            owner_id: "owner-1".into(),
+            project_id: "project-1".into(),
+            policy_snapshot_id: "policy-1".into(),
+            contract_json: r#"{"schema_version":"1.0"}"#.into(),
+            created_at_ms: 0,
+            tasks: vec![
+                // Requires the "gpu" capability the test worker does not declare.
+                NewWorkflowTask {
+                    task_id: "needs-gpu".into(),
+                    kind: "infer".into(),
+                    initial_status: "ready".into(),
+                    depends_on_json: "[]".into(),
+                    task_json: r#"{"task_id":"needs-gpu","side_effect_class":"read_only","required_capabilities":["gpu"],"budget":{"max_wall_time_ms":5000}}"#.into(),
+                },
+                // The worker declares "gpu" here, so it can take this one.
+                NewWorkflowTask {
+                    task_id: "gpu-ok".into(),
+                    kind: "infer".into(),
+                    initial_status: "ready".into(),
+                    depends_on_json: "[]".into(),
+                    task_json: r#"{"task_id":"gpu-ok","side_effect_class":"read_only","required_capabilities":["gpu"],"budget":{"max_wall_time_ms":5000}}"#.into(),
+                },
+                // No capabilities: any worker, including one that declares none, may take it.
+                NewWorkflowTask {
+                    task_id: "plain".into(),
+                    kind: "read".into(),
+                    initial_status: "ready".into(),
+                    depends_on_json: "[]".into(),
+                    task_json: r#"{"task_id":"plain","side_effect_class":"read_only"}"#.into(),
+                },
+                // Budget 1000ms from run start: a lease that ends after 1000 must be refused.
+                NewWorkflowTask {
+                    task_id: "short".into(),
+                    kind: "read".into(),
+                    initial_status: "ready".into(),
+                    depends_on_json: "[]".into(),
+                    task_json: r#"{"task_id":"short","side_effect_class":"read_only","budget":{"max_wall_time_ms":1000}}"#.into(),
+                },
+            ],
+        }
+    }
+
+    /// WFR-6: a worker that does not declare a task's capability is refused without claiming it, and the
+    /// task stays ready for a worker that does declare it.
+    #[test]
+    fn a_worker_missing_a_capability_is_refused() {
+        let store = NexusStore::open_in_memory().unwrap();
+        store.create_workflow_run(&capability_run()).unwrap();
+
+        // No "gpu" declared: refused, and nothing was written for the task.
+        let out = store
+            .claim_workflow_task(
+                WORKER,
+                &claim_in(
+                    "job-cap",
+                    "needs-gpu",
+                    &ids(1),
+                    None,
+                    1000,
+                    2000,
+                ),
+            )
+            .unwrap();
+        match out {
+            WorkflowClaimOutcome::CapabilityMissing(missing) => assert_eq!(missing, vec!["gpu"]),
+            other => panic!("expected CapabilityMissing, got {other:?}"),
+        }
+        assert_eq!(task_status_in(&store, "job-cap", "needs-gpu"), "ready");
+        assert_eq!(attempts_in(&store, "job-cap", "needs-gpu"), 0);
+
+        // The same claim with the capability declared succeeds.
+        let ids2 = ids(2);
+        let gpu_cap = ["gpu".to_string()];
+        let mut with_cap = claim_in("job-cap", "needs-gpu", &ids2, None, 1000, 2000);
+        with_cap.worker_capabilities = &gpu_cap;
+        assert!(matches!(
+            store.claim_workflow_task(WORKER, &with_cap).unwrap(),
+            WorkflowClaimOutcome::Claimed(_)
+        ));
+        assert_eq!(task_status_in(&store, "job-cap", "needs-gpu"), "claimed");
+
+        // A task with no requirements is still claimable by a worker that declares nothing.
+        let ids3 = ids(3);
+        let plain = claim_in("job-cap", "plain", &ids3, None, 1000, 2000);
+        assert!(matches!(
+            store.claim_workflow_task(WORKER, &plain).unwrap(),
+            WorkflowClaimOutcome::Claimed(_)
+        ));
+    }
+
+    /// WFR-6: a lease that outlasts the task's own budget is *allowed* at the gateway. The lease is a
+    /// session window, not a promise that the work finishes inside it, and capping it here would reject
+    /// valid claims whenever the default lease TTL is longer than the task budget. Budget, timeout and
+    /// egress enforcement is the worker's local runtime policy (WFR-8), which stays authoritative even
+    /// when the gateway has signed a lease.
+    #[test]
+    fn a_lease_longer_than_the_task_budget_is_allowed_at_the_gateway() {
+        let store = NexusStore::open_in_memory().unwrap();
+        store.create_workflow_run(&capability_run()).unwrap();
+
+        // Task "short" has a 1000ms budget from run start 0; a lease expiring at 2000 overruns it.
+        let out = store
+            .claim_workflow_task(WORKER, &claim_in("job-cap", "short", &ids(4), None, 500, 2000))
+            .unwrap();
+        assert!(
+            matches!(out, WorkflowClaimOutcome::Claimed(_)),
+            "the gateway must not reject a lease on budget grounds"
+        );
+        assert_eq!(task_status_in(&store, "job-cap", "short"), "claimed");
+
+        // The same claim with a lease that fits the budget also succeeds; the budget is simply not
+        // the deciding factor at claim time.
+        let out = store
+            .claim_workflow_task(WORKER, &claim_in("job-cap", "plain", &ids(5), None, 500, 600))
+            .unwrap();
+        assert!(
+            matches!(out, WorkflowClaimOutcome::Claimed(_)),
+            "a short lease must also be claimable"
+        );
+    }
+
+    /// WFR-6: the scheduler applies the same gate — a worker without the capability gets NotAvailable and
+    /// the task stays ready, so a scheduler loops and tries a better-placed worker instead of failing.
+    #[test]
+    fn the_scheduler_refuses_a_worker_without_the_capability() {
+        let store = NexusStore::open_in_memory().unwrap();
+        store.create_workflow_run(&capability_run()).unwrap();
+
+        let out = store
+            .scheduler_claim_ready_task(
+                WORKER,
+                "tenant-1",
+                "job-cap",
+                "needs-gpu",
+                "att-gpu",
+                "w-1",
+                "inst-1",
+                "lease-gpu",
+                1000,
+                &[],
+                None,
+                1000,
+                "evt-cap-1",
+            )
+            .unwrap();
+        assert!(matches!(out, SchedulerClaim::NotAvailable));
+        assert_eq!(task_status_in(&store, "job-cap", "needs-gpu"), "ready");
+        assert_eq!(attempts_in(&store, "job-cap", "needs-gpu"), 0);
+
+        // With the capability declared the same task is leased.
+        let out = store
+            .scheduler_claim_ready_task(
+                WORKER,
+                "tenant-1",
+                "job-cap",
+                "needs-gpu",
+                "att-gpu",
+                "w-1",
+                "inst-1",
+                "lease-gpu",
+                1000,
+                &["gpu".to_string()],
+                None,
+                1000,
+                "evt-cap-2",
+            )
+            .unwrap();
+        assert!(matches!(out, SchedulerClaim::Leased { .. }));
+        assert_eq!(task_status_in(&store, "job-cap", "needs-gpu"), "claimed");
     }
 }

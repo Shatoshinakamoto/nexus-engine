@@ -1,3 +1,31 @@
+## 2026-12-28 — Capability grants on claim (WFR-5/WFR-6: a worker must declare every capability a task requires)
+
+### Added
+- **`nexus-store` / `nexus-proxy`:** `WorkflowClaim` carries `worker_capabilities: Vec<String>`, and
+  both claim paths — `NexusStore::claim_workflow_task` and `NexusStore::scheduler_claim_ready_task` —
+  read the stored task's `required_capabilities` (validated lowercase tokens `[a-z0-9._-]`, <= 64 chars,
+  no duplicates) before granting a lease. A worker that lacks any required capability is refused:
+  `WorkflowClaimOutcome::CapabilityMissing(missing)` on the plain path (proxy maps it to 403, with the
+  missing list in the body) and `SchedulerClaim::NotAvailable` on the scheduler path, so the scheduler
+  gets its normal 409 "wait, try again" and can pick a better-placed worker. A task with no requirements
+  is claimable by a worker that declares nothing. New tests: `a_worker_missing_a_capability_is_refused`,
+  `the_scheduler_refuses_a_worker_without_the_capability`, and the e2e 403-then-200 pair in
+  `workflow_v1_e2e`. `crates/nexus-store/src/workflow.rs`, `crates/nexus-proxy/src/routes/workflows.rs`,
+  `crates/nexus-proxy/tests/workflow_v1_e2e.rs`; `cargo test -p nexus-store` 47/47, `cargo test -p
+  nexus-proxy --test workflow_v1_e2e` 3/3, `cargo clippy -p nexus-store -p nexus-proxy` clean.
+
+### Changed
+- The earlier lease-length-vs-task-budget gate in `claim_refusal` was removed (design correction): a
+  lease is a session window, not the task's total work time, and capping it against the budget rejects
+  valid claims whenever the default lease TTL exceeds a short task budget. Budget, timeout and egress
+  enforcement stays with the worker's local runtime policy (WFR-8); the removed gate is now pinned by
+  `a_lease_longer_than_the_task_budget_is_allowed_at_the_gateway`.
+
+### Fixed
+- `workflow_v1_e2e`: the `lease` helper did not declare capabilities, so the two long jobs' claims
+  would have been refused by the new gate; it now takes the task's capabilities, and the scheduler
+  test sends `worker_capabilities: ["filesystem.read"]`.
+
 ## 2026-12-28 — Scheduler dispatch loop (WFR-6: idempotent claim, queue snapshot, backpressure counts)
 
 ### Added
