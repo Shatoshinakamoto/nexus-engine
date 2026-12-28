@@ -127,6 +127,8 @@ fn serve_forever(
                 ca: ca_pk,
                 allowed: &allowed,
                 now_ms: now_ms(),
+                #[cfg(feature = "pq")]
+                pq_enabled: false,
             };
             if let Ok(mut ch) = transport::accept(s, &local) {
                 let mut g = st.lock().unwrap();
@@ -163,6 +165,8 @@ fn cap1169_noise_ik_transport_with_binary_frames() {
             ca: ca_pk,
             allowed: &allowed,
             now_ms: now_ms(),
+            #[cfg(feature = "pq")]
+            pq_enabled: false,
         };
         let (s, _) = l.accept().unwrap();
         let mut ch = transport::accept(s, &local).unwrap();
@@ -186,6 +190,8 @@ fn cap1169_noise_ik_transport_with_binary_frames() {
         ca: ca_pk,
         allowed: &allowed,
         now_ms: now_ms(),
+        #[cfg(feature = "pq")]
+        pq_enabled: false,
     };
     let mut ch = transport::connect(
         TcpStream::connect(addr).unwrap(),
@@ -261,6 +267,8 @@ fn cap1169_noise_ik_transport_with_binary_frames() {
             ca: ca_pk,
             allowed: &allowed,
             now_ms: now_ms(),
+            #[cfg(feature = "pq")]
+            pq_enabled: false,
         };
         let (s, _) = ls.accept().unwrap();
         transport::accept(s, &local).err().map(|e| e.0)
@@ -306,6 +314,8 @@ fn cap1169_noise_ik_transport_with_binary_frames() {
                 ca: ca_pk,
                 allowed: &allowed,
                 now_ms: now_ms(),
+                #[cfg(feature = "pq")]
+                pq_enabled: false,
             };
             let (s, _) = l.accept().unwrap();
             transport::accept(s, &local).err().map(|e| e.0)
@@ -319,6 +329,8 @@ fn cap1169_noise_ik_transport_with_binary_frames() {
             ca: ca_pk,
             allowed: &allow_all,
             now_ms: now_ms(),
+            #[cfg(feature = "pq")]
+            pq_enabled: false,
         };
         let r = transport::connect(TcpStream::connect(addr).unwrap(), &lw, &noise_pk, &expect);
         assert!(r.is_err(), "{server_code}");
@@ -395,6 +407,8 @@ fn cap231_offline_first_gossip_converges() {
             ca: ca_pk,
             allowed: &allowed,
             now_ms: now_ms(),
+            #[cfg(feature = "pq")]
+            pq_enabled: false,
         };
         // The store lock is taken for the tick only; the peer's server thread locks its own store.
         let mut g = st.lock().unwrap();
@@ -495,6 +509,8 @@ fn cap217_federated_consultation() {
             ca: ca.public_key(),
             allowed: &allowed,
             now_ms: now_ms(),
+            #[cfg(feature = "pq")]
+            pq_enabled: false,
         };
         let mut ch = transport::connect(
             TcpStream::connect(addr).unwrap(),
@@ -588,6 +604,8 @@ fn call(who: &Node, ca_pk: [u8; 32], addr: SocketAddr, server: &Node, req: &Requ
         ca: ca_pk,
         allowed: &allowed,
         now_ms: now_ms(),
+        #[cfg(feature = "pq")]
+        pq_enabled: false,
     };
     let mut ch = transport::connect(
         TcpStream::connect(addr).unwrap(),
@@ -646,6 +664,8 @@ fn cap218_mesh_sweep_coordinator() {
                         ca: ca_pk,
                         allowed: &allowed,
                         now_ms: now_ms(),
+                        #[cfg(feature = "pq")]
+                        pq_enabled: false,
                     };
                     if let Ok(mut ch) = transport::accept(s, &local) {
                         let mut g = shared.lock().unwrap();

@@ -5328,6 +5328,7 @@ dependencies = [
 name = "nexus-mesh"
 version = "0.1.0"
 dependencies = [
+ "aws-lc-rs",
  "blahaj",
  "clap",
  "hex",
@@ -5684,6 +5685,7 @@ version = "0.1.0"
 dependencies = [
  "bytemuck",
  "clap",
+ "libloading 0.8.9",
  "log",
  "naga",
  "pollster",

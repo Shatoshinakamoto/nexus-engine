@@ -52,3 +52,10 @@ NEXUS now has typed Rust validation, a durable job/task/event ledger, and operat
 Atomic workflow audit follow-up (2026-12-23): added a transactional compare-and-swap plus audit-event persistence primitive to nexus-store. Stale CAS produces no event; event insert failure rolls back the state mutation. Tests added for both invariants. Not yet adopted by lifecycle callers and not yet verified by Cargo/CI. WFR dispatch remains blocked on principal-to-tenant binding, lease/attempt operations, worker enforcement and completed cross-language tests.
 
 Workflow ingress hardening (2026-12-23): typed persistence errors now distinguish duplicate-key/constraint conflicts from storage failures; the operator-only submit endpoint returns 409 on duplicate job IDs, including concurrent submission races. Tests cover same-tenant and cross-tenant global ID collisions. Not Cargo/CI verified yet; WFR-3 remains partial and WFR-4 identity mapping remains outstanding.
+
+
+## ALR-5/6/8 and NTI-93 status (2026-12-27)
+
+- ALR-6 partial: C++ reference plugin (`engines/cpp/reference_plugin.cpp`) is bit-identical to the Rust CPU kernels for F32/F16/Q8_0/Q4_0; `crates/nexus-ternary-kernels/tests/cpp_plugin_parity.rs` green; ABI header + libloading loader in place. Open: fuzzed ABI inputs and an ASan/UBSan run archived.
+- ALR-8 partial: `scripts/alr8_cross_engine_bench.py` matrix sweep (engine x format x device, `--metrics-out`) built. Open: real matrix run against a live reference-engine endpoint + archive.
+- NTI-93 built (2026-12-27): `crates/nexus-mesh/src/pq_mlke.rs` (opt-in `pq` feature) is the ML-KEM-768 KEM step inside the mesh's Noise_IK_25519_ChaChaPoly_SHA256 channel; keys derived HKDF-SHA256-bound to the handshake hash; PQ exchange integrated in `transport.rs` `finish()` with both-sides-requires-`pq:1` downgrade protection. `nti93_pq_interop.rs` 4/4 pass; `pq_mlke` unit tests 5/5. Push-notify PQ not built.

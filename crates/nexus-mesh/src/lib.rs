@@ -62,6 +62,12 @@ pub mod memaudit;
 pub mod namespace;
 pub mod node;
 pub mod oci;
+// NTI-93 (2026-12-27): hybrid post-quantum ML-KEM-768 step inside the
+// Noise_IK channel.  Opt-in via the `pq` feature; see
+// docs/research/nti93-noise-post-quantum.md and pq_mlke.rs for the
+// wire format and security analysis.
+#[cfg(feature = "pq")]
+pub mod pq_mlke;
 pub mod preview;
 pub mod profile;
 pub mod reexec;

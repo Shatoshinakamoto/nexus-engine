@@ -1,3 +1,29 @@
+## 2026-12-27 — Post-quantum hybrid handshake for the mesh (NTI-93) and the kernel-plugin C++ reference (ALR-6)
+
+### Added
+- **`nexus-mesh` now has an opt-in hybrid post-quantum handshake (NTI-93).** A `pq` cargo feature adds a
+  ML-KEM-768 (NIST FIPS 203, aws-lc-rs) step inside the existing `Noise_IK_25519_ChaChaPoly_SHA256`
+  channel. The peer's encapsulation key is exchanged in the encrypted preamble and bound into the
+  handshake hash, and two direction keys are derived with HKDF-SHA256 from the shared secret and the
+  handshake hash. Every message on a post-quantum direction is sealed with ChaCha20-Poly1305 under
+  those keys; the exchange runs only when both sides announced `pq: 1`, and a short or long ML-KEM
+  ciphertext is refused before use. The classical channel is unchanged for anyone who does not turn
+  the feature on.
+- **A C++ reference kernel plugin (ALR-6).** `engines/cpp/reference_plugin.cpp` implements the
+  `nexus_kernels` C ABI for F32, F16, Q8_0 and Q4_0 matvec/matmul and is bit-identical to the Rust
+  CPU kernels; the Rust loader uses `libloading`. Parity: `tests/cpp_plugin_parity.rs` green.
+- **A cross-engine benchmark matrix sweep (ALR-8).** `scripts/alr8_cross_engine_bench.py` runs
+  engine × model-format × device with the same prompts and writes `bench_metrics.py`-compatible output
+  via `--metrics-out`.
+
+### Changed
+- `Local` in `nexus-mesh` carries a `pq_enabled` flag (behind the `pq` feature); the test fixture in
+  `fourth_mode_mesh_net_caps.rs` sets it in both builds.
+
+### Fixed
+- The interop test `nti93_pq_interop.rs` (4 tests) exercises the both-PQ round trip, the
+  initiator-only fallback, the classical baseline, and a wrong-length ciphertext refusal.
+
 ## 2026-12-26 - `update` and `train-lora` keep the free-space floor
 
 ### Fixed
