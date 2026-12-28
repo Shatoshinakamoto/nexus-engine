@@ -451,6 +451,9 @@ pub struct WorkflowRenewRequest {
     attempt_id: String,
     worker_id: String,
     lease_id: String,
+    // WFR-5 lease proof (hex HMAC-SHA256) that came back with the claim. It is what makes a read-only id
+    // insufficient: a worker that was never given the claim answer cannot renew (CWE-353).
+    lease_proof: String,
     lease_ttl_ms: Option<i64>,
     event_id: String,
 }
@@ -461,6 +464,8 @@ pub struct WorkflowCompleteRequest {
     attempt_id: String,
     worker_id: String,
     lease_id: String,
+    // WFR-5 lease proof as issued by the claim (same rules as renew, see there).
+    lease_proof: String,
     succeeded: bool,
     error_code: Option<String>,
     event_id: String,
@@ -521,6 +526,10 @@ pub async fn workflow_task_claim_handler(
             "lease_id": att.lease_id,
             "lease_expires_at_ms": att.lease_expires_at_ms,
             "status": att.status,
+            // WFR-5: the claimer gets the proof back in this answer so one round trip renews or finishes the
+            // attempt. It is never written to an event or logged; it is only useful with the authenticated
+            // principal that owns the lease, so a replay needs that principal as well.
+            "lease_proof": att.lease_proof,
         }))
         .into_response(),
         Ok(WorkflowClaimOutcome::NotAvailable) => refused(
@@ -567,6 +576,7 @@ pub async fn workflow_lease_renew_handler(
         &req.attempt_id,
         &req.worker_id,
         &req.lease_id,
+        &req.lease_proof,
         now_ms,
         new_exp,
         &req.event_id,
@@ -617,6 +627,7 @@ pub async fn workflow_attempt_complete_handler(
         &req.attempt_id,
         &req.worker_id,
         &req.lease_id,
+        &req.lease_proof,
         req.succeeded,
         req.error_code.as_deref(),
         now_ms,

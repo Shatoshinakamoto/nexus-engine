@@ -26,8 +26,10 @@ thiserror.workspace = true
 
 # --- SQLite-NX fourth-mode database engine (Domain VII), opt-in via the `sqlite-nx` feature ---
 # SECURITY: ring is already in the tree (rustls) and pinned in the workspace; used for HMAC-SHA256 row
-# seals and AES-256-GCM page encryption (CWE-327: vetted library, no home-made crypto; NIST SC-13).
-ring = { workspace = true, optional = true }
+# seals, AES-256-GCM page encryption and the WFR-5 lease proof (CWE-327: vetted library, no home-made
+# crypto; NIST SC-13). Non-optional because a lease proof must be verifiable by every caller of the
+# store, not only in the sqlite-nx build. (WFR-5, 2026-12-28.)
+ring = { workspace = true }
 # Real Rust AST for the code digital twin. syn 2.0.119 and proc-macro2 1.0.107 were already in
 # Cargo.lock (no new code pulled in); exact pins (SSDF PW.4). OSV/RustSec checked 2026-12-07: no advisories.
 # `span-locations` gives line numbers for symbols; it changes no parsing behaviour.
@@ -51,4 +53,4 @@ default = []
 # rusqlite `hooks` = sqlite3_set_authorizer + progress handler; `serialize` = page image for the codec.
 # SECURITY/BUILD: `rusqlite/session` is deliberately NOT enabled (no code uses the session extension). It forces
 # libsqlite3-sys buildtime_bindgen, which needs libclang and broke Windows builds (2026-12-08).
-sqlite-nx = ["dep:ring", "dep:syn", "dep:proc-macro2", "dep:memmap2", "dep:miniz_oxide", "dep:zstd", "rusqlite/hooks", "rusqlite/serialize", "rusqlite/backup"]
+sqlite-nx = ["dep:syn", "dep:proc-macro2", "dep:memmap2", "dep:miniz_oxide", "dep:zstd", "rusqlite/hooks", "rusqlite/serialize", "rusqlite/backup"]

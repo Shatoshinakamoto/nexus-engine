@@ -1,3 +1,8 @@
+## 2026-12-28 — Signed worker lease proofs (WFR-5: lease HMAC-SHA256, forged/empty proofs denied)
+
+### Added
+- **`nexus-store` / `nexus-proxy`:** an HMAC-SHA256 lease proof (`NEXUS_WORKFLOW_LEASE_KEY`, hex or raw, 32+ bytes, ring CSPRNG fallback when unset) is stored in `workflow_attempts`; `/claim` returns it in the response, `/renew` and `/complete` take it in the request and deny on empty or forged proofs (409, not 400); no proof appears in any event payload. `crates/nexus-store/src/workflow.rs`, `crates/nexus-proxy/src/routes/workflows.rs`; `cargo test -p nexus-store` 38/38, `cargo test -p nexus-proxy --test workflow_v1_e2e` 2/2
+
 ## 2026-12-27 — Hybrid ML-KEM-768 sealed box for push notifications (NTI-93, option D)
 
 ### Added

@@ -400,25 +400,57 @@ async fn wfr4_through_wfr9_control_plane_end_to_end() {
     .await;
     assert_eq!(st, StatusCode::CONFLICT);
 
-    // Renew succeeds
+    // Renew succeeds, with the proof the claim answer signed (WFR-5: without it, or with a forged
+    // one, the renewal is refused — a read-only id is not enough to extend a lease).
+    let renew = |proof: &str| {
+        json!({
+            "tenant_id": "tenant:alpha",
+            "attempt_id": "att:1",
+            "worker_id": "worker:alpha-1",
+            "lease_id": "lease:1",
+            "lease_proof": proof,
+            "lease_ttl_ms": 45000,
+            "event_id": "evt:renew-1"
+        })
+    };
+    // Renew succeeds, with the proof the claim answer signed.
+    let proof1 = claim1["lease_proof"].as_str().expect("claim1 carries the proof");
     let (st, ren) = send_json(
         &app,
         Method::POST,
         "/v1/nexus/workflows/job:e2e-alpha-1/tasks/task:step-1/renew",
         Some("alice-secret-token"),
         None,
-        Some(json!({
-            "tenant_id": "tenant:alpha",
-            "attempt_id": "att:1",
-            "worker_id": "worker:alpha-1",
-            "lease_id": "lease:1",
-            "lease_ttl_ms": 45000,
-            "event_id": "evt:renew-1"
-        })),
+        Some(renew(proof1)),
     )
     .await;
     assert_eq!(st, StatusCode::OK, "ren={ren}");
     assert_eq!(ren["renewed"], true);
+    // Without the proof the renewal is refused; with a forged one too (CWE-353).
+    let mut no_proof = renew("");
+    no_proof["event_id"] = json!("evt:renew-no-proof");
+    let (st, _) = send_json(
+        &app,
+        Method::POST,
+        "/v1/nexus/workflows/job:e2e-alpha-1/tasks/task:step-1/renew",
+        Some("alice-secret-token"),
+        None,
+        Some(no_proof),
+    )
+    .await;
+    assert_eq!(st, StatusCode::CONFLICT, "empty proof is refused");
+    let mut forged = renew(&"0".repeat(64));
+    forged["event_id"] = json!("evt:renew-forged");
+    let (st, _) = send_json(
+        &app,
+        Method::POST,
+        "/v1/nexus/workflows/job:e2e-alpha-1/tasks/task:step-1/renew",
+        Some("alice-secret-token"),
+        None,
+        Some(forged),
+    )
+    .await;
+    assert_eq!(st, StatusCode::CONFLICT, "forged proof is refused");
 
     // Revoke active lease
     let (st, rev) = send_json(
@@ -437,20 +469,17 @@ async fn wfr4_through_wfr9_control_plane_end_to_end() {
     assert_eq!(st, StatusCode::OK, "rev={rev}");
     assert_eq!(rev["revoked"], true);
 
-    // Renew after revoke returns 409 Conflict
+    // Renew after revoke returns 409 Conflict, with the genuine proof too: a revoked lease is dead
+    // even if its proof still matches the row the revoke changed.
+    let mut renew_after_revoke = renew(proof1);
+    renew_after_revoke["event_id"] = json!("evt:renew-after-revoke");
     let (st, _) = send_json(
         &app,
         Method::POST,
         "/v1/nexus/workflows/job:e2e-alpha-1/tasks/task:step-1/renew",
         Some("alice-secret-token"),
         None,
-        Some(json!({
-            "tenant_id": "tenant:alpha",
-            "attempt_id": "att:1",
-            "worker_id": "worker:alpha-1",
-            "lease_id": "lease:1",
-            "event_id": "evt:renew-after-revoke"
-        })),
+        Some(renew_after_revoke),
     )
     .await;
     assert_eq!(st, StatusCode::CONFLICT);
@@ -824,7 +853,8 @@ async fn a_job_reaches_succeeded_only_through_lease_approval_and_verdict() {
     .await;
     assert_eq!(st, StatusCode::FORBIDDEN);
 
-    // First task: read only, no approval. Only the caller that claimed it can finish it.
+    // First task: read only, no approval. Only the caller that claimed it can finish it, and it carries
+    // the signed lease proof the claim returned.
     let (st, body) = post(
         &app,
         "worker",
@@ -833,8 +863,12 @@ async fn a_job_reaches_succeeded_only_through_lease_approval_and_verdict() {
     )
     .await;
     assert_eq!(st, StatusCode::OK, "{body}");
+    // WFR-5: renew/complete need the proof that the claim signed; nobody else has it.
+    let proof1 = body["lease_proof"].as_str().expect("the claim signs a proof");
+    assert!(!proof1.is_empty(), "proof is hex, not empty");
     let mut done = lease(1, "evt:d1");
     done["succeeded"] = json!(true);
+    done["lease_proof"] = json!(proof1);
     let (st, _) = post(
         &app,
         "alice",
@@ -889,8 +923,10 @@ async fn a_job_reaches_succeeded_only_through_lease_approval_and_verdict() {
     );
     let (st, body) = post(&app, "worker", claim_path, with_approval).await;
     assert_eq!(st, StatusCode::OK, "{body}");
+    let proof2 = body["lease_proof"].as_str().expect("the claim signs a proof");
     let mut done = lease(2, "evt:d2");
     done["succeeded"] = json!(true);
+    done["lease_proof"] = json!(proof2);
     let (st, _) = post(&app, "worker", "job:full/tasks/task:step-2/complete", done).await;
     assert_eq!(st, StatusCode::OK);
     assert_eq!(status(app.clone()).await["status"], "verifying");

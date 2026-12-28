@@ -575,6 +575,8 @@ fn sanitize_fts5_query(raw_query: &str) -> Option<String> {
 #[derive(Debug)]
 pub struct NexusStore {
     conn: conncell::ConnCell,
+    // WFR-5: the key that signs and checks worker leases. Never serialized, never logged, never sent to a caller.
+    lease_key: workflow::LeaseKey,
 }
 
 impl NexusStore {
@@ -594,8 +596,10 @@ impl NexusStore {
     /// (`NIST SC-28`).
     pub fn open(path: impl AsRef<Path>) -> Result<Self, StoreError> {
         let conn = Connection::open(path)?;
+        let lease_key = workflow::LeaseKey::from_env()?;
         let store = Self {
             conn: conncell::ConnCell::new(conn),
+            lease_key,
         };
         store.initialize_schema()?;
         Ok(store)
@@ -608,8 +612,10 @@ impl NexusStore {
     /// Provides complete session/test isolation with `PRAGMA foreign_keys = ON;`.
     pub fn open_in_memory() -> Result<Self, StoreError> {
         let conn = Connection::open_in_memory()?;
+        let lease_key = workflow::LeaseKey::from_env()?;
         let store = Self {
             conn: conncell::ConnCell::new(conn),
+            lease_key,
         };
         store.initialize_schema()?;
         Ok(store)

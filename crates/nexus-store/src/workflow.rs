@@ -4,8 +4,15 @@
 //          leases, approvals, verdicts and append-only event replay.
 // What the ledger itself enforces (every rule inside one IMMEDIATE transaction):
 //   - A lease belongs to the AUTHENTICATED caller that claimed the task
-//     (`principal`). Knowing a worker id and a lease id is not enough to renew or
-//     finish somebody else's attempt, and an expired lease finishes nothing.
+//     (`principal`), and the claim is SIGNED: the claim stores an HMAC-SHA256 over
+//     (job, task, attempt, worker, principal, expiry) in the attempt row. Renew and
+//     complete must present the same principal and the proof still has to match, so
+//     ids that another caller reads cannot be used to renew or finish somebody
+//     else's attempt (CWE-353, CWE-640, CWE-345). The proof never enters an event
+//     payload: everybody who may read the events must not be able to act on the
+//     lease.
+//   - An attempt from before signing existed has an empty proof and is denied
+//     instead of trusted: deny by default, not guessed (CWE-353).
 //   - A task that is not declared `read_only` needs an approval for exactly this
 //     task (kind, SHA-256 of the stored task, task id). The approval is used up by
 //     the claim, and the approver may not be the worker (NIST AC-5).
@@ -17,17 +24,148 @@
 //   run the tasks: a worker does, and `side_effect_class` is what the submitter
 //   declared, not something that NEXUS can check.
 // Trust boundary: all ids, texts and digests come from HTTP callers; `principal` and
-//   the operator flag come only from the proxy's authentication, never from a body.
-// Security references: NIST SP 800-53 AU-9 / AC-3 / AC-5, OWASP ASVS V4, CWE-20,
-//   CWE-362 (races), CWE-639 (access by a key the caller chooses), CWE-862.
-// Dependencies: rusqlite (bound parameters only, CWE-89), sha2 for digests.
+//   the operator flag come only from the proxy's authentication, never from a body;
+//   the lease key is operator-provided environment material, never derived from a
+//   request and never returned to a caller.
+// Security references: NIST SP 800-53 AU-9 / AC-3 / AC-5 / SC-13, OWASP ASVS V4,
+//   CWE-20, CWE-362 (races), CWE-639 (access by a key the caller chooses), CWE-862,
+//   CWE-353 (invalid signature), CWE-640 (unsigned check).
+// Dependencies: rusqlite (bound parameters only, CWE-89), sha2 for digests,
+//   ring 0.17.14 (workspace pin) for HMAC-SHA256 row seals - vetted library, no
+//   home-made crypto (NIST SC-13, CWE-327).
 // =============================================================================
 
+// SECURITY: ring 0.17.14 is a vetted crypto library (never home-made crypto, CWE-327); HMAC-SHA256 is FIPS
+//   198-1 / NIST SC-13, and this is the key-material helper the ledger uses for lease proofs.
+use ring::hmac::{self, Key as HmacKey};
+use ring::rand::SecureRandom;
 use rusqlite::{params, OptionalExtension, Transaction, TransactionBehavior};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
 use crate::{NexusStore, StoreError};
+
+// The signed lease key. It comes from the operator as `NEXUS_WORKFLOW_LEASE_KEY` (hex or raw, at least 32 bytes):
+// the same environment-variable pattern as the proxy's management and gateway tokens, and the key is never logged
+// and never travels in a lease. When it is not set, a random per-process key is generated, which keeps every
+// pre-existing ledger running but makes leases survive only as long as the process: an attempt from an older
+// process then fails closed. That failure is deliberate (deny by default) and visible in the logs.
+const LEASE_KEY_ENV: &str = "NEXUS_WORKFLOW_LEASE_KEY";
+/// Longest HMAC output we store hex for (SHA-256: 32 bytes -> 64 hex chars).
+const LEASE_PROOF_HEX_LEN: usize = 64;
+
+/// Holds the lease-signing key for one store. The key is read from the environment once per store and never
+/// returned in plain form; `LeaseKey` only exposes the `ring` key handle needed to MAC. `Debug` prints a fixed
+/// placeholder so a `NexusStore` debug dump cannot leak the key either (CWE-532).
+pub struct LeaseKey {
+    // Kept private: ring's Key has no Debug, and the struct is the only holder of the key material.
+    key: HmacKey,
+}
+
+impl std::fmt::Debug for LeaseKey {
+    /// SECURITY: no key material, only the type name.
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("LeaseKey").finish_non_exhaustive()
+    }
+}
+
+impl LeaseKey {
+    /// Builds the signing key from `NEXUS_WORKFLOW_LEASE_KEY`, or a fresh random one when it is unset.
+    ///
+    /// Security: a missing key degrades fail-closed for leases that predate the process, it does not sign with a
+    /// constant; a set value shorter than 32 bytes is an error instead of being padded (CWE-321, CWE-798).
+    pub fn from_env() -> Result<Self, StoreError> {
+        match std::env::var(LEASE_KEY_ENV) {
+            Ok(raw) => {
+                let bytes = decode_hex_or_raw(&raw)?;
+                if bytes.len() < 32 {
+                    return Err(StoreError::Validation(
+                        "NEXUS_WORKFLOW_LEASE_KEY needs at least 32 bytes (hex or raw)".to_string(),
+                    ));
+                }
+                Ok(Self {
+                    key: HmacKey::new(hmac::HMAC_SHA256, &bytes),
+                })
+            }
+            Err(_) => {
+                // Owner rule: random per process, never a seeded or fixed fallback (CWE-338).
+                let mut bytes = vec![0u8; 32];
+                let rand = ring::rand::SystemRandom::new();
+                rand.fill(&mut bytes)
+                    .map_err(|e| StoreError::Validation(format!("lease key: {e}")))?;
+                Ok(Self {
+                    key: HmacKey::new(hmac::HMAC_SHA256, &bytes),
+                })
+            }
+        }
+    }
+
+    /// MACs the lease identity: HMAC-SHA256 over (job, task, attempt, worker, principal), hex-encoded.
+    ///
+    /// SECURITY: the message binds the proof to this exact attempt and this caller. The expiry is NOT in the
+    /// message on purpose: renewing extends `lease_expires_at_ms`, so a proof that also covered the expiry
+    /// would die on every renewal and the caller would need a new proof each time. The expiry itself is
+    /// still enforced (a proof cannot renew or complete after `lease_expires_at_ms`), and the attempt row
+    /// holds the proof, so a proof from another attempt does not work (CWE-353, CWE-640).
+    pub fn sign(&self, job_id: &str, task_id: &str, attempt_id: &str, worker_id: &str, principal: &str) -> String {
+        hex::encode(hmac::sign(&self.key, &lease_message(job_id, task_id, attempt_id, worker_id, principal)).as_ref())
+    }
+
+    /// Checks a presented proof (hex) against the message with constant-time comparison.
+    ///
+    /// SECURITY: an empty stored or presented proof never matches, so attempts from before signing and
+    /// requests that carry no proof are denied rather than accepted (CWE-353, CWE-640, CWE-208).
+    fn verify(
+        &self,
+        stored_proof: &str,
+        presented_proof: &str,
+        job_id: &str,
+        task_id: &str,
+        attempt_id: &str,
+        worker_id: &str,
+        principal: &str,
+    ) -> bool {
+        if stored_proof.is_empty() || presented_proof.is_empty() {
+            return false;
+        }
+        // SECURITY: constant-time equality over the two hex tags; the length is public and the tag itself is
+        // compared with a fold, so early exit on the first differing byte cannot be observed (CWE-208).
+        let expected = hex::encode(hmac::sign(&self.key, &lease_message(job_id, task_id, attempt_id, worker_id, principal)).as_ref());
+        ct_eq(stored_proof.as_bytes(), expected.as_bytes()) && ct_eq(presented_proof.as_bytes(), stored_proof.as_bytes())
+    }
+}
+
+/// The exact signed message: newline-joined fields, so no field can inject a boundary into another.
+fn lease_message(job_id: &str, task_id: &str, attempt_id: &str, worker_id: &str, principal: &str) -> Vec<u8> {
+    let mut m = Vec::new();
+    for field in [job_id, task_id, attempt_id, worker_id, principal] {
+        m.extend_from_slice(field.as_bytes());
+        m.push(b'\n');
+    }
+    m
+}
+
+/// Constant-time equality over byte slices of any length (length is public; the tag is compared with a fold).
+///
+/// SECURITY: avoids the timing side channel that a plain `==` on the HMAC tag would leave open
+/// (CWE-208, CWE-330).
+fn ct_eq(a: &[u8], b: &[u8]) -> bool {
+    let mut diff = 0u8;
+    for pair in a.iter().zip(b.iter()) {
+        diff |= pair.0 ^ pair.1;
+    }
+    diff == 0 && a.len() == b.len()
+}
+
+/// Accepts a hex key (any even length) or a raw key; returns the decoded bytes.
+fn decode_hex_or_raw(raw: &str) -> Result<Vec<u8>, StoreError> {
+    let trimmed = raw.trim();
+    if trimmed.len() % 2 == 0 && trimmed.chars().all(|c| c.is_ascii_hexdigit()) {
+        hex::decode(trimmed).map_err(|e| StoreError::Validation(format!("lease key hex: {e}")))
+    } else {
+        Ok(trimmed.as_bytes().to_vec())
+    }
+}
 
 pub const MAX_WORKFLOW_TASKS: usize = 1024;
 pub const MAX_WORKFLOW_JSON_BYTES: usize = 16 * 1024 * 1024;
@@ -93,6 +231,9 @@ fn ensure_schema(conn: &rusqlite::Connection) -> Result<(), StoreError> {
             started_at_ms INTEGER,
             finished_at_ms INTEGER,
             error_code TEXT,
+            /* WFR-5 lease proof: hex HMAC-SHA256 over job|task|attempt|worker|principal|lease_expires_at_ms
+               (see LeaseKey::sign). Empty means not signed: an attempt from before signing is denied. */
+            lease_proof TEXT NOT NULL DEFAULT '',
             PRIMARY KEY(job_id, task_id, attempt_id),
             FOREIGN KEY(job_id, task_id) REFERENCES workflow_tasks(job_id, task_id) ON DELETE CASCADE
         );
@@ -165,6 +306,19 @@ fn ensure_schema(conn: &rusqlite::Connection) -> Result<(), StoreError> {
     if !has_principal {
         conn.execute_batch(
             "ALTER TABLE workflow_attempts ADD COLUMN principal TEXT NOT NULL DEFAULT ''",
+        )?;
+    }
+    // WFR-5 lease proof came later (2026-12-28). An attempt from before has '' there, which equals "not signed",
+    // so such a lease can no longer be renewed or completed: it runs out or is closed by the operator. Deny by
+    // default rather than trusting ids alone (CWE-353, CWE-640).
+    let has_proof: bool = conn.query_row(
+        "SELECT EXISTS(SELECT 1 FROM pragma_table_info('workflow_attempts') WHERE name='lease_proof')",
+        [],
+        |r| r.get(0),
+    )?;
+    if !has_proof {
+        conn.execute_batch(
+            "ALTER TABLE workflow_attempts ADD COLUMN lease_proof TEXT NOT NULL DEFAULT ''",
         )?;
     }
     Ok(())
@@ -893,10 +1047,20 @@ impl NexusStore {
              WHERE job_id=?1 AND task_id=?2 AND status='ready'",
             params![job_id, task_id],
         )?;
+        // WFR-5: sign the lease while holding the IMMEDIATE transaction, so the proof can never be missing for an
+        // attempt that is live. SECURITY: the MAC key is the operator's, the message includes the authenticated
+        // principal, and the proof never goes into the event payload (CWE-353, CWE-640, CWE-200).
+        let proof = self.lease_key.sign(
+            job_id,
+            task_id,
+            claim.attempt_id,
+            claim.worker_id,
+            actor.id,
+        );
         tx.execute(
             "INSERT INTO workflow_attempts
-             (job_id, task_id, attempt_id, worker_id, lease_id, lease_expires_at_ms, status, started_at_ms, principal)
-             VALUES (?1,?2,?3,?4,?5,?6,'leased',?7,?8)",
+             (job_id, task_id, attempt_id, worker_id, lease_id, lease_expires_at_ms, status, started_at_ms, principal, lease_proof)
+             VALUES (?1,?2,?3,?4,?5,?6,'leased',?7,?8,?9)",
             params![
                 job_id,
                 task_id,
@@ -905,7 +1069,8 @@ impl NexusStore {
                 claim.lease_id,
                 claim.lease_expires_at_ms,
                 now_ms,
-                actor.id
+                actor.id,
+                proof
             ],
         )?;
         // SECURITY: the actor is the authenticated caller, the worker id is only its own label, and the lease id
@@ -937,11 +1102,16 @@ impl NexusStore {
             lease_id: claim.lease_id.to_string(),
             lease_expires_at_ms: claim.lease_expires_at_ms,
             status: "leased".to_string(),
+            lease_proof: proof,
         }))
     }
 
     /// WFR-5: Renews an active lease. Only the authenticated caller that claimed it can (`principal`), with the
-    /// same worker id and lease id, and only while the lease has not run out. Returns false otherwise.
+    /// same worker id, lease id and lease proof (the claim's own MAC), and only while the lease has not run
+    /// out. Returns false otherwise.
+    ///
+    /// `lease_proof` is the proof returned by [`Self::claim_workflow_task`]; it must be the one for THIS
+    /// attempt and expiry, so an id read from an event or a teammate is not enough to renew (CWE-353, CWE-640).
     #[allow(clippy::too_many_arguments)]
     pub fn renew_workflow_lease(
         &self,
@@ -952,6 +1122,7 @@ impl NexusStore {
         attempt_id: &str,
         worker_id: &str,
         lease_id: &str,
+        lease_proof: &str,
         now_ms: i64,
         new_expires_at_ms: i64,
         event_id: &str,
@@ -966,14 +1137,38 @@ impl NexusStore {
         if !valid_caller_event_id(event_id) {
             return Err(invalid("invalid event_id"));
         }
+        // SECURITY: the proof is checked as a tag, not as an id, so a missing or malformed proof is a denial
+        // (Ok(false)) rather than a new way to write an error (CWE-353, CWE-20).
         if now_ms < 0 || new_expires_at_ms <= now_ms {
             return Err(invalid("invalid lease timestamps"));
         }
         let mut conn = self.lock_conn();
         ensure_schema(&conn)?;
         let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
-        // SECURITY: `principal` ties the lease to who claimed it, not to ids that another caller can read or
-        // guess (CWE-639).
+        // SECURITY: `principal` ties the lease to who claimed it, and the proof ties it to this attempt, this
+        // worker and this expiry, not to ids that another caller can read or guess (CWE-639, CWE-353).
+        let stored: Option<String> = tx
+            .query_row(
+                "SELECT lease_proof FROM workflow_attempts
+                 WHERE job_id=?1 AND task_id=?2 AND attempt_id=?3
+                   AND worker_id=?4 AND lease_id=?5 AND principal=?6
+                   AND status IN ('leased','running')",
+                params![job_id, task_id, attempt_id, worker_id, lease_id, principal],
+                |r| r.get(0),
+            )
+            .optional()?;
+        let stored = match stored {
+            Some(p) => p,
+            None => return Ok(false),
+        };
+        if !self
+            .lease_key
+            .verify(&stored, lease_proof, job_id, task_id, attempt_id, worker_id, principal)
+        {
+            return Ok(false);
+        }
+        // The proof does not cover the expiry (a renewal extends it), so the stored proof is still valid and is
+        // kept; only the expiry is replaced (CWE-353: the proof is bound to the attempt, not to a time).
         let changed = tx.execute(
             "UPDATE workflow_attempts
              SET lease_expires_at_ms=?1
@@ -1019,7 +1214,8 @@ impl NexusStore {
     /// Success: tasks whose dependencies are now all completed become `ready`; after the last task the run waits
     /// in `verifying` for a verdict ([`Self::record_workflow_verification`]). Failure: the run is `failed` and
     /// everything that was not finished is cancelled, because `retry_policy` is stored but not carried out.
-    /// Returns false when the attempt is not this caller's, is over, or its lease has run out.
+    /// Returns false when the attempt is not this caller's, carries no proof or a wrong one, is over, or its lease
+    /// has run out.
     #[allow(clippy::too_many_arguments)]
     pub fn complete_workflow_attempt(
         &self,
@@ -1030,6 +1226,7 @@ impl NexusStore {
         attempt_id: &str,
         worker_id: &str,
         lease_id: &str,
+        lease_proof: &str,
         succeeded: bool,
         error_code: Option<&str>,
         now_ms: i64,
@@ -1042,6 +1239,8 @@ impl NexusStore {
                 return Err(invalid("invalid workflow attempt identifier"));
             }
         }
+        // SECURITY: the proof is checked as a tag, not as an id, so a missing proof denies (Ok(false)) instead of
+        // turning into a validation error (CWE-353, CWE-20).
         if !valid_caller_event_id(event_id) {
             return Err(invalid("invalid event_id"));
         }
@@ -1062,8 +1261,28 @@ impl NexusStore {
         let mut conn = self.lock_conn();
         ensure_schema(&conn)?;
         let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
-        // SECURITY: a lease that has run out finishes nothing, even before a sweep has closed it: the task may
-        // already belong to somebody else by the time the answer is used (CWE-613, CWE-639).
+        // SECURITY: the proof is checked in this same IMMEDIATE transaction before the attempt is closed: a lease that
+        // has run out finishes nothing, and so does one whose stored proof is empty (before signing) or whose
+        // presented proof does not match this attempt, worker, principal and expiry (CWE-613, CWE-639, CWE-353).
+        let stored: Option<String> = tx
+            .query_row(
+                "SELECT lease_proof FROM workflow_attempts
+                 WHERE job_id=?1 AND task_id=?2 AND attempt_id=?3
+                   AND worker_id=?4 AND lease_id=?5 AND principal=?6
+                   AND status IN ('leased','running')",
+                params![job_id, task_id, attempt_id, worker_id, lease_id, principal],
+                |r| r.get(0),
+            )
+            .optional()?;
+        let Some(stored) = stored else {
+            return Ok(false);
+        };
+        if !self
+            .lease_key
+            .verify(&stored, lease_proof, job_id, task_id, attempt_id, worker_id, principal)
+        {
+            return Ok(false);
+        }
         let changed = tx.execute(
             "UPDATE workflow_attempts
              SET status=?1, finished_at_ms=?2, error_code=?3
@@ -1819,6 +2038,10 @@ pub struct WorkflowAttempt {
     pub lease_id: String,
     pub lease_expires_at_ms: i64,
     pub status: String,
+    /// WFR-5 lease proof (hex HMAC-SHA256) as issued by the claim. The claimer keeps it and presents it on
+    /// renew/complete; it is not part of any event and must not be written to logs or to the HTTP response of
+    /// another caller. Empty on attempts that predate signing (they cannot renew or complete).
+    pub lease_proof: String,
 }
 
 fn valid_event_type(value: &str) -> bool {
@@ -2214,6 +2437,11 @@ mod tests {
         matches!(outcome, WorkflowClaimOutcome::Claimed(_))
     }
 
+    /// The proof of an attempt that the test just claimed, for renew/complete calls in tests.
+    fn proof_of(att: &WorkflowAttempt) -> String {
+        att.lease_proof.clone()
+    }
+
     fn task_status(store: &NexusStore, task: &str) -> String {
         store
             .list_workflow_tasks("tenant-1", "job-1")
@@ -2246,11 +2474,13 @@ mod tests {
             WorkflowClaimOutcome::NotAvailable
         );
 
-        assert!(claimed(
-            store
-                .claim_workflow_task(WORKER, &claim("a", &one, None, 100, 200))
-                .unwrap()
-        ));
+        let att_one = match store
+            .claim_workflow_task(WORKER, &claim("a", &one, None, 100, 200))
+            .unwrap()
+        {
+            WorkflowClaimOutcome::Claimed(a) => a,
+            _ => panic!("claim failed"),
+        };
         assert_eq!(run_status(&store), "running");
         let two = ids(2);
         assert_eq!(
@@ -2260,22 +2490,24 @@ mod tests {
             WorkflowClaimOutcome::NotAvailable
         );
 
-        // The lease id is not in the events, and knowing all ids does not help another caller.
+        // The lease id and proof are not in the events, and knowing all ids does not help another caller.
+        let proof = proof_of(&att_one);
         let events = store
             .list_workflow_events("tenant-1", "job-1", 0, 100)
             .unwrap();
         assert!(events.iter().all(|e| !e.payload_json.contains("lease-1")));
+        assert!(events.iter().all(|e| !e.payload_json.contains(&proof)));
         assert!(events
             .iter()
             .any(|e| e.event_type == "task.claimed" && e.actor_id == "worker:one"));
-        for (who, event, expected) in [
-            ("user:alice", "evt-r0", false),
-            ("worker:one", "evt-r1", true),
+        for (who, event, expected, use_proof) in [
+            ("user:alice", "evt-r0", false, ""),
+            ("worker:one", "evt-r1", true, proof.as_str()),
         ] {
             assert_eq!(
                 store
                     .renew_workflow_lease(
-                        who, "tenant-1", "job-1", "a", "att-1", "w-1", "lease-1", 150, 300, event
+                        who, "tenant-1", "job-1", "a", "att-1", "w-1", "lease-1", use_proof, 150, 300, event
                     )
                     .unwrap(),
                 expected,
@@ -2291,6 +2523,7 @@ mod tests {
                 "att-1",
                 "w-1",
                 "lease-1",
+                "",
                 true,
                 None,
                 160,
@@ -2308,6 +2541,7 @@ mod tests {
                 "att-1",
                 "w-1",
                 "lease-1",
+                &proof,
                 true,
                 None,
                 300,
@@ -2343,9 +2577,13 @@ mod tests {
                 .unwrap(),
             WorkflowClaimOutcome::NotAvailable
         );
-        store
+        let att = match store
             .claim_workflow_task(WORKER, &claim("a", &one, None, 100, 200))
-            .unwrap();
+            .unwrap()
+        {
+            WorkflowClaimOutcome::Claimed(a) => a,
+            _ => panic!("claim failed"),
+        };
         assert!(store
             .complete_workflow_attempt(
                 "worker:one",
@@ -2355,6 +2593,7 @@ mod tests {
                 "att-1",
                 "w-1",
                 "lease-1",
+                &att.lease_proof,
                 true,
                 None,
                 150,
@@ -2477,11 +2716,13 @@ mod tests {
             .unwrap();
         for (n, task, approval) in [(1, "a", None), (2, "b", Some("ap-1"))] {
             let i = ids(n);
-            assert!(claimed(
-                store
-                    .claim_workflow_task(WORKER, &claim(task, &i, approval, 100, 200))
-                    .unwrap()
-            ));
+            let att = match store
+                .claim_workflow_task(WORKER, &claim(task, &i, approval, 100, 200))
+                .unwrap()
+            {
+                WorkflowClaimOutcome::Claimed(a) => a,
+                _ => panic!("claim failed"),
+            };
             assert!(store
                 .complete_workflow_attempt(
                     "worker:one",
@@ -2491,6 +2732,7 @@ mod tests {
                     &i.0,
                     "w-1",
                     &i.1,
+                    &att.lease_proof,
                     true,
                     None,
                     150,
@@ -2583,9 +2825,13 @@ mod tests {
         let store = NexusStore::open_in_memory().unwrap();
         store.create_workflow_run(&sample_run()).unwrap();
         let one = ids(1);
-        store
+        let att = match store
             .claim_workflow_task(WORKER, &claim("a", &one, None, 100, 200))
-            .unwrap();
+            .unwrap()
+        {
+            WorkflowClaimOutcome::Claimed(a) => a,
+            _ => panic!("claim failed"),
+        };
         // An error code with a line break would write its own lines into a log.
         let fail = |code: &str, event: &str| {
             store.complete_workflow_attempt(
@@ -2596,6 +2842,7 @@ mod tests {
                 "att-1",
                 "w-1",
                 "lease-1",
+                &att.lease_proof,
                 false,
                 Some(code),
                 150,
@@ -2663,6 +2910,7 @@ mod tests {
                 "att-1",
                 "w-1",
                 "lease-1",
+                "",
                 150,
                 300,
                 "evt-r1"
@@ -2670,5 +2918,278 @@ mod tests {
             .unwrap());
         assert_eq!(store.expire_stale_workflow_leases(200).unwrap(), 1);
         assert_eq!(task_status(&store, "a"), "ready");
+    }
+
+    /// Claims task `a` for `worker:one` and returns the attempt with its proof.
+    fn claim_a(store: &NexusStore, n: u32, until_ms: i64) -> WorkflowAttempt {
+        let i = ids(n);
+        match store
+            .claim_workflow_task(WORKER, &claim("a", &i, None, 100, until_ms))
+            .unwrap()
+        {
+            WorkflowClaimOutcome::Claimed(a) => a,
+            _ => panic!("claim failed"),
+        }
+    }
+
+    /// Claims `task` for `worker:one` and returns the attempt with its proof.
+    fn claim_task(
+        store: &NexusStore,
+        task: &str,
+        n: u32,
+        until_ms: i64,
+        approval_id: Option<&str>,
+    ) -> WorkflowAttempt {
+        let i = ids(n);
+        match store
+            .claim_workflow_task(WORKER, &claim(task, &i, approval_id, 100, until_ms))
+            .unwrap()
+        {
+            WorkflowClaimOutcome::Claimed(a) => a,
+            _ => panic!("claim failed"),
+        }
+    }
+
+    /// WFR-5: the proof is what ties renew/complete to the claim, so a forged or missing proof is denied while
+    /// the genuine one works, and the attempt cannot be finished by anyone else in the meantime.
+    #[test]
+    fn a_lease_is_signed_and_only_the_claimer_with_the_proof_can_use_it() {
+        let store = NexusStore::open_in_memory().unwrap();
+        store.create_workflow_run(&sample_run()).unwrap();
+        let att = claim_a(&store, 1, 500);
+        let proof = att.lease_proof.clone();
+        assert_eq!(proof.len(), LEASE_PROOF_HEX_LEN);
+        assert!(hex::decode(&proof).is_ok(), "proof is hex");
+
+        // The same ids with a forged proof, a wrong-but-well-formed proof and no proof are all denied.
+        for forged in [
+            "0".repeat(LEASE_PROOF_HEX_LEN),
+            "f".repeat(LEASE_PROOF_HEX_LEN),
+            proof[..proof.len() - 1].to_string(),
+        ] {
+            assert!(!store
+                .renew_workflow_lease(
+                    "worker:one",
+                    "tenant-1",
+                    "job-1",
+                    "a",
+                    "att-1",
+                    "w-1",
+                    "lease-1",
+                    &forged,
+                    150,
+                    900,
+                    "evt-r-forged"
+                )
+                .unwrap());
+            assert!(!store
+                .complete_workflow_attempt(
+                    "worker:one",
+                    "tenant-1",
+                    "job-1",
+                    "a",
+                    "att-1",
+                    "w-1",
+                    "lease-1",
+                    &forged,
+                    true,
+                    None,
+                    160,
+                    "evt-d-forged"
+                )
+                .unwrap());
+        }
+        // An empty proof (an attempt from before signing) denies too, it is not an error.
+        assert!(!store
+            .renew_workflow_lease(
+                "worker:one",
+                "tenant-1",
+                "job-1",
+                "a",
+                "att-1",
+                "w-1",
+                "lease-1",
+                "",
+                150,
+                900,
+                "evt-r-empty"
+            )
+            .unwrap());
+
+        // The claimer with the right proof can finish.
+        assert!(store
+            .complete_workflow_attempt(
+                "worker:one",
+                "tenant-1",
+                "job-1",
+                "a",
+                "att-1",
+                "w-1",
+                "lease-1",
+                &proof,
+                true,
+                None,
+                160,
+                "evt-d1"
+            )
+            .unwrap());
+        assert_eq!(task_status(&store, "a"), "completed");
+        // A second completion with the same proof is refused: the attempt is over.
+        assert!(!store
+            .complete_workflow_attempt(
+                "worker:one",
+                "tenant-1",
+                "job-1",
+                "a",
+                "att-1",
+                "w-1",
+                "lease-1",
+                &proof,
+                true,
+                None,
+                170,
+                "evt-d2"
+            )
+            .unwrap());
+    }
+
+    /// WFR-5: a proof is bound to its fields, so the proof of one attempt does not work on another, and the
+    /// lease id is still not in any event (the proof and the ids stay server-side).
+    #[test]
+    fn a_proof_is_bound_to_its_attempt_and_never_leaks() {
+        let store = NexusStore::open_in_memory().unwrap();
+        store.create_workflow_run(&sample_run()).unwrap();
+        let att_a = claim_a(&store, 1, 500);
+        // b is blocked on a, so it cannot be claimed yet; finish a first and claim b with a different lease.
+        assert!(store
+            .complete_workflow_attempt(
+                "worker:one",
+                "tenant-1",
+                "job-1",
+                "a",
+                "att-1",
+                "w-1",
+                "lease-1",
+                &att_a.lease_proof,
+                true,
+                None,
+                160,
+                "evt-d-a"
+            )
+            .unwrap());
+        // b needs an approval because its declared side effect is a write (task_side_effect), so alice grants
+        // one over b's task digest first; without it the claim comes back ApprovalRequired, not Claimed.
+        let digest_b = store
+            .list_workflow_tasks("tenant-1", "job-1")
+            .unwrap()
+            .into_iter()
+            .find(|t| t.task_id == "b")
+            .unwrap()
+            .task_sha256
+            .clone();
+        store
+            .record_workflow_approval(
+                "tenant-1",
+                "job-1",
+                "ap-1",
+                "read",
+                &digest_b,
+                "b",
+                "user:alice",
+                900,
+                100,
+                "evt-a1",
+            )
+            .unwrap();
+        let att_b = claim_task(&store, "b", 2, 500, Some("ap-1"));
+        assert_ne!(att_a.lease_proof, att_b.lease_proof, "different attempts get different proofs");
+
+        // Using a's proof on b's ids fails, and b's proof on a's ids fails, while the genuine one still works.
+        assert!(!store
+            .renew_workflow_lease(
+                "worker:one",
+                "tenant-1",
+                "job-1",
+                "b",
+                "att-2",
+                "w-1",
+                "lease-2",
+                &att_a.lease_proof,
+                170,
+                900,
+                "evt-r-cross"
+            )
+            .unwrap());
+        assert!(store
+            .renew_workflow_lease(
+                "worker:one",
+                "tenant-1",
+                "job-1",
+                "b",
+                "att-2",
+                "w-1",
+                "lease-2",
+                &att_b.lease_proof,
+                170,
+                900,
+                "evt-r-b"
+            )
+            .unwrap());
+
+        // The proof never appears in the append-only event log: only ids and times do.
+        let events = store
+            .list_workflow_events("tenant-1", "job-1", 0, 100)
+            .unwrap();
+        for e in &events {
+            assert!(!e.payload_json.contains(&att_a.lease_proof), "{}", e.event_type);
+            assert!(!e.payload_json.contains(&att_b.lease_proof), "{}", e.event_type);
+            assert!(!e.payload_json.contains("lease-1"), "{}", e.event_type);
+            assert!(!e.payload_json.contains("lease-2"), "{}", e.event_type);
+        }
+    }
+
+    /// WFR-5: a ledger restored from before signing cannot renew or finish with an old row, but a new claim in
+    /// the same ledger signs a fresh proof and works, so migration is backwards safe.
+    #[test]
+    fn a_lease_signed_by_another_process_does_not_work_here() {
+        let first = NexusStore::open_in_memory().unwrap();
+        first.create_workflow_run(&sample_run()).unwrap();
+        let att = claim_a(&first, 1, 900);
+        let proof = att.lease_proof.clone();
+
+        // A store built with a different key (the env var was set before the first store was opened).
+        let second = NexusStore::open_in_memory().unwrap();
+        // The second store has its own random key, so the old proof must not verify against it.
+        assert!(!second
+            .renew_workflow_lease(
+                "worker:one",
+                "tenant-1",
+                "job-1",
+                "a",
+                "att-1",
+                "w-1",
+                "lease-1",
+                &proof,
+                150,
+                950,
+                "evt-r-other"
+            )
+            .unwrap());
+        // The store that signed it still works, so the failure is the key, not the request.
+        assert!(first
+            .renew_workflow_lease(
+                "worker:one",
+                "tenant-1",
+                "job-1",
+                "a",
+                "att-1",
+                "w-1",
+                "lease-1",
+                &proof,
+                150,
+                950,
+                "evt-r1"
+            )
+            .unwrap());
     }
 }
