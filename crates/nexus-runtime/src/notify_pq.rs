@@ -336,6 +336,18 @@ mod tests {
         [0xA5u8; 64]
     }
 
+    /// Pins the FIPS 203 key/ciphertext sizes and that the size constants
+    /// agree with what `wrap` produces (so a future constant edit fails here
+    /// rather than silently changing the wire format).
+    #[test]
+    fn fips203_sizes() {
+        assert_eq!(EK_LEN, 1184);
+        assert_eq!(CT_LEN, 1088);
+        assert_eq!(DK_LEN, 2400);
+        assert_eq!(HYBRID_MIN, CT_LEN + 16 + 48);
+        assert_eq!(HYBRID_MAX, CT_LEN + 16 + 4096);
+    }
+
     /// Round trip: wrap a fake "inner Noise message" for a device EK,
     /// unwrap with the device DK, recover the bytes; the wire length is
     /// exactly CT_LEN + inner + 16.

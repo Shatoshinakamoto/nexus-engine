@@ -565,7 +565,8 @@ mod tests {
 
     /// Extracts the fixed message of an `InvalidInput` error, so assertions
     /// test the oracle-free fixed strings (CWE-209) without depending on
-    /// the `Display` prefix ("Invalid input: ").
+    /// the `Display` prefix ("Invalid input: "). Takes the error by value;
+    /// callers that also want to print it bind it first.
     fn msg(e: RuntimeError) -> String {
         match e {
             RuntimeError::InvalidInput(m) => m,
@@ -815,9 +816,10 @@ mod tests {
             Some(&hex::encode([0u8; 1184])),
         );
         if let Err(e) = garbage_result {
+            let m = msg(e);
             assert!(
-                msg(e).starts_with("notify: pq"),
-                "refusal must carry a fixed notify: pq error, got {e}"
+                m.starts_with("notify: pq"),
+                "refusal must carry a fixed notify: pq error, got {m}"
             );
         }
         // Nothing was stored by the failed registrations.

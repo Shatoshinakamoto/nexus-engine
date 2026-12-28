@@ -1,3 +1,34 @@
+## 2026-12-27 — Hybrid ML-KEM-768 sealed box for push notifications (NTI-93, option D)
+
+### Added
+- **`crates/nexus-runtime/src/notify_pq.rs`** (new, `pq` feature): ML-KEM-768 (FIPS 203) via
+  aws-lc-rs `kem::ML_KEM_768` — key generation, encapsulation-key validation, and a
+  `wrap`/`unwrap` pair that seals an inner Noise message under a per-event ML-KEM
+  encapsulation, derives a ChaCha20-Poly1305 key with HKDF-SHA256
+  (`nexus-notify-pq-v1` info, Noise prologue as salt, NIST SP 800-56C), and binds the
+  device id and event sequence into both the key and the nonce.
+- **`crates/nexus-runtime/src/notify_push.rs`**: `SealedEvent.pq` (optional, skipped when
+  absent so classical builds stay byte-compatible), `DeviceKeys.pq`, `Device.register_pq`
+  (accepts an optional PQ encapsulation key; refuses it when the build has no `pq`
+  feature with a fixed error, fail closed), a `seal_for` dispatcher that picks the hybrid
+  or classical seal per device, and a hybrid branch in `open` that refuses hybrid events
+  to non-PQ devices and classical events to PQ devices (CWE-757 downgrade protection).
+  A new `cap439`/hybrid test set exercises the round trip, a PQ device refusing a
+  classical event, a classical device refusing a hybrid event, a different device's DK
+  being rejected, tampering, sequence/device binding, and size bounds before crypto.
+- `crates/nexus-runtime/Cargo.toml`: `aws-lc-rs.workspace = true` and a `pq = []` feature.
+- `crates/nexus-runtime/src/lib.rs`: `#[cfg(feature = "pq")] pub(crate) mod notify_pq;`
+- Docs: `docs/features/post-quantum-tls.md` (new §8a), `docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md`
+  (NTI-93 row), `docs/roadmap/MASTER-ROADMAP-CHECKLIST.txt` (NTI-93 status),
+  `docs/SECURITY-LOG.md` and `docs/CHANGELOG.md` (this date).
+
+### Changed
+- Push-notify events to a device that registered a PQ key now carry a second, hybrid layer;
+  every other device and every build without `pq` is byte-for-byte the classical path.
+
+### Fixed
+- (none)
+
 ## 2026-12-27 — ALR-6 sanitizer pass in CI, matrix ingestion helper, checklist status refresh
 
 ### Added
