@@ -1,0 +1,30 @@
+{
+  "schema": "nexus-bench-metrics/1",
+  "harness": "alr8-matrix",
+  "metrics": [
+    {
+      "name": "latency_ms_median",
+      "value": 3327.351,
+      "unit": "ms",
+      "context": "alternative:cpu"
+    },
+    {
+      "name": "prompts_ok",
+      "value": 3.0,
+      "unit": "",
+      "context": "alternative:cpu"
+    },
+    {
+      "name": "latency_ms_median",
+      "value": 368.736,
+      "unit": "ms",
+      "context": "native:cpu"
+    },
+    {
+      "name": "prompts_ok",
+      "value": 3.0,
+      "unit": "",
+      "context": "native:cpu"
+    }
+  ]
+}

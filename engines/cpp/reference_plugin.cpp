@@ -37,7 +37,13 @@ static inline float f16_decode_u16(uint16_t h) {
     } else {
         bits = (sign << 31) | ((exp + 127 - 15) << 23) | (man << 13);
     }
-    return *reinterpret_cast<const float *>(&bits);
+    // SECURITY (CWE-190 / strict aliasing): the float is materialised through
+    // memcpy, not a type-punned reinterpret_cast. Type-punning uint32_t to
+    // float is UB under C++11 strict aliasing and would let -O2 reorder the
+    // bit-field construction.
+    float r;
+    std::memcpy(&r, &bits, sizeof(r));
+    return r;
 }
 
 static uint32_t ref_abi_version(void) {

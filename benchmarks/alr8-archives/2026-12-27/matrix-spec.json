@@ -1,0 +1,19 @@
+[
+  {
+    "endpoint": "http://127.0.0.1:18091",
+    "label": "nexus-python-ref (ALR-5 reference engine, torch CPU)",
+    "kind": "alternative",
+    "model": "Qwen/Qwen2.5-0.5B",
+    "model_format": "safetensors",
+    "device": "cpu",
+    "token_env": "ALR8_PYREF_TOKEN"
+  },
+  {
+    "endpoint": "http://127.0.0.1:11434",
+    "label": "ollama (native Ollama host service)",
+    "kind": "native",
+    "model": "hf.co/mradermacher/Clairvoyance-2b-GGUF:Clairvoyance-2b.Q8_0.gguf",
+    "model_format": "gguf",
+    "device": "cpu"
+  }
+]

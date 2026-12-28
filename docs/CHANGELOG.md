@@ -1,3 +1,35 @@
+## 2026-12-27 — ALR-6 fuzz archive + ALR-8 first live cross-engine matrix run
+
+### Added
+- **ALR-6 fuzz evidence archived.** `docs/roadmap/ALR-6-fuzz-and-sanitizer-run.md` records the
+  run of `tests/engines/fuzz_cpp_plugin.cpp` against the C++ reference kernel plugin
+  (MSYS2 MinGW 16.2.0, harness-documented `-O1 -g -fno-omit-frame-pointer`): 10 000 random
+  iterations — 1 578 accepted, 8 422 fail-closed rejections, 0 crashes — plus 16/16
+  boundary probes rejected with documented error codes.
+  ASan/UBSan are documented as unavailable on this toolchain (no `libasan`/`libubsan`, no clang,
+  no `mingw-w64-x86_64-libasan` package); the fallback plain build was used, with the
+  sanitizer run recorded as a CI follow-up.
+- **ALR-8 first real matrix run archived.** `docs/roadmap/ALR-8-first-matrix-archive.md` records a
+  live two-engine sweep of `scripts/alr8_cross_engine_bench.py` (no stub): the ALR-5 Python
+  reference engine (`engines/python/server.py`, Qwen2.5-0.5B safetensors, CPU) on 127.0.0.1:18091
+  and a live Ollama host service (`Clairvoyance-2b` GGUF, CPU) on 127.0.0.1:11434. 3/3 prompts
+  OK on both; combined JSON + `bench_metrics.py`-compatible metrics in
+  `benchmarks/alr8-archives/2026-12-27/` (`matrix-spec.json`, `matrix.json`, `metrics.json`).
+  Open: GPU column (no GPU on this host) and a model-matched native-vs-alternative cell.
+
+### Changed
+- `docs/roadmap/ALTERNATIVE-RUNTIMES-PLAN.md`: ALR-6 and ALR-8 status rows updated from
+  "fuzzed inputs + archive" / "real matrix run + archive" to the results above.
+
+### Fixed
+- `engines/cpp/reference_plugin.cpp` (`f16_decode_u16`, ALR-6): the binary16→binary32
+  bit-pattern conversion materialised the float through a `reinterpret_cast`
+  type-pun, which is undefined behaviour under C++11 strict aliasing and a
+  `-Wstrict-aliasing` / `-Wuninitialized` warning at `-O2` (CWE-190 class). It now
+  copies the bits with `std::memcpy`, which the C++ standard explicitly allows for
+  bit-pattern conversion. Fuzz re-run after the fix: 10 000 iterations, 1 578 ok,
+  8 422 rejected, 0 crashes, plus all 16 boundary probes rejected.
+
 ## 2026-12-27 — Post-quantum hybrid handshake for the mesh (NTI-93) and the kernel-plugin C++ reference (ALR-6)
 
 ### Added
