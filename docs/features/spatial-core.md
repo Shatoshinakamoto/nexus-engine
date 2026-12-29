@@ -16,6 +16,7 @@
 
 ## 3. How it is secure
 
+- **Security standards:** Enforces `NIST SP 800-53 AC-3, SI-10` and `OWASP ASVS V5.1` input validation at every DAG, vector export, and critic boundary.
 - **Draft-only engineering disclaimer:** Required in every validated DAG and embedded verbatim in SVG and DXF outputs — generated blueprints are never certified construction or fabrication drawings.
 - **No host execution (`CCR-6`, `CWE-94`):** Rejects `SandboxBoundary::HostUnisolated`.
 - **Injection defense (`CWE-79` & DXF):** `escape_xml()` escapes all XML metacharacters and strips control characters; labels reject control characters during validation so forged DXF group codes cannot pass.

@@ -76,6 +76,8 @@ pub mod farm_placement;
 pub mod fullstack_ecosystem_routes;
 pub mod inkling2_looped;
 pub mod jarvis_opensky_assistant;
+/// NMCP-03 (U37): cross-runtime empirical MCP benchmark analyzer and budget gate.
+pub mod mcp_benchmark;
 /// NMCP-02 (U37): toggleable native MCP pack catalog, license/sandbox gates, and deferred search.
 pub mod native_mcp_registry;
 pub mod northpole_colibri_v2;
@@ -98,6 +100,10 @@ pub mod privacy_broker_optout;
 pub mod rewind_fork_repair;
 /// SPATIAL-01..03 (U39): hierarchical SpatialDagV1 IR, SVG/DXF blueprint emitter, and critic contract.
 pub mod spatial_core;
+/// SPATIAL-06 (U39): per-item license-gated manifest filter for spatial training corpora.
+pub mod spatial_datasets;
+/// SPATIAL-05 (U39): UE5 Blueprint preflight & argv-only Blender/Godot/Unity bridge planner.
+pub mod spatial_engine_bridges;
 pub mod speculative_branch;
 /// RTM-13: superposed drafts cost gate and KV-budget planner (library, no caller yet).
 pub mod superposed_drafts;

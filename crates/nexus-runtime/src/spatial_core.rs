@@ -417,6 +417,7 @@ pub fn validate_spatial_dag(dag: &SpatialDagV1) -> Result<ValidatedSpatialDag, S
         return Err(SpatialError::MissingDisclaimer);
     }
     if !dag.sandbox.is_isolated() {
+        // SECURITY: reject unisolated host execution for untrusted spatial builds (CCR-6, CWE-94).
         return Err(SpatialError::SandboxRequired);
     }
     check_label(&dag.project_id)?;
