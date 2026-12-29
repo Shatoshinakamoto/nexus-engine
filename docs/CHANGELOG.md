@@ -1,3 +1,14 @@
+## 2026-12-29 - SAM 3D, generative 3D, and parametric CAD/BIM interchange contract (`3DCAD-01..03`), CI golden path fix, and philosophy guide
+
+### Added
+- `crates/nexus-runtime/src/cad_3d_interchange.rs`: clean-room registry, license/region/GPU consent gates, GPL/LGPL subprocess-only enforcement, sandbox boundary check (`CCR-6`), path/magic-byte validation, and argv-only preview for Meta SAM 3D Body/Objects, `TRELLIS.2`, `Hunyuan3D`, `build123d`, `CadQuery`, `OpenSCAD`, `IfcOpenShell`, and Blender CLI ([page](features/sam3d-generative-cad.md)).
+- Read-only upstream metadata pins in `third_party/{sam-3d-body,sam-3d-objects,trellis2,build123d,ifcopenshell}.UPSTREAM.json` (no code vendored, no weights bundled).
+- `claude-ui/src/components/Cad3DStudioCard.tsx` mounted on the **Research** view (`CCR-3` picker-first preset/backend/file selector with explicit consent & sandbox badges; zero GPU probe or idle timers).
+- `CLAUDE.md` Section 9 referencing the Hybrid Universal Engineering Philosophy (strictly subordinate to Sections 1–3).
+
+### Fixed
+- `.github/workflows/ci.yml`: pass `--bins "$CARGO_TARGET_DIR/release"` instead of hardcoded `target/release` to `scripts/cli_golden.py` so `main` CI finds `nexus-sheet` and `nexus-bench` when `/mnt/cargo-target` is used.
+
 ## 2026-12-26 - `update` and `train-lora` keep the free-space floor
 
 ### Fixed
