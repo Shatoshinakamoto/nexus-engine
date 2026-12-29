@@ -552,7 +552,7 @@ pub async fn workflow_task_claim_handler(
         Ok(WorkflowClaimOutcome::CapabilityMissing(missing)) => refused(
             StatusCode::FORBIDDEN,
             &format!(
-                "the worker lacks required capabilities or its lease outlasts the task deadline: {}",
+                "the worker lacks required capabilities: {}",
                 missing.join(", ")
             ),
         ),

@@ -534,14 +534,18 @@ fn task_side_effect(task_json: &str) -> (String, bool) {
 
 /// The capabilities a task requires, read from its stored contract JSON.
 ///
-/// What the contract declares about a task: the capabilities it needs and the wall clock it lives in
-/// (`budget.max_wall_time_ms`, falling back to `timeout_ms`).
+/// The capabilities a task requires, read from its stored contract JSON.
 ///
 /// SECURITY: deny by default (CWE-20, CWE-863). A stored task that does not parse or that carries a
 /// malformed capability list is an error, never "nothing required", so a corrupt or hand-edited row
 /// cannot claim to need no capability to slip a claim through. The contract validator restricts these
 /// tokens on ingest; this is the stored-value path for rows written before it.
-fn task_declares(task_json: &str) -> Result<(Vec<String>, Option<u64>), StoreError> {
+///
+/// The budget (`budget.max_wall_time_ms`, falling back to `timeout_ms`) is deliberately NOT read here:
+/// the gateway does not enforce it (a lease is a session window, not the task's total work time), and
+/// enforcement is the worker's local runtime policy (WFR-8). Reading it and ignoring it would invite a
+/// future gate on a number the plan says is not the gateway's to enforce.
+fn task_declares(task_json: &str) -> Result<Vec<String>, StoreError> {
     let value: serde_json::Value = serde_json::from_str(task_json)
         .map_err(|_| invalid("stored task JSON does not parse"))?;
     let caps = match value.get("required_capabilities") {
@@ -569,12 +573,7 @@ fn task_declares(task_json: &str) -> Result<(Vec<String>, Option<u64>), StoreErr
             out
         }
     };
-    let budget_wall = value
-        .get("budget")
-        .and_then(|b| b.get("max_wall_time_ms"))
-        .and_then(|v| v.as_u64());
-    let timeout = value.get("timeout_ms").and_then(|v| v.as_u64());
-    Ok((caps, budget_wall.or(timeout)))
+    Ok(caps)
 }
 
 /// Refuses a claim the job's own declarations do not allow: the worker must declare every capability
@@ -586,7 +585,7 @@ fn task_declares(task_json: &str) -> Result<(Vec<String>, Option<u64>), StoreErr
 /// claim gate: a lease is a session window, not the task's total work time, so capping it against the
 /// budget would be wrong.
 fn claim_refusal(task_json: &str, worker_capabilities: &[String]) -> Result<Result<(), Vec<String>>, StoreError> {
-    let (required, _wall_ms) = task_declares(task_json)?;
+    let required = task_declares(task_json)?;
     let missing: Vec<String> = required
         .iter()
         .filter(|cap| !worker_capabilities.iter().any(|have| have.as_str() == cap.as_str()))
@@ -1117,16 +1116,18 @@ impl NexusStore {
         let mut conn = self.lock_conn();
         ensure_schema(&conn)?;
         let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
-        // The run's start: a lease is refused when it outlives the task's own wall clock measured from here.
-        let run_meta: Option<(String, i64)> = tx
+        // The run must be live. Only its state gates the claim: the lease is a session window, so the
+        // run's start time and the task's budget are not consulted here (budget enforcement is the
+        // worker's own runtime policy, WFR-8).
+        let run_status: Option<String> = tx
             .query_row(
-                "SELECT status, created_at_ms FROM workflow_runs
+                "SELECT status FROM workflow_runs
                  WHERE tenant_id=?1 AND job_id=?2",
                 params![claim.tenant_id, job_id],
-                |r| Ok((r.get(0)?, r.get(1)?)),
+                |r| r.get(0),
             )
             .optional()?;
-        let Some((run_status, _run_created_at_ms)) = run_meta else {
+        let Some(run_status) = run_status else {
             return Ok(WorkflowClaimOutcome::NotAvailable);
         };
         if !matches!(run_status.as_str(), "queued" | "running") {
@@ -1146,8 +1147,10 @@ impl NexusStore {
             tx.commit()?;
             return Ok(WorkflowClaimOutcome::NotAvailable);
         };
-        // SECURITY: the job's own declarations gate the lease — capabilities the worker must have and a
-        // lease that fits the task's wall clock. A refusal writes nothing (CWE-863, CWE-20, CWE-789).
+        // SECURITY: the job's own declarations gate the lease — the worker must declare every capability
+        // the task requires. A refusal writes nothing (CWE-863, CWE-20, CWE-789). The task's budget is
+        // not part of this gate: a lease is a session window, so an out-of-budget lease is legal for the
+        // worker to accept and the worker must stop when its own budget says so (WFR-8).
         match claim_refusal(&task_json, claim.worker_capabilities)? {
             Ok(()) => {}
             Err(missing) => {
@@ -1551,15 +1554,16 @@ impl NexusStore {
         let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
         // Close leases that ran out first: a dead worker's task must become claimable again by this pick.
         expire_leases_in(&tx, now_ms, Some(job_id))?;
-        // The run's start: a lease is refused when it outlives the task's own wall clock.
-        let run_meta: Option<(String, i64)> = tx
+        // The run must be live. Only its state gates the claim; the run's start time is not
+        // consulted because budget enforcement is the worker's own runtime policy (WFR-8).
+        let run_status: Option<String> = tx
             .query_row(
-                "SELECT status, created_at_ms FROM workflow_runs WHERE tenant_id=?1 AND job_id=?2",
+                "SELECT status FROM workflow_runs WHERE tenant_id=?1 AND job_id=?2",
                 params![tenant_id, job_id],
-                |r| Ok((r.get(0)?, r.get(1)?)),
+                |r| r.get(0),
             )
             .optional()?;
-        let Some((run_status, _run_created_at_ms)) = run_meta else {
+        let Some(run_status) = run_status else {
             tx.commit()?;
             return Ok(SchedulerClaim::NotAvailable);
         };
@@ -2387,9 +2391,10 @@ pub enum WorkflowClaimOutcome {
     ApprovalRequired,
     /// The approval is unknown, for something else, used, expired, or given by the claiming worker itself.
     ApprovalRefused,
-    /// The worker did not declare a capability the task requires, or its lease outlives the task's own
-    /// budget/timeout. Nothing was claimed: the caller must fix the lease or declare the capability and
-    /// ask again (CWE-20, CWE-863; the job's declarations are the contract, not a hint).
+    /// The worker did not declare a capability the task requires. Nothing was claimed: the caller must
+    /// declare the capability and ask again (CWE-20, CWE-863; the job's declarations are the contract,
+    /// not a hint). Budgets, egress and timeouts are not checked here — a lease is a session window and
+    /// the worker enforces them locally (WFR-8).
     CapabilityMissing(Vec<String>),
 }
 
