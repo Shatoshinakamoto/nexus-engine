@@ -7,12 +7,14 @@ this is a Windows build of the project owner's fork of Kairos-IDE
 unofficial and not affiliated with haelyra, the author of Kairos-IDE. Any other IDE may implement this page too. Our
 own IDE, NEXUS P2P IDE, does not use it and has its own plan row (FQK-41).
 
-**Status:** draft, 2026-12-22, status updated 2026-12-26. NEXUS has the parts that do not depend on Windows, with tests
+**Status:** draft, 2026-12-27, status updated 2026-12-27. NEXUS has the parts that do not depend on Windows, with tests
 that compare them with this page (`claude-rust/core/src/external_ide.rs`): the command lines and times, the exit codes
 and their texts, reading the text line, the rules for the Open button, and the limit of three presses. The registry
-value, the consent and the start of a control program are not built, the table in section 2 has no entry, and nothing
-here has been tried with an IDE on a Windows PC. MUST and MUST NOT mark fixed rules. NEXUS tests its own rules. The team that builds the IDE tests the
-rules for the IDE.
+value is read and the tile is wired to it (`claude-rust/core/src/ide_registry.rs`, read in `ide_choice.rs`), with a
+test that writes and removes a value of this page and gets one of the three fixed words back; but the names of the
+table in section 2 are still empty, so no public build reads anything and nothing has been tried with an IDE on a
+Windows PC. The consent and the start of a control program are not built. MUST and MUST NOT mark fixed rules. NEXUS
+tests its own rules. The team that builds the IDE tests the rules for the IDE.
 
 **Licence and origin.** This page is part of nexus-engine (MIT OR Apache-2.0). A program under any licence may
 implement it. It has two sources:

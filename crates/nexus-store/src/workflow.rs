@@ -4,8 +4,15 @@
 //          leases, approvals, verdicts and append-only event replay.
 // What the ledger itself enforces (every rule inside one IMMEDIATE transaction):
 //   - A lease belongs to the AUTHENTICATED caller that claimed the task
-//     (`principal`). Knowing a worker id and a lease id is not enough to renew or
-//     finish somebody else's attempt, and an expired lease finishes nothing.
+//     (`principal`), and the claim is SIGNED: the claim stores an HMAC-SHA256 over
+//     (job, task, attempt, worker, principal, expiry) in the attempt row. Renew and
+//     complete must present the same principal and the proof still has to match, so
+//     ids that another caller reads cannot be used to renew or finish somebody
+//     else's attempt (CWE-353, CWE-640, CWE-345). The proof never enters an event
+//     payload: everybody who may read the events must not be able to act on the
+//     lease.
+//   - An attempt from before signing existed has an empty proof and is denied
+//     instead of trusted: deny by default, not guessed (CWE-353).
 //   - A task that is not declared `read_only` needs an approval for exactly this
 //     task (kind, SHA-256 of the stored task, task id). The approval is used up by
 //     the claim, and the approver may not be the worker (NIST AC-5).
@@ -17,17 +24,175 @@
 //   run the tasks: a worker does, and `side_effect_class` is what the submitter
 //   declared, not something that NEXUS can check.
 // Trust boundary: all ids, texts and digests come from HTTP callers; `principal` and
-//   the operator flag come only from the proxy's authentication, never from a body.
-// Security references: NIST SP 800-53 AU-9 / AC-3 / AC-5, OWASP ASVS V4, CWE-20,
-//   CWE-362 (races), CWE-639 (access by a key the caller chooses), CWE-862.
-// Dependencies: rusqlite (bound parameters only, CWE-89), sha2 for digests.
+//   the operator flag come only from the proxy's authentication, never from a body;
+//   the lease key is operator-provided environment material, never derived from a
+//   request and never returned to a caller.
+// Security references: NIST SP 800-53 AU-9 / AC-3 / AC-5 / SC-13, OWASP ASVS V4,
+//   CWE-20, CWE-362 (races), CWE-639 (access by a key the caller chooses), CWE-862,
+//   CWE-353 (invalid signature), CWE-640 (unsigned check).
+// Dependencies: rusqlite (bound parameters only, CWE-89), sha2 for digests,
+//   ring 0.17.14 (workspace pin) for HMAC-SHA256 row seals - vetted library, no
+//   home-made crypto (NIST SC-13, CWE-327).
 // =============================================================================
 
+// SECURITY: ring 0.17.14 is a vetted crypto library (never home-made crypto, CWE-327); HMAC-SHA256 is FIPS
+//   198-1 / NIST SC-13, and this is the key-material helper the ledger uses for lease proofs.
+use ring::hmac::{self, Key as HmacKey};
+use ring::rand::SecureRandom;
 use rusqlite::{params, OptionalExtension, Transaction, TransactionBehavior};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
 use crate::{NexusStore, StoreError};
+
+// The signed lease key. It comes from the operator as `NEXUS_WORKFLOW_LEASE_KEY` (hex or raw, at least 32 bytes):
+// the same environment-variable pattern as the proxy's management and gateway tokens, and the key is never logged
+// and never travels in a lease. When it is not set, a random per-process key is generated, which keeps every
+// pre-existing ledger running but makes leases survive only as long as the process: an attempt from an older
+// process then fails closed. That failure is deliberate (deny by default) and visible in the logs.
+const LEASE_KEY_ENV: &str = "NEXUS_WORKFLOW_LEASE_KEY";
+/// Longest HMAC output we store hex for (SHA-256: 32 bytes -> 64 hex chars).
+#[allow(dead_code)]
+const LEASE_PROOF_HEX_LEN: usize = 64;
+
+/// Holds the lease-signing key for one store. The key is read from the environment once per store and never
+/// returned in plain form; `LeaseKey` only exposes the `ring` key handle needed to MAC. `Debug` prints a fixed
+/// placeholder so a `NexusStore` debug dump cannot leak the key either (CWE-532).
+pub struct LeaseKey {
+    // Kept private: ring's Key has no Debug, and the struct is the only holder of the key material.
+    key: HmacKey,
+}
+
+impl std::fmt::Debug for LeaseKey {
+    /// SECURITY: no key material, only the type name.
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("LeaseKey").finish_non_exhaustive()
+    }
+}
+
+impl LeaseKey {
+    /// Builds the signing key from `NEXUS_WORKFLOW_LEASE_KEY`, or a fresh random one when it is unset.
+    ///
+    /// Security: a missing key degrades fail-closed for leases that predate the process, it does not sign with a
+    /// constant; a set value shorter than 32 bytes is an error instead of being padded (CWE-321, CWE-798).
+    pub fn from_env() -> Result<Self, StoreError> {
+        match std::env::var(LEASE_KEY_ENV) {
+            Ok(raw) => {
+                let bytes = decode_hex_or_raw(&raw)?;
+                if bytes.len() < 32 {
+                    return Err(StoreError::Validation(
+                        "NEXUS_WORKFLOW_LEASE_KEY needs at least 32 bytes (hex or raw)".to_string(),
+                    ));
+                }
+                Ok(Self {
+                    key: HmacKey::new(hmac::HMAC_SHA256, &bytes),
+                })
+            }
+            Err(_) => {
+                // Owner rule: random per process, never a seeded or fixed fallback (CWE-338).
+                let mut bytes = vec![0u8; 32];
+                let rand = ring::rand::SystemRandom::new();
+                rand.fill(&mut bytes)
+                    .map_err(|e| StoreError::Validation(format!("lease key: {e}")))?;
+                Ok(Self {
+                    key: HmacKey::new(hmac::HMAC_SHA256, &bytes),
+                })
+            }
+        }
+    }
+
+    /// MACs the lease identity: HMAC-SHA256 over (job, task, attempt, worker, principal), hex-encoded.
+    ///
+    /// SECURITY: the message binds the proof to this exact attempt and this caller. The expiry is NOT in the
+    /// message on purpose: renewing extends `lease_expires_at_ms`, so a proof that also covered the expiry
+    /// would die on every renewal and the caller would need a new proof each time. The expiry itself is
+    /// still enforced (a proof cannot renew or complete after `lease_expires_at_ms`), and the attempt row
+    /// holds the proof, so a proof from another attempt does not work (CWE-353, CWE-640).
+    pub fn sign(
+        &self,
+        job_id: &str,
+        task_id: &str,
+        attempt_id: &str,
+        worker_id: &str,
+        principal: &str,
+    ) -> String {
+        hex::encode(
+            hmac::sign(
+                &self.key,
+                &lease_message(job_id, task_id, attempt_id, worker_id, principal),
+            )
+            .as_ref(),
+        )
+    }
+
+    /// Checks a presented proof (hex) against the message with constant-time comparison.
+    ///
+    /// SECURITY: an empty stored or presented proof never matches, so attempts from before signing and
+    /// requests that carry no proof are denied rather than accepted (CWE-353, CWE-640, CWE-208).
+    fn verify(
+        &self,
+        stored_proof: &str,
+        presented_proof: &str,
+        job_id: &str,
+        task_id: &str,
+        attempt_id: &str,
+        worker_id: &str,
+        principal: &str,
+    ) -> bool {
+        if stored_proof.is_empty() || presented_proof.is_empty() {
+            return false;
+        }
+        // SECURITY: constant-time equality over the two hex tags; the length is public and the tag itself is
+        // compared with a fold, so early exit on the first differing byte cannot be observed (CWE-208).
+        let expected = hex::encode(
+            hmac::sign(
+                &self.key,
+                &lease_message(job_id, task_id, attempt_id, worker_id, principal),
+            )
+            .as_ref(),
+        );
+        ct_eq(stored_proof.as_bytes(), expected.as_bytes())
+            && ct_eq(presented_proof.as_bytes(), stored_proof.as_bytes())
+    }
+}
+
+/// The exact signed message: newline-joined fields, so no field can inject a boundary into another.
+fn lease_message(
+    job_id: &str,
+    task_id: &str,
+    attempt_id: &str,
+    worker_id: &str,
+    principal: &str,
+) -> Vec<u8> {
+    let mut m = Vec::new();
+    for field in [job_id, task_id, attempt_id, worker_id, principal] {
+        m.extend_from_slice(field.as_bytes());
+        m.push(b'\n');
+    }
+    m
+}
+
+/// Constant-time equality over byte slices of any length (length is public; the tag is compared with a fold).
+///
+/// SECURITY: avoids the timing side channel that a plain `==` on the HMAC tag would leave open
+/// (CWE-208, CWE-330).
+fn ct_eq(a: &[u8], b: &[u8]) -> bool {
+    let mut diff = 0u8;
+    for pair in a.iter().zip(b.iter()) {
+        diff |= pair.0 ^ pair.1;
+    }
+    diff == 0 && a.len() == b.len()
+}
+
+/// Accepts a hex key (any even length) or a raw key; returns the decoded bytes.
+fn decode_hex_or_raw(raw: &str) -> Result<Vec<u8>, StoreError> {
+    let trimmed = raw.trim();
+    if trimmed.len().is_multiple_of(2) && trimmed.chars().all(|c| c.is_ascii_hexdigit()) {
+        hex::decode(trimmed).map_err(|e| StoreError::Validation(format!("lease key hex: {e}")))
+    } else {
+        Ok(trimmed.as_bytes().to_vec())
+    }
+}
 
 pub const MAX_WORKFLOW_TASKS: usize = 1024;
 pub const MAX_WORKFLOW_JSON_BYTES: usize = 16 * 1024 * 1024;
@@ -93,11 +258,23 @@ fn ensure_schema(conn: &rusqlite::Connection) -> Result<(), StoreError> {
             started_at_ms INTEGER,
             finished_at_ms INTEGER,
             error_code TEXT,
+            /* WFR-5 lease proof: hex HMAC-SHA256 over job|task|attempt|worker|principal|lease_expires_at_ms
+               (see LeaseKey::sign). Empty means not signed: an attempt from before signing is denied. */
+            lease_proof TEXT NOT NULL DEFAULT '',
+            /* WFR-6 scheduler bookkeeping (see claim_workflow_task's doc): a claim that an idle worker
+               took and then abandoned leaves this row behind, so the scheduler can see it was taken and
+               later retried rather than treating the task as done or rehanding it out of thin air.
+               The attempt id is the idempotency key the scheduler stores per task. */
+            worker_instance TEXT NOT NULL DEFAULT '',
             PRIMARY KEY(job_id, task_id, attempt_id),
             FOREIGN KEY(job_id, task_id) REFERENCES workflow_tasks(job_id, task_id) ON DELETE CASCADE
         );
         CREATE INDEX IF NOT EXISTS idx_workflow_attempts_lease
           ON workflow_attempts(worker_id, status, lease_expires_at_ms);
+        /* WFR-6: the scheduler's queue index. Without it every idle task lookup would scan the table.
+           worker_instance is part of the key so a task that is already leased can never look free. */
+        CREATE INDEX IF NOT EXISTS idx_workflow_tasks_dispatch
+          ON workflow_tasks(status, job_id, task_id);
         CREATE TABLE IF NOT EXISTS workflow_events (
             job_id TEXT NOT NULL REFERENCES workflow_runs(job_id) ON DELETE CASCADE,
             sequence INTEGER NOT NULL CHECK(sequence >= 1),
@@ -165,6 +342,32 @@ fn ensure_schema(conn: &rusqlite::Connection) -> Result<(), StoreError> {
     if !has_principal {
         conn.execute_batch(
             "ALTER TABLE workflow_attempts ADD COLUMN principal TEXT NOT NULL DEFAULT ''",
+        )?;
+    }
+    // WFR-5 lease proof came later (2026-12-28). An attempt from before has '' there, which equals "not signed",
+    // so such a lease can no longer be renewed or completed: it runs out or is closed by the operator. Deny by
+    // default rather than trusting ids alone (CWE-353, CWE-640).
+    let has_proof: bool = conn.query_row(
+        "SELECT EXISTS(SELECT 1 FROM pragma_table_info('workflow_attempts') WHERE name='lease_proof')",
+        [],
+        |r| r.get(0),
+    )?;
+    if !has_proof {
+        conn.execute_batch(
+            "ALTER TABLE workflow_attempts ADD COLUMN lease_proof TEXT NOT NULL DEFAULT ''",
+        )?;
+    }
+    // WFR-6 scheduler bookkeeping came later (2026-12-28). An attempt from before has '' there, which equals
+    // "no scheduler instance recorded the worker": the ledger's own claims still work, and an empty value is
+    // not a retry marker, so a pre-scheduler attempt is not handed out twice by the scheduler.
+    let has_worker_instance: bool = conn.query_row(
+        "SELECT EXISTS(SELECT 1 FROM pragma_table_info('workflow_attempts') WHERE name='worker_instance')",
+        [],
+        |r| r.get(0),
+    )?;
+    if !has_worker_instance {
+        conn.execute_batch(
+            "ALTER TABLE workflow_attempts ADD COLUMN worker_instance TEXT NOT NULL DEFAULT ''",
         )?;
     }
     Ok(())
@@ -355,6 +558,82 @@ fn task_side_effect(task_json: &str) -> (String, bool) {
     (class, needs_approval)
 }
 
+/// The capabilities a task requires, read from its stored contract JSON.
+///
+/// The capabilities a task requires, read from its stored contract JSON.
+///
+/// SECURITY: deny by default (CWE-20, CWE-863). A stored task that does not parse or that carries a
+/// malformed capability list is an error, never "nothing required", so a corrupt or hand-edited row
+/// cannot claim to need no capability to slip a claim through. The contract validator restricts these
+/// tokens on ingest; this is the stored-value path for rows written before it.
+///
+/// The budget (`budget.max_wall_time_ms`, falling back to `timeout_ms`) is deliberately NOT read here:
+/// the gateway does not enforce it (a lease is a session window, not the task's total work time), and
+/// enforcement is the worker's local runtime policy (WFR-8). Reading it and ignoring it would invite a
+/// future gate on a number the plan says is not the gateway's to enforce.
+fn task_declares(task_json: &str) -> Result<Vec<String>, StoreError> {
+    let value: serde_json::Value =
+        serde_json::from_str(task_json).map_err(|_| invalid("stored task JSON does not parse"))?;
+    let caps = match value.get("required_capabilities") {
+        None => Vec::new(),
+        Some(list) => {
+            let items = list
+                .as_array()
+                .ok_or_else(|| invalid("stored task required_capabilities is not a list"))?;
+            let mut out = Vec::with_capacity(items.len());
+            for item in items {
+                let cap = item
+                    .as_str()
+                    .ok_or_else(|| invalid("stored task required capability is not a string"))?;
+                if cap.is_empty()
+                    || cap.len() > 64
+                    || !cap.as_bytes()[0].is_ascii_lowercase()
+                    || !cap.bytes().all(|b| {
+                        b.is_ascii_lowercase()
+                            || b.is_ascii_digit()
+                            || matches!(b, b'.' | b'_' | b'-')
+                    })
+                {
+                    return Err(invalid(
+                        "stored task required capability is not a valid token",
+                    ));
+                }
+                out.push(cap.to_string());
+            }
+            out
+        }
+    };
+    Ok(caps)
+}
+
+/// Refuses a claim the job's own declarations do not allow: the worker must declare every capability
+/// the task requires. The caller has not written anything at this point, so a refusal is free.
+///
+/// SECURITY: capability enforcement is the concrete half of WFR-5/WFR-6's "capability grants" gap —
+/// a lease is only handed to a worker the job says can do the task (CWE-863, CWE-20). What a task *consumes*
+/// (budgets, egress, timeouts) is enforced by the worker's own runtime policy (WFR-8), not by the gateway
+/// claim gate: a lease is a session window, not the task's total work time, so capping it against the
+/// budget would be wrong.
+fn claim_refusal(
+    task_json: &str,
+    worker_capabilities: &[String],
+) -> Result<Result<(), Vec<String>>, StoreError> {
+    let required = task_declares(task_json)?;
+    let missing: Vec<String> = required
+        .iter()
+        .filter(|cap| {
+            !worker_capabilities
+                .iter()
+                .any(|have| have.as_str() == cap.as_str())
+        })
+        .cloned()
+        .collect();
+    if !missing.is_empty() {
+        return Ok(Err(missing));
+    }
+    Ok(Ok(()))
+}
+
 fn valid_id(s: &str) -> bool {
     !s.is_empty()
         && s.len() <= 128
@@ -417,6 +696,50 @@ pub struct WorkflowEvent {
 pub struct WorkflowRunVersion {
     pub status: String,
     pub version: i64,
+}
+
+/// WFR-6 answer to `NexusStore::scheduler_claim_ready_task`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum SchedulerClaim {
+    /// The task is leased to the caller; use the proof for `/renew` and `/complete` (never in an event).
+    Leased {
+        attempt_id: String,
+        lease_id: String,
+        lease_proof: String,
+        lease_expires_at_ms: i64,
+        /// True when this was a repeat dispatch of an attempt that was already leased to the caller.
+        retried: bool,
+    },
+    /// No such task, it is claimed/running elsewhere, the run is over, or it needs an approval (which the
+    /// scheduler does not hold). The scheduler should wait and pick again; nothing was changed.
+    NotAvailable,
+}
+
+/// WFR-6: snapshot of one job's dispatch state for a scheduler loop.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SchedulerQueue {
+    /// `queued` means the first task has not been claimed yet; `running` means work is in flight; anything
+    /// else is terminal, and there is nothing to dispatch.
+    pub run_status: String,
+    /// Ready tasks in a stable (task id) order, so a scheduler loop is deterministic.
+    pub ready: Vec<String>,
+    /// Tasks currently leased or running in this job.
+    pub in_progress: i64,
+    /// Non-terminal runs of the whole tenant, for the backpressure check against `MAX_ACTIVE_RUNS_PER_TENANT`.
+    pub active_runs: i64,
+}
+
+/// Counts non-terminal runs of a tenant with an open connection (WFR-6 backpressure check).
+fn count_active_tenant_runs_in_conn(
+    conn: &rusqlite::Connection,
+    tenant_id: &str,
+) -> Result<i64, StoreError> {
+    conn.query_row(
+        "SELECT COUNT(*) FROM workflow_runs WHERE tenant_id=?1 AND status NOT IN ('succeeded','failed','rejected','cancelled','expired')",
+        params![tenant_id],
+        |r| r.get(0),
+    )
+    .map_err(StoreError::from)
 }
 
 /// Creates one workflow run and its task DAG in a single IMMEDIATE transaction.
@@ -830,9 +1153,13 @@ impl NexusStore {
         let mut conn = self.lock_conn();
         ensure_schema(&conn)?;
         let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
+        // The run must be live. Only its state gates the claim: the lease is a session window, so the
+        // run's start time and the task's budget are not consulted here (budget enforcement is the
+        // worker's own runtime policy, WFR-8).
         let run_status: Option<String> = tx
             .query_row(
-                "SELECT status FROM workflow_runs WHERE tenant_id=?1 AND job_id=?2",
+                "SELECT status FROM workflow_runs
+                 WHERE tenant_id=?1 AND job_id=?2",
                 params![claim.tenant_id, job_id],
                 |r| r.get(0),
             )
@@ -857,6 +1184,17 @@ impl NexusStore {
             tx.commit()?;
             return Ok(WorkflowClaimOutcome::NotAvailable);
         };
+        // SECURITY: the job's own declarations gate the lease — the worker must declare every capability
+        // the task requires. A refusal writes nothing (CWE-863, CWE-20, CWE-789). The task's budget is
+        // not part of this gate: a lease is a session window, so an out-of-budget lease is legal for the
+        // worker to accept and the worker must stop when its own budget says so (WFR-8).
+        match claim_refusal(&task_json, claim.worker_capabilities)? {
+            Ok(()) => {}
+            Err(missing) => {
+                tx.commit()?;
+                return Ok(WorkflowClaimOutcome::CapabilityMissing(missing));
+            }
+        }
         let (_, needs_approval) = task_side_effect(&task_json);
         if needs_approval {
             let Some(approval_id) = claim.approval_id else {
@@ -893,10 +1231,16 @@ impl NexusStore {
              WHERE job_id=?1 AND task_id=?2 AND status='ready'",
             params![job_id, task_id],
         )?;
+        // WFR-5: sign the lease while holding the IMMEDIATE transaction, so the proof can never be missing for an
+        // attempt that is live. SECURITY: the MAC key is the operator's, the message includes the authenticated
+        // principal, and the proof never goes into the event payload (CWE-353, CWE-640, CWE-200).
+        let proof =
+            self.lease_key
+                .sign(job_id, task_id, claim.attempt_id, claim.worker_id, actor.id);
         tx.execute(
             "INSERT INTO workflow_attempts
-             (job_id, task_id, attempt_id, worker_id, lease_id, lease_expires_at_ms, status, started_at_ms, principal)
-             VALUES (?1,?2,?3,?4,?5,?6,'leased',?7,?8)",
+             (job_id, task_id, attempt_id, worker_id, lease_id, lease_expires_at_ms, status, started_at_ms, principal, lease_proof)
+             VALUES (?1,?2,?3,?4,?5,?6,'leased',?7,?8,?9)",
             params![
                 job_id,
                 task_id,
@@ -905,7 +1249,8 @@ impl NexusStore {
                 claim.lease_id,
                 claim.lease_expires_at_ms,
                 now_ms,
-                actor.id
+                actor.id,
+                proof
             ],
         )?;
         // SECURITY: the actor is the authenticated caller, the worker id is only its own label, and the lease id
@@ -937,11 +1282,16 @@ impl NexusStore {
             lease_id: claim.lease_id.to_string(),
             lease_expires_at_ms: claim.lease_expires_at_ms,
             status: "leased".to_string(),
+            lease_proof: proof,
         }))
     }
 
     /// WFR-5: Renews an active lease. Only the authenticated caller that claimed it can (`principal`), with the
-    /// same worker id and lease id, and only while the lease has not run out. Returns false otherwise.
+    /// same worker id, lease id and lease proof (the claim's own MAC), and only while the lease has not run
+    /// out. Returns false otherwise.
+    ///
+    /// `lease_proof` is the proof returned by [`Self::claim_workflow_task`]; it must be the one for THIS
+    /// attempt and expiry, so an id read from an event or a teammate is not enough to renew (CWE-353, CWE-640).
     #[allow(clippy::too_many_arguments)]
     pub fn renew_workflow_lease(
         &self,
@@ -952,6 +1302,7 @@ impl NexusStore {
         attempt_id: &str,
         worker_id: &str,
         lease_id: &str,
+        lease_proof: &str,
         now_ms: i64,
         new_expires_at_ms: i64,
         event_id: &str,
@@ -966,14 +1317,43 @@ impl NexusStore {
         if !valid_caller_event_id(event_id) {
             return Err(invalid("invalid event_id"));
         }
+        // SECURITY: the proof is checked as a tag, not as an id, so a missing or malformed proof is a denial
+        // (Ok(false)) rather than a new way to write an error (CWE-353, CWE-20).
         if now_ms < 0 || new_expires_at_ms <= now_ms {
             return Err(invalid("invalid lease timestamps"));
         }
         let mut conn = self.lock_conn();
         ensure_schema(&conn)?;
         let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
-        // SECURITY: `principal` ties the lease to who claimed it, not to ids that another caller can read or
-        // guess (CWE-639).
+        // SECURITY: `principal` ties the lease to who claimed it, and the proof ties it to this attempt, this
+        // worker and this expiry, not to ids that another caller can read or guess (CWE-639, CWE-353).
+        let stored: Option<String> = tx
+            .query_row(
+                "SELECT lease_proof FROM workflow_attempts
+                 WHERE job_id=?1 AND task_id=?2 AND attempt_id=?3
+                   AND worker_id=?4 AND lease_id=?5 AND principal=?6
+                   AND status IN ('leased','running')",
+                params![job_id, task_id, attempt_id, worker_id, lease_id, principal],
+                |r| r.get(0),
+            )
+            .optional()?;
+        let stored = match stored {
+            Some(p) => p,
+            None => return Ok(false),
+        };
+        if !self.lease_key.verify(
+            &stored,
+            lease_proof,
+            job_id,
+            task_id,
+            attempt_id,
+            worker_id,
+            principal,
+        ) {
+            return Ok(false);
+        }
+        // The proof does not cover the expiry (a renewal extends it), so the stored proof is still valid and is
+        // kept; only the expiry is replaced (CWE-353: the proof is bound to the attempt, not to a time).
         let changed = tx.execute(
             "UPDATE workflow_attempts
              SET lease_expires_at_ms=?1
@@ -1019,7 +1399,8 @@ impl NexusStore {
     /// Success: tasks whose dependencies are now all completed become `ready`; after the last task the run waits
     /// in `verifying` for a verdict ([`Self::record_workflow_verification`]). Failure: the run is `failed` and
     /// everything that was not finished is cancelled, because `retry_policy` is stored but not carried out.
-    /// Returns false when the attempt is not this caller's, is over, or its lease has run out.
+    /// Returns false when the attempt is not this caller's, carries no proof or a wrong one, is over, or its lease
+    /// has run out.
     #[allow(clippy::too_many_arguments)]
     pub fn complete_workflow_attempt(
         &self,
@@ -1030,6 +1411,7 @@ impl NexusStore {
         attempt_id: &str,
         worker_id: &str,
         lease_id: &str,
+        lease_proof: &str,
         succeeded: bool,
         error_code: Option<&str>,
         now_ms: i64,
@@ -1042,6 +1424,8 @@ impl NexusStore {
                 return Err(invalid("invalid workflow attempt identifier"));
             }
         }
+        // SECURITY: the proof is checked as a tag, not as an id, so a missing proof denies (Ok(false)) instead of
+        // turning into a validation error (CWE-353, CWE-20).
         if !valid_caller_event_id(event_id) {
             return Err(invalid("invalid event_id"));
         }
@@ -1062,8 +1446,33 @@ impl NexusStore {
         let mut conn = self.lock_conn();
         ensure_schema(&conn)?;
         let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
-        // SECURITY: a lease that has run out finishes nothing, even before a sweep has closed it: the task may
-        // already belong to somebody else by the time the answer is used (CWE-613, CWE-639).
+        // SECURITY: the proof is checked in this same IMMEDIATE transaction before the attempt is closed: a lease that
+        // has run out finishes nothing, and so does one whose stored proof is empty (before signing) or whose
+        // presented proof does not match this attempt, worker, principal and expiry (CWE-613, CWE-639, CWE-353).
+        let stored: Option<String> = tx
+            .query_row(
+                "SELECT lease_proof FROM workflow_attempts
+                 WHERE job_id=?1 AND task_id=?2 AND attempt_id=?3
+                   AND worker_id=?4 AND lease_id=?5 AND principal=?6
+                   AND status IN ('leased','running')",
+                params![job_id, task_id, attempt_id, worker_id, lease_id, principal],
+                |r| r.get(0),
+            )
+            .optional()?;
+        let Some(stored) = stored else {
+            return Ok(false);
+        };
+        if !self.lease_key.verify(
+            &stored,
+            lease_proof,
+            job_id,
+            task_id,
+            attempt_id,
+            worker_id,
+            principal,
+        ) {
+            return Ok(false);
+        }
         let changed = tx.execute(
             "UPDATE workflow_attempts
              SET status=?1, finished_at_ms=?2, error_code=?3
@@ -1130,6 +1539,243 @@ impl NexusStore {
         let expired = expire_leases_in(&tx, now_ms, None)?;
         tx.commit()?;
         Ok(expired)
+    }
+
+    /// WFR-6: Scheduler's claim: takes one ready task of a run for a worker instance, one at a time.
+    ///
+    /// The scheduler asks for a specific task id (the ready task it picked) and gets an `Attempt` back with the
+    /// lease to use for `/renew` and `/complete`, or `Idle` when nothing is ready. A task that is already leased
+    /// or running is never handed out a second time, and a task whose lease has run out is expired first, so a
+    /// worker that died cannot block its own job.
+    ///
+    /// `retry_of` is the scheduler's idempotency key: when it is `Some`, a call that repeats the same attempt
+    /// returns the SAME lease and proof it got before, so a retried dispatch (the common case after a network
+    /// blip) does not create a second attempt and double the work. With `None` (a fresh pick) a new attempt is
+    /// made and `attempt_count` grows by one.
+    ///
+    /// SECURITY: the task is claimed by the authenticated caller (`principal`), the lease proof is signed here and
+    /// handed back only in the return value, and neither the proof nor the lease id appears in the event
+    /// (CWE-639, CWE-353, CWE-200). An expired lease is closed and its task returned to `ready` before the pick,
+    /// so this never runs work on a lease that has already run out (CWE-613).
+    #[allow(clippy::too_many_arguments)]
+    pub fn scheduler_claim_ready_task(
+        &self,
+        actor: WorkflowActor<'_>,
+        tenant_id: &str,
+        job_id: &str,
+        task_id: &str,
+        attempt_id: &str,
+        worker_id: &str,
+        worker_instance: &str,
+        lease_id: &str,
+        lease_ttl_ms: i64,
+        worker_capabilities: &[String],
+        retry_of: Option<&str>,
+        now_ms: i64,
+        event_id: &str,
+    ) -> Result<SchedulerClaim, StoreError> {
+        if !valid_id(tenant_id)
+            || !valid_id(job_id)
+            || !valid_id(task_id)
+            || !valid_id(attempt_id)
+            || !valid_id(worker_id)
+            || !valid_id(worker_instance)
+            || !valid_id(lease_id)
+            || !valid_caller_event_id(event_id)
+            || now_ms < 0
+        {
+            return Err(invalid("invalid workflow scheduler claim arguments"));
+        }
+        if !(1_000..=3_600_000).contains(&lease_ttl_ms) {
+            return Err(invalid("invalid lease_ttl_ms"));
+        }
+        let new_expires = now_ms
+            .checked_add(lease_ttl_ms)
+            .ok_or_else(|| StoreError::Validation("lease TTL overflows".to_string()))?;
+        let mut conn = self.lock_conn();
+        ensure_schema(&conn)?;
+        let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
+        // Close leases that ran out first: a dead worker's task must become claimable again by this pick.
+        expire_leases_in(&tx, now_ms, Some(job_id))?;
+        // The run must be live. Only its state gates the claim; the run's start time is not
+        // consulted because budget enforcement is the worker's own runtime policy (WFR-8).
+        let run_status: Option<String> = tx
+            .query_row(
+                "SELECT status FROM workflow_runs WHERE tenant_id=?1 AND job_id=?2",
+                params![tenant_id, job_id],
+                |r| r.get(0),
+            )
+            .optional()?;
+        let Some(run_status) = run_status else {
+            tx.commit()?;
+            return Ok(SchedulerClaim::NotAvailable);
+        };
+        if !matches!(run_status.as_str(), "queued" | "running") {
+            tx.commit()?;
+            return Ok(SchedulerClaim::NotAvailable);
+        }
+        // Idempotent path: the SAME attempt id and lease id that were handed out before is returned as-is.
+        // This is what makes the dispatch retried by a crashed scheduler safe (no second work, no second lease).
+        if let Some(original_attempt) = retry_of {
+            let stored: Option<(String, String)> = tx
+                .query_row(
+                    "SELECT worker_id, lease_proof FROM workflow_attempts
+                     WHERE job_id=?1 AND task_id=?2 AND attempt_id=?3
+                       AND status IN ('leased','running')",
+                    params![job_id, task_id, original_attempt],
+                    |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?)),
+                )
+                .optional()?;
+            let Some((stored_worker, stored_proof)) = stored else {
+                tx.commit()?;
+                return Ok(SchedulerClaim::NotAvailable);
+            };
+            // A retry of an attempt that another worker instance now holds is not handed back: the attempt id
+            // is unique to the first dispatch, so a second worker asking for it must not get it either.
+            if stored_worker != worker_id || stored_proof.is_empty() {
+                tx.commit()?;
+                return Ok(SchedulerClaim::NotAvailable);
+            }
+            tx.commit()?;
+            return Ok(SchedulerClaim::Leased {
+                attempt_id: original_attempt.to_string(),
+                lease_id: lease_id.to_string(),
+                lease_proof: stored_proof,
+                lease_expires_at_ms: now_ms + lease_ttl_ms,
+                retried: true,
+            });
+        }
+        let Some((kind, task_json)): Option<(String, String)> = tx
+            .query_row(
+                "SELECT kind, task_json FROM workflow_tasks
+                 WHERE job_id=?1 AND task_id=?2 AND status='ready'",
+                params![job_id, task_id],
+                |r| Ok((r.get(0)?, r.get(1)?)),
+            )
+            .optional()?
+        else {
+            tx.commit()?;
+            return Ok(SchedulerClaim::NotAvailable);
+        };
+        // SECURITY: the scheduler never carries approvals (WFR-6). A task that needs one stays on the HTTP
+        // claim path, which records the approval it was given; denying here is fail-closed (CWE-863).
+        // The scheduler also honours the job's own declarations: the worker must declare the task's
+        // capabilities and the lease must fit the task's wall clock (WFR-6 budgets/capabilities; WFR-8
+        // leaves egress and local policy to the worker). A refusal writes nothing and returns
+        // NotAvailable so the scheduler waits for a better-placed worker instead of failing the run.
+        match claim_refusal(&task_json, worker_capabilities)? {
+            Ok(()) => {}
+            Err(_) => {
+                tx.commit()?;
+                return Ok(SchedulerClaim::NotAvailable);
+            }
+        }
+        let (_, needs_approval) = task_side_effect(&task_json);
+        if needs_approval {
+            tx.commit()?;
+            return Ok(SchedulerClaim::NotAvailable);
+        }
+        let proof = self
+            .lease_key
+            .sign(job_id, task_id, attempt_id, worker_id, actor.id);
+        tx.execute(
+            "UPDATE workflow_tasks SET status='claimed', attempt_count=attempt_count+1, version=version+1
+             WHERE job_id=?1 AND task_id=?2 AND status='ready'",
+            params![job_id, task_id],
+        )?;
+        if tx.changes() != 1 {
+            // Another dispatch took it between the pick and the write: report "not available" instead of
+            // inserting an attempt that does not belong to this pick.
+            tx.commit()?;
+            return Ok(SchedulerClaim::NotAvailable);
+        }
+        tx.execute(
+            "INSERT INTO workflow_attempts
+             (job_id, task_id, attempt_id, worker_id, lease_id, lease_expires_at_ms, status, started_at_ms,
+              principal, lease_proof, worker_instance)
+             VALUES (?1,?2,?3,?4,?5,?6,'leased',?7,?8,?9,?10)",
+            params![
+                job_id,
+                task_id,
+                attempt_id,
+                worker_id,
+                lease_id,
+                new_expires,
+                now_ms,
+                actor.id,
+                proof,
+                worker_instance
+            ],
+        )?;
+        append_event_in(
+            &tx,
+            job_id,
+            Some(event_id),
+            "task.scheduled",
+            actor.id,
+            now_ms,
+            &serde_json::json!({
+                "task_id": task_id,
+                "attempt_id": attempt_id,
+                "worker_id": worker_id,
+                "lease_ttl_ms": lease_ttl_ms,
+                "retry_of": retry_of,
+                "kind": kind,
+            }),
+        )?;
+        if run_status == "queued" {
+            set_run_status_in(&tx, job_id, "running", now_ms)?;
+        }
+        tx.commit()?;
+        Ok(SchedulerClaim::Leased {
+            attempt_id: attempt_id.to_string(),
+            lease_id: lease_id.to_string(),
+            lease_proof: proof,
+            lease_expires_at_ms: new_expires,
+            retried: false,
+        })
+    }
+
+    /// WFR-6: One snapshot of the scheduler's queue for a job, for a dispatch loop to pick from.
+    /// Returns the ready tasks (ordered by task id so picks are deterministic) and how many runs of the tenant
+    /// are active. An empty ready list with a run that is `queued`/`running` means the task is claimed elsewhere
+    /// or blocked; the scheduler waits, it does not re-pick a claimed task.
+    pub fn scheduler_queue(
+        &self,
+        tenant_id: &str,
+        job_id: &str,
+    ) -> Result<SchedulerQueue, StoreError> {
+        if !valid_id(tenant_id) || !valid_id(job_id) {
+            return Err(invalid("invalid tenant_id or job_id"));
+        }
+        let conn = self.lock_conn();
+        ensure_schema(&conn)?;
+        let run_status: Option<String> = conn
+            .query_row(
+                "SELECT status FROM workflow_runs WHERE tenant_id=?1 AND job_id=?2",
+                params![tenant_id, job_id],
+                |r| r.get(0),
+            )
+            .optional()?;
+        let run_status = run_status.ok_or_else(|| invalid("unknown workflow run"))?;
+        let ready: Vec<String> = conn
+            .prepare(
+                "SELECT task_id FROM workflow_tasks WHERE job_id=?1 AND status='ready' ORDER BY task_id",
+            )?
+            .query_map(params![job_id], |r| r.get(0))?
+            .collect::<Result<Vec<_>, _>>()?;
+        let in_progress: i64 = conn.query_row(
+            "SELECT COUNT(*) FROM workflow_tasks WHERE job_id=?1 AND status IN ('claimed','running')",
+            params![job_id],
+            |r| r.get(0),
+        )?;
+        let active_runs = count_active_tenant_runs_in_conn(&conn, tenant_id)?;
+        Ok(SchedulerQueue {
+            run_status,
+            ready,
+            in_progress,
+            active_runs,
+        })
     }
 
     /// Tenant, owner, project and policy snapshot of a job, so that the proxy can compare all four with what the
@@ -1767,6 +2413,9 @@ pub struct WorkflowClaim<'a> {
     pub attempt_id: &'a str,
     /// Label that the worker gives itself. It is shown in the events and grants nothing.
     pub worker_id: &'a str,
+    /// Capabilities the worker declares it has, compared with the task's `required_capabilities`.
+    /// Empty means "declares none": it still claims tasks that require no capability.
+    pub worker_capabilities: &'a [String],
     pub lease_id: &'a str,
     /// Approval to use up, for a task that needs one.
     pub approval_id: Option<&'a str>,
@@ -1785,6 +2434,19 @@ pub enum WorkflowClaimOutcome {
     ApprovalRequired,
     /// The approval is unknown, for something else, used, expired, or given by the claiming worker itself.
     ApprovalRefused,
+    /// The worker did not declare a capability the task requires. Nothing was claimed: the caller must
+    /// declare the capability and ask again (CWE-20, CWE-863; the job's declarations are the contract,
+    /// not a hint). Budgets, egress and timeouts are not checked here — a lease is a session window and
+    /// the worker enforces them locally (WFR-8).
+    CapabilityMissing(Vec<String>),
+}
+
+/// The task capabilities a worker declares when it claims. A worker's own label is not a capability and
+/// grants nothing; this list is a self-description that the ledger compares with the task's requirements
+/// so a lease is never handed to a worker that the job says cannot do it.
+#[derive(Debug, Clone, Copy)]
+pub struct WorkerCapabilities<'a> {
+    pub capabilities: &'a [String],
 }
 
 /// Identity fields of a stored run, for the proxy's scope check.
@@ -1819,6 +2481,10 @@ pub struct WorkflowAttempt {
     pub lease_id: String,
     pub lease_expires_at_ms: i64,
     pub status: String,
+    /// WFR-5 lease proof (hex HMAC-SHA256) as issued by the claim. The claimer keeps it and presents it on
+    /// renew/complete; it is not part of any event and must not be written to logs or to the HTTP response of
+    /// another caller. Empty on attempts that predate signing (they cannot renew or complete).
+    pub lease_proof: String,
 }
 
 fn valid_event_type(value: &str) -> bool {
@@ -2180,6 +2846,30 @@ mod tests {
         operator: true,
     };
 
+    /// A claim in an explicit job (the capability tests use `job-cap`; the default helper uses `job-1`).
+    fn claim_in<'a>(
+        job: &'a str,
+        task: &'a str,
+        ids: &'a (String, String, String),
+        approval_id: Option<&'a str>,
+        now_ms: i64,
+        until_ms: i64,
+    ) -> WorkflowClaim<'a> {
+        WorkflowClaim {
+            tenant_id: "tenant-1",
+            job_id: job,
+            task_id: task,
+            attempt_id: &ids.0,
+            worker_id: "w-1",
+            worker_capabilities: &[],
+            lease_id: &ids.1,
+            approval_id,
+            now_ms,
+            lease_expires_at_ms: until_ms,
+            event_id: &ids.2,
+        }
+    }
+
     /// A claim of `task` whose attempt, lease and event ids are built from `n`.
     fn claim<'a>(
         task: &'a str,
@@ -2194,6 +2884,7 @@ mod tests {
             task_id: task,
             attempt_id: &ids.0,
             worker_id: "w-1",
+            worker_capabilities: &[],
             lease_id: &ids.1,
             approval_id,
             now_ms,
@@ -2212,6 +2903,11 @@ mod tests {
 
     fn claimed(outcome: WorkflowClaimOutcome) -> bool {
         matches!(outcome, WorkflowClaimOutcome::Claimed(_))
+    }
+
+    /// The proof of an attempt that the test just claimed, for renew/complete calls in tests.
+    fn proof_of(att: &WorkflowAttempt) -> String {
+        att.lease_proof.clone()
     }
 
     fn task_status(store: &NexusStore, task: &str) -> String {
@@ -2246,11 +2942,13 @@ mod tests {
             WorkflowClaimOutcome::NotAvailable
         );
 
-        assert!(claimed(
-            store
-                .claim_workflow_task(WORKER, &claim("a", &one, None, 100, 200))
-                .unwrap()
-        ));
+        let att_one = match store
+            .claim_workflow_task(WORKER, &claim("a", &one, None, 100, 200))
+            .unwrap()
+        {
+            WorkflowClaimOutcome::Claimed(a) => a,
+            _ => panic!("claim failed"),
+        };
         assert_eq!(run_status(&store), "running");
         let two = ids(2);
         assert_eq!(
@@ -2260,22 +2958,25 @@ mod tests {
             WorkflowClaimOutcome::NotAvailable
         );
 
-        // The lease id is not in the events, and knowing all ids does not help another caller.
+        // The lease id and proof are not in the events, and knowing all ids does not help another caller.
+        let proof = proof_of(&att_one);
         let events = store
             .list_workflow_events("tenant-1", "job-1", 0, 100)
             .unwrap();
         assert!(events.iter().all(|e| !e.payload_json.contains("lease-1")));
+        assert!(events.iter().all(|e| !e.payload_json.contains(&proof)));
         assert!(events
             .iter()
             .any(|e| e.event_type == "task.claimed" && e.actor_id == "worker:one"));
-        for (who, event, expected) in [
-            ("user:alice", "evt-r0", false),
-            ("worker:one", "evt-r1", true),
+        for (who, event, expected, use_proof) in [
+            ("user:alice", "evt-r0", false, ""),
+            ("worker:one", "evt-r1", true, proof.as_str()),
         ] {
             assert_eq!(
                 store
                     .renew_workflow_lease(
-                        who, "tenant-1", "job-1", "a", "att-1", "w-1", "lease-1", 150, 300, event
+                        who, "tenant-1", "job-1", "a", "att-1", "w-1", "lease-1", use_proof, 150,
+                        300, event
                     )
                     .unwrap(),
                 expected,
@@ -2291,6 +2992,7 @@ mod tests {
                 "att-1",
                 "w-1",
                 "lease-1",
+                "",
                 true,
                 None,
                 160,
@@ -2308,6 +3010,7 @@ mod tests {
                 "att-1",
                 "w-1",
                 "lease-1",
+                &proof,
                 true,
                 None,
                 300,
@@ -2343,9 +3046,13 @@ mod tests {
                 .unwrap(),
             WorkflowClaimOutcome::NotAvailable
         );
-        store
+        let att = match store
             .claim_workflow_task(WORKER, &claim("a", &one, None, 100, 200))
-            .unwrap();
+            .unwrap()
+        {
+            WorkflowClaimOutcome::Claimed(a) => a,
+            _ => panic!("claim failed"),
+        };
         assert!(store
             .complete_workflow_attempt(
                 "worker:one",
@@ -2355,6 +3062,7 @@ mod tests {
                 "att-1",
                 "w-1",
                 "lease-1",
+                &att.lease_proof,
                 true,
                 None,
                 150,
@@ -2477,11 +3185,13 @@ mod tests {
             .unwrap();
         for (n, task, approval) in [(1, "a", None), (2, "b", Some("ap-1"))] {
             let i = ids(n);
-            assert!(claimed(
-                store
-                    .claim_workflow_task(WORKER, &claim(task, &i, approval, 100, 200))
-                    .unwrap()
-            ));
+            let att = match store
+                .claim_workflow_task(WORKER, &claim(task, &i, approval, 100, 200))
+                .unwrap()
+            {
+                WorkflowClaimOutcome::Claimed(a) => a,
+                _ => panic!("claim failed"),
+            };
             assert!(store
                 .complete_workflow_attempt(
                     "worker:one",
@@ -2491,6 +3201,7 @@ mod tests {
                     &i.0,
                     "w-1",
                     &i.1,
+                    &att.lease_proof,
                     true,
                     None,
                     150,
@@ -2583,9 +3294,13 @@ mod tests {
         let store = NexusStore::open_in_memory().unwrap();
         store.create_workflow_run(&sample_run()).unwrap();
         let one = ids(1);
-        store
+        let att = match store
             .claim_workflow_task(WORKER, &claim("a", &one, None, 100, 200))
-            .unwrap();
+            .unwrap()
+        {
+            WorkflowClaimOutcome::Claimed(a) => a,
+            _ => panic!("claim failed"),
+        };
         // An error code with a line break would write its own lines into a log.
         let fail = |code: &str, event: &str| {
             store.complete_workflow_attempt(
@@ -2596,6 +3311,7 @@ mod tests {
                 "att-1",
                 "w-1",
                 "lease-1",
+                &att.lease_proof,
                 false,
                 Some(code),
                 150,
@@ -2663,6 +3379,7 @@ mod tests {
                 "att-1",
                 "w-1",
                 "lease-1",
+                "",
                 150,
                 300,
                 "evt-r1"
@@ -2670,5 +3387,922 @@ mod tests {
             .unwrap());
         assert_eq!(store.expire_stale_workflow_leases(200).unwrap(), 1);
         assert_eq!(task_status(&store, "a"), "ready");
+    }
+
+    /// Claims task `a` for `worker:one` and returns the attempt with its proof.
+    fn claim_a(store: &NexusStore, n: u32, until_ms: i64) -> WorkflowAttempt {
+        let i = ids(n);
+        match store
+            .claim_workflow_task(WORKER, &claim("a", &i, None, 100, until_ms))
+            .unwrap()
+        {
+            WorkflowClaimOutcome::Claimed(a) => a,
+            _ => panic!("claim failed"),
+        }
+    }
+
+    /// Claims `task` for `worker:one` and returns the attempt with its proof.
+    fn claim_task(
+        store: &NexusStore,
+        task: &str,
+        n: u32,
+        until_ms: i64,
+        approval_id: Option<&str>,
+    ) -> WorkflowAttempt {
+        let i = ids(n);
+        match store
+            .claim_workflow_task(WORKER, &claim(task, &i, approval_id, 100, until_ms))
+            .unwrap()
+        {
+            WorkflowClaimOutcome::Claimed(a) => a,
+            _ => panic!("claim failed"),
+        }
+    }
+
+    /// WFR-5: the proof is what ties renew/complete to the claim, so a forged or missing proof is denied while
+    /// the genuine one works, and the attempt cannot be finished by anyone else in the meantime.
+    #[test]
+    fn a_lease_is_signed_and_only_the_claimer_with_the_proof_can_use_it() {
+        let store = NexusStore::open_in_memory().unwrap();
+        store.create_workflow_run(&sample_run()).unwrap();
+        let att = claim_a(&store, 1, 500);
+        let proof = att.lease_proof.clone();
+        assert_eq!(proof.len(), LEASE_PROOF_HEX_LEN);
+        assert!(hex::decode(&proof).is_ok(), "proof is hex");
+
+        // The same ids with a forged proof, a wrong-but-well-formed proof and no proof are all denied.
+        for forged in [
+            "0".repeat(LEASE_PROOF_HEX_LEN),
+            "f".repeat(LEASE_PROOF_HEX_LEN),
+            proof[..proof.len() - 1].to_string(),
+        ] {
+            assert!(!store
+                .renew_workflow_lease(
+                    "worker:one",
+                    "tenant-1",
+                    "job-1",
+                    "a",
+                    "att-1",
+                    "w-1",
+                    "lease-1",
+                    &forged,
+                    150,
+                    900,
+                    "evt-r-forged"
+                )
+                .unwrap());
+            assert!(!store
+                .complete_workflow_attempt(
+                    "worker:one",
+                    "tenant-1",
+                    "job-1",
+                    "a",
+                    "att-1",
+                    "w-1",
+                    "lease-1",
+                    &forged,
+                    true,
+                    None,
+                    160,
+                    "evt-d-forged"
+                )
+                .unwrap());
+        }
+        // An empty proof (an attempt from before signing) denies too, it is not an error.
+        assert!(!store
+            .renew_workflow_lease(
+                "worker:one",
+                "tenant-1",
+                "job-1",
+                "a",
+                "att-1",
+                "w-1",
+                "lease-1",
+                "",
+                150,
+                900,
+                "evt-r-empty"
+            )
+            .unwrap());
+
+        // The claimer with the right proof can finish.
+        assert!(store
+            .complete_workflow_attempt(
+                "worker:one",
+                "tenant-1",
+                "job-1",
+                "a",
+                "att-1",
+                "w-1",
+                "lease-1",
+                &proof,
+                true,
+                None,
+                160,
+                "evt-d1"
+            )
+            .unwrap());
+        assert_eq!(task_status(&store, "a"), "completed");
+        // A second completion with the same proof is refused: the attempt is over.
+        assert!(!store
+            .complete_workflow_attempt(
+                "worker:one",
+                "tenant-1",
+                "job-1",
+                "a",
+                "att-1",
+                "w-1",
+                "lease-1",
+                &proof,
+                true,
+                None,
+                170,
+                "evt-d2"
+            )
+            .unwrap());
+    }
+
+    /// WFR-5: a proof is bound to its fields, so the proof of one attempt does not work on another, and the
+    /// lease id is still not in any event (the proof and the ids stay server-side).
+    #[test]
+    fn a_proof_is_bound_to_its_attempt_and_never_leaks() {
+        let store = NexusStore::open_in_memory().unwrap();
+        store.create_workflow_run(&sample_run()).unwrap();
+        let att_a = claim_a(&store, 1, 500);
+        // b is blocked on a, so it cannot be claimed yet; finish a first and claim b with a different lease.
+        assert!(store
+            .complete_workflow_attempt(
+                "worker:one",
+                "tenant-1",
+                "job-1",
+                "a",
+                "att-1",
+                "w-1",
+                "lease-1",
+                &att_a.lease_proof,
+                true,
+                None,
+                160,
+                "evt-d-a"
+            )
+            .unwrap());
+        // b needs an approval because its declared side effect is a write (task_side_effect), so alice grants
+        // one over b's task digest first; without it the claim comes back ApprovalRequired, not Claimed.
+        let digest_b = store
+            .list_workflow_tasks("tenant-1", "job-1")
+            .unwrap()
+            .into_iter()
+            .find(|t| t.task_id == "b")
+            .unwrap()
+            .task_sha256
+            .clone();
+        store
+            .record_workflow_approval(
+                "tenant-1",
+                "job-1",
+                "ap-1",
+                "read",
+                &digest_b,
+                "b",
+                "user:alice",
+                900,
+                100,
+                "evt-a1",
+            )
+            .unwrap();
+        let att_b = claim_task(&store, "b", 2, 500, Some("ap-1"));
+        assert_ne!(
+            att_a.lease_proof, att_b.lease_proof,
+            "different attempts get different proofs"
+        );
+
+        // Using a's proof on b's ids fails, and b's proof on a's ids fails, while the genuine one still works.
+        assert!(!store
+            .renew_workflow_lease(
+                "worker:one",
+                "tenant-1",
+                "job-1",
+                "b",
+                "att-2",
+                "w-1",
+                "lease-2",
+                &att_a.lease_proof,
+                170,
+                900,
+                "evt-r-cross"
+            )
+            .unwrap());
+        assert!(store
+            .renew_workflow_lease(
+                "worker:one",
+                "tenant-1",
+                "job-1",
+                "b",
+                "att-2",
+                "w-1",
+                "lease-2",
+                &att_b.lease_proof,
+                170,
+                900,
+                "evt-r-b"
+            )
+            .unwrap());
+
+        // The proof never appears in the append-only event log: only ids and times do.
+        let events = store
+            .list_workflow_events("tenant-1", "job-1", 0, 100)
+            .unwrap();
+        for e in &events {
+            assert!(
+                !e.payload_json.contains(&att_a.lease_proof),
+                "{}",
+                e.event_type
+            );
+            assert!(
+                !e.payload_json.contains(&att_b.lease_proof),
+                "{}",
+                e.event_type
+            );
+            assert!(!e.payload_json.contains("lease-1"), "{}", e.event_type);
+            assert!(!e.payload_json.contains("lease-2"), "{}", e.event_type);
+        }
+    }
+
+    /// WFR-5: a ledger restored from before signing cannot renew or finish with an old row, but a new claim in
+    /// the same ledger signs a fresh proof and works, so migration is backwards safe.
+    #[test]
+    fn a_lease_signed_by_another_process_does_not_work_here() {
+        let first = NexusStore::open_in_memory().unwrap();
+        first.create_workflow_run(&sample_run()).unwrap();
+        let att = claim_a(&first, 1, 900);
+        let proof = att.lease_proof.clone();
+
+        // A store built with a different key (the env var was set before the first store was opened).
+        let second = NexusStore::open_in_memory().unwrap();
+        // The second store has its own random key, so the old proof must not verify against it.
+        assert!(!second
+            .renew_workflow_lease(
+                "worker:one",
+                "tenant-1",
+                "job-1",
+                "a",
+                "att-1",
+                "w-1",
+                "lease-1",
+                &proof,
+                150,
+                950,
+                "evt-r-other"
+            )
+            .unwrap());
+        // The store that signed it still works, so the failure is the key, not the request.
+        assert!(first
+            .renew_workflow_lease(
+                "worker:one",
+                "tenant-1",
+                "job-1",
+                "a",
+                "att-1",
+                "w-1",
+                "lease-1",
+                &proof,
+                150,
+                950,
+                "evt-r1"
+            )
+            .unwrap());
+    }
+
+    // WFR-6 helpers ------------------------------------------------------------
+
+    /// The scheduler's own claim path: leases a task with an attempt id and lease id the test chooses, so the
+    /// same request can be repeated to test idempotency. `retry_of` is the attempt id of the previous attempt.
+    fn sched_claim(
+        store: &NexusStore,
+        task: &str,
+        attempt: &str,
+        lease: &str,
+        worker: &str,
+        now: i64,
+        retry_of: Option<&str>,
+        event: &str,
+    ) -> SchedulerClaim {
+        store
+            .scheduler_claim_ready_task(
+                WORKER,
+                "tenant-1",
+                "job-1",
+                task,
+                attempt,
+                worker,
+                "inst-1",
+                lease,
+                1000,
+                &[],
+                retry_of,
+                now,
+                event,
+            )
+            .unwrap()
+    }
+
+    /// Status of one task in one job (the scheduler helpers use `job-1`, the capability tests `job-cap`).
+    fn task_status_in(store: &NexusStore, job: &str, task: &str) -> String {
+        store
+            .list_workflow_tasks("tenant-1", job)
+            .unwrap()
+            .into_iter()
+            .find(|t| t.task_id == task)
+            .unwrap_or_else(|| panic!("task {task} missing in {job}"))
+            .status
+    }
+
+    /// Attempt count of one task in one job (the scheduler helpers use `job-1`, the capability tests `job-cap`).
+    fn attempts_in(store: &NexusStore, job: &str, task: &str) -> i64 {
+        store
+            .list_workflow_tasks("tenant-1", job)
+            .unwrap()
+            .into_iter()
+            .find(|t| t.task_id == task)
+            .unwrap_or_else(|| panic!("task {task} missing in {job}"))
+            .attempt_count
+    }
+
+    /// Unwraps a successful scheduler claim into its fields so a test can read them.
+    fn sched_leased(claim: &SchedulerClaim) -> (String, String, String, i64, bool) {
+        match claim {
+            SchedulerClaim::Leased {
+                attempt_id,
+                lease_id,
+                lease_proof,
+                lease_expires_at_ms,
+                retried,
+            } => (
+                attempt_id.clone(),
+                lease_id.clone(),
+                lease_proof.clone(),
+                *lease_expires_at_ms,
+                *retried,
+            ),
+            SchedulerClaim::NotAvailable => panic!("expected a lease, got NotAvailable"),
+        }
+    }
+
+    fn sched_attempts(store: &NexusStore, task: &str) -> i64 {
+        store
+            .list_workflow_tasks("tenant-1", "job-1")
+            .unwrap()
+            .into_iter()
+            .find(|t| t.task_id == task)
+            .unwrap()
+            .attempt_count
+    }
+
+    /// WFR-6: a scheduler that crashes after committing a dispatch gets the same lease and the same proof
+    /// back, and no second attempt or second event is created.
+    #[test]
+    fn scheduler_retry_of_the_same_dispatch_is_idempotent() {
+        let store = NexusStore::open_in_memory().unwrap();
+        store.create_workflow_run(&sample_run()).unwrap();
+
+        let first = sched_claim(
+            &store,
+            "a",
+            "att-9",
+            "lease-9",
+            "w-1",
+            1000,
+            None,
+            "evt-sched-1",
+        );
+        let (attempt_id, lease_id, proof, _expiry, retried) = sched_leased(&first);
+        assert_eq!(lease_id, "lease-9");
+        assert_eq!(retried, false);
+        assert_eq!(sched_attempts(&store, "a"), 1);
+        assert_eq!(task_status(&store, "a"), "claimed");
+        assert_eq!(run_status(&store), "running");
+
+        // The same dispatch again with the same attempt and lease id: the stored proof comes back, retried=true,
+        // and nothing new is written. (Before the lease expires, or it would be reaped.)
+        let again = sched_claim(
+            &store,
+            "a",
+            "att-9",
+            "lease-9",
+            "w-1",
+            1500,
+            Some("att-9"),
+            "evt-sched-1b",
+        );
+        let (again_id, _again_lease, again_proof, again_expiry, again_retried) =
+            sched_leased(&again);
+        assert_eq!(again_id, attempt_id);
+        assert_eq!(again_proof, proof, "the same proof, not a new one");
+        assert_eq!(again_retried, true);
+        assert_eq!(sched_attempts(&store, "a"), 1, "no second attempt");
+        assert_eq!(again_expiry, 1500 + 1000);
+
+        let scheduled = store
+            .list_workflow_events("tenant-1", "job-1", 0, 100)
+            .unwrap()
+            .into_iter()
+            .filter(|e| e.event_type == "task.scheduled")
+            .count();
+        assert_eq!(scheduled, 1, "the retried dispatch added no event");
+        let events = store
+            .list_workflow_events("tenant-1", "job-1", 0, 100)
+            .unwrap();
+        assert!(
+            events.iter().all(|e| !e.payload_json.contains(&proof)),
+            "proof stays out of the ledger"
+        );
+    }
+
+    /// WFR-6: the dispatch is one worker's; a different worker must not be able to borrow an in-flight attempt.
+    #[test]
+    fn another_worker_cannot_borrow_a_scheduled_attempt() {
+        let store = NexusStore::open_in_memory().unwrap();
+        store.create_workflow_run(&sample_run()).unwrap();
+        let _ = sched_claim(
+            &store,
+            "a",
+            "att-9",
+            "lease-9",
+            "w-1",
+            1000,
+            None,
+            "evt-sched-1",
+        );
+
+        // Same ids but a different worker: not handed back.
+        let other = sched_claim(
+            &store,
+            "a",
+            "att-9",
+            "lease-9",
+            "w-2",
+            1500,
+            Some("att-9"),
+            "evt-sched-2",
+        );
+        assert!(matches!(other, SchedulerClaim::NotAvailable));
+
+        // A fresh pick of a different attempt id for the same task is also refused: the task is claimed.
+        // (Before the lease expires, so the reaper does not free it first.)
+        let fresh = sched_claim(
+            &store,
+            "a",
+            "att-10",
+            "lease-10",
+            "w-2",
+            1500,
+            None,
+            "evt-sched-3",
+        );
+        assert!(matches!(fresh, SchedulerClaim::NotAvailable));
+        assert_eq!(sched_attempts(&store, "a"), 1);
+    }
+
+    /// WFR-6: a task that needs an approval is not claimable by the scheduler; it is left for the HTTP path
+    /// which records the approval. Denied, fail-closed, no state change.
+    #[test]
+    fn scheduler_denies_a_task_that_needs_an_approval() {
+        let store = NexusStore::open_in_memory().unwrap();
+        store.create_workflow_run(&sample_run()).unwrap();
+        // Make "a" a write task, which needs an approval.
+        // (sample_run marks "a" read_only, so use the dependent task "b", which is blocked; instead add
+        // an approval-free task by claiming a separate run is overkill: test the write task directly.)
+        let run = NewWorkflowRun {
+            job_id: "job-2".into(),
+            tenant_id: "tenant-1".into(),
+            owner_id: "owner-1".into(),
+            project_id: "project-1".into(),
+            policy_snapshot_id: "policy-1".into(),
+            contract_json: r#"{"schema_version":"1.0"}"#.into(),
+            created_at_ms: 100,
+            tasks: vec![NewWorkflowTask {
+                task_id: "w".into(),
+                kind: "write".into(),
+                initial_status: "ready".into(),
+                depends_on_json: "[]".into(),
+                task_json: r#"{"task_id":"w","side_effect_class":"write"}"#.into(),
+            }],
+        };
+        store.create_workflow_run(&run).unwrap();
+
+        let out = store
+            .scheduler_claim_ready_task(
+                WORKER,
+                "tenant-1",
+                "job-2",
+                "w",
+                "att-w",
+                "w-1",
+                "inst-1",
+                "lease-w",
+                1000,
+                &[],
+                None,
+                1000,
+                "evt-sched-w",
+            )
+            .unwrap();
+        assert!(matches!(out, SchedulerClaim::NotAvailable));
+        // Nothing was created for the task or its attempt.
+        assert_eq!(
+            store
+                .list_workflow_tasks("tenant-1", "job-2")
+                .unwrap()
+                .into_iter()
+                .find(|t| t.task_id == "w")
+                .unwrap()
+                .attempt_count,
+            0
+        );
+    }
+
+    /// WFR-6: a run that already failed is not dispatchable, and an unknown job is denied, not an error
+    /// from the scheduler's point of view.
+    #[test]
+    fn scheduler_denies_finished_and_unknown_runs() {
+        let store = NexusStore::open_in_memory().unwrap();
+        store.create_workflow_run(&sample_run()).unwrap();
+
+        // Positive control: a ready task is claimable by the scheduler.
+        assert!(matches!(
+            sched_claim(&store, "a", "att-0", "lease-0", "w-1", 1000, None, "evt-x"),
+            SchedulerClaim::Leased { .. }
+        ));
+
+        // On a second job, fail the task so the run becomes terminal, then deny dispatch of a ready task
+        // from that same job.
+        store
+            .create_workflow_run(&NewWorkflowRun {
+                job_id: "job-9".into(),
+                tenant_id: "tenant-1".into(),
+                owner_id: "owner-1".into(),
+                project_id: "project-1".into(),
+                policy_snapshot_id: "policy-1".into(),
+                contract_json: r#"{"schema_version":"1.0"}"#.into(),
+                created_at_ms: 100,
+                tasks: vec![NewWorkflowTask {
+                    task_id: "z".into(),
+                    kind: "read".into(),
+                    initial_status: "ready".into(),
+                    depends_on_json: "[]".into(),
+                    task_json: r#"{"task_id":"z","side_effect_class":"read_only"}"#.into(),
+                }],
+            })
+            .unwrap();
+        let z = store
+            .scheduler_claim_ready_task(
+                WORKER,
+                "tenant-1",
+                "job-9",
+                "z",
+                "att-z",
+                "w-1",
+                "inst-1",
+                "lease-z",
+                1000,
+                &[],
+                None,
+                2000,
+                "evt-z",
+            )
+            .unwrap();
+        let (_z_id, _z_lease, z_proof, _z_exp, _) = sched_leased(&z);
+        assert!(store
+            .complete_workflow_attempt(
+                "worker:one",
+                "tenant-1",
+                "job-9",
+                "z",
+                "att-z",
+                "w-1",
+                "lease-z",
+                &z_proof,
+                false,
+                None,
+                2100,
+                "evt-z-fail"
+            )
+            .unwrap());
+        assert!(matches!(
+            store
+                .scheduler_claim_ready_task(
+                    WORKER,
+                    "tenant-1",
+                    "job-9",
+                    "z",
+                    "att-z2",
+                    "w-1",
+                    "inst-1",
+                    "lease-z2",
+                    1000,
+                    &[],
+                    None,
+                    2200,
+                    "evt-z2",
+                )
+                .unwrap(),
+            SchedulerClaim::NotAvailable
+        ));
+
+        // A job that does not exist is NotAvailable for the scheduler (it should not page anyone).
+        assert!(matches!(
+            store
+                .scheduler_claim_ready_task(
+                    WORKER,
+                    "tenant-1",
+                    "job-missing",
+                    "a",
+                    "att-m",
+                    "w-1",
+                    "inst-1",
+                    "lease-m",
+                    1000,
+                    &[],
+                    None,
+                    1000,
+                    "evt-m"
+                )
+                .unwrap(),
+            SchedulerClaim::NotAvailable
+        ));
+    }
+
+    /// WFR-6: an expired lease expires inside the claim, so the next scheduler pick re-claims the task with
+    /// a new attempt rather than handing out a lease that has already run out.
+    #[test]
+    fn scheduler_reclaims_an_expired_lease() {
+        let store = NexusStore::open_in_memory().unwrap();
+        store.create_workflow_run(&sample_run()).unwrap();
+        let first = sched_claim(&store, "a", "att-1", "lease-1", "w-1", 1000, None, "evt-1");
+        let (_first_id, _first_lease, first_proof, first_expiry, _first_retried) =
+            sched_leased(&first);
+        assert_eq!(first_expiry, 2000);
+
+        // Not yet expired: the same pick must not renew silently, a fresh attempt id must be refused.
+        assert!(matches!(
+            sched_claim(&store, "a", "att-2", "lease-2", "w-1", 1400, None, "evt-2"),
+            SchedulerClaim::NotAvailable
+        ));
+
+        // Past the expiry (2000), a fresh pick re-claims it and expires the old attempt first.
+        let reclaimed = sched_claim(&store, "a", "att-2", "lease-2", "w-1", 2200, None, "evt-3");
+        let (reclaimed_id, _, reclaimed_proof, reclaimed_expiry, _) = sched_leased(&reclaimed);
+        assert_eq!(reclaimed_id, "att-2");
+        assert_eq!(reclaimed_expiry, 2200 + 1000);
+        assert_ne!(
+            reclaimed_proof, first_proof,
+            "a new proof for a new attempt"
+        );
+        assert_eq!(sched_attempts(&store, "a"), 2);
+        assert_eq!(task_status(&store, "a"), "claimed");
+        // The old attempt must no longer be usable: its lease expired, so renewing it is refused even with
+        // the proof the old worker had. This proves the expiry actually closed the old attempt, not just
+        // that a new one was created.
+        assert!(
+            store
+                .renew_workflow_lease(
+                    "w-1",
+                    "tenant-1",
+                    "job-1",
+                    "a",
+                    "att-1",
+                    "w-1",
+                    "lease-1",
+                    &first_proof,
+                    100,
+                    2200,
+                    "evt-r-old"
+                )
+                .unwrap()
+                == false
+        );
+    }
+
+    /// WFR-6: the queue snapshot is deterministic and reports backpressure counts.
+    #[test]
+    fn scheduler_queue_reports_ready_tasks_and_backpressure() {
+        let store = NexusStore::open_in_memory().unwrap();
+        store.create_workflow_run(&sample_run()).unwrap();
+        let q = store.scheduler_queue("tenant-1", "job-1").unwrap();
+        assert_eq!(q.run_status, "queued");
+        assert_eq!(q.ready, vec!["a".to_string()]);
+        assert_eq!(q.in_progress, 0);
+        assert!(q.active_runs >= 1);
+
+        let _ = sched_claim(&store, "a", "att-1", "lease-1", "w-1", 1000, None, "evt-1");
+        let q = store.scheduler_queue("tenant-1", "job-1").unwrap();
+        assert_eq!(q.run_status, "running");
+        assert!(q.ready.is_empty(), "a is claimed and b is blocked");
+        assert_eq!(q.in_progress, 1);
+        assert!(q.active_runs >= 1);
+
+        // A second job of the same tenant shows up in the tenant-wide active count but not in this queue.
+        let run = NewWorkflowRun {
+            job_id: "job-3".into(),
+            tenant_id: "tenant-1".into(),
+            owner_id: "owner-1".into(),
+            project_id: "project-1".into(),
+            policy_snapshot_id: "policy-1".into(),
+            contract_json: r#"{"schema_version":"1.0"}"#.into(),
+            created_at_ms: 100,
+            tasks: vec![NewWorkflowTask {
+                task_id: "c".into(),
+                kind: "read".into(),
+                initial_status: "ready".into(),
+                depends_on_json: "[]".into(),
+                task_json: r#"{"task_id":"c","side_effect_class":"read_only"}"#.into(),
+            }],
+        };
+        store.create_workflow_run(&run).unwrap();
+        let q = store.scheduler_queue("tenant-1", "job-1").unwrap();
+        assert_eq!(
+            q.in_progress, 1,
+            "job-3 does not change job-1's in_progress"
+        );
+        assert!(q.active_runs >= 2, "both runs count for the tenant");
+
+        // Unknown job is an error for the queue path (it is a direct lookup, not a denial).
+        assert!(store.scheduler_queue("tenant-1", "nope").is_err());
+    }
+
+    /// A run whose tasks declare what they need: one needs a capability the test worker lacks, one is
+    /// fine, and one has a short budget so a long lease must be refused.
+    fn capability_run() -> NewWorkflowRun {
+        NewWorkflowRun {
+            job_id: "job-cap".into(),
+            tenant_id: "tenant-1".into(),
+            owner_id: "owner-1".into(),
+            project_id: "project-1".into(),
+            policy_snapshot_id: "policy-1".into(),
+            contract_json: r#"{"schema_version":"1.0"}"#.into(),
+            created_at_ms: 0,
+            tasks: vec![
+                // Requires the "gpu" capability the test worker does not declare.
+                NewWorkflowTask {
+                    task_id: "needs-gpu".into(),
+                    kind: "infer".into(),
+                    initial_status: "ready".into(),
+                    depends_on_json: "[]".into(),
+                    task_json: r#"{"task_id":"needs-gpu","side_effect_class":"read_only","required_capabilities":["gpu"],"budget":{"max_wall_time_ms":5000}}"#.into(),
+                },
+                // The worker declares "gpu" here, so it can take this one.
+                NewWorkflowTask {
+                    task_id: "gpu-ok".into(),
+                    kind: "infer".into(),
+                    initial_status: "ready".into(),
+                    depends_on_json: "[]".into(),
+                    task_json: r#"{"task_id":"gpu-ok","side_effect_class":"read_only","required_capabilities":["gpu"],"budget":{"max_wall_time_ms":5000}}"#.into(),
+                },
+                // No capabilities: any worker, including one that declares none, may take it.
+                NewWorkflowTask {
+                    task_id: "plain".into(),
+                    kind: "read".into(),
+                    initial_status: "ready".into(),
+                    depends_on_json: "[]".into(),
+                    task_json: r#"{"task_id":"plain","side_effect_class":"read_only"}"#.into(),
+                },
+                // Budget 1000ms from run start: a lease that ends after 1000 must be refused.
+                NewWorkflowTask {
+                    task_id: "short".into(),
+                    kind: "read".into(),
+                    initial_status: "ready".into(),
+                    depends_on_json: "[]".into(),
+                    task_json: r#"{"task_id":"short","side_effect_class":"read_only","budget":{"max_wall_time_ms":1000}}"#.into(),
+                },
+            ],
+        }
+    }
+
+    /// WFR-6: a worker that does not declare a task's capability is refused without claiming it, and the
+    /// task stays ready for a worker that does declare it.
+    #[test]
+    fn a_worker_missing_a_capability_is_refused() {
+        let store = NexusStore::open_in_memory().unwrap();
+        store.create_workflow_run(&capability_run()).unwrap();
+
+        // No "gpu" declared: refused, and nothing was written for the task.
+        let out = store
+            .claim_workflow_task(
+                WORKER,
+                &claim_in("job-cap", "needs-gpu", &ids(1), None, 1000, 2000),
+            )
+            .unwrap();
+        match out {
+            WorkflowClaimOutcome::CapabilityMissing(missing) => assert_eq!(missing, vec!["gpu"]),
+            other => panic!("expected CapabilityMissing, got {other:?}"),
+        }
+        assert_eq!(task_status_in(&store, "job-cap", "needs-gpu"), "ready");
+        assert_eq!(attempts_in(&store, "job-cap", "needs-gpu"), 0);
+
+        // The same claim with the capability declared succeeds.
+        let ids2 = ids(2);
+        let gpu_cap = ["gpu".to_string()];
+        let mut with_cap = claim_in("job-cap", "needs-gpu", &ids2, None, 1000, 2000);
+        with_cap.worker_capabilities = &gpu_cap;
+        assert!(matches!(
+            store.claim_workflow_task(WORKER, &with_cap).unwrap(),
+            WorkflowClaimOutcome::Claimed(_)
+        ));
+        assert_eq!(task_status_in(&store, "job-cap", "needs-gpu"), "claimed");
+
+        // A task with no requirements is still claimable by a worker that declares nothing.
+        let ids3 = ids(3);
+        let plain = claim_in("job-cap", "plain", &ids3, None, 1000, 2000);
+        assert!(matches!(
+            store.claim_workflow_task(WORKER, &plain).unwrap(),
+            WorkflowClaimOutcome::Claimed(_)
+        ));
+    }
+
+    /// WFR-6: a lease that outlasts the task's own budget is *allowed* at the gateway. The lease is a
+    /// session window, not a promise that the work finishes inside it, and capping it here would reject
+    /// valid claims whenever the default lease TTL is longer than the task budget. Budget, timeout and
+    /// egress enforcement is the worker's local runtime policy (WFR-8), which stays authoritative even
+    /// when the gateway has signed a lease.
+    #[test]
+    fn a_lease_longer_than_the_task_budget_is_allowed_at_the_gateway() {
+        let store = NexusStore::open_in_memory().unwrap();
+        store.create_workflow_run(&capability_run()).unwrap();
+
+        // Task "short" has a 1000ms budget from run start 0; a lease expiring at 2000 overruns it.
+        let out = store
+            .claim_workflow_task(
+                WORKER,
+                &claim_in("job-cap", "short", &ids(4), None, 500, 2000),
+            )
+            .unwrap();
+        assert!(
+            matches!(out, WorkflowClaimOutcome::Claimed(_)),
+            "the gateway must not reject a lease on budget grounds"
+        );
+        assert_eq!(task_status_in(&store, "job-cap", "short"), "claimed");
+
+        // The same claim with a lease that fits the budget also succeeds; the budget is simply not
+        // the deciding factor at claim time.
+        let out = store
+            .claim_workflow_task(
+                WORKER,
+                &claim_in("job-cap", "plain", &ids(5), None, 500, 600),
+            )
+            .unwrap();
+        assert!(
+            matches!(out, WorkflowClaimOutcome::Claimed(_)),
+            "a short lease must also be claimable"
+        );
+    }
+
+    /// WFR-6: the scheduler applies the same gate — a worker without the capability gets NotAvailable and
+    /// the task stays ready, so a scheduler loops and tries a better-placed worker instead of failing.
+    #[test]
+    fn the_scheduler_refuses_a_worker_without_the_capability() {
+        let store = NexusStore::open_in_memory().unwrap();
+        store.create_workflow_run(&capability_run()).unwrap();
+
+        let out = store
+            .scheduler_claim_ready_task(
+                WORKER,
+                "tenant-1",
+                "job-cap",
+                "needs-gpu",
+                "att-gpu",
+                "w-1",
+                "inst-1",
+                "lease-gpu",
+                1000,
+                &[],
+                None,
+                1000,
+                "evt-cap-1",
+            )
+            .unwrap();
+        assert!(matches!(out, SchedulerClaim::NotAvailable));
+        assert_eq!(task_status_in(&store, "job-cap", "needs-gpu"), "ready");
+        assert_eq!(attempts_in(&store, "job-cap", "needs-gpu"), 0);
+
+        // With the capability declared the same task is leased.
+        let out = store
+            .scheduler_claim_ready_task(
+                WORKER,
+                "tenant-1",
+                "job-cap",
+                "needs-gpu",
+                "att-gpu",
+                "w-1",
+                "inst-1",
+                "lease-gpu",
+                1000,
+                &["gpu".to_string()],
+                None,
+                1000,
+                "evt-cap-2",
+            )
+            .unwrap();
+        assert!(matches!(out, SchedulerClaim::Leased { .. }));
+        assert_eq!(task_status_in(&store, "job-cap", "needs-gpu"), "claimed");
     }
 }

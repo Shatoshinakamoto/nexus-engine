@@ -51,6 +51,40 @@ artifact.
 
 The three update targets link `nexus-runtime`, so the first build of the fuzz crate takes about 10 minutes.
 
+## The ALR-6 C++ kernel-plugin harness (separate from the libFuzzer crate)
+
+`tests/engines/fuzz_cpp_plugin.cpp` is a deterministic (non-libFuzzer) harness
+for the kernel-plugin C ABI (`engines/cpp/reference_plugin.cpp`,
+`include/nexus_kernels.h`; ALR-6): 10 000 seeded random iterations across dtype
+(4 valid + 4 out-of-range enums), rows 0..7, cols 0..63 and deadline 0..3, plus
+16 boundary probes (null weights/x/y, zero rows/cols/deadline, `cols % 32 != 0`
+for the quantized dtypes, out-of-range dtypes, over-cap allocation requests).
+Every malformed input must be rejected with a non-zero error code before any
+buffer use (fail-closed, `CWE-20`/`CWE-125`/`CWE-190`); any crash is an ABI bug.
+
+```sh
+# Local (MSYS2 MinGW; no sanitizer runtimes on that toolchain — plain build)
+g++ -std=c++17 -O2 -Wall -Wextra tests/engines/fuzz_cpp_plugin.cpp \
+    engines/cpp/reference_plugin.cpp -o fuzz_cpp_plugin && ./fuzz_cpp_plugin
+
+# CI (the cpp-plugin-sanitize job in .github/workflows/ci.yml) — canonical pass
+g++ -std=c++17 -O1 -g -fno-omit-frame-pointer -Wall -Wextra \
+    -fsanitize=address,undefined -fno-sanitize-recover=all \
+    tests/engines/fuzz_cpp_plugin.cpp engines/cpp/reference_plugin.cpp \
+    -o fuzz_cpp_plugin_san
+ASAN_OPTIONS=detect_leaks=1:halt_on_error=1 UBSAN_OPTIONS=print_stacktrace=1:halt_on_error=1 \
+    ./fuzz_cpp_plugin_san
+```
+
+`-fsanitize=address,undefined` adds ASan (out-of-bounds, use-after-free,
+`CWE-125`/`CWE-787`) and UBSan (signed overflow, invalid enum values,
+misaligned loads, `CWE-190`); `-fno-sanitize-recover=all` turns every UBSan
+finding into a hard failure so a broken plugin cannot pass; `halt_on_error=1`
+stops at the first finding so the log shows the root cause. The CI job also
+builds and runs `tests/engines/test_cpp_plugin.cpp` (the deterministic parity
+self-test) under the same sanitizers. Evidence and the local-toolchain
+availability record: [`docs/roadmap/ALR-6-fuzz-and-sanitizer-run.md`](../roadmap/ALR-6-fuzz-and-sanitizer-run.md).
+
 All three registry readers in `fuzz_ecosystem_json` validate every role id
 against the built-in vocabulary, exactly like production (`CWE-20`), so a
 fuzz-discovered bypass of table validation is impossible by construction.

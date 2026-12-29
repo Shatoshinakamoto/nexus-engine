@@ -15,6 +15,7 @@ import argparse
 import json
 import os
 import statistics
+import sys
 import time
 import urllib.parse
 import urllib.request
@@ -88,14 +89,26 @@ def bench_endpoint(base_url: str, label: str, kind: str, model: str, timeout_s: 
 
 def main() -> int:
     ap = argparse.ArgumentParser(description="Benchmark the same prompts on different engines")
-    ap.add_argument("--endpoint", required=True, help="Loopback base URL (e.g. http://127.0.0.1:18091)")
-    ap.add_argument("--label", required=True, help="Engine label (e.g. python-reference, nexus-runtime)")
-    ap.add_argument("--kind", choices=["native", "alternative"], required=True, help="Whose engine it is: the NEXUS runtime (native) or another one (alternative)")
+    ap.add_argument("--endpoint", help="Loopback base URL (e.g. http://127.0.0.1:18091); required unless --matrix is set")
+    ap.add_argument("--label", help="Engine label; required unless --matrix is set")
+    ap.add_argument("--kind", choices=["native", "alternative"], help="Required unless --matrix is set")
     ap.add_argument("--model", default="reference-echo", help="Model name")
     ap.add_argument("--timeout", type=float, default=15.0)
     ap.add_argument("--token-env", default="", help="Env var holding Bearer token (never pass token on CLI)")
     ap.add_argument("--out", help="Optional JSON output path")
+    # ALR-8 matrix: a JSON file holding a list of engine specs. Each spec has
+    #   {"endpoint": "...", "label": "...", "kind": "native"|"alternative", "model_format": "...", "device": "..."}
+    # The matrix runs every spec in order and writes a combined JSON plus an
+    # optional bench_metrics-compatible metrics file for the benchmark archive.
+    ap.add_argument("--matrix", help="Path to a JSON matrix spec file (ALR-8 matrix sweep)")
+    ap.add_argument("--metrics-out", help="Write a bench_metrics-style file for the benchmark archive (ALR-8 gate)")
     args = ap.parse_args()
+
+    if args.matrix:
+        return _run_matrix(args)
+
+    if not args.endpoint or not args.label or args.kind is None:
+        ap.error("--endpoint, --label and --kind are required unless --matrix is set")
 
     tok = os.environ.get(args.token_env, "") if args.token_env else ""
     result = {
@@ -110,6 +123,107 @@ def main() -> int:
         out_path.write_text(text + "\n", encoding="utf-8")
     print(text)
     return 0 if result["run"]["prompts_ok"] == len(PROMPTS) else 1
+
+
+def _run_matrix(args: argparse.Namespace) -> int:
+    """ALR-8 matrix sweep: run each engine spec, collect runs, write combined output.
+
+    SECURITY (CWE-918): assert_loopback runs inside bench_endpoint for every
+    spec, so no matrix row can point the harness at a non-loopback host.
+    CWE-400: response size cap and per-request timeout are the same as single-endpoint mode.
+    """
+    matrix_path = Path(args.matrix)
+    if not matrix_path.is_file():
+        print(f"matrix file not found: {matrix_path}", file=sys.stderr)
+        return 2
+
+    specs: list[dict] = json.loads(matrix_path.read_text(encoding="utf-8"))
+    if not isinstance(specs, list):
+        print("matrix file must contain a JSON list of spec objects", file=sys.stderr)
+        return 2
+
+    runs: list[dict] = []
+    all_ok = True
+    for spec in specs:
+        endpoint = spec.get("endpoint", args.endpoint)
+        label = spec.get("label", spec.get("engine", "unlabelled"))
+        kind = spec.get("kind", "alternative")
+        model = spec.get("model", args.model)
+        model_format = spec.get("model_format", "")
+        device = spec.get("device", "")
+        tok = os.environ.get(args.token_env, "") if args.token_env else ""
+        try:
+            run = bench_endpoint(endpoint, label, kind, model, args.timeout, tok)
+        except ValueError as e:
+            # Non-loopback host: record the refusal, don't crash the whole matrix.
+            print(f"REFUSED (CWE-918): {label} @ {endpoint}: {e}", file=sys.stderr)
+            run = {
+                "engine_name": label,
+                "engine_kind": kind,
+                "model_format": model_format,
+                "device": device,
+                "prompts_total": 0,
+                "prompts_ok": 0,
+                "errors": [{"prompt_index": 0, "error": str(e)}],
+            }
+            all_ok = False
+            runs.append(run)
+            continue
+        run["model_format"] = model_format
+        run["device"] = device
+        if run["prompts_ok"] < len(PROMPTS):
+            all_ok = False
+        runs.append(run)
+
+    combined = {
+        "schema": "nexus.alr8.matrix.v1",
+        "timestamp_utc": datetime.now(timezone.utc).isoformat(),
+        "runs": runs,
+        "all_ok": all_ok,
+    }
+    text = json.dumps(combined, indent=2)
+    if args.out:
+        out_path = Path(args.out)
+        out_path.parent.mkdir(parents=True, exist_ok=True)
+        out_path.write_text(text + "\n", encoding="utf-8")
+    print(text)
+
+    # ALR-8 gate: write a bench_metrics-compatible file for the archive so
+    # the sibling thread's `bench_archive.py` can ingest the matrix results.
+    if args.metrics_out:
+        _write_matrix_metrics(args.metrics_out, runs)
+
+    return 0 if all_ok else 1
+
+
+def _write_matrix_metrics(metrics_out: str, runs: list[dict]) -> None:
+    """Write a standard `bench_metrics` file summarising the matrix.
+
+    Uses the standard name `wall_s` per cell and the ALR-D7 label
+    (`engine_kind`) so the archive can distinguish native vs alternative runs.
+    CWE-20: `engine_kind` and `device` are free-text from the spec; they are
+    kept as `context` (cleaned by `bench_metrics.clean_context`) rather than
+    as a metric name, so they cannot inject a new metric row.
+    """
+    # Load bench_metrics from its file path (CWE-427 — never import by name
+    # from the current directory, same rule the archive itself follows).
+    import importlib.util
+    spec_path = Path(__file__).parent / "bench_metrics.py"
+    spec = importlib.util.spec_from_file_location("bench_metrics", spec_path)
+    bm = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(bm)
+
+    m = bm.BenchMetrics("alr8-matrix")
+    for run in runs:
+        context = f"{run.get('engine_kind','?')}:{run.get('device','?')}"
+        if run.get("latency_ms_median") is not None:
+            m.push("latency_ms_median", run["latency_ms_median"], "ms", context)
+        if run.get("prompts_ok") is not None:
+            m.push("prompts_ok", float(run["prompts_ok"]), "", context)
+
+    out_path = Path(metrics_out)
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    m.write_new(str(out_path))
 
 
 if __name__ == "__main__":

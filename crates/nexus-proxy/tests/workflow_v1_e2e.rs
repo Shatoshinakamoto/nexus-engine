@@ -362,7 +362,31 @@ async fn wfr4_through_wfr9_control_plane_end_to_end() {
     .await;
     assert_eq!(st, StatusCode::FORBIDDEN);
 
+    // --- WFR-6: capability gate — a worker that does not declare the task's required capability is
+    // refused with 403 and nothing is claimed, so the task stays ready for a capable worker. ---
+    let (st, refused) = send_json(
+        &app,
+        Method::POST,
+        "/v1/nexus/workflows/job:e2e-alpha-1/tasks/task:step-1/claim",
+        Some("alice-secret-token"),
+        None,
+        Some(json!({
+            "tenant_id": "tenant:alpha",
+            "attempt_id": "att:cap",
+            "worker_id": "worker:alpha-1",
+            "lease_id": "lease:cap",
+            "lease_ttl_ms": 5000,
+            "worker_capabilities": [],
+            "event_id": "evt:claim-cap"
+        })),
+    )
+    .await;
+    assert_eq!(st, StatusCode::FORBIDDEN, "no capability declared: {refused}");
+
     // --- WFR-5: Durable lease claim / duplicate claim 409 / renew / revoke / expire / reclaim & complete ---
+    // The task requires "filesystem.read": the claimer must declare that capability to be granted the
+    // lease (WFR-6 capability gate). The 5000ms TTL is well under the max lease of 3.6M ms; the task's
+    // 10s budget is enforced by the worker's own runtime policy (WFR-8), not by the gateway claim gate.
     let (st, claim1) = send_json(
         &app,
         Method::POST,
@@ -374,7 +398,8 @@ async fn wfr4_through_wfr9_control_plane_end_to_end() {
             "attempt_id": "att:1",
             "worker_id": "worker:alpha-1",
             "lease_id": "lease:1",
-            "lease_ttl_ms": 30000,
+            "lease_ttl_ms": 5000,
+            "worker_capabilities": ["filesystem.read"],
             "event_id": "evt:claim-1"
         })),
     )
@@ -400,25 +425,57 @@ async fn wfr4_through_wfr9_control_plane_end_to_end() {
     .await;
     assert_eq!(st, StatusCode::CONFLICT);
 
-    // Renew succeeds
+    // Renew succeeds, with the proof the claim answer signed (WFR-5: without it, or with a forged
+    // one, the renewal is refused — a read-only id is not enough to extend a lease).
+    let renew = |proof: &str| {
+        json!({
+            "tenant_id": "tenant:alpha",
+            "attempt_id": "att:1",
+            "worker_id": "worker:alpha-1",
+            "lease_id": "lease:1",
+            "lease_proof": proof,
+            "lease_ttl_ms": 45000,
+            "event_id": "evt:renew-1"
+        })
+    };
+    // Renew succeeds, with the proof the claim answer signed.
+    let proof1 = claim1["lease_proof"].as_str().expect("claim1 carries the proof");
     let (st, ren) = send_json(
         &app,
         Method::POST,
         "/v1/nexus/workflows/job:e2e-alpha-1/tasks/task:step-1/renew",
         Some("alice-secret-token"),
         None,
-        Some(json!({
-            "tenant_id": "tenant:alpha",
-            "attempt_id": "att:1",
-            "worker_id": "worker:alpha-1",
-            "lease_id": "lease:1",
-            "lease_ttl_ms": 45000,
-            "event_id": "evt:renew-1"
-        })),
+        Some(renew(proof1)),
     )
     .await;
     assert_eq!(st, StatusCode::OK, "ren={ren}");
     assert_eq!(ren["renewed"], true);
+    // Without the proof the renewal is refused; with a forged one too (CWE-353).
+    let mut no_proof = renew("");
+    no_proof["event_id"] = json!("evt:renew-no-proof");
+    let (st, _) = send_json(
+        &app,
+        Method::POST,
+        "/v1/nexus/workflows/job:e2e-alpha-1/tasks/task:step-1/renew",
+        Some("alice-secret-token"),
+        None,
+        Some(no_proof),
+    )
+    .await;
+    assert_eq!(st, StatusCode::CONFLICT, "empty proof is refused");
+    let mut forged = renew(&"0".repeat(64));
+    forged["event_id"] = json!("evt:renew-forged");
+    let (st, _) = send_json(
+        &app,
+        Method::POST,
+        "/v1/nexus/workflows/job:e2e-alpha-1/tasks/task:step-1/renew",
+        Some("alice-secret-token"),
+        None,
+        Some(forged),
+    )
+    .await;
+    assert_eq!(st, StatusCode::CONFLICT, "forged proof is refused");
 
     // Revoke active lease
     let (st, rev) = send_json(
@@ -437,20 +494,17 @@ async fn wfr4_through_wfr9_control_plane_end_to_end() {
     assert_eq!(st, StatusCode::OK, "rev={rev}");
     assert_eq!(rev["revoked"], true);
 
-    // Renew after revoke returns 409 Conflict
+    // Renew after revoke returns 409 Conflict, with the genuine proof too: a revoked lease is dead
+    // even if its proof still matches the row the revoke changed.
+    let mut renew_after_revoke = renew(proof1);
+    renew_after_revoke["event_id"] = json!("evt:renew-after-revoke");
     let (st, _) = send_json(
         &app,
         Method::POST,
         "/v1/nexus/workflows/job:e2e-alpha-1/tasks/task:step-1/renew",
         Some("alice-secret-token"),
         None,
-        Some(json!({
-            "tenant_id": "tenant:alpha",
-            "attempt_id": "att:1",
-            "worker_id": "worker:alpha-1",
-            "lease_id": "lease:1",
-            "event_id": "evt:renew-after-revoke"
-        })),
+        Some(renew_after_revoke),
     )
     .await;
     assert_eq!(st, StatusCode::CONFLICT);
@@ -748,12 +802,21 @@ async fn post(app: &Router, who: &str, path: &str, mut body: Value) -> (StatusCo
     .await
 }
 
-/// Body of a claim, renewal or completion of attempt `n`.
+/// Body of a claim, renewal or completion of attempt `n`, with no worker capabilities declared.
 fn lease(n: u32, event: &str) -> Value {
+    lease_with_caps(n, event, &[])
+}
+
+/// Body of a claim, renewal or completion of attempt `n`, declaring the worker capabilities `caps`.
+/// WFR-6: claims now carry the capabilities the worker says it has; the ledger compares them with
+/// the task's `required_capabilities` before granting a lease.
+fn lease_with_caps(n: u32, event: &str, caps: &[&str]) -> Value {
     json!({
         "attempt_id": format!("att:{n}"),
         "worker_id": "worker-label",
         "lease_id": format!("lease:{n}"),
+        "lease_ttl_ms": 5000,
+        "worker_capabilities": caps,
         "event_id": event,
     })
 }
@@ -824,17 +887,22 @@ async fn a_job_reaches_succeeded_only_through_lease_approval_and_verdict() {
     .await;
     assert_eq!(st, StatusCode::FORBIDDEN);
 
-    // First task: read only, no approval. Only the caller that claimed it can finish it.
+    // First task: read only, no approval. Only the caller that claimed it can finish it, and it carries
+    // the signed lease proof the claim returned.
     let (st, body) = post(
         &app,
         "worker",
         "job:full/tasks/task:step-1/claim",
-        lease(1, "evt:c1"),
+        lease_with_caps(1, "evt:c1", &["filesystem.read"]),
     )
     .await;
     assert_eq!(st, StatusCode::OK, "{body}");
+    // WFR-5: renew/complete need the proof that the claim signed; nobody else has it.
+    let proof1 = body["lease_proof"].as_str().expect("the claim signs a proof");
+    assert!(!proof1.is_empty(), "proof is hex, not empty");
     let mut done = lease(1, "evt:d1");
     done["succeeded"] = json!(true);
+    done["lease_proof"] = json!(proof1);
     let (st, _) = post(
         &app,
         "alice",
@@ -873,13 +941,13 @@ async fn a_job_reaches_succeeded_only_through_lease_approval_and_verdict() {
         "event_id": "evt:a1"
     });
     let claim_path = "job:full/tasks/task:step-2/claim";
-    let (st, _) = post(&app, "worker", claim_path, lease(2, "evt:c2")).await;
+    let (st, _) = post(&app, "worker", claim_path, lease_with_caps(2, "evt:c2", &["filesystem.read"])).await;
     assert_eq!(st, StatusCode::FORBIDDEN, "no approval");
     let (st, _) = post(&app, "worker", "job:full/approvals", approval.clone()).await;
     assert_eq!(st, StatusCode::FORBIDDEN, "the worker cannot approve");
     let (st, body) = post(&app, "alice", "job:full/approvals", approval).await;
     assert_eq!(st, StatusCode::CREATED, "{body}");
-    let mut with_approval = lease(2, "evt:c2");
+    let mut with_approval = lease_with_caps(2, "evt:c2", &["filesystem.read"]);
     with_approval["approval_id"] = json!("appr:1");
     let (st, _) = post(&app, "alice", claim_path, with_approval.clone()).await;
     assert_eq!(
@@ -889,8 +957,10 @@ async fn a_job_reaches_succeeded_only_through_lease_approval_and_verdict() {
     );
     let (st, body) = post(&app, "worker", claim_path, with_approval).await;
     assert_eq!(st, StatusCode::OK, "{body}");
+    let proof2 = body["lease_proof"].as_str().expect("the claim signs a proof");
     let mut done = lease(2, "evt:d2");
     done["succeeded"] = json!(true);
+    done["lease_proof"] = json!(proof2);
     let (st, _) = post(&app, "worker", "job:full/tasks/task:step-2/complete", done).await;
     assert_eq!(st, StatusCode::OK);
     assert_eq!(status(app.clone()).await["status"], "verifying");
@@ -956,4 +1026,146 @@ async fn a_job_reaches_succeeded_only_through_lease_approval_and_verdict() {
         actor_of("job.succeeded"),
         Some(json!("system:workflow-ledger"))
     );
+}
+
+// =============================================================================
+// WFR-6 scheduler dispatch loop through the HTTP router.
+//
+// The scheduler owns attempt/lease ids and asks the ledger for a lease. It must get the lease and its proof
+// back (the worker needs the proof to renew/finish), must be idempotent when re-dispatching the same attempt,
+// and must report the queue for backpressure. 409 is the normal "wait, try again" answer.
+// Security: the scheduler route is tenant/project/policy authorized like the rest of the control plane
+// (JobRight::Member) and the lease proof is never written to an event payload (CWE-353, CWE-863).
+// =============================================================================
+#[tokio::test]
+async fn wfr6_scheduler_claim_is_idempotent_and_reports_queue() {
+    let _lock = ENV_LOCK.lock().await;
+    let principals = build_principals_json();
+    let _env = EnvGuard::set(&[
+        ("NEXUS_MANAGEMENT_TOKEN", Some("mgmt-operator-token")),
+        ("NEXUS_WORKFLOW_PRINCIPALS", Some(&principals)),
+    ]);
+
+    let (app, _store) = test_state();
+    let job = sample_job("job:s-1", "tenant:alpha", "user:alice", "project:one", "policy:v1");
+    let (st, created) = send_json(
+        &app,
+        Method::POST,
+        "/v1/nexus/workflows",
+        Some("alice-secret-token"),
+        None,
+        Some(job.clone()),
+    )
+    .await;
+    assert_eq!(st, StatusCode::ACCEPTED, "{created}");
+    assert_eq!(created["status"], "queued");
+
+    let claim_body = |attempt: &str, lease: &str, retry_of: Option<&str>, evt: &str| {
+        let mut body = json!({
+            "tenant_id": "tenant:alpha",
+            "task_id": "task:step-1",
+            "attempt_id": attempt,
+            "worker_id": "worker:alpha-1",
+            "worker_instance": "inst-1",
+            "lease_id": lease,
+            "lease_ttl_ms": 30000,
+            "worker_capabilities": ["filesystem.read"],
+            "event_id": evt
+        });
+        if let Some(r) = retry_of {
+            body["retry_of"] = json!(r);
+        }
+        body
+    };
+
+    // First dispatch: the worker principal gets the lease and the proof.
+    let (st, first) = send_json(
+        &app,
+        Method::POST,
+        "/v1/nexus/workflows/job:s-1/scheduler/claim",
+        Some("worker-secret-token"),
+        None,
+        Some(claim_body("att:s1", "lease:s1", None, "evt:s1")),
+    )
+    .await;
+    assert_eq!(st, StatusCode::OK, "first={first}");
+    assert_eq!(first["leased"], true);
+    assert_eq!(first["retried"], false);
+    let proof = first["lease_proof"].as_str().expect("scheduler claim carries the proof");
+    assert_eq!(first["attempt_id"], "att:s1");
+    assert_eq!(first["lease_id"], "lease:s1");
+
+    // Re-dispatch the same attempt: the same proof comes back, retried=true, no new attempt.
+    let (st, again) = send_json(
+        &app,
+        Method::POST,
+        "/v1/nexus/workflows/job:s-1/scheduler/claim",
+        Some("worker-secret-token"),
+        None,
+        Some(claim_body("att:s1", "lease:s1", Some("att:s1"), "evt:s1b")),
+    )
+    .await;
+    assert_eq!(st, StatusCode::OK, "again={again}");
+    assert_eq!(again["lease_proof"], proof, "the same proof, not a new one");
+    assert_eq!(again["retried"], true);
+    assert_eq!(again["attempt_id"], "att:s1");
+
+    // A different attempt id for the same task is refused: it is leased.
+    let (st, busy) = send_json(
+        &app,
+        Method::POST,
+        "/v1/nexus/workflows/job:s-1/scheduler/claim",
+        Some("worker-secret-token"),
+        None,
+        Some(claim_body("att:s2", "lease:s2", None, "evt:s2")),
+    )
+    .await;
+    assert_eq!(st, StatusCode::CONFLICT, "busy={busy}");
+
+    // The queue snapshot: the one ready task is now in flight, nothing ready, one active run.
+    let (st, queue) = send_json(
+        &app,
+        Method::GET,
+        "/v1/nexus/workflows/job:s-1/scheduler/queue",
+        Some("worker-secret-token"),
+        None,
+        None,
+    )
+    .await;
+    assert_eq!(st, StatusCode::OK, "queue={queue}");
+    assert_eq!(queue["run_status"], "running");
+    assert!(queue["ready"].as_array().unwrap().is_empty());
+    assert_eq!(queue["in_progress"], 1);
+    assert!(queue["active_runs"].as_i64().unwrap() >= 1);
+
+    // The proof never enters the event log.
+    let (_, events) = send_json(
+        &app,
+        Method::GET,
+        "/v1/nexus/workflows/job:s-1/events?tenant_id=tenant:alpha",
+        Some("alice-secret-token"),
+        None,
+        None,
+    )
+    .await;
+    let events = events["events"].as_array().unwrap();
+    assert!(events
+        .iter()
+        .all(|e| !e["payload_json"].as_str().unwrap().contains(proof)));
+    assert!(events.iter().all(|e| !e["payload_json"]
+        .as_str()
+        .unwrap()
+        .contains("lease:s1")));
+
+    // Another principal from a different tenant cannot claim the job.
+    let (st, denied) = send_json(
+        &app,
+        Method::POST,
+        "/v1/nexus/workflows/job:s-1/scheduler/claim",
+        Some("bob-secret-token"),
+        None,
+        Some(claim_body("att:s3", "lease:s3", None, "evt:s3")),
+    )
+    .await;
+    assert_eq!(st, StatusCode::FORBIDDEN, "denied={denied}");
 }

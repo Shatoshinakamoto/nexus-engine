@@ -179,6 +179,16 @@ pub mod latent_bus;
 pub mod model_ttl;
 /// Fourth mode CAP-439: end-to-end encrypted status push to the tray and companion devices (Noise N).
 pub mod notify_push;
+// NTI-93 push-notify half (opt-in `pq` feature, 2026-12-27): ML-KEM-768 hybrid
+// wrapping of the Noise_N event ciphertext (option D of
+// docs/research/nti93-noise-post-quantum.md).  Compile-gated: the default build
+// has no ML-KEM code and refuses PQ registrations/events, exactly as before.
+// Public within the crate so the hybrid path is testable from the
+// notify_push test module; NOT part of the crate's public API (a device build
+// normally links only the client, and the library exposes the Noise_N client
+// via notify_push itself).
+#[cfg(feature = "pq")]
+pub(crate) mod notify_pq;
 pub mod overload;
 pub mod power_budget;
 pub mod proprioception;

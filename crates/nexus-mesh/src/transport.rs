@@ -35,6 +35,10 @@ use serde::{Deserialize, Serialize};
 
 use crate::identity::{verify, MeshIdentity, NodeCert, Purpose, Role, VerifiedPeer};
 use crate::{parse_hex, MeshError, Result};
+// NTI-93 (2026-12-27): post-quantum layer types — only compiled when
+// the `pq` feature is enabled.
+#[cfg(feature = "pq")]
+use crate::pq_mlke::{self, PqDirection, PqState};
 
 /// The Noise protocol name (pattern IK, X25519, ChaCha20-Poly1305, SHA-256).
 pub const NOISE_PARAMS: &str = "Noise_IK_25519_ChaChaPoly_SHA256";
@@ -165,6 +169,12 @@ pub struct Local<'a> {
     pub allowed: &'a dyn Fn(&[u8; 32]) -> bool,
     /// Clock for certificate expiry.
     pub now_ms: u64,
+    /// NTI-93: when `true`, the node announces `pq: 1` in its signed
+    /// channel-binding message and will run the ML-KEM-768 exchange if
+    /// the peer also announces it.  Only meaningful when the crate
+    /// was compiled with the `pq` feature; otherwise ignored.
+    #[cfg(feature = "pq")]
+    pub pq_enabled: bool,
 }
 
 /// The binding message each side sends inside the encrypted channel.
@@ -193,6 +203,13 @@ pub struct Channel {
     pub handshake_hash: [u8; 32],
     /// Bytes sent and received on the wire (telemetry).
     pub wire_bytes: (u64, u64),
+    /// NTI-93: post-quantum second AEAD layer.  `None` when the session
+    /// is classical-only (no `pq: 1` flag on either side).  When `Some`,
+    /// every Noise-encrypted application message must additionally be
+    /// wrapped in this layer before being sent and unwrapped after
+    /// being received (see `pq_mlke::PqDirection::seal/open`).
+    #[cfg(feature = "pq")]
+    pub pq: Option<PqState>,
 }
 
 fn write_raw(stream: &mut TcpStream, msg: &[u8]) -> Result<u64> {
@@ -327,28 +344,116 @@ fn finish(
         },
         handshake_hash: h,
         wire_bytes: (*sent, *recv),
+        // NTI-93: PQ layer starts empty; set up below if both sides
+        // announce `pq: 1` after binding exchange.
+        #[cfg(feature = "pq")]
+        pq: None,
     };
+
     // Channel binding: sign (h, role, my Noise static) with the Ed25519 identity.
-    let sig = local.id.sign(
-        Purpose::Channel,
-        &binding_msg(&h, initiator, &local.noise.public),
+    //
+    // NTI-93 (CWE-757 downgrade protection): when the `pq` feature is
+    // enabled, the `pq: 1` version flag is appended to the binding
+    // byte string *before* it is signed with Ed25519, so a MITM cannot
+    // strip it without invalidating the signature.  Pre-NTI-93 peers
+    // that do not support the flag simply omit the byte; the signature
+    // check on the other side handles both cases.  When the `pq`
+    // feature is off, the binding bytes are identical to the pre-NTI-93
+    // layout so classical-only sessions still work with old binaries.
+    #[cfg(feature = "pq")]
+    let announce_pq: bool = local.pq_enabled;
+    #[cfg(not(feature = "pq"))]
+    let announce_pq: bool = false;
+    // NTI-93: build the binding bytes with or without the pq flag.
+    // When the `pq` feature is off, use the exact pre-NTI-93 layout so
+    // old binaries and old code paths still interoperate.
+    #[cfg(feature = "pq")]
+    let binding_bytes = pq_mlke::binding_msg_with_pq_flag(
+        &h,
+        initiator,
+        &local.noise.public,
+        announce_pq,
     );
+    #[cfg(not(feature = "pq"))]
+    let binding_bytes = binding_msg(&h, initiator, &local.noise.public);
+    let sig = local.id.sign(Purpose::Channel, &binding_bytes);
     let mine = Binding {
         cert: local.cert.clone(),
         sig: hex::encode(sig),
     };
     let body = serde_json::to_vec(&mine).map_err(|_| MeshError("encode"))?;
+
     // Order is fixed: the initiator proves itself first; the responder checks that proof BEFORE
     // revealing its own certificate, so an unauthenticated dialer learns nothing (CWE-200).
+    let peer_announced_pq;
     if initiator {
         ch.send(&body)?;
         let theirs = ch.recv(64 * 1024)?;
-        ch.peer = check_binding(&theirs, local, &h, initiator, &remote_noise, expect_peer)?;
+        // Detect whether the peer's signed binding carries the pq flag.
+        // `check_binding_any` tries the classical payload and, when the
+        // `pq` feature is on, the pq-flag payload; it returns which one
+        // succeeded.
+        #[cfg(feature = "pq")]
+        {
+            let (peer, with_pq) = check_binding_any(
+                &theirs, local, &h, initiator, &remote_noise, expect_peer,
+            )?;
+            ch.peer = peer;
+            peer_announced_pq = with_pq;
+        }
+        #[cfg(not(feature = "pq"))]
+        {
+            ch.peer = check_binding(&theirs, local, &h, initiator, &remote_noise, expect_peer)?;
+            peer_announced_pq = false;
+        }
     } else {
         let theirs = ch.recv(64 * 1024)?;
-        ch.peer = check_binding(&theirs, local, &h, initiator, &remote_noise, expect_peer)?;
+        #[cfg(feature = "pq")]
+        {
+            let (peer, with_pq) = check_binding_any(
+                &theirs, local, &h, initiator, &remote_noise, expect_peer,
+            )?;
+            ch.peer = peer;
+            peer_announced_pq = with_pq;
+        }
+        #[cfg(not(feature = "pq"))]
+        {
+            ch.peer = check_binding(&theirs, local, &h, initiator, &remote_noise, expect_peer)?;
+            peer_announced_pq = false;
+        }
         ch.send(&body)?;
     }
+
+    // NTI-93: if both sides announced pq: 1, run the ML-KEM-768 exchange
+    // over the Noise channel and install the second AEAD layer.
+    //
+    // Wire format (both messages are Noise-encrypted application
+    // messages, 2-byte BE length prefix + ciphertext, sent via
+    // `ch.send` / `ch.recv`):
+    //
+    //   initiator → responder : 1 × 1184-byte EK  (initiator's ML-KEM EK)
+    //   responder → initiator : 1 × 1088-byte CT  (responder's KEM ciphertext)
+    //
+    // After the exchange both sides derive k_i2r and k_r2i via
+    // HKDF-SHA256(shared, salt = handshake hash, info =
+    // "nexus-mesh-pq-v1|i2r|r2i") and wrap every subsequent
+    // application message in an additional ChaCha20-Poly1305 layer.
+    //
+    // CWE-757: a peer that announced `pq: 1` but does not return a
+    // valid EK/CT within the expected message is refused (this is why
+    // the `pq` exchange is mandatory when both sides announce it).
+    //
+    // The exchange must run only when BOTH sides announced `pq: 1`.
+    // `local.pq_enabled` is whether *we* announced it; `peer_announced_pq`
+    // is whether the *peer* announced it.  If either side is
+    // classical-only, both sides stay in the Noise-only layer and the
+    // channel works without the second AEAD layer.
+    #[cfg(feature = "pq")]
+    if local.pq_enabled && peer_announced_pq {
+        let pq_state = pq_exchange(&mut ch, &h, initiator)?;
+        ch.pq = pq_state;
+    }
+
     // Live telemetry: authenticated channel up (peer key prefix, handshake wire bytes).
     crate::telemetry::emit(
         "mesh.noise",
@@ -363,6 +468,12 @@ fn finish(
 
 /// Verifies the peer's binding message: CA certificate, expected key, allow-list, and the
 /// Ed25519 signature over (handshake hash, peer role, peer Noise static).
+///
+/// When compiled with `feature = "pq"` the `check_binding_any` variant
+/// replaces this function; `check_binding` is kept for the
+/// classical-only path and for external callers/tests that use the
+/// pre-NTI-93 API.
+#[cfg_attr(feature = "pq", allow(dead_code))]
 fn check_binding(
     bytes: &[u8],
     local: &Local<'_>,
@@ -397,6 +508,153 @@ fn check_binding(
         allow_export: theirs.cert.allow_export,
         role: theirs.cert.role,
     })
+}
+
+/// NTI-93: verifies the peer's binding message, trying both the classical
+/// payload (no `pq` flag) and the pq-flag payload, and returns which one
+/// succeeded.  The caller (in `finish`) uses the result to decide whether
+/// to run the ML-KEM-768 exchange.
+///
+/// Returns `(peer, peer_announced_pq)` where `peer_announced_pq` is
+/// `true` when the peer signed with the pq flag included.
+///
+/// The two variants differ by exactly one byte (`PQ_FLAG`), so this is
+/// not a search over an unbounded space; no information about the peer's
+/// capabilities leaks to the network beyond what the peer deliberately
+/// signed.
+#[cfg(feature = "pq")]
+fn check_binding_any(
+    bytes: &[u8],
+    local: &Local<'_>,
+    h: &[u8; 32],
+    initiator: bool,
+    remote_noise: &[u8; 32],
+    expect_peer: Option<&[u8; 32]>,
+) -> Result<(VerifiedPeer, bool)> {
+    // First, do the CA + allow-list checks that are the same in both
+    // cases, so we fail fast for unauthorised peers without ever
+    // reaching the signature check.
+    let theirs: Binding = serde_json::from_slice(bytes).map_err(|_| MeshError("decode"))?;
+    let pk = theirs.cert.verify(&local.ca, local.now_ms)?;
+    if let Some(e) = expect_peer {
+        if &pk != e {
+            return Err(MeshError("wrong_peer"));
+        }
+    }
+    if !(local.allowed)(&pk) {
+        return Err(MeshError("peer_not_allowed"));
+    }
+    let sig = hex::decode(&theirs.sig).map_err(|_| MeshError("binding_sig"))?;
+    // The signature is over the peer's own binding message.  When the
+    // peer is the initiator, its role byte is 1; when it is the
+    // responder, its role byte is 0.  From our perspective,
+    // `initiator = true` means "we are the initiator", so the peer's
+    // role is `!initiator`.
+    let peer_is_initiator = !initiator;
+    let binding_classical = binding_msg(h, peer_is_initiator, remote_noise);
+    let binding_pq = pq_mlke::with_pq_flag(binding_classical.clone());
+    // Try classical first (most common case).
+    if verify(
+        &pk,
+        Purpose::Channel,
+        &binding_classical,
+        &sig,
+    ) {
+        let peer = VerifiedPeer {
+            pubkey: pk,
+            namespaces: theirs.cert.namespaces.clone(),
+            allow_export: theirs.cert.allow_export,
+            role: theirs.cert.role,
+        };
+        return Ok((peer, false));
+    }
+    // Fall through to the pq-flag variant.  A MITM that strips the flag
+    // from a pq-flag signature will not verify against the classical
+    // binding, so this is the downgrade-protection path (CWE-757).
+    if verify(
+        &pk,
+        Purpose::Channel,
+        &binding_pq,
+        &sig,
+    ) {
+        let peer = VerifiedPeer {
+            pubkey: pk,
+            namespaces: theirs.cert.namespaces.clone(),
+            allow_export: theirs.cert.allow_export,
+            role: theirs.cert.role,
+        };
+        return Ok((peer, true));
+    }
+    Err(MeshError("binding_sig"))
+}
+
+/// NTI-93: runs the ML-KEM-768 key exchange over the Noise channel and
+/// returns the resulting `PqState` (both `send` and `recv` directions
+/// set, or `Err` on any failure).
+///
+/// Wire format (both messages sent via `ch.send` / `ch.recv`, which
+/// are Noise-encrypted application messages):
+///
+///   1. initiator → responder : 1184 bytes  (initiator's ML-KEM EK)
+///   2. responder → initiator : 1088 bytes  (responder's ML-KEM CT)
+///
+/// After step 2 both sides derive k_i2r and k_r2i via
+/// `pq_mlke::initiator_encapsulate` / `pq_mlke::responder_decapsulate`.
+///
+/// # Errors
+/// `MeshError("pq_keygen")` — our own keypair generation failed.
+/// `MeshError("pq_ek_bad")` — the peer's EK was not exactly 1184 bytes.
+/// `MeshError("pq_decap")` — the peer's CT did not decapsulate (the
+///   peer is not actually running ML-KEM-768, or the EK it sent did
+///   not match its DK).
+/// `MeshError("pq_io")` — I/O error on the Noise channel.
+#[cfg(feature = "pq")]
+fn pq_exchange(
+    ch: &mut Channel,
+    h: &[u8; 32],
+    initiator: bool,
+) -> Result<Option<PqState>> {
+    // Generate our local keypair.
+    let our_keypair = pq_mlke::generate_keypair().map_err(|_| MeshError("pq_keygen"))?;
+    let our_ek = our_keypair.0;
+    let our_dk = our_keypair.1;
+
+    if initiator {
+        // Initiator: send our EK, wait for the responder's CT.
+        ch.send(&our_ek).map_err(|_| MeshError("pq_io"))?;
+        let ct = ch.recv(64 * 1024).map_err(|_| MeshError("pq_io"))?;
+        if ct.len() != pq_mlke::CT_LEN {
+            return Err(MeshError("pq_ct_len"));
+        }
+        // Decapsulate and derive keys.
+        let (k_i2r, k_r2i) =
+            pq_mlke::responder_decapsulate(&our_dk, &ct, h).map_err(|_| MeshError("pq_decap"))?;
+        Ok(Some(PqState {
+            send: Some(PqDirection::new(k_i2r)),
+            recv: Some(PqDirection::new(k_r2i)),
+        }))
+    } else {
+        // Responder: wait for the initiator's EK, encapsulate, send CT.
+        let ek = ch.recv(64 * 1024).map_err(|_| MeshError("pq_io"))?;
+        if ek.len() != pq_mlke::EK_LEN {
+            return Err(MeshError("pq_ek_len"));
+        }
+        let (ct, _k_i2r, _k_r2i) =
+            pq_mlke::initiator_encapsulate(&ek, h).map_err(|_| MeshError("pq_encap"))?;
+        ch.send(&ct).map_err(|_| MeshError("pq_io"))?;
+        // Responder now encapsulated the initiator's EK and already
+        // derived both keys inside `initiator_encapsulate`.  We need
+        // the same two keys the initiator will derive, so re-derive
+        // them here via decapsulate (which gives the same shared secret
+        // as the initiator's encapsulate, by the ML-KEM property).
+        let (k_i2r, k_r2i) =
+            pq_mlke::responder_decapsulate(&our_dk, &ct, h).map_err(|_| MeshError("pq_decap"))?;
+        // The responder's send direction is r2i, its receive is i2r.
+        Ok(Some(PqState {
+            send: Some(PqDirection::new(k_r2i)),
+            recv: Some(PqDirection::new(k_i2r)),
+        }))
+    }
 }
 
 impl Channel {

@@ -1,0 +1,43 @@
+{
+  "schema": "nexus.alr8.matrix.v1",
+  "timestamp_utc": "2026-12-28T00:48:50.837423+00:00",
+  "runs": [
+    {
+      "engine_name": "nexus-python-ref (ALR-5 reference engine, torch CPU)",
+      "engine_kind": "alternative",
+      "endpoint": "http://127.0.0.1:18091",
+      "model": "Qwen/Qwen2.5-0.5B",
+      "prompts_total": 3,
+      "prompts_ok": 3,
+      "errors": [],
+      "latency_ms_median": 3327.351,
+      "latency_ms_all": [
+        1640.718,
+        3519.523,
+        3327.351
+      ],
+      "approx_tokens_total": 115,
+      "model_format": "safetensors",
+      "device": "cpu"
+    },
+    {
+      "engine_name": "ollama (native Ollama host service)",
+      "engine_kind": "native",
+      "endpoint": "http://127.0.0.1:11434",
+      "model": "hf.co/mradermacher/Clairvoyance-2b-GGUF:Clairvoyance-2b.Q8_0.gguf",
+      "prompts_total": 3,
+      "prompts_ok": 3,
+      "errors": [],
+      "latency_ms_median": 368.736,
+      "latency_ms_all": [
+        402.91,
+        368.736,
+        364.498
+      ],
+      "approx_tokens_total": 3,
+      "model_format": "gguf",
+      "device": "cpu"
+    }
+  ],
+  "all_ok": true
+}

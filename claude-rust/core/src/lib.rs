@@ -138,6 +138,7 @@ pub mod hub_shelf;
 pub mod external_ide;
 pub mod ide_choice;
 pub mod ide_program;
+pub mod ide_registry;
 pub mod keystore;
 pub mod mcp_client;
 pub mod mcp_link;

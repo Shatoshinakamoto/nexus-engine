@@ -429,6 +429,7 @@ fn build_spec(dir: &Path, req: &StartRequest) -> Result<SupervisedSpec, String> 
         policy,
         memory_limit_mb: req.memory_limit_mb,
         isolation,
+        allowlist_stem: None,
     })
 }
 

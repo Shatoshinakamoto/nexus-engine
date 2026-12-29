@@ -1,3 +1,151 @@
+## 2026-12-28 — Capability grants on claim (WFR-5/WFR-6: a worker must declare every capability a task requires)
+
+### Added
+- **`nexus-store` / `nexus-proxy`:** `WorkflowClaim` carries `worker_capabilities: Vec<String>`, and
+  both claim paths — `NexusStore::claim_workflow_task` and `NexusStore::scheduler_claim_ready_task` —
+  read the stored task's `required_capabilities` (validated lowercase tokens `[a-z0-9._-]`, <= 64 chars,
+  no duplicates) before granting a lease. A worker that lacks any required capability is refused:
+  `WorkflowClaimOutcome::CapabilityMissing(missing)` on the plain path (proxy maps it to 403, with the
+  missing list in the body) and `SchedulerClaim::NotAvailable` on the scheduler path, so the scheduler
+  gets its normal 409 "wait, try again" and can pick a better-placed worker. A task with no requirements
+  is claimable by a worker that declares nothing. New tests: `a_worker_missing_a_capability_is_refused`,
+  `the_scheduler_refuses_a_worker_without_the_capability`, and the e2e 403-then-200 pair in
+  `workflow_v1_e2e`. `crates/nexus-store/src/workflow.rs`, `crates/nexus-proxy/src/routes/workflows.rs`,
+  `crates/nexus-proxy/tests/workflow_v1_e2e.rs`; `cargo test -p nexus-store` 47/47, `cargo test -p
+  nexus-proxy --test workflow_v1_e2e` 3/3, `cargo clippy -p nexus-store -p nexus-proxy` clean.
+
+### Changed
+- The earlier lease-length-vs-task-budget gate in `claim_refusal` was removed (design correction): a
+  lease is a session window, not the task's total work time, and capping it against the budget rejects
+  valid claims whenever the default lease TTL exceeds a short task budget. Budget, timeout and egress
+  enforcement stays with the worker's local runtime policy (WFR-8); the removed gate is now pinned by
+  `a_lease_longer_than_the_task_budget_is_allowed_at_the_gateway`.
+
+### Fixed
+- `workflow_v1_e2e`: the `lease` helper did not declare capabilities, so the two long jobs' claims
+  would have been refused by the new gate; it now takes the task's capabilities, and the scheduler
+  test sends `worker_capabilities: ["filesystem.read"]`.
+
+## 2026-12-28 — Scheduler dispatch loop (WFR-6: idempotent claim, queue snapshot, backpressure counts)
+
+### Added
+- **`nexus-store` / `nexus-proxy`:** `NexusStore::scheduler_claim_ready_task` (dispatch-loop primitive) and `scheduler_queue` (queue snapshot), plus `SchedulerClaim`/`SchedulerQueue` types. A dispatch re-sent with the same attempt and lease ids returns the same lease and proof with `retried: true` and writes no new attempt or event; a task needing an approval, a task leased elsewhere, a finished/failed run and an unknown job all return `NotAvailable`; an expired lease is reaped inside the claim so the next pick re-claims with a new attempt; the queue reports ready ids in task-id order, in-flight count and tenant-wide active runs for the `MAX_ACTIVE_RUNS_PER_TENANT` backpressure check. Exposed as `POST /v1/nexus/workflows/:job_id/scheduler/claim` (409 = wait, try again) and `GET .../scheduler/queue`, both tenant/project/policy authorized as `JobRight::Member`. `crates/nexus-store/src/workflow.rs`, `crates/nexus-proxy/src/routes/workflows.rs`, `crates/nexus-proxy/src/server.rs`, `crates/nexus-proxy/tests/workflow_v1_e2e.rs`; `cargo test -p nexus-store` 44/44, `cargo test -p nexus-proxy --test workflow_v1_e2e` 3/3
+
+## 2026-12-28 — Signed worker lease proofs (WFR-5: lease HMAC-SHA256, forged/empty proofs denied)
+
+### Added
+- **`nexus-store` / `nexus-proxy`:** an HMAC-SHA256 lease proof (`NEXUS_WORKFLOW_LEASE_KEY`, hex or raw, 32+ bytes, ring CSPRNG fallback when unset) is stored in `workflow_attempts`; `/claim` returns it in the response, `/renew` and `/complete` take it in the request and deny on empty or forged proofs (409, not 400); no proof appears in any event payload. `crates/nexus-store/src/workflow.rs`, `crates/nexus-proxy/src/routes/workflows.rs`; `cargo test -p nexus-store` 38/38, `cargo test -p nexus-proxy --test workflow_v1_e2e` 2/2
+
+## 2026-12-27 — Hybrid ML-KEM-768 sealed box for push notifications (NTI-93, option D)
+
+### Added
+- **`crates/nexus-runtime/src/notify_pq.rs`** (new, `pq` feature): ML-KEM-768 (FIPS 203) via
+  aws-lc-rs `kem::ML_KEM_768` — key generation, encapsulation-key validation, and a
+  `wrap`/`unwrap` pair that seals an inner Noise message under a per-event ML-KEM
+  encapsulation, derives a ChaCha20-Poly1305 key with HKDF-SHA256
+  (`nexus-notify-pq-v1` info, Noise prologue as salt, NIST SP 800-56C), and binds the
+  device id and event sequence into both the key and the nonce.
+- **`crates/nexus-runtime/src/notify_push.rs`**: `SealedEvent.pq` (optional, skipped when
+  absent so classical builds stay byte-compatible), `DeviceKeys.pq`, `Device.register_pq`
+  (accepts an optional PQ encapsulation key; refuses it when the build has no `pq`
+  feature with a fixed error, fail closed), a `seal_for` dispatcher that picks the hybrid
+  or classical seal per device, and a hybrid branch in `open` that refuses hybrid events
+  to non-PQ devices and classical events to PQ devices (CWE-757 downgrade protection).
+  A new `cap439`/hybrid test set exercises the round trip, a PQ device refusing a
+  classical event, a classical device refusing a hybrid event, a different device's DK
+  being rejected, tampering, sequence/device binding, and size bounds before crypto.
+- `crates/nexus-runtime/Cargo.toml`: `aws-lc-rs.workspace = true` and a `pq = []` feature.
+- `crates/nexus-runtime/src/lib.rs`: `#[cfg(feature = "pq")] pub(crate) mod notify_pq;`
+- Docs: `docs/features/post-quantum-tls.md` (new §8a), `docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md`
+  (NTI-93 row), `docs/roadmap/MASTER-ROADMAP-CHECKLIST.txt` (NTI-93 status),
+  `docs/SECURITY-LOG.md` and `docs/CHANGELOG.md` (this date).
+
+### Changed
+- Push-notify events to a device that registered a PQ key now carry a second, hybrid layer;
+  every other device and every build without `pq` is byte-for-byte the classical path.
+
+### Fixed
+- (none)
+
+## 2026-12-27 — ALR-6 sanitizer pass in CI, matrix ingestion helper, checklist status refresh
+
+### Added
+- **CI job `cpp-plugin-sanitize` in `.github/workflows/ci.yml`** (ubuntu-latest, 10 min): builds
+  `tests/engines/fuzz_cpp_plugin.cpp` and `tests/engines/test_cpp_plugin.cpp` against
+  `engines/cpp/reference_plugin.cpp` with `-fsanitize=address,undefined -fno-sanitize-recover=all`,
+  runs the full fuzz corpus (10k iterations + 16 boundary probes) and the parity self-test with
+  `detect_leaks=1:halt_on_error=1`, and is wired into the `release-gate` aggregate check. This is the
+  canonical ALR-6 sanitizer pass — the local MSYS2 MinGW 16.2.0 toolchain still lacks
+  `libasan`/`libubsan`, and the local plain-build run remains archived evidence.
+- **ALR-8 ingestion documented:** `docs/roadmap/ALR-8-first-matrix-archive.md` now carries the
+  `bench_archive.py` ingestion step (accepts the `nexus-bench-metrics/1` file written by
+  `scripts/alr8_cross_engine_bench.py --metrics-out`) as a recorded follow-up.
+
+### Changed
+- `docs/SECURITY-LOG.md` (ALR-6 entry): residual risk updated — the sanitizer gap is closed by the
+  CI job, with the caveat that ALR-6 moves to done when its first green run lands.
+- `docs/roadmap/ALTERNATIVE-RUNTIMES-PLAN.md` and `docs/roadmap/MASTER-ROADMAP-CHECKLIST.txt`:
+  ALR-6 status text updated for the CI sanitizer job; ALR-8 status text records the first live
+  matrix run with its remaining gaps (GPU column, model-matched cell).
+
+## 2026-12-27 — ALR-6 fuzz archive + ALR-8 first live cross-engine matrix run
+
+### Added
+- **ALR-6 fuzz evidence archived.** `docs/roadmap/ALR-6-fuzz-and-sanitizer-run.md` records the
+  run of `tests/engines/fuzz_cpp_plugin.cpp` against the C++ reference kernel plugin
+  (MSYS2 MinGW 16.2.0, harness-documented `-O1 -g -fno-omit-frame-pointer`): 10 000 random
+  iterations — 1 578 accepted, 8 422 fail-closed rejections, 0 crashes — plus 16/16
+  boundary probes rejected with documented error codes.
+  ASan/UBSan are documented as unavailable on this toolchain (no `libasan`/`libubsan`, no clang,
+  no `mingw-w64-x86_64-libasan` package); the fallback plain build was used, with the
+  sanitizer run recorded as a CI follow-up.
+- **ALR-8 first real matrix run archived.** `docs/roadmap/ALR-8-first-matrix-archive.md` records a
+  live two-engine sweep of `scripts/alr8_cross_engine_bench.py` (no stub): the ALR-5 Python
+  reference engine (`engines/python/server.py`, Qwen2.5-0.5B safetensors, CPU) on 127.0.0.1:18091
+  and a live Ollama host service (`Clairvoyance-2b` GGUF, CPU) on 127.0.0.1:11434. 3/3 prompts
+  OK on both; combined JSON + `bench_metrics.py`-compatible metrics in
+  `benchmarks/alr8-archives/2026-12-27/` (`matrix-spec.json`, `matrix.json`, `metrics.json`).
+  Open: GPU column (no GPU on this host) and a model-matched native-vs-alternative cell.
+
+### Changed
+- `docs/roadmap/ALTERNATIVE-RUNTIMES-PLAN.md`: ALR-6 and ALR-8 status rows updated from
+  "fuzzed inputs + archive" / "real matrix run + archive" to the results above.
+
+### Fixed
+- `engines/cpp/reference_plugin.cpp` (`f16_decode_u16`, ALR-6): the binary16→binary32
+  bit-pattern conversion materialised the float through a `reinterpret_cast`
+  type-pun, which is undefined behaviour under C++11 strict aliasing and a
+  `-Wstrict-aliasing` / `-Wuninitialized` warning at `-O2` (CWE-190 class). It now
+  copies the bits with `std::memcpy`, which the C++ standard explicitly allows for
+  bit-pattern conversion. Fuzz re-run after the fix: 10 000 iterations, 1 578 ok,
+  8 422 rejected, 0 crashes, plus all 16 boundary probes rejected.
+
+## 2026-12-27 — Post-quantum hybrid handshake for the mesh (NTI-93) and the kernel-plugin C++ reference (ALR-6)
+
+### Added
+- **`nexus-mesh` now has an opt-in hybrid post-quantum handshake (NTI-93).** A `pq` cargo feature adds a
+  ML-KEM-768 (NIST FIPS 203, aws-lc-rs) step inside the existing `Noise_IK_25519_ChaChaPoly_SHA256`
+  channel. The peer's encapsulation key is exchanged in the encrypted preamble and bound into the
+  handshake hash, and two direction keys are derived with HKDF-SHA256 from the shared secret and the
+  handshake hash. Every message on a post-quantum direction is sealed with ChaCha20-Poly1305 under
+  those keys; the exchange runs only when both sides announced `pq: 1`, and a short or long ML-KEM
+  ciphertext is refused before use. The classical channel is unchanged for anyone who does not turn
+  the feature on.
+- **A C++ reference kernel plugin (ALR-6).** `engines/cpp/reference_plugin.cpp` implements the
+  `nexus_kernels` C ABI for F32, F16, Q8_0 and Q4_0 matvec/matmul and is bit-identical to the Rust
+  CPU kernels; the Rust loader uses `libloading`. Parity: `tests/cpp_plugin_parity.rs` green.
+- **A cross-engine benchmark matrix sweep (ALR-8).** `scripts/alr8_cross_engine_bench.py` runs
+  engine × model-format × device with the same prompts and writes `bench_metrics.py`-compatible output
+  via `--metrics-out`.
+
+### Changed
+- `Local` in `nexus-mesh` carries a `pq_enabled` flag (behind the `pq` feature); the test fixture in
+  `fourth_mode_mesh_net_caps.rs` sets it in both builds.
+
+### Fixed
+- The interop test `nti93_pq_interop.rs` (4 tests) exercises the both-PQ round trip, the
+  initiator-only fallback, the classical baseline, and a wrong-length ciphertext refusal.
+
 ## 2026-12-26 - `update` and `train-lora` keep the free-space floor
 
 ### Fixed

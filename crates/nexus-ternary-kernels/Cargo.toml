@@ -45,3 +45,8 @@ naga = { version = "30", features = ["wgsl-in"] }
 # create Dx12 backend", "hiding adapter") so a PC run shows why a backend exposed nothing. log 0.4.35 is already in the
 # lock through wgpu itself — no new crate. Test-only; never in the shipped library.
 log = "0.4"
+# ALR-6 cross-language parity: `tests/cpp_plugin_parity.rs` loads the C++ reference
+# plugin and checks its matvec is bit-identical to the Rust scalar kernels. Test-only;
+# never linked into the shipped library. The test skips cleanly when no C++
+# compiler or linker is present in the environment.
+libloading = "0.8"

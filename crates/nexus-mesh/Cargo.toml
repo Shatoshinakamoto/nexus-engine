@@ -46,6 +46,11 @@ toml = "=1.2.3"
 # Noise_IK_25519_ChaChaPoly_SHA256 transport (CAP-1169 / live mesh sync). 0.10.3 is past
 # RUSTSEC-2024-0011 and RUSTSEC-2026-0626 (fixed 0.10.2); OSV queried 2026-12-08: no open advisory.
 snow = "=0.10.3"
+# NTI-93 (2026-12-27): hybrid post-quantum ML-KEM-768 step inside the Noise channel
+# (docs/research/nti93-noise-post-quantum.md, option B). aws-lc-rs 1.20.0 is already the
+# workspace TLS provider and in Cargo.lock (NTI-92); exact pin, no new third-party code,
+# FIPS build available (SP 800-131A, FIPS 140-3). No home-made KEM (CWE-327).
+aws-lc-rs.workspace = true
 # Shamir t-of-n secret sharing over GF(256) for CAP-219 threshold-gated cells. blahaj is the
 # maintained fork of `sharks` that fixes GHSA-jp37-5qhw-mffw (coefficient bias); OSV 2026-12-08: none.
 blahaj = "=0.7.0"
@@ -62,6 +67,14 @@ nexus-pq-sign.workspace = true
 nexus-zk-audit = { path = "../nexus-zk-audit", optional = true }
 
 [features]
+# NTI-93 (2026-12-27): hybrid post-quantum ML-KEM-768 step in the Noise channel
+# (docs/research/nti93-noise-post-quantum.md option B). Opt-in: when the peer
+# also enables it, the mesh adds a second ChaCha20-Poly1305 layer keyed by
+# HKDF-SHA256(ML-KEM shared secret, salt = handshake hash, info =
+# "nexus-mesh-pq-v1"). Downgrade protection: a peer that announces pq: 1 but
+# skips the step is refused (CWE-757). No home-made KEM (CWE-327, NIST SP 800-131A,
+# FIPS 140-3 — aws-lc-rs is the vetted provider, already the workspace TLS lib).
+pq = []
 # CAP-236: seal the mesh master key in the TPM 2.0 (Windows Platform Crypto Provider). Opt-in
 # and Windows only; verified on the owner's PC (FM-PC-13). Without it `key_protection = "tpm"`
 # fails closed with `hardware_key_unavailable`.
