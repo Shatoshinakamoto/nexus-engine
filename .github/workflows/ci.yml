@@ -301,9 +301,12 @@ jobs:
         run: git clone --depth 1 https://github.com/Shatoshinakamoto/nexus-database.git ../nexus-database
 
       # cargo-fuzz builds with sanitizer passes that need the nightly compiler.
+      # Pin to nightly-2026-12-26 (rustc 1.103.0-nightly 6f5af70d5, passed PR #585 run 51958630249):
+      # newer floating nightly broke upstream asn1-rs 0.7.2 with E0308 (PR #620 run 52515994223).
       - name: Install Rust nightly
-        uses: dtolnay/rust-toolchain@nightly
+        uses: dtolnay/rust-toolchain@master
         with:
+          toolchain: nightly-2026-12-26
           components: llvm-tools-preview
 
       - name: Cache Cargo
@@ -323,7 +326,7 @@ jobs:
       - name: Build fuzz targets (ASan)
         working-directory: fuzz
         env:
-          RUSTUP_TOOLCHAIN: nightly
+          RUSTUP_TOOLCHAIN: nightly-2026-12-26
         # --codegen-units 16: cargo-fuzz defaults to ONE codegen unit for -O builds, and the ASan + coverage
         # build of nexus-runtime in one unit needed over 15 GB of RAM: the 16 GB runner was killed ("runner has
         # received a shutdown signal") in every run since 2026-12-17. With 16 units it peaks near 10 GB
@@ -333,7 +336,7 @@ jobs:
       - name: Replay hostile corpus and smoke-fuzz each parser (20s each)
         working-directory: fuzz
         env:
-          RUSTUP_TOOLCHAIN: nightly
+          RUSTUP_TOOLCHAIN: nightly-2026-12-26
         run: |
           set -euo pipefail
           for t in $(ls fuzz_targets/fuzz_*.rs | xargs -n1 basename | sed 's/\.rs$//'); do
