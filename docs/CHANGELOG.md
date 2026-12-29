@@ -1,3 +1,10 @@
+## 2026-12-29 - Native MCP tool registry (`NMCP-02`) and `Nexus-Spatial-Core` blueprint/critic foundation (`SPATIAL-01..03`)
+
+### Added
+- `crates/nexus-runtime/src/native_mcp_registry.rs`: deny-by-default toggleable catalog for `nexus-native-mcp-tools`, `CCR-2` precedence resolver, license isolation (`GPLv3`/`AGPL-3.0`/`FSL-1.1`/`MPL-2.0`), sandbox gate (`CCR-6`), and deferred `mcp.search_tools` lookup keeping turn-0 prompt overhead under 500 tokens ([page](features/native-mcp-registry.md)).
+- `crates/nexus-runtime/src/spatial_core.rs`: `SpatialDagV1` IR with exact rational millimeter geometry (`i128`-checked) and 63-bit Z-order Morton indexing (`nexus_bench::hyperbolic_3d`), deterministic layer-separated SVG/DXF blueprint emitters with XSS/group-code guards, and fail-closed critic returning structured clash/manifold/budget residuals ([page](features/spatial-core.md)).
+- `claude-ui/src/components/NativeMcpCatalogCard.tsx` and `claude-ui/src/components/SpatialBlueprintCard.tsx` mounted on the **Research** view (`CCR-3` picker-first, zero GPU probes or idle timers, mandatory PE/architect draft-only banner).
+
 ## 2026-12-29 - SAM 3D, generative 3D, and parametric CAD/BIM interchange contract (`3DCAD-01..03`), CI golden path fix, and philosophy guide
 
 ### Added

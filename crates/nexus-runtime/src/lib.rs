@@ -76,6 +76,8 @@ pub mod farm_placement;
 pub mod fullstack_ecosystem_routes;
 pub mod inkling2_looped;
 pub mod jarvis_opensky_assistant;
+/// NMCP-02 (U37): toggleable native MCP pack catalog, license/sandbox gates, and deferred search.
+pub mod native_mcp_registry;
 pub mod northpole_colibri_v2;
 /// MDC-3 / CCR-1: NUMA-aware worker-pool planner with P/E-core split (library, no caller yet).
 pub mod numa_pools;
@@ -94,6 +96,8 @@ pub mod opensandbox_contract;
 pub mod polyglot_p2p_and_dreaming;
 pub mod privacy_broker_optout;
 pub mod rewind_fork_repair;
+/// SPATIAL-01..03 (U39): hierarchical SpatialDagV1 IR, SVG/DXF blueprint emitter, and critic contract.
+pub mod spatial_core;
 pub mod speculative_branch;
 /// RTM-13: superposed drafts cost gate and KV-budget planner (library, no caller yet).
 pub mod superposed_drafts;
