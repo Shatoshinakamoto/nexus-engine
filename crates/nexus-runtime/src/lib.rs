@@ -82,9 +82,13 @@ pub mod ocr;
 pub(crate) mod ocr_trocr_model;
 /// KNOW-02 (Section A-8): license-gated open-knowledge catalog search and ingestion planning.
 pub mod open_knowledge;
+/// KNOW-07..10 (Section A-8): dataset hygiene, secret/PII scan, dedup, contamination & pack manifests.
+pub mod open_knowledge_hygiene;
 /// KNOW-04 (Section A-8): management-token-gated HTTP routes for bundled OpenKnowledge catalog and SQL checks.
 pub mod open_knowledge_routes;
 pub mod openbot_nubobot_staff;
+/// ECO-REF-04 (Sections A-2/A-6): provider-neutral OpenSandbox-compatible lifecycle contract.
+pub mod opensandbox_contract;
 pub mod polyglot_p2p_and_dreaming;
 pub mod privacy_broker_optout;
 pub mod rewind_fork_repair;
