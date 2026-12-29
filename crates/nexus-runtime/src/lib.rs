@@ -52,6 +52,8 @@ pub mod backend_protocol;
 pub mod bandwidth_vs_capacity_physics;
 pub mod batch;
 pub mod batch_width;
+/// 3DCAD-01 / 3DCAD-02 (U36): clean-room SAM 3D, generative 3D, parametric CAD/BIM registry & validator.
+pub mod cad_3d_interchange;
 pub mod capability_graph;
 pub mod capability_router;
 pub mod classical_quantum_math;

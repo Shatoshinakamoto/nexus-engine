@@ -12,6 +12,7 @@
  */
 import { useCallback, useEffect, useState } from "react";
 import { Badge, Button, Callout, Card, Field, Input, Page, TableWrap, TextArea } from "../components/ui";
+import { Cad3DStudioCard } from "../components/Cad3DStudioCard";
 import { MortonLatticeCard } from "../components/MortonLatticeCard";
 import { useBridge } from "../lib/bridge-context";
 import { t } from "../strings/en";
@@ -383,6 +384,7 @@ export function ResearchView() {
       ) : null}
 
       <MortonLatticeCard />
+      <Cad3DStudioCard />
     </Page>
   );
 }
