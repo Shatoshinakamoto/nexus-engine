@@ -1,3 +1,11 @@
+## 2026-12-30 — Desktop lockfile patch bumps for `zbus` and `zvariant` (`RUSTSEC-2026-0724/0740/0741`)
+- **Type:** CVE remediation
+- **CVE / CWE / advisory:** `RUSTSEC-2026-0724` (unknown header field disconnect), `RUSTSEC-2026-0740` (D-Bus message disconnect / memory exhaustion), `RUSTSEC-2026-0741` (untrusted data memory exhaustion / panic)
+- **Affected:** `claude-rust/Cargo.lock` (`zbus` `5.19.0 -> 5.19.2`, `zbus_macros` `5.19.0 -> 5.19.2`, `zvariant` `5.15.1 -> 5.15.2`, `zvariant_utils` `4.2.0 -> 4.2.1`).
+- **What changed:** Minimal lockfile patch bumps via `cargo update -p zbus --precise 5.19.2` and `cargo update -p zvariant --precise 5.15.2` with zero manifest changes or new ignores.
+- **Why it is secure now:** Removes all three vulnerabilities reported by live `cargo audit` in `claude-rust` (NIST SP 800-53 SI-2, RA-5, SSDF RV.1.1).
+- **Verification:** `cargo audit` in `claude-rust` reported 0 vulnerabilities (only pre-existing accepted warnings remain).
+
 ## 2026-12-26 — The commands that write updates keep the free-space floor
 - **Type:** patch
 - **CVE / CWE / advisory:** none; CWE-400, CWE-636; NIST SP 800-53 SC-5

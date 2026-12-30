@@ -52,6 +52,8 @@ pub mod backend_protocol;
 pub mod bandwidth_vs_capacity_physics;
 pub mod batch;
 pub mod batch_width;
+/// LRN-10 / EMB-9 / EMB-12: error clustering, blackboard hypotheses, and test/license-gated clichés.
+pub mod blackboard_cliche;
 /// 3DCAD-01 / 3DCAD-02 (U36): clean-room SAM 3D, generative 3D, parametric CAD/BIM registry & validator.
 pub mod cad_3d_interchange;
 pub mod capability_graph;
@@ -78,6 +80,10 @@ pub mod inkling2_looped;
 pub mod jarvis_opensky_assistant;
 /// NMCP-03 (U37): cross-runtime empirical MCP benchmark analyzer and budget gate.
 pub mod mcp_benchmark;
+/// NMCP-04 (U37): core native Rust MCP tool handlers (allow-listed fs/search/pack, markdown, SQL/SSRF guards).
+pub mod native_mcp_core;
+/// NMCP-05 (U37): unified cross-OS accessibility-first desktop control contract (`CCR-1` yield + kill-switch).
+pub mod native_mcp_os;
 /// NMCP-02 (U37): toggleable native MCP pack catalog, license/sandbox gates, and deferred search.
 pub mod native_mcp_registry;
 pub mod northpole_colibri_v2;
@@ -98,6 +104,8 @@ pub mod opensandbox_contract;
 pub mod polyglot_p2p_and_dreaming;
 pub mod privacy_broker_optout;
 pub mod rewind_fork_repair;
+/// SPATIAL-04 (U39): pure-Rust watertight STL/OBJ/URDF exporters and sandboxed CAD CLI planner.
+pub mod spatial_cad_export;
 /// SPATIAL-01..03 (U39): hierarchical SpatialDagV1 IR, SVG/DXF blueprint emitter, and critic contract.
 pub mod spatial_core;
 /// SPATIAL-06 (U39): per-item license-gated manifest filter for spatial training corpora.
