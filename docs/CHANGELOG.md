@@ -1,3 +1,14 @@
+## 2026-12-30 - Parallel `WaitBoard` (`U40`), rubric meta-metrics (`U41`), external model aliases & starter packs (`U42`)
+
+### Added
+- `crates/nexus-runtime/src/wait_board.rs` (`WAIT-01..03`): bounded (`1..=900 s`, max `16` active) session-isolated parallel wait timers with `tokio::sync::Notify` wakeups and ready-task filtering ([page](features/wait-rubrics-and-starter-packs.md)).
+- `crates/nexus-bench/src/meta_metrics.rs` & `crates/nexus-bench/data/rubrics-v2.json` (`RUBRIC-01..04`): deterministic integer micro-unit `MAE`, `MRR@k`, exact/within-1 agreement, Cohen's `κ`, Spearman's `ρ`, `MEA`/`MRA` alias warnings, calibrated `w_judge` decay, 4 validated v2 domain rubrics (code security, CAD/blueprint draft-only, game-dev asset readiness, grounded citation faithfulness), `weighted_judge_axis_score_micro`, and `distil_accept_row` quarantine gate.
+- `crates/nexus-runtime/src/domain_packs.rs` (`PACK-02`): 8 declarative starter packs across 5 hardware profiles (`default_enabled = false`, `silent_download_allowed = false`, real `default_native_mcp_catalog()` IDs).
+- `crates/nexus-runtime/src/spec_to_project.rs` (`PACK-04`): Markdown-only task extractor and Kahn DAG validator rejecting cycles, traversal paths (`CWE-22`), and concurrent file-ownership overlaps.
+
+### Fixed
+- `crates/nexus-runtime/src/direct_load.rs` (`PACK-01`): accept exact `lmstudio:<id>` and `ollama:<ref>` prefixes strictly against the scanned allow-list in `find_listed` without weakening `validate_model_name` or touching disk with caller text (`CWE-22`).
+
 ## 2026-12-30 - Unified native MCP dispatch gate (`U37`) and `package.mjs` `CARGO_TARGET_DIR` fix
 
 ### Added

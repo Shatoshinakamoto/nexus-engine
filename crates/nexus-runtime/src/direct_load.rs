@@ -683,6 +683,24 @@ fn find_listed(listed: &[DirectModel], text: &str) -> Option<String> {
     if let Some(m) = listed.iter().find(|m| m.label == text) {
         return Some(m.name.clone());
     }
+    // PACK-01 / SECURITY: allow exact `lmstudio:<id>` and `ollama:<ref>` aliases only against the runtime's own
+    // scanned allow-list, never joining caller text into a filesystem path (CWE-22, CWE-73, CWE-203).
+    if let Some(id) = text.strip_prefix("lmstudio:") {
+        if let Some(m) = listed
+            .iter()
+            .find(|m| m.source == DirectSource::Lmstudio && m.label == id)
+        {
+            return Some(m.name.clone());
+        }
+    }
+    if let Some(reference) = text.strip_prefix("ollama:") {
+        if let Some(m) = listed
+            .iter()
+            .find(|m| m.source == DirectSource::Ollama && m.label == reference)
+        {
+            return Some(m.name.clone());
+        }
+    }
     if !text.contains(['/', '\\']) {
         return None;
     }
@@ -2036,9 +2054,23 @@ mod tests {
         let find = |text: &str| find_listed(&listed, text);
         assert_eq!(find("granite4:3b").as_deref(), Some("ollama--granite4--3b"));
         assert_eq!(
+            find("ollama:granite4:3b").as_deref(),
+            Some("ollama--granite4--3b")
+        );
+        assert_eq!(
             find("p/r/f.gguf").as_deref(),
             Some("lmstudio--p__r__f.gguf")
         );
+        assert_eq!(
+            find("lmstudio:p/r/f.gguf").as_deref(),
+            Some("lmstudio--p__r__f.gguf")
+        );
+        // Source-prefix mismatch and un-listed traversal inputs must stay refused (CWE-22).
+        assert_eq!(find("ollama:p/r/f.gguf"), None);
+        assert_eq!(find("lmstudio:granite4:3b"), None);
+        assert_eq!(find("lmstudio:../etc/passwd"), None);
+        assert_eq!(find("ollama:not-installed:7b"), None);
+        assert_eq!(find("lmstudio:"), None);
         assert_eq!(find("/data/models/m.gguf").as_deref(), Some("dir--m"));
         for text in [
             "/store/blobs/sha256-ab",

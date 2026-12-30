@@ -29,6 +29,7 @@ pub mod importers;
 pub mod irt;
 pub mod judge;
 pub mod markdown;
+pub mod meta_metrics;
 pub mod normalize;
 pub mod pack;
 pub mod profile;

@@ -64,6 +64,8 @@ pub mod colibri_northpole_scheduler;
 pub mod connector_native;
 /// ABLT-01 (Section A-5a): closed-form orthogonal direction projection math (library, no caller yet).
 pub mod direction_ablate;
+/// U42 (PACK-02): declarative 8-domain x 5-hardware starter pack registry grounded in native_mcp_registry.
+pub mod domain_packs;
 pub mod dynamic_slicing_and_tokens;
 pub mod ecosystem_interop_and_mesh;
 /// ALR-3: fail-closed external engine launch-spec allow-list validator (library, no caller yet).
@@ -122,6 +124,8 @@ pub mod spatial_datasets;
 pub mod spatial_engine_bridges;
 /// SPATIAL-07 (U39): deterministic base vs. Spatial-LoRA promotion gate and cold/warm scorer.
 pub mod spatial_eval;
+/// U42 (PACK-04): SPEC2PROJ Markdown-only to acyclic task DAG planner and file-ownership verifier.
+pub mod spec_to_project;
 pub mod speculative_branch;
 /// RTM-13: superposed drafts cost gate and KV-budget planner (library, no caller yet).
 pub mod superposed_drafts;
@@ -132,6 +136,8 @@ pub mod universal_matrix;
 pub mod video_frames;
 pub mod video_produce;
 pub mod video_zero;
+/// U40 (WAIT-01..03): bounded non-interrupting parallel wait timers with reactive Notify wakeups.
+pub mod wait_board;
 /// RCR-9: draft-only width sub-model head/FFN mask planner (library, no caller yet).
 pub mod width_submodel;
 /// RTM-15: assembly-line workflow stations with Little's Law WIP sizing (library, no caller yet).
