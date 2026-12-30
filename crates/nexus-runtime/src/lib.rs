@@ -39,6 +39,8 @@ pub mod ablation_eval;
 pub mod adapter_library;
 pub mod adapter_lifecycle;
 pub mod adapters;
+/// SWP-W1/W2/W3/W5: CALM early exit, LayerSkip verify, MoD routing mask, and RAM-capped MoE prefetch planner.
+pub mod adaptive_depth;
 /// NTI-111 & NTI-144: placeholder-echo detection and post-compaction resume prompt framing (library, no caller yet).
 pub mod agent_prompt_guards;
 pub mod api_surface;
@@ -114,6 +116,8 @@ pub mod opensandbox_contract;
 pub mod polyglot_p2p_and_dreaming;
 pub mod privacy_broker_optout;
 pub mod rewind_fork_repair;
+/// LAT-10 / RTM-10 / SWP-R6: GQA group scoring, Hydragen LSE merge, and Quest KV page selector.
+pub mod shared_prefix_gqa;
 /// SPATIAL-04 (U39): pure-Rust watertight STL/OBJ/URDF exporters and sandboxed CAD CLI planner.
 pub mod spatial_cad_export;
 /// SPATIAL-01..03 (U39): hierarchical SpatialDagV1 IR, SVG/DXF blueprint emitter, and critic contract.
