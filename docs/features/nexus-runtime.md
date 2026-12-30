@@ -798,6 +798,13 @@ coverage audit (`scripts/coverage-audit.py`) checks every row against the source
 | `GET` | `/v1/nexus/open-knowledge/sources` | Mounted in `crates/nexus-runtime/src/server.rs` |
 | `POST` | `/v1/nexus/open-knowledge/search` | Mounted in `crates/nexus-runtime/src/server.rs` |
 | `POST` | `/v1/nexus/open-knowledge/sql-check` | Mounted in `crates/nexus-runtime/src/server.rs` |
+| `GET` | `/v1/nexus/waits` | Mounted in `crates/nexus-runtime/src/server.rs` (`wait_pack_routes.rs`) |
+| `POST` | `/v1/nexus/waits` | Mounted in `crates/nexus-runtime/src/server.rs` (`wait_pack_routes.rs`) |
+| `DELETE` | `/v1/nexus/waits/:id` | Mounted in `crates/nexus-runtime/src/server.rs` (`wait_pack_routes.rs`) |
+| `POST` | `/v1/nexus/waits/event` | Mounted in `crates/nexus-runtime/src/server.rs` (`wait_pack_routes.rs`) |
+| `POST` | `/v1/nexus/waits/ready` | Mounted in `crates/nexus-runtime/src/server.rs` (`wait_pack_routes.rs`) |
+| `GET` | `/v1/nexus/packs` | Mounted in `crates/nexus-runtime/src/server.rs` (`wait_pack_routes.rs`) |
+| `POST` | `/v1/nexus/spec2proj/plan` | Mounted in `crates/nexus-runtime/src/server.rs` (`wait_pack_routes.rs`) |
 
 ## Troubleshooting
 

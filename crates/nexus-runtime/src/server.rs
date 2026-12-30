@@ -316,6 +316,8 @@ pub struct RuntimeAppState {
         tokio::sync::Mutex<Option<crate::cognitive_workspace::CognitiveWorkspace>>,
     /// Binary latent thought bus (CAP-543): in-memory mailboxes for `POST /v1/nexus/latent/exchange`.
     pub latent_bus: std::sync::Mutex<crate::latent_bus::LatentBus>,
+    /// U40 (WAIT-01..05): bounded non-interrupting parallel wait board.
+    pub wait_board: std::sync::Mutex<crate::wait_board::WaitBoard>,
     pub dataset_ledger: RwLock<crate::fourth_mode::NxDatasetLedger>,
     /// Exported ledger rows as a training source (`UNX-FMT-19` / `UNX-D17`);
     /// bounded, in memory only, with the withdraw / output registry.
@@ -648,6 +650,15 @@ impl RuntimeAppState {
             cognitive_git: RwLock::new(cognitive_git),
             cognitive_workspace: tokio::sync::Mutex::new(None),
             latent_bus: std::sync::Mutex::new(crate::latent_bus::LatentBus::new()),
+            wait_board: std::sync::Mutex::new(
+                state_file
+                    .as_ref()
+                    .and_then(|p| p.parent())
+                    .map(|dir| dir.join("wait-board.json"))
+                    .filter(|p| p.is_file())
+                    .and_then(|p| crate::wait_board::WaitBoard::load_from_file(&p).ok())
+                    .unwrap_or_default(),
+            ),
             dataset_ledger: RwLock::new(dataset_ledger),
             ledger_exports: RwLock::new(crate::dataset_ledger_export::LedgerExportRegistry::new()),
             produced_components: RwLock::new(
@@ -1844,6 +1855,9 @@ const MANAGEMENT_READ_EXACT: &[&str] = &[
     "/v1/nexus/bench/pick",
     // KNOW-04 (Section A-8): read-only bundled open-knowledge catalog metadata.
     "/v1/nexus/open-knowledge/sources",
+    // U40 / U42: management-gated wait timer reads and starter pack catalog metadata.
+    "/v1/nexus/waits",
+    "/v1/nexus/packs",
 ];
 
 /// Management route families for writes (`UNX-API-06`). Since 2026-12-26 every write is management by default, so a new
@@ -1976,6 +1990,9 @@ const MANAGEMENT_PREFIXES: &[&str] = &[
     "/v1/nexus/diagnostics/",
     // KNOW-04 (Section A-8): management-gated open-knowledge search/plan preview and read-only SQL check.
     "/v1/nexus/open-knowledge/",
+    // U40 / U42: management-gated wait timers and SPEC2PROJ DAG planning.
+    "/v1/nexus/waits/",
+    "/v1/nexus/spec2proj/",
     "/v1/nexus/speculative/preview",
     "/v1/nexus/state/",
     // SECURITY: state-patch streams write a SQLite store, the debugger pauses/edits generations and the tuner
@@ -3152,6 +3169,32 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         .route(
             "/v1/nexus/open-knowledge/sql-check",
             post(crate::open_knowledge_routes::handle_sql_check),
+        )
+        // U40 / U42: live management-gated WaitBoard, Starter Packs, and SPEC2PROJ routes.
+        .route(
+            "/v1/nexus/waits",
+            get(crate::wait_pack_routes::handle_waits_list)
+                .post(crate::wait_pack_routes::handle_waits_register),
+        )
+        .route(
+            "/v1/nexus/waits/:id",
+            axum::routing::delete(crate::wait_pack_routes::handle_waits_cancel),
+        )
+        .route(
+            "/v1/nexus/waits/event",
+            post(crate::wait_pack_routes::handle_waits_event),
+        )
+        .route(
+            "/v1/nexus/waits/ready",
+            post(crate::wait_pack_routes::handle_waits_ready),
+        )
+        .route(
+            "/v1/nexus/packs",
+            get(crate::wait_pack_routes::handle_packs),
+        )
+        .route(
+            "/v1/nexus/spec2proj/plan",
+            post(crate::wait_pack_routes::handle_spec2proj_plan),
         )
         // Desktop parity part 2 (2026-12-01, desktop_task_routes.rs): command-line-only tools as polled tasks.
         .route(

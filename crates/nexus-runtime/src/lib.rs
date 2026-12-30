@@ -140,8 +140,10 @@ pub mod universal_matrix;
 pub mod video_frames;
 pub mod video_produce;
 pub mod video_zero;
-/// U40 (WAIT-01..03): bounded non-interrupting parallel wait timers with reactive Notify wakeups.
+/// U40 (WAIT-01..05): bounded non-interrupting parallel wait timers with reactive Notify wakeups and atomic persistence.
 pub mod wait_board;
+/// U40 / U42 (WAIT-02..05, PACK-02..04): management-token-gated HTTP routes for waits, starter packs, and SPEC2PROJ.
+pub mod wait_pack_routes;
 /// RCR-9: draft-only width sub-model head/FFN mask planner (library, no caller yet).
 pub mod width_submodel;
 /// RTM-15: assembly-line workflow stations with Little's Law WIP sizing (library, no caller yet).
