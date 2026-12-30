@@ -12,14 +12,18 @@
 //   - CWE-639 / CWE-203 (session isolation): cross-session lookups/cancels
 //     return `Err(WaitError::NotFound)` without leaking timer existence.
 //   - CWE-20 / CWE-117: ASCII identifier checks and control-char label filter.
+//   - CWE-22 / CWE-59 / CWE-400 (WAIT-05 persistence): atomic temp+rename,
+//     rejects symlink targets, caps persisted JSON to `MAX_PERSIST_BYTES`.
 //   - CCR-1 / CCR-5: zero busy-wait polling; uses `tokio::sync::Notify` wakeups.
 //   - NIST SP 800-53 SC-5 / SI-10; OWASP ASVS L2 V5.1.
-// Dependencies: `std`, `serde`, `thiserror`, `tokio` (workspace pins only).
+// Dependencies: `std`, `serde`, `serde_json`, `thiserror`, `tokio` (workspace pins only).
 // =============================================================================
 
-//! Bounded non-interrupting parallel wait board (`U40`, `WAIT-01..03`).
+//! Bounded non-interrupting parallel wait board (`U40`, `WAIT-01..03`, `WAIT-05`).
 
 use std::collections::{BTreeMap, BTreeSet};
+use std::io::Write;
+use std::path::Path;
 use std::sync::Arc;
 
 use serde::{Deserialize, Serialize};
@@ -40,6 +44,10 @@ pub const MAX_EVENTS_PER_TIMER: usize = 8;
 pub const MAX_LABEL_BYTES: usize = 128;
 /// Maximum identifier byte length (`CWE-20`).
 pub const MAX_ID_BYTES: usize = 128;
+/// Hard byte cap for persisted wait-board snapshots (`CWE-400`).
+pub const MAX_PERSIST_BYTES: usize = 1_048_576;
+/// Hard entry cap when loading a persisted snapshot (`CWE-400`).
+pub const MAX_PERSIST_ENTRIES: usize = 2_048;
 
 /// Errors returned by [`WaitBoard`] operations.
 #[derive(Debug, Error, Clone, PartialEq, Eq)]
@@ -58,6 +66,19 @@ pub enum WaitError {
     BudgetExceeded { budget_secs: u64 },
     #[error("wait timer not found")]
     NotFound,
+    #[error("wait board persistence failed: {0}")]
+    Persistence(String),
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct WaitBoardDisk {
+    schema: String,
+    max_active: usize,
+    budget_secs: u64,
+    next_seq: u64,
+    entries: Vec<WaitSnapshot>,
+    spent_secs: BTreeMap<String, u64>,
 }
 
 /// Resolution state of a wait timer.
@@ -349,6 +370,112 @@ impl WaitBoard {
             .map(|e| e.snap.clone())
             .collect()
     }
+
+    /// Atomically persists the board snapshot as bounded JSON (`WAIT-05`, `CWE-22`, `CWE-59`, `CWE-400`).
+    pub fn save_to_file(&self, path: &Path) -> Result<(), WaitError> {
+        // SECURITY: refuse symlink destinations before writing or renaming (CWE-59).
+        if let Ok(meta) = std::fs::symlink_metadata(path) {
+            if meta.file_type().is_symlink() || !meta.is_file() {
+                return Err(WaitError::Persistence(
+                    "target is not a regular file".into(),
+                ));
+            }
+        }
+        let disk = WaitBoardDisk {
+            schema: "nexus.wait-board.v1".into(),
+            max_active: self.max_active,
+            budget_secs: self.budget_secs,
+            next_seq: self.next_seq,
+            entries: self.entries.values().map(|e| e.snap.clone()).collect(),
+            spent_secs: self.spent_secs.clone(),
+        };
+        if disk.entries.len() > MAX_PERSIST_ENTRIES {
+            return Err(WaitError::Persistence("entry count exceeds cap".into()));
+        }
+        let encoded = serde_json::to_vec_pretty(&disk)
+            .map_err(|e| WaitError::Persistence(format!("encode: {e}")))?;
+        if encoded.len() > MAX_PERSIST_BYTES {
+            return Err(WaitError::Persistence("snapshot exceeds 1 MiB cap".into()));
+        }
+        let parent = path
+            .parent()
+            .ok_or_else(|| WaitError::Persistence("missing parent directory".into()))?;
+        std::fs::create_dir_all(parent)
+            .map_err(|e| WaitError::Persistence(format!("mkdir: {e}")))?;
+        let fname = path
+            .file_name()
+            .and_then(|n| n.to_str())
+            .ok_or_else(|| WaitError::Persistence("invalid filename".into()))?;
+        let tmp_path = parent.join(format!(".{fname}.tmp.{}", std::process::id()));
+        {
+            let mut file = std::fs::File::create(&tmp_path)
+                .map_err(|e| WaitError::Persistence(format!("create tmp: {e}")))?;
+            file.write_all(&encoded)
+                .map_err(|e| WaitError::Persistence(format!("write tmp: {e}")))?;
+            file.sync_all()
+                .map_err(|e| WaitError::Persistence(format!("sync tmp: {e}")))?;
+        }
+        std::fs::rename(&tmp_path, path)
+            .map_err(|e| WaitError::Persistence(format!("rename tmp: {e}")))?;
+        Ok(())
+    }
+
+    /// Loads a persisted board snapshot, rebuilding reactive [`Notify`] handles (`WAIT-05`).
+    pub fn load_from_file(path: &Path) -> Result<Self, WaitError> {
+        // SECURITY: reject symlinks, non-regular files, and oversized snapshots (CWE-59, CWE-400).
+        let meta = std::fs::symlink_metadata(path)
+            .map_err(|e| WaitError::Persistence(format!("stat: {e}")))?;
+        if meta.file_type().is_symlink() || !meta.is_file() {
+            return Err(WaitError::Persistence(
+                "source is not a regular file".into(),
+            ));
+        }
+        if meta.len() > MAX_PERSIST_BYTES as u64 {
+            return Err(WaitError::Persistence("snapshot exceeds 1 MiB cap".into()));
+        }
+        let bytes =
+            std::fs::read(path).map_err(|e| WaitError::Persistence(format!("read: {e}")))?;
+        if bytes.len() > MAX_PERSIST_BYTES {
+            return Err(WaitError::Persistence("snapshot exceeds 1 MiB cap".into()));
+        }
+        let disk: WaitBoardDisk = serde_json::from_slice(&bytes)
+            .map_err(|e| WaitError::Persistence(format!("decode: {e}")))?;
+        if disk.schema != "nexus.wait-board.v1" {
+            return Err(WaitError::Persistence("unsupported schema".into()));
+        }
+        if disk.entries.len() > MAX_PERSIST_ENTRIES {
+            return Err(WaitError::Persistence("entry count exceeds cap".into()));
+        }
+        let mut board = Self::new(disk.max_active, disk.budget_secs);
+        board.next_seq = disk.next_seq.max(1);
+        for (sid, spent) in disk.spent_secs {
+            if !valid_id(&sid) {
+                return Err(WaitError::InvalidId);
+            }
+            board.spent_secs.insert(sid, spent);
+        }
+        for snap in disk.entries {
+            if !valid_id(&snap.id) || !valid_id(&snap.session_id) {
+                return Err(WaitError::InvalidId);
+            }
+            if clean_label(&snap.label).is_none() {
+                return Err(WaitError::InvalidLabel);
+            }
+            if snap.wake_on.len() > MAX_EVENTS_PER_TIMER
+                || !snap.wake_on.iter().all(|ev| valid_id(ev))
+            {
+                return Err(WaitError::InvalidId);
+            }
+            board.entries.insert(
+                snap.id.clone(),
+                WaitEntry {
+                    snap,
+                    notify: Arc::new(Notify::new()),
+                },
+            );
+        }
+        Ok(board)
+    }
 }
 
 fn resolve_entry(entry: &mut WaitEntry, reason: WaitReason, event_id: Option<String>, now_ms: u64) {
@@ -529,5 +656,42 @@ mod tests {
         let snap2 = board.get("sess-a", &s2.id, 301_000).unwrap();
         assert_eq!(snap2.reason, WaitReason::Timer);
         assert_eq!(snap2.remaining_ms(301_000), 0);
+    }
+
+    #[test]
+    fn atomic_persistence_round_trips_and_fails_closed() {
+        let dir = std::env::temp_dir().join(format!("nexus-wait-test-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let path = dir.join("wait-board.json");
+
+        let mut board = WaitBoard::new(8, 3_600);
+        let (snap, _) = board
+            .register(
+                "sess-p",
+                &WaitRequest {
+                    label: "index".into(),
+                    duration_secs: 60,
+                    wake_on: vec!["evt-done".into()],
+                },
+                10_000,
+            )
+            .unwrap();
+        board.save_to_file(&path).unwrap();
+
+        let mut loaded = WaitBoard::load_from_file(&path).unwrap();
+        let got = loaded.get("sess-p", &snap.id, 15_000).unwrap();
+        assert_eq!(got.label, "index");
+        assert!(got.is_active());
+
+        let woken = loaded.resolve_event("sess-p", "evt-done", 20_000).unwrap();
+        assert_eq!(woken.len(), 1);
+        assert_eq!(woken[0].reason, WaitReason::Event);
+
+        std::fs::write(&path, r#"{"schema":"bad","max_active":1,"budget_secs":1,"next_seq":1,"entries":[],"spent_secs":{}}"#).unwrap();
+        assert!(matches!(
+            WaitBoard::load_from_file(&path),
+            Err(WaitError::Persistence(_))
+        ));
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }
