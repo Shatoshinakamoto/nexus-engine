@@ -1,3 +1,11 @@
+## 2026-12-30 - Creative/Ecosystem MCP validators (`NMCP-06/07`), deferred schema loader, and `Spatial-LoRA` eval gate (`SPATIAL-07`)
+
+### Added
+- `crates/nexus-runtime/src/native_mcp_creative.rs` (`NMCP-06`): clean-room `3dcraft`, headless Blender (`GPLv3` CLI + SHA-256 pin), OpenSCAD (`GPLv2` CLI), Godot 4, Unity 6, and UE5 loopback JSON-RPC validators ([page](features/native-mcp-creative-and-ecosystem.md)).
+- `crates/nexus-runtime/src/native_mcp_ecosystem.rs` (`NMCP-07`): fail-closed policy gates for Data, Scraping, Cloud/Observability, Productivity, Search/Science, Browser, Design, Mobile/IoT, and Swarm (`WFR-5` leases).
+- `crates/nexus-runtime/src/native_mcp_schema_loader.rs` (`NMCP-02` deferred loader): compact turn-0 index capped under `TURN0_TOKEN_BUDGET` (`500` tokens) and deterministic `mcp.search_tools` capped at `5` enabled results.
+- `crates/nexus-runtime/src/spatial_eval.rs` (`SPATIAL-07`): base vs. `Spatial-LoRA` promotion gate reporting cold/warm medians separately and failing closed on missing draft stamp, regressions, or `< 10` fixtures ([page](features/spatial-eval-gate.md)).
+
 ## 2026-12-30 - Core native MCP tools (`NMCP-04/05`), watertight CAD exports (`SPATIAL-04`), and `EMB-9/12`/`LRN-10` helpers
 
 ### Added

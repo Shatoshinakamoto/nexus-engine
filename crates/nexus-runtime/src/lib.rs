@@ -82,10 +82,16 @@ pub mod jarvis_opensky_assistant;
 pub mod mcp_benchmark;
 /// NMCP-04 (U37): core native Rust MCP tool handlers (allow-listed fs/search/pack, markdown, SQL/SSRF guards).
 pub mod native_mcp_core;
+/// NMCP-06 (U37): clean-room Creative, 3D/CAD, and GameDev MCP pack validators.
+pub mod native_mcp_creative;
+/// NMCP-07 (U37): fail-closed policy validators for 9 ecosystem MCP categories.
+pub mod native_mcp_ecosystem;
 /// NMCP-05 (U37): unified cross-OS accessibility-first desktop control contract (`CCR-1` yield + kill-switch).
 pub mod native_mcp_os;
 /// NMCP-02 (U37): toggleable native MCP pack catalog, license/sandbox gates, and deferred search.
 pub mod native_mcp_registry;
+/// NMCP-02 (U37): token-budgeted deferred `mcp.search_tools` schema loader.
+pub mod native_mcp_schema_loader;
 pub mod northpole_colibri_v2;
 /// MDC-3 / CCR-1: NUMA-aware worker-pool planner with P/E-core split (library, no caller yet).
 pub mod numa_pools;
@@ -112,6 +118,8 @@ pub mod spatial_core;
 pub mod spatial_datasets;
 /// SPATIAL-05 (U39): UE5 Blueprint preflight & argv-only Blender/Godot/Unity bridge planner.
 pub mod spatial_engine_bridges;
+/// SPATIAL-07 (U39): deterministic base vs. Spatial-LoRA promotion gate and cold/warm scorer.
+pub mod spatial_eval;
 pub mod speculative_branch;
 /// RTM-13: superposed drafts cost gate and KV-budget planner (library, no caller yet).
 pub mod superposed_drafts;
