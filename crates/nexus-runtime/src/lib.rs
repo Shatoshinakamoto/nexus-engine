@@ -118,6 +118,8 @@ pub mod spatial_core;
 pub mod spatial_datasets;
 /// SPATIAL-05 (U39): UE5 Blueprint preflight & argv-only Blender/Godot/Unity bridge planner.
 pub mod spatial_engine_bridges;
+/// SPATIAL-07 (U39): deterministic base vs. Spatial-LoRA promotion gate and cold/warm scorer.
+pub mod spatial_eval;
 pub mod speculative_branch;
 /// RTM-13: superposed drafts cost gate and KV-budget planner (library, no caller yet).
 pub mod superposed_drafts;
