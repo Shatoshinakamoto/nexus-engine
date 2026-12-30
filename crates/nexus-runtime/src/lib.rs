@@ -44,6 +44,8 @@ pub mod adaptive_depth;
 /// NTI-111 & NTI-144: placeholder-echo detection and post-compaction resume prompt framing (library, no caller yet).
 pub mod agent_prompt_guards;
 pub mod api_surface;
+/// RCR-12: round-robin Whisper/MusicGen decoder session ring with condition epoch tracking.
+pub mod audio_decoder_ring;
 pub mod audio_musicgen_candle;
 pub mod audio_produce;
 pub mod av;
@@ -77,9 +79,13 @@ pub mod engine_allowlist;
 pub mod evidence_gate;
 /// MDC-15 / MDC-SR-7: farm pipeline placement, spot-check and fall-back decisions (library, no caller yet).
 pub mod farm_placement;
+/// OGEC-8: rectified-flow Euler/midpoint schedule and DiT token-skipping budget gate.
+pub mod flow_matching_schedule;
 /// Full-stack Axum HTTP endpoints & atomic disk persistence for UACL, decentralized diagnostics,
 /// JARVIS/OpenSky, bandwidth physics, privacy broker opt-out, and OpenBot/NuboBot staff.
 pub mod fullstack_ecosystem_routes;
+/// SWP-R5: bounded integrity-checked Mamba/SSM incremental state carry for hybrid sweeps.
+pub mod hybrid_state_carry;
 pub mod inkling2_looped;
 pub mod jarvis_opensky_assistant;
 /// NMCP-03 (U37): cross-runtime empirical MCP benchmark analyzer and budget gate.
@@ -118,6 +124,8 @@ pub mod privacy_broker_optout;
 pub mod rewind_fork_repair;
 /// LAT-10 / RTM-10 / SWP-R6: GQA group scoring, Hydragen LSE merge, and Quest KV page selector.
 pub mod shared_prefix_gqa;
+/// RCR-7: slice-swept serving planner for models larger than RAM with CCR-1 interactive priority.
+pub mod slice_sweep_serve;
 /// SPATIAL-04 (U39): pure-Rust watertight STL/OBJ/URDF exporters and sandboxed CAD CLI planner.
 pub mod spatial_cad_export;
 /// SPATIAL-01..03 (U39): hierarchical SpatialDagV1 IR, SVG/DXF blueprint emitter, and critic contract.

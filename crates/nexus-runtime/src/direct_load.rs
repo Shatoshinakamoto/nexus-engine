@@ -404,8 +404,34 @@ pub fn list_direct_models(models_dir: &Path) -> Vec<DirectModel> {
     }
     out.sort_by(|a, b| a.name.cmp(&b.name));
     out.dedup_by(|a, b| a.name == b.name);
+    dedup_canonical_paths(&mut out);
     out.truncate(MAX_LISTED);
     out
+}
+
+/// Collapses duplicate entries that resolve to the same canonical file path (e.g. when `--models-dir`
+/// equals `~/.lmstudio/models`), preferring specialized sources (`Lmstudio`/`Ollama`/`Hf`) over generic
+/// `Gguf` folder entries while keeping alias resolution (`lmstudio:<id>`, `ollama:<ref>`) intact.
+fn dedup_canonical_paths(models: &mut Vec<DirectModel>) {
+    fn source_rank(src: &DirectSource) -> u8 {
+        match src {
+            DirectSource::Lmstudio | DirectSource::Ollama => 0,
+            DirectSource::Nxdb => 1,
+            DirectSource::Safetensors => 2,
+            DirectSource::Gguf => 3,
+        }
+    }
+    models.sort_by(|a, b| {
+        source_rank(&a.source)
+            .cmp(&source_rank(&b.source))
+            .then_with(|| a.name.cmp(&b.name))
+    });
+    let mut seen_paths = std::collections::BTreeSet::new();
+    models.retain(|m| {
+        let canon = std::fs::canonicalize(&m.path).unwrap_or_else(|_| m.path.clone());
+        seen_paths.insert(canon)
+    });
+    models.sort_by(|a, b| a.name.cmp(&b.name));
 }
 
 /// Name with an optional source prefix (`dir--<name>`), so extra folders cannot shadow the models folder.
@@ -2103,5 +2129,36 @@ mod tests {
         assert!(!same_path_text(listed, r"D:\Models\Tiny.gguf", true));
         assert!(same_path_text("/m/t.gguf", "/m/t.gguf", false));
         assert!(!same_path_text("/m/t.gguf", "/m/T.gguf", false));
+    }
+
+    #[test]
+    fn dedup_canonical_paths_prefers_lmstudio_over_generic_gguf() {
+        let tmp = std::env::temp_dir().join(format!("dedup-canon-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&tmp);
+        std::fs::create_dir_all(&tmp).unwrap();
+        let file = tmp.join("m.gguf");
+        std::fs::write(&file, b"GGUF").unwrap();
+        let mut items = vec![
+            DirectModel {
+                name: "dir--m".into(),
+                source: DirectSource::Gguf,
+                label: "m.gguf".into(),
+                size_bytes: 4,
+                path: file.clone(),
+                licence_text: None,
+            },
+            DirectModel {
+                name: "lmstudio--p__r__m.gguf".into(),
+                source: DirectSource::Lmstudio,
+                label: "p/r/m.gguf".into(),
+                size_bytes: 4,
+                path: file,
+                licence_text: None,
+            },
+        ];
+        dedup_canonical_paths(&mut items);
+        assert_eq!(items.len(), 1);
+        assert_eq!(items[0].name, "lmstudio--p__r__m.gguf");
+        let _ = std::fs::remove_dir_all(&tmp);
     }
 }

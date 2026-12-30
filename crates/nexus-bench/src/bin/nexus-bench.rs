@@ -389,6 +389,7 @@ fn main() {
         "evidence-check" => cmd_evidence_check(&a), // NBS-48: the reference reader of those lines
         "connectome" => cmd_connectome(&a),
         "router-compare" => cmd_router_compare(&a),
+        "meta-metrics" => cmd_meta_metrics(&a),
         "queue" => cmd_queue(&a), // NBS-32/33: decentralized queue records and rules (decentral.rs)
         "reviews" => {
             let (src, _) = REVIEWS.get().unwrap_or_else(|| usage());
@@ -1972,6 +1973,38 @@ fn cmd_router_compare(a: &Args) {
         "planned_rounds": names.len(),
         "seed": seed,
         "schedule_sample": names.iter().take(6).collect::<Vec<_>>()
+    }));
+}
+
+/// `nexus-bench meta-metrics` (`U41`, `RUBRIC-01..03`): compute calibrated `w_judge` and emit
+/// typo/ambiguity warnings for `MEA` and `MRA` without mixing meta-metrics into task scores.
+fn cmd_meta_metrics(a: &Args) {
+    let cal_items: usize = a
+        .one("--cal-items")
+        .map(|v| v.parse().unwrap_or_else(|_| usage()))
+        .unwrap_or(0);
+    let mae_micro: i64 = a
+        .one("--mae-micro")
+        .map(|v| v.parse().unwrap_or_else(|_| usage()))
+        .unwrap_or(0);
+    let agreement_micro: i64 = a
+        .one("--agreement-micro")
+        .map(|v| v.parse().unwrap_or_else(|_| usage()))
+        .unwrap_or(0);
+    let alias = a.one("--alias").unwrap_or_default();
+    let weight =
+        nexus_bench::meta_metrics::judge_weight_micro(cal_items, mae_micro, agreement_micro)
+            .unwrap_or_else(|_| fail("bad_meta_metrics"));
+    let warning = nexus_bench::meta_metrics::alias_warning(&alias);
+    print_json(&serde_json::json!({
+        "ok": true,
+        "cal_items": cal_items,
+        "mae_micro": mae_micro,
+        "agreement_micro": agreement_micro,
+        "w_judge_micro": weight,
+        "calibrated": weight > 0,
+        "alias_warning": warning,
+        "rubrics_v2_count": nexus_bench::meta_metrics::rubrics_v2().len(),
     }));
 }
 
