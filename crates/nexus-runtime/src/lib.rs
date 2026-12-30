@@ -84,6 +84,8 @@ pub mod mcp_benchmark;
 pub mod native_mcp_core;
 /// NMCP-06 (U37): clean-room Creative, 3D/CAD, and GameDev MCP pack validators.
 pub mod native_mcp_creative;
+/// U37 (NMCP-02/06/07): unified fail-closed native MCP policy dispatch gate and catalog-backed loader.
+pub mod native_mcp_dispatch;
 /// NMCP-07 (U37): fail-closed policy validators for 9 ecosystem MCP categories.
 pub mod native_mcp_ecosystem;
 /// NMCP-05 (U37): unified cross-OS accessibility-first desktop control contract (`CCR-1` yield + kill-switch).
