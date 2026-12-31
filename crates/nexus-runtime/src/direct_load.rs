@@ -221,6 +221,8 @@ pub fn set_settings(next: DirectLoadSettings) -> std::result::Result<(), String>
         .write()
         .map_err(|_| "settings lock poisoned".to_string())?;
     *g = next;
+    drop(g);
+    invalidate_direct_list_cache();
     Ok(())
 }
 
@@ -407,6 +409,47 @@ pub fn list_direct_models(models_dir: &Path) -> Vec<DirectModel> {
     dedup_canonical_paths(&mut out);
     out.truncate(MAX_LISTED);
     out
+}
+
+const DIRECT_LIST_CACHE_TTL: std::time::Duration = std::time::Duration::from_secs(5);
+const DIRECT_LIST_CACHE_MAX_ROOTS: usize = 16;
+
+type DirectListCacheMap =
+    std::collections::HashMap<PathBuf, (std::time::Instant, Vec<DirectModel>)>;
+
+fn direct_list_cache() -> &'static std::sync::Mutex<DirectListCacheMap> {
+    static CACHE: OnceLock<std::sync::Mutex<DirectListCacheMap>> = OnceLock::new();
+    CACHE.get_or_init(|| std::sync::Mutex::new(std::collections::HashMap::new()))
+}
+
+/// Drop cached direct-model directory listings (called after settings updates).
+pub fn invalidate_direct_list_cache() {
+    if let Ok(mut g) = direct_list_cache().lock() {
+        g.clear();
+    }
+}
+
+/// TTL-cached wrapper around [`list_direct_models`] (`HWOPT-01`, `CCR-1`/`CCR-5`).
+/// Avoids repeating full filesystem/Ollama/LM Studio directory scans on every `/health`
+/// or `/v1/models` poll; bounded to `16` distinct roots (`CWE-400`).
+pub fn list_direct_models_cached(models_dir: &Path) -> Vec<DirectModel> {
+    let key = models_dir.to_path_buf();
+    let now = std::time::Instant::now();
+    if let Ok(g) = direct_list_cache().lock() {
+        if let Some((stored_at, items)) = g.get(&key) {
+            if now.duration_since(*stored_at) < DIRECT_LIST_CACHE_TTL {
+                return items.clone();
+            }
+        }
+    }
+    let fresh = list_direct_models(models_dir);
+    if let Ok(mut g) = direct_list_cache().lock() {
+        if g.len() >= DIRECT_LIST_CACHE_MAX_ROOTS && !g.contains_key(&key) {
+            g.clear();
+        }
+        g.insert(key, (now, fresh.clone()));
+    }
+    fresh
 }
 
 /// Collapses duplicate entries that resolve to the same canonical file path (e.g. when `--models-dir`

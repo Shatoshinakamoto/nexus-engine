@@ -98,8 +98,11 @@ pub fn evaluate_hw_placement(req: &HwPlacementRequest) -> Result<HwPlacementDeci
             "fetch_ms must be finite >= 0 and compute_ms must be finite > 0",
         ));
     }
-    let z = req.fetch_ms / req.compute_ms;
-    let gamma = (z - 1.0) / (z + 1.0);
+    // Normalize by max(fetch_ms, compute_ms) so extreme finite magnitudes never overflow to NaN (CWE-190, HWOPT-03).
+    let scale = req.fetch_ms.max(req.compute_ms);
+    let nf = req.fetch_ms / scale;
+    let nc = req.compute_ms / scale;
+    let gamma = ((nf - nc) / (nf + nc)).clamp(-1.0, 1.0);
     let abs_g = gamma.abs();
     let pool_tag = if req.loop_k > 0 {
         format!("loop-k-{}", req.loop_k)
@@ -163,5 +166,19 @@ mod tests {
         assert_eq!(ok.pool_tag, "loop-k-2");
         assert_eq!(ok.mobius_abs_gamma, 0.0);
         assert_eq!(ok.bloodv2_verified_targets.len(), 5);
+
+        let extreme = evaluate_hw_placement(&HwPlacementRequest {
+            pu_class: "gpu".into(),
+            ram_tier: "hbm3e".into(),
+            storage_tier: "nvme_gen4".into(),
+            stream_moe_from_disk: true,
+            loop_k: 0,
+            unload_after_tick: false,
+            fetch_ms: 1e300,
+            compute_ms: 1e-300,
+        })
+        .unwrap();
+        assert!(extreme.mobius_gamma.is_finite());
+        assert_eq!(extreme.mobius_gamma, 1.0);
     }
 }
