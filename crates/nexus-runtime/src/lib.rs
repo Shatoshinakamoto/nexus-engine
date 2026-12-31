@@ -45,6 +45,8 @@ pub mod adaptive_depth;
 pub mod agent_prompt_guards;
 /// Batch 630: off-hours/holiday UTC credential-ASN pivot & bulk DLP risk scorer.
 pub mod anomaly_audit;
+/// Batch 631: Anthropic Python->Rust anti-Goodhart shadow-parity promotion gate.
+pub mod anti_goodhart;
 pub mod api_surface;
 /// RCR-12: round-robin Whisper/MusicGen decoder session ring with condition epoch tracking.
 pub mod audio_decoder_ring;
@@ -59,6 +61,8 @@ pub mod bandwidth_vs_capacity_physics;
 pub mod batch;
 /// Batch 630: management-gated HTTP routes for security, Blood contracts, llms.txt & TEE profiles.
 pub mod batch630_routes;
+/// Batch 631: management-gated HTTP routes for opt-in Blood/FTLC toolchains, anti-Goodhart & Rattle.
+pub mod batch631_routes;
 pub mod batch_width;
 /// LRN-10 / EMB-9 / EMB-12: error clustering, blackboard hypotheses, and test/license-gated clichés.
 pub mod blackboard_cliche;
@@ -135,6 +139,8 @@ pub mod opensandbox_contract;
 pub mod pack_llms_txt;
 pub mod polyglot_p2p_and_dreaming;
 pub mod privacy_broker_optout;
+/// Batch 631: Rattle-inspired `requires`/`ensures` leaf invariant descriptor validator.
+pub mod rattle_contract;
 pub mod rewind_fork_repair;
 /// LAT-10 / RTM-10 / SWP-R6: GQA group scoring, Hydragen LSE merge, and Quest KV page selector.
 pub mod shared_prefix_gqa;
@@ -157,6 +163,8 @@ pub mod speculative_branch;
 pub mod superposed_drafts;
 /// Batch 630: H100/B200 confidential GPU TEE serving profile validator.
 pub mod tee_profile;
+/// Batch 631: opt-in Blood/FTLC toolchain catalog and dual-compiler release gate.
+pub mod toolchain_catalog;
 pub mod uacl_opt_in;
 /// Native 622,200-goal Universal Expansion Matrix contract verifier (10K + 100K + 500K).
 pub mod universal_matrix;

@@ -1,15 +1,17 @@
 // =============================================================================
 // File: crates/nexus-runtime/src/pack_llms_txt.rs
-// Purpose: Embedded offline version-pinned `llms.txt` cheatsheets per Starter
-//          Pack plus affected-test-only DAG mapper for `SPEC2PROJ` (borrowed
-//          from `anomalyco/blood` agent-verification-loop research, 7K14OLdGvu8).
+// Purpose: Embedded offline version-pinned `llms.txt` cheatsheets for ALL 10
+//          domain starter packs plus affected-test-only DAG mapper for
+//          `SPEC2PROJ` (borrowed from `anomalyco/blood` agent-verification-loop
+//          research, 7K14OLdGvu8; full 10/10 parity with domain_packs.rs).
 // Security controls:
 //   - Offline-only static strings (zero network fetch, zero prompt bloat).
 //   - Deterministic path-to-crate mapping without shell execution (CWE-78).
+//   - NIST SP 800-53 CM-7 / SI-10; OWASP ASVS L2 V5.1.
 // Dependencies: `crate::spec_to_project::SpecTask`, `serde` (workspace pins).
 // =============================================================================
 
-//! Offline `llms.txt` cheatsheets and affected-test DAG mapper (`7K14OLdGvu8`).
+//! Offline `llms.txt` cheatsheets (10/10 packs) and affected-test DAG mapper.
 
 use std::collections::BTreeSet;
 
@@ -25,30 +27,62 @@ pub struct PackLlmsSheet {
     pub llms_txt: &'static str,
 }
 
+const PIN_DATE: &str = "2026-12-30";
+
 const SHEETS: &[PackLlmsSheet] = &[
     PackLlmsSheet {
         pack_id: "pack-polyglot-dev",
-        version_pin: "2026-12-30",
-        llms_txt: "# pack-polyglot-dev\n- Rust: edition 2021, clippy -D warnings, cargo test -p <crate> --lib\n- Go: gofmt, go vet, go test ./internal/...\n- TS: tsc --noEmit, strict CSP, no innerHTML\n",
-    },
-    PackLlmsSheet {
-        pack_id: "pack-cad-3dprint",
-        version_pin: "2026-12-30",
-        llms_txt: "# pack-cad-3dprint (DRAFT ONLY)\n- Exports: OBJ/STL/STEP/DXF via spatial_cad_export\n- Always display PE draft disclaimer (rubric cap 3/10 without banner)\n",
-    },
-    PackLlmsSheet {
-        pack_id: "pack-gamedev-ue5",
-        version_pin: "2026-12-30",
-        llms_txt: "# pack-gamedev-ue5\n- Validate bridge schemas via spatial_engine_bridges before emitting UE5/Unity/Blender payloads\n",
+        version_pin: PIN_DATE,
+        llms_txt: "# pack-polyglot-dev\n- Rust: edition 2021, clippy -D warnings, cargo test -p <crate> --lib\n- Go: gofmt, go vet, go test ./internal/...\n- TS: tsc --noEmit, strict CSP, no innerHTML\n- C/C++: optional dev-check ftlc; release MUST use clang/gcc/msvc\n- Blood: experimental opt-in (review blood lint --fix diffs, #4980)\n",
     },
     PackLlmsSheet {
         pack_id: "pack-security-audit",
-        version_pin: "2026-12-30",
-        llms_txt: "# pack-security-audit\n- Authorized defensive testing only\n- Run mcp_poison_canary on untrusted MCP outputs (OWASP LLM06)\n- Require 2-of-n MPA receipts for weights/code export\n",
+        version_pin: PIN_DATE,
+        llms_txt: "# pack-security-audit\n- Authorized defensive testing only\n- Run POST /v1/nexus/security/mcp-poison-scan on untrusted MCP outputs (OWASP LLM06)\n- Require 2-of-n MPA receipts (/v1/nexus/security/mpa-verify) before Tier-1 exports\n",
+    },
+    PackLlmsSheet {
+        pack_id: "pack-cad-3dprint",
+        version_pin: PIN_DATE,
+        llms_txt: "# pack-cad-3dprint (DRAFT ONLY)\n- Exports: OBJ/STL/STEP/DXF via spatial_cad_export\n- Always display PE draft disclaimer (rubric cap 3/10 without banner)\n",
+    },
+    PackLlmsSheet {
+        pack_id: "pack-blender-vfx",
+        version_pin: PIN_DATE,
+        llms_txt: "# pack-blender-vfx\n- Invoke cad-blender-cli opt-in MCP in sandboxed headless mode; validate mesh bounds before export\n",
+    },
+    PackLlmsSheet {
+        pack_id: "pack-gamedev-ue5",
+        version_pin: PIN_DATE,
+        llms_txt: "# pack-gamedev-ue5 (DRAFT ONLY)\n- Validate bridge schemas via spatial_engine_bridges before emitting UE5/Unity/Godot payloads\n",
+    },
+    PackLlmsSheet {
+        pack_id: "pack-audio-music",
+        version_pin: PIN_DATE,
+        llms_txt: "# pack-audio-music\n- Resample audio inputs to 16 kHz mono WAV; bound duration/size before inference\n",
+    },
+    PackLlmsSheet {
+        pack_id: "pack-video-design",
+        version_pin: PIN_DATE,
+        llms_txt: "# pack-video-design\n- Keep design UI rendering XSS-safe (textContent/createElement, strict CSP default-src 'self')\n",
+    },
+    PackLlmsSheet {
+        pack_id: "pack-data-research",
+        version_pin: PIN_DATE,
+        llms_txt: "# pack-data-research\n- Use read-only SQL MCPs; keep retrieval MRR, regression MAE, and judge MAE strictly separated\n",
+    },
+    PackLlmsSheet {
+        pack_id: "pack-docs-architecture",
+        version_pin: PIN_DATE,
+        llms_txt: "# pack-docs-architecture\n- Keep 7 required sections + CWE/NIST/OWASP citations in docs/features/*.md (T1-F20-02)\n- Run master-roadmap-inventory.py --check and coverage-audit.py --check\n",
+    },
+    PackLlmsSheet {
+        pack_id: "pack-ml-finetune",
+        version_pin: PIN_DATE,
+        llms_txt: "# pack-ml-finetune\n- Allow SafeTensors/GGUF/NXM/NXDB/NXU only (block pickle .pt/.bin/.pkl)\n- Gate SFT/distillation via nexus-bench distill-gate and anti-goodhart-gate\n",
     },
 ];
 
-/// Returns all compiled-in offline `llms.txt` cheatsheets.
+/// Returns all 10 compiled-in offline `llms.txt` cheatsheets.
 #[must_use]
 pub fn all_pack_llms_sheets() -> &'static [PackLlmsSheet] {
     SHEETS
@@ -110,8 +144,14 @@ mod tests {
     use super::*;
 
     #[test]
-    fn maps_owned_files_to_minimal_affected_targets() {
-        assert!(pack_llms_sheet("pack-polyglot-dev").is_some());
+    fn covers_all_ten_domain_starter_packs_and_maps_targets() {
+        let packs = crate::domain_packs::default_domain_packs();
+        assert_eq!(all_pack_llms_sheets().len(), packs.len());
+        for p in packs {
+            let sheet = pack_llms_sheet(p.id).expect("missing llms.txt sheet");
+            assert!(!sheet.llms_txt.is_empty());
+            assert!(!sheet.version_pin.is_empty());
+        }
         let tasks = vec![
             SpecTask {
                 id: "rt".into(),
@@ -123,7 +163,7 @@ mod tests {
                 depends_on: vec!["rt".into()],
                 owned_files: vec![
                     "claude-ui/src/views/Research.tsx".into(),
-                    "docs/features/batch630.md".into(),
+                    "docs/features/batch631.md".into(),
                 ],
             },
         ];

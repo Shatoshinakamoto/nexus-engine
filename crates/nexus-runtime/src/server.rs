@@ -1860,6 +1860,7 @@ const MANAGEMENT_READ_EXACT: &[&str] = &[
     "/v1/nexus/waits/mcp-tools",
     "/v1/nexus/packs",
     "/v1/nexus/packs/llms-txt",
+    "/v1/nexus/toolchains",
 ];
 
 /// Management route families for writes (`UNX-API-06`). Since 2026-12-26 every write is management by default, so a new
@@ -3244,6 +3245,23 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         .route(
             "/v1/nexus/tee/validate-profile",
             post(crate::batch630_routes::handle_tee_validate_profile),
+        )
+        // Batch 631: Phase 1 opt-in Blood/FTLC toolchains, dual-compiler release gate, Anti-Goodhart & Rattle.
+        .route(
+            "/v1/nexus/toolchains",
+            get(crate::batch631_routes::handle_toolchains),
+        )
+        .route(
+            "/v1/nexus/toolchains/check-release",
+            post(crate::batch631_routes::handle_toolchains_check_release),
+        )
+        .route(
+            "/v1/nexus/bench/anti-goodhart-gate",
+            post(crate::batch631_routes::handle_anti_goodhart_gate),
+        )
+        .route(
+            "/v1/nexus/rattle/validate-contract",
+            post(crate::batch631_routes::handle_rattle_validate_contract),
         )
         // Desktop parity part 2 (2026-12-01, desktop_task_routes.rs): command-line-only tools as polled tasks.
         .route(
