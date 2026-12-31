@@ -1862,6 +1862,7 @@ const MANAGEMENT_READ_EXACT: &[&str] = &[
     "/v1/nexus/packs/llms-txt",
     "/v1/nexus/toolchains",
     "/v1/nexus/media-packs",
+    "/v1/nexus/heretic/descriptor",
 ];
 
 /// Management route families for writes (`UNX-API-06`). Since 2026-12-26 every write is management by default, so a new
@@ -3284,6 +3285,23 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         .route(
             "/v1/nexus/media-packs",
             get(crate::batch632_routes::handle_media_packs),
+        )
+        // Batch 633: NEXUS-UMFS-v1 validator, opt-in AGPL-3.0 Heretic CLI adapter & 3-axis HW/k-pool/Möbius matrix.
+        .route(
+            "/v1/nexus/umfs/validate",
+            post(crate::batch633_routes::handle_umfs_validate),
+        )
+        .route(
+            "/v1/nexus/heretic/descriptor",
+            get(crate::batch633_routes::handle_heretic_descriptor),
+        )
+        .route(
+            "/v1/nexus/heretic/plan",
+            post(crate::batch633_routes::handle_heretic_plan),
+        )
+        .route(
+            "/v1/nexus/hw/evaluate-placement",
+            post(crate::batch633_routes::handle_hw_evaluate_placement),
         )
         // Desktop parity part 2 (2026-12-01, desktop_task_routes.rs): command-line-only tools as polled tasks.
         .route(
