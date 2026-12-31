@@ -53,6 +53,24 @@ const DEFAULT_SPEC = `- [ ] schema | deps: none | files: src/types.rs
 - [ ] ui | deps: schema | files: src/ui.rs
 - [ ] wire | deps: api, ui | files: src/main.rs`;
 
+interface ToolchainDef {
+  id: string;
+  label: string;
+  devCheckOnly: boolean;
+  experimentalWindows: boolean;
+  note: string;
+}
+
+const TOOLCHAIN_OPTIONS: ToolchainDef[] = [
+  { id: "rust-cargo", label: "Rust / Cargo (Release)", devCheckOnly: false, experimentalWindows: false, note: "MIT/Apache-2.0 · Release eligible" },
+  { id: "go-toolchain", label: "Go Compiler & Vet (Release)", devCheckOnly: false, experimentalWindows: false, note: "BSD-3-Clause · Release eligible" },
+  { id: "clang-gcc-msvc", label: "Clang / GCC / MSVC (C/C++ Release)", devCheckOnly: false, experimentalWindows: false, note: "Release eligible" },
+  { id: "node-ts", label: "Node.js / TypeScript (tsc --noEmit)", devCheckOnly: false, experimentalWindows: false, note: "Release eligible" },
+  { id: "python-uv", label: "Python / uv / pytest", devCheckOnly: false, experimentalWindows: false, note: "Release eligible" },
+  { id: "blood-check-exp", label: "Blood Checker (Experimental, Opt-In)", devCheckOnly: true, experimentalWindows: true, note: "MIT · Windows experimental · Review blood lint --fix diffs (#4980)" },
+  { id: "ftlc-dev-check", label: "FTLC C/C++ Fast Dev-Check Only", devCheckOnly: true, experimentalWindows: true, note: "MIT+runtime exc · Blocked from release builds (use Clang/GCC/MSVC)" },
+];
+
 interface LocalWait {
   id: string;
   label: string;
@@ -63,6 +81,7 @@ interface LocalWait {
 export function WaitPackSpecCard() {
   const [packId, setPackId] = useState(DOMAIN_PACKS[0].id);
   const [hardware, setHardware] = useState<HardwareId>("nvidia-cuda");
+  const [toolchainId, setToolchainId] = useState(TOOLCHAIN_OPTIONS[0].id);
   const [vramMb, setVramMb] = useState("12288");
   const [waitLabel, setWaitLabel] = useState("ci-build");
   const [waitSecs, setWaitSecs] = useState("120");
@@ -73,6 +92,11 @@ export function WaitPackSpecCard() {
   const selectedPack = useMemo(
     () => DOMAIN_PACKS.find((p) => p.id === packId) ?? DOMAIN_PACKS[0],
     [packId],
+  );
+
+  const selectedToolchain = useMemo(
+    () => TOOLCHAIN_OPTIONS.find((t) => t.id === toolchainId) ?? TOOLCHAIN_OPTIONS[0],
+    [toolchainId],
   );
 
   const fitsBudget = useMemo(() => {
@@ -135,6 +159,13 @@ export function WaitPackSpecCard() {
           <Field label="Hardware Target Profile">
             <Select value={hardware} onChange={(e) => setHardware(e.target.value as HardwareId)} options={HW_OPTIONS} />
           </Field>
+          <Field label="Opt-In Toolchain (Dual-Compiler Safe)">
+            <Select
+              value={toolchainId}
+              onChange={(e) => setToolchainId(e.target.value)}
+              options={TOOLCHAIN_OPTIONS.map((t) => ({ value: t.id, label: t.label }))}
+            />
+          </Field>
           <Field label="Available VRAM / RAM (MB)">
             <Input value={vramMb} onChange={(e) => setVramMb(e.target.value)} placeholder="12288" />
           </Field>
@@ -143,6 +174,14 @@ export function WaitPackSpecCard() {
         <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>
           <Badge tone="neutral">{`Pack: ${selectedPack.id}`}</Badge>
           <Badge tone="info">{`Hardware: ${hardware}`}</Badge>
+          <Badge tone={selectedToolchain.devCheckOnly ? "warn" : "ok"}>
+            {selectedToolchain.devCheckOnly
+              ? `${selectedToolchain.id} (dev-check only)`
+              : `${selectedToolchain.id} (release eligible)`}
+          </Badge>
+          {selectedToolchain.experimentalWindows && (
+            <Badge tone="warn">Experimental on Windows</Badge>
+          )}
           <Badge tone={fitsBudget ? "ok" : "warn"}>
             {fitsBudget
               ? `Fits 85% headroom (hint ${selectedPack.minVramMbHint} MB)`
@@ -154,7 +193,7 @@ export function WaitPackSpecCard() {
         </div>
 
         <Callout tone="info">
-          {`Opt-in MCP IDs: ${selectedPack.mcpIds.join(", ")} · Model roles: ${selectedPack.roles.join(", ")}. Server routes: GET /v1/nexus/packs, GET /v1/nexus/waits/mcp-tools, POST /v1/nexus/spec2proj/scaffold.`}
+          {`Opt-in MCP IDs: ${selectedPack.mcpIds.join(", ")} · Model roles: ${selectedPack.roles.join(", ")} · Toolchain: ${selectedToolchain.note}. Offline llms.txt: GET /v1/nexus/packs/llms-txt?pack_id=${selectedPack.id} · Toolchains: GET /v1/nexus/toolchains.`}
         </Callout>
 
         <div className="row" style={{ gap: 10, flexWrap: "wrap", alignItems: "flex-end" }}>
