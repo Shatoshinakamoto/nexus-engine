@@ -45,25 +45,13 @@ export function KvUmfsConsentCard() {
     <Card title="KV Disk Tier, Loop k-Pools & UMFS / Heretic Policy">
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 12 }}>
         <Field label="OLLAMA_KV_CACHE_DISK_TTL">
-          <Select value={diskTtl} onChange={(e) => setDiskTtl(e.target.value)}>
-            {DISK_TTL_OPTIONS.map((o) => (
-              <option key={o.value} value={o.value}>{o.label}</option>
-            ))}
-          </Select>
+          <Select value={diskTtl} onChange={(e) => setDiskTtl(e.target.value)} options={DISK_TTL_OPTIONS} />
         </Field>
         <Field label="OLLAMA_KV_CACHE_DISK_SIZE">
-          <Select value={diskSize} onChange={(e) => setDiskSize(e.target.value)}>
-            {DISK_SIZE_OPTIONS.map((o) => (
-              <option key={o.value} value={o.value}>{o.label}</option>
-            ))}
-          </Select>
+          <Select value={diskSize} onChange={(e) => setDiskSize(e.target.value)} options={DISK_SIZE_OPTIONS} />
         </Field>
         <Field label="Dory 2.0 Loop k-Pool Isolation">
-          <Select value={loopK} onChange={(e) => setLoopK(e.target.value)}>
-            {LOOP_K_OPTIONS.map((o) => (
-              <option key={o.value} value={o.value}>{o.label}</option>
-            ))}
-          </Select>
+          <Select value={loopK} onChange={(e) => setLoopK(e.target.value)} options={LOOP_K_OPTIONS} />
         </Field>
       </div>
 
@@ -89,11 +77,13 @@ export function KvUmfsConsentCard() {
         </label>
       </div>
 
-      <Callout tone={hereticOptIn ? "warn" : "info"} style={{ marginTop: 12 }}>
-        {hereticOptIn
-          ? "Heretic is AGPL-3.0-or-later. Supply a locally installed sandboxed binary path when running conversions; native Rust abliteration remains available."
-          : `Staged config preview: TTL=${diskTtl}, SIZE=${diskSize}, POOL=${loopK === "auto" ? "isolated-by-k" : `loop-k-${loopK}`}. No CLI flags required (CCR-2).`}
-      </Callout>
+      <div style={{ marginTop: 12 }}>
+        <Callout tone={hereticOptIn ? "warn" : "info"}>
+          {hereticOptIn
+            ? "Heretic is AGPL-3.0-or-later. Supply a locally installed sandboxed binary path when running conversions; native Rust abliteration remains available."
+            : `Staged config preview: TTL=${diskTtl}, SIZE=${diskSize}, POOL=${loopK === "auto" ? "isolated-by-k" : `loop-k-${loopK}`}. No CLI flags required (CCR-2).`}
+        </Callout>
+      </div>
     </Card>
   );
 }
