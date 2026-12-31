@@ -70,6 +70,8 @@ pub mod connector_native;
 pub mod direction_ablate;
 /// U42 (PACK-02): declarative 8-domain x 5-hardware starter pack registry grounded in native_mcp_registry.
 pub mod domain_packs;
+/// U42 (PACK-02/03): declarative domain starter packs and dynamic custom pack loader.
+pub mod dynamic_pack_loader;
 pub mod dynamic_slicing_and_tokens;
 pub mod ecosystem_interop_and_mesh;
 /// ALR-3: fail-closed external engine launch-spec allow-list validator (library, no caller yet).
@@ -150,6 +152,8 @@ pub mod video_produce;
 pub mod video_zero;
 /// U40 (WAIT-01..05): bounded non-interrupting parallel wait timers with reactive Notify wakeups and atomic persistence.
 pub mod wait_board;
+/// U40 (WAIT-01..05): native MCP tool schemas and session-isolated dispatcher for `WaitBoard`.
+pub mod wait_board_mcp;
 /// U40 / U42 (WAIT-02..05, PACK-02..04): management-token-gated HTTP routes for waits, starter packs, and SPEC2PROJ.
 pub mod wait_pack_routes;
 /// RCR-9: draft-only width sub-model head/FFN mask planner (library, no caller yet).

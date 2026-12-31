@@ -803,8 +803,12 @@ coverage audit (`scripts/coverage-audit.py`) checks every row against the source
 | `DELETE` | `/v1/nexus/waits/:id` | Mounted in `crates/nexus-runtime/src/server.rs` (`wait_pack_routes.rs`) |
 | `POST` | `/v1/nexus/waits/event` | Mounted in `crates/nexus-runtime/src/server.rs` (`wait_pack_routes.rs`) |
 | `POST` | `/v1/nexus/waits/ready` | Mounted in `crates/nexus-runtime/src/server.rs` (`wait_pack_routes.rs`) |
+| `GET` | `/v1/nexus/waits/mcp-tools` | Mounted in `crates/nexus-runtime/src/server.rs` (`wait_pack_routes.rs`) |
+| `POST` | `/v1/nexus/waits/mcp-call` | Mounted in `crates/nexus-runtime/src/server.rs` (`wait_pack_routes.rs`) |
 | `GET` | `/v1/nexus/packs` | Mounted in `crates/nexus-runtime/src/server.rs` (`wait_pack_routes.rs`) |
+| `POST` | `/v1/nexus/packs/validate-custom` | Mounted in `crates/nexus-runtime/src/server.rs` (`wait_pack_routes.rs`) |
 | `POST` | `/v1/nexus/spec2proj/plan` | Mounted in `crates/nexus-runtime/src/server.rs` (`wait_pack_routes.rs`) |
+| `POST` | `/v1/nexus/spec2proj/scaffold` | Mounted in `crates/nexus-runtime/src/server.rs` (`wait_pack_routes.rs`) |
 
 ## Troubleshooting
 

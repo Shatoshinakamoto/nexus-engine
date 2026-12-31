@@ -1857,6 +1857,7 @@ const MANAGEMENT_READ_EXACT: &[&str] = &[
     "/v1/nexus/open-knowledge/sources",
     // U40 / U42: management-gated wait timer reads and starter pack catalog metadata.
     "/v1/nexus/waits",
+    "/v1/nexus/waits/mcp-tools",
     "/v1/nexus/packs",
 ];
 
@@ -1990,8 +1991,9 @@ const MANAGEMENT_PREFIXES: &[&str] = &[
     "/v1/nexus/diagnostics/",
     // KNOW-04 (Section A-8): management-gated open-knowledge search/plan preview and read-only SQL check.
     "/v1/nexus/open-knowledge/",
-    // U40 / U42: management-gated wait timers and SPEC2PROJ DAG planning.
+    // U40 / U42: management-gated wait timers, dynamic pack validation, and SPEC2PROJ DAG planning.
     "/v1/nexus/waits/",
+    "/v1/nexus/packs/",
     "/v1/nexus/spec2proj/",
     "/v1/nexus/speculative/preview",
     "/v1/nexus/state/",
@@ -3189,12 +3191,28 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
             post(crate::wait_pack_routes::handle_waits_ready),
         )
         .route(
+            "/v1/nexus/waits/mcp-tools",
+            get(crate::wait_pack_routes::handle_waits_mcp_tools),
+        )
+        .route(
+            "/v1/nexus/waits/mcp-call",
+            post(crate::wait_pack_routes::handle_waits_mcp_call),
+        )
+        .route(
             "/v1/nexus/packs",
             get(crate::wait_pack_routes::handle_packs),
         )
         .route(
+            "/v1/nexus/packs/validate-custom",
+            post(crate::wait_pack_routes::handle_packs_validate_custom),
+        )
+        .route(
             "/v1/nexus/spec2proj/plan",
             post(crate::wait_pack_routes::handle_spec2proj_plan),
+        )
+        .route(
+            "/v1/nexus/spec2proj/scaffold",
+            post(crate::wait_pack_routes::handle_spec2proj_scaffold),
         )
         // Desktop parity part 2 (2026-12-01, desktop_task_routes.rs): command-line-only tools as polled tasks.
         .route(

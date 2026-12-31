@@ -390,6 +390,7 @@ fn main() {
         "connectome" => cmd_connectome(&a),
         "router-compare" => cmd_router_compare(&a),
         "meta-metrics" => cmd_meta_metrics(&a),
+        "distill-gate" => cmd_distill_gate(&a),
         "queue" => cmd_queue(&a), // NBS-32/33: decentralized queue records and rules (decentral.rs)
         "reviews" => {
             let (src, _) = REVIEWS.get().unwrap_or_else(|| usage());
@@ -2005,6 +2006,46 @@ fn cmd_meta_metrics(a: &Args) {
         "calibrated": weight > 0,
         "alias_warning": warning,
         "rubrics_v2_count": nexus_bench::meta_metrics::rubrics_v2().len(),
+    }));
+}
+
+/// `nexus-bench distill-gate` (`U41`, `RUBRIC-04`): evaluate one candidate teacher/SFT sample
+/// against a calibrated v2 rubric (`w_judge` from MAE + Multi-Rater Agreement, CAD draft cap).
+fn cmd_distill_gate(a: &Args) {
+    let rubric_id = a.req("--rubric");
+    let raw_score: i64 = a.req("--score").parse().unwrap_or_else(|_| usage());
+    let has_draft_banner = a.has("--draft-banner");
+    let cal_items: usize = a
+        .one("--cal-items")
+        .map(|v| v.parse().unwrap_or_else(|_| usage()))
+        .unwrap_or(0);
+    let judge_mae_micro: i64 = a
+        .one("--mae-micro")
+        .map(|v| v.parse().unwrap_or_else(|_| usage()))
+        .unwrap_or(0);
+    let agreement_micro: i64 = a
+        .one("--agreement-micro")
+        .map(|v| v.parse().unwrap_or_else(|_| usage()))
+        .unwrap_or(0);
+    let min_score: Option<i64> = a
+        .one("--min-score")
+        .map(|v| v.parse().unwrap_or_else(|_| usage()));
+    let decision = nexus_bench::rubric_distill_gate::evaluate_distill_sample(
+        &nexus_bench::rubric_distill_gate::DistillGateRequest {
+            rubric_id: rubric_id.clone(),
+            raw_score,
+            has_draft_banner,
+            cal_items,
+            judge_mae_micro,
+            agreement_micro,
+            min_score,
+        },
+    )
+    .unwrap_or_else(|_| fail("bad_distill_gate_input"));
+    print_json(&serde_json::json!({
+        "ok": true,
+        "rubric_id": rubric_id,
+        "decision": decision,
     }));
 }
 

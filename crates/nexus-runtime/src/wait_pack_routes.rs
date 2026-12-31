@@ -38,9 +38,13 @@ use serde_json::json;
 use crate::domain_packs::{
     default_domain_packs, fits_memory_budget, starter_pack_models, HardwareProfile,
 };
+use crate::dynamic_pack_loader::{validate_custom_pack_json, DynamicPackError};
 use crate::server::RuntimeAppState;
-use crate::spec_to_project::{extract_markdown_spec_tasks, validate_spec_dag};
+use crate::spec_to_project::{
+    build_scaffold_manifest, extract_markdown_spec_tasks, validate_spec_dag,
+};
 use crate::wait_board::{WaitError, WaitGatedTask, WaitRequest};
+use crate::wait_board_mcp::{dispatch_wait_mcp_tool, wait_board_mcp_tools, WaitMcpDispatchError};
 
 const MAX_SPEC_BYTES: usize = 262_144;
 const MAX_READY_TASKS: usize = 256;
@@ -387,6 +391,123 @@ pub async fn handle_spec2proj_plan(Json(req): Json<SpecPlanRequest>) -> Response
         Err(err) => (
             StatusCode::UNPROCESSABLE_ENTITY,
             Json(json!({ "ok": false, "error": err.to_string(), "task_count": tasks.len() })),
+        )
+            .into_response(),
+    }
+}
+
+/// `GET /v1/nexus/waits/mcp-tools`: advertises the 5 native MCP tool schemas for `WaitBoard`.
+pub async fn handle_waits_mcp_tools() -> Response {
+    let tools = wait_board_mcp_tools();
+    Json(json!({
+        "ok": true,
+        "count": tools.len(),
+        "tools": tools,
+    }))
+    .into_response()
+}
+
+/// Body for `POST /v1/nexus/waits/mcp-call`.
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct WaitMcpCallBody {
+    pub session_id: String,
+    pub tool: String,
+    #[serde(default)]
+    pub arguments: serde_json::Value,
+}
+
+/// `POST /v1/nexus/waits/mcp-call`: dispatches a session-bound `nexus_wait_*` MCP tool call (`CWE-639`).
+pub async fn handle_waits_mcp_call(
+    State(state): State<Arc<RuntimeAppState>>,
+    Json(body): Json<WaitMcpCallBody>,
+) -> Response {
+    let ts = now_ms();
+    let args = if body.arguments.is_null() {
+        json!({})
+    } else {
+        body.arguments
+    };
+    let (res, persist_err) = {
+        let Ok(mut board) = state.wait_board.lock() else {
+            return (
+                StatusCode::INTERNAL_SERVER_ERROR,
+                Json(json!({ "ok": false, "error": "wait board lock poisoned" })),
+            )
+                .into_response();
+        };
+        match dispatch_wait_mcp_tool(&mut board, &body.session_id, &body.tool, args, ts) {
+            Ok((val, dirty)) => {
+                let p_err = dirty.then_some(()).and_then(|_| {
+                    wait_board_persist_path(&state)
+                        .and_then(|p| board.save_to_file(&p).err().map(|e| e.to_string()))
+                });
+                (Ok(val), p_err)
+            }
+            Err(err) => (Err(err), None),
+        }
+    };
+    match res {
+        Ok(mut val) => {
+            if let (Some(obj), Some(warn)) = (val.as_object_mut(), persist_err) {
+                obj.insert("persist_warning".to_string(), json!(warn));
+            }
+            Json(val).into_response()
+        }
+        Err(WaitMcpDispatchError::Wait(err)) => wait_error_response(err),
+        Err(err) => (
+            StatusCode::BAD_REQUEST,
+            Json(json!({ "ok": false, "error": err.to_string() })),
+        )
+            .into_response(),
+    }
+}
+
+/// `POST /v1/nexus/spec2proj/scaffold`: builds a dry-run path-jailed workspace scaffold manifest.
+pub async fn handle_spec2proj_scaffold(Json(req): Json<SpecPlanRequest>) -> Response {
+    if req.markdown.len() > MAX_SPEC_BYTES {
+        return (
+            StatusCode::BAD_REQUEST,
+            Json(json!({ "ok": false, "error": "markdown exceeds 256 KiB cap" })),
+        )
+            .into_response();
+    }
+    let tasks = extract_markdown_spec_tasks(&req.markdown);
+    match build_scaffold_manifest(&tasks) {
+        Ok(manifest) => Json(json!({ "ok": true, "manifest": manifest })).into_response(),
+        Err(err) => (
+            StatusCode::UNPROCESSABLE_ENTITY,
+            Json(json!({ "ok": false, "error": err.to_string(), "task_count": tasks.len() })),
+        )
+            .into_response(),
+    }
+}
+
+/// Body for `POST /v1/nexus/packs/validate-custom`.
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct CustomPackValidateBody {
+    pub json: String,
+}
+
+/// `POST /v1/nexus/packs/validate-custom`: validates a user-supplied dynamic pack manifest JSON.
+pub async fn handle_packs_validate_custom(Json(body): Json<CustomPackValidateBody>) -> Response {
+    match validate_custom_pack_json(&body.json) {
+        Ok(manifest) => Json(json!({
+            "ok": true,
+            "schema": manifest.schema,
+            "count": manifest.packs.len(),
+            "packs": manifest.packs,
+        }))
+        .into_response(),
+        Err(DynamicPackError::PayloadTooLarge) => (
+            StatusCode::BAD_REQUEST,
+            Json(json!({ "ok": false, "error": "custom pack JSON exceeds 256 KiB cap" })),
+        )
+            .into_response(),
+        Err(err) => (
+            StatusCode::UNPROCESSABLE_ENTITY,
+            Json(json!({ "ok": false, "error": err.to_string() })),
         )
             .into_response(),
     }
