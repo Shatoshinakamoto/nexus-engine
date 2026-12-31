@@ -29,6 +29,7 @@ Four management-token-gated routes are mounted in `crates/nexus-runtime/src/serv
 - **Path traversal & symlink refusal (`CWE-22`, `CWE-59`):** `build_scaffold_manifest` normalizes relative paths rejecting `..`, drive prefixes, absolute roots, and NUL bytes; `load_custom_packs_from_file` refuses symlinks and oversize files.
 - **Resource bounds (`CWE-400`):** Caps custom pack manifests (`256 KiB`, `64` packs), spec Markdown (`256 KiB`, `256` tasks), and wait timers (`1..=900 s`, `16` active per session).
 - **Safety banner cap (`CCR-6`):** `spatial-cad-blueprint-v2` samples missing a draft-only PE disclaimer are capped at score `3` and rejected from distillation corpora.
+- **Compliance references:** NIST SP 800-53 (AC-3, CM-7, SI-10, SC-5), OWASP ASVS L2 (V4.1, V5.1, V12.3).
 
 ## How to use it
 

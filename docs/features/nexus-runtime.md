@@ -809,6 +809,13 @@ coverage audit (`scripts/coverage-audit.py`) checks every row against the source
 | `POST` | `/v1/nexus/packs/validate-custom` | Mounted in `crates/nexus-runtime/src/server.rs` (`wait_pack_routes.rs`) |
 | `POST` | `/v1/nexus/spec2proj/plan` | Mounted in `crates/nexus-runtime/src/server.rs` (`wait_pack_routes.rs`) |
 | `POST` | `/v1/nexus/spec2proj/scaffold` | Mounted in `crates/nexus-runtime/src/server.rs` (`wait_pack_routes.rs`) |
+| `GET` | `/v1/nexus/packs/llms-txt` | Mounted in `crates/nexus-runtime/src/server.rs` (`batch630_routes.rs`) |
+| `POST` | `/v1/nexus/packs/validate-contract` | Mounted in `crates/nexus-runtime/src/server.rs` (`batch630_routes.rs`) |
+| `POST` | `/v1/nexus/spec2proj/affected-tests` | Mounted in `crates/nexus-runtime/src/server.rs` (`batch630_routes.rs`) |
+| `POST` | `/v1/nexus/security/mcp-poison-scan` | Mounted in `crates/nexus-runtime/src/server.rs` (`batch630_routes.rs`) |
+| `POST` | `/v1/nexus/security/mpa-verify` | Mounted in `crates/nexus-runtime/src/server.rs` (`batch630_routes.rs`) |
+| `POST` | `/v1/nexus/security/anomaly-eval` | Mounted in `crates/nexus-runtime/src/server.rs` (`batch630_routes.rs`) |
+| `POST` | `/v1/nexus/tee/validate-profile` | Mounted in `crates/nexus-runtime/src/server.rs` (`batch630_routes.rs`) |
 
 ## Troubleshooting
 

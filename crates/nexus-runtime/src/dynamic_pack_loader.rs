@@ -233,4 +233,151 @@ mod tests {
             Err(DynamicPackError::PayloadTooLarge)
         );
     }
+
+    /// Validates detached Ed25519 signature over raw manifest bytes with domain `NEXUS-PACK-MANIFEST-V1\n`.
+    #[test]
+    fn validates_capability_contracts_and_manifest_signatures() {
+        use ring::rand::SystemRandom;
+        use ring::signature::{Ed25519KeyPair, KeyPair};
+
+        let ok = CapabilityContract {
+            tool_id: "core-fs.read".into(),
+            needs: vec!["fs.workspace.ro".into(), "net.none".into()],
+            fails: vec!["not_found".into()],
+            has_dry_run: true,
+            provide_mock: "mock-fs-ro".into(),
+        };
+        assert!(validate_capability_contract(&ok).is_ok());
+
+        let bad_wild = CapabilityContract {
+            needs: vec!["fs.*".into()],
+            ..ok.clone()
+        };
+        assert!(validate_capability_contract(&bad_wild).is_err());
+
+        let conflict = CapabilityContract {
+            needs: vec!["net.none".into(), "net.loopback".into()],
+            ..ok
+        };
+        assert!(validate_capability_contract(&conflict).is_err());
+
+        let rng = SystemRandom::new();
+        let pkcs8 = Ed25519KeyPair::generate_pkcs8(&rng).unwrap();
+        let kp = Ed25519KeyPair::from_pkcs8(pkcs8.as_ref()).unwrap();
+        let raw = sample_json().as_bytes();
+        let mut msg = Vec::from(PACK_SIGNATURE_DOMAIN.as_bytes());
+        msg.extend_from_slice(raw);
+        let sig_hex = hex::encode(kp.sign(&msg).as_ref());
+        let pk_hex = hex::encode(kp.public_key().as_ref());
+        assert!(verify_manifest_signature(raw, &pk_hex, &sig_hex).is_ok());
+        assert!(verify_manifest_signature(b"tampered", &pk_hex, &sig_hex).is_err());
+    }
+}
+
+/// Domain prefix separating pack manifest signatures from other signing contexts.
+pub const PACK_SIGNATURE_DOMAIN: &str = "NEXUS-PACK-MANIFEST-V1\n";
+/// Maximum entries in `needs` or `fails` capability lists.
+pub const MAX_CONTRACT_ENTRIES: usize = 32;
+
+const ALLOWED_NEEDS_CAPS: &[&str] = &[
+    "fs.workspace.ro",
+    "fs.workspace.rw",
+    "net.none",
+    "net.loopback",
+    "net.egress.ask",
+    "proc.sandbox",
+    "gpu.compute",
+    "clock.waitboard",
+    "bench.readonly",
+];
+
+/// Static `needs`/`fails`/`provide` capability contract (`anomalyco/blood` research, `7K14OLdGvu8`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct CapabilityContract {
+    pub tool_id: String,
+    pub needs: Vec<String>,
+    #[serde(default)]
+    pub fails: Vec<String>,
+    #[serde(default)]
+    pub has_dry_run: bool,
+    #[serde(default)]
+    pub provide_mock: String,
+}
+
+fn safe_ident(s: &str, max_len: usize) -> bool {
+    !s.is_empty()
+        && s.len() <= max_len
+        && s.bytes()
+            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'-' | b'_'))
+}
+
+/// Validates a static `needs`/`fails`/`provide` capability contract fail-closed.
+pub fn validate_capability_contract(c: &CapabilityContract) -> Result<(), DynamicPackError> {
+    if !safe_ident(&c.tool_id, 64) {
+        return Err(DynamicPackError::InvalidId(c.tool_id.clone()));
+    }
+    if c.needs.is_empty()
+        || c.needs.len() > MAX_CONTRACT_ENTRIES
+        || c.fails.len() > MAX_CONTRACT_ENTRIES
+    {
+        return Err(DynamicPackError::EmptyMetadata(c.tool_id.clone()));
+    }
+    let mut has_net_none = false;
+    let mut has_net_other = false;
+    for raw in &c.needs {
+        let cap = raw.trim().to_ascii_lowercase();
+        if !ALLOWED_NEEDS_CAPS.contains(&cap.as_str()) {
+            return Err(DynamicPackError::PolicyViolation(format!(
+                "disallowed capability '{raw}'"
+            )));
+        }
+        if cap == "net.none" {
+            has_net_none = true;
+        } else if cap.starts_with("net.") {
+            has_net_other = true;
+        }
+    }
+    if has_net_none && has_net_other {
+        return Err(DynamicPackError::PolicyViolation(
+            "net.none conflicts with network capability".to_string(),
+        ));
+    }
+    for f in &c.fails {
+        if !safe_ident(f, 64) {
+            return Err(DynamicPackError::InvalidId(f.clone()));
+        }
+    }
+    if c.has_dry_run && !safe_ident(&c.provide_mock, 64) {
+        return Err(DynamicPackError::PolicyViolation(
+            "has_dry_run requires valid provide_mock id".to_string(),
+        ));
+    }
+    Ok(())
+}
+
+/// Verifies a detached hex Ed25519 signature over raw manifest bytes using `ring`.
+pub fn verify_manifest_signature(
+    raw_manifest: &[u8],
+    public_key_hex: &str,
+    signature_hex: &str,
+) -> Result<(), DynamicPackError> {
+    let pk_hex = public_key_hex.trim().to_ascii_lowercase();
+    let sig_hex = signature_hex.trim().to_ascii_lowercase();
+    if pk_hex.len() != 64 || sig_hex.len() != 128 {
+        return Err(DynamicPackError::PolicyViolation(
+            "invalid manifest key or signature length".to_string(),
+        ));
+    }
+    let pk = hex::decode(&pk_hex)
+        .map_err(|_| DynamicPackError::PolicyViolation("invalid public key hex".to_string()))?;
+    let sig = hex::decode(&sig_hex)
+        .map_err(|_| DynamicPackError::PolicyViolation("invalid signature hex".to_string()))?;
+    let mut msg = Vec::with_capacity(PACK_SIGNATURE_DOMAIN.len() + raw_manifest.len());
+    msg.extend_from_slice(PACK_SIGNATURE_DOMAIN.as_bytes());
+    msg.extend_from_slice(raw_manifest);
+    let verifier = ring::signature::UnparsedPublicKey::new(&ring::signature::ED25519, &pk);
+    verifier
+        .verify(&msg, &sig)
+        .map_err(|_| DynamicPackError::PolicyViolation("manifest signature mismatch".to_string()))
 }

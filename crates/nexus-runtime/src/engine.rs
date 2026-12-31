@@ -2276,10 +2276,15 @@ impl NexusEngine {
         // Pre-load small 1D RMSNorm vectors (each is only `hidden_size * 4` bytes).
         let mut norm_cache = HashMap::new();
         if file.tensor_entry("output_norm.weight").is_some() {
-            norm_cache.insert(
-                "output_norm.weight".to_string(),
-                file.read_tensor_f32("output_norm.weight")?,
-            );
+            let out_norm = file.read_tensor_f32("output_norm.weight")?;
+            // SECURITY: fail fast on zeroed or non-finite output norms (e.g., corrupted/truncated GGUF blobs
+            // such as zero-tailed Ollama downloads) instead of silently emitting uniform `1/vocab` logits (CWE-754).
+            if out_norm.is_empty() || !out_norm.iter().any(|v| v.is_finite() && *v != 0.0) {
+                return Err(RuntimeError::Format(
+                    "output_norm.weight is all zeros or non-finite (corrupted or zero-tailed model blob); verify SHA-256 and re-download the model".into(),
+                ));
+            }
+            norm_cache.insert("output_norm.weight".to_string(), out_norm);
         }
 
         // SECURITY: refuse model semantics this engine cannot execute instead of running something else (CWE-754).
