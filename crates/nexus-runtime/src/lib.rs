@@ -63,6 +63,8 @@ pub mod batch;
 pub mod batch630_routes;
 /// Batch 631: management-gated HTTP routes for opt-in Blood/FTLC toolchains, anti-Goodhart & Rattle.
 pub mod batch631_routes;
+/// Batch 632: management-gated HTTP routes for OpenLife, StrideKV, HorizonKV receipts, SmolSwarm & media packs.
+pub mod batch632_routes;
 pub mod batch_width;
 /// LRN-10 / EMB-9 / EMB-12: error clustering, blackboard hypotheses, and test/license-gated clichés.
 pub mod blackboard_cliche;
@@ -104,6 +106,8 @@ pub mod jarvis_opensky_assistant;
 pub mod mcp_benchmark;
 /// Batch 630: OWASP Agentic LLM06 MCP tool-output poisoning & canary exfiltration scanner.
 pub mod mcp_poison_canary;
+/// Batch 632: deny-by-default light audio/TTS/video media pack descriptors (zero silent downloads).
+pub mod media_pack_descriptors;
 /// Batch 630: domain-separated k-of-n Ed25519 Multi-Party Authorization export gate.
 pub mod mpa_export_gate;
 /// NMCP-04 (U37): core native Rust MCP tool handlers (allow-listed fs/search/pack, markdown, SQL/SSRF guards).
@@ -133,6 +137,8 @@ pub mod open_knowledge_hygiene;
 /// KNOW-04 (Section A-8): management-token-gated HTTP routes for bundled OpenKnowledge catalog and SQL checks.
 pub mod open_knowledge_routes;
 pub mod openbot_nubobot_staff;
+/// Batch 632: 7 mandatory deny-by-default safety invariants for OpenLife-style autonomous agents.
+pub mod openlife_policy;
 /// ECO-REF-04 (Sections A-2/A-6): provider-neutral OpenSandbox-compatible lifecycle contract.
 pub mod opensandbox_contract;
 /// Batch 630: offline version-pinned `llms.txt` sheets and SPEC2PROJ affected-test DAG mapper.
@@ -146,6 +152,8 @@ pub mod rewind_fork_repair;
 pub mod shared_prefix_gqa;
 /// RCR-7: slice-swept serving planner for models larger than RAM with CCR-1 interactive priority.
 pub mod slice_sweep_serve;
+/// Batch 632: SmolSwarm async shared message-board protocol validator (`PLAN`/`CLAIM`/`VERIFY`/`CHALLENGE`/`FINAL`).
+pub mod smolswarm_board;
 /// SPATIAL-04 (U39): pure-Rust watertight STL/OBJ/URDF exporters and sandboxed CAD CLI planner.
 pub mod spatial_cad_export;
 /// SPATIAL-01..03 (U39): hierarchical SpatialDagV1 IR, SVG/DXF blueprint emitter, and critic contract.
@@ -477,6 +485,8 @@ pub mod auto_plan;
 pub mod kv_attention;
 /// MPX-10: hot sessions (a finished answer's KV kept briefly under a random id for the next request).
 pub mod kv_store;
+/// Batch 632: honest 4-bucket HorizonKV accounting, StrideKV `s=2` planner & Ollama disk KV config hints.
+pub mod kv_tier_accounting;
 pub mod media_stream_gate;
 pub mod memory_arbiter;
 pub mod memory_release;

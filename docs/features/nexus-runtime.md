@@ -818,6 +818,11 @@ coverage audit (`scripts/coverage-audit.py`) checks every row against the source
 | `POST` | `/v1/nexus/tee/validate-profile` | Mounted in `crates/nexus-runtime/src/server.rs` (`batch630_routes.rs`) |
 | `GET` | `/v1/nexus/toolchains` | Mounted in `crates/nexus-runtime/src/server.rs` (`batch631_routes.rs`) |
 | `POST` | `/v1/nexus/toolchains/check-release` | Mounted in `crates/nexus-runtime/src/server.rs` (`batch631_routes.rs`) |
+| `POST` | `/v1/nexus/openlife/evaluate` | Mounted in `crates/nexus-runtime/src/server.rs` (`batch632_routes.rs`) |
+| `POST` | `/v1/nexus/kv/stride-plan` | Mounted in `crates/nexus-runtime/src/server.rs` (`batch632_routes.rs`) |
+| `POST` | `/v1/nexus/kv/validate-receipt` | Mounted in `crates/nexus-runtime/src/server.rs` (`batch632_routes.rs`) |
+| `POST` | `/v1/nexus/swarm/validate-board` | Mounted in `crates/nexus-runtime/src/server.rs` (`batch632_routes.rs`) |
+| `GET` | `/v1/nexus/media-packs` | Mounted in `crates/nexus-runtime/src/server.rs` (`batch632_routes.rs`) |
 | `POST` | `/v1/nexus/bench/anti-goodhart-gate` | Mounted in `crates/nexus-runtime/src/server.rs` (`batch631_routes.rs`) |
 | `POST` | `/v1/nexus/rattle/validate-contract` | Mounted in `crates/nexus-runtime/src/server.rs` (`batch631_routes.rs`) |
 
