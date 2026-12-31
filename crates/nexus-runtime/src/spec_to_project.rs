@@ -219,6 +219,88 @@ pub fn validate_spec_dag(tasks: &[SpecTask]) -> Result<Vec<String>, SpecDagError
     Ok(order)
 }
 
+/// Groups validated tasks into parallel execution waves (each wave can run
+/// concurrently with zero intra-wave dependencies or file ownership overlap).
+pub fn plan_spec_waves(tasks: &[SpecTask]) -> Result<Vec<Vec<String>>, SpecDagError> {
+    let _order = validate_spec_dag(tasks)?;
+    let idx_by_id: BTreeMap<&str, usize> = tasks
+        .iter()
+        .enumerate()
+        .map(|(i, t)| (t.id.as_str(), i))
+        .collect();
+    let mut remaining: BTreeSet<usize> = (0..tasks.len()).collect();
+    let mut done: BTreeSet<usize> = BTreeSet::new();
+    let mut waves: Vec<Vec<String>> = Vec::new();
+    while !remaining.is_empty() {
+        let mut wave_idx: Vec<usize> = Vec::new();
+        for &i in &remaining {
+            let ready = tasks[i].depends_on.iter().all(|dep| {
+                idx_by_id
+                    .get(dep.as_str())
+                    .is_some_and(|j| done.contains(j))
+            });
+            if ready {
+                wave_idx.push(i);
+            }
+        }
+        if wave_idx.is_empty() {
+            return Err(SpecDagError::CycleDetected);
+        }
+        let mut names = Vec::with_capacity(wave_idx.len());
+        for i in wave_idx {
+            remaining.remove(&i);
+            done.insert(i);
+            names.push(tasks[i].id.clone());
+        }
+        waves.push(names);
+    }
+    Ok(waves)
+}
+
+/// Dry-run autonomous workspace scaffold manifest produced from a Markdown-only spec (`PACK-04`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SpecScaffoldManifest {
+    pub dry_run: bool,
+    pub task_count: usize,
+    pub order: Vec<String>,
+    pub waves: Vec<Vec<String>>,
+    pub directories: Vec<String>,
+    pub files: Vec<String>,
+}
+
+/// Produces a strictly path-jailed (`CWE-22`) dry-run scaffold manifest listing
+/// all directories, unique normalized files, topological order, and parallel waves.
+pub fn build_scaffold_manifest(tasks: &[SpecTask]) -> Result<SpecScaffoldManifest, SpecDagError> {
+    let order = validate_spec_dag(tasks)?;
+    let waves = plan_spec_waves(tasks)?;
+    let mut dirs = BTreeSet::new();
+    let mut files = BTreeSet::new();
+    for task in tasks {
+        for raw in &task.owned_files {
+            let norm = normalize_safe_rel_path(raw)?;
+            if let Some((parent, _)) = norm.rsplit_once('/') {
+                let mut accum = String::new();
+                for seg in parent.split('/') {
+                    if !accum.is_empty() {
+                        accum.push('/');
+                    }
+                    accum.push_str(seg);
+                    dirs.insert(accum.clone());
+                }
+            }
+            files.insert(norm);
+        }
+    }
+    Ok(SpecScaffoldManifest {
+        dry_run: true,
+        task_count: tasks.len(),
+        order,
+        waves,
+        directories: dirs.into_iter().collect(),
+        files: files.into_iter().collect(),
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -237,6 +319,15 @@ mod tests {
         let order = validate_spec_dag(&tasks).unwrap();
         assert_eq!(order[0], "schema");
         assert_eq!(order[3], "wire");
+        let manifest = build_scaffold_manifest(&tasks).unwrap();
+        assert!(manifest.dry_run);
+        assert_eq!(manifest.waves.len(), 3);
+        assert_eq!(manifest.waves[1], vec!["api".to_string(), "ui".to_string()]);
+        assert_eq!(manifest.directories, vec!["src".to_string()]);
+        assert_eq!(
+            manifest.files,
+            vec!["src/api.rs", "src/types.rs", "src/ui.rs"]
+        );
     }
 
     #[test]

@@ -62,6 +62,7 @@ usage:
   nexus-bench connectome [--neurons N] [--ticks N]
   nexus-bench router-compare [--repetitions N] [--seed N]
   nexus-bench meta-metrics [--cal-items N] [--mae-micro N] [--agreement-micro N] [--alias LABEL]
+  nexus-bench distill-gate --rubric ID --score N [--draft-banner] [--cal-items N] [--mae-micro N] [--agreement-micro N] [--min-score N]
 PATH is a file or a folder (its *.json files, not its sub-folders).
 Review lists for published scores: verify, score, sheet, cite, block, export, hf-eval-results, irt fit, irt estimate, quality
 take [--reviews FILE --reviews-key HEX [--reviewed-only]]: imports that the master's signed list rejected are
@@ -458,6 +459,11 @@ shows "Not tested" for all three.
 trust multiplier `w_judge_micro` (`U41`, `RUBRIC-01..03`), reports the compiled-in `rubrics-v2` count, and emits
 clarifications when callers pass `MEA` (typo for `MAE`) or `MRA` (`MRR` vs Multi-Rater Agreement). It never mixes
 grader meta-metrics into candidate task scores.
+
+**`distill-gate --rubric ID --score N [--draft-banner] [--cal-items N] [--mae-micro N] [--agreement-micro N] [--min-score N]`**
+evaluates one candidate distillation/SFT training sample against a calibrated v2 rubric (`w_judge` from MAE +
+Multi-Rater Agreement, refusing uncalibrated judges and capping `spatial-cad-blueprint-v2` at `3` when the draft-only
+PE disclaimer banner is missing).
 
 **`connectome [--neurons N] [--ticks N]`** times the sparse simulator of spiking neurons (1 to 100,000 neurons, 64 by
 default; 1 to 10,000 ticks, 32 by default). The network is a plain ring that the command makes itself. It reads no

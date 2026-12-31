@@ -16,6 +16,7 @@ import { Cad3DStudioCard } from "../components/Cad3DStudioCard";
 import { MortonLatticeCard } from "../components/MortonLatticeCard";
 import { NativeMcpCatalogCard } from "../components/NativeMcpCatalogCard";
 import { SpatialBlueprintCard } from "../components/SpatialBlueprintCard";
+import { WaitPackSpecCard } from "../components/WaitPackSpecCard";
 import { useBridge } from "../lib/bridge-context";
 import { t } from "../strings/en";
 
@@ -389,6 +390,7 @@ export function ResearchView() {
       <Cad3DStudioCard />
       <NativeMcpCatalogCard />
       <SpatialBlueprintCard />
+      <WaitPackSpecCard />
     </Page>
   );
 }

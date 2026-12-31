@@ -39,6 +39,7 @@ pub mod registry;
 pub mod review;
 pub mod review_trust;
 pub mod router_comparison;
+pub mod rubric_distill_gate;
 pub mod score;
 pub mod sheet;
 pub mod swarm;

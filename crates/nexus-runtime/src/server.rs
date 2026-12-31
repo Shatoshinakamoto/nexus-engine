@@ -1857,7 +1857,9 @@ const MANAGEMENT_READ_EXACT: &[&str] = &[
     "/v1/nexus/open-knowledge/sources",
     // U40 / U42: management-gated wait timer reads and starter pack catalog metadata.
     "/v1/nexus/waits",
+    "/v1/nexus/waits/mcp-tools",
     "/v1/nexus/packs",
+    "/v1/nexus/packs/llms-txt",
 ];
 
 /// Management route families for writes (`UNX-API-06`). Since 2026-12-26 every write is management by default, so a new
@@ -1990,8 +1992,9 @@ const MANAGEMENT_PREFIXES: &[&str] = &[
     "/v1/nexus/diagnostics/",
     // KNOW-04 (Section A-8): management-gated open-knowledge search/plan preview and read-only SQL check.
     "/v1/nexus/open-knowledge/",
-    // U40 / U42: management-gated wait timers and SPEC2PROJ DAG planning.
+    // U40 / U42: management-gated wait timers, dynamic pack validation, and SPEC2PROJ DAG planning.
     "/v1/nexus/waits/",
+    "/v1/nexus/packs/",
     "/v1/nexus/spec2proj/",
     "/v1/nexus/speculative/preview",
     "/v1/nexus/state/",
@@ -3189,12 +3192,58 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
             post(crate::wait_pack_routes::handle_waits_ready),
         )
         .route(
+            "/v1/nexus/waits/mcp-tools",
+            get(crate::wait_pack_routes::handle_waits_mcp_tools),
+        )
+        .route(
+            "/v1/nexus/waits/mcp-call",
+            post(crate::wait_pack_routes::handle_waits_mcp_call),
+        )
+        .route(
             "/v1/nexus/packs",
             get(crate::wait_pack_routes::handle_packs),
         )
         .route(
+            "/v1/nexus/packs/validate-custom",
+            post(crate::wait_pack_routes::handle_packs_validate_custom),
+        )
+        .route(
             "/v1/nexus/spec2proj/plan",
             post(crate::wait_pack_routes::handle_spec2proj_plan),
+        )
+        .route(
+            "/v1/nexus/spec2proj/scaffold",
+            post(crate::wait_pack_routes::handle_spec2proj_scaffold),
+        )
+        // Batch 630: OWASP LLM06 canary scan, MPA k-of-n export gate, off-hours anomaly audit,
+        // Blood contracts/llms.txt/affected-tests, and H100/B200 GPU TEE profile validation.
+        .route(
+            "/v1/nexus/packs/llms-txt",
+            get(crate::batch630_routes::handle_packs_llms_txt),
+        )
+        .route(
+            "/v1/nexus/packs/validate-contract",
+            post(crate::batch630_routes::handle_packs_validate_contract),
+        )
+        .route(
+            "/v1/nexus/spec2proj/affected-tests",
+            post(crate::batch630_routes::handle_spec2proj_affected_tests),
+        )
+        .route(
+            "/v1/nexus/security/mcp-poison-scan",
+            post(crate::batch630_routes::handle_mcp_poison_scan),
+        )
+        .route(
+            "/v1/nexus/security/mpa-verify",
+            post(crate::batch630_routes::handle_mpa_verify),
+        )
+        .route(
+            "/v1/nexus/security/anomaly-eval",
+            post(crate::batch630_routes::handle_anomaly_eval),
+        )
+        .route(
+            "/v1/nexus/tee/validate-profile",
+            post(crate::batch630_routes::handle_tee_validate_profile),
         )
         // Desktop parity part 2 (2026-12-01, desktop_task_routes.rs): command-line-only tools as polled tasks.
         .route(

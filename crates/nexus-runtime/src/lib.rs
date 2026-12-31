@@ -43,6 +43,8 @@ pub mod adapters;
 pub mod adaptive_depth;
 /// NTI-111 & NTI-144: placeholder-echo detection and post-compaction resume prompt framing (library, no caller yet).
 pub mod agent_prompt_guards;
+/// Batch 630: off-hours/holiday UTC credential-ASN pivot & bulk DLP risk scorer.
+pub mod anomaly_audit;
 pub mod api_surface;
 /// RCR-12: round-robin Whisper/MusicGen decoder session ring with condition epoch tracking.
 pub mod audio_decoder_ring;
@@ -55,6 +57,8 @@ pub mod backend_health;
 pub mod backend_protocol;
 pub mod bandwidth_vs_capacity_physics;
 pub mod batch;
+/// Batch 630: management-gated HTTP routes for security, Blood contracts, llms.txt & TEE profiles.
+pub mod batch630_routes;
 pub mod batch_width;
 /// LRN-10 / EMB-9 / EMB-12: error clustering, blackboard hypotheses, and test/license-gated clichés.
 pub mod blackboard_cliche;
@@ -70,10 +74,14 @@ pub mod connector_native;
 pub mod direction_ablate;
 /// U42 (PACK-02): declarative 8-domain x 5-hardware starter pack registry grounded in native_mcp_registry.
 pub mod domain_packs;
+/// U42 (PACK-02/03): declarative domain starter packs and dynamic custom pack loader.
+pub mod dynamic_pack_loader;
 pub mod dynamic_slicing_and_tokens;
 pub mod ecosystem_interop_and_mesh;
 /// ALR-3: fail-closed external engine launch-spec allow-list validator (library, no caller yet).
 pub mod engine_allowlist;
+/// Batch 630: tenant-isolated SHA-256 content-addressed evaluation cache.
+pub mod eval_cache;
 /// Evidence-Before-Done gate (roadmap D08): fail-closed verifier that a "done" claim is backed by
 /// real, freshness-bounded, hash-verified evidence before it may be reported as done.
 pub mod evidence_gate;
@@ -90,6 +98,10 @@ pub mod inkling2_looped;
 pub mod jarvis_opensky_assistant;
 /// NMCP-03 (U37): cross-runtime empirical MCP benchmark analyzer and budget gate.
 pub mod mcp_benchmark;
+/// Batch 630: OWASP Agentic LLM06 MCP tool-output poisoning & canary exfiltration scanner.
+pub mod mcp_poison_canary;
+/// Batch 630: domain-separated k-of-n Ed25519 Multi-Party Authorization export gate.
+pub mod mpa_export_gate;
 /// NMCP-04 (U37): core native Rust MCP tool handlers (allow-listed fs/search/pack, markdown, SQL/SSRF guards).
 pub mod native_mcp_core;
 /// NMCP-06 (U37): clean-room Creative, 3D/CAD, and GameDev MCP pack validators.
@@ -119,6 +131,8 @@ pub mod open_knowledge_routes;
 pub mod openbot_nubobot_staff;
 /// ECO-REF-04 (Sections A-2/A-6): provider-neutral OpenSandbox-compatible lifecycle contract.
 pub mod opensandbox_contract;
+/// Batch 630: offline version-pinned `llms.txt` sheets and SPEC2PROJ affected-test DAG mapper.
+pub mod pack_llms_txt;
 pub mod polyglot_p2p_and_dreaming;
 pub mod privacy_broker_optout;
 pub mod rewind_fork_repair;
@@ -141,6 +155,8 @@ pub mod spec_to_project;
 pub mod speculative_branch;
 /// RTM-13: superposed drafts cost gate and KV-budget planner (library, no caller yet).
 pub mod superposed_drafts;
+/// Batch 630: H100/B200 confidential GPU TEE serving profile validator.
+pub mod tee_profile;
 pub mod uacl_opt_in;
 /// Native 622,200-goal Universal Expansion Matrix contract verifier (10K + 100K + 500K).
 pub mod universal_matrix;
@@ -150,6 +166,8 @@ pub mod video_produce;
 pub mod video_zero;
 /// U40 (WAIT-01..05): bounded non-interrupting parallel wait timers with reactive Notify wakeups and atomic persistence.
 pub mod wait_board;
+/// U40 (WAIT-01..05): native MCP tool schemas and session-isolated dispatcher for `WaitBoard`.
+pub mod wait_board_mcp;
 /// U40 / U42 (WAIT-02..05, PACK-02..04): management-token-gated HTTP routes for waits, starter packs, and SPEC2PROJ.
 pub mod wait_pack_routes;
 /// RCR-9: draft-only width sub-model head/FFN mask planner (library, no caller yet).
