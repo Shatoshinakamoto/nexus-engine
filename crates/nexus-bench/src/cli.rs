@@ -403,7 +403,6 @@ pub const COMMANDS: &[Command] = &[
             "--out",
             "--admitted",
             "--cards-only",
-            "--draft-banner",
             "--min-items",
             "--max-age-days",
             "--now",
