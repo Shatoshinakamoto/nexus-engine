@@ -3303,6 +3303,23 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
             "/v1/nexus/hw/evaluate-placement",
             post(crate::batch633_routes::handle_hw_evaluate_placement),
         )
+        // Batch 634: Octopus-SI-OS grants/storage policy, NTI-117 model.yaml, NTI-111/144 framing.
+        .route(
+            "/v1/nexus/grants/recompute",
+            post(crate::batch634_routes::handle_grants_recompute),
+        )
+        .route(
+            "/v1/nexus/model-yaml/validate",
+            post(crate::batch634_routes::handle_model_yaml_validate),
+        )
+        .route(
+            "/v1/nexus/prompts/frame",
+            post(crate::batch634_routes::handle_prompts_frame),
+        )
+        .route(
+            "/v1/nexus/storage/audit-policy",
+            get(crate::batch634_routes::handle_storage_audit_policy),
+        )
         // Desktop parity part 2 (2026-12-01, desktop_task_routes.rs): command-line-only tools as polled tasks.
         .route(
             "/v1/nexus/slices/plan",

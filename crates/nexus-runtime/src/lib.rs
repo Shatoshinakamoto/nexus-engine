@@ -67,6 +67,10 @@ pub mod batch631_routes;
 pub mod batch632_routes;
 /// Batch 633: management-gated HTTP routes for `NEXUS-UMFS-v1`, opt-in AGPL-3.0 `Heretic` CLI & 3-axis HW matrix.
 pub mod batch633_routes;
+pub mod batch634_routes;
+pub mod octopus_grant_audit;
+pub mod open_model_yaml;
+pub mod prompt_framing;
 pub mod batch_width;
 /// LRN-10 / EMB-9 / EMB-12: error clustering, blackboard hypotheses, and test/license-gated clichés.
 pub mod blackboard_cliche;
