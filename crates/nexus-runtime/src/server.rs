@@ -1863,6 +1863,8 @@ const MANAGEMENT_READ_EXACT: &[&str] = &[
     "/v1/nexus/toolchains",
     "/v1/nexus/media-packs",
     "/v1/nexus/heretic/descriptor",
+    "/v1/nexus/kv-umfs/consent",
+    "/v1/nexus/storage/audit-policy",
 ];
 
 /// Management route families for writes (`UNX-API-06`). Since 2026-12-26 every write is management by default, so a new
@@ -3319,6 +3321,27 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         .route(
             "/v1/nexus/storage/audit-policy",
             get(crate::batch634_routes::handle_storage_audit_policy),
+        )
+        // Batch 635: Whitepaper v5/v6 self-cost, fair-economics & KV/UMFS/Heretic consent (<=16 KiB).
+        .route(
+            "/v1/nexus/black-hole/self-cost",
+            post(crate::batch634_routes::handle_black_hole_self_cost).layer(DefaultBodyLimit::max(
+                crate::batch634_routes::MAX_BATCH635_BODY_BYTES,
+            )),
+        )
+        .route(
+            "/v1/nexus/fair-economics/check",
+            post(crate::batch634_routes::handle_fair_economics_check).layer(DefaultBodyLimit::max(
+                crate::batch634_routes::MAX_BATCH635_BODY_BYTES,
+            )),
+        )
+        .route(
+            "/v1/nexus/kv-umfs/consent",
+            get(crate::batch634_routes::handle_kv_umfs_consent_get)
+                .post(crate::batch634_routes::handle_kv_umfs_consent_post)
+                .layer(DefaultBodyLimit::max(
+                    crate::batch634_routes::MAX_BATCH635_BODY_BYTES,
+                )),
         )
         // Desktop parity part 2 (2026-12-01, desktop_task_routes.rs): command-line-only tools as polled tasks.
         .route(

@@ -294,6 +294,51 @@ fn decode_rans(body: &[u8], count: usize) -> Result<Vec<u8>, RansError> {
     Ok(out)
 }
 
+/// Signed Smith Chart reflection threshold (`gamma_signed >= 2/3`, i.e., `Z_L >= 5 * Z_0`)
+/// above which fetching/decoding stalls dominate compute and tile prefetching should back off.
+pub const SMITH_STALL_GAMMA_THRESHOLD: f64 = 2.0 / 3.0;
+
+/// Result of the overflow-safe Smith Chart reflection coefficient gate (`|(Z_L - Z_0)/(Z_L + Z_0)|`).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct SmithReflection {
+    /// Normalized impedance `z = Z_L / Z_0` (may be `f64::INFINITY` only at extreme ratios).
+    pub z_norm: f64,
+    /// Signed reflection coefficient `(Z_L - Z_0) / (Z_L + Z_0)`, finite in `[-1.0, 1.0]`.
+    pub gamma_signed: f64,
+    /// Magnitude `|Γ|`, finite in `[0.0, 1.0]`.
+    pub gamma_abs: f64,
+    /// `true` when `gamma_signed >= 2/3` (`Z_L / Z_0 >= 5`), signaling a fetch-stall regime.
+    pub fetch_stall: bool,
+}
+
+/// Computes the overflow-safe Smith Chart reflection coefficient `Γ = (Z_L - Z_0) / (Z_L + Z_0)`.
+///
+/// Returns `None` if either impedance is zero, negative, `NaN`, or infinite (CWE-20).
+/// Scales both inputs by `max(Z_L, Z_0)` before addition so extreme finite pairs never overflow
+/// `(Z_L + Z_0)` to `inf / inf = NaN`. Does not alter rANS encoding or decoding behavior.
+#[must_use]
+pub fn smith_reflection_gate(load_impedance: f64, ref_impedance: f64) -> Option<SmithReflection> {
+    if !load_impedance.is_finite()
+        || !ref_impedance.is_finite()
+        || load_impedance <= 0.0
+        || ref_impedance <= 0.0
+    {
+        return None;
+    }
+    let scale = load_impedance.max(ref_impedance);
+    let a = load_impedance / scale;
+    let b = ref_impedance / scale;
+    let gamma_signed = ((a - b) / (a + b)).clamp(-1.0, 1.0);
+    let gamma_abs = gamma_signed.abs();
+    let z_norm = load_impedance / ref_impedance;
+    Some(SmithReflection {
+        z_norm,
+        gamma_signed,
+        gamma_abs,
+        fetch_stall: gamma_signed >= SMITH_STALL_GAMMA_THRESHOLD,
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -360,5 +405,56 @@ mod tests {
         }
         assert!(decode(&[7], 1).is_err());
         assert!(decode(&[], 0).is_err());
+    }
+
+    #[test]
+    fn smith_reflection_gate_handles_boundaries_and_extremes() {
+        let matched = smith_reflection_gate(10.0, 10.0).unwrap();
+        assert_eq!(matched.gamma_signed, 0.0);
+        assert_eq!(matched.gamma_abs, 0.0);
+        assert!(!matched.fetch_stall);
+
+        // Exact threshold z = 5 -> gamma_signed = (5 - 1) / (5 + 1) = 2/3 -> stall flagged.
+        let at_thresh = smith_reflection_gate(5.0, 1.0).unwrap();
+        assert!((at_thresh.gamma_signed - SMITH_STALL_GAMMA_THRESHOLD).abs() < 1e-15);
+        assert!(at_thresh.fetch_stall);
+
+        let below = smith_reflection_gate(4.99, 1.0).unwrap();
+        assert!(below.gamma_signed < SMITH_STALL_GAMMA_THRESHOLD);
+        assert!(!below.fetch_stall);
+
+        // Fast fetch (Z_L < Z_0) gives negative gamma_signed and large |gamma|, never a fetch stall.
+        let fast = smith_reflection_gate(1.0, 5.0).unwrap();
+        assert!((fast.gamma_signed + SMITH_STALL_GAMMA_THRESHOLD).abs() < 1e-15);
+        assert!((fast.gamma_abs - SMITH_STALL_GAMMA_THRESHOLD).abs() < 1e-15);
+        assert!(!fast.fetch_stall);
+
+        // Overflow-safe extreme finite values never produce NaN.
+        let huge_pair = smith_reflection_gate(f64::MAX, f64::MAX).unwrap();
+        assert_eq!(huge_pair.gamma_signed, 0.0);
+        assert!(!huge_pair.fetch_stall);
+
+        let huge_load = smith_reflection_gate(1e308, 1e-308).unwrap();
+        assert_eq!(huge_load.gamma_signed, 1.0);
+        assert_eq!(huge_load.gamma_abs, 1.0);
+        assert!(huge_load.fetch_stall);
+
+        let tiny_load = smith_reflection_gate(f64::MIN_POSITIVE, f64::MIN_POSITIVE).unwrap();
+        assert_eq!(tiny_load.gamma_signed, 0.0);
+        assert!(!tiny_load.fetch_stall);
+
+        // Invalid inputs rejected fail-closed.
+        for (l, r) in [
+            (0.0, 1.0),
+            (1.0, 0.0),
+            (-5.0, 1.0),
+            (1.0, -5.0),
+            (f64::NAN, 1.0),
+            (1.0, f64::NAN),
+            (f64::INFINITY, 1.0),
+            (1.0, f64::NEG_INFINITY),
+        ] {
+            assert!(smith_reflection_gate(l, r).is_none(), "l={l} r={r}");
+        }
     }
 }
