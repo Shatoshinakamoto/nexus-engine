@@ -823,6 +823,10 @@ coverage audit (`scripts/coverage-audit.py`) checks every row against the source
 | `POST` | `/v1/nexus/kv/validate-receipt` | Mounted in `crates/nexus-runtime/src/server.rs` (`batch632_routes.rs`) |
 | `POST` | `/v1/nexus/swarm/validate-board` | Mounted in `crates/nexus-runtime/src/server.rs` (`batch632_routes.rs`) |
 | `GET` | `/v1/nexus/media-packs` | Mounted in `crates/nexus-runtime/src/server.rs` (`batch632_routes.rs`) |
+| `POST` | `/v1/nexus/umfs/validate` | Mounted in `crates/nexus-runtime/src/server.rs` (`batch633_routes.rs`) |
+| `GET` | `/v1/nexus/heretic/descriptor` | Mounted in `crates/nexus-runtime/src/server.rs` (`batch633_routes.rs`) |
+| `POST` | `/v1/nexus/heretic/plan` | Mounted in `crates/nexus-runtime/src/server.rs` (`batch633_routes.rs`) |
+| `POST` | `/v1/nexus/hw/evaluate-placement` | Mounted in `crates/nexus-runtime/src/server.rs` (`batch633_routes.rs`) |
 | `POST` | `/v1/nexus/bench/anti-goodhart-gate` | Mounted in `crates/nexus-runtime/src/server.rs` (`batch631_routes.rs`) |
 | `POST` | `/v1/nexus/rattle/validate-contract` | Mounted in `crates/nexus-runtime/src/server.rs` (`batch631_routes.rs`) |
 

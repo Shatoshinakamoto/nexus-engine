@@ -65,6 +65,8 @@ pub mod batch630_routes;
 pub mod batch631_routes;
 /// Batch 632: management-gated HTTP routes for OpenLife, StrideKV, HorizonKV receipts, SmolSwarm & media packs.
 pub mod batch632_routes;
+/// Batch 633: management-gated HTTP routes for `NEXUS-UMFS-v1`, opt-in AGPL-3.0 `Heretic` CLI & 3-axis HW matrix.
+pub mod batch633_routes;
 pub mod batch_width;
 /// LRN-10 / EMB-9 / EMB-12: error clustering, blackboard hypotheses, and test/license-gated clichés.
 pub mod blackboard_cliche;
@@ -99,6 +101,10 @@ pub mod flow_matching_schedule;
 /// JARVIS/OpenSky, bandwidth physics, privacy broker opt-out, and OpenBot/NuboBot staff.
 pub mod fullstack_ecosystem_routes;
 /// SWP-R5: bounded integrity-checked Mamba/SSM incremental state carry for hybrid sweeps.
+/// Batch 633: opt-in arm's-length CLI-only descriptor for `p-e-w/heretic` (`AGPL-3.0-or-later`).
+pub mod heretic_adapter;
+/// Batch 633: 3-axis hardware placement (20 PU x DDR/HBM x HDD/SSD/NVMe), Dory `k`-pools, Möbius `Γ` & BloodV2 metadata.
+pub mod hw_tier_matrix;
 pub mod hybrid_state_carry;
 pub mod inkling2_looped;
 pub mod jarvis_opensky_assistant;
@@ -174,6 +180,8 @@ pub mod tee_profile;
 /// Batch 631: opt-in Blood/FTLC toolchain catalog and dual-compiler release gate.
 pub mod toolchain_catalog;
 pub mod uacl_opt_in;
+/// Batch 633: `NEXUS-UMFS-v1` detached model-format integrity & safety sidecar validator.
+pub mod umfs_v1;
 /// Native 622,200-goal Universal Expansion Matrix contract verifier (10K + 100K + 500K).
 pub mod universal_matrix;
 /// UNX-RUN-17: short-video decode (animated GIF, Motion-JPEG AVI) and frame sampling for vision models.
