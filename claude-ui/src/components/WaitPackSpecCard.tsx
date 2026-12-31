@@ -193,7 +193,7 @@ export function WaitPackSpecCard() {
         </div>
 
         <Callout tone="info">
-          {`Opt-in MCP IDs: ${selectedPack.mcpIds.join(", ")} · Model roles: ${selectedPack.roles.join(", ")} · Toolchain: ${selectedToolchain.note}. Offline llms.txt: GET /v1/nexus/packs/llms-txt?pack_id=${selectedPack.id} · Toolchains: GET /v1/nexus/toolchains.`}
+          {`Opt-in MCP IDs: ${selectedPack.mcpIds.join(", ")} · Model roles: ${selectedPack.roles.join(", ")} · Toolchain: ${selectedToolchain.note}. Offline llms.txt: GET /v1/nexus/packs/llms-txt?pack_id=${selectedPack.id} · Toolchains: GET /v1/nexus/toolchains · Media packs (opt-in, zero silent download): GET /v1/nexus/media-packs · Autonomous safety / 4-bucket KV / SmolSwarm gates: POST /v1/nexus/openlife/evaluate, /v1/nexus/kv/validate-receipt, /v1/nexus/swarm/validate-board.`}
         </Callout>
 
         <div className="row" style={{ gap: 10, flexWrap: "wrap", alignItems: "flex-end" }}>

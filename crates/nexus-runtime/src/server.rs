@@ -1861,6 +1861,7 @@ const MANAGEMENT_READ_EXACT: &[&str] = &[
     "/v1/nexus/packs",
     "/v1/nexus/packs/llms-txt",
     "/v1/nexus/toolchains",
+    "/v1/nexus/media-packs",
 ];
 
 /// Management route families for writes (`UNX-API-06`). Since 2026-12-26 every write is management by default, so a new
@@ -3262,6 +3263,27 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         .route(
             "/v1/nexus/rattle/validate-contract",
             post(crate::batch631_routes::handle_rattle_validate_contract),
+        )
+        // Batch 632: OpenLife safety invariants, StrideKV, honest 4-bucket HorizonKV, SmolSwarm & media packs.
+        .route(
+            "/v1/nexus/openlife/evaluate",
+            post(crate::batch632_routes::handle_openlife_evaluate),
+        )
+        .route(
+            "/v1/nexus/kv/stride-plan",
+            post(crate::batch632_routes::handle_kv_stride_plan),
+        )
+        .route(
+            "/v1/nexus/kv/validate-receipt",
+            post(crate::batch632_routes::handle_kv_validate_receipt),
+        )
+        .route(
+            "/v1/nexus/swarm/validate-board",
+            post(crate::batch632_routes::handle_swarm_validate_board),
+        )
+        .route(
+            "/v1/nexus/media-packs",
+            get(crate::batch632_routes::handle_media_packs),
         )
         // Desktop parity part 2 (2026-12-01, desktop_task_routes.rs): command-line-only tools as polled tasks.
         .route(
