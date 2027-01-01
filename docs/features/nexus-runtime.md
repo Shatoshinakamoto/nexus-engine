@@ -827,6 +827,14 @@ coverage audit (`scripts/coverage-audit.py`) checks every row against the source
 | `GET` | `/v1/nexus/heretic/descriptor` | Mounted in `crates/nexus-runtime/src/server.rs` (`batch633_routes.rs`) |
 | `POST` | `/v1/nexus/heretic/plan` | Mounted in `crates/nexus-runtime/src/server.rs` (`batch633_routes.rs`) |
 | `POST` | `/v1/nexus/hw/evaluate-placement` | Mounted in `crates/nexus-runtime/src/server.rs` (`batch633_routes.rs`) |
+| `POST` | `/v1/nexus/grants/recompute` | Mounted in `crates/nexus-runtime/src/server.rs` (`batch634_routes.rs`) |
+| `POST` | `/v1/nexus/model-yaml/validate` | Mounted in `crates/nexus-runtime/src/server.rs` (`batch634_routes.rs`) |
+| `POST` | `/v1/nexus/prompts/frame` | Mounted in `crates/nexus-runtime/src/server.rs` (`batch634_routes.rs`) |
+| `GET` | `/v1/nexus/storage/audit-policy` | Mounted in `crates/nexus-runtime/src/server.rs` (`batch634_routes.rs`) |
+| `POST` | `/v1/nexus/black-hole/self-cost` | Mounted in `crates/nexus-runtime/src/server.rs` (`batch634_routes.rs`, `<=16 KiB`) |
+| `POST` | `/v1/nexus/fair-economics/check` | Mounted in `crates/nexus-runtime/src/server.rs` (`batch634_routes.rs`, `<=16 KiB`) |
+| `GET` | `/v1/nexus/kv-umfs/consent` | Mounted in `crates/nexus-runtime/src/server.rs` (`batch634_routes.rs`, `<=16 KiB`) |
+| `POST` | `/v1/nexus/kv-umfs/consent` | Mounted in `crates/nexus-runtime/src/server.rs` (`batch634_routes.rs`, `<=16 KiB`) |
 | `POST` | `/v1/nexus/bench/anti-goodhart-gate` | Mounted in `crates/nexus-runtime/src/server.rs` (`batch631_routes.rs`) |
 | `POST` | `/v1/nexus/rattle/validate-contract` | Mounted in `crates/nexus-runtime/src/server.rs` (`batch631_routes.rs`) |
 

@@ -67,7 +67,10 @@ pub mod batch631_routes;
 pub mod batch632_routes;
 /// Batch 633: management-gated HTTP routes for `NEXUS-UMFS-v1`, opt-in AGPL-3.0 `Heretic` CLI & 3-axis HW matrix.
 pub mod batch633_routes;
+pub mod batch634_routes;
 pub mod batch_width;
+/// Batch 635: Black-Hole Whitepaper v5 stock/flow, log-space `MTTDL`, and `I(B, T)` roofline.
+pub mod black_hole_cost;
 /// LRN-10 / EMB-9 / EMB-12: error clustering, blackboard hypotheses, and test/license-gated clichés.
 pub mod blackboard_cliche;
 /// 3DCAD-01 / 3DCAD-02 (U36): clean-room SAM 3D, generative 3D, parametric CAD/BIM registry & validator.
@@ -93,6 +96,8 @@ pub mod eval_cache;
 /// Evidence-Before-Done gate (roadmap D08): fail-closed verifier that a "done" claim is backed by
 /// real, freshness-bounded, hash-verified evidence before it may be reported as done.
 pub mod evidence_gate;
+/// Batch 635: Black-Hole Whitepaper v6 fair-corridor economics and `HHI` concentration guard.
+pub mod fair_econ;
 /// MDC-15 / MDC-SR-7: farm pipeline placement, spot-check and fall-back decisions (library, no caller yet).
 pub mod farm_placement;
 /// OGEC-8: rectified-flow Euler/midpoint schedule and DiT token-skipping budget gate.
@@ -136,12 +141,14 @@ pub mod numa_pools;
 /// UNX-RUN-14 `nx:ocr`: native text recognition for image-only document pages (TrOCR).
 pub mod ocr;
 pub(crate) mod ocr_trocr_model;
+pub mod octopus_grant_audit;
 /// KNOW-02 (Section A-8): license-gated open-knowledge catalog search and ingestion planning.
 pub mod open_knowledge;
 /// KNOW-07..10 (Section A-8): dataset hygiene, secret/PII scan, dedup, contamination & pack manifests.
 pub mod open_knowledge_hygiene;
 /// KNOW-04 (Section A-8): management-token-gated HTTP routes for bundled OpenKnowledge catalog and SQL checks.
 pub mod open_knowledge_routes;
+pub mod open_model_yaml;
 pub mod openbot_nubobot_staff;
 /// Batch 632: 7 mandatory deny-by-default safety invariants for OpenLife-style autonomous agents.
 pub mod openlife_policy;
@@ -151,6 +158,7 @@ pub mod opensandbox_contract;
 pub mod pack_llms_txt;
 pub mod polyglot_p2p_and_dreaming;
 pub mod privacy_broker_optout;
+pub mod prompt_framing;
 /// Batch 631: Rattle-inspired `requires`/`ensures` leaf invariant descriptor validator.
 pub mod rattle_contract;
 pub mod rewind_fork_repair;
