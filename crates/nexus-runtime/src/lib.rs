@@ -705,6 +705,8 @@ pub mod training_consent_link;
 pub mod unx_routes;
 pub mod video_audio_backend;
 // Fourth mode private knowledge mesh HTTP API (CAP-537/538), opt-in via <models_dir>/.nexus-mesh/nexus-mesh.toml.
+/// Wave N4: management-gated HTTP routes for live `WaitDAG` MCP, repro capsules, canary demotion & OpenLife.
+pub mod batch639_routes;
 /// NBS-47: the smallest installed model that meets a minimum benchmark score on this computer (opt-in route).
 pub mod bench_pick;
 /// Benchmark records between peers over community sessions (network benchmark scoring, NBS-34).
@@ -775,8 +777,6 @@ pub mod voice_cascade_run;
 pub mod voice_clone_worker;
 /// Wave N4 (`WAIT-06..10`): native MCP schemas and dispatcher for non-interrupting `WaitDAG` v2.
 pub mod wait_dag_mcp;
-/// Wave N4: management-gated HTTP routes for live `WaitDAG` MCP, repro capsules, canary demotion & OpenLife.
-pub mod batch639_routes;
 /// Wave N3 (`NXH-PROD-02/05/06`, `NXH-CON-06`): 40h fault soak, redacted `.nxcapsule`, canary demotion & OpenLife safety.
 pub mod wave_n3_resilience_openlife;
 
