@@ -230,16 +230,8 @@ fn decode_rans(body: &[u8], count: usize) -> Result<Vec<u8>, RansError> {
     if total != PROB_SCALE {
         return Err(RansError::Malformed("table sum"));
     }
-    // One packed entry per slot: symbol, its frequency and (slot - cum). A single lookup per decoded symbol.
-    let mut slot_tab = vec![(0u8, 0u16, 0u16); PROB_SCALE as usize];
-    for &s in &syms {
-        let c = cum[s as usize] as usize;
-        let f = freq[s as usize] as usize;
-        for (k, e) in slot_tab[c..c + f].iter_mut().enumerate() {
-            // freq <= 4096 and k < 4096 both fit u16.
-            *e = (s, f as u16, k as u16);
-        }
-    }
+    // HWOPT-15: pack (symbol: 8b, bias k: 12b, freq-1: 12b) into one u32 inside a thread-local
+    // 16 KiB table (zero heap allocations per tile, L1d-friendly, zero unsafe).
     let mut state = [0u32; LANES];
     for (lane, st) in state.iter_mut().enumerate() {
         let b = body
@@ -255,42 +247,61 @@ fn decode_rans(body: &[u8], count: usize) -> Result<Vec<u8>, RansError> {
     if !words.len().is_multiple_of(2) {
         return Err(RansError::Malformed("odd word stream"));
     }
-    let mut wi = 0usize;
+    thread_local! {
+        static SLOT_TAB: std::cell::RefCell<Box<[u32; PROB_SCALE as usize]>> =
+            std::cell::RefCell::new(Box::new([0u32; PROB_SCALE as usize]));
+    }
     let mut out = vec![0u8; count];
-    let mask = PROB_SCALE - 1;
-    // One decode step. With 12-bit probabilities and a 32-bit state in [2^16, 2^32), x >> 12 >= 16, so after the
-    // step x >= 16 and a single 16-bit read always restores x >= 2^16: at most one read per symbol.
-    let mut step = |x: &mut u32, o: &mut u8| -> Result<(), RansError> {
-        let (s, f, bias) = slot_tab[(*x & mask) as usize];
-        *o = s;
-        *x = f as u32 * (*x >> PROB_BITS) + bias as u32;
-        if *x < RANS_L {
-            let w = words
-                .get(wi..wi + 2)
-                .ok_or(RansError::Malformed("truncated words"))?;
-            *x = (*x << 16) | u16::from_le_bytes([w[0], w[1]]) as u32;
-            wi += 2;
+    SLOT_TAB.with(|cell| {
+        let mut slot_tab = cell.borrow_mut();
+        for &s in &syms {
+            let c = cum[s as usize] as usize;
+            let f = freq[s as usize] as usize;
+            let f_enc = ((f - 1) as u32) << 20;
+            for (k, e) in slot_tab[c..c + f].iter_mut().enumerate() {
+                *e = (s as u32) | ((k as u32) << 8) | f_enc;
+            }
+        }
+        let mut wi = 0usize;
+        let mask = PROB_SCALE - 1;
+        // One decode step. With 12-bit probabilities and a 32-bit state in [2^16, 2^32), x >> 12 >= 16, so after the
+        // step x >= 16 and a single 16-bit read always restores x >= 2^16: at most one read per symbol.
+        let mut step = |x: &mut u32, o: &mut u8| -> Result<(), RansError> {
+            let packed = slot_tab[(*x & mask) as usize];
+            let s = packed as u8;
+            let bias = (packed >> 8) & 0xFFF;
+            let f = (packed >> 20) + 1;
+            *o = s;
+            *x = f * (*x >> PROB_BITS) + bias;
+            if *x < RANS_L {
+                let w = words
+                    .get(wi..wi + 2)
+                    .ok_or(RansError::Malformed("truncated words"))?;
+                *x = (*x << 16) | u16::from_le_bytes([w[0], w[1]]) as u32;
+                wi += 2;
+            }
+            Ok(())
+        };
+        // chunks_exact_mut (not as_chunks_mut): the tail after the loop is read with into_remainder().
+        #[allow(clippy::chunks_exact_to_as_chunks)]
+        let mut chunks = out.chunks_exact_mut(LANES);
+        for c in &mut chunks {
+            step(&mut state[0], &mut c[0])?;
+            step(&mut state[1], &mut c[1])?;
+            step(&mut state[2], &mut c[2])?;
+            step(&mut state[3], &mut c[3])?;
+        }
+        for (lane, o) in chunks.into_remainder().iter_mut().enumerate() {
+            step(&mut state[lane], o)?;
+        }
+        let nwords = words.len() / 2;
+        let wi = wi / 2;
+        // SECURITY: a correct stream ends exactly where the encoder started: all words used, every state back at L.
+        if wi != nwords || state.iter().any(|&s| s != RANS_L) {
+            return Err(RansError::Malformed("final state"));
         }
         Ok(())
-    };
-    // chunks_exact_mut (not as_chunks_mut): the tail after the loop is read with into_remainder().
-    #[allow(clippy::chunks_exact_to_as_chunks)]
-    let mut chunks = out.chunks_exact_mut(LANES);
-    for c in &mut chunks {
-        step(&mut state[0], &mut c[0])?;
-        step(&mut state[1], &mut c[1])?;
-        step(&mut state[2], &mut c[2])?;
-        step(&mut state[3], &mut c[3])?;
-    }
-    for (lane, o) in chunks.into_remainder().iter_mut().enumerate() {
-        step(&mut state[lane], o)?;
-    }
-    let nwords = words.len() / 2;
-    let wi = wi / 2;
-    // SECURITY: a correct stream ends exactly where the encoder started: all words used, every state back at L.
-    if wi != nwords || state.iter().any(|&s| s != RANS_L) {
-        return Err(RansError::Malformed("final state"));
-    }
+    })?;
     Ok(out)
 }
 
