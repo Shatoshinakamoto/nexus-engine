@@ -837,6 +837,21 @@ coverage audit (`scripts/coverage-audit.py`) checks every row against the source
 | `POST` | `/v1/nexus/kv-umfs/consent` | Mounted in `crates/nexus-runtime/src/server.rs` (`batch634_routes.rs`, `<=16 KiB`) |
 | `POST` | `/v1/nexus/bench/anti-goodhart-gate` | Mounted in `crates/nexus-runtime/src/server.rs` (`batch631_routes.rs`) |
 | `POST` | `/v1/nexus/rattle/validate-contract` | Mounted in `crates/nexus-runtime/src/server.rs` (`batch631_routes.rs`) |
+| `POST` | `/v1/nexus/square-gate/evaluate` | Mounted in `crates/nexus-runtime/src/server.rs` (`batch637_routes.rs`, `<=16 KiB`) |
+| `POST` | `/v1/nexus/engine/conformance` | Mounted in `crates/nexus-runtime/src/server.rs` (`batch637_routes.rs`, `<=16 KiB`) |
+| `POST` | `/v1/nexus/approval-surface/audit` | Mounted in `crates/nexus-runtime/src/server.rs` (`batch637_routes.rs`, `<=16 KiB`) |
+| `POST` | `/v1/nexus/diff-explain/outline` | Mounted in `crates/nexus-runtime/src/server.rs` (`batch637_routes.rs`, `<=16 KiB`) |
+| `POST` | `/v1/nexus/wait-dag/select` | Mounted in `crates/nexus-runtime/src/server.rs` (`batch637_routes.rs`, `<=16 KiB`) |
+| `POST` | `/v1/nexus/external-models/audit` | Mounted in `crates/nexus-runtime/src/server.rs` (`batch637_routes.rs`, `<=16 KiB`) |
+| `POST` | `/v1/nexus/conversion-fidelity/evaluate` | Mounted in `crates/nexus-runtime/src/server.rs` (`batch637_routes.rs`, `<=16 KiB`) |
+| `POST` | `/v1/nexus/wait-dag/plan` | Mounted in `crates/nexus-runtime/src/server.rs` (`batch637_routes.rs`, `<=16 KiB`) |
+| `POST` | `/v1/nexus/wait-dag/validate-state` | Mounted in `crates/nexus-runtime/src/server.rs` (`batch637_routes.rs`, `<=16 KiB`) |
+| `GET` | `/v1/nexus/engine/info` | Mounted in `crates/nexus-runtime/src/server.rs` (`batch637_routes.rs`, management read) |
+| `POST` | `/v1/nexus/engine/benchmark-tag` | Mounted in `crates/nexus-runtime/src/server.rs` (`batch637_routes.rs`, `<=16 KiB`) |
+| `POST` | `/v1/nexus/gemini/translate` | Mounted in `crates/nexus-runtime/src/server.rs` (`batch637_routes.rs`, `<=16 KiB`) |
+| `POST` | `/v1/nexus/openrouter/validate-catalog` | Mounted in `crates/nexus-runtime/src/server.rs` (`batch637_routes.rs`, `<=16 KiB`) |
+| `POST` | `/v1/nexus/safety/broad-screen-eval` | Mounted in `crates/nexus-runtime/src/server.rs` (`batch637_routes.rs`, `<=16 KiB`) |
+| `POST` | `/v1/nexus/frontmatter/ground-signers` | Mounted in `crates/nexus-runtime/src/server.rs` (`batch637_routes.rs`, `<=16 KiB`) |
 
 ## Troubleshooting
 

@@ -68,6 +68,15 @@ pub mod batch632_routes;
 /// Batch 633: management-gated HTTP routes for `NEXUS-UMFS-v1`, opt-in AGPL-3.0 `Heretic` CLI & 3-axis HW matrix.
 pub mod batch633_routes;
 pub mod batch634_routes;
+pub mod approval_surface_audit;
+pub mod batch637_routes;
+pub mod diff_explain_outline;
+pub mod engine_conformance;
+pub mod engine_info_and_catalog;
+pub mod external_model_audit;
+pub mod frontmatter_and_screen_helpers;
+pub mod square_gate;
+pub mod wait_dag_scheduler;
 pub mod batch_width;
 /// Batch 635: Black-Hole Whitepaper v5 stock/flow, log-space `MTTDL`, and `I(B, T)` roofline.
 pub mod black_hole_cost;
