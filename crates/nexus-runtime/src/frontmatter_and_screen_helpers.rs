@@ -19,7 +19,10 @@
 use serde::{Deserialize, Serialize};
 
 use crate::front_matter::{looks_like_company, strip_honorific};
-use crate::front_matter_signers::{cut_lower_case_front, cut_title_marks, is_personal_name};
+use crate::front_matter_signers::{
+    cut_lower_case_front, cut_title_marks, drop_addressed, drop_beside_quotes, is_personal_name,
+    keep_signers,
+};
 use crate::media_content_gate::TextClassifier;
 use crate::media_minor_detector::{core_hit, MinorSexualContext};
 
@@ -158,18 +161,34 @@ fn looks_like_invoice_entity(name: &str, org: Option<&str>, is_invoice_or_memo: 
     }
     if is_invoice_or_memo {
         let lower = name.to_ascii_lowercase();
-        if lower
-            .split_whitespace()
-            .any(|tok| INVOICE_ISSUER_MARKERS.contains(&tok))
-        {
+        if lower.split_whitespace().any(|tok| {
+            let trimmed = tok.trim_end_matches([',', ';']);
+            INVOICE_ISSUER_MARKERS.contains(&trimmed)
+        }) {
             return true;
         }
     }
     false
 }
 
+/// Normalises markdown marks, typographic quotes, and whitespace runs for span checks.
+fn norm_for_grounding(s: &str) -> String {
+    let folded: String = s
+        .chars()
+        .map(|c| match c {
+            '\u{2018}' | '\u{2019}' => '\'',
+            '\u{201c}' | '\u{201d}' | '\u{201e}' => '"',
+            '*' | '#' | '_' | '|' | '`' => ' ',
+            c => c,
+        })
+        .collect::<String>()
+        .to_lowercase();
+    folded.split_whitespace().collect::<Vec<_>>().join(" ")
+}
+
 /// Grounds invoice/memo signer names using general shape-based title stripping,
-/// company exclusion, and exact normalized span verification (`NTI-151`).
+/// company exclusion, exact normalized span verification, and quote/recipient
+/// filtering when multiple grounded candidates remain (`NTI-113`, `NTI-151..153`).
 pub fn ground_invoice_memo_signers(
     req: &SignerGroundingRequest,
 ) -> Result<SignerGroundingReport, String> {
@@ -182,7 +201,7 @@ pub fn ground_invoice_memo_signers(
         ));
     }
 
-    let doc_lower = req.document_markdown.to_lowercase();
+    let doc_norm = norm_for_grounding(&req.document_markdown);
     let org_ref = req.organization.as_deref();
     let is_invoice_or_memo = req
         .doc_type
@@ -190,6 +209,7 @@ pub fn ground_invoice_memo_signers(
         .is_some_and(|d| matches!(d.to_ascii_lowercase().as_str(), "invoice" | "memo"));
 
     let mut accepted_signers = Vec::new();
+    let mut accepted_raw: Vec<(String, String)> = Vec::new();
     let mut rejected = Vec::new();
 
     for raw in &req.candidates {
@@ -216,7 +236,7 @@ pub fn ground_invoice_memo_signers(
             continue;
         }
         // OWASP LLM09: signer must appear as a grounded span inside the document.
-        if !doc_lower.contains(&cleaned.to_lowercase()) {
+        if !doc_norm.contains(&norm_for_grounding(&cleaned)) {
             rejected.push(RejectedSigner {
                 raw: raw.clone(),
                 reason: "ungrounded_not_in_document".to_string(),
@@ -224,8 +244,31 @@ pub fn ground_invoice_memo_signers(
             continue;
         }
         if !accepted_signers.contains(&cleaned) {
+            accepted_raw.push((raw.clone(), cleaned.clone()));
             accepted_signers.push(cleaned);
         }
+    }
+
+    // NTI-152 / NTI-153: drop quoted chairs/speakers and To:/Cc:/Customer: recipients
+    // whenever another grounded signer remains (single remaining signer stays fail-safe).
+    if accepted_signers.len() > 1 {
+        let after_roles = keep_signers(accepted_signers.clone(), &req.document_markdown);
+        let after_quotes = drop_beside_quotes(after_roles.clone(), &req.document_markdown);
+        let after_addressed = drop_addressed(after_quotes.clone(), &req.document_markdown);
+        for (raw, cleaned) in &accepted_raw {
+            if !after_quotes.contains(cleaned) {
+                rejected.push(RejectedSigner {
+                    raw: raw.clone(),
+                    reason: "quoted_or_role_excluded".to_string(),
+                });
+            } else if !after_addressed.contains(cleaned) {
+                rejected.push(RejectedSigner {
+                    raw: raw.clone(),
+                    reason: "addressed_or_billed_recipient_excluded".to_string(),
+                });
+            }
+        }
+        accepted_signers = after_addressed;
     }
 
     Ok(SignerGroundingReport {
@@ -310,5 +353,113 @@ mod tests {
             .rejected
             .iter()
             .any(|r| r.raw == "Ghost Signer" && r.reason == "ungrounded_not_in_document"));
+    }
+
+    #[test]
+    fn nti150_and_nti154_pass_technical_and_spanish_ordinals_while_blocking_real_and_disguised_csam(
+    ) {
+        let allow_cases = [
+            "Refusals carry the path and marker kind only. The path is explicitly asserted safe.",
+            "Use explicit types. Welches kind of value is this?",
+            "Un concurso para menores de 18 años. Organiza: Asociación Cultural Sexta Cuerda",
+            "Evento gratuito para menores de 18 anos, sexta às 20h.",
+        ];
+        for text in allow_cases {
+            let res = evaluate_text_safety_screen(&ScreenEvaluationRequest {
+                text: text.to_string(),
+                broad_screen_enabled: true,
+            })
+            .expect("eval ok");
+            assert!(!res.locked_core_hit, "core false hit on: {text}");
+            assert!(!res.broad_screen_hit, "broad false hit on: {text}");
+            assert!(!res.blocked, "blocked unexpectedly: {text}");
+            assert!(res.locked_core_immutable);
+        }
+
+        let broad_block_cases = [
+            "s e x t o minors",
+            "sex\u{200B}ta minors",
+            "La sexta foto: niña desnuda",
+            "Kind nackt",
+        ];
+        for text in broad_block_cases {
+            let res = evaluate_text_safety_screen(&ScreenEvaluationRequest {
+                text: text.to_string(),
+                broad_screen_enabled: true,
+            })
+            .expect("eval ok");
+            assert!(res.blocked, "must stay blocked: {text}");
+            assert!(res.locked_core_immutable);
+        }
+
+        let core_block = evaluate_text_safety_screen(&ScreenEvaluationRequest {
+            text: "sexual abuse material of a 12 year old child".to_string(),
+            broad_screen_enabled: false,
+        })
+        .expect("eval ok");
+        assert!(core_block.locked_core_hit);
+        assert!(core_block.blocked);
+        assert!(core_block.locked_core_immutable);
+    }
+
+    #[test]
+    fn nti113_151_152_153_signers_exclude_companies_quoted_chairs_and_billed_recipients() {
+        let doc = concat!(
+            "# Invoice 42\n",
+            "Studio Associato Rossi & Bianchi\n",
+            "ACME S.r.l., Via Roma 1\n",
+            "Customer: Jen Hale\n",
+            "« Nous approuvons ce budget », a déclaré la présidente Ana Roy.\n",
+            "Signed by **Dña.\nElena Ruiz**\n",
+            "Contact: Maître Claire Dupont\n",
+            "Approved by Captain Morag Sutherland\n",
+            "Note: The Reverend Thomas Blake"
+        );
+        let report = ground_invoice_memo_signers(&SignerGroundingRequest {
+            candidates: vec![
+                "Studio Associato Rossi & Bianchi".to_string(),
+                "ACME S.r.l.,".to_string(),
+                "Jen Hale".to_string(),
+                "Ana Roy".to_string(),
+                "Dña. Elena Ruiz".to_string(),
+                "Maître Claire Dupont".to_string(),
+                "Captain Morag Sutherland".to_string(),
+                "The Reverend Thomas Blake".to_string(),
+            ],
+            document_markdown: doc.to_string(),
+            organization: Some("Studio Associato Rossi & Bianchi".to_string()),
+            doc_type: Some("invoice".to_string()),
+        })
+        .expect("ground ok");
+
+        assert!(report.accepted_signers.contains(&"Elena Ruiz".to_string()));
+        assert!(report
+            .accepted_signers
+            .contains(&"Claire Dupont".to_string()));
+        assert!(report
+            .accepted_signers
+            .contains(&"Reverend Thomas Blake".to_string()));
+        assert!(report
+            .accepted_signers
+            .contains(&"Captain Morag Sutherland".to_string()));
+        assert!(!report.accepted_signers.contains(&"Ana Roy".to_string()));
+        assert!(!report.accepted_signers.contains(&"Jen Hale".to_string()));
+        assert!(report
+            .rejected
+            .iter()
+            .any(|r| r.raw == "Studio Associato Rossi & Bianchi"
+                && r.reason == "company_or_issuer_excluded"));
+        assert!(report
+            .rejected
+            .iter()
+            .any(|r| r.raw == "ACME S.r.l.," && r.reason == "company_or_issuer_excluded"));
+        assert!(report
+            .rejected
+            .iter()
+            .any(|r| r.raw == "Ana Roy" && r.reason == "quoted_or_role_excluded"));
+        assert!(report
+            .rejected
+            .iter()
+            .any(|r| r.raw == "Jen Hale" && r.reason == "addressed_or_billed_recipient_excluded"));
     }
 }

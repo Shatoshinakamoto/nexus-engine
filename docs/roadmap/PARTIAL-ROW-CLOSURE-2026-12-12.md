@@ -553,8 +553,8 @@ Found while the sandboxes were made stricter and the release files were repaired
 - [ ] PRC-76 (PC) run the speech and voice helpers in the `GpuHelper` sandbox with a real program. Only test programs have
   run in it so far. Linux on x86-64, because the filter exists only there. Done when a real transcription and a real
   spoken answer come out right, and no call that they need is refused.
-- [ ] PRC-77 (BUILD) first-run setup, step "Find NEXUS": offer the engine built in the same repository as a suggestion that
-  the person confirms. Never start a program from that folder without the confirmation.
+- [x] PRC-77 (BUILD) first-run setup, step "Find NEXUS": offer the engine built in the same repository as a suggestion that
+  the person confirms. Never start a program from that folder without the confirmation. — Done 2027-01-01: `detect_same_repo_checkout` and `find_setup` in `claude-rust/core/src/setup_host.rs` detect the enclosing `nexus-engine` checkout (regular `Cargo.toml` + `crates/nexus-proxy/Cargo.toml` + `crates/nexus-runtime/Cargo.toml`, refusing symlinks/UNC/traversal) and suggest it strictly as `source: "checkout"` (never `"bundled"`), so `bridge.rs` still requires native path confirmation before running `--version`; tested by `prc77_detects_same_repo_checkout_as_confirmation_required_suggestion`.
 
 ## Modules that nothing calls (added 2026-12-26)
 

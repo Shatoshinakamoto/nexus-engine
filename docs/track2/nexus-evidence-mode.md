@@ -209,6 +209,10 @@ Use paired tasks and several repetitions, randomized order, cold/warm results, f
 
 **Initial engineering slice:** an offline calculator and small authorized local corpus, one clean model adapter, structured call/result records, a reproducible evaluation fixture and no network or filesystem-write tools by default. Do not bundle random executables or train a new foundation model to reach this first milestone. A production architecture, a portable v2 file and a truly new model remain research decisions.
 
+### Implementation status (Engine Wave 4 audit, 2027-01-01)
+
+Pure-code offline building blocks present today (descriptive stages remain `unmarked` until full end-to-end eval/federation gates pass): Stage 0 (`crates/nexus-runtime/src/evidence_gate.rs`, `approval_surface_audit.rs`, `anti_goodhart.rs`), Stage 1 (`task_contract.rs`, `fidelity_gate.rs`, `rattle_contract.rs`, `repro_capsule.rs`, `capability_graph.rs`), Stage 2 (`crates/nexus-catdb`, `crates/nexus-nxdb`, `notebook_retrieval_bm25.rs`, `frontmatter_and_screen_helpers.rs`), Stages 3–4 (`native_mcp_core.rs`, `opensandbox_contract.rs`, `crates/nexus-proxy/src/mcp_nx/browser*.rs`, `browser_agent_loop_guards.rs`), Stage 5 (`sweep_exec.rs`, `sweep_plus.rs`, `raptor_and_adaptive_rag.rs`). Real-model execution benchmarks, cross-client version matrices, typed evidence-program comparisons, and Stage 6 federation/training remain pending `(PC)/(HW)`.
+
 ## References and existing evidence
 
 - [Universal package design](universal-model-design.md), [agent capability roadmap](agent-capability-roadmap.md), [validation audit](../reports/20261120-validation-audit.md) and [source remediation](../reports/20261120-comprehensive-remediation-plan.md).

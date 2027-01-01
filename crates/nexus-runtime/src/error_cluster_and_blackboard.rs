@@ -564,6 +564,29 @@ pub enum ClicheLibraryError {
     ReceiptDigestMismatch,
     #[error("cliché must provide a non-empty test_name and at least one trigger keyword")]
     InvalidReceiptMetadata,
+    #[error("unknown cliché id `{0}`")]
+    UnknownClicheId(String),
+    #[error("target file digest does not match expected SHA-256")]
+    StaleTargetDigest,
+    #[error("target span must appear exactly once for safe code_replace")]
+    AmbiguousOrMissingTarget,
+}
+
+/// Safe `code_replace` application plan produced from a verified cliché (`EMB-12`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct VerifiedClicheReplacement {
+    pub cliche_id: String,
+    pub before_sha256: String,
+    pub after_sha256: String,
+    pub updated_content: String,
+    pub attached_test_name: String,
+    pub env: VerificationEnv,
+}
+
+fn sha256_hex(bytes: &[u8]) -> String {
+    let mut hasher = Sha256::new();
+    hasher.update(bytes);
+    hex::encode(hasher.finalize())
 }
 
 /// Computes the canonical binding SHA-256 for a cliché pattern and its test snippet (`CWE-345`).
@@ -705,6 +728,42 @@ impl VerifiedClicheLibrary {
 
     pub fn is_empty(&self) -> bool {
         self.entries.is_empty()
+    }
+
+    /// Plans a hash-checked, unique-span `code_replace` edit using a verified cliché (`EMB-12`).
+    ///
+    /// Security: refuses stale digests (`CWE-367`), missing or ambiguous target spans,
+    /// and unverified/unknown cliché IDs before producing replacement text.
+    pub fn plan_code_replace(
+        &self,
+        cliche_id: &str,
+        file_content: &str,
+        expected_sha256: &str,
+        target_span: &str,
+    ) -> Result<VerifiedClicheReplacement, ClicheLibraryError> {
+        let Some(entry) = self.entries.iter().find(|e| e.cliche.id == cliche_id) else {
+            return Err(ClicheLibraryError::UnknownClicheId(cliche_id.to_string()));
+        };
+        if target_span.is_empty() {
+            return Err(ClicheLibraryError::AmbiguousOrMissingTarget);
+        }
+        let actual_sha = sha256_hex(file_content.as_bytes());
+        if actual_sha != expected_sha256.trim().to_ascii_lowercase() {
+            return Err(ClicheLibraryError::StaleTargetDigest);
+        }
+        if file_content.matches(target_span).count() != 1 {
+            return Err(ClicheLibraryError::AmbiguousOrMissingTarget);
+        }
+        let updated_content = file_content.replacen(target_span, &entry.cliche.pattern, 1);
+        let after_sha256 = sha256_hex(updated_content.as_bytes());
+        Ok(VerifiedClicheReplacement {
+            cliche_id: entry.cliche.id.clone(),
+            before_sha256: actual_sha,
+            after_sha256,
+            updated_content,
+            attached_test_name: entry.receipt.test_name.clone(),
+            env: entry.receipt.env,
+        })
     }
 }
 
@@ -880,5 +939,24 @@ mod tests {
                 ..
             }
         ));
+
+        // Safe code_replace requires matching digest and unique target span.
+        let src = "fn placeholder() {}\nfn other() {}\n";
+        let digest = sha256_hex(src.as_bytes());
+        assert_eq!(
+            lib.plan_code_replace("clamp_u64", src, &"f".repeat(64), "fn placeholder() {}"),
+            Err(ClicheLibraryError::StaleTargetDigest)
+        );
+        assert_eq!(
+            lib.plan_code_replace("clamp_u64", src, &digest, "fn "),
+            Err(ClicheLibraryError::AmbiguousOrMissingTarget)
+        );
+        let plan = lib
+            .plan_code_replace("clamp_u64", src, &digest, "fn placeholder() {}")
+            .expect("plan ok");
+        assert!(plan.updated_content.contains("fn clamp_u64"));
+        assert_eq!(plan.before_sha256, digest);
+        assert_ne!(plan.after_sha256, digest);
+        assert_eq!(plan.env, VerificationEnv::VerifiedNative);
     }
 }

@@ -75,8 +75,16 @@ pub mod batch_width;
 pub mod black_hole_cost;
 /// LRN-10 / EMB-9 / EMB-12: error clustering, blackboard hypotheses, and test/license-gated clichés.
 pub mod blackboard_cliche;
+/// Batch 641 (`NTI-87`, `NTI-132`, `NTI-133`, `NTI-134`): relative URL resolver (`CWE-918`), loop/cycle guards, post-navigation look requirement, and menu/`More` site-map expander.
+pub mod browser_agent_loop_guards;
 /// 3DCAD-01 / 3DCAD-02 (U36): clean-room SAM 3D, generative 3D, parametric CAD/BIM registry & validator.
 pub mod cad_3d_interchange;
+/// Wave 2 (`CAP-7064..7839`): Merkle-CRDT `.nxdataset`, signed `.nxskill`, and `.nxbundle` tombstones coupled to O(1) Mamba-2/SSM state slots.
+pub mod cap_mamba_capsule_sneakernet;
+/// Wave 2 (`CAP-14902..16835`): route invariant matrix (deterministic replay lock, `NEXUS-Wire v1`, sanitized errors, 128-probe canary, `<2ms` QoS yield).
+pub mod cap_route_invariants_matrix;
+/// Wave 2 (`CAP-1638..1694`, `CAP-1842/1845/1847/1853/1855`): pure-Rust SEG 6 DMA-BUF descriptors, provenance, SLA, savepoints, canary fallback, and proprioception.
+pub mod cap_seg6_dmabuf_ingestion;
 pub mod capability_graph;
 pub mod capability_router;
 pub mod classical_quantum_math;
@@ -98,6 +106,8 @@ pub mod ecosystem_interop_and_mesh;
 pub mod engine_allowlist;
 pub mod engine_conformance;
 pub mod engine_info_and_catalog;
+/// Engine Wave 4: pure-Rust offline contracts for the 7 `docs/track2/*` specs (model cap schema, repair ledger, learning policy, cross-surface denials, temporal entities).
+pub mod engine_wave4_track2_contracts;
 /// Batch 639: bounded fingerprint error buckets (`LRN-10`), test-gated blackboard controller (`EMB-9`),
 /// and passing-test-receipt cliché library (`EMB-12`), complementing `blackboard_cliche`.
 pub mod error_cluster_and_blackboard;
@@ -148,6 +158,8 @@ pub mod native_mcp_registry;
 /// NMCP-02 (U37): token-budgeted deferred `mcp.search_tools` schema loader.
 pub mod native_mcp_schema_loader;
 pub mod northpole_colibri_v2;
+/// Batch 641 (`NTI-107`, `NTI-114`, `NTI-146`, `NTI-148`): heading-weighted section ranker, sentence-level BM25 within 6-passage budget, and strict citation attacher.
+pub mod notebook_retrieval_bm25;
 /// MDC-3 / CCR-1: NUMA-aware worker-pool planner with P/E-core split (library, no caller yet).
 pub mod numa_pools;
 /// UNX-RUN-14 `nx:ocr`: native text recognition for image-only document pages (TrOCR).
@@ -171,6 +183,8 @@ pub mod os_ram_probe;
 /// Batch 630: offline version-pinned `llms.txt` sheets and SPEC2PROJ affected-test DAG mapper.
 pub mod pack_llms_txt;
 pub mod polyglot_p2p_and_dreaming;
+/// Batch 641 (`NTI-54`, `NTI-93`, `NTI-106`): hybrid `Ed25519 + ML-DSA-65` versioned signature envelope & `X25519 + ML-KEM-768` handshake capability validator.
+pub mod pq_artifact_envelope;
 pub mod privacy_broker_optout;
 pub mod prompt_framing;
 /// Batch 639: pure-Rust RAPTOR clustering (`SWP-R4`), Adaptive-RAG selector (`SWP-C8`),

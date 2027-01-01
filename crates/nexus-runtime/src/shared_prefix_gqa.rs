@@ -171,6 +171,49 @@ mod tests {
     }
 
     #[test]
+    fn gqa_group_scores_bit_identical_to_naive_per_head_loop() {
+        let (num_kv_heads, group_size, seq_len, head_dim) = (2usize, 4usize, 17usize, 8usize);
+        let num_q_heads = num_kv_heads * group_size;
+        let fill = |n: usize, seed: u32| -> Vec<f32> {
+            (0..n)
+                .map(|i| {
+                    (((i as u32).wrapping_mul(1_103_515_245).wrapping_add(seed)) % 127) as f32
+                        * 0.025
+                        - 1.5
+                })
+                .collect()
+        };
+        let queries = fill(num_q_heads * head_dim, 13);
+        let keys = fill(seq_len * num_kv_heads * head_dim, 41);
+        let scale = 1.0_f32 / (head_dim as f32).sqrt();
+        let kv_stride = num_kv_heads * head_dim;
+
+        for kvh in 0..num_kv_heads {
+            let q_group = &queries[kvh * group_size * head_dim..(kvh + 1) * group_size * head_dim];
+            for t in 0..seq_len {
+                let k_off = t * kv_stride + kvh * head_dim;
+                let k_row = &keys[k_off..k_off + head_dim];
+                let got = gqa_group_scores(q_group, k_row, group_size).expect("scores ok");
+                assert_eq!(got.len(), group_size);
+                for g in 0..group_size {
+                    let qh = kvh * group_size + g;
+                    let q_head = &queries[qh * head_dim..(qh + 1) * head_dim];
+                    let mut dot = 0.0_f32;
+                    for d in 0..head_dim {
+                        dot += q_head[d] * k_row[d];
+                    }
+                    let want = dot * scale;
+                    assert_eq!(
+                        got[g].to_bits(),
+                        want.to_bits(),
+                        "bit mismatch at kvh={kvh} t={t} g={g}"
+                    );
+                }
+            }
+        }
+    }
+
+    #[test]
     fn hydragen_lse_merge_is_exact_and_stable() {
         let (out, lse) = hydragen_lse_merge(&[2.0, 4.0], 100.0, &[6.0, 8.0], 100.0).unwrap();
         assert!((out[0] - 4.0).abs() < 1e-5);
