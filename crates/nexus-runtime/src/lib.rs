@@ -154,6 +154,8 @@ pub mod openbot_nubobot_staff;
 pub mod openlife_policy;
 /// ECO-REF-04 (Sections A-2/A-6): provider-neutral OpenSandbox-compatible lifecycle contract.
 pub mod opensandbox_contract;
+/// FLM-05: OS free physical RAM probe, anti-repeat benchmark hygiene & Ollama Windows mmap hint.
+pub mod os_ram_probe;
 /// Batch 630: offline version-pinned `llms.txt` sheets and SPEC2PROJ affected-test DAG mapper.
 pub mod pack_llms_txt;
 pub mod polyglot_p2p_and_dreaming;

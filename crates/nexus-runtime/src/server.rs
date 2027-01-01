@@ -4823,8 +4823,13 @@ pub async fn shutdown_signal() {
 
 async fn handle_health(State(state): State<Arc<RuntimeAppState>>) -> impl IntoResponse {
     let loaded = state.loaded_count().await;
-    let available = state.discover_models().len()
-        + crate::direct_load::list_direct_models(&state.models_dir).len();
+    let st = Arc::clone(&state);
+    let available = tokio::task::spawn_blocking(move || {
+        st.discover_models().len()
+            + crate::direct_load::list_direct_models_cached(&st.models_dir).len()
+    })
+    .await
+    .unwrap_or(0);
     Json(serde_json::json!({
         "status": "ok",
         "service": "nexus-runtime",
@@ -4856,7 +4861,14 @@ async fn handle_v1_models(State(state): State<Arc<RuntimeAppState>>) -> impl Int
         .collect();
     let mut data = data;
     // NFL-1: models the runtime loads directly (GGUF, safetensors, Ollama, LM Studio), when that is on.
-    for m in crate::direct_load::list_direct_models(&state.models_dir) {
+    // HWOPT-01: TTL-cached inside `spawn_blocking` so async workers never block on disk scans.
+    let models_dir = state.models_dir.clone();
+    let direct_models = tokio::task::spawn_blocking(move || {
+        crate::direct_load::list_direct_models_cached(&models_dir)
+    })
+    .await
+    .unwrap_or_default();
+    for m in direct_models {
         data.push(serde_json::json!({
             "id": m.name,
             "object": "model",
@@ -6851,7 +6863,13 @@ async fn handle_api_tags(State(state): State<Arc<RuntimeAppState>>) -> impl Into
     .unwrap_or_default();
     // NFL-1: models the runtime loads directly (GGUF, safetensors, Ollama, LM Studio), when that is on. The
     // format says "direct" so clients can tell them from converted files.
-    for m in crate::direct_load::list_direct_models(&state.models_dir) {
+    let models_dir = state.models_dir.clone();
+    let direct_models = tokio::task::spawn_blocking(move || {
+        crate::direct_load::list_direct_models_cached(&models_dir)
+    })
+    .await
+    .unwrap_or_default();
+    for m in direct_models {
         models.push(serde_json::json!({
             "name": m.name,
             "model": m.name,
