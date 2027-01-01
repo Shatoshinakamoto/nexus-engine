@@ -27,7 +27,7 @@ prose, uncatalogued tables and external plans may contain additional tasks.
       can still contain limitations. [ ] = source-unchecked, source-partial, or
       source-unmarked; unmarked does not mean unimplemented. For every item the
       status and source are printed. Independent verification is a separate
-      field: only 3 item(s) are marked independently verified, not 140179.
+      field: only 3 item(s) are marked independently verified, not 140171.
       The initial review and practical next priorities are preserved in
       docs/roadmap/MASTER-ROADMAP-INITIAL-REVIEW.txt.
 
@@ -831,7 +831,7 @@ docs/track2/FOURTH-MODE-IMPLEMENTATION-CHECKLIST.md | checkbox-only | total=27 |
 docs/track2/README.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/track2/agent-capability-roadmap.md | checkboxes + registered plan section | total=8 | source-claimed complete=0 | needs review=8 | independently verified=0 | not independently verified=8
 docs/track2/desktop-studio-nextgen-capabilities-brainstorm.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
-docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md | CAP checkbox catalog | total=16860 | source-claimed complete=16654 | needs review=206 | independently verified=0 | not independently verified=16860
+docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md | CAP checkbox catalog | total=16860 | source-claimed complete=16646 | needs review=214 | independently verified=0 | not independently verified=16860
 docs/track2/fourth-mode-and-nextgen-format-brainstorm.md | checkboxes + registered plan section | total=8 | source-claimed complete=0 | needs review=8 | independently verified=0 | not independently verified=8
 docs/track2/fourth-mode-safeguards-architecture.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/track2/nexus-anti-degradation-and-repair.md | checkboxes + registered plan section | total=6 | source-claimed complete=0 | needs review=6 | independently verified=0 | not independently verified=6
@@ -4363,10 +4363,26 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
 [ ] CONTRIBUTING.md:107 | CI is green
     source=CONTRIBUTING.md:107 | source-unchecked | independently-verified=no | section=7. Pull requests
 
-===== Fourth Mode CAP catalog | total=16860 | source-claimed complete=16654 | needs review=206 | independently verified=0 | not independently verified=16860 =====
-[folded] docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md | 16654 source-checked rows not listed here | sha256=6602d4309b00eaabaeb70b0e43104fda13bb32d8441b3a5791b7ddfbc4b4849b
+===== Fourth Mode CAP catalog | total=16860 | source-claimed complete=16646 | needs review=214 | independently verified=0 | not independently verified=16860 =====
+[folded] docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md | 16646 source-checked rows not listed here | sha256=ec93eb8f795b32086a5d3e0b0073b7d76c775732f8aa8016084bf4f52cf84c88
 [ ] CAP-470 | **`CAP-470` — Zero-Copy GPU Texture-to-Tensor Sharing (`WebGPU / Vulkan DMA-BUF Direct Screen/Image Ingestion`)**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:1493 | source-unchecked | independently-verified=no | section=Domain XII (`CAP-441`–`CAP-480`): Causal Multimodal, Streaming Audio/Video/Desktop UI/DOM, Foveated ROI Vision & `<OBSERVATION_GAP>` Sensor Fusion
+[ ] CAP-1638 | **`CAP-1638` — Zero-Copy WebGPU / Vulkan `DMA-BUF` Texture-to-Tensor `SEG 6` Ingestion: Zero-Copy Wire Protocol & Binary Frame Encoding [Profile 8]** (pure-Rust contract/test verified 2027-01-01 in cap_seg6_dmabuf_ingestion.rs; live Linux Vulkan DMA-BUF fd import HW check remains gated in
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5076 | source-unchecked | independently-verified=no | section=Domain XII Extended (`CAP-1631`–`CAP-1707`): 77 Additional Causal Multimodal, Foveated ROI Vision, `<OBSERVATION_GAP>` & Binary Dissectors Capabilities
+[ ] CAP-1646 | **`CAP-1646` — Zero-Copy WebGPU / Vulkan `DMA-BUF` Texture-to-Tensor `SEG 6` Ingestion: Deterministic Pre-Execution Verifier Invariant Gate [Profile 16]** (pure-Rust contract/test verified 2027-01-01 in cap_seg6_dmabuf_ingestion.rs; live Linux Vulkan DMA-BUF fd import HW check remains gated in
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5101 | source-unchecked | independently-verified=no | section=Domain XII Extended (`CAP-1631`–`CAP-1707`): 77 Additional Causal Multimodal, Foveated ROI Vision, `<OBSERVATION_GAP>` & Binary Dissectors Capabilities
+[ ] CAP-1654 | **`CAP-1654` — Zero-Copy WebGPU / Vulkan `DMA-BUF` Texture-to-Tensor `SEG 6` Ingestion: Cryptographic SHA-256 / Ed25519 Provenance Binding [Profile 24]** (pure-Rust contract/test verified 2027-01-01 in cap_seg6_dmabuf_ingestion.rs; live Linux Vulkan DMA-BUF fd import HW check remains gated in
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5126 | source-unchecked | independently-verified=no | section=Domain XII Extended (`CAP-1631`–`CAP-1707`): 77 Additional Causal Multimodal, Foveated ROI Vision, `<OBSERVATION_GAP>` & Binary Dissectors Capabilities
+[ ] CAP-1662 | **`CAP-1662` — Zero-Copy WebGPU / Vulkan `DMA-BUF` Texture-to-Tensor `SEG 6` Ingestion: Bounded Memory & Worst-Case Latency SLA Enforcement [Profile 32]** (pure-Rust contract/test verified 2027-01-01 in cap_seg6_dmabuf_ingestion.rs; live Linux Vulkan DMA-BUF fd import HW check remains gated in
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5151 | source-unchecked | independently-verified=no | section=Domain XII Extended (`CAP-1631`–`CAP-1707`): 77 Additional Causal Multimodal, Foveated ROI Vision, `<OBSERVATION_GAP>` & Binary Dissectors Capabilities
+[ ] CAP-1670 | **`CAP-1670` — Zero-Copy WebGPU / Vulkan `DMA-BUF` Texture-to-Tensor `SEG 6` Ingestion: Transactional Rollback & Crash-Recovery Savepoint Hook [Profile 40]** (pure-Rust contract/test verified 2027-01-01 in cap_seg6_dmabuf_ingestion.rs; live Linux Vulkan DMA-BUF fd import HW check remains gated in
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5176 | source-unchecked | independently-verified=no | section=Domain XII Extended (`CAP-1631`–`CAP-1707`): 77 Additional Causal Multimodal, Foveated ROI Vision, `<OBSERVATION_GAP>` & Binary Dissectors Capabilities
+[ ] CAP-1678 | **`CAP-1678` — Zero-Copy WebGPU / Vulkan `DMA-BUF` Texture-to-Tensor `SEG 6` Ingestion: Real-Time Desktop UI & CLI Telemetry Stream Integration [Profile 48]** (pure-Rust contract/test verified 2027-01-01 in cap_seg6_dmabuf_ingestion.rs; live Linux Vulkan DMA-BUF fd import HW check remains gated in
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5201 | source-unchecked | independently-verified=no | section=Domain XII Extended (`CAP-1631`–`CAP-1707`): 77 Additional Causal Multimodal, Foveated ROI Vision, `<OBSERVATION_GAP>` & Binary Dissectors Capabilities
+[ ] CAP-1686 | **`CAP-1686` — Zero-Copy WebGPU / Vulkan `DMA-BUF` Texture-to-Tensor `SEG 6` Ingestion: Multi-Tenant Namespace & Hardware Key Isolation Boundary [Profile 56]** (pure-Rust contract/test verified 2027-01-01 in cap_seg6_dmabuf_ingestion.rs; live Linux Vulkan DMA-BUF fd import HW check remains gated in
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5226 | source-unchecked | independently-verified=no | section=Domain XII Extended (`CAP-1631`–`CAP-1707`): 77 Additional Causal Multimodal, Foveated ROI Vision, `<OBSERVATION_GAP>` & Binary Dissectors Capabilities
+[ ] CAP-1694 | **`CAP-1694` — Zero-Copy WebGPU / Vulkan `DMA-BUF` Texture-to-Tensor `SEG 6` Ingestion: Automated Canary Regression & Self-Healing Fallback Loop [Profile 64]** (pure-Rust contract/test verified 2027-01-01 in cap_seg6_dmabuf_ingestion.rs; live Linux Vulkan DMA-BUF fd import HW check remains gated in
+    source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5251 | source-unchecked | independently-verified=no | section=Domain XII Extended (`CAP-1631`–`CAP-1707`): 77 Additional Causal Multimodal, Foveated ROI Vision, `<OBSERVATION_GAP>` & Binary Dissectors Capabilities
 [ ] CAP-1702 | **`CAP-1702` — Zero-Copy WebGPU / Vulkan `DMA-BUF` Texture-to-Tensor `SEG 6` Ingestion: Adaptive Hardware Proprioception & Power-Budget Scaling [Profile 72]**:
     source=docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md:5276 | source-unchecked | independently-verified=no | section=Domain XII Extended (`CAP-1631`–`CAP-1707`): 77 Additional Causal Multimodal, Foveated ROI Vision, `<OBSERVATION_GAP>` & Binary Dissectors Capabilities
 [ ] CAP-1851 | **`CAP-1851` — `POST /v1/nexus/state/{fork,revert,diff,merge}` Cognitive Git State API: Adaptive Hardware Proprioception & Power-Budget Scaling [Profile 67]**:
