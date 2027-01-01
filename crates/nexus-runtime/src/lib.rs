@@ -100,6 +100,9 @@ pub mod dynamic_slicing_and_tokens;
 pub mod ecosystem_interop_and_mesh;
 /// ALR-3: fail-closed external engine launch-spec allow-list validator (library, no caller yet).
 pub mod engine_allowlist;
+/// Batch 639: bounded fingerprint error buckets (`LRN-10`), test-gated blackboard controller (`EMB-9`),
+/// and passing-test-receipt cliché library (`EMB-12`), complementing `blackboard_cliche`.
+pub mod error_cluster_and_blackboard;
 /// Batch 630: tenant-isolated SHA-256 content-addressed evaluation cache.
 pub mod eval_cache;
 /// Evidence-Before-Done gate (roadmap D08): fail-closed verifier that a "done" claim is backed by
@@ -170,6 +173,10 @@ pub mod pack_llms_txt;
 pub mod polyglot_p2p_and_dreaming;
 pub mod privacy_broker_optout;
 pub mod prompt_framing;
+/// Batch 639: pure-Rust RAPTOR clustering (`SWP-R4`), Adaptive-RAG selector (`SWP-C8`),
+/// sanitized HyDE prompt builder (`SWP-R2`), and two-hop bridge stop evaluator (`SWP-R10`),
+/// complementing `sweep_plus`.
+pub mod raptor_and_adaptive_rag;
 /// Batch 631: Rattle-inspired `requires`/`ensures` leaf invariant descriptor validator.
 pub mod rattle_contract;
 pub mod rewind_fork_repair;
@@ -192,6 +199,9 @@ pub mod spatial_eval;
 /// U42 (PACK-04): SPEC2PROJ Markdown-only to acyclic task DAG planner and file-ownership verifier.
 pub mod spec_to_project;
 pub mod speculative_branch;
+/// Batch 639: request-level superposed draft planner (`RTM-13`), deterministic k-way
+/// self-consistency vote (`SWP-R7`), and per-token log-prob stop rule (`SWP-R8`).
+pub mod superposed_and_self_consistency;
 /// RTM-13: superposed drafts cost gate and KV-budget planner (library, no caller yet).
 pub mod superposed_drafts;
 /// Batch 630: H100/B200 confidential GPU TEE serving profile validator.
