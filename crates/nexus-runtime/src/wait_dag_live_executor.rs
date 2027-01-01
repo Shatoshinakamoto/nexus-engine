@@ -615,7 +615,8 @@ mod tests {
         std::fs::create_dir_all(&model_dir).unwrap();
         let file = model_dir.join("test.gguf");
         std::fs::write(&file, b"GGUF").unwrap();
-        let canon_res = audit_external_model_entry(&[dir.clone()], file.to_str().unwrap());
+        let canon_res =
+            audit_external_model_entry(std::slice::from_ref(&dir), file.to_str().unwrap());
         let _ = std::fs::remove_dir_all(&dir);
         assert!(canon_res.accepted);
     }

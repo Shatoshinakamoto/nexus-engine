@@ -852,6 +852,12 @@ coverage audit (`scripts/coverage-audit.py`) checks every row against the source
 | `POST` | `/v1/nexus/openrouter/validate-catalog` | Mounted in `crates/nexus-runtime/src/server.rs` (`batch637_routes.rs`, `<=16 KiB`) |
 | `POST` | `/v1/nexus/safety/broad-screen-eval` | Mounted in `crates/nexus-runtime/src/server.rs` (`batch637_routes.rs`, `<=16 KiB`) |
 | `POST` | `/v1/nexus/frontmatter/ground-signers` | Mounted in `crates/nexus-runtime/src/server.rs` (`batch637_routes.rs`, `<=16 KiB`) |
+| `POST` | `/v1/nexus/wait-dag/live-step` | Mounted in `crates/nexus-runtime/src/server.rs` (`batch639_routes.rs`, `<=16 KiB`) |
+| `POST` | `/v1/nexus/wait-dag/live-wake` | Mounted in `crates/nexus-runtime/src/server.rs` (`batch639_routes.rs`, `<=16 KiB`) |
+| `POST` | `/v1/nexus/wait-dag/mcp-call` | Mounted in `crates/nexus-runtime/src/server.rs` (`batch639_routes.rs`, `<=16 KiB`) |
+| `POST` | `/v1/nexus/resilience/repro-capsule` | Mounted in `crates/nexus-runtime/src/server.rs` (`batch639_routes.rs`, `<=16 KiB`) |
+| `POST` | `/v1/nexus/resilience/canary-probe` | Mounted in `crates/nexus-runtime/src/server.rs` (`batch639_routes.rs`, `<=16 KiB`) |
+| `POST` | `/v1/nexus/openlife/evaluate` | Mounted in `crates/nexus-runtime/src/server.rs` (`batch639_routes.rs`, `<=16 KiB`) |
 
 ## Troubleshooting
 

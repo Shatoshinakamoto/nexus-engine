@@ -2000,6 +2000,9 @@ const MANAGEMENT_PREFIXES: &[&str] = &[
     "/v1/nexus/open-knowledge/",
     // U40 / U42: management-gated wait timers, dynamic pack validation, and SPEC2PROJ DAG planning.
     "/v1/nexus/waits/",
+    "/v1/nexus/wait-dag/",
+    "/v1/nexus/resilience/",
+    "/v1/nexus/openlife/",
     "/v1/nexus/packs/",
     "/v1/nexus/spec2proj/",
     "/v1/nexus/speculative/preview",
@@ -3433,6 +3436,43 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
             post(crate::batch637_routes::handle_frontmatter_ground_signers).layer(
                 DefaultBodyLimit::max(crate::batch637_routes::MAX_BATCH637_BODY_BYTES),
             ),
+        )
+        // Batch 639 (Wave N4): live WaitDAG v2 MCP execution, repro capsules, canary demotion & OpenLife.
+        .route(
+            "/v1/nexus/wait-dag/live-step",
+            post(crate::batch639_routes::handle_wait_dag_live_step).layer(DefaultBodyLimit::max(
+                crate::batch639_routes::MAX_BATCH639_BODY_BYTES,
+            )),
+        )
+        .route(
+            "/v1/nexus/wait-dag/live-wake",
+            post(crate::batch639_routes::handle_wait_dag_live_wake).layer(DefaultBodyLimit::max(
+                crate::batch639_routes::MAX_BATCH639_BODY_BYTES,
+            )),
+        )
+        .route(
+            "/v1/nexus/wait-dag/mcp-call",
+            post(crate::batch639_routes::handle_wait_dag_mcp_call).layer(DefaultBodyLimit::max(
+                crate::batch639_routes::MAX_BATCH639_BODY_BYTES,
+            )),
+        )
+        .route(
+            "/v1/nexus/resilience/repro-capsule",
+            post(crate::batch639_routes::handle_resilience_repro_capsule).layer(
+                DefaultBodyLimit::max(crate::batch639_routes::MAX_BATCH639_BODY_BYTES),
+            ),
+        )
+        .route(
+            "/v1/nexus/resilience/canary-probe",
+            post(crate::batch639_routes::handle_resilience_canary_probe).layer(
+                DefaultBodyLimit::max(crate::batch639_routes::MAX_BATCH639_BODY_BYTES),
+            ),
+        )
+        .route(
+            "/v1/nexus/openlife/evaluate",
+            post(crate::batch639_routes::handle_openlife_evaluate).layer(DefaultBodyLimit::max(
+                crate::batch639_routes::MAX_BATCH639_BODY_BYTES,
+            )),
         )
         // Desktop parity part 2 (2026-12-01, desktop_task_routes.rs): command-line-only tools as polled tasks.
         .route(
