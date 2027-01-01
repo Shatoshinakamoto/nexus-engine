@@ -16,6 +16,7 @@ import { Cad3DStudioCard } from "../components/Cad3DStudioCard";
 import { KvUmfsConsentCard } from "../components/KvUmfsConsentCard";
 import { MortonLatticeCard } from "../components/MortonLatticeCard";
 import { NativeMcpCatalogCard } from "../components/NativeMcpCatalogCard";
+import { OpenLifeSafetyCard } from "../components/OpenLifeSafetyCard";
 import { SpatialBlueprintCard } from "../components/SpatialBlueprintCard";
 import { WaitDagPhysicsStudioCard } from "../components/WaitDagPhysicsStudioCard";
 import { WaitPackSpecCard } from "../components/WaitPackSpecCard";
@@ -394,6 +395,7 @@ export function ResearchView() {
       <SpatialBlueprintCard />
       <WaitPackSpecCard />
       <WaitDagPhysicsStudioCard />
+      <OpenLifeSafetyCard />
       <KvUmfsConsentCard />
     </Page>
   );
