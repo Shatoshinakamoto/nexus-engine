@@ -1,34 +1,37 @@
-# Batch 634 — Octopus-SI-OS Grants/Storage Audit, `NTI-117` `model.yaml`, `NTI-111`/`144` Prompt Framing, `ALR-1` Schema & KV/UMFS/Heretic UI
+# Batch 634 & 635 — Octopus-SI-OS Grants/Storage Audit, `NTI-117` `model.yaml`, `NTI-111`/`144` Prompt Framing, `ALR-1` Schema, Whitepaper v5/v6 Economics & KV/UMFS/Heretic UI
 
-## 1. Scope & Roadmap Items
-- `Octopus-SI-OS` (`947f799`, MIT) clean-room runtime modules (`crates/nexus-runtime/src/octopus_grant_audit.rs`): deterministic recomputed grant narrowing + offline read-only symlink-refusing storage byte audit (`CCR-5`, `CWE-59`).
-- `NTI-117` (`crates/nexus-runtime/src/open_model_yaml.rs`): open `model.yaml` Draft 1.0 validator allowing Hugging Face metadata while reporting/blocking LM Studio Hub auto-fetch chains.
-- `NTI-111` & `NTI-144` (`crates/nexus-runtime/src/prompt_framing.rs`): answer-only anti-placeholder directive & post-compaction resume framing (leaving LCB verbatim when `lcb_verbatim: true`).
-- `ALR-1` (`docs/specs/engine-protocol-v1.schema.json`): Engine Protocol v1 JSON Schema.
-- `CCR-2`/`CCR-3` Desktop UI (`claude-ui/src/components/KvUmfsConsentCard.tsx`, mounted in `views/Research.tsx`): picker-first controls for `OLLAMA_KV_CACHE_DISK_TTL`, `OLLAMA_KV_CACHE_DISK_SIZE`, `Dory 2.0` `loop_k` pool isolation, `NEXUS-UMFS-v1` check toggle, and opt-in `AGPL-3.0` `Heretic` CLI consent banner (default unchecked).
-- `CITATIONS.md`: repository bibliography linking `Nexus-Mono-Repo/CITATIONS.md`.
+## Overview
+Batches 634 and 635 land clean-room runtime modules from `Octopus-SI-OS` (`947f799`, MIT), open `model.yaml` Draft 1.0 validation (`NTI-117`), anti-placeholder and post-compaction resume framing (`NTI-111`/`144`), the `ALR-1` Engine Protocol v1 JSON Schema, Whitepaper v5/v6 `black_hole_cost` / `fair_econ` / Smith Chart `|Gamma|` economics gates, and picker-first Desktop UI controls (`CCR-2`/`CCR-3`) in `KvUmfsConsentCard.tsx`.
 
-## 2. HTTP Routes (`crates/nexus-runtime/src/batch634_routes.rs`)
-- `POST /v1/nexus/grants/recompute`
-- `POST /v1/nexus/model-yaml/validate`
-- `POST /v1/nexus/prompts/frame`
-- `GET /v1/nexus/storage/audit-policy`
+## How it works
+- `crates/nexus-runtime/src/octopus_grant_audit.rs`: deterministic recomputed grant narrowing and offline read-only symlink-refusing storage byte audit (`CCR-5`).
+- `crates/nexus-runtime/src/open_model_yaml.rs`: validates open `model.yaml` Draft 1.0 metadata allowing Hugging Face references while flagging LM Studio Hub auto-fetch chains.
+- `crates/nexus-runtime/src/prompt_framing.rs`: injects answer-only anti-placeholder directives and post-compaction resume framing (leaving LCB verbatim when `lcb_verbatim: true`).
+- `crates/nexus-runtime/src/black_hole_cost.rs` & `fair_econ.rs` & `crates/nexus-weightpack/src/rans.rs`: cost break-even, fair-corridor economics, and Smith Chart `|Gamma|` helpers.
+- `crates/nexus-runtime/src/batch634_routes.rs`: exposes management-gated routes (`POST /v1/nexus/grants/recompute`, `POST /v1/nexus/model-yaml/validate`, `POST /v1/nexus/prompts/frame`, `GET /v1/nexus/storage/audit-policy`, plus economics/consent endpoints).
+- `claude-ui/src/components/KvUmfsConsentCard.tsx` (mounted in `views/Research.tsx`): picker-first controls for `OLLAMA_KV_CACHE_DISK_TTL`, `OLLAMA_KV_CACHE_DISK_SIZE`, `Dory 2.0` `loop_k` pool isolation, `NEXUS-UMFS-v1` checks, and opt-in `AGPL-3.0` `Heretic` CLI consent banner (default unchecked).
+- `docs/specs/engine-protocol-v1.schema.json` (`ALR-1`) and `CITATIONS.md` mirror.
 
-## 3. Security & Compliance
-- **CWE:** `CWE-20`, `CWE-59` (symlink refusal), `CWE-285`, `CWE-306`, `CWE-400`, `CWE-863`, `CWE-918` (zero outbound network fetch).
-- **OWASP:** `OWASP LLM01` / `OWASP ASVS L2 V4.1`, `V5.1`, `V14.2`.
+## How it is secure
+- **CWE:** `CWE-20` (strict input validation), `CWE-59` (symlink/reparse refusal), `CWE-285` / `CWE-863` (grant narrowing & auth checks), `CWE-306` (management-gated routes), `CWE-400` (`50,000`-entry walk cap & `<=16 KiB` payloads), `CWE-918` (zero outbound network fetch).
+- **OWASP:** `OWASP LLM01`, `OWASP ASVS L2 V4.1`, `V5.1`, `V14.2`.
 - **NIST:** `NIST SP 800-53 AC-3`, `AC-6`, `CM-7`, `SI-10`.
+- Zero linking or vendoring of `AGPL-3.0` `p-e-w/heretic` or non-commercial Samsung `LittleBit`.
 
-## 4. Verification
-- Local Rust tests (`octopus_grant_audit` `2/2`, `open_model_yaml` `1/1`, `prompt_framing` `1/1`, `batch634_routes` `1/1`).
-- Zero links/vendors against `AGPL-3.0` `p-e-w/heretic` or non-commercial Samsung `LittleBit`.
+## How to use it
+- Query `GET /v1/nexus/storage/audit-policy` or post bounded JSON (`<=16 KiB`) to `/v1/nexus/grants/recompute`, `/v1/nexus/model-yaml/validate`, or `/v1/nexus/prompts/frame` with the management token.
+- Open the Desktop **Research** view to inspect `KvUmfsConsentCard` picker presets and consent toggles (`CCR-2`/`CCR-3`).
+- Local verification: `cargo test --locked -p nexus-runtime --lib batch634_routes` and `cargo test --locked -p nexus-weightpack`.
 
-## 5. Known Limits
-- `KvUmfsConsentCard.tsx` stages config previews only until backend persistence routes are connected.
-- `audit_storage_readonly` caps walks at `50,000` entries (`truncated: true`) to satisfy `CCR-5` bounded latency.
+## Dependencies
+- Existing workspace crates only (`serde`, `serde_json`, `axum`, `tokio`, `sha2`); zero new third-party dependencies.
+- Clean-room design patterns adapted from `miuuyy/Octopus-SI-OS` (`MIT`, Copyright (c) 2026 Octopus contributors).
 
-## 6. Dependencies & Attribution
-- Clean-room patterns from `miuuyy/Octopus-SI-OS` (`MIT`, Copyright (c) 2026 Octopus contributors).
+## Limitations
+- `KvUmfsConsentCard.tsx` stages config previews only until backend persistence endpoints are wired in a follow-up batch.
+- `audit_storage_readonly` caps directory traversal at `50,000` entries (`truncated: true`) to maintain bounded `CCR-5` latency.
 
-## 7. Follow-Ups
-- Wire live `KvUmfsConsentCard` apply/read endpoints after `batch633` (`#632`) merges.
+## Troubleshooting
+- **401 Unauthorized on `/v1/nexus/*`:** provide the runtime management bearer token; loopback unauthenticated calls are denied by design.
+- **Truncated storage audit:** narrow the root directory so fewer than `50,000` entries are scanned.
+- **TypeScript `<Select>` errors:** ensure option lists pass the explicit `options` array prop and keep `<Callout>` free of inline `style`.
