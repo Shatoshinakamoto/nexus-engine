@@ -17,6 +17,7 @@ import { KvUmfsConsentCard } from "../components/KvUmfsConsentCard";
 import { MortonLatticeCard } from "../components/MortonLatticeCard";
 import { NativeMcpCatalogCard } from "../components/NativeMcpCatalogCard";
 import { SpatialBlueprintCard } from "../components/SpatialBlueprintCard";
+import { WaitDagPhysicsStudioCard } from "../components/WaitDagPhysicsStudioCard";
 import { WaitPackSpecCard } from "../components/WaitPackSpecCard";
 import { useBridge } from "../lib/bridge-context";
 import { t } from "../strings/en";
@@ -392,6 +393,7 @@ export function ResearchView() {
       <NativeMcpCatalogCard />
       <SpatialBlueprintCard />
       <WaitPackSpecCard />
+      <WaitDagPhysicsStudioCard />
       <KvUmfsConsentCard />
     </Page>
   );

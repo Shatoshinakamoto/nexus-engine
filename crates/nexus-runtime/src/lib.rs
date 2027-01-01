@@ -238,6 +238,8 @@ pub mod video_zero;
 pub mod wait_board;
 /// U40 (WAIT-01..05): native MCP tool schemas and session-isolated dispatcher for `WaitBoard`.
 pub mod wait_board_mcp;
+/// Wave N2+N3 (`WAIT-06..10`, `NXH-PROD-03/04`, `NXH-ENT-03`): live non-interrupting parallel `WaitDAG` coordinator, physics telemetry & `NTI-69` card verifier.
+pub mod wait_dag_live_executor;
 pub mod wait_dag_scheduler;
 /// U40 / U42 (WAIT-02..05, PACK-02..04): management-token-gated HTTP routes for waits, starter packs, and SPEC2PROJ.
 pub mod wait_pack_routes;
