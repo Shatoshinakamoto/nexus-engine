@@ -3346,15 +3346,15 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         )
         .route(
             "/v1/nexus/square-gate/evaluate",
-            post(crate::batch637_routes::handle_square_gate_evaluate).layer(
-                DefaultBodyLimit::max(crate::batch637_routes::MAX_BATCH637_BODY_BYTES),
-            ),
+            post(crate::batch637_routes::handle_square_gate_evaluate).layer(DefaultBodyLimit::max(
+                crate::batch637_routes::MAX_BATCH637_BODY_BYTES,
+            )),
         )
         .route(
             "/v1/nexus/engine/conformance",
-            post(crate::batch637_routes::handle_engine_conformance).layer(
-                DefaultBodyLimit::max(crate::batch637_routes::MAX_BATCH637_BODY_BYTES),
-            ),
+            post(crate::batch637_routes::handle_engine_conformance).layer(DefaultBodyLimit::max(
+                crate::batch637_routes::MAX_BATCH637_BODY_BYTES,
+            )),
         )
         .route(
             "/v1/nexus/approval-surface/audit",
@@ -3364,23 +3364,23 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         )
         .route(
             "/v1/nexus/diff-explain/outline",
-            post(crate::batch637_routes::handle_diff_explain_outline).layer(
-                DefaultBodyLimit::max(crate::batch637_routes::MAX_BATCH637_BODY_BYTES),
-            ),
+            post(crate::batch637_routes::handle_diff_explain_outline).layer(DefaultBodyLimit::max(
+                crate::batch637_routes::MAX_BATCH637_BODY_BYTES,
+            )),
         )
         .route(
             "/v1/nexus/wait-dag/select",
-            post(crate::batch637_routes::handle_wait_dag_select).layer(
-                DefaultBodyLimit::max(crate::batch637_routes::MAX_BATCH637_BODY_BYTES),
-            ),
+            post(crate::batch637_routes::handle_wait_dag_select).layer(DefaultBodyLimit::max(
+                crate::batch637_routes::MAX_BATCH637_BODY_BYTES,
+            )),
         )
         // Batch 638: external model containment, UNX-QA-12 fidelity, WaitDAG planner,
         // ALR-1/ALR-8 engine info & tagging, NTI-99/125 translators, NTI-150/151/154 helpers.
         .route(
             "/v1/nexus/external-models/audit",
-            post(crate::batch637_routes::handle_external_model_audit).layer(
-                DefaultBodyLimit::max(crate::batch637_routes::MAX_BATCH637_BODY_BYTES),
-            ),
+            post(crate::batch637_routes::handle_external_model_audit).layer(DefaultBodyLimit::max(
+                crate::batch637_routes::MAX_BATCH637_BODY_BYTES,
+            )),
         )
         .route(
             "/v1/nexus/conversion-fidelity/evaluate",
@@ -3406,9 +3406,9 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         )
         .route(
             "/v1/nexus/engine/benchmark-tag",
-            post(crate::batch637_routes::handle_benchmark_matrix_tag).layer(
-                DefaultBodyLimit::max(crate::batch637_routes::MAX_BATCH637_BODY_BYTES),
-            ),
+            post(crate::batch637_routes::handle_benchmark_matrix_tag).layer(DefaultBodyLimit::max(
+                crate::batch637_routes::MAX_BATCH637_BODY_BYTES,
+            )),
         )
         .route(
             "/v1/nexus/gemini/translate",
@@ -3424,9 +3424,9 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         )
         .route(
             "/v1/nexus/safety/broad-screen-eval",
-            post(crate::batch637_routes::handle_broad_screen_eval).layer(
-                DefaultBodyLimit::max(crate::batch637_routes::MAX_BATCH637_BODY_BYTES),
-            ),
+            post(crate::batch637_routes::handle_broad_screen_eval).layer(DefaultBodyLimit::max(
+                crate::batch637_routes::MAX_BATCH637_BODY_BYTES,
+            )),
         )
         .route(
             "/v1/nexus/frontmatter/ground-signers",

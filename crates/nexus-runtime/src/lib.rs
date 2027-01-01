@@ -48,6 +48,7 @@ pub mod anomaly_audit;
 /// Batch 631: Anthropic Python->Rust anti-Goodhart shadow-parity promotion gate.
 pub mod anti_goodhart;
 pub mod api_surface;
+pub mod approval_surface_audit;
 /// RCR-12: round-robin Whisper/MusicGen decoder session ring with condition epoch tracking.
 pub mod audio_decoder_ring;
 pub mod audio_musicgen_candle;
@@ -68,15 +69,7 @@ pub mod batch632_routes;
 /// Batch 633: management-gated HTTP routes for `NEXUS-UMFS-v1`, opt-in AGPL-3.0 `Heretic` CLI & 3-axis HW matrix.
 pub mod batch633_routes;
 pub mod batch634_routes;
-pub mod approval_surface_audit;
 pub mod batch637_routes;
-pub mod diff_explain_outline;
-pub mod engine_conformance;
-pub mod engine_info_and_catalog;
-pub mod external_model_audit;
-pub mod frontmatter_and_screen_helpers;
-pub mod square_gate;
-pub mod wait_dag_scheduler;
 pub mod batch_width;
 /// Batch 635: Black-Hole Whitepaper v5 stock/flow, log-space `MTTDL`, and `I(B, T)` roofline.
 pub mod black_hole_cost;
@@ -90,6 +83,7 @@ pub mod classical_quantum_math;
 pub mod cogentic;
 pub mod colibri_northpole_scheduler;
 pub mod connector_native;
+pub mod diff_explain_outline;
 /// ABLT-01 (Section A-5a): closed-form orthogonal direction projection math (library, no caller yet).
 pub mod direction_ablate;
 /// U42 (PACK-02): declarative 8-domain x 5-hardware starter pack registry grounded in native_mcp_registry.
@@ -97,9 +91,13 @@ pub mod domain_packs;
 /// U42 (PACK-02/03): declarative domain starter packs and dynamic custom pack loader.
 pub mod dynamic_pack_loader;
 pub mod dynamic_slicing_and_tokens;
+/// Batch 640 (`SWP-W1/W2/W3/W5`): calibrated CALM early-exit, LayerSkip verify contract, MoD budget cap & `FLM-05` 1 GiB-floor prefetch planner.
+pub mod early_exit_and_prefetch;
 pub mod ecosystem_interop_and_mesh;
 /// ALR-3: fail-closed external engine launch-spec allow-list validator (library, no caller yet).
 pub mod engine_allowlist;
+pub mod engine_conformance;
+pub mod engine_info_and_catalog;
 /// Batch 639: bounded fingerprint error buckets (`LRN-10`), test-gated blackboard controller (`EMB-9`),
 /// and passing-test-receipt cliché library (`EMB-12`), complementing `blackboard_cliche`.
 pub mod error_cluster_and_blackboard;
@@ -108,12 +106,14 @@ pub mod eval_cache;
 /// Evidence-Before-Done gate (roadmap D08): fail-closed verifier that a "done" claim is backed by
 /// real, freshness-bounded, hash-verified evidence before it may be reported as done.
 pub mod evidence_gate;
+pub mod external_model_audit;
 /// Batch 635: Black-Hole Whitepaper v6 fair-corridor economics and `HHI` concentration guard.
 pub mod fair_econ;
 /// MDC-15 / MDC-SR-7: farm pipeline placement, spot-check and fall-back decisions (library, no caller yet).
 pub mod farm_placement;
 /// OGEC-8: rectified-flow Euler/midpoint schedule and DiT token-skipping budget gate.
 pub mod flow_matching_schedule;
+pub mod frontmatter_and_screen_helpers;
 /// Full-stack Axum HTTP endpoints & atomic disk persistence for UACL, decentralized diagnostics,
 /// JARVIS/OpenSky, bandwidth physics, privacy broker opt-out, and OpenBot/NuboBot staff.
 pub mod fullstack_ecosystem_routes;
@@ -199,6 +199,7 @@ pub mod spatial_eval;
 /// U42 (PACK-04): SPEC2PROJ Markdown-only to acyclic task DAG planner and file-ownership verifier.
 pub mod spec_to_project;
 pub mod speculative_branch;
+pub mod square_gate;
 /// Batch 639: request-level superposed draft planner (`RTM-13`), deterministic k-way
 /// self-consistency vote (`SWP-R7`), and per-token log-prob stop rule (`SWP-R8`).
 pub mod superposed_and_self_consistency;
@@ -206,6 +207,8 @@ pub mod superposed_and_self_consistency;
 pub mod superposed_drafts;
 /// Batch 630: H100/B200 confidential GPU TEE serving profile validator.
 pub mod tee_profile;
+/// Batch 640 (`NTI-9`, `NTI-12`): usage-based tool shortlist pruner, 3-confirmation micro-skill gate & bounded agency-agents roster parser/router.
+pub mod tool_pruning_and_roster;
 /// Batch 631: opt-in Blood/FTLC toolchain catalog and dual-compiler release gate.
 pub mod toolchain_catalog;
 pub mod uacl_opt_in;
@@ -221,12 +224,15 @@ pub mod video_zero;
 pub mod wait_board;
 /// U40 (WAIT-01..05): native MCP tool schemas and session-isolated dispatcher for `WaitBoard`.
 pub mod wait_board_mcp;
+pub mod wait_dag_scheduler;
 /// U40 / U42 (WAIT-02..05, PACK-02..04): management-token-gated HTTP routes for waits, starter packs, and SPEC2PROJ.
 pub mod wait_pack_routes;
 /// RCR-9: draft-only width sub-model head/FFN mask planner (library, no caller yet).
 pub mod width_submodel;
 /// RTM-15: assembly-line workflow stations with Little's Law WIP sizing (library, no caller yet).
 pub mod workflow_stations;
+/// Batch 640 (`WFR-1/2/5/7`): canonical workflow-v1 ledger transitions, signed worker lease verification & tenant-isolated artifact verifier.
+pub mod workflow_v1_runtime;
 // Rubik's Cube runtime: layer-slice lattice and tiles (RCR-1, docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md).
 pub mod cube;
 // Cube scheduler: ring (mode A) and work-stealing (mode B) over layer slices (RCR-2).
