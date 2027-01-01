@@ -60,13 +60,22 @@ fn recognizes_supported_model_formats_and_excludes_non_llm_and_pickle_files() {
 
 #[test]
 fn accepts_cross_drive_external_roots_and_rejects_hostile_traversal_vectors() {
-    // Legitimate Windows cross-drive and spaced folders must never trigger false positives.
-    let valid_settings = DirectLoadSettings {
-        extra_dirs: vec![
+    // Legitimate host-native cross-drive / spaced folders must never trigger false positives.
+    let valid_dirs = if cfg!(windows) {
+        vec![
             r"A:\OllamaModels".to_string(),
             r"C:\Users\john1\.lmstudio\models".to_string(),
             r"C:\Users\john1\AppData\Local\NEXUS Desktop\models".to_string(),
-        ],
+        ]
+    } else {
+        vec![
+            "/mnt/ollama/models".to_string(),
+            "/home/dev/.lmstudio/models".to_string(),
+            "/opt/NEXUS Desktop/models".to_string(),
+        ]
+    };
+    let valid_settings = DirectLoadSettings {
+        extra_dirs: valid_dirs,
         ..DirectLoadSettings::default()
     };
     assert!(
@@ -89,7 +98,15 @@ fn accepts_cross_drive_external_roots_and_rejects_hostile_traversal_vectors() {
 
     // Reject > 8 extra_dirs (`CWE-400`).
     let too_many = DirectLoadSettings {
-        extra_dirs: (0..9).map(|i| format!(r"A:\models_{i}")).collect(),
+        extra_dirs: (0..9)
+            .map(|i| {
+                if cfg!(windows) {
+                    format!(r"A:\models_{i}")
+                } else {
+                    format!("/models_{i}")
+                }
+            })
+            .collect(),
         ..DirectLoadSettings::default()
     };
     assert!(too_many.validate().is_err());
