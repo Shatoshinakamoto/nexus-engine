@@ -402,7 +402,7 @@ explicitly PLANNED scopes need docs and are labeled as not yet tested.
 | `POST /v1/nexus/wait-dag/mcp-call` | yes |
 | `POST /v1/nexus/resilience/repro-capsule` | yes |
 | `POST /v1/nexus/resilience/canary-probe` | yes |
-| `POST /v1/nexus/openlife/evaluate` | yes |
+| `POST /v1/nexus/openlife/controller-evaluate` | yes |
 | `POST /v1/nexus/slices/plan` | yes |
 | `POST /v1/nexus/gpu/tensors` | yes |
 | `POST /v1/nexus/updates/pack` | yes |

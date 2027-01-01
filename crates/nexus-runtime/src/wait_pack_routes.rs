@@ -45,6 +45,7 @@ use crate::spec_to_project::{
 };
 use crate::wait_board::{WaitError, WaitGatedTask, WaitRequest};
 use crate::wait_board_mcp::{dispatch_wait_mcp_tool, wait_board_mcp_tools, WaitMcpDispatchError};
+use crate::wait_dag_mcp::{dispatch_wait_dag_mcp_tool_for_session, wait_dag_mcp_tools};
 
 const MAX_SPEC_BYTES: usize = 262_144;
 const MAX_READY_TASKS: usize = 256;
@@ -396,9 +397,17 @@ pub async fn handle_spec2proj_plan(Json(req): Json<SpecPlanRequest>) -> Response
     }
 }
 
-/// `GET /v1/nexus/waits/mcp-tools`: advertises the 5 native MCP tool schemas for `WaitBoard`.
+/// `GET /v1/nexus/waits/mcp-tools`: advertises all 8 native MCP tool schemas (5 `WaitBoard` + 3 `WaitDAG` v2).
 pub async fn handle_waits_mcp_tools() -> Response {
-    let tools = wait_board_mcp_tools();
+    let mut tools: Vec<serde_json::Value> = wait_board_mcp_tools()
+        .into_iter()
+        .filter_map(|t| serde_json::to_value(t).ok())
+        .collect();
+    tools.extend(
+        wait_dag_mcp_tools()
+            .into_iter()
+            .filter_map(|t| serde_json::to_value(t).ok()),
+    );
     Json(json!({
         "ok": true,
         "count": tools.len(),
@@ -417,7 +426,7 @@ pub struct WaitMcpCallBody {
     pub arguments: serde_json::Value,
 }
 
-/// `POST /v1/nexus/waits/mcp-call`: dispatches a session-bound `nexus_wait_*` MCP tool call (`CWE-639`).
+/// `POST /v1/nexus/waits/mcp-call`: dispatches a session-bound `nexus_wait_*` or `nexus_wait_dag_*` MCP tool call (`CWE-639`).
 pub async fn handle_waits_mcp_call(
     State(state): State<Arc<RuntimeAppState>>,
     Json(body): Json<WaitMcpCallBody>,
@@ -428,6 +437,16 @@ pub async fn handle_waits_mcp_call(
     } else {
         body.arguments
     };
+    if body.tool.starts_with("nexus_wait_dag_") {
+        return match dispatch_wait_dag_mcp_tool_for_session(&body.session_id, &body.tool, args) {
+            Ok(val) => Json(val).into_response(),
+            Err(err) => (
+                StatusCode::BAD_REQUEST,
+                Json(json!({ "ok": false, "error": err })),
+            )
+                .into_response(),
+        };
+    }
     let (res, persist_err) = {
         let Ok(mut board) = state.wait_board.lock() else {
             return (
@@ -552,5 +571,26 @@ mod tests {
         }))
         .await;
         assert_eq!(big_plan.status(), StatusCode::BAD_REQUEST);
+    }
+
+    #[tokio::test]
+    async fn waits_mcp_tools_exposes_all_8_wait_and_wait_dag_tools() {
+        let resp = handle_waits_mcp_tools().await;
+        assert_eq!(resp.status(), StatusCode::OK);
+        let bytes = axum::body::to_bytes(resp.into_body(), 64 * 1024)
+            .await
+            .unwrap();
+        let v: serde_json::Value = serde_json::from_slice(&bytes).unwrap();
+        assert_eq!(v["count"], 8);
+        let names: Vec<&str> = v["tools"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter_map(|t| t["name"].as_str())
+            .collect();
+        assert!(names.contains(&"nexus_wait_register"));
+        assert!(names.contains(&"nexus_wait_dag_plan"));
+        assert!(names.contains(&"nexus_wait_dag_step"));
+        assert!(names.contains(&"nexus_wait_dag_wake"));
     }
 }

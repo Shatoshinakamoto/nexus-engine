@@ -16,6 +16,9 @@
 
 //! Native MCP tool schemas and dispatcher for non-interrupting `WaitDAG` v2 (`WAIT-06..10`).
 
+use std::collections::{BTreeMap, VecDeque};
+use std::sync::{Mutex, OnceLock};
+
 use serde::Deserialize;
 use serde_json::{json, Value};
 
@@ -26,6 +29,132 @@ use crate::wait_dag_scheduler::{
 };
 
 const MAX_WAKE_EVENTS_PER_CALL: usize = 16;
+/// Maximum number of concurrent session DAGs held in memory (`CWE-400`).
+pub const MAX_WAIT_DAG_SESSIONS: usize = 64;
+
+/// Bounded, LRU-evicting in-memory store mapping authenticated `session_id` -> `WaitDagLiveExecutor`.
+#[derive(Debug, Default)]
+pub struct WaitDagSessionStore {
+    sessions: BTreeMap<String, WaitDagLiveExecutor>,
+    lru: VecDeque<String>,
+}
+
+impl WaitDagSessionStore {
+    #[must_use]
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    fn touch_lru(&mut self, session_id: &str) {
+        if let Some(pos) = self.lru.iter().position(|id| id == session_id) {
+            self.lru.remove(pos);
+        }
+        self.lru.push_back(session_id.to_string());
+    }
+
+    fn ensure_session(&mut self, session_id: &str) -> Result<&mut WaitDagLiveExecutor, String> {
+        if !self.sessions.contains_key(session_id) {
+            let exec = WaitDagLiveExecutor::new(session_id)?;
+            while self.sessions.len() >= MAX_WAIT_DAG_SESSIONS {
+                if let Some(oldest) = self.lru.pop_front() {
+                    self.sessions.remove(&oldest);
+                } else {
+                    break;
+                }
+            }
+            self.sessions.insert(session_id.to_string(), exec);
+        }
+        self.touch_lru(session_id);
+        self.sessions
+            .get_mut(session_id)
+            .ok_or_else(|| "wait_dag_session_missing".to_string())
+    }
+
+    pub fn seed(
+        &mut self,
+        session_id: &str,
+        timers: Vec<WaitTimerSpec>,
+        subtasks: Vec<ParallelSubtask>,
+    ) -> Result<(), String> {
+        if timers.len() > MAX_PARALLEL_TIMERS_PER_SESSION {
+            return Err("parallel_timer_limit_exceeded_32".to_string());
+        }
+        if subtasks.len() > MAX_SUBTASKS_PER_PLAN {
+            return Err("subtask_limit_exceeded_128".to_string());
+        }
+        let exec = self.ensure_session(session_id)?;
+        for t in timers {
+            exec.add_timer(t)?;
+        }
+        for s in subtasks {
+            exec.add_subtask(s)?;
+        }
+        Ok(())
+    }
+
+    pub fn dispatch(
+        &mut self,
+        session_id: &str,
+        tool_name: &str,
+        arguments: Value,
+    ) -> Result<Value, String> {
+        let exec = self.ensure_session(session_id)?;
+        dispatch_wait_dag_mcp_tool(exec, tool_name, arguments)
+    }
+
+    #[must_use]
+    pub fn len(&self) -> usize {
+        self.sessions.len()
+    }
+
+    #[must_use]
+    pub fn is_empty(&self) -> bool {
+        self.sessions.is_empty()
+    }
+
+    #[must_use]
+    pub fn contains(&self, session_id: &str) -> bool {
+        self.sessions.contains_key(session_id)
+    }
+}
+
+fn global_session_store() -> &'static Mutex<WaitDagSessionStore> {
+    static STORE: OnceLock<Mutex<WaitDagSessionStore>> = OnceLock::new();
+    STORE.get_or_init(|| Mutex::new(WaitDagSessionStore::new()))
+}
+
+fn dispatch_with_mutex(
+    store_lock: &Mutex<WaitDagSessionStore>,
+    session_id: &str,
+    tool_name: &str,
+    arguments: Value,
+) -> Result<Value, String> {
+    let mut store = store_lock
+        .lock()
+        .map_err(|_| "wait_dag_session_store_poisoned".to_string())?;
+    store.dispatch(session_id, tool_name, arguments)
+}
+
+/// Seeds timers and/or subtasks into the persistent session-scoped `WaitDAG` store.
+pub fn seed_wait_dag_session(
+    session_id: &str,
+    timers: Vec<WaitTimerSpec>,
+    subtasks: Vec<ParallelSubtask>,
+) -> Result<(), String> {
+    let mut store = global_session_store()
+        .lock()
+        .map_err(|_| "wait_dag_session_store_poisoned".to_string())?;
+    store.seed(session_id, timers, subtasks)
+}
+
+/// Dispatches a `nexus_wait_dag_*` MCP tool call against the persistent session-scoped store.
+pub fn dispatch_wait_dag_mcp_tool_for_session(
+    session_id: &str,
+    tool_name: &str,
+    arguments: Value,
+) -> Result<Value, String> {
+    dispatch_with_mutex(global_session_store(), session_id, tool_name, arguments)
+}
 
 /// One MCP tool schema descriptor for `WaitDAG` v2.
 #[derive(Debug, Clone, serde::Serialize)]
@@ -237,5 +366,88 @@ mod tests {
             json!({ "elapsed_secs": 901 }),
         )
         .is_err());
+    }
+
+    #[test]
+    fn session_store_persists_isolates_evicts_lru_and_handles_poison() {
+        let store_lock = Mutex::new(WaitDagSessionStore::new());
+        let plan_args = json!({
+            "timers": [{
+                "timer_id": "t-a",
+                "duration_secs": 120,
+                "remaining_secs": 120,
+                "wake_on": ["evt_a"],
+                "active": true
+            }],
+            "subtasks": [{
+                "subtask_id": "sub-a",
+                "kind": SubtaskKind::DagRoute,
+                "depends_on": [],
+                "blocked_by_timers": ["t-a"],
+                "priority": 10,
+                "interrupts_foreground": false,
+                "completed": false
+            }]
+        });
+        dispatch_with_mutex(&store_lock, "sess-a", "nexus_wait_dag_plan", plan_args).unwrap();
+        // Persistence across separate calls: step sees timer planned earlier.
+        let step_a = dispatch_with_mutex(
+            &store_lock,
+            "sess-a",
+            "nexus_wait_dag_step",
+            json!({ "elapsed_secs": 20 }),
+        )
+        .unwrap();
+        assert_eq!(step_a["dispatch"]["active_timer_ids"], json!(["t-a"]));
+        // Session isolation: sess-b cannot see or wake sess-a's timer.
+        let step_b = dispatch_with_mutex(
+            &store_lock,
+            "sess-b",
+            "nexus_wait_dag_wake",
+            json!({ "event_id": "evt_a" }),
+        )
+        .unwrap();
+        assert_eq!(step_b["dispatch"]["woken_timer_ids"], json!([]));
+        let still_active = dispatch_with_mutex(
+            &store_lock,
+            "sess-a",
+            "nexus_wait_dag_step",
+            json!({ "elapsed_secs": 0 }),
+        )
+        .unwrap();
+        assert_eq!(still_active["dispatch"]["active_timer_ids"], json!(["t-a"]));
+
+        // LRU eviction: filling 65 sessions evicts oldest (`sess-b` since `sess-a` was touched last).
+        {
+            let mut store = store_lock.lock().unwrap();
+            for i in 0..63 {
+                store
+                    .dispatch(
+                        &format!("sess-fill-{i:02}"),
+                        "nexus_wait_dag_step",
+                        json!({ "elapsed_secs": 0 }),
+                    )
+                    .unwrap();
+            }
+            assert_eq!(store.len(), MAX_WAIT_DAG_SESSIONS);
+            assert!(!store.contains("sess-b"));
+            assert!(store.contains("sess-a"));
+        }
+
+        // Poisoned mutex returns Err cleanly instead of panicking.
+        let poisoned = Mutex::new(WaitDagSessionStore::new());
+        let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            let _g = poisoned.lock().unwrap();
+            panic!("simulate panic");
+        }));
+        assert_eq!(
+            dispatch_with_mutex(
+                &poisoned,
+                "sess-p",
+                "nexus_wait_dag_step",
+                json!({ "elapsed_secs": 0 }),
+            ),
+            Err("wait_dag_session_store_poisoned".to_string())
+        );
     }
 }

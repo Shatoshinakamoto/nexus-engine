@@ -13,7 +13,7 @@ Batch 637 adds five deterministic, bounded-input evaluators and their management
 - **`engine_info_and_catalog.rs`** (`batch638`): `GET /v1/nexus/engine/info` (`ALR-1` Engine Protocol v1 descriptor matching `docs/specs/engine-protocol-v1.schema.json`), `ALR-8` `"native"` vs `"alternative"` benchmark matrix tagger, `NTI-99` Gemini `/v1beta/models/*:generateContent` / `:streamGenerateContent` pure request/response translator, and `NTI-125` OpenRouter open-weight catalog validator (HTTPS host allow-list).
 - **`frontmatter_and_screen_helpers.rs`** (`batch638`): `NTI-150` / `NTI-154` language-aware switchable broad-screen evaluator delegating to `media_minor_detector` (eliminates English `"kind"` + `"explicitly"` and Spanish ordinal `sexto`/`sexta`/`sextet` false flags while keeping `MinorSexualCore` immutable), plus `NTI-151` general shape-based honorific stripping and company-excluding invoice/memo signer grounding delegating to `front_matter` / `front_matter_signers`.
 
-## 2. Architecture & Design
+## How it works
 
 - **Non-Collapsing 4-Corner Gate (`NBS-12`, `Black-Hole v7.1`, `FLM-05`, `ACC`)**: `evaluate_square_gate` evaluates Speed (`speed_ratio >= 1.0`), Accuracy (`accuracy_delta >= 0.0`), Usage (`usage_viable`), and Hardware-Floor (`remaining_ram >= 1 GiB` and `stock_flow_sustainable`) independently without collapsing them into a single scalar. `FourBucketKvBytes` accounts for `weights_bytes`, `ssm_linear_state_bytes`, `hot_decode_kv_bytes`, and `cold_ssd_bytes`.
 - **Engine Protocol v1 (`ALR-1`, `ALR-4`, `ALR-8`)**: `validate_engine_conformance` verifies `protocol_version` (`1.0` / `v1`), bounded ASCII `engine_id`, 1..=32 valid capabilities, `max_context_tokens > 0`, `supports_health_ping`, and `deterministic_errors`; `build_native_engine_info` emits the static zero-side-effect (`CCR-1` GPU-safe) `engine_info` descriptor; `tag_benchmark_matrix_entry` tags canonical native engines `"native"` and external engines `"alternative"`.
@@ -24,7 +24,7 @@ Batch 637 adds five deterministic, bounded-input evaluators and their management
 - **Gemini Translator & OpenRouter Validator (`NTI-99`, `NTI-125`)**: `gemini_to_openai_request` and `openai_to_gemini_response` perform pure shape translation with strict model-ID and parameter bounds; `validate_openrouter_catalog` enforces HTTPS-only allow-listed open-weight hosts.
 - **Broad Screen & Signer Grounding (`NTI-150`, `NTI-151`, `NTI-154`)**: `evaluate_text_safety_screen` always executes immutable `core_hit` before checking the switchable `MinorSexualContext` broad screen. `ground_invoice_memo_signers` strips titles by shape (`cut_title_marks`, `cut_lower_case_front`) plus `strip_honorific`, excludes company/invoice issuer entities, and verifies grounded spans in `document_markdown`.
 
-## 3. Security & Trust Boundaries
+## How it is secure
 
 - **CWE-20 (Input Validation)**: Strict charset, non-empty IDs, finite float checks, `<= 900 s` timer cap, `<= 32` parallel timers, and cycle detection.
 - **CWE-22 / CWE-59 / CWE-918 (Path Traversal, Symlink Escape & UNC Leak)**: Pure-text rejection prior to filesystem calls plus canonical root containment for filesystem checks; HTTPS host allow-list for OpenRouter open-weight links.
@@ -33,7 +33,7 @@ Batch 637 adds five deterministic, bounded-input evaluators and their management
 - **OWASP LLM01 / LLM09**: `approval_surface_audit.rs` enforces raw-action-first ordering; `frontmatter_and_screen_helpers.rs` keeps signer names grounded in document text.
 - **NIST SP 800-53 SC-24 (Fail Closed)**: `MinorSexualCore` is strictly immutable and always runs regardless of `broad_screen_enabled`.
 
-## 4. API / HTTP Routes
+## How to use it
 
 All routes are registered in `crates/nexus-runtime/src/server.rs` (`batch637_routes.rs`, management-gated, `<= 16 KiB` body cap on writes):
 
@@ -52,6 +52,23 @@ All routes are registered in `crates/nexus-runtime/src/server.rs` (`batch637_rou
 - `POST /v1/nexus/openrouter/validate-catalog` -> `handle_openrouter_validate_catalog`
 - `POST /v1/nexus/safety/broad-screen-eval` -> `handle_broad_screen_eval`
 - `POST /v1/nexus/frontmatter/ground-signers` -> `handle_frontmatter_ground_signers`
+
+## Dependencies
+
+Existing workspace crates only: `std`, `serde`, `serde_json`, `axum`, `tokio`, `thiserror`, `sha2`, `hex`, and existing `nexus-runtime` modules (`workflow_stations`, `media_minor_detector`, `front_matter`, `front_matter_signers`).
+
+## Limitations
+
+- Evaluators are deterministic, bounded, and offline-first; they never auto-download models or modify files outside allow-listed roots.
+- Weight cosine similarity in `UNX-QA-12` is diagnostic only and never substitutes for task-level fidelity checks.
+- `GET /v1/nexus/engine/info` returns a static descriptor without touching GPU hardware (`CCR-1`).
+
+## Troubleshooting
+
+- **`413 Payload Too Large`:** Request JSON exceeded `MAX_BATCH637_BODY_BYTES` (`16 KiB`); trim inputs or split large batches.
+- **`401 Unauthorized`:** Supply the `NEXUS_MANAGEMENT_TOKEN` header on management routes.
+- **External model audit refusal:** Verify paths are absolute, contain no `..`, `%2e%2e`, ADS colons, NUL bytes, or UNC/device prefixes (`\\?\`, `\\.\`, `\\host\`).
+- **`T1-F20-02` / `NIST` / `OWASP`:** All security controls reference `CWE-20`, `CWE-22`, `CWE-59`, `CWE-306`, `CWE-400`, `CWE-918`, `OWASP LLM01`, `OWASP LLM09`, and `NIST SP 800-53 SC-24`.
 
 ## 5. Configuration & Defaults
 

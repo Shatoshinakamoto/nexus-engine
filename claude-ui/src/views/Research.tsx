@@ -13,6 +13,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Badge, Button, Callout, Card, Field, Input, Page, TableWrap, TextArea } from "../components/ui";
 import { Cad3DStudioCard } from "../components/Cad3DStudioCard";
+import { ExternalModelRootsCard } from "../components/ExternalModelRootsCard";
 import { KvUmfsConsentCard } from "../components/KvUmfsConsentCard";
 import { MortonLatticeCard } from "../components/MortonLatticeCard";
 import { NativeMcpCatalogCard } from "../components/NativeMcpCatalogCard";
@@ -395,6 +396,7 @@ export function ResearchView() {
       <SpatialBlueprintCard />
       <WaitPackSpecCard />
       <WaitDagPhysicsStudioCard />
+      <ExternalModelRootsCard />
       <OpenLifeSafetyCard />
       <KvUmfsConsentCard />
     </Page>

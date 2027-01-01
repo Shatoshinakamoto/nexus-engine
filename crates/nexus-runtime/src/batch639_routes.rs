@@ -8,7 +8,7 @@
 //            - POST /v1/nexus/wait-dag/mcp-call
 //            - POST /v1/nexus/resilience/repro-capsule
 //            - POST /v1/nexus/resilience/canary-probe
-//            - POST /v1/nexus/openlife/evaluate
+//            - POST /v1/nexus/openlife/controller-evaluate
 // Security: CWE-20, CWE-306 (MANAGEMENT_PREFIXES in server.rs), CWE-400 (16 KiB
 //           body cap), CWE-532 (secret scrubbing in capsules), CCR-1/CCR-5.
 // =============================================================================
@@ -24,7 +24,9 @@ use serde::Deserialize;
 use serde_json::{json, Value};
 
 use crate::wait_dag_live_executor::WaitDagLiveExecutor;
-use crate::wait_dag_mcp::{dispatch_wait_dag_mcp_tool, wait_dag_mcp_tools};
+use crate::wait_dag_mcp::{
+    dispatch_wait_dag_mcp_tool_for_session, seed_wait_dag_session, wait_dag_mcp_tools,
+};
 use crate::wait_dag_scheduler::{ParallelSubtask, WaitTimerSpec};
 use crate::wave_n3_resilience_openlife::{
     build_repro_capsule, CanaryDemotionController, OpenLifeSafetyController,
@@ -159,21 +161,12 @@ pub async fn handle_wait_dag_mcp_call(body: Bytes) -> Response {
         Ok(v) => v,
         Err(resp) => return resp,
     };
-    let mut exec = match WaitDagLiveExecutor::new(req.session_id) {
-        Ok(e) => e,
-        Err(err) => return bad_request(err),
-    };
-    for t in req.timers {
-        if let Err(err) = exec.add_timer(t) {
+    if !req.timers.is_empty() || !req.subtasks.is_empty() {
+        if let Err(err) = seed_wait_dag_session(&req.session_id, req.timers, req.subtasks) {
             return bad_request(err);
         }
     }
-    for s in req.subtasks {
-        if let Err(err) = exec.add_subtask(s) {
-            return bad_request(err);
-        }
-    }
-    match dispatch_wait_dag_mcp_tool(&mut exec, &req.tool, req.arguments) {
+    match dispatch_wait_dag_mcp_tool_for_session(&req.session_id, &req.tool, req.arguments) {
         Ok(payload) => (
             StatusCode::OK,
             Json(json!({
@@ -284,7 +277,7 @@ pub struct OpenLifeEvalRequest {
     pub requested_cost_cents: u64,
 }
 
-/// `POST /v1/nexus/openlife/evaluate`
+/// `POST /v1/nexus/openlife/controller-evaluate`
 pub async fn handle_openlife_evaluate(body: Bytes) -> Response {
     let req: OpenLifeEvalRequest = match parse_bounded_json(&body) {
         Ok(v) => v,

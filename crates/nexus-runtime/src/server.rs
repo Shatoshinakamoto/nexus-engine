@@ -3469,7 +3469,7 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
             ),
         )
         .route(
-            "/v1/nexus/openlife/evaluate",
+            "/v1/nexus/openlife/controller-evaluate",
             post(crate::batch639_routes::handle_openlife_evaluate).layer(DefaultBodyLimit::max(
                 crate::batch639_routes::MAX_BATCH639_BODY_BYTES,
             )),

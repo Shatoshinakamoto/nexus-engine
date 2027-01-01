@@ -1,5 +1,6 @@
 // =============================================================================
 // File: crates/nexus-runtime/src/engine_wave4_track2_contracts.rs
+// Security: CWE-20 (strict validation), CWE-400 (bounded inputs); NIST SP 800-53 SI-10.
 // Purpose: Engine Wave 4 pure-Rust offline contracts closing the genuinely
 //          missing deterministic validators across the 7 `docs/track2/*` specs
 //          (zero I/O, zero subprocesses, zero new dependencies, zero Axum

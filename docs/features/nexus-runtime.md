@@ -857,7 +857,7 @@ coverage audit (`scripts/coverage-audit.py`) checks every row against the source
 | `POST` | `/v1/nexus/wait-dag/mcp-call` | Mounted in `crates/nexus-runtime/src/server.rs` (`batch639_routes.rs`, `<=16 KiB`) |
 | `POST` | `/v1/nexus/resilience/repro-capsule` | Mounted in `crates/nexus-runtime/src/server.rs` (`batch639_routes.rs`, `<=16 KiB`) |
 | `POST` | `/v1/nexus/resilience/canary-probe` | Mounted in `crates/nexus-runtime/src/server.rs` (`batch639_routes.rs`, `<=16 KiB`) |
-| `POST` | `/v1/nexus/openlife/evaluate` | Mounted in `crates/nexus-runtime/src/server.rs` (`batch639_routes.rs`, `<=16 KiB`) |
+| `POST` | `/v1/nexus/openlife/controller-evaluate` | Mounted in `crates/nexus-runtime/src/server.rs` (`batch639_routes.rs`, `<=16 KiB`) |
 
 ## Troubleshooting
 

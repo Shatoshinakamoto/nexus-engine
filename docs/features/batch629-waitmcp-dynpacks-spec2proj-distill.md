@@ -5,7 +5,7 @@
 This batch connects `U40`, `U41`, and `U42` across runtime routes, CLI tooling, and Desktop UI (`CCR-2`, `CCR-3`):
 
 - **Dynamic custom domain pack loader (`dynamic_pack_loader.rs`)** — validates and loads user-supplied JSON pack manifests (`nexus.custom-domain-packs.v1`) alongside the 10 compiled-in packs without recompiling.
-- **Native `WaitBoard` MCP tool layer (`wait_board_mcp.rs`)** — exposes 5 session-isolated MCP tools (`nexus_wait_register`, `nexus_wait_list`, `nexus_wait_cancel`, `nexus_wait_event`, `nexus_wait_ready`) enforcing `1..=900 s` bounds and parallel non-interrupting execution.
+- **Native `WaitBoard` + `WaitDAG` MCP tool layer (`wait_board_mcp.rs`, `wait_dag_mcp.rs`)** — exposes 8 session-isolated MCP tools (5 `WaitBoard`: `nexus_wait_register`, `nexus_wait_list`, `nexus_wait_cancel`, `nexus_wait_event`, `nexus_wait_ready`; plus 3 `WaitDAG` v2: `nexus_wait_dag_plan`, `nexus_wait_dag_step`, `nexus_wait_dag_wake`) enforcing `1..=900 s` bounds, `<= 32` parallel `WaitDAG` timers, and non-interrupting execution.
 - **`SPEC2PROJ` parallel wave planner & dry-run scaffold manifest (`spec_to_project.rs`)** — extends Markdown-only DAG validation with `plan_spec_waves` and `build_scaffold_manifest` (`dry_run: true`).
 - **Calibrated rubric distillation & training gate (`rubric_distill_gate.rs`, `nexus-bench distill-gate`)** — filters candidate teacher/SFT samples using `w_judge` from `MAE` + Multi-Rater Agreement, separates `U = floor(1000 * Q^0.75 * B^0.25)` from `mae_regression`/`mrr_at_k`/`judge_calibration_mae`, and caps `spatial-cad-blueprint-v2` at `3` without a draft-only banner.
 - **Desktop UI picker panel (`WaitPackSpecCard.tsx` in `Research.tsx`)** — picker-first selectors for 10 domain packs, 5 hardware targets (`NVIDIA`, `AMD`, `Apple`, `Intel`, `CPU`), VRAM headroom, parallel wait timers, and `SPEC2PROJ` wave previews.
@@ -15,8 +15,8 @@ This batch connects `U40`, `U41`, and `U42` across runtime routes, CLI tooling, 
 
 Four management-token-gated routes are mounted in `crates/nexus-runtime/src/server.rs` (`wait_pack_routes.rs`):
 
-- `GET /v1/nexus/waits/mcp-tools`
-- `POST /v1/nexus/waits/mcp-call`
+- `GET /v1/nexus/waits/mcp-tools` (lists all 8 tools: 5 `nexus_wait_*` + 3 `nexus_wait_dag_*`)
+- `POST /v1/nexus/waits/mcp-call` (dispatches all 8 tools with session isolation)
 - `POST /v1/nexus/packs/validate-custom`
 - `POST /v1/nexus/spec2proj/scaffold`
 
