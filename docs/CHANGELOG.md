@@ -1,3 +1,8 @@
+## 2027-01-02 - Shorter command output and `RECALL` for the `nexus` agent (TWF-03 to TWF-05)
+
+### Added
+- Opt-in (`NEXUS_OUTPUT_FILTER=1`) per-program output filters and an in-memory `RECALL:` store ([page](features/nexus-output-filter.md)).
+
 ## 2026-12-30 - Shared-prefix GQA (`LAT-10`, `RTM-10`, `SWP-R6`) and adaptive-depth helpers (`SWP-W1/W2/W3/W5`)
 
 ### Added

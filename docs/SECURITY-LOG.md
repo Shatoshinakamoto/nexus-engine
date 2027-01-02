@@ -1,3 +1,13 @@
+## 2027-01-02 — The agent may keep and re-read command output (opt-in)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-200, CWE-400, CWE-532
+- **Severity:** none (new opt-in feature)
+- **Affected:** `claude-rust/core/src/output_filter.rs`, `agent_cli.rs`
+- **What changed:** shortened command output can be read again with `RECALL:`, so the model can see more of an approved command's output than the last 4 KiB.
+- **Why it is secure now:** originals stay in memory, bounded, for one run; recalled text is redacted; error lines are never filtered out.
+- **Residual risk:** the shortened text shown directly is not redacted, as before. A secret printed by a command you approved can reach the model.
+- **Verification:** `cargo test -p claude-rust-core` on Linux, 849 library tests passed; the scorer numbers are on the feature page.
+
 ## 2026-12-30 — Desktop lockfile patch bumps for `zbus` and `zvariant` (`RUSTSEC-2026-0724/0740/0741`)
 - **Type:** CVE remediation
 - **CVE / CWE / advisory:** `RUSTSEC-2026-0724` (unknown header field disconnect), `RUSTSEC-2026-0740` (D-Bus message disconnect / memory exhaustion), `RUSTSEC-2026-0741` (untrusted data memory exhaustion / panic)

@@ -48,6 +48,7 @@ pub mod links;
 pub mod local_http;
 pub mod methods;
 pub mod netenv;
+pub mod output_filter;
 pub mod p2p_join;
 pub mod redact;
 pub mod settings_bundle;

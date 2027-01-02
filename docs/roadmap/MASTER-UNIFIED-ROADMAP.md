@@ -185,6 +185,7 @@ One page per shipped feature: what it does, how to run it, and which guarantees 
 - [Feature Specification: TypeScript MCP Gateway (`packages/mcp-gateway`)](../features/mcp-gateway.md)
 - [Feature Documentation: Data Airlock Interceptor & Query Engine (`crates/nexus-airlock`)](../features/nexus-airlock.md)
 - [Feature Specification: Developer CLI (`packages/nexus-cli`)](../features/nexus-cli.md)
+- [Shorter command output and `RECALL` in the `nexus` agent](../features/nexus-output-filter.md)
 - [nexus-detect: safe acquisition, format sniffing and header readers](../features/nexus-detect.md)
 - [Feature Specification: Zero-Copy Universal IR Inspector (`crates/nexus-ir`)](../features/nexus-ir.md)
 - [Native Ollama / GGUF / SafeTensors Ingestion and Compiler (F-21)](../features/nexus-ollama.md)
