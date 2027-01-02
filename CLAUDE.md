@@ -222,3 +222,15 @@ When working in a chat without file access, provide the documentation content in
 - Security is **not optional**, but don't refuse legitimate work — find the secure way to do it.
 - If the user asks for something insecure, implement the secure alternative and explain why; if they insist for a valid reason (e.g., a lab or test), comply with clear warnings.
 - Be accurate over impressive: no fabricated CVEs, control IDs, or compliance claims. Writing code that follows these standards does not by itself make a system "STIG-compliant" or "NIST-certified" — say that formal compliance requires assessment.
+
+---
+
+## 9. Hybrid Universal Engineering Philosophy (Workspace Rule, 2026-12-29)
+
+Subordinate to Sections 1–3 (security, NIST/STIG, GPU safety, `CCR-1..6`), apply these five synthesized traditions on every task (canonical doc in `Nexus-Mono-Repo/docs/standards/HYBRID-ENGINEERING-PHILOSOPHY.md`):
+
+- ***The Way of Code*** (Rick Rubin): effortless restraint, clean extension seams, remove dead scaffolding instead of wrapping it.
+- ***The Tao of Programming*** (Geoffrey James): simplicity, Principle of Least Astonishment, humility, readability for future maintainers, harmony with OS/tool constraints.
+- ***Graphics Programming Black Book*** (Michael Abrash): "assume nothing" — measure cold and warm latency/RAM empirically before claiming any speedup.
+- ***The Art of Unix Programming*** (Eric S. Raymond): 17 rules — modularity, clarity, composition, separation of mechanism and policy, transparency, robustness, representation in crisp schemas, fail closed/loudly, deterministic generation.
+- ***The Dao of Code***: *pu* (uncarved block simplicity), embrace change, design unseen boundaries (process/trust/API contracts) before implementation.

@@ -84,6 +84,35 @@ to drop nothing for lack of speed gain.
 | nexus-runtime | `p2pg_latent` | 222 | 2026-12-08 | 1 | - |
 | nexus-runtime | `swarm_profile` | 82 | 2026-12-07 | 1 | SWM-17 |
 | nexus-runtime | `layer_probe` | 133 | 2026-12-26 | 0 | SWP-W1, SWP-W5 |
+| nexus-runtime | `audio_decoder_ring` | 203 | 2026-12-30 | 0 | RCR-12 |
+| nexus-runtime | `browser_agent_loop_guards` | 980 | 2027-01-01 | 0 | NTI-132, NTI-133, NTI-134 |
+| nexus-runtime | `cap_mamba_capsule_sneakernet` | 940 | 2027-01-01 | 0 | - |
+| nexus-runtime | `cap_route_invariants_matrix` | 902 | 2027-01-01 | 0 | - |
+| nexus-runtime | `cap_seg6_dmabuf_ingestion` | 1,291 | 2027-01-01 | 0 | FLM-05 |
+| nexus-runtime | `early_exit_and_prefetch` | 696 | 2027-01-01 | 0 | FLM-05, SWP-7 |
+| nexus-runtime | `engine_wave4_track2_contracts` | 1,286 | 2027-01-01 | 0 | FLM-05 |
+| nexus-runtime | `error_cluster_and_blackboard` | 963 | 2027-01-01 | 0 | EMB-12, EMB-9, LRN-10 |
+| nexus-runtime | `eval_cache` | 163 | 2026-12-31 | 0 | - |
+| nexus-runtime | `flow_matching_schedule` | 149 | 2026-12-30 | 0 | OGEC-8 |
+| nexus-runtime | `hybrid_state_carry` | 176 | 2026-12-30 | 0 | - |
+| nexus-runtime | `mcp_benchmark` | 310 | 2026-12-29 | 0 | NMCP-03 |
+| nexus-runtime | `native_mcp_core` | 634 | 2026-12-30 | 0 | NMCP-04 |
+| nexus-runtime | `native_mcp_dispatch` | 242 | 2026-12-30 | 0 | NMCP-02, NMCP-06, NMCP-07 |
+| nexus-runtime | `native_mcp_os` | 347 | 2026-12-30 | 0 | NMCP-05 |
+| nexus-runtime | `notebook_retrieval_bm25` | 927 | 2027-01-01 | 0 | NTI-107, NTI-114, NTI-146 |
+| nexus-runtime | `open_knowledge_hygiene` | 513 | 2026-12-29 | 0 | KNOW-07 |
+| nexus-runtime | `opensandbox_contract` | 432 | 2026-12-29 | 0 | ECO-REF-04 |
+| nexus-runtime | `pq_artifact_envelope` | 743 | 2027-01-01 | 0 | NTI-106, NTI-54, NTI-93 |
+| nexus-runtime | `raptor_and_adaptive_rag` | 912 | 2027-01-01 | 0 | - |
+| nexus-runtime | `shared_prefix_gqa` | 256 | 2026-12-30 | 0 | LAT-10, RTM-10 |
+| nexus-runtime | `slice_sweep_serve` | 122 | 2026-12-30 | 0 | RCR-7 |
+| nexus-runtime | `spatial_datasets` | 327 | 2026-12-29 | 0 | SPATIAL-06, SPATIAL-07 |
+| nexus-runtime | `spatial_eval` | 266 | 2026-12-30 | 0 | SPATIAL-07 |
+| nexus-runtime | `superposed_and_self_consistency` | 687 | 2027-01-01 | 0 | FLM-05, RTM-13, RTM-6 |
+| nexus-runtime | `tool_pruning_and_roster` | 835 | 2027-01-01 | 0 | NTI-12, NTI-76, NTI-9 |
+| nexus-runtime | `workflow_v1_runtime` | 1,531 | 2027-01-01 | 0 | WFR-1, WFR-2, WFR-5 |
 
 65 modules, 29,338 lines in the first list on 2026-12-26. Six of them are connected since, one was removed, and
-`layer_probe` was added: 59 are left. The last 12 rows were found by the script; for them the fifth column counts examples too.
+`layer_probe` was added: 59 were left.
+2027-01-02: the merge of main brought 27 more that no program calls: 86 are left. Several of their plan rows are
+marked done on main; the audit of those marks is open. The last 12 rows were found by the script; for them the fifth column counts examples too.

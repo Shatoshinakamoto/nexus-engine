@@ -1,6 +1,6 @@
 # Fourth mode capability verification (FM-V)
 
-Status 2026-12-26: **2,236 done, 14,383 partial, 241 open of 16,860** fourth mode capabilities (CAP ids).
+Status 2026-12-26: **2,239 done, 14,407 partial, 214 open of 16,860** fourth mode capabilities (CAP ids).
 
 | Mark | Meaning | What it needs |
 |---|---|---|

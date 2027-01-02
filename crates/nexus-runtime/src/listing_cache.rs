@@ -24,11 +24,14 @@
 use serde_json::Value;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Mutex;
 use std::time::SystemTime;
 
 /// Most files remembered.
 const MAX_ENTRIES: usize = 4096;
+/// Number of oldest entries evicted when the cache reaches `MAX_ENTRIES` (`HWOPT-01`).
+const EVICT_BATCH: usize = MAX_ENTRIES / 4;
 
 /// Which list an entry belongs to (the two lists show different fields).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -40,7 +43,8 @@ pub enum List {
 }
 
 type Stamp = (u64, SystemTime);
-static CACHE: Mutex<Option<HashMap<(List, PathBuf), (Stamp, Value)>>> = Mutex::new(None);
+static CACHE: Mutex<Option<HashMap<(List, PathBuf), (Stamp, u64, Value)>>> = Mutex::new(None);
+static TICK: AtomicU64 = AtomicU64::new(1);
 
 /// The entry of `path` for `list`: remembered while the file keeps its size and date, else built by `build`.
 /// A file whose size or date cannot be read is never remembered.
@@ -52,10 +56,12 @@ pub fn entry(list: List, path: &Path, build: impl FnOnce() -> Value) -> Value {
         return build();
     };
     let key = (list, path.to_path_buf());
+    let now_tick = TICK.fetch_add(1, Ordering::Relaxed);
     {
-        let g = CACHE.lock().unwrap_or_else(|p| p.into_inner());
-        if let Some((s, v)) = g.as_ref().and_then(|m| m.get(&key)) {
+        let mut g = CACHE.lock().unwrap_or_else(|p| p.into_inner());
+        if let Some((s, last_tick, v)) = g.as_mut().and_then(|m| m.get_mut(&key)) {
             if *s == stamp {
+                *last_tick = now_tick;
                 return v.clone();
             }
         }
@@ -64,11 +70,16 @@ pub fn entry(list: List, path: &Path, build: impl FnOnce() -> Value) -> Value {
     let v = build();
     let mut g = CACHE.lock().unwrap_or_else(|p| p.into_inner());
     let m = g.get_or_insert_with(HashMap::new);
-    // SECURITY: bounded (CWE-400).
-    if m.len() >= MAX_ENTRIES {
-        m.clear();
+    // SECURITY: bounded (CWE-400); evict oldest quarter instead of wiping all warm entries.
+    if m.len() >= MAX_ENTRIES && !m.contains_key(&key) {
+        let mut ages: Vec<((List, PathBuf), u64)> =
+            m.iter().map(|(k, (_, t, _))| (k.clone(), *t)).collect();
+        ages.sort_unstable_by_key(|(_, t)| *t);
+        for (old_k, _) in ages.into_iter().take(EVICT_BATCH) {
+            m.remove(&old_k);
+        }
     }
-    m.insert(key, (stamp, v.clone()));
+    m.insert(key, (stamp, now_tick, v.clone()));
     v
 }
 

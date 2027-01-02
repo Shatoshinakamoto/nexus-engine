@@ -73,18 +73,73 @@ fn padded_weights(data: &[u8], layout: Layout) -> Cow<'_, [u8]> {
     }
 }
 
+/// Shared WGPU device, queue, and compiled `q8-matvec` pipeline (`HWOPT-14`).
+/// Lets callers upload multiple Q8_0 matrices without calling `adapter.request_device()`
+/// or recompiling WGSL per tensor. Note (`GS-4`): on readback timeout, drop this handle
+/// (and all matrices sharing it) to release the GPU device cleanly.
+pub struct SharedQ8Device {
+    device: wgpu::Device,
+    queue: wgpu::Queue,
+    pipeline: wgpu::ComputePipeline,
+    max_storage: u64,
+    max_workgroups_per_dim: u32,
+}
+
+impl SharedQ8Device {
+    pub fn new(adapter: &wgpu::Adapter) -> Result<std::sync::Arc<Self>, String> {
+        if cfg!(target_endian = "big") {
+            return Err("Q8_0 GPU matvec currently requires a little-endian host".to_string());
+        }
+        if !crate::gpu_safety::is_hardware(&adapter.get_info()) {
+            return Err("GPU work runs only on hardware adapters".to_string());
+        }
+        let _gpu = crate::gpu_safety::lock();
+        let (device, queue) = pollster::block_on(adapter.request_device(&wgpu::DeviceDescriptor {
+            label: Some("nexus-q8-shared-device"),
+            required_features: wgpu::Features::empty(),
+            required_limits: crate::gpu_safety::device_limits(adapter),
+            experimental_features: wgpu::ExperimentalFeatures::disabled(),
+            memory_hints: wgpu::MemoryHints::Performance,
+            trace: wgpu::Trace::Off,
+        }))
+        .map_err(|e| format!("WGPU request_device failed: {e}"))?;
+        let limits = device.limits();
+        let max_storage = limits
+            .max_buffer_size
+            .min(limits.max_storage_buffer_binding_size);
+        let shader = device.create_shader_module(wgpu::ShaderModuleDescriptor {
+            label: Some("q8-matvec"),
+            source: wgpu::ShaderSource::Wgsl(SHADER.into()),
+        });
+        let pipeline = device.create_compute_pipeline(&wgpu::ComputePipelineDescriptor {
+            label: Some("q8-matvec-pipeline"),
+            layout: None,
+            module: &shader,
+            entry_point: Some("main"),
+            compilation_options: Default::default(),
+            cache: None,
+        });
+        Ok(std::sync::Arc::new(Self {
+            device,
+            queue,
+            pipeline,
+            max_storage,
+            max_workgroups_per_dim: limits.max_compute_workgroups_per_dimension,
+        }))
+    }
+}
+
 /// A prepared Q8 matrix and its GPU resources, reusable for multiple inputs.
 ///
 /// Each call still uploads its input and synchronously reads back its output.
-/// Dropping this object releases its GPU resources; it is not a memory cap.
+/// Dropping this object releases its GPU buffers; dropping the underlying
+/// [`SharedQ8Device`] releases the device and pipeline.
 pub struct PreparedQ8Matvec {
     layout: Layout,
-    device: wgpu::Device,
-    queue: wgpu::Queue,
+    shared: std::sync::Arc<SharedQ8Device>,
     input: wgpu::Buffer,
     output: wgpu::Buffer,
     staging: wgpu::Buffer,
-    pipeline: wgpu::ComputePipeline,
     group: wgpu::BindGroup,
 }
 
@@ -96,41 +151,29 @@ impl PreparedQ8Matvec {
         cols: usize,
         data: &[u8],
     ) -> Result<Self, String> {
+        let shared = SharedQ8Device::new(adapter)?;
+        Self::new_shared(&shared, rows, cols, data)
+    }
+
+    /// Upload a matrix onto an already-initialized [`SharedQ8Device`] (`HWOPT-14`),
+    /// avoiding repeated `request_device()` calls and WGSL recompilation.
+    pub fn new_shared(
+        shared: &std::sync::Arc<SharedQ8Device>,
+        rows: usize,
+        cols: usize,
+        data: &[u8],
+    ) -> Result<Self, String> {
         let layout = validate_layout(rows, cols, data.len(), cols)?;
-        if cfg!(target_endian = "big") {
-            return Err("Q8_0 GPU matvec currently requires a little-endian host".to_string());
-        }
-        // SECURITY (GPU safety GS-3, GS-6): every later matvec is one bounded job on a hardware adapter.
         crate::gpu_safety::check_submission(rows, cols)?;
-        if !crate::gpu_safety::is_hardware(&adapter.get_info()) {
-            return Err("GPU work runs only on hardware adapters".to_string());
-        }
-        // SECURITY (GS-2): device creation and the weight upload count as GPU work too.
-        let _gpu = crate::gpu_safety::lock();
-        // MDC-7 (wgpu 0.20 -> 30): `request_device` takes a single descriptor (no trace path) and `DeviceDescriptor`
-        // gained `experimental_features`, `memory_hints` and `trace`. GS-5 is kept: no extra features, performance
-        // memory hint, and no API trace.
-        let (device, queue) = pollster::block_on(adapter.request_device(&wgpu::DeviceDescriptor {
-            label: Some("nexus-q8-diagnostic-device"),
-            required_features: wgpu::Features::empty(),
-            // SECURITY (GS-5): downlevel limits raised only for buffer sizes and workgroup counts.
-            required_limits: crate::gpu_safety::device_limits(adapter),
-            experimental_features: wgpu::ExperimentalFeatures::disabled(),
-            memory_hints: wgpu::MemoryHints::Performance,
-            trace: wgpu::Trace::Off,
-        }))
-        .map_err(|e| format!("WGPU request_device failed: {e}"))?;
-        let limits = device.limits();
-        let max_storage = limits
-            .max_buffer_size
-            .min(limits.max_storage_buffer_binding_size);
         if [layout.padded_bytes, layout.input_bytes, layout.output_bytes]
             .iter()
-            .any(|&n| n as u64 > max_storage)
-            || rows.div_ceil(64) as u64 > u64::from(limits.max_compute_workgroups_per_dimension)
+            .any(|&n| n as u64 > shared.max_storage)
+            || rows.div_ceil(64) as u64 > u64::from(shared.max_workgroups_per_dim)
         {
             return Err("Q8_0 matrix exceeds GPU buffer or dispatch limits".to_string());
         }
+        let _gpu = crate::gpu_safety::lock();
+        let device = &shared.device;
 
         // WGSL reads little-endian u32 words. Borrow whole bytes when already
         // padded; otherwise copy once and zero the last word's unused bytes.
@@ -177,27 +220,9 @@ impl PreparedQ8Matvec {
             usage: wgpu::BufferUsages::MAP_READ | wgpu::BufferUsages::COPY_DST,
             mapped_at_creation: false,
         });
-        // MDC-7 (wgpu 0.20 -> 30): `ShaderSource` was renamed `WgpuShaderSource` and `BufferDescriptor` is now
-        // built with `new()` (its mapped_at_creation default is false).
-        let shader = device.create_shader_module(wgpu::ShaderModuleDescriptor {
-            label: Some("q8-matvec"),
-            source: wgpu::ShaderSource::Wgsl(SHADER.into()),
-        });
-        let pipeline = device.create_compute_pipeline(&wgpu::ComputePipelineDescriptor {
-            label: Some("q8-matvec-pipeline"),
-            layout: None,
-            module: &shader,
-            // MDC-7: `entry_point` is now `Option<&str>`; the compiled shader has exactly one entry point, so
-            // the option is `Some("main")`.
-            entry_point: Some("main"),
-            compilation_options: Default::default(),
-            // MDC-7: the new `cache` field is `None` — pipeline caching is off by default here (GS-5: no extra
-            // driver work, and the pipeline is rebuilt per job rather than persisted).
-            cache: None,
-        });
         let group = device.create_bind_group(&wgpu::BindGroupDescriptor {
             label: Some("q8-matvec-bindings"),
-            layout: &pipeline.get_bind_group_layout(0),
+            layout: &shared.pipeline.get_bind_group_layout(0),
             entries: &[
                 wgpu::BindGroupEntry {
                     binding: 0,
@@ -219,12 +244,10 @@ impl PreparedQ8Matvec {
         });
         Ok(Self {
             layout,
-            device,
-            queue,
+            shared: std::sync::Arc::clone(shared),
             input,
             output,
             staging,
-            pipeline,
             group,
         })
     }
@@ -241,12 +264,12 @@ impl PreparedQ8Matvec {
         if x.len() != self.layout.cols as usize || result.len() != self.layout.rows as usize {
             return Err("Invalid Q8_0 input or output length".to_string());
         }
-        let device = &self.device;
-        let queue = &self.queue;
+        let device = &self.shared.device;
+        let queue = &self.shared.queue;
         let layout = self.layout;
         let output = &self.output;
         let staging = &self.staging;
-        let pipeline = &self.pipeline;
+        let pipeline = &self.shared.pipeline;
         let group = &self.group;
         // SECURITY (GS-2): one NEXUS GPU job at a time, from upload to readback.
         let _gpu = crate::gpu_safety::lock();

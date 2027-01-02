@@ -1,0 +1,379 @@
+{
+  "schema": "nexus.starter-pack-models.v1",
+  "updated": "2026-12-30",
+  "source": "Live Hugging Face Hub API snapshot (2026-12-30) cross-referenced against HistoryTest/benchmarks/INDEX.csv; est_memory_mb_hint is a conservative Q4 planning hint, not a benchmark.",
+  "silent_download_allowed": false,
+  "count": 20,
+  "models": [
+    {
+      "id": "Qwen/Qwen2.5-Coder-7B-Instruct-GGUF",
+      "hf_commit_sha": "13fb94bfda8c8cf22497dc57b78f391a9acb426a",
+      "license": "apache-2.0",
+      "gated": false,
+      "pipeline_tag": "text-generation",
+      "downloads_snapshot": 601187,
+      "likes_snapshot": 734,
+      "role_slot": "coder",
+      "recommended_packs": [
+        "pack-polyglot-dev",
+        "pack-gamedev-ue5",
+        "pack-blender-vfx"
+      ],
+      "est_memory_mb_hint": 6144,
+      "measured_in_history_test": false,
+      "history_test_bench_id": null,
+      "history_test_note": null
+    },
+    {
+      "id": "Qwen/Qwen2.5-Coder-14B-Instruct-GGUF",
+      "hf_commit_sha": "d0a692ef765eefbf2fabb130b3cb2e8917e3d225",
+      "license": "apache-2.0",
+      "gated": false,
+      "pipeline_tag": "text-generation",
+      "downloads_snapshot": 184788,
+      "likes_snapshot": 295,
+      "role_slot": "coder",
+      "recommended_packs": [
+        "pack-polyglot-dev",
+        "pack-security-audit",
+        "pack-gamedev-ue5"
+      ],
+      "est_memory_mb_hint": 10240,
+      "measured_in_history_test": false,
+      "history_test_bench_id": null,
+      "history_test_note": null
+    },
+    {
+      "id": "Qwen/Qwen2.5-Coder-32B-Instruct-GGUF",
+      "hf_commit_sha": "9d3053fce650fe1cdbdb75998c2a87add9d178ef",
+      "license": "apache-2.0",
+      "gated": false,
+      "pipeline_tag": "text-generation",
+      "downloads_snapshot": 105052,
+      "likes_snapshot": 244,
+      "role_slot": "coder",
+      "recommended_packs": [
+        "pack-polyglot-dev",
+        "pack-security-audit"
+      ],
+      "est_memory_mb_hint": 22528,
+      "measured_in_history_test": false,
+      "history_test_bench_id": null,
+      "history_test_note": null
+    },
+    {
+      "id": "Qwen/Qwen3-Coder-30B-A3B-Instruct",
+      "hf_commit_sha": "b2cff646eb4bb1d68355c01b18ae02e7cf42d120",
+      "license": "apache-2.0",
+      "gated": false,
+      "pipeline_tag": "text-generation",
+      "downloads_snapshot": 1253565,
+      "likes_snapshot": 1393,
+      "role_slot": "agentic-coder",
+      "recommended_packs": [
+        "pack-polyglot-dev",
+        "pack-gamedev-ue5"
+      ],
+      "est_memory_mb_hint": 20480,
+      "measured_in_history_test": true,
+      "history_test_bench_id": "2026-12-01_112700Z_runtime-nns-moe-pc_babcc61",
+      "history_test_note": null
+    },
+    {
+      "id": "mistralai/Devstral-Small-2505",
+      "hf_commit_sha": "c2a9d81a2989af566682b4cecc828c84556076c5",
+      "license": "apache-2.0",
+      "gated": false,
+      "pipeline_tag": null,
+      "downloads_snapshot": 3781,
+      "likes_snapshot": 869,
+      "role_slot": "agentic-coder",
+      "recommended_packs": [
+        "pack-polyglot-dev",
+        "pack-security-audit"
+      ],
+      "est_memory_mb_hint": 16384,
+      "measured_in_history_test": false,
+      "history_test_bench_id": null,
+      "history_test_note": null
+    },
+    {
+      "id": "google/gemma-3-4b-it",
+      "hf_commit_sha": "093f9f388b31de276ce2de164bdc2081324b9767",
+      "license": "gemma",
+      "gated": "manual",
+      "pipeline_tag": "image-text-to-text",
+      "downloads_snapshot": 662234,
+      "likes_snapshot": 1838,
+      "role_slot": "vision",
+      "recommended_packs": [
+        "pack-video-design",
+        "pack-cad-3dprint"
+      ],
+      "est_memory_mb_hint": 4096,
+      "measured_in_history_test": false,
+      "history_test_bench_id": null,
+      "history_test_note": null
+    },
+    {
+      "id": "google/gemma-3-12b-it",
+      "hf_commit_sha": "96b6f1eccf38110c56df3a15bffe176da04bfd80",
+      "license": "gemma",
+      "gated": "manual",
+      "pipeline_tag": "image-text-to-text",
+      "downloads_snapshot": 155584,
+      "likes_snapshot": 983,
+      "role_slot": "vision",
+      "recommended_packs": [
+        "pack-video-design",
+        "pack-cad-3dprint",
+        "pack-blender-vfx"
+      ],
+      "est_memory_mb_hint": 10240,
+      "measured_in_history_test": false,
+      "history_test_bench_id": null,
+      "history_test_note": null
+    },
+    {
+      "id": "google/gemma-3-27b-it",
+      "hf_commit_sha": "005ad3404e59d6023443cb575daa05336842228a",
+      "license": "gemma",
+      "gated": "manual",
+      "pipeline_tag": "image-text-to-text",
+      "downloads_snapshot": 279081,
+      "likes_snapshot": 2103,
+      "role_slot": "vision-multimodal",
+      "recommended_packs": [
+        "pack-video-design",
+        "pack-docs-architecture"
+      ],
+      "est_memory_mb_hint": 20480,
+      "measured_in_history_test": false,
+      "history_test_bench_id": null,
+      "history_test_note": null
+    },
+    {
+      "id": "microsoft/Phi-4-mini-reasoning",
+      "hf_commit_sha": "0e3b1e2d02ee478a3743abe3f629e9c0cb722e0a",
+      "license": "mit",
+      "gated": false,
+      "pipeline_tag": "text-generation",
+      "downloads_snapshot": 40477,
+      "likes_snapshot": 252,
+      "role_slot": "reasoning",
+      "recommended_packs": [
+        "pack-data-research",
+        "pack-polyglot-dev",
+        "pack-ml-finetune"
+      ],
+      "est_memory_mb_hint": 4096,
+      "measured_in_history_test": false,
+      "history_test_bench_id": null,
+      "history_test_note": "Related family Phi-4-mini measured in HistoryTest (2026-12-01_101412Z_runtime-nns-pred-real_c494395-2); exact reasoning variant unmeasured."
+    },
+    {
+      "id": "lmstudio-community/LFM2.5-1.2B-Instruct-GGUF",
+      "hf_commit_sha": "9f52cbda2d3dddff3ba08f457e937ef95ae5bc4c",
+      "license": "other",
+      "gated": false,
+      "pipeline_tag": null,
+      "downloads_snapshot": 13196,
+      "likes_snapshot": 3,
+      "role_slot": "fast-router",
+      "recommended_packs": [
+        "pack-polyglot-dev",
+        "pack-blender-vfx",
+        "pack-audio-music"
+      ],
+      "est_memory_mb_hint": 2048,
+      "measured_in_history_test": false,
+      "history_test_bench_id": null,
+      "history_test_note": null
+    },
+    {
+      "id": "Snowflake/snowflake-arctic-embed-m-v1.5",
+      "hf_commit_sha": "e58a8f756156a1293d763f17e3aae643474e9b8a",
+      "license": "apache-2.0",
+      "gated": false,
+      "pipeline_tag": "sentence-similarity",
+      "downloads_snapshot": 63295,
+      "likes_snapshot": 74,
+      "role_slot": "embeddings",
+      "recommended_packs": [
+        "pack-polyglot-dev",
+        "pack-data-research",
+        "pack-docs-architecture"
+      ],
+      "est_memory_mb_hint": 1024,
+      "measured_in_history_test": false,
+      "history_test_bench_id": null,
+      "history_test_note": null
+    },
+    {
+      "id": "Snowflake/snowflake-arctic-embed-l-v2.0",
+      "hf_commit_sha": "ac6544c8a46e00af67e330e85a9028c66b8cfd9a",
+      "license": "apache-2.0",
+      "gated": false,
+      "pipeline_tag": "sentence-similarity",
+      "downloads_snapshot": 6378311,
+      "likes_snapshot": 276,
+      "role_slot": "embeddings",
+      "recommended_packs": [
+        "pack-polyglot-dev",
+        "pack-data-research",
+        "pack-docs-architecture"
+      ],
+      "est_memory_mb_hint": 2048,
+      "measured_in_history_test": false,
+      "history_test_bench_id": null,
+      "history_test_note": null
+    },
+    {
+      "id": "deepseek-ai/DeepSeek-R1-Distill-Qwen-14B",
+      "hf_commit_sha": "1df8507178afcc1bef68cd8c393f61a886323761",
+      "license": "mit",
+      "gated": false,
+      "pipeline_tag": "text-generation",
+      "downloads_snapshot": 65738,
+      "likes_snapshot": 732,
+      "role_slot": "reasoning-audit",
+      "recommended_packs": [
+        "pack-security-audit",
+        "pack-data-research",
+        "pack-ml-finetune"
+      ],
+      "est_memory_mb_hint": 10240,
+      "measured_in_history_test": false,
+      "history_test_bench_id": null,
+      "history_test_note": null
+    },
+    {
+      "id": "facebook/musicgen-small",
+      "hf_commit_sha": "4c8334b02c6ec4e8664a91979669a501ec497792",
+      "license": "cc-by-nc-4.0",
+      "gated": false,
+      "pipeline_tag": "text-to-audio",
+      "downloads_snapshot": 142832,
+      "likes_snapshot": 531,
+      "role_slot": "audio-multimodal",
+      "recommended_packs": [
+        "pack-audio-music"
+      ],
+      "est_memory_mb_hint": 4096,
+      "measured_in_history_test": false,
+      "history_test_bench_id": null,
+      "history_test_note": "Local musicgen-small stream fidelity measured in HistoryTest (2026-12-01_031251Z_runtime-ogec_c843874) \u2014 separate local copy, HF revision not pinned there."
+    },
+    {
+      "id": "openai/whisper-large-v3-turbo",
+      "hf_commit_sha": "41f01f3fe87f28c78e2fbf8b568835947dd65ed9",
+      "license": "mit",
+      "gated": false,
+      "pipeline_tag": "automatic-speech-recognition",
+      "downloads_snapshot": 4794423,
+      "likes_snapshot": 3608,
+      "role_slot": "audio-asr",
+      "recommended_packs": [
+        "pack-audio-music",
+        "pack-video-design"
+      ],
+      "est_memory_mb_hint": 4096,
+      "measured_in_history_test": false,
+      "history_test_bench_id": null,
+      "history_test_note": null
+    },
+    {
+      "id": "black-forest-labs/FLUX.1-schnell",
+      "hf_commit_sha": "169573f54945f633efbe126a40a5676b4228363c",
+      "license": "apache-2.0",
+      "gated": "auto",
+      "pipeline_tag": "text-to-image",
+      "downloads_snapshot": 258565,
+      "likes_snapshot": 7270,
+      "role_slot": "image-gen",
+      "recommended_packs": [
+        "pack-video-design",
+        "pack-blender-vfx"
+      ],
+      "est_memory_mb_hint": 16384,
+      "measured_in_history_test": false,
+      "history_test_bench_id": null,
+      "history_test_note": null
+    },
+    {
+      "id": "Qwen/Qwen2.5-VL-7B-Instruct",
+      "hf_commit_sha": "cc594898137f460bfe9f0759e9844b3ce807cfb5",
+      "license": "apache-2.0",
+      "gated": false,
+      "pipeline_tag": "image-text-to-text",
+      "downloads_snapshot": 2078092,
+      "likes_snapshot": 1766,
+      "role_slot": "vision-multimodal",
+      "recommended_packs": [
+        "pack-cad-3dprint",
+        "pack-blender-vfx",
+        "pack-video-design"
+      ],
+      "est_memory_mb_hint": 8192,
+      "measured_in_history_test": false,
+      "history_test_bench_id": null,
+      "history_test_note": null
+    },
+    {
+      "id": "Qwen/Qwen3-4B",
+      "hf_commit_sha": "1cfa9a7208912126459214e8b04321603b3df60c",
+      "license": "apache-2.0",
+      "gated": false,
+      "pipeline_tag": "text-generation",
+      "downloads_snapshot": 3052212,
+      "likes_snapshot": 816,
+      "role_slot": "fast-router",
+      "recommended_packs": [
+        "pack-polyglot-dev",
+        "pack-docs-architecture",
+        "pack-ml-finetune"
+      ],
+      "est_memory_mb_hint": 4096,
+      "measured_in_history_test": false,
+      "history_test_bench_id": null,
+      "history_test_note": null
+    },
+    {
+      "id": "mistralai/Ministral-8B-Instruct-2410",
+      "hf_commit_sha": "2f494a194c5b980dfb9772cb92d26cbb671fce5a",
+      "license": "other",
+      "gated": false,
+      "pipeline_tag": null,
+      "downloads_snapshot": 289554,
+      "likes_snapshot": 589,
+      "role_slot": "assistant",
+      "recommended_packs": [
+        "pack-polyglot-dev",
+        "pack-docs-architecture"
+      ],
+      "est_memory_mb_hint": 6144,
+      "measured_in_history_test": false,
+      "history_test_bench_id": null,
+      "history_test_note": null
+    },
+    {
+      "id": "zai-org/GLM-4.6V-Flash",
+      "hf_commit_sha": "411bb4d77144a3f03accbf4b780f5acb8b7cde4e",
+      "license": "mit",
+      "gated": false,
+      "pipeline_tag": "image-text-to-text",
+      "downloads_snapshot": 72840,
+      "likes_snapshot": 634,
+      "role_slot": "vision-multimodal",
+      "recommended_packs": [
+        "pack-video-design",
+        "pack-cad-3dprint",
+        "pack-gamedev-ue5"
+      ],
+      "est_memory_mb_hint": 8192,
+      "measured_in_history_test": false,
+      "history_test_bench_id": null,
+      "history_test_note": null
+    }
+  ]
+}

@@ -183,6 +183,10 @@ The host enforces identical permissions, budgets, source access and execution po
 
 A successful practical result could be an assistant that is better at answering **which thing, at which time, based on what evidence, and what remains unknown**, while requiring fewer user corrections. It is an empirically testable goal, not proof that Nexus has a biological brain, consciousness or general human-level reasoning.
 
+### Implementation status (Engine Wave 4 audit, 2027-01-01)
+
+Pure-code offline building blocks present today: Steps 1–2 (`crates/nexus-runtime/src/evidence_gate.rs`, `task_contract.rs`, `notebook_retrieval_bm25.rs`, `engine_wave4_track2_contracts.rs::TemporalEntityLedger` resolving aliases as of a timestamp, deduplicating repeated `source_family` echoes, surfacing `Contradiction`, and abstaining on missing/cross-tenant data), Step 6 (`error_cluster_and_blackboard.rs`, `blackboard_cliche.rs`, `rewind_fork_repair.rs`, `engine_wave4_track2_contracts.rs::RepairPromotionLedger`). Optional adapter training (Step 3), trained relational slots (Step 4), and live document/desktop/RDP workflow studies (Step 5) remain pending `(PC)/(HW)`.
+
 ## References and related work
 
 - [1](https://arxiv.org/abs/2205.15659) CLRS Algorithmic Reasoning Benchmark: existing work on testing learned algorithms.

@@ -3021,3 +3021,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-27_011956Z_library_2016117,2026-12-27T01:19:56Z,library,2016117,591,cloud container,fail,,,,"Open library on the first joint merge: unit, lint, desktop, docs and static-scan checks"
 2026-12-27_012137Z_library_4fd4de0,2026-12-27T01:21:37Z,library,4fd4de0,591,cloud container,fail,951,0,0,"Open library on the first joint merge: unit, lint, desktop, docs and static-scan checks (rerun)"
 2026-12-27_013103Z_library_cbc9597,2026-12-27T01:31:03Z,library,cbc9597,591,cloud container,pass,951,0,0,"Open library on the first joint merge: unit, lint, desktop, docs and static-scan checks (third run)"
+2027-01-01_142530Z_fourth-mode-wave2-caps_3e777d5,2027-01-01T14:25:30Z,fourth-mode-wave2-caps,3e777d5,,user PC (Windows),pass,4,0,0,Wave 2 77 Fourth Mode CAP contract tests

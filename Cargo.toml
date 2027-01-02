@@ -242,3 +242,10 @@ opt-level = 3
 # SECURITY: no effect on release builds or on any check: overflow checks and debug assertions stay on.
 [profile.dev.package."*"]
 debug = false
+
+# HWOPT-07: trim release binary size and cross-crate call overhead while keeping unwind semantics
+# (runtime/proxy rely on catch_unwind in boundary guards) and reasonable CI link times (`thin` LTO).
+[profile.release]
+lto = "thin"
+codegen-units = 1
+strip = "debuginfo"
