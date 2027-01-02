@@ -55,6 +55,14 @@ python3 -I scripts/real/fetch_models.py fetch qwen2.5-0.5b-instruct-gguf qwen2.5
 For model quality, the main method is LiveCodeBench-style testing (`scripts/lcb`). Report speed, accuracy and resource use.
 CI takes one to two hours, so push one whole section at a time.
 
+## Plans with full steps for every open row
+
+| Plan | Page |
+|---|---|
+| LTX concepts (`LTX`, also the IDE and TandemForge rows) | [build-guide/LTX.md](build-guide/LTX.md) |
+
+Rows of other plans still have only the shared steps below or a line in the rows file.
+
 ## 2. Work packages, in the order to build them
 
 ### A. Connect code that nothing uses yet (best value for the effort)
