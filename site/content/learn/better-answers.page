@@ -105,7 +105,7 @@ It checks the questions and answers that go through the runtime's server. It has
 off. The broad screen catches more, but also stops harmless texts. In
 [a run of 13 December 2026](repo:HistoryTest/runs/2026-12-13_090618Z_child-safety-census_75f6a44/RUN.md) both parts together
 stopped 60 of 19,309 encyclopedia paragraphs, and 205 of 2,296 files of our own code and documents. The core alone stopped
-18 and 13. The broad word list was corrected on 22 December. We did not count again.
+18 and 13. The broad word list was corrected on 22 and 26 December. We did not count again.
 
 If it blocks ordinary work, switch the broad screen off in the desktop under **Runtime**, **Safeguards**, **Media
 safety rules**. That lasts until the runtime restarts. `NEXUS_CHILD_SAFETY_BROAD_SCREEN=off` switches it off from the

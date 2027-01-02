@@ -66,6 +66,7 @@ import {
   withTextOption,
 } from "../lib/runtimeLoad";
 import { ROUTER9_FLAG, registeredEnginesFromArgs, withRegisteredEngines } from "../lib/proxyEngines";
+import { CATALOG_SEARCH_SENDS } from "../lib/hubModels";
 
 type SectionId = "services" | "models" | "chat" | "tuning" | "privacy" | "keys" | "appearance" | "backup" | "advanced";
 
@@ -564,6 +565,7 @@ function EngineState({ config, update }: SectionProps) {
 /* ------------------------------------------------------------------ Models */
 
 function Models({ config, update }: SectionProps) {
+  const bridge = useBridge();
   const [next, setNext] = useState("");
   // PC finding 2026-12-13: model downloads (Discover), imports and the runtime's library can live on another drive.
   // Security: the typed path goes into the draft as typed, so Save refuses it until it is a valid absolute folder
@@ -615,6 +617,16 @@ function Models({ config, update }: SectionProps) {
           </ul>
           <div className="row">
             <Input aria-label="Folder to add" placeholder="~/models" value={next} maxLength={1024} spellCheck={false} onChange={(e) => setNext(e.target.value)} onKeyDown={(e) => e.key === "Enter" && add()} style={{ flex: 1 }} />
+            <Button
+              variant="ghost"
+              icon="folder"
+              onClick={async () => {
+                const r = await bridge.dialog.pickFolder();
+                if (!r.cancelled && r.paths[0]) setNext(r.paths[0]);
+              }}
+            >
+              Browse…
+            </Button>
             <Button icon="plus" onClick={add}>
               Add folder
             </Button>
@@ -626,6 +638,16 @@ function Models({ config, update }: SectionProps) {
           >
             <div className="row">
               <Input id="model-library" value={library} placeholder="~/.cache/nexus/models" maxLength={1024} spellCheck={false} onChange={(e) => setLibraryDir(e.target.value)} style={{ flex: 1 }} />
+              <Button
+                variant="ghost"
+                icon="folder"
+                onClick={async () => {
+                  const r = await bridge.dialog.pickFolder();
+                  if (!r.cancelled && r.paths[0]) setLibraryDir(r.paths[0]);
+                }}
+              >
+                Browse…
+              </Button>
               <Button variant="ghost" icon="x" disabled={library === "" && !config.modelLibraryDir} onClick={() => setLibraryDir("")}>
                 Use the default folder
               </Button>
@@ -905,7 +927,7 @@ function Privacy({ config, update }: SectionProps) {
     <div className="stack">
       <Card title="What may leave this computer">
         <RuntimeOfflineSwitch />
-        <SettingRow title="Search model catalogs" description="Sends the words you type in Models › Get models to ollama.com or huggingface.co. Nothing else is sent.">
+        <SettingRow title="Search model catalogs" description={CATALOG_SEARCH_SENDS}>
           <Switch label="Search model catalogs" checked={config.privacy.allowCatalogSearch} onChange={(v) => set({ allowCatalogSearch: v })} />
         </SettingRow>
         <SettingRow title="Check for updates" description="Only when you press Check now, asks the update feed for the newest release. Sends the app version and nothing about you. Nothing is downloaded until you confirm.">

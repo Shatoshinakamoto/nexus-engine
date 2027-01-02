@@ -32,16 +32,16 @@
 <nav class="eco" aria-label="NEXUS projects"><div class="eco-in"><span class="eco-h">NEXUS projects</span><a class="eco-link is-here" aria-current="true" href="../../index.html">Engine</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Database</a><a class="eco-link" rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">P2P Network</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">IDE</a></div></nav>
 <div class="shell">
 <nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
-<a class="side-link" href="../../reference/features/index.html">Features (232)</a>
-<a class="side-link" href="../../reference/configuration/index.html">Configuration (25)</a>
-<a class="side-link" href="../../reference/commands/index.html">Commands (141)</a>
-<a class="side-link" href="../../reference/files/index.html">Files and formats (50)</a>
+<a class="side-link" href="../../reference/features/index.html">Features (256)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (27)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (147)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (52)</a>
 <a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
-<a class="side-link" href="../../reference/specs/index.html">Specifications (10)</a>
-<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (82)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (11)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (83)</a>
 <a class="side-link" href="../../reference/research/index.html">Research (70)</a>
 <a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
-<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (17)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (18)</a>
 <a class="side-link" href="../../reference/security/index.html">Security (4)</a>
 <a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
 <a class="side-link" href="../../reference/release/index.html">Release (2)</a>
@@ -85,9 +85,10 @@ docker compose <span class="hljs-built_in">exec</span> ollama ollama pull llama3
 <h3 id="option-b--native">Option B — native</h3>
 <p>Prerequisites: <strong>Rust through <a href="https://rustup.rs" rel="noopener noreferrer" class="ext">rustup</a></strong> (rustup installs the release pinned in
 <code>rust-toolchain.toml</code> on the first <code>cargo</code> call; the workspace needs Rust 1.95 or newer),
-<strong>Node.js 22.5+</strong> (native <code>node:sqlite</code>), <strong>Python 3.10+</strong> (tests and Track 2).</p>
+<strong>Node.js 22.13+</strong> (in the 23 line 23.4+; from these versions on <code>node:sqlite</code> works without a flag),
+<strong>Python 3.10+</strong> (tests and Track 2).</p>
 <p>The build also needs the <a href="https://github.com/Shatoshinakamoto/nexus-database" rel="noopener noreferrer" class="ext">nexus-database</a> repository in the
-folder beside <code>nexus-engine</code>, because one crate uses it by path; without it <code>cargo</code> stops with
+folder beside <code>nexus-engine</code>, because two crates use it by path; without it <code>cargo</code> stops with
 &quot;failed to load manifest for dependency <code>nxdb</code>&quot;.</p>
 <div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">git <span class="hljs-built_in">clone</span> https://github.com/Shatoshinakamoto/nexus-database.git
 git <span class="hljs-built_in">clone</span> https://github.com/Shatoshinakamoto/nexus-engine.git
@@ -109,7 +110,7 @@ make proxy
 npm --prefix claude-ui ci --ignore-scripts
 make desktop                       <span class="hljs-comment"># builds claude-ui, then runs the app from claude-rust</span>
 make desktop-test                  <span class="hljs-comment"># claude-ui and claude-rust script tests (same as npm run desktop:test)</span></code></pre></div>
-<p>The proxy listens on <code>http://127.0.0.1:11435</code> (25 routes) and the native <code>.nexus</code>/<code>.nxm</code>
+<p>The proxy listens on <code>http://127.0.0.1:11435</code> and the native <code>.nexus</code>/<code>.nxm</code>
 runtime on <code>http://127.0.0.1:11436</code> (Fourth Mode + Configurable Domain Safeguards).
 NEXUS Desktop runs as a desktop window, as the current user, and binds its services to <code>127.0.0.1</code> only.
 Build, test and start options are in <a href="../commands/claude-rust.html">docs/commands/claude-rust.md</a>, and the
@@ -118,6 +119,16 @@ design and security model are in <a href="../features/claude-desktop.html">docs/
 and still starts with
 <code>node deprecated/nexus-desktop/dist/index.js --host 127.0.0.1 --port 11438 --models-dir ./models</code>
 after <code>npm run build</code>. See <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/deprecated/README.md" rel="noopener noreferrer" class="src-link">deprecated/README.md</a>.</p>
+<h3 id="option-c-ready-made-programs-pre-release">Option C: ready-made programs (pre-release)</h3>
+<p>The <a href="https://github.com/Shatoshinakamoto/nexus-engine/releases" rel="noopener noreferrer" class="ext">releases page</a> has one archive each for Windows (x64),
+Linux (x64) and macOS (Apple silicon) with the programs <code>nexus-proxy</code>, <code>nexus-runtime</code>, <code>nexus-ollama</code>, <code>nexus-ir</code> and
+<code>nexus-ternary</code>. It has no installer for NEXUS Desktop.</p>
+<p>On Windows these programs need the Microsoft Visual C++ runtime, and the archive does not contain it. If Windows says
+that <code>VCRUNTIME140.dll</code> was not found, install the Visual C++ Redistributable for x64 from
+<a href="https://learn.microsoft.com/cpp/windows/latest-supported-vc-redist" rel="noopener noreferrer" class="ext">Microsoft's download page</a>. A NEXUS Desktop
+installer that you build yourself does not bring it either: the window program has it built in, but the services beside
+it, such as <code>nexus-proxy</code> and <code>nexus-runtime</code>, need it.</p>
+<h3 id="proxy-routes">Proxy routes</h3>
 <p>Proxy routes include:</p>
 <div class="table-wrap"><table>
 <thead>
@@ -178,7 +189,7 @@ after <code>npm run build</code>. See <a href="https://github.com/Shatoshinakamo
 <h3 id="current-integration-boundary--desktop--fourth-mode-surfaces">Current integration boundary &amp; Desktop / Fourth Mode surfaces</h3>
 <ul>
 <li><strong>MCP Gateway &amp; Rust bridge (<code>docs/MCP-GATEWAY.md</code>)</strong>: Loopback Node Gateway service (<code>packages/mcp-gateway</code>) with startup ToolCard sync, operator-owned risk policy (<code>NEXUS_MCP_TOOL_POLICIES</code>), fail-closed <code>NEXUS_ALLOW_WRITE_TOOLS</code> / <code>NEXUS_ALLOW_DESTRUCTIVE_TOOLS</code>, and local <code>#/</code> JSON Schema validation compiled and verified end-to-end (<code>11/11</code> <code>run_gateway_proxy_integration.mjs</code>, <code>96/96</code> Tier 5 Gateway tests).</li>
-<li><strong>Fourth Mode, Autonomous Governor &amp; P2P Audit Sweep (<code>nexus-runtime :11436</code>)</strong>: Native <code>.nexus</code> v1 / <code>.nxm</code> v2 runtime featuring elastic <code>M x #B</code> execution, live model growth past <code>600B</code>, distributed <code>5.00T</code> swarm execution, scale-agnostic dataset/weight cycling, Proof-of-Coverage Certificates, <strong>Autonomous 1B-Token Resource Governor &amp; Policy Pool</strong> (<code>/v1/nexus/governor/*</code>), <strong>Multi-User P2P Full Audit Sweep Connector</strong> (<code>/v1/nexus/distributed/sweep/*</code>, <code>/v1/nexus/format/verify</code>), and <strong>Configurable Domain Safeguards</strong> (<code>/v1/nexus/safeguards*</code> with 12 toggleable contexts, plain-English summaries, <code>Authorized Pentest Lab</code> / <code>Strict Airgap</code> presets, <code>nxguard_&lt;sha256&gt;</code> receipts, and an immutable sandbox core).</li>
+<li><strong>Fourth Mode, Autonomous Governor &amp; P2P Audit Sweep (<code>nexus-runtime :11436</code>)</strong>: Native <code>.nexus</code> v1 / <code>.nxm</code> v2 runtime featuring elastic <code>M x #B</code> execution, live model growth past <code>600B</code>, distributed <code>5.00T</code> swarm execution, scale-agnostic dataset/weight cycling, Proof-of-Coverage Certificates, <strong>Autonomous 1B-Token Resource Governor &amp; Policy Pool</strong> (<code>/v1/nexus/governor/*</code>), <strong>Multi-User P2P Full Audit Sweep Connector</strong> (<code>/v1/nexus/distributed/sweep/*</code>, <code>/v1/nexus/format/verify</code>), and <strong>Configurable Safeguards</strong> (<code>/v1/nexus/safeguards*</code>: 12 switches the runtime acts on, such as Strict Offline Mode and the drive safeguards, 11 rules that it only records for programs that ask, 4 profiles and <code>nxguard_</code> receipts).</li>
 <li><strong>NEXUS Desktop (default desktop app)</strong>: <code>claude-ui/</code> holds the React interface and <code>claude-rust/</code> holds the
 Tauri 2 app, its Rust core, the installers and the signing. The installers are built by
 <code>.github/workflows/claude-desktop.yml</code>, and the <code>desktop</code> job in <code>.github/workflows/ci.yml</code> tests the app on every
@@ -312,7 +323,7 @@ its own job. Tagging <code>v*</code> builds Linux/macOS/Windows binaries via
 </tr>
 <tr>
 <td><a href="../track2/fourth-mode-safeguards-architecture.html">docs/track2/fourth-mode-safeguards-architecture.md</a></td>
-<td>Configurable Domain Safeguards &amp; Fourth Mode control plane</td>
+<td>Runtime safeguards: which switches the runtime acts on, which rules are recorded only, Strict Offline Mode</td>
 </tr>
 <tr>
 <td><a href="../track2/unified-nxm-format-consolidation-plan.html">docs/track2/unified-nxm-format-consolidation-plan.md</a></td>
@@ -475,7 +486,7 @@ or <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/refe
 <p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/README.md"><code>README.md</code></a> in the public repository.</p>
 <nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/project/release-validation.html"><span>Previous</span>Release validation</a><a class="pager-next" href="../../reference/project/roadmap-status.html"><span>Next</span>Roadmap status</a></nav>
 </main>
-<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#quick-start">Quick start</a></li><li class="toc-l3"><a href="#option-a--container-fastest">Option A — container (fastest)</a></li><li class="toc-l3"><a href="#option-b--native">Option B — native</a></li><li class="toc-l3"><a href="#current-integration-boundary--desktop--fourth-mode-surfaces">Current integration boundary &amp; Desktop / Fourth Mode surfaces</a></li><li class="toc-l3"><a href="#first-request">First request</a></li><li class="toc-l2"><a href="#what-it-actually-does">What it actually does</a></li><li class="toc-l2"><a href="#track-2-in-one-screen">Track 2 in one screen</a></li><li class="toc-l2"><a href="#testing">Testing</a></li><li class="toc-l2"><a href="#documentation">Documentation</a></li><li class="toc-l2"><a href="#project-status">Project status</a></li><li class="toc-l2"><a href="#contributing--security">Contributing &amp; security</a></li><li class="toc-l2"><a href="#code-signing-policy">Code signing policy</a></li><li class="toc-l2"><a href="#license">License</a></li><li class="toc-l2"><a href="#credits-and-citation">Credits and citation</a></li></ul></nav>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#quick-start">Quick start</a></li><li class="toc-l3"><a href="#option-a--container-fastest">Option A — container (fastest)</a></li><li class="toc-l3"><a href="#option-b--native">Option B — native</a></li><li class="toc-l3"><a href="#option-c-ready-made-programs-pre-release">Option C: ready-made programs (pre-release)</a></li><li class="toc-l3"><a href="#proxy-routes">Proxy routes</a></li><li class="toc-l3"><a href="#current-integration-boundary--desktop--fourth-mode-surfaces">Current integration boundary &amp; Desktop / Fourth Mode surfaces</a></li><li class="toc-l3"><a href="#first-request">First request</a></li><li class="toc-l2"><a href="#what-it-actually-does">What it actually does</a></li><li class="toc-l2"><a href="#track-2-in-one-screen">Track 2 in one screen</a></li><li class="toc-l2"><a href="#testing">Testing</a></li><li class="toc-l2"><a href="#documentation">Documentation</a></li><li class="toc-l2"><a href="#project-status">Project status</a></li><li class="toc-l2"><a href="#contributing--security">Contributing &amp; security</a></li><li class="toc-l2"><a href="#code-signing-policy">Code signing policy</a></li><li class="toc-l2"><a href="#license">License</a></li><li class="toc-l2"><a href="#credits-and-citation">Credits and citation</a></li></ul></nav>
 </div>
 <footer class="foot">
   <div class="foot-in">

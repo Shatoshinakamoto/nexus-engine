@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>scripts/check_glibc.py: does a release file start on older Linux systems? · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="scripts/check_glibc.py: does a release file start on older Linux systems?">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.png" type="image/png">
+<link rel="icon" href="../../favicon.ico" sizes="any">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><img src="../../assets/logo.png" alt="" class="logo-mark" width="28" height="28"><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<nav class="eco" aria-label="NEXUS projects"><div class="eco-in"><span class="eco-h">NEXUS projects</span><a class="eco-link is-here" aria-current="true" href="../../index.html">Engine</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Database</a><a class="eco-link" rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">P2P Network</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">IDE</a></div></nav>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../reference/features/index.html">Features (256)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (27)</a>
+<details class="side-group" open><summary>Commands <span class="count">148</span></summary><ul><li><a href="../../reference/commands/index.html">Commands: overview</a></li><li><a href="../../reference/commands/advisory-scan.html">advisory-scan.py — lockfile advisory, KEV and secret scan</a></li><li><a href="../../reference/commands/agency-agents-sync.html">agency_agents_sync.py</a></li><li><a href="../../reference/commands/build-gateway-bundle.html">build-gateway-bundle - bundle the MCP gateway for the desktop apps</a></li><li><a href="../../reference/commands/claude-rust.html">claude-rust - build, test and start NEXUS Desktop (Rust and Tau…</a></li><li><a href="../../reference/commands/fido-signing-key.html">claude-rust/scripts/fido-signing-key.py</a></li><li><a href="../../reference/commands/claude-rust-package.html">claude-rust/scripts/package.mjs - make the Tauri variant's inst…</a></li><li><a href="../../reference/commands/claude-ui.html">claude-ui - build and test the shared NEXUS Desktop interface</a></li><li><a href="../../reference/commands/p2p-runtime-parity-gate.html">Command Reference</a></li><li><a href="../../reference/commands/benchmark-http.html">Command reference: local HTTP inference measurements</a></li><li><a href="../../reference/commands/benchmark-native.html">Command reference: native CPU measurements</a></li><li><a href="../../reference/commands/nexus.html">Command reference: nexus (terminal coding agent)</a></li><li><a href="../../reference/commands/baseline-runner.html">Command Reference: nexus-benchmark (baseline-runner)</a></li><li><a href="../../reference/commands/nexus-cli.html">Command Reference: nexus-cli</a></li><li><a href="../../reference/commands/nexus-develop.html">Command reference: nexus-develop</a></li><li><a href="../../reference/commands/nexus-ir.html">Command Reference: nexus-ir</a></li><li><a href="../../reference/commands/nexus-proxy.html">Command Reference: nexus-proxy</a></li><li><a href="../../reference/commands/nexus-ternary.html">Command Reference: nexus-ternary</a></li><li><a href="../../reference/commands/cube-bench-report.html">Command reference: Rubik's Cube benchmark matrix</a></li><li><a href="../../reference/commands/compare-escalation.html">compare_escalation.py: is a second model worth asking?</a></li><li><a href="../../reference/commands/conformance-suite.html">conformance-suite.py</a></li><li><a href="../../reference/commands/csh-fit-check.html">csh_fit_check.sh</a></li><li><a href="../../reference/commands/csh-hub-check.html">csh_hub_check.sh</a></li><li><a href="../../reference/commands/csh-keys-check.html">csh_keys_check.sh</a></li><li><a href="../../reference/commands/csh-use-check.html">csh_use_check.sh</a></li><li><a href="../../reference/commands/external-signing.html">external-signing.mjs - check installers signed by SignPath</a></li><li><a href="../../reference/commands/fast-anything-sync.html">fast_anything_sync.py</a></li><li><a href="../../reference/commands/latency-lab.html">latency_lab (test tooling)</a></li><li><a href="../../reference/commands/nbs-bench-swarm-routes.html">nbs_bench_swarm_routes.sh</a></li><li><a href="../../reference/commands/nbs-decide-escalate-check.html">nbs_decide_escalate_check.sh</a></li><li><a href="../../reference/commands/nbs-evidence-check.html">nbs_evidence_check.sh</a></li><li><a href="../../reference/commands/nbs-hardware-export-check.html">nbs_hardware_export_check.sh</a></li><li><a href="../../reference/commands/nbs-local-pick-check.html">nbs_local_pick_check.sh</a></li><li><a href="../../reference/commands/nbs-queue-decentral-check.html">nbs_queue_decentral_check.sh</a></li><li><a href="../../reference/commands/nbs-runtime-pick-routes.html">nbs_runtime_pick_routes.sh</a></li><li><a href="../../reference/commands/nbs-tally-check.html">nbs_tally_check.sh</a></li><li><a href="../../reference/commands/nexus-a2a.html">nexus a2a — hand tasks to other agents over A2A 1.0 (A2A-2, opt…</a></li><li><a href="../../reference/commands/nexus-get.html">nexus get — search and download a model into the NEXUS library</a></li><li><a href="../../reference/commands/nexus-share-cli.html">nexus share — community packages from the main NEXUS CLI</a></li><li><a href="../../reference/commands/nexus-artex.html">nexus-artex</a></li><li><a href="../../reference/commands/nexus-bench.html">nexus-bench</a></li><li><a href="../../reference/commands/nexus-browse.html">nexus-browse</a></li><li><a href="../../reference/commands/nexus-catalog.html">nexus-catalog</a></li><li><a href="../../reference/commands/nexus-catdb.html">nexus-catdb</a></li><li><a href="../../reference/commands/nexus-codeingest.html">nexus-codeingest</a></li><li><a href="../../reference/commands/nexus-distil.html">nexus-distil</a></li><li><a href="../../reference/commands/nexus-docconv.html">nexus-docconv - convert office files, PDFs, e-books, web pages …</a></li><li><a href="../../reference/commands/nexus-embodb.html">nexus-embodb</a></li><li><a href="../../reference/commands/nexus-fit.html">nexus-fit (experimental)</a></li><li><a href="../../reference/commands/nexus-gpu-bench.html">nexus-gpu-bench</a></li><li><a href="../../reference/commands/nexus-mesh.html">nexus-mesh command</a></li><li><a href="../../reference/commands/nexus-mirage.html">nexus-mirage</a></li><li><a href="../../reference/commands/nexus-ollama-compile.html">nexus-ollama compile</a></li><li><a href="../../reference/commands/nexus-ollama-dbrt.html">nexus-ollama dbrt-pack, dbrt-unpack, dbrt-verify</a></li><li><a href="../../reference/commands/nexus-ollama-big-model.html">nexus-ollama slice-plan, slice-run, slice-fuse and --root</a></li><li><a href="../../reference/commands/nexus-render.html">nexus-render - render one web page with JavaScript for site lea…</a></li><li><a href="../../reference/commands/nexus-router9.html">nexus-router9 (Experimental)</a></li><li><a href="../../reference/commands/decide.html">nexus-runtime decide</a></li><li><a href="../../reference/commands/diag-collect.html">nexus-runtime diag-collect</a></li><li><a href="../../reference/commands/distil.html">nexus-runtime distil</a></li><li><a href="../../reference/commands/distil-auto.html">nexus-runtime distil-auto</a></li><li><a href="../../reference/commands/elastic.html">nexus-runtime elastic</a></li><li><a href="../../reference/commands/generations.html">nexus-runtime generations: stored adapter generations</a></li><li><a href="../../reference/commands/grow.html">nexus-runtime grow and nexus-runtime grow-scan</a></li><li><a href="../../reference/commands/growth-limits.html">nexus-runtime growth-limits</a></li><li><a href="../../reference/commands/nexus-runtime-guard.html">nexus-runtime guard</a></li><li><a href="../../reference/commands/licence-detect.html">nexus-runtime licence-detect</a></li><li><a href="../../reference/commands/licence-pool.html">nexus-runtime licence-pool</a></li><li><a href="../../reference/commands/lora-accept.html">nexus-runtime lora-accept</a></li><li><a href="../../reference/commands/lora-compare.html">nexus-runtime lora-compare</a></li><li><a href="../../reference/commands/lora-provider.html">nexus-runtime lora-provider</a></li><li><a href="../../reference/commands/network-training.html">nexus-runtime network-training</a></li><li><a href="../../reference/commands/nxn.html">nexus-runtime nxn</a></li><li><a href="../../reference/commands/passive.html">nexus-runtime passive: passive (background) training</a></li><li><a href="../../reference/commands/retrieval-defaults.html">nexus-runtime retrieval-defaults</a></li><li><a href="../../reference/commands/retrieval-settings.html">nexus-runtime retrieval-settings</a></li><li><a href="../../reference/commands/stage.html">nexus-runtime stage (worker, head, print-public-key)</a></li><li><a href="../../reference/commands/swarm.html">nexus-runtime swarm</a></li><li><a href="../../reference/commands/sweep.html">nexus-runtime sweep</a></li><li><a href="../../reference/commands/telemetry-tail.html">nexus-runtime telemetry tail</a></li><li><a href="../../reference/commands/train-lora.html">nexus-runtime train-lora and run --adapter</a></li><li><a href="../../reference/commands/uncensor.html">nexus-runtime uncensor</a></li><li><a href="../../reference/commands/update.html">nexus-runtime update</a></li><li><a href="../../reference/commands/nexus-settings.html">nexus-settings</a></li><li><a href="../../reference/commands/nexus-share.html">nexus-share</a></li><li><a href="../../reference/commands/nexus-sheet.html">nexus-sheet</a></li><li><a href="../../reference/commands/nexus-sitelearn.html">nexus-sitelearn — learn sites into a catdb database</a></li><li><a href="../../reference/commands/nexus-stuns.html">nexus-stuns</a></li><li><a href="../../reference/commands/nexus-weightpack.html">nexus-weightpack</a></li><li><a href="../../reference/commands/nti128-import-gate.html">nti128_import_gate.py — import-and-load gate for NTI-128</a></li><li><a href="../../reference/commands/nti86-held-checks.html">nti86_real_gateway_check.mjs and nti86_held_runs_check.mjs</a></li><li><a href="../../reference/commands/real-measurement-scripts.html">Real measurement scripts (2026-12-07)</a></li><li><a href="../../reference/commands/desktop-scripts.html">Root desktop commands - npm run desktop:test, make desktop and …</a></li><li><a href="../../reference/commands/bench-archive.html">scripts/bench_archive.py: the benchmark archive</a></li><li><a href="../../reference/commands/nbs-adapters.html">scripts/bench/nbs_adapters.py - network benchmark adapters</a></li><li><a href="../../reference/commands/build-all.html">scripts/build-all.py - build every binary and the desktop insta…</a></li><li><a href="../../reference/commands/check-glibc.html" aria-current="page">scripts/check_glibc.py</a></li><li><a href="../../reference/commands/check-local-http.html">scripts/check_local_http.py</a></li><li><a href="../../reference/commands/cli-golden.html">scripts/cli_golden.py</a></li><li><a href="../../reference/commands/dbrt-store-bench.html">scripts/dbrt_store_bench.py</a></li><li><a href="../../reference/commands/desktop-sbom.html">scripts/desktop-sbom.mjs - SBOM for a NEXUS Desktop installer</a></li><li><a href="../../reference/commands/docs-tests.html">scripts/docs-tests.py - run the documentation tests directly</a></li><li><a href="../../reference/commands/gen-container-token.html">scripts/gen-container-token.sh</a></li><li><a href="../../reference/commands/gen-provider-catalog.html">scripts/gen-provider-catalog.py</a></li><li><a href="../../reference/commands/history-test.html">scripts/history_test.py - record and check test runs in History…</a></li><li><a href="../../reference/commands/nexus-lcb.html">scripts/lcb/nexus_lcb.py - LiveCodeBench harness (NEXUS main te…</a></li><li><a href="../../reference/commands/master-roadmap-inventory.html">scripts/master-roadmap-inventory.py</a></li><li><a href="../../reference/commands/mend-conflicts.html">scripts/mend_conflicts.py - mend merge conflicts in the project…</a></li><li><a href="../../reference/commands/p2p-desktop-gateway-e2e.html">scripts/p2p-desktop-gateway-e2e.py</a></li><li><a href="../../reference/commands/dst-effect-real.html">scripts/real/dst_effect_real.sh</a></li><li><a href="../../reference/commands/dst-long-lesson.html">scripts/real/dst_long_lesson.py</a></li><li><a href="../../reference/commands/dst-rows-gsm8k.html">scripts/real/dst_rows_gsm8k.py</a></li><li><a href="../../reference/commands/fetch-models.html">scripts/real/fetch_models.py</a></li><li><a href="../../reference/commands/fetch-wikitext-eval.html">scripts/real/fetch_wikitext_eval.py</a></li><li><a href="../../reference/commands/lts-handover-real.html">scripts/real/lts_handover_real.sh</a></li><li><a href="../../reference/commands/lts-service-real.html">scripts/real/lts_service_real.sh</a></li><li><a href="../../reference/commands/media-plan-cells.html">scripts/real/media_plan_cells.py, media_plan_probe and sd_turbo…</a></li><li><a href="../../reference/commands/needle-check.html">scripts/real/needle_check.py - long-context needle check</a></li><li><a href="../../reference/commands/ogec-sd-decode-check.html">scripts/real/ogec_sd_decode_check.sh</a></li><li><a href="../../reference/commands/bsl10-profile.html">scripts/research/bsl10_profile.py - build an expert profile fro…</a></li><li><a href="../../reference/commands/bsl19-serve-identity.html">scripts/research/bsl19_serve_identity.py - served-answer identi…</a></li><li><a href="../../reference/commands/ltx-e31-sana-step0.html">scripts/research/ltx_e31_sana_step0.py</a></li><li><a href="../../reference/commands/nti124-localai-collection.html">scripts/research/nti124_localai_collection.py</a></li><li><a href="../../reference/commands/nti33-shelf-build.html">scripts/research/nti33_shelf_build.py</a></li><li><a href="../../reference/commands/rust-toolchain.html">scripts/rust_toolchain.py - check the pinned Rust release</a></li><li><a href="../../reference/commands/script-sweep.html">scripts/script-sweep.py - run every offline-safe script and che…</a></li><li><a href="../../reference/commands/sync-project-memory.html">scripts/sync_project_memory.py</a></li><li><a href="../../reference/commands/sync-p2p-core.html">scripts/sync-p2p-core.py</a></li><li><a href="../../reference/commands/unx-fetch-headers.html">scripts/unx-fetch-headers.py - header-only fixtures for the str…</a></li><li><a href="../../reference/commands/unx-plan-check.html">scripts/unx-plan-check.py - consistency check for the unified .…</a></li><li><a href="../../reference/commands/unx-qa02-evaluate.html">scripts/unx-qa02-evaluate.py - tagger accuracy report over the …</a></li><li><a href="../../reference/commands/artex-upstream.html">scripts/upstream/artex_upstream.py - track the ARTEX upstream (…</a></li><li><a href="../../reference/commands/basalt-upstream.html">scripts/upstream/basalt_upstream.py - track the Basalt upstream…</a></li><li><a href="../../reference/commands/verify-registry-attestations.html">scripts/verify-registry-attestations.py - cryptographic attesta…</a></li><li><a href="../../reference/commands/win-real-run.html">scripts/win/: Windows real-run test commands</a></li><li><a href="../../reference/commands/site-tools.html">Site tools</a></li><li><a href="../../reference/commands/site-browse.html">site/tools/browse.mjs: open the site in a real browser</a></li><li><a href="../../reference/commands/site-check-ecosystem.html">site/tools/check-ecosystem.mjs</a></li><li><a href="../../reference/commands/site-check-labs.html">site/tools/check-labs.mjs: check the Visual Lab specs</a></li><li><a href="../../reference/commands/site-check-pages.html">site/tools/check-pages.mjs</a></li><li><a href="../../reference/commands/tensor-dedup.html">tensor_dedup (example tool, RTM-12)</a></li><li><a href="../../reference/commands/real-run-production-tests.html">tests/real/production/.py - real-run checks for production, med…</a></li><li><a href="../../reference/commands/nxdb-chat-eval.html">tests/real/runtime/nxdb_chat_eval.py</a></li><li><a href="../../reference/commands/verify-api15-decision.html">verify-api15-decision.py</a></li><li><a href="../../reference/commands/verify-con08-matrix.html">verify-con08-matrix.py</a></li><li><a href="../../reference/commands/verify-dsk08-requirements.html">verify-dsk08-requirements</a></li><li><a href="../../reference/commands/verify-qa01-corpus.html">verify-qa01-corpus.py</a></li><li><a href="../../reference/commands/voice-clone-worker.html">Voice-cloning worker scripts (scripts/workers/voice_clone/)</a></li></ul></details>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (52)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (11)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (83)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (70)</a>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (18)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (4)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/commands/index.html">Commands</a><span class="sep">/</span><span>scripts/check_glibc.py: does a release file start on older Linux systems?</span></p>
+<article class="content prose">
+<h1 id="scriptscheck_glibcpy-does-a-release-file-start-on-older-linux-systems"><code>scripts/check_glibc.py</code>: does a release file start on older Linux systems?</h1>
+<p><strong>Purpose.</strong> A program for Linux asks the C library (glibc) of the computer for functions by version. When it was built
+on a new system it can ask for a version that an older system does not have, and then it does not start at all:
+<code>/lib/x86_64-linux-gnu/libc.so.6: version 'GLIBC_2.43' not found</code>. The build itself says nothing about it. This happened to
+the Linux programs of <code>v0.1.0-alpha.4</code>.</p>
+<p>The script reads which version every program and library of a release needs and fails when one needs more than we promise:
+<strong>glibc 2.39</strong>, the version of Ubuntu 24.04. <a href="../configuration/release-workflow.html"><code>release.yml</code></a> and
+<a href="../configuration/claude-desktop-workflow.html"><code>claude-desktop.yml</code></a> run it before they upload anything. The systems that
+have this version are listed on the <a href="../configuration/release-workflow.html">release workflow page</a>.</p>
+<p>This is repository tooling. No crate, package, desktop app or container image reads it.</p>
+<p><strong>Synopsis.</strong></p>
+<div class="code" data-lang="text" data-title="text"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">python3 -I scripts/check_glibc.py [--max VERSION] &lt;file or folder&gt; [&lt;file or folder&gt; ...]</code></pre></div>
+<p><strong>Privileges.</strong> An ordinary user with read access to the files. No root, no network. It changes nothing and never starts
+the programs it looks at.</p>
+<h2 id="options">Options</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Argument</th>
+<th>Default</th>
+<th>What it does</th>
+<th>Security note</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>&lt;file or folder&gt;</code></td>
+<td>one or more existing paths</td>
+<td>none, required</td>
+<td>A file is checked itself. In a folder every ELF file at any depth is checked; files of another kind and links are skipped.</td>
+<td>A path that does not exist or cannot be read is an error, never &quot;good&quot; (CWE-636).</td>
+</tr>
+<tr>
+<td><code>--max</code></td>
+<td>version <code>X.Y</code></td>
+<td><code>2.39</code></td>
+<td>The newest glibc version a file may need.</td>
+<td>A larger value weakens the check. The workflows use the default; change the constant <code>PROMISED</code> in the script instead, together with the release page.</td>
+</tr>
+<tr>
+<td><code>-h</code>, <code>--help</code></td>
+<td>none</td>
+<td></td>
+<td>Prints the usage text.</td>
+<td></td>
+</tr>
+</tbody>
+</table></div>
+<p>There are no short forms besides <code>-h</code>.</p>
+<h2 id="environment-exit-codes-output">Environment, exit codes, output</h2>
+<p><code>PATH</code> finds <code>readelf</code>. The script sets <code>LC_ALL=C</code> for it, so that its answer is in English. No other variable is read.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Exit code</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0</td>
+<td>Every ELF file starts with the promised glibc or an older one.</td>
+</tr>
+<tr>
+<td>1</td>
+<td>At least one file needs a newer one.</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Could not find out: wrong usage, no such path, no ELF file at all, no <code>readelf</code>, a damaged file, or an answer that the script does not understand.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Output is one line for each file on standard output, then a summary. A reason for exit code 2 is one line on standard error
+that starts with <code>check_glibc:</code>.</p>
+<div class="code" data-lang="text" data-title="text"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">ok      dist/nexus-proxy: needs glibc 2.38
+TOO NEW dist/nexus-runtime: needs glibc 2.43
+1 of 2 files need a newer glibc than 2.39</code></pre></div>
+<h2 id="examples">Examples</h2>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-comment"># Basic: one program of your own build.</span>
+python3 -I scripts/check_glibc.py target/release/nexus-runtime
+
+<span class="hljs-comment"># Common: a whole package folder, as release.yml does.</span>
+python3 -I scripts/check_glibc.py dist/nexus-engine-linux-x86_64
+
+<span class="hljs-comment"># Common: an installed NEXUS Desktop, as claude-desktop.yml does.</span>
+python3 -I scripts/check_glibc.py /usr/bin/nexus-desktop <span class="hljs-string">&quot;/usr/lib/NEXUS Desktop&quot;</span>
+
+<span class="hljs-comment"># Advanced: would it also run on RHEL 9?</span>
+python3 -I scripts/check_glibc.py --max 2.34 target/release/nexus-runtime</code></pre></div>
+<h2 id="how-it-works">How it works</h2>
+<p><code>readelf --version-info</code> (binutils) prints the versions that a file asks for. The script takes the largest one that glibc's
+loader insists on. A need that is marked <code>WEAK</code> does not count: the program uses that function only if it is there, and the
+loader starts it without. Version parts are compared as numbers, so 2.9 is older than 2.39.</p>
+<p>A statically linked file asks for nothing and passes. A file that uses <code>libc.so.6</code> but names no version is reported as &quot;could
+not find out&quot;, because then the script would not know what it read.</p>
+<h2 id="security">Security</h2>
+<p>Threat model: the files come from our own build, but a build runs code of many crates. The script must not be steered by a
+file's name or content, and it must never turn &quot;could not read&quot; into &quot;good&quot;.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Threat</th>
+<th>Control</th>
+<th>Reference</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>The checked program does something when it is looked at</td>
+<td>It is never started; only <code>readelf</code> reads it. <code>ldd</code> is not used, because it can start the file.</td>
+<td>CWE-829</td>
+</tr>
+<tr>
+<td>A file name that looks like an option, or holds shell characters</td>
+<td>Names go to <code>readelf</code> as one argument after <code>--</code>, with no shell.</td>
+<td>CWE-78, CWE-88</td>
+</tr>
+<tr>
+<td>A hostile answer</td>
+<td>Only version numbers that match a pattern are taken from it.</td>
+<td>CWE-20</td>
+</tr>
+<tr>
+<td>A file that could not be read counts as good</td>
+<td>Every error, warning or unknown answer of <code>readelf</code> ends with exit code 2.</td>
+<td>CWE-636</td>
+</tr>
+<tr>
+<td>A link that leads out of the release folder</td>
+<td>Links inside a folder are not followed.</td>
+<td>CWE-59</td>
+</tr>
+<tr>
+<td>A file name with control characters forges a line of the log</td>
+<td>Names and messages are printed with such characters escaped.</td>
+<td>CWE-117</td>
+</tr>
+</tbody>
+</table></div>
+<p>Dependencies: Python 3 with its standard library, and <code>readelf</code> from binutils, which every Linux machine with a compiler has.
+No third-party package, so there is nothing to look up.</p>
+<p>Limits:</p>
+<ul>
+<li>It checks glibc only. A program can still miss another library, for example WebKitGTK for NEXUS Desktop; the package
+names those as dependencies.</li>
+<li>It checks the files, not their behaviour on an old system. A <code>WEAK</code> function that is missing there can switch a feature
+off.</li>
+<li>It works on Linux, or wherever <code>readelf</code> is installed.</li>
+</ul>
+<h2 id="troubleshooting">Troubleshooting</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Message</th>
+<th>Cause and fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>TOO NEW &lt;file&gt;: needs glibc X</code></td>
+<td>The file was built on a system newer than the promise, or a crate brought a ready-made library. Build on <code>ubuntu-24.04</code>.</td>
+</tr>
+<tr>
+<td><code>check_glibc: no ELF file among the given paths, so nothing was checked</code></td>
+<td>The folder holds no Linux program: a wrong path, or files for another system.</td>
+</tr>
+<tr>
+<td><code>check_glibc: [Errno 2] No such file or directory: 'readelf'</code></td>
+<td>Install binutils (<code>apt-get install binutils</code>).</td>
+</tr>
+<tr>
+<td><code>check_glibc: readelf cannot read it: ...</code></td>
+<td>The file is damaged or cut off. Build it again.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="tests">Tests</h2>
+<p><code>tests/test_check_glibc.py</code>: a promised and a newer version, folders with odd names and links, static files, every kind of
+unreadable answer, a real program of the test machine, and the two workflows.</p>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">python3 -m unittest tests.test_check_glibc</code></pre></div>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/commands/check-glibc.md"><code>docs/commands/check-glibc.md</code></a> in the public repository.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/commands/build-all.html"><span>Previous</span>scripts/build-all.py - build every binary and the desktop insta…</a><a class="pager-next" href="../../reference/commands/check-local-http.html"><span>Next</span>scripts/check_local_http.py</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#options">Options</a></li><li class="toc-l2"><a href="#environment-exit-codes-output">Environment, exit codes, output</a></li><li class="toc-l2"><a href="#examples">Examples</a></li><li class="toc-l2"><a href="#how-it-works">How it works</a></li><li class="toc-l2"><a href="#security">Security</a></li><li class="toc-l2"><a href="#troubleshooting">Troubleshooting</a></li><li class="toc-l2"><a href="#tests">Tests</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><img src="../../assets/logo.png" alt="" class="logo-mark" width="28" height="28"> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory archive</a><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../gallery/index.html">Screenshots</a><a href="../../learn/credits.html">Credits &amp; licences</a></div>
+    <div class="foot-col foot-col-eco"><p class="foot-h">NEXUS Ecosystem</p><p class="foot-eco"><b>NEXUS Database</b><a rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Docs</a><a rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/lab/">Visual lab</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-database">GitHub</a></p><p class="foot-eco"><b>NEXUS P2P Network</b><a rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">Docs</a><a rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/lab/">Visual lab</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-network">GitHub</a></p><p class="foot-eco"><b>NEXUS P2P IDE</b><a rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">Docs</a><a rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/visuals/">Visual lab</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-ide">GitHub</a></p></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

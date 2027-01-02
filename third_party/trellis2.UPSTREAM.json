@@ -1,0 +1,17 @@
+{
+  "schema": "nexus-upstream-pin/v1",
+  "name": "trellis2",
+  "description": "Microsoft TRELLIS.2: generative 4B O-Voxel PBR text/image-to-3D asset reference (3DCAD-01, U36). Metadata pin only; NO weights bundled and NO upstream code vendored.",
+  "repository": "https://github.com/microsoft/TRELLIS.2",
+  "branch": "HEAD",
+  "licence": "MIT",
+  "commit": "75fbf0183001ed9876c8dbb35de6b68552ee08bd",
+  "checked_on": "2026-12-29",
+  "licence_hash_verified": false,
+  "isolation": {
+    "vendored": false,
+    "linked_or_compiled": false,
+    "silent_weight_bundle": false,
+    "rule": "Read-only metadata pin. Large weights remain opt-in download/sidecar packs only (CCR-5); preserve MIT LICENSE/NOTICE if any code is ever reused."
+  }
+}

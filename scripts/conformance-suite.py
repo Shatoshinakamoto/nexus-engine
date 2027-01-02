@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
-"""Conformance suite runner per claimed task (`UNX-QA-03`).
+"""Conformance suite runner: one suite per claimed task.
 
 One suite per task the bundled backend claims (the `supported_capabilities`
 of `nexus-native-nxm` in `crates/nexus-runtime/src/backend_protocol.rs`,
-plus the additive API-05 rerank surface and the RUN-04/API-13/RUN-15
-utility surfaces). Each suite is a list of named checks against the
-runtime's HTTP surface; a check is (name, ok, evidence).
+plus the additive rerank surface and the utility surfaces: speculative
+preview, generation schema, adapter check, taxonomy and model stores).
+Each suite is a list of named checks against the runtime's HTTP surface;
+a check is (name, ok, evidence).
 
 Usage:
     python3 scripts/conformance-suite.py --base-url http://127.0.0.1:8080 \
@@ -24,9 +25,10 @@ model; without one, the runner reports the suite as `blocked` with the
 model-load failure as evidence - blocked is not pass. The declared
 isolated backends' tasks (text-to-image, text-to-speech) have suites
 that check the *declared* surface (catalog + generation-schema support)
-rather than a live backend, per `UNX-D6`: they are `declared` suites and
+rather than a live backend: they are `declared` suites and
 cannot pass a bundled-only runtime.
 """
+# Plan row: UNX-QA-03. It stays out of the text above because --help prints that text.
 import argparse
 import base64
 import json
@@ -71,9 +73,9 @@ SUITES = {
         "kind": "blocked-without-model",
         "route": "POST /v1/chat/completions",
         "checks": [
-            "a json_schema response_format answer parses and matches the schema (constrained decoding, RUN-05)",
+            "a json_schema response_format answer parses and matches the schema (constrained decoding)",
             "the Ollama format field takes the same schema on /api/chat",
-            "an unsupported schema keyword is refused with its named reason, never ignored (API-13)",
+            "an unsupported schema keyword is refused with its named reason, never ignored",
         ],
     },
     "reasoning": {
@@ -127,7 +129,7 @@ SUITES = {
         "kind": "executable",
         "route": "GET /nexus/generation/schema",
         "checks": [
-            "the schema names UNX-API-13 and every task's parameters",
+            "the schema carries its id (UNX-API-13) and every task's parameters",
             "alias resolution resolves nucleus to top_p and DPM++ 2M Karras to dpm++_2m_karras",
             "unknown names resolve to null, never a guess",
         ],
@@ -137,7 +139,7 @@ SUITES = {
         "route": "POST /v1/nexus/adapters/validate",
         "checks": [
             "a fitting adapter answers ok",
-            "a non-fitting adapter is refused with field and reason (RUN-15 acceptance)",
+            "a non-fitting adapter is refused with field and reason",
         ],
     },
     "taxonomy-and-stores": {
@@ -152,7 +154,7 @@ SUITES = {
         "kind": "declared",
         "route": "declared backend sd-cpp-isolated",
         "checks": [
-            "the backend is declared, never bundled (UNX-D6)",
+            "the backend is declared, never bundled",
             "the scheduler registry offers the nine neutral schedulers",
         ],
     },
@@ -160,7 +162,7 @@ SUITES = {
         "kind": "declared",
         "route": "declared backend whisper-piper-isolated",
         "checks": [
-            "the backend is declared, never bundled (UNX-D6)",
+            "the backend is declared, never bundled",
             "the voice/speed/sample-rate parameters are named in the schema",
         ],
     },
@@ -231,7 +233,7 @@ def suite_generation_schema(t):
     checks.append(("the OpenAI dialect refuses presence_penalty with a named reason",
                    "presence_penalty" in body.get("openai_dialect", {}).get("refused", {}),
                    ""))
-    checks.append(("every isolated backend is declared, never bundled (UNX-D6)",
+    checks.append(("every isolated backend is declared, never bundled",
                    all("not bundled" in b.get("notes", "")
                        for b in body.get("backend_support", [])
                        if b["backend_id"].endswith("-isolated")),
@@ -485,7 +487,7 @@ def suite_declared(task, t):
     status, body = t.get("/v1/nexus/backends")
     declared = status == 200 and isinstance(body, dict) and \
         (f"{task}" in json.dumps(body) or "isolated" in json.dumps(body))
-    checks.append(("the backend is declared, never bundled (UNX-D6)",
+    checks.append(("the backend is declared, never bundled",
                    declared, f"status={status}"))
     if task == "text-to-speech" and LIVE_TTS_MODEL:
         status, raw = t.post_raw("/v1/audio/speech", {"model": LIVE_TTS_MODEL, "voice": "default",
@@ -600,7 +602,7 @@ def main():
     except (urllib.error.URLError, OSError) as e:
         print(f"conformance-suite: cannot reach {args.base_url}: {getattr(e, 'reason', e)}", file=sys.stderr)
         return 3
-    lines = ["# Conformance report (`UNX-QA-03`)", "",
+    lines = ["# Conformance report", "",
              f"Base URL: `{args.base_url}`; suites: {len(results)}", ""]
     failed = False
     for task, kind, checks, verdict in results:

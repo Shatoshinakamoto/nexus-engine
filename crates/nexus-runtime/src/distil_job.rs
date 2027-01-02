@@ -15,6 +15,8 @@
 //!  - CWE-59: input links refused, the output is never overwritten. NIST SI-7: signed and self-verified update.
 //!  - CWE-209 / CWE-532: errors name line numbers and fixed texts, never row content.
 //!  - NIST SC-5: the stop hook is polled between lessons and steps. CPU only; no GPU device is created.
+//!  - CWE-693: the question and the text of every lesson pass the content check of the chat routes. A refused row is
+//!    left out and counted, so the student never learns from it.
 //!
 //! Dependencies: `lora_train` (trainer), `lora_overlay`, `nxu` (sign, verify, write), `nexus-distil` (gate, overlap).
 
@@ -34,6 +36,7 @@ use crate::lora_train::{
     TrainExample, TrainMode, MAX_DATA_BYTES, MAX_DATA_ROWS, MAX_FIELD_BYTES, MAX_TRAIN_SEQ,
     MAX_TRAIN_STEPS,
 };
+use crate::media_stream_gate::LocalTextGate;
 use crate::nxu;
 use crate::sampler::GenParams;
 use crate::tokenizer::ChatMessageInput;
@@ -170,6 +173,8 @@ pub struct DistilReport {
     pub answers_dropped: u64,
     /// Rows left out because they were longer than `max_seq`.
     pub too_long: u64,
+    /// Rows left out because the content check refused the question or the text to learn.
+    pub refused: u64,
     pub first_loss: f64,
     pub last_loss: f64,
     pub teacher_seconds: f64,
@@ -468,9 +473,11 @@ struct Lessons {
     list: Vec<Lesson>,
     answers_dropped: u64,
     too_long: u64,
+    refused: u64,
 }
 
 /// Lets the teacher prepare up to `want` lessons in file order.
+#[allow(clippy::too_many_arguments)] // one internal caller; the arguments are the parts of one job
 fn prepare(
     teacher: &NexusEngine,
     student: &NexusEngine,
@@ -478,6 +485,7 @@ fn prepare(
     want: usize,
     mode: Mode,
     s: &DistilSettings,
+    text_gate: &LocalTextGate,
     stop: &dyn Fn() -> Option<&'static str>,
     progress: &dyn Fn(&str, usize, usize),
 ) -> Result<Lessons, String> {
@@ -489,6 +497,7 @@ fn prepare(
         list: Vec::new(),
         answers_dropped: 0,
         too_long: 0,
+        refused: 0,
     };
     let mut cache = 0;
     for r in rows {
@@ -497,6 +506,11 @@ fn prepare(
         }
         if let Some(why) = stop() {
             return Err(why.into());
+        }
+        // SECURITY: before the teacher sees it (CWE-693).
+        if text_gate.check_prompt(&r.prompt).is_err() {
+            out.refused += 1;
+            continue;
         }
         let own;
         let text = match (s.text, &r.answer) {
@@ -516,6 +530,11 @@ fn prepare(
                 }
             },
         };
+        // SECURITY: the text to learn, from the teacher or from the file.
+        if text_gate.check_output(text).is_err() {
+            out.refused += 1;
+            continue;
+        }
         let ex = match chat_example(student, &r.prompt, text) {
             Ok(ex) if ex.ids.len() <= s.max_seq => ex,
             _ => {
@@ -627,6 +646,7 @@ pub fn distil_job(
         s.steps.saturating_mul(batch),
         mode,
         s,
+        &LocalTextGate::for_command(job.teacher, "distil"),
         stop,
         progress,
     )?;
@@ -822,6 +842,7 @@ pub fn distil_job(
         update_id,
         answers_dropped: lessons.answers_dropped,
         too_long: lessons.too_long,
+        refused: lessons.refused,
         first_loss,
         last_loss,
         teacher_seconds,

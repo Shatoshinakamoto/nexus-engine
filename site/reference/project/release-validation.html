@@ -32,16 +32,16 @@
 <nav class="eco" aria-label="NEXUS projects"><div class="eco-in"><span class="eco-h">NEXUS projects</span><a class="eco-link is-here" aria-current="true" href="../../index.html">Engine</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Database</a><a class="eco-link" rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">P2P Network</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">IDE</a></div></nav>
 <div class="shell">
 <nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
-<a class="side-link" href="../../reference/features/index.html">Features (232)</a>
-<a class="side-link" href="../../reference/configuration/index.html">Configuration (25)</a>
-<a class="side-link" href="../../reference/commands/index.html">Commands (141)</a>
-<a class="side-link" href="../../reference/files/index.html">Files and formats (50)</a>
+<a class="side-link" href="../../reference/features/index.html">Features (256)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (27)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (147)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (52)</a>
 <a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
-<a class="side-link" href="../../reference/specs/index.html">Specifications (10)</a>
-<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (82)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (11)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (83)</a>
 <a class="side-link" href="../../reference/research/index.html">Research (70)</a>
 <a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
-<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (17)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (18)</a>
 <a class="side-link" href="../../reference/security/index.html">Security (4)</a>
 <a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
 <a class="side-link" href="../../reference/release/index.html">Release (2)</a>
@@ -77,8 +77,8 @@ the release checklist.</p>
 </tr>
 <tr>
 <td>Node.js</td>
-<td><strong>22.5</strong></td>
-<td>native <code>node:sqlite</code> is used by the gateway and CLI</td>
+<td><strong>22.13</strong> (in the 23 line 23.4)</td>
+<td>the gateway and the CLI use <code>node:sqlite</code>, which works without a flag from these versions on</td>
 </tr>
 <tr>
 <td>Python</td>
@@ -276,7 +276,7 @@ docker compose <span class="hljs-built_in">exec</span> ollama ollama pull llama3
 <li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span><code>docs/README.md</code> index links resolve <em>(verified by <code>T2-F20-04</code> and <code>coverage-audit.py --check</code> on 2026-11-22)</em></li>
 <li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span><code>LICENSE-MIT</code> and <code>LICENSE-APACHE</code> present (dual license, matches <code>license = &quot;MIT OR Apache-2.0&quot;</code> in <code>Cargo.toml</code>)</li>
 <li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span><code>SECURITY.md</code> reporting path verified</li>
-<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span><code>CONTRIBUTING.md</code> instructions match the actual toolchain versions (Rust &gt;= 1.75, Node &gt;= 22.5, Python &gt;= 3.10)</li>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span><code>CONTRIBUTING.md</code> instructions match the actual toolchain versions (Rust &gt;= 1.95, Node &gt;= 22.13, Python &gt;= 3.10; compared again on 2026-12-26)</li>
 <li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span><code>docs/CHANGELOG.md</code> has the final <code>0.1.0</code> release tag entry <em>(currently tracks <code>[Unreleased]</code> and <code>[0.1.0-m4]</code> prior to tagging <code>v0.1.0</code>)</em></li>
 <li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span>no machine-specific Antigravity paths remain in tracked source/docs: <code>grep -RInE '/home/user|jetski/scratch' --exclude-dir=.git --exclude-dir=.agents --exclude-dir=node_modules --exclude-dir=target --exclude-dir=e2e-reports --exclude-dir=scratch --exclude='fix-e2e-paths.py' --exclude='RELEASE_CHECKLIST.md' --exclude='RELEASE-VALIDATION.md' .</code> returns no results</li>
 <li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span>no secrets or <code>.env</code> values committed <em>(verified by <code>T2-F20-03</code> on 2026-11-22)</em></li>
@@ -303,8 +303,9 @@ binaries to the GitHub release.</p>
 <hr>
 <h2 id="8-known-constraints-to-carry-into-m5">8. Known constraints to carry into M5</h2>
 <ol>
-<li><strong>Node 22.5+ is mandatory.</strong> Node 20 (used by the previous CI draft) fails
-at <code>import { DatabaseSync } from 'node:sqlite'</code>.</li>
+<li><strong>Node 22.13+ is mandatory</strong> (in the 23 line 23.4+). Node 20 (used by the previous CI draft) fails
+at <code>import { DatabaseSync } from 'node:sqlite'</code>. So do 22.5 to 22.12 and 23.0 to 23.3, which have the module only
+behind the flag <code>--experimental-sqlite</code>.</li>
 <li><strong>Python deps are not vendored.</strong> <code>numpy</code>, <code>scipy</code>, and <code>safetensors</code> must be
 installed; <code>setup-dev.sh</code> handles this in <code>.venv</code>.</li>
 <li><strong>Track 2 includes native <code>.nexus</code> compilation/inference (<code>nexus-runtime</code>)</strong> alongside kernel/IR tools; Tier 4 scenarios validate compilation and kernel equivalence cleanly, while real-hardware tok/s benchmarks remain under <code>N9/M9</code>.</li>

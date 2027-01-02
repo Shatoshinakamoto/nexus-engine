@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Training on other computers, from the order to the checked add-on · NEXUS Engine</title>
+<meta name="description" content="How another computer trains an add-on for your model, or yours trains one for somebody else. Who can read the data, how the machine is chosen, how the result is checked, repeated and shared, and what credits do.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="Training on other computers, from the order to the checked add-on">
+<meta property="og:description" content="How another computer trains an add-on for your model, or yours trains one for somebody else. Who can read the data, how the machine is chosen, how the result is checked, repeated and shared, and what credits do.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../favicon.png" type="image/png">
+<link rel="icon" href="../favicon.ico" sizes="any">
+<link rel="stylesheet" href="../assets/site.css">
+<script src="../assets/theme.js"></script>
+</head>
+<body data-root="../" data-section="learn">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../index.html"><img src="../assets/logo.png" alt="" class="logo-mark" width="28" height="28"><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../learn/index.html" aria-current="true">Learn</a><a href="../tutorials/index.html">Tutorials</a><a href="../examples/index.html">Examples</a><a href="../lab/index.html">Visual Lab</a><a href="../api/index.html">API</a><a href="../benchmarks/index.html">Benchmarks</a><a href="../test-history/index.html">TestHistory</a><a href="../reference/index.html">Reference</a><a href="../roadmap/index.html">Roadmap</a><a href="../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<nav class="eco" aria-label="NEXUS projects"><div class="eco-in"><span class="eco-h">NEXUS projects</span><a class="eco-link is-here" aria-current="true" href="../index.html">Engine</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Database</a><a class="eco-link" rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">P2P Network</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">IDE</a></div></nav>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Learn <span class="count">1</span></summary><ul><li><a href="../learn/index.html">Overview</a></li></ul></details>
+<details class="side-group"><summary>Start here <span class="count">3</span></summary><ul><li><a href="../learn/full-stack-architecture.html">The map for engineers: crates, packages, processes and files</a></li><li><a href="../learn/engine.html">How NEXUS fits together</a></li><li><a href="../learn/glossary.html">Glossary</a></li></ul></details>
+<details class="side-group"><summary>The model runtime <span class="count">7</span></summary><ul><li><a href="../learn/mathematical-foundations.html">The formulas the runtime really computes</a></li><li><a href="../learn/serving-engine-kv-batching-speculative.html">Serving several people at once</a></li><li><a href="../learn/quick-decisions.html">Quick decisions: yes, no or a label</a></li><li><a href="../learn/connect-other-programs.html">Use NEXUS with programs made for other AI services</a></li><li><a href="../learn/search-by-meaning.html">Search by meaning</a></li><li><a href="../learn/seeing-and-hearing.html">Seeing and hearing</a></li><li><a href="../learn/better-answers.html">Trading time for better answers</a></li></ul></details>
+<details class="side-group"><summary>Running big models <span class="count">3</span></summary><ul><li><a href="../learn/big-models.html">Models bigger than your memory</a></li><li><a href="../learn/low-bit-and-experts.html">Running big models with less memory</a></li><li><a href="../learn/will-it-run.html">Will this model run on my computer, and how fast?</a></li></ul></details>
+<details class="side-group"><summary>New execution methods <span class="count">5</span></summary><ul><li><a href="../learn/rubiks-cube-runtime.html">The Rubik's Cube runtime: sharing one model between many chats</a></li><li><a href="../learn/mid-prompt-injection.html">Adding a message while the model answers</a></li><li><a href="../learn/sweep-modes.html">Reading documents longer than the model can hold</a></li><li><a href="../learn/neuro-synaptic.html">The Neuro-Synaptic gate</a></li><li><a href="../learn/generative-cortex.html">Making pictures, speech, music and short clips on your own computer</a></li></ul></details>
+<details class="side-group"><summary>Model files and formats <span class="count">4</span></summary><ul><li><a href="../learn/file-formats.html">Model files and formats</a></li><li><a href="../learn/direct-loading.html">Running the model files you already have</a></li><li><a href="../learn/native-backends-and-backports.html">What NEXUS calculates itself and what other programs do</a></li><li><a href="../learn/model-detection-and-unx.html">Finding out what a model file is before it is loaded</a></li></ul></details>
+<details class="side-group" open><summary>Making and changing models <span class="count">3</span></summary><ul><li><a href="../learn/model-production-growth-and-dp.html">Making new models from existing ones</a></li><li><a href="../learn/distillation.html">Distillation, a stronger model teaches a weaker one</a></li><li><a href="../learn/training-on-other-computers.html" aria-current="page">Training on other computers, from the order to the checked add-on</a></li></ul></details>
+<details class="side-group"><summary>Agents and tools <span class="count">11</span></summary><ul><li><a href="../learn/tool-calls.html">How models call tools</a></li><li><a href="../learn/workflows.html">Workflows and missions</a></li><li><a href="../learn/terminal-agent.html">The nexus terminal agent</a></li><li><a href="../learn/develop-and-coordinator.html">The Develop tab and coordinator workflows</a></li><li><a href="../learn/teams.html">The Teams view, one leading agent and its helpers</a></li><li><a href="../learn/browser-agent.html">The browser agent and remote hands</a></li><li><a href="../learn/documents-and-notebook.html">Reading documents and asking your own sources</a></li><li><a href="../learn/open-knowledge.html">Free knowledge sources and their licences</a></li><li><a href="../learn/memory-and-learning.html">What NEXUS can remember and learn</a></li><li><a href="../learn/quality-and-docs-hub.html">The quality hub and the documenter</a></li><li><a href="../learn/terminal-extras.html">More commands of the terminal program nexus</a></li></ul></details>
+<details class="side-group"><summary>The peer network <span class="count">2</span></summary><ul><li><a href="../learn/peer-swarm.html">The peer swarm</a></li><li><a href="../learn/network-training.html">Training together over the network</a></li></ul></details>
+<details class="side-group"><summary>Scores, sharing and licences <span class="count">5</span></summary><ul><li><a href="../learn/benchmark-scores.html">Benchmark scores you can check</a></li><li><a href="../learn/community-hub.html">The community sharing hub</a></li><li><a href="../learn/licences-and-routing.html">Licences and routing with the 9router tab</a></li><li><a href="../learn/settings-share-codes.html">Export, import and share your settings</a></li><li><a href="../learn/sheets.html">Plain text sheets for measured numbers</a></li></ul></details>
+<details class="side-group"><summary>Desktop, security and operations <span class="count">7</span></summary><ul><li><a href="../learn/model-library.html">Finding, downloading and keeping models</a></li><li><a href="../learn/when-something-goes-wrong.html">When something goes wrong</a></li><li><a href="../learn/sandbox-and-mcp-security.html">How NEXUS limits what tools and helper programs can do</a></li><li><a href="../learn/configuration-master-guide.html">Settings: where they come from and which one wins</a></li><li><a href="../learn/desktop-cogentic-and-safeguards.html">NEXUS Desktop: the app, its views and its safeguards</a></li><li><a href="../learn/connections-and-signatures.html">How NEXUS protects connections and files</a></li><li><a href="../learn/credits.html">Credits and licences</a></li></ul></details></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../learn/index.html">Learn</a><span class="sep">/</span><span>Making and changing models</span><span class="sep">/</span><span>Training on other computers, from the order to the checked add-on</span></p>
+<article class="content prose">
+<h1 id="training-on-other-computers">Training on other computers</h1>
+<div class="page-meta"><p class="meta-status"><span class="status status-partial" title="Some of the done-when text is built; the rest is missing or blocked.">partial</span> <span class="meta-note">The whole service ran with a real model on one Linux cloud computer that played both sides. Two different computers, Windows and macOS have not been tried, and no add-on made this way has yet given more right answers.</span></p><p class="meta-links"><a class="pill" href="../reference/features/lora-training-service.html">Full reference: LoRA training on another machine</a><a class="pill" href="../reference/features/lora-data-handover.html">Full reference: Encrypted hand-over of training data</a><a class="pill" href="../reference/commands/lora-provider.html">Full reference: nexus-runtime lora-provider</a><a class="pill" href="../reference/commands/lora-accept.html">Full reference: nexus-runtime lora-accept</a><a class="pill" href="../reference/commands/lora-compare.html">Full reference: nexus-runtime lora-compare</a><a class="pill" href="../reference/configuration/lora-provider-json.html">Full reference: LoRA provider file</a><a class="pill" href="../reference/commands/nexus-distil.html">Full reference: nexus-distil</a><a class="pill" href="../reference/files/distil-record-formats.html">Full reference: Distillation and LoRA job records</a><a class="pill" href="../tutorials/model-workshop-lora-and-fusion.html">Follow along: Make a tiny model bigger and teach it a sentence</a></p></div>
+
+<aside class="callout plain"><p class="callout-title">In plain English</p><div class="callout-body">
+<p>You want a model to learn from your own questions and answers, but your computer is too slow or too busy. Another computer can do the training and send back a small add-on file, called a LoRA adapter. You choose who may do it, and you measure the add-on yourself before you use it. One thing cannot be avoided: the computer that trains can read your training data. Encryption protects the way there, not the work itself. All of this is off until you use it.</p>
+</div></aside>
+<h2 id="what-is-on-and-what-is-off">What is on and what is off</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Part</th>
+<th>State</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Ordering an add-on</td>
+<td>Only when you do it: in NEXUS Desktop under <strong>Model Workshop › Train LoRA</strong>, or with <code>nexus-distil job</code></td>
+</tr>
+<tr>
+<td>Training for others on your computer</td>
+<td>Off. <code>nexus-runtime lora-provider --config FILE</code> with <code>level</code> set to <code>trusted</code> (people you list) or <code>open</code> (also strangers, with public data only)</td>
+</tr>
+<tr>
+<td>A repeat on a second machine</td>
+<td>Only when you call <code>nexus-distil repeat</code>. The desktop has no button for it</td>
+</tr>
+<tr>
+<td>A finished add-on</td>
+<td>Stored switched off. You switch it on</td>
+</tr>
+<tr>
+<td>Credits</td>
+<td>0 unless you name an amount</td>
+</tr>
+</tbody>
+</table></div>
+<p>Everything here is experimental and on the main branch since 26 December 2026. The public download v0.1.0-alpha.4 (17 December) has none of it, so build the programs from source.</p>
+<h2 id="what-a-job-is">What a job is</h2>
+<p>A job is a signed note. It names the model by its content id, the training file by its hash, the number of rows, who may have the data, the training settings, the memory it needs, the most hours and credits, and the last day to start. It does not contain your questions or your file name.</p>
+<p>You need two files with one JSON object per line, each with <code>prompt</code> and <code>answer</code>:</p>
+<ul>
+<li><strong>The training rows.</strong> They go to the other computer. The last <code>heldout_rows</code> of them are not trained on. The other computer measures on them.</li>
+<li><strong>Your own check rows.</strong> Other rows of the same kind. They never leave your computer, and they decide.</li>
+</ul>
+<p>A job is for a plain add-on. A <a href="distillation.html">lesson with a teacher</a> always stays on your own computer.</p>
+<h2 id="who-can-read-the-training-data">Who can read the training data</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Mark on the data</th>
+<th>Who may train</th>
+<th>Who can read it</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>private</code></td>
+<td>Nobody else. The programs refuse to seal it for anybody</td>
+<td>Only you</td>
+</tr>
+<tr>
+<td><code>trusted</code></td>
+<td>Machines whose keys you list</td>
+<td>The machine you choose can read all of it</td>
+</tr>
+<tr>
+<td><code>public</code></td>
+<td>Also machines you do not know</td>
+<td>A stranger, who may pass it on</td>
+</tr>
+</tbody>
+</table></div>
+<p>The result says that the other computer deleted its copy. <strong>That is its word, and nobody can check it.</strong> Also remember that text can sometimes be read back out of an add-on that was trained on it.</p>
+<h2 id="how-it-works-step-by-step">How it works, step by step</h2>
+<figure class="diagram"><a class="only-dark" href="../diagrams/65d46566b5f3d52a-dark.svg" title="Open the diagram at full size"><img src="../diagrams/65d46566b5f3d52a-dark.svg" alt="You sign a job, other computers claim it, you release the data to one of them, it trains, and you measure the result before you accept it" loading="lazy"></a><a class="only-light" href="../diagrams/65d46566b5f3d52a-light.svg" title="Open the diagram at full size"><img src="../diagrams/65d46566b5f3d52a-light.svg" alt="You sign a job, other computers claim it, you release the data to one of them, it trains, and you measure the result before you accept it" loading="lazy"></a></figure>
+<h3 id="how-the-machine-is-chosen">How the machine is chosen</h3>
+<p>Not by chance, and not by who answers first. <code>nexus-distil claims</code> puts the claims that hold in this order:</p>
+<ol>
+<li>The share of earlier jobs that you accepted, or that people you believe accepted. A few good jobs count less than many.</li>
+<li>Fewer rejected and disputed jobs.</li>
+<li>A rank worked out from the job and the key, the same for every reader.</li>
+</ol>
+<p>A job can ask for a minimum benchmark score. Then a claim counts only with signed proof from that machine. A machine that already trained the same job is refused with <code>trained_it_before</code>, unless you add <code>--again</code>. For a job with the placement <code>open</code>, name the machines you want with <code>--providers</code>: anybody can make a new key.</p>
+<h3 id="how-the-add-on-is-checked">How the add-on is checked</h3>
+<p><code>nexus-runtime lora-accept</code> does not use the numbers of the other side. It checks that the files are the signed ones, that the settings are the ordered ones, and that no weight table changes by more than 5 %. Then it measures on your own check rows. The error must fall by at least 1 %. With <code>--check-answers N</code> the model also answers <code>N</code> of them without and with the add-on, and a clear loss is refused. The desktop does this with 20 rows. The end is signed: <code>accepted</code> or <code>rejected</code>.</p>
+<h3 id="how-a-second-machine-repeats-a-job">How a second machine repeats a job</h3>
+<p>The check shows that the add-on helps on your rows. It does not show that it was trained on your data only. Doing the same training again on another machine can show that.</p>
+<ol>
+<li><code>nexus-distil repeat</code> draws whether a result is repeated. The first job of a machine always is, later ones less often, but never fewer than 1 in 20. The draw is a signature that only you can make, so the machine cannot know it beforehand.</li>
+<li>The second job goes the usual way. The first machine is left out, so a job for machines you trust must name at least two.</li>
+<li><code>nexus-runtime lora-compare</code> measures how far the two add-ons are apart. Up to 2 % in the worst table is <code>agrees</code>. Above that the job is <strong>disputed</strong>: it counts for neither machine, and the add-on cannot be shared, until a third machine agrees with one of them.</li>
+</ol>
+<p>Why 2 %? Honest computers round a little differently. In <a href="../reference/features/lora-training-service.html">the measurements behind this limit</a> they were at most 0.31 % apart, and one changed answer of 40 gave 73 %. Other processors were only imitated on one machine, and no archived run holds these numbers.</p>
+<h3 id="what-credits-do">What credits do</h3>
+<p>A job names the most it may cost, and 0 means free. A provider can set a price, also 0 by default, and then refuses jobs that allow less. Credits belong to a gateway with a training board; the files alone move none. For a job with credits, check the add-on within seven days, because the gateway pays the machine after that.</p>
+<h3 id="how-the-files-travel">How the files travel</h3>
+<p>The programs on this page open no network connection. They read and write folders. You can move the files with a shared folder, a stick or <code>scp</code>. Or the program <code>p2pai train</code> of the NEXUS P2P network carries them over a gateway with a <a href="https://p2p-ai-docs.vercel.app/learn/training-board.html" rel="noopener noreferrer" class="ext">training board</a>. <code>p2pai train provide</code> does the same for the side that trains. Every file is signed or named by a signed record, so the way does not have to be trusted.</p>
+<h2 id="order-an-add-on-in-nexus-desktop">Order an add-on in NEXUS Desktop</h2>
+<ol>
+<li>Open <strong>Model Workshop › Train LoRA</strong> and choose <strong>Where to train</strong>: <strong>Machines I trust</strong> or <strong>The network</strong>. A table shows who can read the data.</li>
+<li>Give the two files. For machines you trust, paste their keys, and give their owners yours (<strong>Show my key</strong>). Set <strong>Hours</strong> to 2: the form says 4, and a provider with the usual limits refuses more than 2.</li>
+<li>Press <strong>Sign the job</strong>. Your data is still at home.</li>
+<li>Let the files travel. The card shows the folder <code>lora-orders/exchange</code>. <code>p2pai train carry --folder FOLDER</code> moves its files. By hand, copy <code>out/JOB.json</code> to the other person's inbox, and their folder <code>outbox/JOB</code> back into <code>in</code>.</li>
+<li>When the job shows <strong>Offer</strong>, press <strong>Send the data</strong>. This is your second yes, for the machine on the screen only. By hand, copy <code>out/JOB.nxl</code> to the inbox, and after the training <code>outbox/JOB</code> into <code>in</code> once more.</li>
+<li>When it shows <strong>Adapter here</strong>, press <strong>Check the adapter</strong>. An accepted add-on is a new version of the model. Switch it on in the tab <strong>Passive training</strong>.</li>
+</ol>
+<p>Signing, sending, checking and removing ask in a system dialog first. The buttons passed <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-26_182324Z_desktop_64beeaf/RUN.md" rel="noopener noreferrer" class="src-link">the window tests on Linux</a>; nobody has clicked through them in the real window yet.</p>
+<h2 id="train-for-somebody-else">Train for somebody else</h2>
+<p>Show your key first. The field <code>signer</code> is what the other person needs:</p>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">cargo build --release -p nexus-distil -p nexus-runtime -p nexus-share
+<span class="hljs-built_in">export</span> PATH=<span class="hljs-string">&quot;<span class="hljs-variable">$PWD</span>/target/release:<span class="hljs-variable">$PATH</span>&quot;</span>
+nexus-distil data-key --key-dir keys
+nexus-share cid base.gguf</code></pre></div>
+<p>Write <code>provider.json</code> with the content id of the model, its licence and the keys you work for:</p>
+<div class="code" data-lang="json" data-title="json"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-punctuation">{</span>
+  <span class="hljs-attr">&quot;level&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;trusted&quot;</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;inbox&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;inbox&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;outbox&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;outbox&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;work&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;work&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;ledger&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;ledger&quot;</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;keys&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;keys&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;adapter_key&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;keys/adapter.pk8&quot;</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;models&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-punctuation">{</span><span class="hljs-attr">&quot;path&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;base.gguf&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;cid&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;MODEL_CID&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;licence&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;apache-2.0&quot;</span><span class="hljs-punctuation">}</span><span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;requesters&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-string">&quot;KEY_OF_THE_OTHER_PERSON&quot;</span><span class="hljs-punctuation">]</span>
+<span class="hljs-punctuation">}</span></code></pre></div>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">nexus-runtime lora-provider --config provider.json --every-minutes 5</code></pre></div>
+<p>It says <code>claimed</code> when it took a job, <code>waiting_for_data</code>, and <code>kept</code>, <code>dropped</code> or <code>failed</code> at the end. Answers are in <code>outbox</code>, one folder per job. It trains one job at a time. Unless you change the file, it gives each job 2 hours, works 240 minutes a day, takes 16 MB of data at most, and trains only on mains power. On macOS the power state is unknown, so nothing starts there until you set <code>require_ac_power</code> to <code>false</code>. A model whose licence is unknown is refused. To stop, set <code>level</code> to <code>off</code>: a running job ends within seconds to a few minutes.</p>
+<h2 id="order-an-add-on-at-the-command-line">Order an add-on at the command line</h2>
+<p>The provider needs your key too: <code>nexus-distil data-key --key-dir keys</code> shows it as <code>signer</code>. Then write <code>job-spec.json</code>, here for 160 rows. <code>sha256sum</code> and <code>wc</code> give hash, size and rows. Several <code>providers</code> stand in sorted order. An <code>alpha_milli</code> of 16000 means 16, and an <code>lr_nano</code> of 200000 means a learning rate of 0.0002:</p>
+<div class="code" data-lang="json" data-title="json"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-punctuation">{</span>
+  <span class="hljs-attr">&quot;base_cid&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;MODEL_CID&quot;</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;data&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span><span class="hljs-attr">&quot;sha256&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;HASH_OF_THE_FILE&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;bytes&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">91234</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;rows&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">160</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;class&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;trusted&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;heldout_rows&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">24</span><span class="hljs-punctuation">}</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;placement&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;trusted&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;providers&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-string">&quot;SIGNER_OF_THE_PROVIDER&quot;</span><span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;settings&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span><span class="hljs-attr">&quot;steps&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">40</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;batch&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">1</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;rank&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">8</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;alpha_milli&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">16000</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;lr_nano&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">200000</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;max_seq&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">512</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;seed&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">1</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;top_k&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">0</span><span class="hljs-punctuation">}</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;needs&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span><span class="hljs-attr">&quot;ram_mb&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">4096</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;vram_mb&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">0</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;disk_mb&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">256</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;max_hours&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">1</span><span class="hljs-punctuation">}</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;price_cap&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">0</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;expires_at&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;2027-01-05T12:00:00Z&quot;</span>
+<span class="hljs-punctuation">}</span></code></pre></div>
+<p><code>job</code> prints the job's id as <code>job_cid</code>. Put it in the place of <code>JOB</code>:</p>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">nexus-distil job job-spec.json --ledger ledger --key-dir keys
+<span class="hljs-comment"># copy ledger/JOB.json to the provider&#x27;s inbox, and its folder outbox/JOB back as from-a</span>
+nexus-distil claims ledger/JOB.json from-a --ledger ledger --key-dir keys
+nexus-distil release ledger/JOB.json from-a --data train.jsonl --out JOB.nxl --ledger ledger --key-dir keys --release-yes
+<span class="hljs-comment"># copy JOB.nxl to the inbox, wait, and copy outbox/JOB back again</span>
+nexus-runtime lora-accept --job ledger/JOB.json --from from-a --model base.gguf --data train.jsonl \
+  --heldout own-rows.jsonl --ledger ledger --key-dir keys --out accepted.nxu --check-answers 100
+nexus-runtime run base.gguf --chat --prompt <span class="hljs-string">&quot;What is 17 times 6?&quot;</span> --adapter accepted.nxu</code></pre></div>
+<p>A claim waits 24 hours for its data. Without <code>--release-yes</code> the data stays where it is:</p>
+<div class="code" data-lang="text" data-title="text"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">error: release_needs_yes</code></pre></div>
+<p>A tiny test model gave this after 60 steps on 50 rows (ids and some fields left out):</p>
+<div class="code" data-lang="text" data-title="text"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">{"state":"accepted","reason":"accepted", ... "loss":{"before_micro":5530591,"after_micro":4052671}, ...
+ "largest_change":0.020632210526176874,"adapter":"accepted.nxu","standing":{"accepted":1,"rejected":0,"disputed":0}}</code></pre></div>
+<p>The next commands draw for a repeat, compare the two add-ons, and prepare one for the <a href="community-hub.html">community hub</a>. <code>RESULT_CID</code> is the <code>result_cid</code> that <code>lora-accept</code> printed. When the draw says yes, <code>repeat</code> prints a second job. Send it the same way; the <code>result_cid</code> of its check is <code>SECOND_CID</code>:</p>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">nexus-distil repeat RESULT_CID --ledger ledger --key-dir keys
+nexus-runtime lora-compare --first RESULT_CID --first-adapter accepted.nxu --second SECOND_CID \
+  --second-adapter second.nxu --ledger ledger --key-dir keys
+nexus-distil share RESULT_CID --adapter accepted.nxu --title <span class="hljs-string">&quot;Unit conversions&quot;</span> --base-name my-base-model \
+  --base-licence apache-2.0 --licence-file LICENSE --out to-share --ledger ledger --key-dir keys --leak-yes</code></pre></div>
+<h2 id="what-was-measured">What was measured</h2>
+<p>In <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-26_134434Z_lora-service_b736f35/RUN.md" rel="noopener noreferrer" class="src-link">the first run with a real model</a>, Qwen2.5 with 0.5 billion parameters learned from 136 questions in 40 steps. A Linux cloud machine with 4 processor cores needed 5.1 minutes and 10.7 GiB of memory. The check took 8.4 minutes. The error on unseen questions fell by 29 %, but the right answers went from 15 to 13 of 24, which is too few to tell. So the service works, and it has not made a model better yet. <a href="distillation.html">A lesson with a teacher</a> even made one clearly worse, although its error had fallen.</p>
+<aside class="callout secure"><p class="callout-title">How it is kept safe</p><div class="callout-body">
+<ul>
+<li>Off means off: a missing, broken or removed settings file stops the training for others (CWE-636, CWE-862, NIST <code>AC-3</code>).</li>
+<li>The data is sealed for one machine with AES-256-GCM. The key comes from X25519 and ML-KEM-768 together (CWE-311, NIST <code>SC-8</code>).</li>
+<li>Plain data exists on the other computer only while it trains, and is then overwritten and removed (CWE-459). Limits hold for hours, memory, data and free disk space (CWE-400).</li>
+<li>Jobs, claims, results and verdicts are signed and chained. Two histories of one key end its say (CWE-345, NIST <code>AU-10</code>).</li>
+<li>The runtime route <code>/v1/nexus/training/orders</code> needs the management token (CWE-306).</li>
+</ul>
+</div></aside>
+<aside class="callout honest"><p class="callout-title">What does not work yet</p><div class="callout-body">
+<ul>
+<li>The other computer can keep your data, and its add-on could hide a trigger that no check here finds. Do not give a stranger's add-on tools or secrets.</li>
+<li>A repeat costs a second training and is only a sample. Two machines of one person can agree on the same wrong add-on. A single skipped step of a thousand is not found.</li>
+<li>Training uses the processor only. Plain add-ons only.</li>
+<li>An add-on is valid for 720 hours. After that the programs refuse it.</li>
+<li><code>lora-provider</code> stops with <code>disk-floor</code> when less than 16 GiB of the drive are free. <code>lora-accept</code> does so only when <code>--out</code> names a folder too, such as <code>./accepted.nxu</code>, and only after it has measured.</li>
+<li>Every computer that shares your record folder <code>ledger</code> needs programs of this version. Older ones stop at the new records.</li>
+<li>The sealed package format had no outside review.</li>
+</ul>
+</div></aside>
+<aside class="callout source"><p class="callout-title">Where it lives in the code</p><div class="callout-body">
+<ul>
+<li>Jobs, claims, choice, sealing: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-distil/src/claim.rs" rel="noopener noreferrer" class="src-link">claim.rs</a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-distil/src/offers.rs" rel="noopener noreferrer" class="src-link">offers.rs</a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-distil/src/handover.rs" rel="noopener noreferrer" class="src-link">handover.rs</a></li>
+<li>Repeat and sharing: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-distil/src/replay.rs" rel="noopener noreferrer" class="src-link">replay.rs</a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-distil/src/publish.rs" rel="noopener noreferrer" class="src-link">publish.rs</a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-runtime/src/lora_compare.rs" rel="noopener noreferrer" class="src-link">lora_compare.rs</a></li>
+<li>Both sides: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-runtime/src/lora_provider.rs" rel="noopener noreferrer" class="src-link">lora_provider.rs</a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-runtime/src/lora_requester.rs" rel="noopener noreferrer" class="src-link">lora_requester.rs</a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-runtime/src/lora_orders.rs" rel="noopener noreferrer" class="src-link">lora_orders.rs</a></li>
+<li>Desktop: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/claude-ui/src/components/LoraOrders.tsx" rel="noopener noreferrer" class="src-link">LoraOrders.tsx</a></li>
+<li>More detail: <a href="../reference/features/lora-training-service.html">LoRA training on another machine</a> and <a href="../reference/configuration/lora-provider-json.html">the provider file</a></li>
+</ul>
+</div></aside>
+
+</article>
+
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../learn/distillation.html"><span>Previous</span>Distillation, a stronger model teaches a weaker one</a><a class="pager-next" href="../learn/tool-calls.html"><span>Next</span>How models call tools</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#what-is-on-and-what-is-off">What is on and what is off</a></li><li class="toc-l2"><a href="#what-a-job-is">What a job is</a></li><li class="toc-l2"><a href="#who-can-read-the-training-data">Who can read the training data</a></li><li class="toc-l2"><a href="#how-it-works-step-by-step">How it works, step by step</a></li><li class="toc-l3"><a href="#how-the-machine-is-chosen">How the machine is chosen</a></li><li class="toc-l3"><a href="#how-the-add-on-is-checked">How the add-on is checked</a></li><li class="toc-l3"><a href="#how-a-second-machine-repeats-a-job">How a second machine repeats a job</a></li><li class="toc-l3"><a href="#what-credits-do">What credits do</a></li><li class="toc-l3"><a href="#how-the-files-travel">How the files travel</a></li><li class="toc-l2"><a href="#order-an-add-on-in-nexus-desktop">Order an add-on in NEXUS Desktop</a></li><li class="toc-l2"><a href="#train-for-somebody-else">Train for somebody else</a></li><li class="toc-l2"><a href="#order-an-add-on-at-the-command-line">Order an add-on at the command line</a></li><li class="toc-l2"><a href="#what-was-measured">What was measured</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><img src="../assets/logo.png" alt="" class="logo-mark" width="28" height="28"> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../learn/index.html">Guides</a><a href="../tutorials/index.html">Tutorials</a><a href="../examples/index.html">Example apps</a><a href="../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../api/index.html">HTTP API</a><a href="../reference/index.html">Documentation</a><a href="../reference/configuration/environment-variables.html">Environment variables</a><a href="../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../benchmarks/index.html">Benchmarks</a><a href="../test-history/index.html">TestHistory archive</a><a href="../roadmap/index.html">Roadmap and status</a><a href="../gallery/index.html">Screenshots</a><a href="../learn/credits.html">Credits &amp; licences</a></div>
+    <div class="foot-col foot-col-eco"><p class="foot-h">NEXUS Ecosystem</p><p class="foot-eco"><b>NEXUS Database</b><a rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Docs</a><a rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/lab/">Visual lab</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-database">GitHub</a></p><p class="foot-eco"><b>NEXUS P2P Network</b><a rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">Docs</a><a rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/lab/">Visual lab</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-network">GitHub</a></p><p class="foot-eco"><b>NEXUS P2P IDE</b><a rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">Docs</a><a rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/visuals/">Visual lab</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-ide">GitHub</a></p></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../assets/site.js"></script>
+</body>
+</html>

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""NTI-65 study: notebook view - answers from picked sources with citations that resolve, on a local model.
+"""Study: notebook view - answers from picked sources with citations that resolve, on a local model.
 
 Purpose
     Plan row NTI-65 (Open Notebook / NotebookLM idea): the person picks sources, asks questions, and gets answers

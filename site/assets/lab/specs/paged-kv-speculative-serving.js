@@ -66,7 +66,7 @@ export default {
   title: 'Guessing ahead from the text itself',
   summary: 'A model writes one token (a piece of a word) at a time. When the last few tokens appeared earlier in the text, the runtime copies what followed them as a guess. The model checks the whole guess in one pass and keeps the part that is right.',
   status: 'opt-in',
-  statusNote: 'Set NEXUS_SPECULATIVE=prompt-lookup. Only for answers with temperature 0 (no randomness) and no repetition penalty. NEXUS_SPEC_DRAFT sets the longest guess, NEXUS_SPEC_ADAPTIVE=1 adapts it, NEXUS_SPEC_AUTO_OFF=0 never stops.',
+  statusNote: 'Set NEXUS_SPECULATIVE=prompt-lookup, or (main branch since 26 December 2026) save speculative_decoding. Only at temperature 0 and without a repetition penalty. NEXUS_SPEC_DRAFT sets the longest guess, NEXUS_SPEC_AUTO_OFF=0 never stops.',
   sources: [
     { path: 'crates/nexus-runtime/src/speculative.rs', symbols: ['PromptLookupConfig', 'PromptLookupDrafter', 'draft', 'ngram_n', 'draft_m', 'PROMPT_LOOKUP_MAX_DRAFT_M', 'verify_greedy_speculative_step'] },
     { path: 'crates/nexus-runtime/src/spec_auto_off.rs', symbols: ['MIN_PROPOSED', 'MIN_ACCEPT_PCT', 'should_stop', 'enabled'] },

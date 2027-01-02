@@ -35,6 +35,10 @@ export function WorkspacePicker({ props, value, onChange }: { props: DevPanelPro
       setPath("");
     }
   };
+  const browse = async () => {
+    const r = await bridge.dialog.pickFolder();
+    if (!r.cancelled && r.paths[0]) setPath(r.paths[0]);
+  };
   return (
     <div className="row">
       {props.workspaces.length ? (
@@ -42,6 +46,9 @@ export function WorkspacePicker({ props, value, onChange }: { props: DevPanelPro
       ) : (
         <>
           <Input aria-label="Folder to attach" value={path} onChange={(e) => setPath(e.target.value)} placeholder="Full path of the project folder" style={{ minWidth: 260 }} />
+          <Button size="sm" variant="ghost" icon="folder" onClick={() => void browse()}>
+            Browse…
+          </Button>
           <Button size="sm" icon="folder" disabled={!path.trim()} onClick={() => void attach()}>
             Attach folder
           </Button>

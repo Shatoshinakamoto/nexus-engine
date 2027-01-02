@@ -133,7 +133,7 @@ Delivered: Gemma 3 describes PNG and JPEG pictures natively (7/7 camera-size). S
 Delivered: EmbeddingGemma, Qwen3-Embedding and the BERT family run natively and beat the mean-row baseline. Source: `docs/roadmap/NATIVE-RUNTIME-PLAN.md:53`.
 
 - [x] PRC-14 (BUILD) cross-encoder rerank; nomic-bert-moe, Jina and ModernBERT: built 2026-12-12 (rerank for BERT, ModernBERT and Jina v2; [run](../../HistoryTest/runs/2026-12-12_132940Z_runtime-rerank_f151346/RUN.md), [page](../features/native-rerank.md))
-- [x] PRC-14b (BUILD) `nomic-bert-moe` encoder; reference runs for Jina v2 and ModernBERT embedding models (no head) — `nomic-bert-moe` GGUF spec (`expert_count`, `expert_used_count`, `moe_every_n_layers`, `expert_ff`) in `crates/nexus-ollama/src/encoder.rs` + MoE top-k SwiGLU `BlockFfn::Moe` in `crates/nexus-runtime/src/encoder_bert.rs`; `encoder::tests` (3/3) & `encoder_bert::tests` (3/3).
+- [x] PRC-14b (BUILD) `nomic-bert-moe` encoder; reference runs for Jina v2 and ModernBERT embedding models (no head) — `nomic-bert-moe` GGUF spec (`expert_count`, `expert_used_count`, `moe_every_n_layers`, `expert_ff`) in `crates/nexus-ollama/src/encoder.rs` + MoE top-k SwiGLU `BlockFfn::Moe` in `crates/nexus-runtime/src/encoder_bert.rs`; `encoder::tests` (3/3) & `encoder_bert::tests` (3/3). Note of 2026-12-26: only a very small made-up model of this family runs; the published `nomic-embed-text` v2 files are refused ([why](../features/native-embeddings.md)).
 
 ## NRT-3
 
@@ -553,8 +553,8 @@ Found while the sandboxes were made stricter and the release files were repaired
 - [ ] PRC-76 (PC) run the speech and voice helpers in the `GpuHelper` sandbox with a real program. Only test programs have
   run in it so far. Linux on x86-64, because the filter exists only there. Done when a real transcription and a real
   spoken answer come out right, and no call that they need is refused.
-- [ ] PRC-77 (BUILD) first-run setup, step "Find NEXUS": offer the engine built in the same repository as a suggestion that
-  the person confirms. Never start a program from that folder without the confirmation.
+- [x] PRC-77 (BUILD) first-run setup, step "Find NEXUS": offer the engine built in the same repository as a suggestion that
+  the person confirms. Never start a program from that folder without the confirmation. — Done 2027-01-01: `detect_same_repo_checkout` and `find_setup` in `claude-rust/core/src/setup_host.rs` detect the enclosing `nexus-engine` checkout (regular `Cargo.toml` + `crates/nexus-proxy/Cargo.toml` + `crates/nexus-runtime/Cargo.toml`, refusing symlinks/UNC/traversal) and suggest it strictly as `source: "checkout"` (never `"bundled"`), so `bridge.rs` still requires native path confirmation before running `--version`; tested by `prc77_detects_same_repo_checkout_as_confirmation_required_suggestion`.
 
 ## Modules that nothing calls (added 2026-12-26)
 

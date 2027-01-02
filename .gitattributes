@@ -58,6 +58,10 @@ crates/nexus-embodb/testdata/** text eol=lf
 crates/nexus-bench/tests/data/** text eol=lf
 crates/nexus-share/tests/data/hub-authority-vector.json text eol=lf
 
+# Golden outputs of the command line tools and their inputs are compared byte for byte (scripts/cli_golden.py, plan
+# OMS-E7): they keep LF in every checkout.
+tests/golden/cli/** text eol=lf
+crates/nexus-sheet/examples/** text eol=lf
 # Test inputs that are kept byte for byte (-text): prompt texts compared by the token, documents with a SHA-256 and
 # size list, a PDF and an RTF that git takes for text although a changed byte moves their offsets, study texts, and
 # fuzz seeds (one of them is stored with CRLF on purpose, so eol=lf would be wrong here).

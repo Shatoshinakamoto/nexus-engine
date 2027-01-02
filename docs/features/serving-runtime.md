@@ -380,6 +380,24 @@ Q8_0 (cloud, 4 vCPU), a 5-turn chat after a ~870-token system prompt: time to fi
 7.4-9.0 s to 0.44-0.56 s, same tokens ([run](../../HistoryTest/runs/2026-12-07_082137Z_runtime-latency_f2a6568/RUN.md)).
 Changing the KV page format (`set_kv_store`) drops cached prefixes. `NEXUS_PREFIX_CACHE=0` turns it off.
 
+**Callers that must stay apart.** Kept prompts are matched by their tokens alone. Someone who can time an answer could
+learn from a fast one that another caller sent the same beginning (CWE-524, CWE-208).
+
+| Mode | Reuse between requests |
+|---|---|
+| One person on this computer, no tenant headers | on |
+| Any request with `x-nexus-tenant` or `x-nexus-workspace` | off for the whole process from that request on, every caller and model, until restart; what was kept is dropped |
+| `p2p-ai` profile (many people behind a gateway; the only mode that listens beyond this computer) | off, also on disk |
+| Zero-retention mode | off |
+
+The runtime has no sign-in of its own and cannot check who a caller is, so it does not sort kept prompts by caller. A
+caller can only switch reuse off with these headers, never on (open row `BML-16`: keep them per tenant instead).
+Setting `NEXUS_PREFIX_CACHE` yourself keeps your choice in the first three rows. Do not set it on a `p2p-ai` node, and
+set `NEXUS_PREFIX_CACHE=0` when several people reach the runtime without either header, for example through a gateway of
+your own: the runtime cannot tell them apart. Kept prompts are not tied to a chat session or a workspace, and the runtime
+has no call that deletes one; they go when newer prompts push them out, when the model is unloaded or when the process
+ends.
+
 **Across restarts (NXDB-32, opt-in, 2026-12-12):** with `NEXUS_PREFIX_DISK_DIR` set, reused prefixes are also kept on
 disk and the first matching request after a restart reads them (hash-checked, first page recomputed and compared
 bit for bit) instead of recomputing them. See [prefix-disk-cache.md](./prefix-disk-cache.md).
@@ -491,10 +509,10 @@ Two parts of `supervisor.rs` existed but no route reached them: the isolation pr
 ```bash
 export NEXUS_SUPERVISOR_DIR=/opt/nexus/helpers   # absolute, operator-owned
 nexus-runtime ...                                 # sweeps an earlier run's helpers at start
-curl -s -X POST localhost:11434/v1/nexus/supervisor/start \
+curl -s -X POST localhost:11436/v1/nexus/supervisor/start \
   -H "Authorization: Bearer $NEXUS_MANAGEMENT_TOKEN" -H 'content-type: application/json' \
   -d '{"name":"asr","program":"whisper-worker","isolation":"gpu-helper"}'
-curl -s -X POST localhost:11434/v1/nexus/supervisor/sweep -H "Authorization: Bearer $NEXUS_MANAGEMENT_TOKEN"
+curl -s -X POST localhost:11436/v1/nexus/supervisor/sweep -H "Authorization: Bearer $NEXUS_MANAGEMENT_TOKEN"
 ```
 `NEXUS_SUPERVISOR_SWEEP=0` turns the start-up sweep off (the manual route stays).
 

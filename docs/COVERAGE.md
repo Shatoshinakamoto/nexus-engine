@@ -11,8 +11,8 @@ explicitly PLANNED scopes need docs and are labeled as not yet tested.
 |---|---|---|---|---|---|
 | F-01 | Cross-Platform Monorepo Layout (`nexus-engine`) & `.gitignore` | M1 | `docs/features/public-website.md` | `tests/e2e/run_e2e.py` | 18 |
 | F-02 | Comparative Baseline & NEXUS Benchmark Runner (`benchmarks/baseline-runner`) | M4 / M9 (DONE — Preflight & Multi-Host Real Benchmarks Archived; Ongoing GPU Calibration Under RCR/NNS/NRT) | `docs/features/baseline-runner.md` | `tests/e2e/tier1_f01_f10.py` | 20 |
-| F-03 | Unified Transactional SQLite State DB (`crates/nexus-store`) | M1 | `docs/features/nexus-store.md` | `tests/e2e/tier1_f01_f10.py` | 25 |
-| F-04 | Ollama HTTP & SSE Reverse Proxy (`crates/nexus-proxy`) | M2 | `docs/features/nexus-proxy.md` | `tests/e2e/tier1_f01_f10.py` | 21 |
+| F-03 | Unified Transactional SQLite State DB (`crates/nexus-store`) | M1 | `docs/features/nexus-store.md` | `tests/e2e/tier1_f01_f10.py` | 26 |
+| F-04 | Ollama HTTP & SSE Reverse Proxy (`crates/nexus-proxy`) | M2 | `docs/features/nexus-proxy.md` | `tests/e2e/tier1_f01_f10.py` | 23 |
 | F-05 | Data Airlock Tool Output Interceptor (`crates/nexus-airlock`) | M1 | `docs/features/nexus-airlock.md` | `tests/e2e/run_e2e.py` | 24 |
 | F-06 | Token-Budgeted Context Packer & KV-Prefix Stabilizer (`crates/nexus-packer`) | M1 | `docs/features/nexus-packer.md` | `tests/e2e/tier1_f01_f10.py` | 19 |
 | F-07 | Built-In Virtual Tool: `capability.find` (`crates/nexus-packer` & `crates/nexus-proxy`) | M1 | `docs/features/nexus-packer.md` | `tests/e2e/tier1_f01_f10.py` | 18 |
@@ -28,7 +28,7 @@ explicitly PLANNED scopes need docs and are labeled as not yet tested.
 | F-17 | Track 2 Zero-Copy Universal IR Inspector & Paged Block Streamer (`crates/nexus-ir`) | M3 | `docs/features/coordinator-workflows.md` | `tests/e2e/harness.py` | 23 |
 | F-18 | Track 2 SVD Analysis & 1.58-Bit Ternary Post-Training Quantisation Pipeline (`research/weight-compiler`) | M3 | `docs/track2/weight-compiler.md` | `tests/e2e/harness.py` | 17 |
 | F-19 | Track 2 Portable CPU SIMD & WGPU Ternary Kernels (`crates/nexus-ternary-kernels`) | M3 | `docs/features/nexus-ternary-kernels.md` | `tests/e2e/tier1_f11_f20.py` | 13 |
-| F-20 | Mandatory Security Controls & Living `docs/` Suite (`CLAUDE.md` & `docs/`) | M1 | `docs/features/a2a-client.md` | `tests/e2e/run_e2e.py` | 28 |
+| F-20 | Mandatory Security Controls & Living `docs/` Suite (`CLAUDE.md` & `docs/`) | M1 | `docs/features/a2a-client.md` | `tests/e2e/run_e2e.py` | 27 |
 | F-21 | Ollama Store Ingestion, Full GGUF (21 Quants), HuggingFace `.safetensors` & Architecture Classifier (`crates/nexus-ollama`, `crates/nexus-ir`) | M6 | `docs/features/nexus-ollama.md` | `crates/nexus-ollama/tests/compiler_integration.rs` | 16 |
 | F-22 | Unified `.nexus` v1 Binary Container Format, Grouped Ternary/SSM Kernels & Streaming Compiler (`crates/nexus-ollama`, `crates/nexus-ternary-kernels`, `docs/specs/nexus-format.md`) | M6 | `docs/features/nexus-ollama.md` | `crates/nexus-ollama/tests/compiler_integration.rs` | 14 |
 | F-23 | Native `.nexus` Inference Runtime & OpenAI/Ollama HTTP/SSE Server (`crates/nexus-runtime`) | M6 | `docs/features/nexus-runtime.md` | `crates/nexus-runtime/tests/runtime_integration.rs` | 17 |
@@ -48,7 +48,7 @@ explicitly PLANNED scopes need docs and are labeled as not yet tested.
 | F-37 | Merge, Fuse & Quantize Conversion Tooling (`crates/nexus-runtime`, `research/`) | UNX-P0..P9 (code merged; real-run verification PLANNED) | `docs/qa/real-run/README.md` | `planned; no test yet` | 5 |
 | F-38 | UNX Desktop Hand-over Surfaces (`claude-ui`, `claude-rust`) | UNX-P0..P9 (code merged; real-run verification PLANNED) | `docs/project-memory/memory/w8-roadmap-verification.md` | `planned; no test yet` | 12 |
 
-**Features tracked:** 38 · **HTTP routes:** 589 (`86` proxy + `503` runtime) · **CLI commands:** 13
+**Features tracked:** 38 · **HTTP routes:** 646 (`86` proxy + `560` runtime) · **CLI commands:** 13
 
 ## HTTP surface (`crates/nexus-proxy/src/server.rs`)
 
@@ -346,6 +346,63 @@ explicitly PLANNED scopes need docs and are labeled as not yet tested.
 | `GET /v1/nexus/open-knowledge/sources` | yes |
 | `POST /v1/nexus/open-knowledge/search` | yes |
 | `POST /v1/nexus/open-knowledge/sql-check` | yes |
+| `GET /v1/nexus/waits` | yes |
+| `POST /v1/nexus/waits/event` | yes |
+| `POST /v1/nexus/waits/ready` | yes |
+| `GET /v1/nexus/waits/mcp-tools` | yes |
+| `POST /v1/nexus/waits/mcp-call` | yes |
+| `GET /v1/nexus/packs` | yes |
+| `POST /v1/nexus/packs/validate-custom` | yes |
+| `POST /v1/nexus/spec2proj/plan` | yes |
+| `POST /v1/nexus/spec2proj/scaffold` | yes |
+| `GET /v1/nexus/packs/llms-txt` | yes |
+| `POST /v1/nexus/packs/validate-contract` | yes |
+| `POST /v1/nexus/spec2proj/affected-tests` | yes |
+| `POST /v1/nexus/security/mcp-poison-scan` | yes |
+| `POST /v1/nexus/security/mpa-verify` | yes |
+| `POST /v1/nexus/security/anomaly-eval` | yes |
+| `POST /v1/nexus/tee/validate-profile` | yes |
+| `GET /v1/nexus/toolchains` | yes |
+| `POST /v1/nexus/toolchains/check-release` | yes |
+| `POST /v1/nexus/bench/anti-goodhart-gate` | yes |
+| `POST /v1/nexus/rattle/validate-contract` | yes |
+| `POST /v1/nexus/openlife/evaluate` | yes |
+| `POST /v1/nexus/kv/stride-plan` | yes |
+| `POST /v1/nexus/kv/validate-receipt` | yes |
+| `POST /v1/nexus/swarm/validate-board` | yes |
+| `GET /v1/nexus/media-packs` | yes |
+| `POST /v1/nexus/umfs/validate` | yes |
+| `GET /v1/nexus/heretic/descriptor` | yes |
+| `POST /v1/nexus/heretic/plan` | yes |
+| `POST /v1/nexus/hw/evaluate-placement` | yes |
+| `POST /v1/nexus/grants/recompute` | yes |
+| `POST /v1/nexus/model-yaml/validate` | yes |
+| `POST /v1/nexus/prompts/frame` | yes |
+| `GET /v1/nexus/storage/audit-policy` | yes |
+| `POST /v1/nexus/black-hole/self-cost` | yes |
+| `POST /v1/nexus/fair-economics/check` | yes |
+| `GET /v1/nexus/kv-umfs/consent` | yes |
+| `POST /v1/nexus/square-gate/evaluate` | yes |
+| `POST /v1/nexus/engine/conformance` | yes |
+| `POST /v1/nexus/approval-surface/audit` | yes |
+| `POST /v1/nexus/diff-explain/outline` | yes |
+| `POST /v1/nexus/wait-dag/select` | yes |
+| `POST /v1/nexus/external-models/audit` | yes |
+| `POST /v1/nexus/conversion-fidelity/evaluate` | yes |
+| `POST /v1/nexus/wait-dag/plan` | yes |
+| `POST /v1/nexus/wait-dag/validate-state` | yes |
+| `GET /v1/nexus/engine/info` | yes |
+| `POST /v1/nexus/engine/benchmark-tag` | yes |
+| `POST /v1/nexus/gemini/translate` | yes |
+| `POST /v1/nexus/openrouter/validate-catalog` | yes |
+| `POST /v1/nexus/safety/broad-screen-eval` | yes |
+| `POST /v1/nexus/frontmatter/ground-signers` | yes |
+| `POST /v1/nexus/wait-dag/live-step` | yes |
+| `POST /v1/nexus/wait-dag/live-wake` | yes |
+| `POST /v1/nexus/wait-dag/mcp-call` | yes |
+| `POST /v1/nexus/resilience/repro-capsule` | yes |
+| `POST /v1/nexus/resilience/canary-probe` | yes |
+| `POST /v1/nexus/openlife/controller-evaluate` | yes |
 | `POST /v1/nexus/slices/plan` | yes |
 | `POST /v1/nexus/gpu/tensors` | yes |
 | `POST /v1/nexus/updates/pack` | yes |
@@ -669,4 +726,4 @@ explicitly PLANNED scopes need docs and are labeled as not yet tested.
 
 ## Result
 
-**Every scope documented** — 38 features; implemented scopes have test references, planned scopes are labeled, 589 routes and 13 CLI commands documented.
+**Every scope documented** — 38 features; implemented scopes have test references, planned scopes are labeled, 646 routes and 13 CLI commands documented.

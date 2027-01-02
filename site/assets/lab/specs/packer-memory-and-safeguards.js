@@ -53,7 +53,7 @@ export default {
   title: 'Shortening the output of tools',
   summary: 'Tools can print the same line a hundred times. A model would have to read all of it, piece by piece. This code keeps the first copies and puts one short sentence in place of the rest. Other text stays, apart from colour codes and lines that were written over.',
   status: 'experimental',
-  statusNote: 'No server, app or command uses this shortening yet. Only its own tests call it. There is no switch. The word budget in the last step is called only by tests and by one experiment.',
+  statusNote: 'No server, app or command uses this shortening yet. Only its own tests call it, and there is no switch. The same holds for the word budget in the last step.',
   sources: [
     { path: 'crates/nexus-packer/src/rtk.rs', symbols: ['RTK_MIN_DEDUP_CHARS', 'strip_ansi_and_terminal_noise', 'compact_boilerplate_logs', 'RtkSessionSkillDeduplicator', 'deduplicate_session_blocks', 'apply_request_token_knife'] },
     { path: 'crates/nexus-packer/src/budget.rs', symbols: ['MIN_WORDS', 'MAX_WORDS', 'mentioned_paths', 'task_complexity', 'budget_for'] },
@@ -180,7 +180,7 @@ export default {
         },
         {
           title: 'A separate rule: room for background',
-          text: 'Another function decides how many words of background a question may get. Named files make the question look harder and give more room, up to 6 files. This lab uses a question of 40 words. The rule does not change the folding above.',
+          text: 'Another function decides how many words of background a question may get. Named files make the question look harder and give more room, up to 6 files. This lab uses a question of 40 words. No program uses the rule yet: the proxy packs with a fixed size.',
           node: 3,
           state: 'ok',
           kv: [['Words of background', n(words), 'hot'], ['As tokens', n(budgetTokens)], ['Smallest and largest', `${MIN_WORDS} and ${n(MAX_WORDS)} words`]],

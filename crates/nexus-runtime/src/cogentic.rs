@@ -185,13 +185,13 @@ pub struct CogenticVerdict {
     pub checker: Option<CogenticCheckerReceipt>,
 }
 
-/// NTI-51: what a machine checker (e.g. `nexus-lean-check/1`) said about one
+/// NTI-51: what a machine checker (e.g. `nexus-lean-check/2`) said about one
 /// draft, with the hashes that bind it to the draft and the challenge. The
 /// kernel stores and cross-checks it; anyone can re-run the checker on the
 /// same files and compare the receipt.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct CogenticCheckerReceipt {
-    /// Checker id and rule version, e.g. `nexus-lean-check/1`.
+    /// Checker id and rule version, e.g. `nexus-lean-check/2`.
     pub checker: String,
     /// The checker's receipt id (e.g. `lnr_<24 hex>`).
     pub receipt: String,

@@ -1,0 +1,408 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>.github/workflows/release.yml: the terminal programs of a release · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content=".github/workflows/release.yml: the terminal programs of a release">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.png" type="image/png">
+<link rel="icon" href="../../favicon.ico" sizes="any">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><img src="../../assets/logo.png" alt="" class="logo-mark" width="28" height="28"><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<nav class="eco" aria-label="NEXUS projects"><div class="eco-in"><span class="eco-h">NEXUS projects</span><a class="eco-link is-here" aria-current="true" href="../../index.html">Engine</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Database</a><a class="eco-link" rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">P2P Network</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">IDE</a></div></nav>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../reference/features/index.html">Features (256)</a>
+<details class="side-group" open><summary>Configuration <span class="count">28</span></summary><ul><li><a href="../../reference/configuration/index.html">Configuration: overview</a></li><li><a href="../../reference/configuration/cargo-config.html">.cargo/config.toml (workspace Cargo settings)</a></li><li><a href="../../reference/configuration/ci-workflow.html">.github/workflows/ci.yml - continuous integration for the engin…</a></li><li><a href="../../reference/configuration/claude-desktop-workflow.html">.github/workflows/claude-desktop.yml - installer builds of the …</a></li><li><a href="../../reference/configuration/release-workflow.html" aria-current="page">.github/workflows/release.yml</a></li><li><a href="../../reference/configuration/rust-pin-age-workflow.html">.github/workflows/rust-pin-age.yml</a></li><li><a href="../../reference/configuration/site-live-workflow.html">.github/workflows/site-live.yml</a></li><li><a href="../../reference/configuration/workflow-v1-smoke-workflow.html">.github/workflows/workflow-v1-smoke-once.yml</a></li><li><a href="../../reference/configuration/catdb-json.html">catdb.json (category database switch)</a></li><li><a href="../../reference/configuration/claude-desktop-json.html">claude-desktop.json: NEXUS Desktop (redesign) settings</a></li><li><a href="../../reference/configuration/mcp-servers.html">Configuration Reference</a></li><li><a href="../../reference/configuration/environment-variables.html">Configuration Reference: Environment Variables</a></li><li><a href="../../reference/configuration/direct-load-json.html">direct-load.json (direct model loading setting)</a></li><li><a href="../../reference/configuration/embodb-json.html">embodb.json — embodied databases runtime configuration</a></li><li><a href="../../reference/configuration/growth-limits.html">growth-limits.json</a></li><li><a href="../../reference/configuration/ide-choice-json.html">ide-choice.json: which IDE NEXUS opens</a></li><li><a href="../../reference/configuration/lora-provider-json.html">LoRA provider file</a></li><li><a href="../../reference/configuration/network-training.html">network-training.json: network training policy</a></li><li><a href="../../reference/configuration/nexus-mesh-toml.html">nexus-mesh.toml (private knowledge mesh)</a></li><li><a href="../../reference/configuration/nxdb-json.html">nxdb.json (NXDB store chat context)</a></li><li><a href="../../reference/configuration/passive-training.html">passive-training.json</a></li><li><a href="../../reference/configuration/retrieval-settings.html">retrieval-settings.json</a></li><li><a href="../../reference/configuration/router9-json.html">router9.json — 9router routing configuration</a></li><li><a href="../../reference/configuration/rust-toolchain.html">rust-toolchain.toml (the pinned Rust release)</a></li><li><a href="../../reference/configuration/site-vercel.html">site/vercel.json</a></li><li><a href="../../reference/configuration/sitelearn-json.html">sitelearn.json — site learning configuration</a></li><li><a href="../../reference/configuration/swarm-json.html">swarm.json</a></li><li><a href="../../reference/configuration/claude-rust-tauri-conf.html">tauri.conf.json: claude-rust window and security settings</a></li></ul></details>
+<a class="side-link" href="../../reference/commands/index.html">Commands (147)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (52)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (11)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (83)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (70)</a>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (18)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (4)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/configuration/index.html">Configuration</a><span class="sep">/</span><span>.github/workflows/release.yml: the terminal programs of a release</span></p>
+<article class="content prose">
+<h1 id="githubworkflowsreleaseyml-the-terminal-programs-of-a-release"><code>.github/workflows/release.yml</code>: the terminal programs of a release</h1>
+<p><em>Rewritten 2026-12-26. The file has a comment on every setting; this page is the reference.</em></p>
+<h2 id="overview">Overview</h2>
+<p>A pushed tag <code>v*</code> builds the five terminal programs (<code>nexus-proxy</code>, <code>nexus-runtime</code>, <code>nexus-ollama</code>, <code>nexus-ir</code>,
+<code>nexus-ternary</code>) for Linux, macOS and Windows, packs them with the README and the licence files, and attaches the archives
+to the GitHub release of that tag. The installers of NEXUS Desktop are made by
+<a href="claude-desktop-workflow.html"><code>claude-desktop.yml</code></a>.</p>
+<p>What changed on 2026-12-26, and why: the Linux job ran on <code>ubuntu-latest</code>. GitHub moved that name to Ubuntu 26.04 in
+autumn 2026, so the Linux programs of <code>v0.1.0-alpha.4</code> need glibc 2.43 and start only on the newest systems. The job runs on
+a fixed older image now, and a check stops the release when a program needs a newer glibc than we promise.</p>
+<h2 id="which-linux-systems-the-files-run-on">Which Linux systems the files run on</h2>
+<p>The promise is <strong>glibc 2.39 or newer</strong>, on x86-64. It is one constant, <code>PROMISED</code> in
+<a href="../commands/check-glibc.html"><code>scripts/check_glibc.py</code></a>.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Runs</th>
+<th>glibc</th>
+<th>Does not run</th>
+<th>glibc</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Ubuntu 24.04 and newer</td>
+<td>2.39</td>
+<td>Ubuntu 22.04</td>
+<td>2.35</td>
+</tr>
+<tr>
+<td>Debian 13</td>
+<td>2.41</td>
+<td>Debian 12</td>
+<td>2.36</td>
+</tr>
+<tr>
+<td>RHEL 10 and its rebuilds</td>
+<td>2.39</td>
+<td>RHEL 9 and its rebuilds</td>
+<td>2.34</td>
+</tr>
+<tr>
+<td>SUSE Linux Enterprise 16.1</td>
+<td>2.40</td>
+<td>SUSE Linux Enterprise 15 SP7</td>
+<td>2.38</td>
+</tr>
+</tbody>
+</table></div>
+<p>Versions from the <a href="https://songdongsheng.github.io/2020/02/16/linux-kernel-and-gnu-c-library-version-of-common-linux-distributions" rel="noopener noreferrer" class="ext">list of distributions by Songdongsheng</a>,
+read on 2026-12-26. On a system in the right half, build from source.</p>
+<p>Ubuntu 22.04 would reach older systems, but GitHub removes that image on 2027-04-17
+(<a href="https://github.com/actions/runner-images/issues/14254" rel="noopener noreferrer" class="ext">announcement</a>). So 24.04 is the oldest image that stays.</p>
+<h2 id="how-it-works">How it works</h2>
+<figure class="diagram"><a class="only-dark" href="../../diagrams/c835251cee86e2b1-dark.svg" title="Open the diagram at full size"><img src="../../diagrams/c835251cee86e2b1-dark.svg" alt="Diagram" loading="lazy"></a><a class="only-light" href="../../diagrams/c835251cee86e2b1-light.svg" title="Open the diagram at full size"><img src="../../diagrams/c835251cee86e2b1-light.svg" alt="Diagram" loading="lazy"></a></figure>
+<p>Each build job checks out the tag and, beside it, the repository nexus-database (the crate <code>nexus-nxdb</code> takes its code from
+there), installs the Rust release of <a href="rust-toolchain.html"><code>rust-toolchain.toml</code></a>, builds with
+<code>cargo build --release --locked --workspace</code> and packs <code>nexus-engine-&lt;target&gt;.tar.gz</code> or <code>.zip</code>. <code>publish</code> starts only when
+all three have passed. It writes <code>SHA256SUMS.txt</code> over the three archives and uploads the four files. If the release does not
+exist yet, it is made as a pre-release with generated notes.</p>
+<h2 id="location-format-and-reload">Location, format and reload</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Question</th>
+<th>Answer</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Where</td>
+<td><code>.github/workflows/release.yml</code></td>
+</tr>
+<tr>
+<td>Format</td>
+<td>YAML (GitHub Actions workflow), with comments</td>
+</tr>
+<tr>
+<td>Precedence</td>
+<td>GitHub uses the copy <strong>in the tag</strong> when the tag is pushed. A start by hand uses the copy of the branch or tag chosen under &quot;Use workflow from&quot;.</td>
+</tr>
+<tr>
+<td>Reload</td>
+<td>A change applies to tags made after it.</td>
+</tr>
+<tr>
+<td>Secrets</td>
+<td>None beyond the run's own token.</td>
+</tr>
+<tr>
+<td>Privileges</td>
+<td>GitHub-hosted runners, the runner's normal user.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="keys">Keys</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Type</th>
+<th>Value here</th>
+<th>Required</th>
+<th>What it does</th>
+<th>Security impact</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>on.push.tags</code></td>
+<td>list</td>
+<td><code>v*</code></td>
+<td>yes</td>
+<td>A pushed tag starts the build.</td>
+<td>Only people who may push tags can start it. Nothing runs for a pull request, so code of a fork never gets here (CWE-829).</td>
+</tr>
+<tr>
+<td><code>on.workflow_dispatch.inputs.tag</code></td>
+<td>string</td>
+<td>none</td>
+<td>yes, by hand</td>
+<td>The tag to build again.</td>
+<td>It reaches the shell as an environment variable, never as script text (CWE-78).</td>
+</tr>
+<tr>
+<td><code>permissions</code> (top level)</td>
+<td>object</td>
+<td><code>contents: read</code></td>
+<td>yes</td>
+<td>The token of the build jobs may only read.</td>
+<td>A build script of a third-party crate cannot change a release (NIST SP 800-53 AC-6, CWE-829). Before 2026-12-26 every job could write.</td>
+</tr>
+<tr>
+<td><code>jobs.publish.permissions</code></td>
+<td>object</td>
+<td><code>contents: write</code></td>
+<td>yes</td>
+<td>Lets this one job create the release and upload.</td>
+<td>The job runs no code of the repository or of a crate.</td>
+</tr>
+<tr>
+<td><code>env.CARGO_INCREMENTAL</code></td>
+<td>string</td>
+<td><code>&quot;0&quot;</code></td>
+<td>no</td>
+<td>No files for incremental builds.</td>
+<td>None; saves disk space.</td>
+</tr>
+<tr>
+<td><code>jobs.build-binaries.timeout-minutes</code></td>
+<td>number</td>
+<td><code>180</code></td>
+<td>no</td>
+<td>Ends a stuck build. Measured: 60 min on Windows and 21 on Linux on 2026-12-17; the Linux build alone took 34 on 2026-12-26.</td>
+<td>Bounded use of runner time (CWE-400).</td>
+</tr>
+<tr>
+<td><code>matrix.include[].os</code></td>
+<td>string</td>
+<td><code>ubuntu-24.04</code>, <code>macos-latest</code>, <code>windows-latest</code></td>
+<td>yes</td>
+<td>The machine for each system.</td>
+<td>The Linux image decides the oldest glibc. <strong>Never <code>ubuntu-latest</code></strong>: a test refuses it.</td>
+</tr>
+<tr>
+<td><code>matrix.include[].target</code>, <code>.archive</code></td>
+<td>string</td>
+<td><code>linux-x86_64</code> <code>tar.gz</code>, <code>macos-aarch64</code> <code>tar.gz</code>, <code>windows-x86_64</code> <code>zip</code></td>
+<td>yes</td>
+<td>Name and form of the archive.</td>
+<td>None.</td>
+</tr>
+<tr>
+<td>checkout <code>ref</code></td>
+<td>string</td>
+<td>the tag</td>
+<td>yes</td>
+<td>Builds the tagged commit, also when started by hand from a branch.</td>
+<td>The files belong to the tag they are attached to.</td>
+</tr>
+<tr>
+<td>checkout <code>persist-credentials</code></td>
+<td>boolean</td>
+<td><code>false</code></td>
+<td>yes</td>
+<td>Leaves no token on the disk.</td>
+<td>Build scripts cannot read it (CWE-522).</td>
+</tr>
+<tr>
+<td>action pins</td>
+<td>commit ids</td>
+<td><code>checkout</code> v7.0.1, <code>upload-artifact</code> v7.0.2, <code>download-artifact</code> v8.0.2</td>
+<td>yes</td>
+<td>Which code the actions are.</td>
+<td>A tag can be moved to other code, a commit id cannot (SLSA, NIST SP 800-161 SR-3). All three are GitHub's own.</td>
+</tr>
+<tr>
+<td><code>cargo build --locked</code></td>
+<td>flag</td>
+<td>set</td>
+<td>yes</td>
+<td>Builds exactly the crates of <code>Cargo.lock</code>.</td>
+<td>An unreviewed crate version cannot get in (CWE-494). The build stops when nexus-database needs a crate that the lock file does not have.</td>
+</tr>
+<tr>
+<td>cache</td>
+<td></td>
+<td>none</td>
+<td></td>
+<td>Every release is built from nothing.</td>
+<td>Nothing that another run has stored gets into a release.</td>
+</tr>
+<tr>
+<td>glibc step</td>
+<td>command</td>
+<td><code>check_glibc.py &lt;package folder&gt;</code></td>
+<td>yes</td>
+<td>Stops the job when a program needs more than the promise.</td>
+<td>Fails closed: a file it cannot judge is an error, too (CWE-636).</td>
+</tr>
+</tbody>
+</table></div>
+<p>No value in this file is a secret. The token comes from GitHub for each run.</p>
+<h2 id="how-it-is-secure">How it is secure</h2>
+<p>Threat model: what could change the files between the reviewed commit and the person who downloads them? A crate or an action
+with bad code, a cache filled by another run, and a tag that is moved.</p>
+<ul>
+<li>Third-party code (crates and their build scripts) runs only in jobs whose token can read and nothing else.</li>
+<li>Actions are pinned to commits, crates to the lock file with its checksums, Rust to one exact release.</li>
+<li>There is no cache.</li>
+<li><code>SHA256SUMS.txt</code> lets a person check that a download is complete. <strong>It does not prove who made the files</strong>: they are not
+signed, and somebody who could replace an archive could replace the list as well.</li>
+</ul>
+<p>This page describes controls. It is not a statement that the project meets any of these standards; that needs a formal
+assessment.</p>
+<h2 id="how-to-use-it">How to use it</h2>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">git tag -a v0.1.0-alpha.6 -m <span class="hljs-string">&quot;NEXUS Engine v0.1.0-alpha.6&quot;</span>
+git push origin v0.1.0-alpha.6</code></pre></div>
+<p>Only the owner decides about a release. Before that, a complete green run of <a href="ci-workflow.html"><code>ci.yml</code></a> on the same commit is
+needed. To check a download:</p>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-built_in">sha256sum</span> -c SHA256SUMS.txt --ignore-missing</code></pre></div>
+<p><strong>A tag from before 2026-12-26 cannot be built again with this file</strong>, because the check script is missing in that commit:
+the glibc step stops with &quot;No such file&quot;. Start the workflow from the old tag instead (&quot;Use workflow from: Tags&quot;), which
+uses the old copy of this file, or make a new tag.</p>
+<h2 id="dependencies">Dependencies</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Name</th>
+<th>Version</th>
+<th>Purpose</th>
+<th>Check</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>actions/checkout</code></td>
+<td>v7.0.1, <code>3d3c42e5aac5ba805825da76410c181273ba90b1</code></td>
+<td>Downloads the tagged commit.</td>
+<td>The same commit as in <code>ci.yml</code> and <code>claude-desktop.yml</code>.</td>
+</tr>
+<tr>
+<td><code>actions/upload-artifact</code></td>
+<td>v7.0.2, <code>cf430e030ddbb5b0abf93d22962f4752f3646cd9</code></td>
+<td>Hands the archive to <code>publish</code>.</td>
+<td>The same commit as in <code>claude-desktop.yml</code>.</td>
+</tr>
+<tr>
+<td><code>actions/download-artifact</code></td>
+<td>v8.0.2, <code>9000827ccba6bdab643e8b6fd33ac0654aef8333</code></td>
+<td>Fetches the three archives.</td>
+<td>OSV.dev, 2026-12-26: one advisory, GHSA-cxww-7g56-2vh6, for 4.0.0 to 4.1.2 only. None for the other two actions.</td>
+</tr>
+<tr>
+<td><code>gh</code>, <code>git</code>, <code>rustup</code>, <code>readelf</code></td>
+<td>of the runner image</td>
+<td>Upload, clone, Rust, glibc check.</td>
+<td>Maintained by GitHub with the image; not pinned here.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="limitations-and-known-risks">Limitations and known risks</h2>
+<ul>
+<li>The files are not signed, and there is no provenance statement yet. TODO(security): <code>actions/attest-build-provenance</code> for
+the archives, together with the signing decision for the installers.</li>
+<li>nexus-database is taken from its <code>main</code>, not from a tag. The lock file fixes its third-party crates, not its own code.</li>
+<li><code>macos-latest</code> and <code>windows-latest</code> still move, and nothing checks which version of macOS or Windows the files need. The
+check is about glibc only.</li>
+<li>Linux files exist for x86-64 only.</li>
+<li>The workflow has not published a release since the change. Its YAML, the check and the Linux build were tried without
+GitHub (see Tests).</li>
+</ul>
+<h2 id="troubleshooting">Troubleshooting</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Symptom</th>
+<th>Cause and fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Red at &quot;The Linux programs start with the glibc we promise&quot; with <code>TOO NEW</code></td>
+<td>The runner image or a crate changed. Read which file and which version the step names. Do not raise the promise to get green: people with older systems would find out only when the program does not start.</td>
+</tr>
+<tr>
+<td>The same step, exit code 2</td>
+<td>The script could not judge a file, or it is missing in an old tag (see &quot;How to use it&quot;).</td>
+</tr>
+<tr>
+<td><code>failed to load manifest for dependency nxdb</code></td>
+<td>The step that clones nexus-database is missing or failed.</td>
+</tr>
+<tr>
+<td><code>the lock file ... needs to be updated but --locked was passed</code></td>
+<td>nexus-database needs a crate that <code>Cargo.lock</code> does not have. Update the lock file on <code>main</code> and make a new tag.</td>
+</tr>
+<tr>
+<td><code>publish</code> was skipped</td>
+<td>One of the three builds failed or was cancelled. Nothing was uploaded. Fix the cause and run the failed jobs again.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="tests">Tests</h2>
+<p><code>tests/test_check_glibc.py</code> (in the CI job &quot;E2E suite validation&quot;): the check itself, and that this file and
+<code>claude-desktop.yml</code> build Linux files on <code>ubuntu-24.04</code> and run the check before the first upload.</p>
+<p>Run of 2026-12-26 in an Ubuntu 24.04 container, outside GitHub:
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-26_142216Z_claude-rust-installer_0392c51/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-26_142216Z_claude-rust-installer_0392c51</code></a>:
+the last three Linux steps of <code>claude-desktop.yml</code>, with the same check: 0 of 6 installed programs need more than glibc
+2.39. The <code>publish</code> job was not run, because that would change a release.</p>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/configuration/release-workflow.md"><code>docs/configuration/release-workflow.md</code></a> in the public repository.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/configuration/claude-desktop-workflow.html"><span>Previous</span>.github/workflows/claude-desktop.yml - installer builds of the …</a><a class="pager-next" href="../../reference/configuration/rust-pin-age-workflow.html"><span>Next</span>.github/workflows/rust-pin-age.yml</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#overview">Overview</a></li><li class="toc-l2"><a href="#which-linux-systems-the-files-run-on">Which Linux systems the files run on</a></li><li class="toc-l2"><a href="#how-it-works">How it works</a></li><li class="toc-l2"><a href="#location-format-and-reload">Location, format and reload</a></li><li class="toc-l2"><a href="#keys">Keys</a></li><li class="toc-l2"><a href="#how-it-is-secure">How it is secure</a></li><li class="toc-l2"><a href="#how-to-use-it">How to use it</a></li><li class="toc-l2"><a href="#dependencies">Dependencies</a></li><li class="toc-l2"><a href="#limitations-and-known-risks">Limitations and known risks</a></li><li class="toc-l2"><a href="#troubleshooting">Troubleshooting</a></li><li class="toc-l2"><a href="#tests">Tests</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><img src="../../assets/logo.png" alt="" class="logo-mark" width="28" height="28"> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory archive</a><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../gallery/index.html">Screenshots</a><a href="../../learn/credits.html">Credits &amp; licences</a></div>
+    <div class="foot-col foot-col-eco"><p class="foot-h">NEXUS Ecosystem</p><p class="foot-eco"><b>NEXUS Database</b><a rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Docs</a><a rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/lab/">Visual lab</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-database">GitHub</a></p><p class="foot-eco"><b>NEXUS P2P Network</b><a rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">Docs</a><a rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/lab/">Visual lab</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-network">GitHub</a></p><p class="foot-eco"><b>NEXUS P2P IDE</b><a rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">Docs</a><a rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/visuals/">Visual lab</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-ide">GitHub</a></p></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

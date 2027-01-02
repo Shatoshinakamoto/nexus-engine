@@ -1,0 +1,289 @@
+warning: unused workspace dependency `nexus-ir`
+  --> Cargo.toml:96:1
+   |
+96 | nexus-ir = { path = "crates/nexus-ir" }
+   | ^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_dependencies` is set to `warn` by default
+help: consider removing the workspace dependency `nexus-ir`
+warning: unused workspace dependency `nexus-proxy`
+  --> Cargo.toml:95:1
+   |
+95 | nexus-proxy = { path = "crates/nexus-proxy" }
+   | ^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `nexus-proxy`
+warning: unused field `authors` in `workspace.package`
+  --> Cargo.toml:88:1
+   |
+88 | authors = ["NEXUS Engine Contributors"]
+   | ^^^^^^^
+   |
+   = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
+help: consider removing the field `workspace.package.authors`
+warning: workspace (manifest) generated 3 warnings
+   Compiling nexus-runtime v0.1.0 (/home/user/nexus-engine/crates/nexus-runtime)
+    Finished `test` profile [unoptimized] target(s) in 50.61s
+     Running tests/nxdb45_bundle_real.rs (target/debug/build/nexus-runtime/1d57ab45a28eb431/out/nxdb45_bundle_real-1d57ab45a28eb431)
+
+running 1 test
+test three_family_bundle_answers_like_separate_stores ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/nxdb47_lineage_real.rs (target/debug/build/nexus-runtime/1ca2f8775a8be776/out/nxdb47_lineage_real-1ca2f8775a8be776)
+
+running 2 tests
+test depth_grow_from_store_matches_engine_grow ... ok
+test linear_merge_from_store_matches_reference_blend ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/nxdb48_selftrain_round_real.rs (target/debug/build/nexus-runtime/0b8ed9fe71c50f8c/out/nxdb48_selftrain_round_real-0b8ed9fe71c50f8c)
+
+running 1 test
+test nxdb48_one_round_scores_caps_and_rollback ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/nxdb49_distil_savings_real.rs (target/debug/build/nexus-runtime/b3ca81fb22a31af6/out/nxdb49_distil_savings_real-b3ca81fb22a31af6)
+
+running 1 test
+test distilled_pages_answer_repeats_instead_of_the_teacher ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/nxdb49_heal_vs_scratch_real.rs (target/debug/build/nexus-runtime/4fd71bdd7263f181/out/nxdb49_heal_vs_scratch_real-4fd71bdd7263f181)
+
+running 1 test
+test quick_model_heal_vs_best_source_and_scratch ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/nxdb80_repack_lowbit.rs (target/debug/build/nexus-runtime/f918cba2b3745d29/out/nxdb80_repack_lowbit-f918cba2b3745d29)
+
+running 1 test
+test nxdb80_repack_keeps_kquant_and_lowbit_when_switch_on_and_preserves_default ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.32s
+
+     Running tests/nxdb_api_chat_http.rs (target/debug/build/nexus-runtime/18c8bc6c307a2b4e/out/nxdb_api_chat_http-18c8bc6c307a2b4e)
+
+running 1 test
+test api_chat_gets_nxdb_store_context ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/nxdb_direct_load.rs (target/debug/build/nexus-runtime/315029490cf55979/out/nxdb_direct_load-315029490cf55979)
+
+running 4 tests
+test non_model_folder_is_refused ... ok
+test nxdb75_bench_pick_discovers_nxdb_model_folder_without_hashing_layers ... ok
+test open_if_direct_accepts_nxdb_model_folder ... ok
+test nxdb_model_folder_loads_bit_identical_to_source_gguf ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+
+     Running tests/nxdb_model_families.rs (target/debug/build/nexus-runtime/459bb3e2f6e669a1/out/nxdb_model_families-459bb3e2f6e669a1)
+
+running 5 tests
+test dense_every_transcode_policy ... ok
+test gemma4_moe ... ok
+test moe_architectures ... ok
+test transformer_variants ... ok
+test qwen35_gated_delta_variants ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.68s
+
+     Running tests/nxdb_nxm_real.rs (target/debug/build/nexus-runtime/2c85032c81e68b15/out/nxdb_nxm_real-2c85032c81e68b15)
+
+running 2 tests
+test a_model_loads_from_an_nxdb_component_of_an_nxm_with_identical_logits ... ok
+test a_real_nexus_file_reads_as_nxdb_extents ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/nxdb_projector_real.rs (target/debug/build/nexus-runtime/6687159040a63c58/out/nxdb_projector_real-6687159040a63c58)
+
+running 1 test
+test an_nxdb_folder_keeps_the_vision_projector ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/nxdb_vision_cache_real.rs (target/debug/build/nexus-runtime/a4835852a007ceb5/out/nxdb_vision_cache_real-a4835852a007ceb5)
+
+running 1 test
+test vision_answers_match_and_the_encoder_runs_once_per_picture ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/nxz_cli.rs (target/debug/build/nexus-runtime/9063cdab280a7422/out/nxz_cli-9063cdab280a7422)
+
+running 1 test
+test pack_unpack_round_trips_round_deltas_shrink_and_tampering_is_refused ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.32s
+
+     Running tests/ogec_text_clock_http.rs (target/debug/build/nexus-runtime/7ea50fd8263c3281/out/ogec_text_clock_http-7ea50fd8263c3281)
+
+running 1 test
+test streamed_text_carries_a_monotonic_clock_only_when_asked ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.58s
+
+     Running tests/ollama_direct_compat.rs (target/debug/build/nexus-runtime/3d044dccec123339/out/ollama_direct_compat-3d044dccec123339)
+
+running 1 test
+test direct_models_show_and_load_unload_like_ollama ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.11s
+
+     Running tests/ollama_tools_stream_http.rs (target/debug/build/nexus-runtime/52a4308317335d27/out/ollama_tools_stream_http-52a4308317335d27)
+
+running 1 test
+test a_streamed_chat_with_tools_is_answered_when_the_turn_is_complete ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.47s
+
+     Running tests/ordered_reader.rs (target/debug/build/nexus-runtime/dec117d02e789ced/out/ordered_reader-dec117d02e789ced)
+
+running 1 test
+test ordered_reader_is_off_by_default_reads_ahead_and_changes_nothing ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+
+     Running tests/p2p_account_routes.rs (target/debug/build/nexus-runtime/3034da3b8031130e/out/p2p_account_routes-3034da3b8031130e)
+
+running 1 test
+test account_sign_in_flow_keeps_tokens_inside_and_refuses_hostile_input ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.45s
+
+     Running tests/p2p_control_routes.rs (target/debug/build/nexus-runtime/a9b9d5f147e07aa1/out/p2p_control_routes-a9b9d5f147e07aa1)
+
+running 1 test
+test p2p_control_is_off_by_default_then_checks_choices_and_join_files ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.20s
+
+     Running tests/p2p_files_routes.rs (target/debug/build/nexus-runtime/ed87cdc7d92f6544/out/p2p_files_routes-ed87cdc7d92f6544)
+
+running 1 test
+test files_listing_is_closed_names_only_and_bounded ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s
+
+     Running tests/p2p_node_live.rs (target/debug/build/nexus-runtime/04729defe4cc7e9b/out/p2p_node_live-04729defe4cc7e9b)
+
+running 1 test
+test the_real_go_node_starts_and_stops_under_the_supervisor ... ignored, needs a built P2P-AI Go node (NEXUS_P2P_NODE_GO_BIN)
+
+test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/p2p_node_routes.rs (target/debug/build/nexus-runtime/25c09c0c3378c7c1/out/p2p_node_routes-25c09c0c3378c7c1)
+
+running 1 test
+test node_routes_are_off_by_default_then_prepare_without_echoing_the_token ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+
+     Running tests/p2p_profile.rs (target/debug/build/nexus-runtime/45f8dd6564051cfc/out/p2p_profile-45f8dd6564051cfc)
+
+running 3 tests
+test p2p_swarm_grant_routes_fail_closed ... ok
+test p2p_profile_conformance ... ok
+test p2p_callers_get_no_database_text_and_no_long_replies ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.82s
+
+     Running tests/p2p_split_routes.rs (target/debug/build/nexus-runtime/66a36c055d1a815e/out/p2p_split_routes-66a36c055d1a815e)
+
+running 1 test
+test split_status_is_read_only_bounded_and_deny_by_default ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s
+
+     Running tests/p2pg_stage.rs (target/debug/build/nexus-runtime/a8ba4f39ce4157de/out/p2pg_stage-a8ba4f39ce4157de)
+
+running 10 tests
+test command_line_parsing ... ok
+test certificate_from_another_ca_fails_the_handshake ... ok
+test latent_over_mtls::a_key_that_is_not_the_tls_peers_is_refused ... ok
+test latent_over_mtls::a_stage_frame_on_a_latent_channel_is_refused ... ok
+test latent_over_mtls::packets_arrive_verified_and_in_order ... ok
+test latent_over_mtls::replayed_sequence_is_refused ... ok
+test expired_wrong_layers_and_forged_open_are_refused ... ok
+test happy_path_and_replay_refusal ... ok
+test wrong_tls_identity_is_refused_without_consuming_the_plan ... ok
+test ledger_refuses_replay_after_restart ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.12s
+
+     Running tests/passive_cli.rs (target/debug/build/nexus-runtime/b73f91f046e748b0/out/passive_cli-b73f91f046e748b0)
+
+running 1 test
+test passive_enable_run_once_verify_and_disable ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.33s
+
+     Running tests/passive_server.rs (target/debug/build/nexus-runtime/669378b8da09cd0c/out/passive_server-669378b8da09cd0c)
+
+running 1 test
+test the_server_loop_trains_an_enabled_model_when_idle_and_routes_are_guarded has been running for over 60 seconds
+test the_server_loop_trains_an_enabled_model_when_idle_and_routes_are_guarded ... FAILED
+
+failures:
+
+---- the_server_loop_trains_an_enabled_model_when_idle_and_routes_are_guarded stdout ----
+
+thread 'the_server_loop_trains_an_enabled_model_when_idle_and_routes_are_guarded' (17273) panicked at crates/nexus-runtime/tests/passive_server.rs:213:13:
+HTTP/1.1 200 OK
+content-type: application/json
+x-nexus-runtime-mode: native_nexus
+x-nexus-quality-tier: medium
+x-nexus-context-tokens: 4096
+access-control-allow-methods: GET, POST, OPTIONS
+access-control-allow-headers: Content-Type, Authorization
+x-nexus-mode: native_nexus
+x-nexus-active-slices: none
+x-nexus-model-merkle-root: none
+x-nexus-verified-proof: t=29972064;sig=7587ef6e44a1cdc53f7b6f2f29c33f8cc7ce83b58273ec906584104f48bdfe617004b135e4d501be003ffcf2af7e00f34906965ec452e89a1683331b524326ec;key=0448007354801c0e30b993cfa4ebc4567cc2726621b443acf2ccb3cf5d4e5a76d3ba38dcd0466452688435ae958e05ccff2ef40c007d42b7cfef2041e9f2d04997
+content-length: 157
+connection: close
+date: Sat, 26 Dec 2026 22:24:08 GMT
+
+{"runs":[{"at":1798323847,"model":"toy","outcome":"refused","reason":"disk-floor: the output drive reached its free-space floor; free space and run again"}]}
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    the_server_loop_trains_an_enabled_model_when_idle_and_routes_are_guarded
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 60.52s
+
+error: test failed, to rerun pass `-p nexus-runtime --test passive_server`
+     Running tests/prc12b_llamafile.rs (target/debug/build/nexus-runtime/65cc0d86d3cc6154/out/prc12b_llamafile-65cc0d86d3cc6154)
+
+running 3 tests
+test real_llamafile_matches_its_gguf_when_provided ... ok
+test runtime_lists_llamafiles_only_when_opted_in ... ok
+test synthetic_llamafile_loads_the_same_weights_and_tokens ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.11s
+
+     Running tests/prc45b_batch_width.rs (target/debug/build/nexus-runtime/ba9d5bf4c67262f1/out/prc45b_batch_width-ba9d5bf4c67262f1)
+
+running 1 test
+test measurements_are_bounded_and_seeding_respects_existing_values ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.32s
+
+     Running tests/qos_batched_prefill.rs (target/debug/build/nexus-runtime/fc33b0a2d57f7f2a/out/qos_batched_prefill-fc33b0a2d57f7f2a)
+
+running 1 test
+test a_sweep_that_reads_its_prompt_in_chunks_waits_for_interactive_chat ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+
+error: 1 target failed:
+    `-p nexus-runtime --test passive_server`

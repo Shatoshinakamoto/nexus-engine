@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Contributor Guide: Alternative Engines (ALR-12) · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="Contributor Guide: Alternative Engines (ALR-12)">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.png" type="image/png">
+<link rel="icon" href="../../favicon.ico" sizes="any">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><img src="../../assets/logo.png" alt="" class="logo-mark" width="28" height="28"><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<nav class="eco" aria-label="NEXUS projects"><div class="eco-in"><span class="eco-h">NEXUS projects</span><a class="eco-link is-here" aria-current="true" href="../../index.html">Engine</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Database</a><a class="eco-link" rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">P2P Network</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">IDE</a></div></nav>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../reference/features/index.html">Features (256)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (27)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (147)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (52)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<details class="side-group" open><summary>Specifications <span class="count">12</span></summary><ul><li><a href="../../reference/specs/index.html">Specifications: overview</a></li><li><a href="../../reference/specs/dbrt-container.html">.dbrt container, format 2, kind dbrt-nexus-v1</a></li><li><a href="../../reference/specs/nexus-format.html">.nexus v1 Binary Model Container Specification</a></li><li><a href="../../reference/specs/contributor-engine-guide.html" aria-current="page">Contributor Guide: Alternative Engines</a></li><li><a href="../../reference/specs/01-nexus-architecture-and-tech-stack-spec.html">NEXUS Engine</a></li><li><a href="../../reference/specs/engine-protocol-v1.html">NEXUS Engine Protocol v1</a></li><li><a href="../../reference/specs/00-nexus-master-context-and-handoff-guide.html">NEXUS Engine: Master Context &amp; AI Handoff Guide</a></li><li><a href="../../reference/specs/02-nexus-roadmap-and-task-backlog.html">NEXUS Engine: Master Roadmap &amp; Actionable Task Backlog</a></li><li><a href="../../reference/specs/unx-composite-container-v2-1.html">UNX Composite .nxm v2.1 Container Specification</a></li><li><a href="../../reference/specs/unx-backend-protocol-and-isolation.html">UNX Isolated Backend Protocol &amp; Platform Isolation Spike</a></li><li><a href="../../reference/specs/unx-model-production.html">UNX Model Production, Canonical Dataset &amp; Modification Record S…</a></li><li><a href="../../reference/specs/unx-tag-record.html">UNX Tag Record &amp; Taxonomy Versioning Specification</a></li></ul></details>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (83)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (70)</a>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (18)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (4)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/specs/index.html">Specifications</a><span class="sep">/</span><span>Contributor Guide: Alternative Engines (ALR-12)</span></p>
+<article class="content prose">
+<h1 id="contributor-guide-alternative-engines-alr-12">Contributor Guide: Alternative Engines (<code>ALR-12</code>)</h1>
+<blockquote>
+<p><strong>Status note (truthful):</strong> The Alternative Language Runtimes plan (<a href="../roadmap/alternative-runtimes-plan.html"><code>ALTERNATIVE-RUNTIMES-PLAN.md</code></a>) remains <strong>deferred by the owner (2026-12-02)</strong> except for <code>ALR-2</code> (proxy multi-engine registration). This guide documents the existing Engine Protocol v1 contract, the reference Python engine, and the upgraded <code>ALR-4</code> conformance runner so contributors can test or prototype engines without waiting for supervisor/UI automation. Per <code>ALR-D7</code>, <strong>alternative-engine results never count as evidence for the native Rust runtime.</strong></p>
+</blockquote>
+<h2 id="1-related-specs--files">1. Related Specs &amp; Files</h2>
+<ul>
+<li>Protocol overview: <a href="engine-protocol-v1.html"><code>engine-protocol-v1.md</code></a></li>
+<li>JSON Schema: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/specs/engine-protocol-v1.schema.json" rel="noopener noreferrer" class="src-link"><code>engine-protocol-v1.schema.json</code></a></li>
+<li>Reference Python engine: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/engines/python/server.py" rel="noopener noreferrer" class="src-link"><code>engines/python/server.py</code></a></li>
+<li>Conformance suite: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/tests/engines/conformance_suite.py" rel="noopener noreferrer" class="src-link"><code>tests/engines/conformance_suite.py</code></a></li>
+<li>Supervisor launch allow-list checker (library only, no caller yet): <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-runtime/src/engine_allowlist.rs" rel="noopener noreferrer" class="src-link"><code>crates/nexus-runtime/src/engine_allowlist.rs</code></a></li>
+</ul>
+<blockquote>
+<p><strong>Known schema note:</strong> <code>engine-protocol-v1.schema.json</code> marks <code>ok: boolean</code> required on <code>/health</code>, while <code>engines/python/server.py</code> currently returns <code>{&quot;status&quot;: &quot;ok&quot;, &quot;protocol&quot;: &quot;nexus-engine-v1&quot;}</code>. New engines SHOULD include <code>&quot;ok&quot;: true, &quot;protocol&quot;: &quot;nexus-engine-v1&quot;</code> until <code>ALR-1</code> is formally finalized; <code>conformance_suite.py --url</code> accepts either form.</p>
+</blockquote>
+<h2 id="2-implementing-an-engine-speaking-protocol-v1">2. Implementing an Engine Speaking Protocol v1</h2>
+<p>An out-of-process engine is any local executable serving HTTP on loopback with these routes:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Method</th>
+<th>Path</th>
+<th>Auth</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>GET</code></td>
+<td><code>/health</code></td>
+<td>none</td>
+<td>Return <code>200</code> JSON with <code>protocol: &quot;nexus-engine-v1&quot;</code> and <code>ok: true</code>.</td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/v1/nexus/engine/info</code></td>
+<td>Bearer</td>
+<td>Return <code>name</code>, <code>language</code>, <code>version</code>, <code>devices</code>, <code>model_formats</code>, and <code>capabilities</code> (<code>streaming</code>, <code>mid_prompt_injection</code>, <code>images</code>, <code>audio</code>).</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/v1/chat/completions</code></td>
+<td>Bearer</td>
+<td>OpenAI-compatible JSON response (and optional SSE <code>text/event-stream</code> ending with <code>data: [DONE]</code> when <code>stream: true</code>).</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/v1/completions</code></td>
+<td>Bearer</td>
+<td>OpenAI-compatible text completion response.</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/v1/embeddings</code></td>
+<td>Bearer</td>
+<td>OpenAI-compatible list of embedding vectors (<code>data[0].embedding</code>).</td>
+</tr>
+</tbody>
+</table></div>
+<p>All error responses (<code>400</code>, <code>401</code>, <code>404</code>, <code>413</code>, <code>5xx</code>) MUST return the fixed JSON envelope:</p>
+<div class="code" data-lang="json" data-title="json"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-punctuation">{</span> <span class="hljs-attr">&quot;error&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span> <span class="hljs-attr">&quot;code&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;bad_request&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;message&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;human-readable summary&quot;</span> <span class="hljs-punctuation">}</span> <span class="hljs-punctuation">}</span></code></pre></div>
+<h2 id="3-mandatory-security-rules-alr-sr-1--alr-sr-8">3. Mandatory Security Rules (<code>ALR-SR-1</code> .. <code>ALR-SR-8</code>)</h2>
+<ol>
+<li><strong>Loopback only (<code>ALR-SR-1</code>, <code>CWE-306</code>):</strong> Bind strictly to <code>127.0.0.1</code> or <code>::1</code> on an operator/supervisor-assigned port. Never bind <code>0.0.0.0</code>.</li>
+<li><strong>Per-start Bearer auth (<code>ALR-SR-1</code>):</strong> Accept a CSPRNG bearer token via environment/handoff (never log it). Require <code>Authorization: Bearer &lt;token&gt;</code> on every <code>/v1/*</code> route using constant-time comparison (<code>hmac.compare_digest</code> in Python, <code>ring::constant_time</code> in Rust).</li>
+<li><strong>Least privilege (<code>ALR-SR-2</code>):</strong> Run as a normal user without admin privileges and with no outbound network access beyond loopback where the OS supports isolation.</li>
+<li><strong>No pickle or arbitrary code loaders (<code>ALR-SR-4</code>, <code>CWE-502</code>):</strong> Load <code>safetensors</code> or <code>GGUF</code> only; if PyTorch is ever used, pass <code>weights_only=True</code> and keep <code>trust_remote_code</code> off by default.</li>
+<li><strong>Bounded JSON payloads (<code>ALR-SR-7</code>, <code>CWE-400</code>):</strong> Enforce a hard request body limit (<code>1 MiB</code> reference default; <code>4 MiB</code> max unless negotiated). Reject empty or oversized bodies with <code>413 payload_too_large</code> and malformed JSON with <code>400 bad_json</code>.</li>
+<li><strong>Sanitized errors (<code>CWE-209</code>):</strong> Never return stack traces, local file paths, tokens, or raw exception dumps in error bodies.</li>
+<li><strong>Hash-verified dependencies (<code>ALR-SR-3</code>):</strong> Python engines must pin dependencies with hashes (<code>pip install --require-hashes</code>) in an isolated venv; native plugins require signed binaries, ABI checks, and Rust-side file verification (<code>ALR-SR-5</code>, <code>ALR-SR-6</code>).</li>
+<li><strong>GPU safety (<code>ALR-SR-8</code>):</strong> Never allocate GPU memory or touch the display GPU without explicit user opt-in and memory-fraction caps.</li>
+</ol>
+<h2 id="4-running-the-conformance-suite-alr-4">4. Running the Conformance Suite (<code>ALR-4</code>)</h2>
+<p>Zero-arg self-test against the bundled Python reference engine:</p>
+<div class="code" data-lang="powershell" data-title="powershell"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">python <span class="hljs-literal">-I</span> tests/engines/conformance_suite.py</code></pre></div>
+<p>Testing an already-running engine on loopback:</p>
+<div class="code" data-lang="powershell" data-title="powershell"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">python <span class="hljs-literal">-I</span> tests/engines/conformance_suite.py `
+  <span class="hljs-literal">--url</span> http://<span class="hljs-number">127.0</span>.<span class="hljs-number">0.1</span>:<span class="hljs-number">18080</span> `
+  <span class="hljs-literal">--token</span> <span class="hljs-string">&quot;<span class="hljs-variable">$env:NEXUS_ENGINE_TOKEN</span>&quot;</span> `
+  <span class="hljs-literal">--model</span> my<span class="hljs-literal">-model-id</span> `
+  <span class="hljs-literal">--expect-language</span> python</code></pre></div>
+<p>Add <code>--stream</code> when the engine advertises <code>&quot;streaming&quot;: true</code> in <code>/v1/nexus/engine/info</code> to verify <code>text/event-stream</code> SSE framing through <code>data: [DONE]</code>. Add <code>--max-body-bytes &lt;N&gt;</code> if your engine negotiates a limit different from <code>1048576</code> bytes. Non-loopback URLs are refused by default so bearer tokens cannot leak off-host.</p>
+<h2 id="5-benchmarking-fairly-alr-8-alr-d7">5. Benchmarking Fairly (<code>ALR-8</code>, <code>ALR-D7</code>)</h2>
+<p>When comparing an alternative engine against the native Rust runtime:</p>
+<ol>
+<li>Use the <strong>exact same model bytes</strong>, prompt set, sampling parameters (temperature <code>0</code> / fixed seed for greedy parity), and hardware state.</li>
+<li>Measure <strong>cold</strong> (first load / first token) and <strong>warm</strong> (steady-state decode) runs separately; verify host RAM stays above the <code>FLM-05</code> <code>1 GiB</code> floor.</li>
+<li>Record engine name, version, language, device, quant format, and the explicit classification label (<code>native</code> vs <code>alternative</code>).</li>
+<li>Archive raw results under <code>HistoryTest/</code> before citing numbers in roadmap docs.</li>
+<li>Never cite an alternative-engine run as proof that the native Rust engine supports a feature or speed target.</li>
+</ol>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/specs/CONTRIBUTOR-ENGINE-GUIDE.md"><code>docs/specs/CONTRIBUTOR-ENGINE-GUIDE.md</code></a> in the public repository.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/specs/nexus-format.html"><span>Previous</span>.nexus v1 Binary Model Container Specification</a><a class="pager-next" href="../../reference/specs/01-nexus-architecture-and-tech-stack-spec.html"><span>Next</span>NEXUS Engine</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#1-related-specs--files">1. Related Specs &amp; Files</a></li><li class="toc-l2"><a href="#2-implementing-an-engine-speaking-protocol-v1">2. Implementing an Engine Speaking Protocol v1</a></li><li class="toc-l2"><a href="#3-mandatory-security-rules-alr-sr-1--alr-sr-8">3. Mandatory Security Rules (ALR-SR-1 .. ALR-SR-8)</a></li><li class="toc-l2"><a href="#4-running-the-conformance-suite-alr-4">4. Running the Conformance Suite (ALR-4)</a></li><li class="toc-l2"><a href="#5-benchmarking-fairly-alr-8-alr-d7">5. Benchmarking Fairly (ALR-8, ALR-D7)</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><img src="../../assets/logo.png" alt="" class="logo-mark" width="28" height="28"> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory archive</a><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../gallery/index.html">Screenshots</a><a href="../../learn/credits.html">Credits &amp; licences</a></div>
+    <div class="foot-col foot-col-eco"><p class="foot-h">NEXUS Ecosystem</p><p class="foot-eco"><b>NEXUS Database</b><a rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Docs</a><a rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/lab/">Visual lab</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-database">GitHub</a></p><p class="foot-eco"><b>NEXUS P2P Network</b><a rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">Docs</a><a rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/lab/">Visual lab</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-network">GitHub</a></p><p class="foot-eco"><b>NEXUS P2P IDE</b><a rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">Docs</a><a rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/visuals/">Visual lab</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-ide">GitHub</a></p></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

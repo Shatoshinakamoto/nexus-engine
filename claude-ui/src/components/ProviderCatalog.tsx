@@ -8,7 +8,7 @@
  *           the app's normal external-link path. The "more" list is labelled unvetted.
  */
 import { useMemo, useState } from "react";
-import { PROVIDERS_CURATED, PROVIDERS_MORE, type ProviderPreset } from "../lib/providerCatalog";
+import { PROVIDERS_AS_OF, PROVIDERS_CURATED, PROVIDERS_MORE, type ProviderPreset } from "../lib/providerCatalog";
 import { LOCAL_SERVERS, type LocalServerPreset } from "../lib/localServers";
 import { Badge, Button, Card, Input } from "./ui";
 
@@ -55,7 +55,7 @@ export function ProviderCatalog({
     <Card
       className="provider-catalog"
       title="Browse providers"
-      subtitle={`${LOCAL_SERVERS.length} local servers (LM Studio, llama.cpp, Jan and more), ${PROVIDERS_CURATED.length} well-known providers (every API-key provider 9router lists that speaks the OpenAI API) and ${PROVIDERS_MORE.length} more from the models.dev catalog.`}
+      subtitle={`${LOCAL_SERVERS.length} local servers (LM Studio, llama.cpp, Jan and more), ${PROVIDERS_CURATED.length} well-known providers (every API-key provider 9router lists that speaks the OpenAI API) and ${PROVIDERS_MORE.length} more from the models.dev catalog, as of ${PROVIDERS_AS_OF}.`}
       actions={<Button size="sm" variant="ghost" icon="x" label="Close providers" onClick={onClose} />}
     >
       <div className="stack small">

@@ -1,0 +1,17 @@
+{
+  "schema": "nexus-upstream-pin/v1",
+  "name": "build123d",
+  "description": "build123d: Apache-2.0 parametric B-Rep CAD library over Open CASCADE exporting STEP/IGES/DXF/STL/3MF/GLB/URDF (3DCAD-01, U36). Metadata pin only; no upstream code vendored.",
+  "repository": "https://github.com/gumyr/build123d",
+  "branch": "HEAD",
+  "licence": "Apache-2.0",
+  "commit": "a57e0e9de57b6760ffa71b47b57fbf4bb48a6002",
+  "checked_on": "2026-12-29",
+  "licence_hash_verified": false,
+  "isolation": {
+    "vendored": false,
+    "linked_or_compiled": false,
+    "silent_weight_bundle": false,
+    "rule": "Read-only metadata pin. AI-generated build123d Python scripts MUST execute strictly inside an isolated sandbox boundary (CCR-6, CWE-94)."
+  }
+}
