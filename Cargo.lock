@@ -5178,6 +5178,7 @@ dependencies = [
  "nexus-nxdb",
  "nexus-pq-sign",
  "nexus-share",
+ "nexus-sheet",
  "ring",
  "serde",
  "serde_json",
@@ -5349,7 +5350,6 @@ dependencies = [
 name = "nexus-nxdb"
 version = "0.1.0"
 dependencies = [
- "memmap2",
  "nxdb",
  "serde",
  "serde_json",
@@ -5432,7 +5432,6 @@ dependencies = [
  "hex",
  "libc",
  "ring",
- "serde",
  "serde_json",
  "sha2 0.10.9",
  "windows-sys 0.61.2",
@@ -5458,6 +5457,7 @@ dependencies = [
  "nexus-packer",
  "nexus-router9",
  "nexus-runtime",
+ "nexus-sheet",
  "nexus-sitelearn",
  "nexus-store",
  "nexus-tls",
@@ -5550,6 +5550,7 @@ dependencies = [
  "nexus-pq-sign",
  "nexus-router9",
  "nexus-share",
+ "nexus-sheet",
  "nexus-sitelearn",
  "nexus-store",
  "nexus-swarm",
@@ -5610,6 +5611,7 @@ dependencies = [
  "num-integer",
  "num-rational",
  "num-traits",
+ "serde_json",
 ]
 
 [[package]]

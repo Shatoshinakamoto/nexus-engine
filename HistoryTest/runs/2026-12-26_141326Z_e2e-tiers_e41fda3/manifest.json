@@ -1,0 +1,90 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "8e8391eaff85b531125ff83a2a9157dfcb6cfd94bfbc4d22b8670a3e97ba7ee1",
+   "size": 1904
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "e3064011df92caf9e432743e3a2445df1f023ee8c35597ccb1616dee10aa1fc7",
+   "size": 128
+  },
+  "logs/gw.log": {
+   "sha256": "1e59e1a8d001d7b74924483da68e78c512ea8d2d8fe6e9005bea4fbc34e01077",
+   "size": 1869
+  },
+  "logs/tier1.log": {
+   "sha256": "1ec21048dd804aecf8525863743bca42f650a742d09172f8376ce158841d9782",
+   "size": 11763
+  },
+  "logs/tier2.log": {
+   "sha256": "73170ee6f29bcfbe1063e8375378747cdd4d2fa3fb3ebdf433f892d1e051bf9a",
+   "size": 11905
+  },
+  "logs/tier3.log": {
+   "sha256": "1eb4124431485b864b6cc81546fcb477a63a3f5e7283ac4d38a0a47cb1a9ebc9",
+   "size": 3123
+  },
+  "logs/tier4.log": {
+   "sha256": "f593cc91c828ff011b0e06b4fbc2685c6b299cff4f5e8c06d8330659738000dc",
+   "size": 1842
+  },
+  "results/summary.txt": {
+   "sha256": "ed349c87b2ed06e5ef3493eff181775fef85ad4aaf82a03ac7e5ac1910fccfd8",
+   "size": 270
+  },
+  "results/tier1.json": {
+   "sha256": "2864396343df371b7ce1a2df0008422949faa93b58efc1d13d7812267894f99b",
+   "size": 29421
+  },
+  "results/tier2.json": {
+   "sha256": "57701c53749ab02bf302577e3dde63e98b596b26077a1b8422bf6a20ce14ad6a",
+   "size": 29557
+  },
+  "results/tier3.json": {
+   "sha256": "cef2c23979e09cf3763afd6d8b7cce0ce02994a6a73a13a19c2c23b28870c9f8",
+   "size": 8271
+  },
+  "results/tier4.json": {
+   "sha256": "a4354e67aef4ee706ba78a8197b495f8e9e8fb238c3e4147742a52433dbdb6c8",
+   "size": 5506
+  }
+ },
+ "previous": {
+  "manifest_sha256": "b9c21d2e7ff4054394ccf20ee645d327139cd381f49584cd186dac2884eaf071",
+  "run_id": "2026-12-26_141323Z_runtime-memory_e41fda3"
+ },
+ "run": {
+  "area": "e2e-tiers",
+  "branch_or_pr": "claude/project-thread-b7mhkm",
+  "collected_utc": "2026-12-26T14:13:27Z",
+  "commit": "e41fda3cc91946b64c2482c3564e01783ec48663",
+  "count_unit": "",
+  "date_utc": "2026-12-26T14:13:26Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-26_141326Z_e2e-tiers_e41fda3",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 234,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "Fix Desktop RAM spike and model eject",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "E2E tiers 1-4 and gateway integration",
+  "verdict": "pass",
+  "verdict_reason": "All checks pass."
+ },
+ "schema": 1
+}

@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "8f66868878b812dcfd527791f5f0092be6136e21c158279f6f1a84794e60d2b6",
+   "size": 2241
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "fdd78b85b9dd0bd7605ed46667b4f24bf3ea5e65a7c3f1dabe4c37218aea3ff9",
+   "size": 133
+  },
+  "logs/m_after.txt": {
+   "sha256": "96d7dcb7e6880c4929f7358f6a4e61a8b6a77724d72163e1c39f8c52093ec6fb",
+   "size": 797
+  },
+  "logs/m_before.txt": {
+   "sha256": "e52269351860ca39cb8dda8ae75afee516f1128eb2a968e608272b24b7820197",
+   "size": 569
+  },
+  "projects/input/measure.py": {
+   "sha256": "c61ea3fab08ada4d17c5f1376918db419ce63ebd19e9779acb46c23c7c1d221e",
+   "size": 2297
+  },
+  "results/summary.txt": {
+   "sha256": "9bf014b9ed9c000d60f879649611102f0327e675a7086fffa9059f6a8fb46ce4",
+   "size": 337
+  }
+ },
+ "previous": {
+  "manifest_sha256": "f657c36d86c17bf35835093f3b76b07b64787cd0ab02455db8e10e94333d3ca9",
+  "run_id": "2026-12-22_190406Z_runtime-nxdb49-heal-real-pc_0bc2a85"
+ },
+ "run": {
+  "area": "runtime-memory",
+  "branch_or_pr": "claude/project-thread-b7mhkm",
+  "collected_utc": "2026-12-26T14:13:24Z",
+  "commit": "e41fda3cc91946b64c2482c3564e01783ec48663",
+  "count_unit": "",
+  "date_utc": "2026-12-26T14:13:23Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-26_141323Z_runtime-memory_e41fda3",
+  "kind": "bench",
+  "machine": "cloud",
+  "passed": null,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "Fix Desktop RAM spike and model eject",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Loaded-model memory before and after",
+  "verdict": "pass",
+  "verdict_reason": "Memory is returned and the eject works by the listed name."
+ },
+ "schema": 1
+}

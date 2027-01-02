@@ -329,3 +329,21 @@ the three is copied, bundled or linked, and none of them is started or contacted
 |---|---|---|---|
 | **Decepticon** (`BitterSecurity/Decepticon`) | Apache-2.0 | Two things. `crates/nexus-proxy/src/decepticon.rs` can talk to a Decepticon that the person installed and runs; it is off until the person switches it on and confirms the permission to test. `crates/nexus-proxy/src/mcp_nx/decepticon.rs` follows its pattern of specialist helpers that start only when a step needs them; it is written anew. No Decepticon code is copied or linked. Reference record: [`third_party/decepticon.UPSTREAM.json`](third_party/decepticon.UPSTREAM.json) | <https://github.com/BitterSecurity/Decepticon> |
 | **OpenSandbox** (`opensandbox-group/OpenSandbox`) | Apache-2.0 | Only a reference so far: [`third_party/opensandbox.UPSTREAM.json`](third_party/opensandbox.UPSTREAM.json) records the version that was looked at, for its idea of one interface over several kinds of sandbox. No code is copied, and no program of NEXUS uses or starts it | <https://github.com/opensandbox-group/OpenSandbox> |
+
+### 2026-12-31 Research Wave & `BloodV2` Additions (ideas/descriptors only; no GPL/AGPL code copied)
+
+Full 32-video & repository attribution table: [`Nexus-Mono-Repo/CREDITS.md`](https://github.com/Shatoshinakamoto/Nexus-Mono-Repo/blob/main/CREDITS.md).
+
+| Project / Paper | Licence (checked 2026-12-31) | How It Informed NEXUS Engine | Link |
+|---|---|---|---|
+| **OpenLife** (`arXiv:2606.31046`) | CC BY 4.0 | Adaptive wakes, anti-slop caps, CAPTCHA pause, unsolicited-token quarantine, quote-only escrow (`openlife_policy.rs`) | <https://arxiv.org/abs/2606.31046> |
+| **StrideKV** (`iPPLab/StrideKV`, `arXiv:2612.35527`) | Apache-2.0 (incl. MIT/BSD-3 notices) | Uniform `s=2` batch-sync periodic KV refresh (`kv_tier_accounting.rs`) | <https://github.com/iPPLab/StrideKV> |
+| **HorizonKV** (`ashhart/HKV`, `issues/1`) | MIT | Honest 4-bucket memory accounting & NVMe KV tiering (`kv_tier_accounting.rs`) | <https://github.com/ashhart/HKV> |
+| **Rattle** (`anthropics/rattle`) | Apache-2.0 (research preview) | `requires`/`ensures` leaf invariant contracts (`rattle_contract.rs`) | <https://github.com/anthropics/rattle> |
+| **SmolSwarm** (`huggingface/smol-swarm`) | Apache-2.0 | Async shared message-board protocol (`smolswarm_board.rs`) | <https://github.com/huggingface/smol-swarm> |
+| **Blood** (`anomalyco/blood`) / **BloodV2** / **FTLC** (`rysana-os/ftlc`) | MIT / MIT + runtime exc (FTLC trademark respected) | Opt-in fast inner-loop toolchains (`toolchain_catalog.rs`) & `BV2-IR v1` target metadata (`hw_tier_matrix.rs`) | <https://github.com/Shatoshinakamoto/BloodV2> |
+| **Heretic** (`p-e-w/heretic`) | **AGPL-3.0-or-later** | **Opt-in arm's-length CLI subprocess descriptor ONLY** (`heretic_adapter.rs`, zero code copied/linked), coexisting with clean-room `direction_ablate.rs` | <https://github.com/p-e-w/heretic> |
+| **Octopus OS** (`miuuyy/octopus-os`) | MIT | Rust agent-OS study track (offline local weights, power-aware sleep, epoch rollback) | <https://github.com/miuuyy/octopus-os> |
+| **LittleBit / LittleBit-2** (`arXiv:2506.13771`, `2603.00042`) | Non-commercial research code | Published math ideas only (no code copied) | <https://arxiv.org/abs/2603.00042> |
+| **Cohere Transcribe 2.0 Nano** & **Kanti Tiny** | Apache-2.0 (`kanti-tts` requires `CMUDICT-LICENSE` + `NOTICE`) | Opt-in light STT/TTS descriptors (`media_pack_descriptors.rs`, zero silent download) | <https://github.com/kantiai/kanti-tts> |
+| **Dory 2.0** (`arXiv:2610.12582`), **Magnitude**, **Smith Chart**, **EHT/VLBI**, **20-PU** | Various / classical science | Homogeneous `k`-pool isolation, NVMe MoE tiering, Möbius `Γ`, Black-Hole Whitepaper (`hw_tier_matrix.rs`, `umfs_v1.rs`) | <https://research.nvidia.com/labs/nemotron/dory2.0/> |

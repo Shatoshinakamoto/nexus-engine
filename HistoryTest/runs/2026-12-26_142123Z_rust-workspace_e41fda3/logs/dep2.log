@@ -1,0 +1,24 @@
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+   Compiling proc-macro2 v1.0.107
+   Compiling quote v1.0.47
+   Compiling unicode-ident v1.0.27
+   Compiling serde_core v1.0.229
+   Compiling zmij v1.0.23
+   Compiling serde v1.0.229
+   Compiling serde_json v1.0.157
+   Compiling nexus-desktop-tauri v0.1.0 (/home/user/nexus-engine/deprecated/nexus-desktop/src-tauri)
+   Compiling memchr v2.8.3
+   Compiling itoa v1.0.19
+   Compiling syn v3.0.10
+   Compiling serde_derive v1.0.229
+    Finished `test` profile [unoptimized] target(s) in 5.50s
+     Running unittests src/main.rs (deprecated/nexus-desktop/src-tauri/target/debug/build/nexus-desktop-tauri/6942ec64e429cfa9/out/nexus_desktop_tauri-6942ec64e429cfa9)
+
+running 2 tests
+test tests::enforces_strict_loopback_endpoints_and_static_sidecar_allowlist ... ok
+test tests::resolves_persisted_studio_settings_and_rejects_non_loopback_overrides ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+exit 0

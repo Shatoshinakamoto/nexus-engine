@@ -1,0 +1,11 @@
+id: 2026-12-26_183124Z_sheets_67ebe46
+verdict: pass
+verdict_reason: not recorded
+passed: 4738
+failed: 0
+skipped: 57
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 67ebe464a1f069c484c7f1ac86074c7cba31d704
+machine: cloud

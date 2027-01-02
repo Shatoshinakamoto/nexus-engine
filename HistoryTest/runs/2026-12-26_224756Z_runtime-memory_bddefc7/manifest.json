@@ -1,0 +1,97 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "170f3e95672696a30d972db298ac8a4576fef949e163e08bdaf2e23233cf151a",
+   "size": 2664
+  },
+  "command.txt": {
+   "sha256": "32ca524eba6dafe9f89747535fe2ac9d743495fba560a033765e3c9e51441df1",
+   "size": 205
+  },
+  "environment.md": {
+   "sha256": "91bd119db99c14d8096d13025a7a2f62eae15e929e319b13392334193a573d1b",
+   "size": 133
+  },
+  "logs/ev589/cr_core.log": {
+   "sha256": "a1ce29a0135574b0ecc232da0791fcf237a76900fce2ac7c2c9ed8c8d95dc7b3",
+   "size": 80055
+  },
+  "logs/ev589/dep1.log": {
+   "sha256": "0eb84a6b798372b0d8d2efe70eca58f8d30403ee00c24a08afdc6ea313c9194d",
+   "size": 1643
+  },
+  "logs/ev589/dep2.log": {
+   "sha256": "e83bd2b31cfce3b73f09340e9820d5eacaccbbf3eb66e45350f1ab1c582272b3",
+   "size": 515
+  },
+  "logs/ev589/e2e1.log": {
+   "sha256": "28a5e68e696cc495f29776acdde23cf711c937e0315178ef7fb7691c666b2e5d",
+   "size": 12243
+  },
+  "logs/ev589/e2e2.log": {
+   "sha256": "f51313f8ad4714f80f950d026d0697cf2c8bece46669554bff8fe55677c34ae6",
+   "size": 11893
+  },
+  "logs/ev589/e2e3.log": {
+   "sha256": "d2c79c4f73f27dbc3e7735885ae09c46ae153a03627fe0de1eaf03c7abc5473e",
+   "size": 3111
+  },
+  "logs/ev589/e2e4.log": {
+   "sha256": "f9d01fe7b35c40ea741331e76792486b715bfc0a09360be30e1377893bcc0aff",
+   "size": 1838
+  },
+  "logs/ev589/real.log": {
+   "sha256": "676995cd988643b9e1d00e0b900cf1515153f68a9a0c7c57a9815a7f75e6cd3b",
+   "size": 3185
+  },
+  "logs/ev589/rust-workspace.log": {
+   "sha256": "01f2e0cbacd10d348b80087ee5481e48f95e8ee1ed45a7b0a8c7af5c4875e08f",
+   "size": 545457
+  },
+  "results/summary.txt": {
+   "sha256": "bab6b5c40e9f08336bae20a8943934d407c4663db7111e7da85d1883c6f72d0f",
+   "size": 261
+  }
+ },
+ "previous": {
+  "manifest_sha256": "9c50ce95e5168ba743bd226dd365d47e14edadd30292f34d96d4bb1f8946d27c",
+  "run_id": "2026-12-26_223943Z_sheets_783b6b2"
+ },
+ "run": {
+  "area": "runtime-memory",
+  "branch_or_pr": "589",
+  "collected_utc": "2026-12-26T22:47:56Z",
+  "commit": "bddefc7b6c1f3b2a920b69885db156e87bcf148e",
+  "count_unit": "",
+  "date_utc": "2026-12-26T22:47:56Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-26_224756Z_runtime-memory_bddefc7",
+  "kind": "other",
+  "machine": "cloud",
+  "passed": 7261,
+  "record": "imported",
+  "redactions": {
+   "logs/ev589/cr_core.log": {
+    "secret": 1
+   },
+   "logs/ev589/rust-workspace.log": {
+    "secret": 54
+   }
+  },
+  "requested_by": "Fix Desktop RAM spike and model eject",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "PR 589 with main (601 and 612) in: Rust workspace, desktop core, release build, E2E tiers, real models",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}
