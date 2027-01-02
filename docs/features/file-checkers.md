@@ -65,8 +65,24 @@ four `num-*` crates that `nexus-sheet` uses; OSV.dev asked 2026-12-26: no adviso
 ## 6. Limitations and known risks
 
 - A checker finds a broken file, not a wrong one: numbers that are well formed but false pass.
-- The plan asks for fewer broken-file turns on the LiveCodeBench-style agent set. That needs runs with a real model and
-  has not been measured.
+- Measured 2026-12-27 and 2027-01-02, the checkers mostly change what the agent claims, not how often it succeeds (below).
+  The set is not the LiveCodeBench-style set the plan row names, and one small model says nothing about larger ones.
+
+### Measured: with and without the checkers
+
+12 file-editing tasks (`.nxs`, JSON, retrieval settings, YAML), each in three wordings, with Qwen2.5-Coder 1.5B (Q8_0)
+on a 4-core cloud machine, `--mode auto-edit --max-steps 8`. "Without" is a local test build that skips the check.
+
+| 36 runs each | With checkers | Without |
+|---|---|---|
+| File broken at the end | 5 | 6 |
+| Agent said DONE with a broken file | **0** | **6** |
+| Task done correctly | 22 | 22 |
+| Mean time per run | 40.5 s | 16.6 s |
+
+The checker repaired one broken file and turned the other five false "done" answers into runs that stop at the step
+limit, which the person sees. It costs the time of the extra steps. Repeating a run with the same wording gave
+byte-identical files three times out of three, so repeats were not counted as further samples.
 
 ## 7. Troubleshooting
 
@@ -78,4 +94,4 @@ four `num-*` crates that `nexus-sheet` uses; OSV.dev asked 2026-12-26: no adviso
 ## 8. Test evidence
 
 [HistoryTest run](../../HistoryTest/runs/2026-12-26_164643Z_sheets_0ad2ec0/RUN.md): checker tests with hostile input, and the agent that is held
-back until its file is clean.
+back until its file is clean. [The measurement](../../HistoryTest/runs/2027-01-02_123851Z_sheets_c280d49/RUN.md): every run, the scripts and the files they left.

@@ -1,0 +1,11 @@
+id: 2027-01-02_123851Z_sheets_c280d49
+verdict: partial
+verdict_reason: not recorded
+passed: 44
+failed: 28
+skipped: 0
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: c280d4994fc7d9bf056045a8d0571c9b0611ef9c
+machine: cloud
