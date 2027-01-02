@@ -32,12 +32,12 @@
 <nav class="eco" aria-label="NEXUS projects"><div class="eco-in"><span class="eco-h">NEXUS projects</span><a class="eco-link is-here" aria-current="true" href="../../index.html">Engine</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Database</a><a class="eco-link" rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">P2P Network</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">IDE</a></div></nav>
 <div class="shell">
 <nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
-<a class="side-link" href="../../reference/features/index.html">Features (233)</a>
+<a class="side-link" href="../../reference/features/index.html">Features (255)</a>
 <a class="side-link" href="../../reference/configuration/index.html">Configuration (27)</a>
-<a class="side-link" href="../../reference/commands/index.html">Commands (145)</a>
-<a class="side-link" href="../../reference/files/index.html">Files and formats (50)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (146)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (51)</a>
 <a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
-<a class="side-link" href="../../reference/specs/index.html">Specifications (10)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (11)</a>
 <a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (82)</a>
 <a class="side-link" href="../../reference/research/index.html">Research (70)</a>
 <a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
@@ -97,7 +97,7 @@ names a branch commit: find it through the branch or pull request named in <code
 </tr>
 <tr>
 <td><code>results/</code></td>
-<td>Machine-readable results; <code>summary.txt</code> always has the verdict, counts, exit code and duration</td>
+<td>Machine-readable results; <code>summary.txt</code> always has the verdict, counts, exit code and duration; <code>summary.nxs</code> has the seconds of every timed run (<code>nexus-sheet print</code> calculates the statistics)</td>
 </tr>
 <tr>
 <td><code>logs/</code></td>
@@ -242,6 +242,55 @@ runs.</p>
 </thead>
 <tbody>
 <tr>
+<td>2027-01-01 14:25:30</td>
+<td>fourth-mode-wave2-caps</td>
+<td><code>3e777d5</code></td>
+<td>pass</td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2027-01-01_142530Z_fourth-mode-wave2-caps_3e777d5/RUN.md" rel="noopener noreferrer" class="src-link">Wave 2 77 Fourth Mode CAP contract tests</a></td>
+</tr>
+<tr>
+<td>2026-12-27 00:11:16</td>
+<td>engine</td>
+<td><code>58efc87</code></td>
+<td>pass</td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-27_001116Z_engine_58efc87/RUN.md" rel="noopener noreferrer" class="src-link">Workflow run on the merge of main (fa822c1b9) into two safety repairs</a></td>
+</tr>
+<tr>
+<td>2026-12-26 22:47:56</td>
+<td>runtime-memory</td>
+<td><code>bddefc7</code></td>
+<td>pass</td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-26_224756Z_runtime-memory_bddefc7/RUN.md" rel="noopener noreferrer" class="src-link">PR 589 with main (601 and 612) in: Rust workspace, desktop core, release build, E2E tiers, real models</a></td>
+</tr>
+<tr>
+<td>2026-12-26 22:39:43</td>
+<td>sheets</td>
+<td><code>783b6b2</code></td>
+<td>pass</td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-26_223943Z_sheets_783b6b2/RUN.md" rel="noopener noreferrer" class="src-link">PR 601: the workflow's commands on the final tree with main through 612</a></td>
+</tr>
+<tr>
+<td>2026-12-26 22:36:13</td>
+<td>runtime-bml</td>
+<td><code>0c84ddb</code></td>
+<td>pass</td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-26_223613Z_runtime-bml_0c84ddb/RUN.md" rel="noopener noreferrer" class="src-link">Kept prompts are not reused across tenants (on main cf06d37b1)</a></td>
+</tr>
+<tr>
+<td>2026-12-26 21:30:34</td>
+<td>engine</td>
+<td><code>a4af680</code></td>
+<td>pass</td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-26_213034Z_engine_a4af680/RUN.md" rel="noopener noreferrer" class="src-link">Free-space floor of the update commands: tests through the real program</a></td>
+</tr>
+<tr>
+<td>2026-12-26 21:30:30</td>
+<td>windows-checks</td>
+<td><code>cf06d37</code></td>
+<td>partial</td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-26_213030Z_windows-checks_cf06d37/RUN.md" rel="noopener noreferrer" class="src-link">Windows checks of the second safety-claims branch (X-1 to X-15), first results</a></td>
+</tr>
+<tr>
 <td>2026-12-26 20:33:20</td>
 <td>engine</td>
 <td><code>6808b3c</code></td>
@@ -270,6 +319,20 @@ runs.</p>
 <td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-26_200146Z_windows-checks_e6627d6/RUN.md" rel="noopener noreferrer" class="src-link">Windows checks of the safety-claims branch (W-1 to W-18)</a></td>
 </tr>
 <tr>
+<td>2026-12-26 19:17:10</td>
+<td>sheets</td>
+<td><code>33053cb</code></td>
+<td>pass</td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-26_191710Z_sheets_33053cb/RUN.md" rel="noopener noreferrer" class="src-link">PR 601 after merging main e6627d6a (606)</a></td>
+</tr>
+<tr>
+<td>2026-12-26 18:59:58</td>
+<td>runtime-memory</td>
+<td><code>e9fc09d</code></td>
+<td>pass</td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-26_185958Z_runtime-memory_e9fc09d/RUN.md" rel="noopener noreferrer" class="src-link">PR 589 with main merged twice: Rust workspace, release build, E2E tiers, real models</a></td>
+</tr>
+<tr>
 <td>2026-12-26 18:38:03</td>
 <td>e2e</td>
 <td><code>fdb4fbf</code></td>
@@ -296,6 +359,13 @@ runs.</p>
 <td><code>c10647e</code></td>
 <td>fail</td>
 <td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-26_183509Z_scan_c10647e/RUN.md" rel="noopener noreferrer" class="src-link">Secret scan of the engine batch</a></td>
+</tr>
+<tr>
+<td>2026-12-26 18:31:24</td>
+<td>sheets</td>
+<td><code>67ebe46</code></td>
+<td>pass</td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-26_183124Z_sheets_67ebe46/RUN.md" rel="noopener noreferrer" class="src-link">Sheet rows after merging main with 602</a></td>
 </tr>
 <tr>
 <td>2026-12-26 18:31:21</td>
@@ -429,6 +499,13 @@ runs.</p>
 <td><code>1b55740</code></td>
 <td>pass</td>
 <td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-26_170049Z_engine_1b55740/RUN.md" rel="noopener noreferrer" class="src-link">Engine, proxy and repository checks of the large safety-claims branch</a></td>
+</tr>
+<tr>
+<td>2026-12-26 16:46:43</td>
+<td>sheets</td>
+<td><code>0ad2ec0</code></td>
+<td>pass</td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-26_164643Z_sheets_0ad2ec0/RUN.md" rel="noopener noreferrer" class="src-link">Sheets in results, settings, reports, the agent and the Develop tab</a></td>
 </tr>
 <tr>
 <td>2026-12-26 16:42:20</td>
@@ -569,6 +646,34 @@ runs.</p>
 <td><code>ce4944a</code></td>
 <td>pass</td>
 <td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-26_142130Z_federation_ce4944a/RUN.md" rel="noopener noreferrer" class="src-link">Federated databases with real Postgres and MariaDB servers, after the longer start time</a></td>
+</tr>
+<tr>
+<td>2026-12-26 14:21:24</td>
+<td>claude-ui</td>
+<td><code>e41fda3</code></td>
+<td>pass</td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-26_142124Z_claude-ui_e41fda3/RUN.md" rel="noopener noreferrer" class="src-link">NEXUS Desktop UI tests and the Models &gt; Loaded page</a></td>
+</tr>
+<tr>
+<td>2026-12-26 14:21:23</td>
+<td>rust-workspace</td>
+<td><code>e41fda3</code></td>
+<td>pass</td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-26_142123Z_rust-workspace_e41fda3/RUN.md" rel="noopener noreferrer" class="src-link">Whole Rust workspace and real-model tests</a></td>
+</tr>
+<tr>
+<td>2026-12-26 14:13:26</td>
+<td>e2e-tiers</td>
+<td><code>e41fda3</code></td>
+<td>pass</td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-26_141326Z_e2e-tiers_e41fda3/RUN.md" rel="noopener noreferrer" class="src-link">E2E tiers 1-4 and gateway integration</a></td>
+</tr>
+<tr>
+<td>2026-12-26 14:13:23</td>
+<td>runtime-memory</td>
+<td><code>e41fda3</code></td>
+<td>pass</td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-26_141323Z_runtime-memory_e41fda3/RUN.md" rel="noopener noreferrer" class="src-link">Loaded-model memory before and after</a></td>
 </tr>
 <tr>
 <td>2026-12-26 13:59:08</td>

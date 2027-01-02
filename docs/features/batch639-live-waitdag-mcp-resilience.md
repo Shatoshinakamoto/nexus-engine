@@ -8,7 +8,7 @@ Batch 639 exposes the Wave N2/N3 `WaitDAG` v2 live coordinator (`wait_dag_live_e
 
 - **`crates/nexus-runtime/src/wait_dag_mcp.rs`**: exposes `nexus_wait_dag_plan`, `nexus_wait_dag_step`, and `nexus_wait_dag_wake` enforcing `1..=900 s` timer bounds, `<= 32` active parallel timers, `<= 128` subtasks, early `wake_on` event wakeup, and non-interrupting `interrupts_foreground: false` route dispatch (`CCR-1`, `CCR-5`).
 - **`crates/nexus-runtime/src/batch639_routes.rs`**: exposes 6 bounded (`<= 16 KiB`, `deny_unknown_fields`) handlers mounted in `crates/nexus-runtime/src/server.rs`.
-- **`crates/nexus-runtime/tests/all_model_formats_and_external_roots.rs`**: verifies container recognition across `.gguf`, `.safetensors`, `.nexus` v1, `.nxm`, `.nxdb`, `NEXUS-UMFS-v1` (pickle refusal), `.onnx`, and `.dbrt`, verifies cross-drive external roots (`A:\OllamaModels`, `C:\Users\john1\.lmstudio\models`, spaces in `NEXUS Desktop`) pass with zero false-positive traversal conflicts, rejects 12+ hostile `CWE-22`/`CWE-59`/`CWE-918`/UNC/ADS/NUL vectors, and runs a 3-timer parallel `WaitDagLiveExecutor` + MCP flow.
+- **`crates/nexus-runtime/tests/all_model_formats_and_external_roots.rs`**: verifies container recognition across `.gguf`, `.safetensors`, `.nexus` v1, `.nxm`, `.nxdb`, `NEXUS-UMFS-v1` (pickle refusal), `.onnx`, and `.dbrt`, verifies cross-drive external roots (`A:\OllamaModels`, `C:\Users\<user>\.lmstudio\models`, spaces in `NEXUS Desktop`) pass with zero false-positive traversal conflicts, rejects 12+ hostile `CWE-22`/`CWE-59`/`CWE-918`/UNC/ADS/NUL vectors, and runs a 3-timer parallel `WaitDagLiveExecutor` + MCP flow.
 
 ## How it is secure
 
