@@ -213,6 +213,12 @@ Both are safetensors files, so no Python pickle is read. They are written in Rus
 | `two recordings with different consents cannot be joined` | Use one consent for both, or make two results |
 | `spoken-consent...` with `heard` | The sentence was not understood: read it slowly in a quiet room, or use a larger Whisper model |
 
+## PC checks (open)
+
+| Id | Check | State |
+|---|---|---|
+| `DSV-PC-1` | On the Windows PC, in NEXUS Desktop with the runtime running: open **Studio**, look at the card **Edit sound and pictures** (layout, light and dark), run **Set the loudness** on a WAV file and **Make larger** on a picture, cancel one long job, and check that the result is in the stored files. The card was never looked at in a desktop window. | open |
+
 ## 8. Test evidence
 
 `HistoryTest/runs/`: [`2026-12-26_205813Z`](../../HistoryTest/runs/2026-12-26_205813Z_media-tools_d7255f7/RUN.md) (library and code audit), [`2026-12-26_210743Z`](../../HistoryTest/runs/2026-12-26_210743Z_media-tools-real_d7255f7/RUN.md) (real models), [`2026-12-26_212432Z`](../../HistoryTest/runs/2026-12-26_212432Z_media-tools_d31b180/RUN.md) (with the provider switch)
