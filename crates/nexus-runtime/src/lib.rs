@@ -777,6 +777,8 @@ pub mod voice_cascade_run;
 pub mod voice_clone_worker;
 /// Wave N4 (`WAIT-06..10`): native MCP schemas and dispatcher for non-interrupting `WaitDAG` v2.
 pub mod wait_dag_mcp;
+/// Wave N10 (`NXH-W9-01..05`): dual-lane swarm support, Hardware/Model/KV advisor, `LastKV` opt-in & retention gate.
+pub mod wave_n10_dual_lane_advisor;
 /// Wave N3 (`NXH-PROD-02/05/06`, `NXH-CON-06`): 40h fault soak, redacted `.nxcapsule`, canary demotion & OpenLife safety.
 pub mod wave_n3_resilience_openlife;
 

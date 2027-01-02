@@ -839,6 +839,7 @@ export const RUNTIME_ENDPOINTS: Record<RuntimeAction, Builder> = {
   privacyBrokerDraft: (b) => ({ method: "POST", path: "/v1/nexus/privacy/broker-draft", body: pick(obj(b), ["broker_id", "name", "privacy_email", "jurisdiction", "requester_name", "requester_location", "user_confirmed_send"]) }),
   staffBotsList: () => ({ method: "GET", path: "/v1/nexus/staff/bots" }),
   staffBotAction: (b) => ({ method: "POST", path: "/v1/nexus/staff/bots", body: pick(obj(b), ["action", "bot_id", "role", "provider_flavor", "tier", "task"]) }),
+  waitsMcpCall: (b) => ({ method: "POST", path: "/v1/nexus/waits/mcp-call", body: pick(obj(b), ["session_id", "tool", "arguments"]) }),
 };
 
 /**

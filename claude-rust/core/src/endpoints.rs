@@ -1091,6 +1091,10 @@ fn runtime(action: &str, b: Option<&Value>) -> Result<EndpointCall, String> {
             "/v1/nexus/staff/bots",
             Value::Object(pick_keys(&o, &["action", "bot_id", "role", "provider_flavor", "tier", "task"])),
         ),
+        "waitsMcpCall" => EndpointCall::post(
+            "/v1/nexus/waits/mcp-call",
+            Value::Object(pick_keys(&o, &["session_id", "tool", "arguments"])),
+        ),
         "sitesList" => EndpointCall::get("/v1/nexus/catdb/sites"),
         "sitesSettingsSet" => EndpointCall::post(
             "/v1/nexus/catdb/sites/settings",

@@ -29,6 +29,21 @@ pub struct UmfsModificationReceipt {
     pub super_weights_preserved: bool,
 }
 
+#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct UmfsLoopedCalibration {
+    #[serde(default)]
+    pub unrolled_loop_passes: u32,
+    #[serde(default)]
+    pub maker_run_benchmark_only: bool,
+    #[serde(default)]
+    pub conditional_factual_precision_bps: u32,
+    #[serde(default)]
+    pub closed_runtime_license: bool,
+    #[serde(default)]
+    pub custom_python_plugin_required: bool,
+}
+
 #[derive(Debug, Clone, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct UmfsManifest {
@@ -45,6 +60,8 @@ pub struct UmfsManifest {
     #[serde(default)]
     pub required_notices: Vec<String>,
     pub modification_receipt: UmfsModificationReceipt,
+    #[serde(default)]
+    pub looped_calibration: Option<UmfsLoopedCalibration>,
 }
 
 #[derive(Debug, Error)]
@@ -107,7 +124,49 @@ pub fn validate_umfs_manifest(m: &UmfsManifest) -> Result<(), UmfsError> {
             "modified models must attest super_weights_preserved=true",
         ));
     }
+    if let Some(cal) = &m.looped_calibration {
+        if cal.custom_python_plugin_required {
+            return Err(UmfsError::Invalid(
+                "custom_python_plugin_required=true rejected (CWE-94); prefer verified GGUF/tensors",
+            ));
+        }
+        if cal.conditional_factual_precision_bps > 10_000 {
+            return Err(UmfsError::Invalid(
+                "conditional_factual_precision_bps must be <= 10000",
+            ));
+        }
+    }
     Ok(())
+}
+
+/// Emits non-fatal UI warnings for optional `looped_calibration` metadata (`NXH-W9-04`).
+#[must_use]
+pub fn summarize_umfs_warnings(m: &UmfsManifest) -> Vec<&'static str> {
+    let mut warnings = Vec::new();
+    let Some(cal) = &m.looped_calibration else {
+        return warnings;
+    };
+    if cal.maker_run_benchmark_only {
+        warnings.push(
+            "maker_run_benchmark_only: reported scores are vendor-run only; require independent eval.",
+        );
+    }
+    if cal.closed_runtime_license {
+        warnings.push(
+            "closed_runtime_license: commercial runtime restrictions apply (Neutrino-2 runtime note).",
+        );
+    }
+    if cal.unrolled_loop_passes > 1 {
+        warnings.push(
+            "unrolled_loop_passes > 1: isolate Dory 2.0 k-pools by loop pass count before batching.",
+        );
+    }
+    if cal.conditional_factual_precision_bps < 8_500 {
+        warnings.push(
+            "conditional_factual_precision_bps < 8500: factual precision below 85.00%; verify citations.",
+        );
+    }
+    warnings
 }
 
 #[cfg(test)]
@@ -134,6 +193,7 @@ mod tests {
                 tool_version: "heretic-1.4.0".into(),
                 super_weights_preserved: true,
             },
+            looped_calibration: None,
         }
     }
 
