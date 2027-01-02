@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "0027797c65d95071049d17a2048a314480810f214c715986e16bce6ca7fd665f",
+   "size": 1548
+  },
+  "command.txt": {
+   "sha256": "7cbba1775256c7f6676ef4860c78c81c08f62b4d05c4a8bf43ff050b7d44e76c",
+   "size": 89
+  },
+  "environment.md": {
+   "sha256": "0ddd188d2b4a5406644ff8a599a6ecb2c811278c599a5a65a6d9e9e937901eae",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "283f0ee3c47c3ba6dd09d2ee9c6dfbb6360cacc50536cb060824d8dc2b418240",
+   "size": 108
+  },
+  "results/summary.nxs": {
+   "sha256": "59abed861438d423669e65d0e0b1f059421a36acd5ce8517d2c01f19166f320c",
+   "size": 476
+  },
+  "results/summary.txt": {
+   "sha256": "2a6c6ff428e648c44a1e790bfd64ba637e0eebcea4013ef858d6073ce36d6eac",
+   "size": 250
+  }
+ },
+ "previous": {
+  "manifest_sha256": "616be0b2349252972a319745c4b28a0d43e07694cb4482974743903af203ec8c",
+  "run_id": "2027-01-02_124802Z_library_2fa1a0e"
+ },
+ "run": {
+  "area": "library",
+  "branch_or_pr": "PR 591",
+  "collected_utc": "",
+  "commit": "a698c5e00a94cb75e1a811cd1c4eebfe0954eeb5",
+  "count_unit": "tests",
+  "date_utc": "2027-01-02T12:50:16Z",
+  "dirty": false,
+  "duration_s": 84.4,
+  "exit_code": 1,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2027-01-02_125016Z_library_a698c5e",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 959,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Claude (cloud)",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Re-run: open library on the joint engine branch, desktop UI, claude-rust core, coverage audit, docs tests, E2E scans",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 1."
+ },
+ "schema": 1
+}

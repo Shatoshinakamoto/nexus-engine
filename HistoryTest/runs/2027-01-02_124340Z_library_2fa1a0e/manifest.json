@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "db98b5e8bdb2880b5712ab051218d56075948f13218bc2a6bc3de9bb9b04ceb5",
+   "size": 1464
+  },
+  "command.txt": {
+   "sha256": "d8df9e5be86757c0c080aceddc90b9c3477d53afed755d656495e0a563566df1",
+   "size": 89
+  },
+  "environment.md": {
+   "sha256": "1f0cb7017c11f9c31f4f5de779587b72d4bc4eb84e055061749a2de31d20e068",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "a68bc11d86e1c862de2c0aac6dd7e5cbcf0e0e9c4ed1311b934e8b811a0996dd",
+   "size": 1199
+  },
+  "results/summary.nxs": {
+   "sha256": "9c8bbda2df86fa74bca74981b32a5f5268f3a06c0022d935c5b4ede0afde07f0",
+   "size": 448
+  },
+  "results/summary.txt": {
+   "sha256": "01c9911aa4cf2c85fe56447bba04452077217ec577c9d46455415f744a089119",
+   "size": 251
+  }
+ },
+ "previous": {
+  "manifest_sha256": "40d1894929f279c2f33ccd753c182641fadeb9c52c6eb167430944dae2888d2e",
+  "run_id": "2027-01-02_123402Z_library_2fa1a0e"
+ },
+ "run": {
+  "area": "library",
+  "branch_or_pr": "PR 591",
+  "collected_utc": "",
+  "commit": "2fa1a0e473642b1d5c785b85cb8924ca7a51d5d0",
+  "count_unit": "tests",
+  "date_utc": "2027-01-02T12:43:40Z",
+  "dirty": false,
+  "duration_s": 256.6,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2027-01-02_124340Z_library_2fa1a0e",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 129,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Claude (cloud)",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Re-run: open library on the joint engine branch f120f2e, Rust side (fmt, tests, clippy)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

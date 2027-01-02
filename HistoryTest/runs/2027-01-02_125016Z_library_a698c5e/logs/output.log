@@ -1,0 +1,6 @@
+> tsc -p tsconfig.json --noEmit
+
+# tests 962
+# pass 959
+# fail 0
+claude-rust-core: passed  failed  ignored 

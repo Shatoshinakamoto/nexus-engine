@@ -1,0 +1,8 @@
+> tsc -p tsconfig.json --noEmit
+
+# tests 962
+# pass 959
+# fail 0
+claude-rust-core: passed 918 failed 0 ignored 23
+OK   38 features, 669 routes (86 proxy + 583 runtime), 13 CLI commands covered.
+PASS test_t2_f20_04_docs_relative_links_and_index_completeness

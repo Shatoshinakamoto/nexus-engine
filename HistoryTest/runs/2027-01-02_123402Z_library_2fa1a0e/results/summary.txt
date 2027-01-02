@@ -1,0 +1,11 @@
+id: 2027-01-02_123402Z_library_2fa1a0e
+verdict: fail
+verdict_reason: The command ended with exit code 1.
+passed: 112
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 1
+duration_s: 228.3
+commit: 2fa1a0e473642b1d5c785b85cb8924ca7a51d5d0
+machine: cloud

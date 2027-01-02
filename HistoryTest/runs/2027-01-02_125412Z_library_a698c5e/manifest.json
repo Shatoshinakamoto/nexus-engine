@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "9cd9e376fcf51640f3756af2376cefdd01a948435986e5ea388e42531be83749",
+   "size": 1632
+  },
+  "command.txt": {
+   "sha256": "7cbba1775256c7f6676ef4860c78c81c08f62b4d05c4a8bf43ff050b7d44e76c",
+   "size": 89
+  },
+  "environment.md": {
+   "sha256": "2ed05a18b020ddc69ae36de6cfebe5259a536cd8691ff0825ca387e5f55f7aed",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "13795e01ebe42ba560eb6dbe1d7402925ea68067dbddbfd5bd1fdff16b5c9ca5",
+   "size": 257
+  },
+  "results/summary.nxs": {
+   "sha256": "7f27d9ce07886fcac143092be4c2ca97a14272efd18a8e4bd58cd57075549d0e",
+   "size": 504
+  },
+  "results/summary.txt": {
+   "sha256": "f6f8fbd23b43acc7aa3697d2a25b56b951eb13ebe254839e47bf3f8b058206ae",
+   "size": 251
+  }
+ },
+ "previous": {
+  "manifest_sha256": "65001722b42c6d7dc58d78e595b214e8319c00ae401a7bbad28f12f14ea63f2e",
+  "run_id": "2027-01-02_125016Z_library_a698c5e"
+ },
+ "run": {
+  "area": "library",
+  "branch_or_pr": "PR 591",
+  "collected_utc": "",
+  "commit": "a698c5e00a94cb75e1a811cd1c4eebfe0954eeb5",
+  "count_unit": "tests",
+  "date_utc": "2027-01-02T12:54:12Z",
+  "dirty": true,
+  "duration_s": 148.4,
+  "exit_code": 1,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2027-01-02_125412Z_library_a698c5e",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 959,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Claude (cloud)",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Open library on the joint engine branch with the joint branch's pending setup_host fix applied: UI, core, coverage audit",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 1."
+ },
+ "schema": 1
+}

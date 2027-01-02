@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "0b60201d4ddb9c62785a3fd4f71ec020a6730ce2316e909083214c64feb391ee",
+   "size": 1509
+  },
+  "command.txt": {
+   "sha256": "d8df9e5be86757c0c080aceddc90b9c3477d53afed755d656495e0a563566df1",
+   "size": 89
+  },
+  "environment.md": {
+   "sha256": "a8530b9764657b9f05644fa91453d2d5081ec7542d3deb8ae437163e5f1d9421",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "1c4429dd87844379bd8ea041eeb3cb18d35393d5e4ac2eec2ed0ef78e0143ece",
+   "size": 1040
+  },
+  "results/summary.nxs": {
+   "sha256": "eeb4a7a1ed7f47b16d08d94cb66f30651d4d3cef297eeb21a60dc4affe169088",
+   "size": 465
+  },
+  "results/summary.txt": {
+   "sha256": "3a5d36cf41a355fbb95dd22882273ea462d96efb5d12955ca55094313efd498f",
+   "size": 251
+  }
+ },
+ "previous": {
+  "manifest_sha256": "0e282257d20088bb25d54e0a8dd93b3cc5cc12cb05e08b47712e9c0430059c54",
+  "run_id": "2027-01-01_142530Z_fourth-mode-wave2-caps_3e777d5"
+ },
+ "run": {
+  "area": "library",
+  "branch_or_pr": "PR 591",
+  "collected_utc": "",
+  "commit": "2fa1a0e473642b1d5c785b85cb8924ca7a51d5d0",
+  "count_unit": "tests",
+  "date_utc": "2027-01-02T12:34:02Z",
+  "dirty": false,
+  "duration_s": 228.3,
+  "exit_code": 1,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2027-01-02_123402Z_library_2fa1a0e",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 112,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Claude (cloud)",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Open library on the joint engine branch f120f2e: fmt, library, sitelearn and runtime route tests, clippy",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 1."
+ },
+ "schema": 1
+}

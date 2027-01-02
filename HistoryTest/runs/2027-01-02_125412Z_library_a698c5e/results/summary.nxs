@@ -1,0 +1,21 @@
+// Open library on the joint engine branch with the joint branch's pending setup_host fix applied: UI, core, coverage audit, docs tests, E2E scans
+// Recalculate: nexus-sheet print results/summary.nxs
+
+sheet Runs
+
+Seconds : Number s
+Exit    : Number
+
+| Run | Seconds | Exit | Passed |
+| --- | --- | --- | --- |
+| 1 | 148.4 | 1 | * |
+
+Passed := Exit == 0
+
+sheet Summary
+
+| Label | Value |
+| --- | --- |
+| Duration | = Runs.Seconds.mean() |
+| Passed | = Runs.Passed.trues() |
+| Runs | = Runs.Run.count() |

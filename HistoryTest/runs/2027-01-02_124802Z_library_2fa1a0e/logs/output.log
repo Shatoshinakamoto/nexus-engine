@@ -1,0 +1,5 @@
+> tsc -p tsconfig.json --noEmit
+
+# tests 962
+# pass 957
+# fail 2
