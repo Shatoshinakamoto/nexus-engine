@@ -529,7 +529,10 @@ mod tests {
     use super::*;
 
     fn key() -> SigningKey {
-        let d = std::env::temp_dir().join(format!("nexus-fitcard-{}", std::process::id()));
+        use std::sync::atomic::{AtomicU64, Ordering};
+        static SEQ: AtomicU64 = AtomicU64::new(0);
+        let n = SEQ.fetch_add(1, Ordering::Relaxed);
+        let d = std::env::temp_dir().join(format!("nexus-fitcard-{}-{n}", std::process::id()));
         let _ = std::fs::remove_dir_all(&d);
         std::fs::create_dir_all(&d)
             .unwrap_or_else(|_| panic!("Failed to create temp dir: {}", d.display()));
