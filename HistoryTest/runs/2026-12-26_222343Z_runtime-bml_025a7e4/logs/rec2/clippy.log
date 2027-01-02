@@ -1,0 +1,3 @@
+warning: workspace (manifest) generated 3 warnings
+    Checking nexus-runtime v0.1.0 (<repo>/crates/nexus-runtime)
+    Finished `dev` profile [unoptimized] target(s) in 2.08s

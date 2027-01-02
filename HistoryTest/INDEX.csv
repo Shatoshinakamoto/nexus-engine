@@ -3004,6 +3004,7 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-26_214442Z_body-and-catdb-merged_1ef5e08,2026-12-26T21:44:42Z,body-and-catdb-merged,1ef5e08,,cloud container,pass,697,0,0,"Embodied, category and site databases after merging main"
 2026-12-26_215428Z_runtime-nxdb-merged-j2_729d186,2026-12-26T21:54:28Z,runtime-nxdb-merged-j2,729d186,603,cloud container,pass,1928,0,11,"Affected tests after merging main, built with two jobs"
 2026-12-26_221034Z_runtime-bml_fca0249,2026-12-26T22:10:34Z,runtime-bml,fca0249,bml7-local (not pushed yet),cloud container,pass,1899,0,13,BML-7: a long history stays in the prefix cache of the server
+2026-12-26_222343Z_runtime-bml_025a7e4,2026-12-26T22:23:43Z,runtime-bml,025a7e4,bml7-local (not pushed yet),cloud container,pass,1926,0,13,BML-7: no prompt reuse once callers name tenants or workspaces
 2026-12-26_223613Z_runtime-bml_0c84ddb,2026-12-26T22:36:13Z,runtime-bml,0c84ddb,prefix-callers-main (not pushed yet),cloud container,pass,1917,0,13,Kept prompts are not reused across tenants (on main cf06d37b1)
 2026-12-26_223943Z_sheets_783b6b2,2026-12-26T22:39:43Z,sheets,783b6b2,601,cloud container,pass,8180,0,175,PR 601: the workflow's commands on the final tree with main through 612
 2026-12-26_224010Z_runtime-bml_f3749b5,2026-12-26T22:40:10Z,runtime-bml,f3749b5,bml7-local (not pushed yet),cloud container,pass,1,0,0,BML-2: how much of the IQ3_S kernel is unpacking the block

@@ -178,6 +178,7 @@ runs.
 | 2026-12-26 22:40:10 | runtime-bml | `f3749b5` | pass | [BML-2: how much of the IQ3_S kernel is unpacking the block](runs/2026-12-26_224010Z_runtime-bml_f3749b5/RUN.md) |
 | 2026-12-26 22:39:43 | sheets | `783b6b2` | pass | [PR 601: the workflow's commands on the final tree with main through 612](runs/2026-12-26_223943Z_sheets_783b6b2/RUN.md) |
 | 2026-12-26 22:36:13 | runtime-bml | `0c84ddb` | pass | [Kept prompts are not reused across tenants (on main cf06d37b1)](runs/2026-12-26_223613Z_runtime-bml_0c84ddb/RUN.md) |
+| 2026-12-26 22:23:43 | runtime-bml | `025a7e4` | pass | [BML-7: no prompt reuse once callers name tenants or workspaces](runs/2026-12-26_222343Z_runtime-bml_025a7e4/RUN.md) |
 | 2026-12-26 22:10:34 | runtime-bml | `fca0249` | pass | [BML-7: a long history stays in the prefix cache of the server](runs/2026-12-26_221034Z_runtime-bml_fca0249/RUN.md) |
 | 2026-12-26 21:54:28 | runtime-nxdb-merged-j2 | `729d186` | pass | [Affected tests after merging main, built with two jobs](runs/2026-12-26_215428Z_runtime-nxdb-merged-j2_729d186/RUN.md) |
 | 2026-12-26 21:44:42 | body-and-catdb-merged | `1ef5e08` | pass | [Embodied, category and site databases after merging main](runs/2026-12-26_214442Z_body-and-catdb-merged_1ef5e08/RUN.md) |
