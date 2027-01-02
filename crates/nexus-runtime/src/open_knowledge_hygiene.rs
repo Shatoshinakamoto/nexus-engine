@@ -1,3 +1,4 @@
+//! **Not connected (PRC-78):** no program, route or page uses this module yet; only its tests or examples do.
 // =============================================================================
 // File: crates/nexus-runtime/src/open_knowledge_hygiene.rs
 // Purpose: Section A-8 / KNOW-07..10 — deterministic dataset hygiene gate for

@@ -1,0 +1,45 @@
+warning: unused workspace dependency `nexus-ir`
+  --> Cargo.toml:96:1
+   |
+96 | nexus-ir = { path = "crates/nexus-ir" }
+   | ^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_dependencies` is set to `warn` by default
+help: consider removing the workspace dependency `nexus-ir`
+warning: unused workspace dependency `nexus-proxy`
+  --> Cargo.toml:95:1
+   |
+95 | nexus-proxy = { path = "crates/nexus-proxy" }
+   | ^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `nexus-proxy`
+warning: unused field `authors` in `workspace.package`
+  --> Cargo.toml:88:1
+   |
+88 | authors = ["NEXUS Engine Contributors"]
+   | ^^^^^^^
+   |
+   = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
+help: consider removing the field `workspace.package.authors`
+warning: workspace (manifest) generated 3 warnings
+   Compiling nexus-runtime v0.1.0 (/home/user/nexus-engine/crates/nexus-runtime)
+    Finished `release` profile [optimized] target(s) in 5m 58s
+     Running tests/nxdb81_prefix_latent.rs (target/release/build/nexus-runtime/6c625e13eb4520ee/out/nxdb81_prefix_latent-6c625e13eb4520ee)
+
+running 1 test
+NXDB-81: 1024 tokens x 27 layers, median of 5 rounds
+case                      bytes/token/layer   file MiB  export   write    read  rebuild  (ms)
+latent f32, before                   4608.2      121.5    17.6   185.8   166.1     18.7
+latent f32                           2304.2       60.8    16.6    94.0    71.4     11.0
+latent f16, before                   4608.2      121.5     8.8   190.6   181.3     64.2
+latent f16                           1152.2       30.4     8.8    53.8    45.6     11.3
+latent int8c                          638.7       16.8     4.8    28.8    25.2      4.6
+8x128 heads f32                      8192.2      216.0    64.5   371.0   299.5     72.4
+8x128 heads f16, before              8192.2      216.0    30.5   331.9   331.1    184.6
+8x128 heads f16                      4096.2      108.0    32.0   181.5   163.5     41.9
+8x128 heads int8c                    2207.2       58.2    16.9   112.2    90.2     14.6
+8x128 heads k8v5                     1955.2       51.6    12.7    90.0    68.2     12.8
+test nxdb81_bytes_and_time_per_prefix ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 25.10s
+

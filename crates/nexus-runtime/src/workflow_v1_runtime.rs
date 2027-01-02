@@ -1,3 +1,4 @@
+//! **Not connected (PRC-78):** no program, route or page uses this module yet; only its tests or examples do.
 // =============================================================================
 // File: crates/nexus-runtime/src/workflow_v1_runtime.rs
 // Purpose: Pure-Rust, bounded runtime verifier and in-memory state machine for

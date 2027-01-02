@@ -1,0 +1,861 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What a person can really use: fourth mode, all 14 domains · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="What a person can really use: fourth mode, all 14 domains">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.png" type="image/png">
+<link rel="icon" href="../../favicon.ico" sizes="any">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><img src="../../assets/logo.png" alt="" class="logo-mark" width="28" height="28"><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<nav class="eco" aria-label="NEXUS projects"><div class="eco-in"><span class="eco-h">NEXUS projects</span><a class="eco-link is-here" aria-current="true" href="../../index.html">Engine</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Database</a><a class="eco-link" rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">P2P Network</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">IDE</a></div></nav>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../reference/features/index.html">Features (263)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (27)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (151)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (54)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (11)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (83)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (71)</a>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<details class="side-group" open><summary>Real-run evidence <span class="count">10</span></summary><ul><li><a href="../../reference/qa/index.html">Real-run evidence: overview</a></li><li><a href="../../reference/qa/advisory-scan-log.html">advisory-scan-log</a></li><li><a href="../../reference/qa/unx-sec03-escape-review.html">Converter sandbox escape review</a></li><li><a href="../../reference/qa/unused-modules-2026-12-26.html">Engine modules that nothing uses yet (2026-12-26)</a></li><li><a href="../../reference/qa/livecodebench-method.html">LiveCodeBench method</a></li><li><a href="../../reference/qa/pc-pass-desktop-p2p-release.html">PC pass list</a></li><li><a href="../../reference/qa/single-pc-pass-2026-12.html">Single full PC pass</a></li><li><a href="../../reference/qa/unx-det03-table-confirmations.html">Table confirmations for the four remaining fingerprint families</a></li><li><a href="../../reference/qa/unx-tagger-accuracy.html">Tagger accuracy on the pinned corpus (page 04 section 12, UNX-Q…</a></li><li><a href="../../reference/qa/fourth-mode-reach-audit-2026-12-26.html" aria-current="page">What a person can really use: fourth mode, all 14 domains</a></li></ul></details>
+<details class="side-group" open><summary>Real-run evidence / real run <span class="count">10</span></summary><ul><li><a href="../../reference/qa/real-run/w8-600b.html">Real run W8</a></li><li><a href="../../reference/qa/real-run/readme.html">Real-run verification</a></li><li><a href="../../reference/qa/real-run/w1-runtime.html">W1 results: runtime with real models</a></li><li><a href="../../reference/qa/real-run/w2-formats.html">W2 results: formats, detection and conversion (real runs)</a></li><li><a href="../../reference/qa/real-run/w3-merge.html">W3 real-run results: merge, fuse, quantize, train</a></li><li><a href="../../reference/qa/real-run/w4-middleware.html">W4 real-run results: proxy, MCP gateway, CLI, end-to-end</a></li><li><a href="../../reference/qa/real-run/w5-production.html">W5 real-run results</a></li><li><a href="../../reference/qa/real-run/w6-desktop-chat.html">W6 — Desktop chat with a real model (2026-11-28)</a></li><li><a href="../../reference/qa/real-run/w6-desktop.html">W6 — Desktop real-desktop and safeguard-friction results (2026-…</a></li><li><a href="../../reference/qa/real-run/w7-windows.html">W7: Windows and hardware results (2026-11-28)</a></li></ul></details>
+<a class="side-link" href="../../reference/security/index.html">Security (4)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/qa/index.html">Real-run evidence</a><span class="sep">/</span><span>What a person can really use: fourth mode, all 14 domains</span></p>
+<article class="content prose">
+<h1 id="what-a-person-can-really-use-fourth-mode-all-14-domains">What a person can really use: fourth mode, all 14 domains</h1>
+<p>Date: 2026-12-26. Code: commit 64015d2e with main fa87e122.</p>
+<p><strong>Decision of the owner, 2026-12-26:</strong> rows that rest only on tests become partial, the total stays 16,860, and finishing
+means connecting the repeat copies too. The marks follow from
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/track2/fourth-mode-cap-reach.json" rel="noopener noreferrer" class="src-link"><code>fourth-mode-cap-reach.json</code></a>, which starts with the rows listed here. The text below is
+the audit as it was written, before that decision; its proposal to drop copies was not taken.</p>
+<p>&quot;Rests only on tests&quot; means that nothing the shipped programs run reaches the code the row's test
+checks. It does not mean the code is wrong: the tests pass.</p>
+<h2 id="all-14-domains-together">All 14 domains together</h2>
+<p>Of 16,619 ticked rows, <strong>2,236 are reached by the product, 23 partly, and 14,360 rest only on tests</strong>. 2,109 of the reached rows are Domain XIV, whose tests all go through the real server. Outside XIV, 127 of 14,510 rows are reached. The first part below covers I to V and IX to XIII; VI, VII, VIII and XIV follow under &quot;Second part&quot;.</p>
+<h2 id="first-part-domains-i-to-v-and-ix-to-xiii">First part: Domains I to V and IX to XIII</h2>
+<p>Of 11,183 ticked rows, <strong>71 are reached by the product, 9 partly, and 11,103 rest only on tests</strong> (99.3%). All 9,800 ticked deep-grid rows are in the last group.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Domain</th>
+<th class="ta-right">Ticked</th>
+<th class="ta-right">Reached</th>
+<th class="ta-right">Partly</th>
+<th class="ta-right">Only tests</th>
+<th>Recommendation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>I</td>
+<td class="ta-right">1,340</td>
+<td class="ta-right">7</td>
+<td class="ta-right">0</td>
+<td class="ta-right">1,333</td>
+<td>connect the base rows, mark the rest partial</td>
+</tr>
+<tr>
+<td>II</td>
+<td class="ta-right">1,117</td>
+<td class="ta-right">9</td>
+<td class="ta-right">1</td>
+<td class="ta-right">1,107</td>
+<td>connect the base rows, mark the rest partial</td>
+</tr>
+<tr>
+<td>III</td>
+<td class="ta-right">1,117</td>
+<td class="ta-right">1</td>
+<td class="ta-right">0</td>
+<td class="ta-right">1,116</td>
+<td>mark partial</td>
+</tr>
+<tr>
+<td>IV</td>
+<td class="ta-right">1,117</td>
+<td class="ta-right">6</td>
+<td class="ta-right">0</td>
+<td class="ta-right">1,111</td>
+<td>connect the base rows, mark the rest partial</td>
+</tr>
+<tr>
+<td>V</td>
+<td class="ta-right">1,117</td>
+<td class="ta-right">4</td>
+<td class="ta-right">1</td>
+<td class="ta-right">1,112</td>
+<td>connect the base rows, mark the rest partial</td>
+</tr>
+<tr>
+<td>IX</td>
+<td class="ta-right">1,117</td>
+<td class="ta-right">13</td>
+<td class="ta-right">2</td>
+<td class="ta-right">1,102</td>
+<td>connect the base rows, mark the rest partial</td>
+</tr>
+<tr>
+<td>X</td>
+<td class="ta-right">1,117</td>
+<td class="ta-right">8</td>
+<td class="ta-right">1</td>
+<td class="ta-right">1,108</td>
+<td>connect the base rows, mark the rest partial</td>
+</tr>
+<tr>
+<td>XI</td>
+<td class="ta-right">1,117</td>
+<td class="ta-right">22</td>
+<td class="ta-right">4</td>
+<td class="ta-right">1,091</td>
+<td>connect the base rows, mark the rest partial</td>
+</tr>
+<tr>
+<td>XII</td>
+<td class="ta-right">907</td>
+<td class="ta-right">1</td>
+<td class="ta-right">0</td>
+<td class="ta-right">906</td>
+<td>mark partial</td>
+</tr>
+<tr>
+<td>XIII</td>
+<td class="ta-right">1,117</td>
+<td class="ta-right">0</td>
+<td class="ta-right">0</td>
+<td class="ta-right">1,117</td>
+<td>connect the base rows, mark the rest partial</td>
+</tr>
+<tr>
+<td><strong>Sum</strong></td>
+<td class="ta-right"><strong>11,183</strong></td>
+<td class="ta-right"><strong>71</strong></td>
+<td class="ta-right"><strong>9</strong></td>
+<td class="ta-right"><strong>11,103</strong></td>
+<td></td>
+</tr>
+</tbody>
+</table></div>
+<p>Even for the reached rows the evidence test mostly calls the function directly. Only 8 of the 71 have an evidence test that goes through the route or the running program (CAP-114, CAP-358, CAP-363, CAP-383, CAP-395, CAP-423, CAP-435, CAP-439). By the tick rule of today's audit the other reached rows still need such a test.</p>
+<h2 id="by-kind-of-row">By kind of row</h2>
+<p>Base = the 40 named features of a domain. Profile = a feature times a quality (&quot;Profile 1&quot;). Deep = 5 engines x 8 copies x 25 qualities.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Domain</th>
+<th>Base: ticked / reached / partly / only tests</th>
+<th>Profile: ticked / reached / only tests</th>
+<th>Deep: ticked / reached</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>I</td>
+<td>40 / 7 / 0 / 33</td>
+<td>300 / 0 / 300</td>
+<td>1,000 / 0</td>
+</tr>
+<tr>
+<td>II</td>
+<td>40 / 5 / 1 / 34</td>
+<td>77 / 4 / 73</td>
+<td>1,000 / 0</td>
+</tr>
+<tr>
+<td>III</td>
+<td>40 / 1 / 0 / 39</td>
+<td>77 / 0 / 77</td>
+<td>1,000 / 0</td>
+</tr>
+<tr>
+<td>IV</td>
+<td>40 / 6 / 0 / 34</td>
+<td>77 / 0 / 77</td>
+<td>1,000 / 0</td>
+</tr>
+<tr>
+<td>V</td>
+<td>40 / 4 / 1 / 35</td>
+<td>77 / 0 / 77</td>
+<td>1,000 / 0</td>
+</tr>
+<tr>
+<td>IX</td>
+<td>40 / 13 / 2 / 25</td>
+<td>77 / 0 / 77</td>
+<td>1,000 / 0</td>
+</tr>
+<tr>
+<td>X</td>
+<td>40 / 8 / 1 / 31</td>
+<td>77 / 0 / 77</td>
+<td>1,000 / 0</td>
+</tr>
+<tr>
+<td>XI</td>
+<td>40 / 17 / 4 / 19</td>
+<td>77 / 5 / 72</td>
+<td>1,000 / 0</td>
+</tr>
+<tr>
+<td>XII</td>
+<td>39 / 1 / 0 / 38</td>
+<td>68 / 0 / 68</td>
+<td>800 / 0</td>
+</tr>
+<tr>
+<td>XIII</td>
+<td>40 / 0 / 0 / 40</td>
+<td>77 / 0 / 77</td>
+<td>1,000 / 0</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="recommendation-per-domain">Recommendation per domain</h2>
+<ul>
+<li><strong>I: connect the base rows, mark the rest partial.</strong> The converter and the .nxm v2 reader/loader are live hosts for paging, Merkle checks, encryption and recovery.</li>
+<li><strong>II: connect the base rows, mark the rest partial.</strong> The sweep routes are live; the SQLite cursor, atomic checkpoint, findings ledger, saturation stop and presets can go into them.</li>
+<li><strong>III: mark partial.</strong> Most of these (BLT, Coconut, Titans, TTT, NSA) need a model trained with them, so there is no live path to connect to yet. For MLA and gated DeltaNet the inference engine has its own separate, live code; those rows could be tested against that code instead.</li>
+<li><strong>IV: connect the base rows, mark the rest partial.</strong> The growth and training routes are live hosts for the ledger, router calibration, curriculum and certificates.</li>
+<li><strong>V: connect the base rows, mark the rest partial.</strong> Model conversion is live; pruning, vocabulary alignment, provenance chain and scorecards belong there.</li>
+<li><strong>IX: connect the base rows, mark the rest partial.</strong> 13 traps and checks already have a route. Edits, units, stream airlock and contrastive decoding can join the live answer path.</li>
+<li><strong>X: connect the base rows, mark the rest partial.</strong> The provenance, approval and calibration parts have live hosts (tool approvals, answers, the calibration ledger).</li>
+<li><strong>XI: connect the base rows, mark the rest partial.</strong> Best connected domain. Dreaming, interrupt, overload split, tree drafts, leases and hypotheses still need a caller.</li>
+<li><strong>XII: mark partial.</strong> Only the airlock binary check is live. There is no running video, desktop or sensor stream to connect the world-state engines to; the file parsers could get a command.</li>
+<li><strong>XIII: connect the base rows, mark the rest partial.</strong> The audits, fuzz and review engines take a code folder and return findings, so one command or tool can really use them. Nothing calls them today.</li>
+</ul>
+<p>For all ten domains:</p>
+<ul>
+<li><strong>Deep rows: mark partial.</strong> Their text says a quality is enforced &quot;within&quot; an engine, so a route that runs one cell on demand would not make them true.</li>
+<li><strong>Deep copies #2 to #8: drop from the total (owner's decision).</strong> The eight copies are the same code with another random seed and other numeric settings. That is 7 of every 8 deep rows: 8,575 of the 9,800 ticked ones.</li>
+<li><strong>Profile rows: mark partial.</strong> The frame, savepoint, canary, tenant and power wrappers are applied by the test, not by the product. The exceptions are the live-telemetry rows listed below, where the product itself publishes the event.</li>
+<li><strong>Do not write one demo route per grid.</strong> It would raise the count without giving anybody a new ability.</li>
+</ul>
+<h2 id="rows-that-are-reached">Rows that are reached</h2>
+<ul>
+<li>I: reached 3, 4, 6, 11, 12, 14, 15</li>
+<li>II: reached 43, 44, 46, 48, 71, 901, 902, 903, 907; partly 45</li>
+<li>III: reached 114</li>
+<li>IV: reached 121, 122, 125, 133, 138, 145</li>
+<li>V: reached 163, 164, 181, 188; partly 184</li>
+<li>IX: reached 321, 322, 323, 326, 331, 332, 333, 334, 339, 344, 345, 348, 358; partly 352, 355</li>
+<li>X: reached 362, 363, 365, 368, 380, 381, 383, 395; partly 376</li>
+<li>XI: reached 401, 402, 403, 404, 405, 406, 412, 413, 414, 417, 421, 423, 424, 429, 430, 435, 439, 1594, 1595, 1596, 1597, 1601; partly 426, 427, 431, 436</li>
+<li>XII: reached 441</li>
+<li>XIII: reached none</li>
+</ul>
+<h2 id="module-by-module-nexus-runtime">Module by module (nexus-runtime)</h2>
+<p>&quot;Unused&quot; is the share of the module's public functions that no shipped program can reach. A module at 100% has no caller except its tests and other unused modules. The share is by function name, so a common name such as <code>new</code> can blur it by a few percent.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Module</th>
+<th class="ta-right">Public functions</th>
+<th class="ta-right">Unused</th>
+<th>Called by live code in</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>anchor_subspace</td>
+<td class="ta-right">11</td>
+<td class="ta-right">18%</td>
+<td>xiv_models</td>
+</tr>
+<tr>
+<td>context_fold</td>
+<td class="ta-right">11</td>
+<td class="ta-right">100%</td>
+<td>nothing</td>
+</tr>
+<tr>
+<td>dreaming</td>
+<td class="ta-right">19</td>
+<td class="ta-right">84%</td>
+<td>main</td>
+</tr>
+<tr>
+<td>energy_task</td>
+<td class="ta-right">10</td>
+<td class="ta-right">50%</td>
+<td>xiv_routes</td>
+</tr>
+<tr>
+<td>fourth_mode</td>
+<td class="ta-right">59</td>
+<td class="ta-right">16%</td>
+<td>cognitive_workspace, dataset_ledger_export, fourth_mode_api, fourth_mode_routes, fourth_mode_traps, fourth_mode_typed_output and more</td>
+</tr>
+<tr>
+<td>fourth_mode_api</td>
+<td class="ta-right">5</td>
+<td class="ta-right">0%</td>
+<td>server, xiv_schemas</td>
+</tr>
+<tr>
+<td>fourth_mode_assimilation</td>
+<td class="ta-right">40</td>
+<td class="ta-right">97%</td>
+<td>xiv_linearize, xiv_models</td>
+</tr>
+<tr>
+<td>fourth_mode_assurance</td>
+<td class="ta-right">28</td>
+<td class="ta-right">64%</td>
+<td>diagnostics_store, engine, linger, main, neuro_frame_reuse, neuro_token_reuse and more</td>
+</tr>
+<tr>
+<td>fourth_mode_audit_slices</td>
+<td class="ta-right">10</td>
+<td class="ta-right">100%</td>
+<td>nothing</td>
+</tr>
+<tr>
+<td>fourth_mode_backbones</td>
+<td class="ta-right">68</td>
+<td class="ta-right">97%</td>
+<td>fourth_mode_growth</td>
+</tr>
+<tr>
+<td>fourth_mode_confidence_stream</td>
+<td class="ta-right">4</td>
+<td class="ta-right">0%</td>
+<td>server</td>
+</tr>
+<tr>
+<td>fourth_mode_core</td>
+<td class="ta-right">54</td>
+<td class="ta-right">83%</td>
+<td>dreaming, fourth_mode_api, fourth_mode_xiv_api, xiv_growth</td>
+</tr>
+<tr>
+<td>fourth_mode_decode_controls</td>
+<td class="ta-right">11</td>
+<td class="ta-right">90%</td>
+<td>xiv_routes4</td>
+</tr>
+<tr>
+<td>fourth_mode_deep_grid</td>
+<td class="ta-right">62</td>
+<td class="ta-right">100%</td>
+<td>nothing</td>
+</tr>
+<tr>
+<td>fourth_mode_deep_i_ii</td>
+<td class="ta-right">30</td>
+<td class="ta-right">100%</td>
+<td>nothing</td>
+</tr>
+<tr>
+<td>fourth_mode_deep_record</td>
+<td class="ta-right">5</td>
+<td class="ta-right">100%</td>
+<td>nothing</td>
+</tr>
+<tr>
+<td>fourth_mode_dmabuf</td>
+<td class="ta-right">4</td>
+<td class="ta-right">100%</td>
+<td>nothing</td>
+</tr>
+<tr>
+<td>fourth_mode_domains</td>
+<td class="ta-right">48</td>
+<td class="ta-right">91%</td>
+<td>fourth_mode_routes, server</td>
+</tr>
+<tr>
+<td>fourth_mode_gpu_coexec</td>
+<td class="ta-right">7</td>
+<td class="ta-right">100%</td>
+<td>nothing</td>
+</tr>
+<tr>
+<td>fourth_mode_gpu_texture</td>
+<td class="ta-right">20</td>
+<td class="ta-right">100%</td>
+<td>nothing</td>
+</tr>
+<tr>
+<td>fourth_mode_grid</td>
+<td class="ta-right">36</td>
+<td class="ta-right">100%</td>
+<td>nothing</td>
+</tr>
+<tr>
+<td>fourth_mode_growth</td>
+<td class="ta-right">68</td>
+<td class="ta-right">88%</td>
+<td>xiv_engine_host, xiv_growth, xiv_routes, xiv_routes3</td>
+</tr>
+<tr>
+<td>fourth_mode_hoare</td>
+<td class="ta-right">24</td>
+<td class="ta-right">100%</td>
+<td>nothing</td>
+</tr>
+<tr>
+<td>fourth_mode_hw</td>
+<td class="ta-right">45</td>
+<td class="ta-right">100%</td>
+<td>nothing</td>
+</tr>
+<tr>
+<td>fourth_mode_iii_v_closure</td>
+<td class="ta-right">87</td>
+<td class="ta-right">94%</td>
+<td>firing_capture, xiv_growth</td>
+</tr>
+<tr>
+<td>fourth_mode_iii_v_deep</td>
+<td class="ta-right">14</td>
+<td class="ta-right">100%</td>
+<td>nothing</td>
+</tr>
+<tr>
+<td>fourth_mode_ix_x_deep</td>
+<td class="ta-right">2</td>
+<td class="ta-right">100%</td>
+<td>nothing</td>
+</tr>
+<tr>
+<td>fourth_mode_nli</td>
+<td class="ta-right">8</td>
+<td class="ta-right">37%</td>
+<td>sweep_exec, sweep_plus</td>
+</tr>
+<tr>
+<td>fourth_mode_pcie</td>
+<td class="ta-right">25</td>
+<td class="ta-right">100%</td>
+<td>nothing</td>
+</tr>
+<tr>
+<td>fourth_mode_profile_qualities</td>
+<td class="ta-right">15</td>
+<td class="ta-right">100%</td>
+<td>nothing</td>
+</tr>
+<tr>
+<td>fourth_mode_profiles</td>
+<td class="ta-right">18</td>
+<td class="ta-right">100%</td>
+<td>nothing</td>
+</tr>
+<tr>
+<td>fourth_mode_provenance</td>
+<td class="ta-right">55</td>
+<td class="ta-right">92%</td>
+<td>fourth_mode_assurance, xiv_routes</td>
+</tr>
+<tr>
+<td>fourth_mode_routes</td>
+<td class="ta-right">2</td>
+<td class="ta-right">0%</td>
+<td>server, xiv_schemas</td>
+</tr>
+<tr>
+<td>fourth_mode_safeguards</td>
+<td class="ta-right">14</td>
+<td class="ta-right">7%</td>
+<td>main, remote_records, server, xiv_engine_host</td>
+</tr>
+<tr>
+<td>fourth_mode_swe_advisors</td>
+<td class="ta-right">24</td>
+<td class="ta-right">91%</td>
+<td>nothing</td>
+</tr>
+<tr>
+<td>fourth_mode_swe_audit</td>
+<td class="ta-right">37</td>
+<td class="ta-right">100%</td>
+<td>nothing</td>
+</tr>
+<tr>
+<td>fourth_mode_swe_harness</td>
+<td class="ta-right">25</td>
+<td class="ta-right">100%</td>
+<td>nothing</td>
+</tr>
+<tr>
+<td>fourth_mode_sweep_engine</td>
+<td class="ta-right">40</td>
+<td class="ta-right">90%</td>
+<td>fourth_mode_api, xiv_schemas</td>
+</tr>
+<tr>
+<td>fourth_mode_sweep_finish</td>
+<td class="ta-right">19</td>
+<td class="ta-right">100%</td>
+<td>nothing</td>
+</tr>
+<tr>
+<td>fourth_mode_traps</td>
+<td class="ta-right">34</td>
+<td class="ta-right">61%</td>
+<td>fourth_mode_assurance, fourth_mode_routes</td>
+</tr>
+<tr>
+<td>fourth_mode_type_trap</td>
+<td class="ta-right">6</td>
+<td class="ta-right">100%</td>
+<td>nothing</td>
+</tr>
+<tr>
+<td>fourth_mode_typed_output</td>
+<td class="ta-right">40</td>
+<td class="ta-right">72%</td>
+<td>fourth_mode_assurance, fourth_mode_confidence_stream, fourth_mode_routes, fourth_mode_traps</td>
+</tr>
+<tr>
+<td>fourth_mode_webgpu_paging</td>
+<td class="ta-right">13</td>
+<td class="ta-right">100%</td>
+<td>nothing</td>
+</tr>
+<tr>
+<td>fourth_mode_world_docs</td>
+<td class="ta-right">13</td>
+<td class="ta-right">100%</td>
+<td>nothing</td>
+</tr>
+<tr>
+<td>fourth_mode_world_dwarf</td>
+<td class="ta-right">5</td>
+<td class="ta-right">100%</td>
+<td>nothing</td>
+</tr>
+<tr>
+<td>fourth_mode_world_parsers</td>
+<td class="ta-right">33</td>
+<td class="ta-right">100%</td>
+<td>nothing</td>
+</tr>
+<tr>
+<td>fourth_mode_world_state</td>
+<td class="ta-right">70</td>
+<td class="ta-right">100%</td>
+<td>nothing</td>
+</tr>
+<tr>
+<td>fourth_mode_world_swe_deep</td>
+<td class="ta-right">17</td>
+<td class="ta-right">100%</td>
+<td>nothing</td>
+</tr>
+<tr>
+<td>fourth_mode_world_swe_profiles</td>
+<td class="ta-right">13</td>
+<td class="ta-right">100%</td>
+<td>nothing</td>
+</tr>
+<tr>
+<td>fourth_mode_world_vision</td>
+<td class="ta-right">37</td>
+<td class="ta-right">100%</td>
+<td>nothing</td>
+</tr>
+<tr>
+<td>fourth_mode_xi_deep</td>
+<td class="ta-right">2</td>
+<td class="ta-right">100%</td>
+<td>nothing</td>
+</tr>
+<tr>
+<td>fourth_mode_xiv_api</td>
+<td class="ta-right">35</td>
+<td class="ta-right">0%</td>
+<td>server, xiv_engine_host, xiv_schemas</td>
+</tr>
+<tr>
+<td>goal_runner</td>
+<td class="ta-right">4</td>
+<td class="ta-right">100%</td>
+<td>nothing</td>
+</tr>
+<tr>
+<td>idle_suspend</td>
+<td class="ta-right">18</td>
+<td class="ta-right">16%</td>
+<td>request_cancel, server, xiv_routes3</td>
+</tr>
+<tr>
+<td>interrupt</td>
+<td class="ta-right">9</td>
+<td class="ta-right">100%</td>
+<td>nothing</td>
+</tr>
+<tr>
+<td>latent_bus</td>
+<td class="ta-right">9</td>
+<td class="ta-right">11%</td>
+<td>server, slice_pipe, xiv_engine_host, xiv_routes2, xiv_schemas</td>
+</tr>
+<tr>
+<td>notify_push</td>
+<td class="ta-right">13</td>
+<td class="ta-right">15%</td>
+<td>server</td>
+</tr>
+<tr>
+<td>overload</td>
+<td class="ta-right">5</td>
+<td class="ta-right">100%</td>
+<td>nothing</td>
+</tr>
+<tr>
+<td>power_budget</td>
+<td class="ta-right">5</td>
+<td class="ta-right">40%</td>
+<td>xiv_engine</td>
+</tr>
+<tr>
+<td>proprioception</td>
+<td class="ta-right">12</td>
+<td class="ta-right">100%</td>
+<td>nothing</td>
+</tr>
+<tr>
+<td>qos</td>
+<td class="ta-right">7</td>
+<td class="ta-right">28%</td>
+<td>dreaming, engine, gemma3n, lmstudio_ws, server, sweep_plus</td>
+</tr>
+<tr>
+<td>ram_ceiling</td>
+<td class="ta-right">3</td>
+<td class="ta-right">0%</td>
+<td>media_plan_route, server</td>
+</tr>
+<tr>
+<td>repro_capsule</td>
+<td class="ta-right">7</td>
+<td class="ta-right">42%</td>
+<td>repro_route</td>
+</tr>
+<tr>
+<td>sentinel</td>
+<td class="ta-right">10</td>
+<td class="ta-right">80%</td>
+<td>xiv_routes2</td>
+</tr>
+<tr>
+<td>shadow_clone</td>
+<td class="ta-right">5</td>
+<td class="ta-right">100%</td>
+<td>nothing</td>
+</tr>
+<tr>
+<td>slice_pipe</td>
+<td class="ta-right">3</td>
+<td class="ta-right">33%</td>
+<td>xiv_routes2</td>
+</tr>
+<tr>
+<td>tenancy</td>
+<td class="ta-right">16</td>
+<td class="ta-right">37%</td>
+<td>xiv_routes2</td>
+</tr>
+<tr>
+<td>tree_spec</td>
+<td class="ta-right">4</td>
+<td class="ta-right">100%</td>
+<td>nothing</td>
+</tr>
+<tr>
+<td>uncertainty</td>
+<td class="ta-right">8</td>
+<td class="ta-right">75%</td>
+<td>xiv_epistemic, xiv_growth</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="how-it-was-checked">How it was checked</h2>
+<ol>
+<li>Each ticked row was matched to its evidence test (docs/track2/fourth-mode-cap-evidence.json and the test comments).</li>
+<li>In a throwaway copy, every module of nexus-runtime was made private and the shipped entry points were the only public parts: <code>nexus-runtime</code> (server, all routes, all commands), <code>nexus-fit</code>, <code>nexus-mirage</code>, <code>nexus-s2-converter</code>, the helper functions of <code>nexus-docconv</code>, and the one function nexus-proxy uses. The Rust compiler then lists every function none of them can reach. This is a compiler result, not a text search.</li>
+<li>The route <code>capabilities/verify</code> runs one fixed self-test per domain on built-in numbers. It was taken out before the final compile, because it would have made 21 types and functions look used. The format self-check on made-up data was not counted either.</li>
+<li>The functions each test calls, through its helpers, were compared with that list. All base rows with mixed results and all profile groups were then sorted by hand.</li>
+<li>Rows whose test is in another crate (nexus-ollama, nexus-proxy, nexus-packer, nexus-store, nexus-airlock, nexus-zk-audit; 31 rows) were checked by searching for callers, which is weaker.</li>
+</ol>
+<h2 id="limits">Limits</h2>
+<ul>
+<li>&quot;Reached&quot; is generous: a live caller exists, possibly behind a switch or in part. It is not proof that the whole row text is true.</li>
+<li>The compiler counts a trait implementation as used when the trait is, so the real number of unused functions can be a little higher.</li>
+<li>Linux build with default features. The opt-in FUSE mount (CAP-200) was counted as only tests, because no command starts it.</li>
+<li>A feature could exist a second time under another name in the desktop app, the P2P network or TypeScript code. That was not searched. The same holds inside the runtime: a row is judged by the code its own test checks, and a few features (MLA, gated DeltaNet, request cancel) also have separate live code.</li>
+<li>Base-row sorting is a judgement from the row title and the functions; a few rows could move by one group.</li>
+</ul>
+<h2 id="second-part-domains-vi-vii-viii-and-xiv">Second part: Domains VI, VII, VIII and XIV</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Domain</th>
+<th class="ta-right">Ticked</th>
+<th class="ta-right">Reached</th>
+<th class="ta-right">Partly</th>
+<th class="ta-right">Only tests</th>
+<th>Recommendation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>VI</td>
+<td class="ta-right">1,093</td>
+<td class="ta-right">20</td>
+<td class="ta-right">6</td>
+<td class="ta-right">1,067</td>
+<td>connect the network layer and the base rows, mark the rest partial</td>
+</tr>
+<tr>
+<td>VII</td>
+<td class="ta-right">1,117</td>
+<td class="ta-right">27</td>
+<td class="ta-right">3</td>
+<td class="ta-right">1,087</td>
+<td>connect the base rows, mark the rest partial</td>
+</tr>
+<tr>
+<td>VIII</td>
+<td class="ta-right">1,117</td>
+<td class="ta-right">9</td>
+<td class="ta-right">5</td>
+<td class="ta-right">1,103</td>
+<td>connect the base rows, mark the rest partial</td>
+</tr>
+<tr>
+<td>XIV</td>
+<td class="ta-right">2,109</td>
+<td class="ta-right">2,109</td>
+<td class="ta-right">0</td>
+<td class="ta-right">0</td>
+<td>keep the ticks</td>
+</tr>
+<tr>
+<td><strong>Sum</strong></td>
+<td class="ta-right"><strong>5,436</strong></td>
+<td class="ta-right"><strong>2,165</strong></td>
+<td class="ta-right"><strong>14</strong></td>
+<td class="ta-right"><strong>3,257</strong></td>
+<td></td>
+</tr>
+</tbody>
+</table></div>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Domain</th>
+<th>Base: ticked / reached / partly / only tests</th>
+<th>Profile: ticked / reached / only tests</th>
+<th>Deep: ticked / reached</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>VI</td>
+<td>40 / 11 / 6 / 23</td>
+<td>77 / 9 / 68</td>
+<td>976 / 0</td>
+</tr>
+<tr>
+<td>VII</td>
+<td>40 / 11 / 3 / 26</td>
+<td>77 / 16 / 61</td>
+<td>1,000 / 0</td>
+</tr>
+<tr>
+<td>VIII</td>
+<td>40 / 7 / 5 / 28</td>
+<td>77 / 2 / 75</td>
+<td>1,000 / 0</td>
+</tr>
+<tr>
+<td>XIV</td>
+<td>40 / 40 / 0 / 0</td>
+<td>70 / 70 / 0</td>
+<td>1,999 / 1,999</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="vi-knowledge-mesh-off-until-nexus-meshtoml-says-enabled--true">VI, knowledge mesh (off until nexus-mesh.toml says enabled = true)</h3>
+<ul>
+<li>Reached: CAP-201, 206, 207, 210, 211, 215, 221, 224, 232, 238, 240; profile 1172, 1176, 1185, 1187, 1188, 1192, 1197, 1203, 1208. These go through the mesh routes, the skill routes or the <code>nexus-mesh</code> command.</li>
+<li>Partly: CAP-202, 203, 204, 205, 208, 217. The receiving side or the certificate command is live, the sending side or the handshake is not.</li>
+<li><strong>Two large gaps.</strong> No shipped program ever starts the peer connection (Noise transport and gossip), although the config accepts <code>noise_ik</code>. And no shipped program adds a fact or a dataset row to the mesh, so today only skill capsules can be shared, by route or bundle file.</li>
+<li>CAP-225, 236 and 280 (VII) need build switches (<code>zk</code>, <code>tpm</code>, <code>sqlite-nx</code>) that no shipped build turns on.</li>
+<li>CAP-209: the evidence test checks an old copy; the skill import has its own live quarantine. The row could be tested against that.</li>
+</ul>
+<h3 id="vii-database-most-of-it-off-until-nexus_sqlite_nx1">VII, database (most of it off until NEXUS_SQLITE_NX=1)</h3>
+<ul>
+<li>Reached: CAP-242, 243, 253, 258, 262, 267 through <code>/v1/nexus/db</code>; CAP-248, 250, 251, 252, 273 in the normal product; profile 1255, 1256, 1257, 1259, 1261 (refusal before running), 1271, 1272, 1273, 1275, 1277 (time limits), 1287 to 1291 and 1293 (telemetry).</li>
+<li>Partly: CAP-246 (code twin yes, taint flows no), 247 (re-index by route, no hook on save), 256 (dry run yes, sign-off and apply no).</li>
+<li>The deep-grid engines are written inside the test file, so no program can contain them.</li>
+</ul>
+<h3 id="viii-tool-layer-most-of-it-off-until-nexus_mcp_nx1-or-nexus_mcp_nx_exec1">VIII, tool layer (most of it off until NEXUS_MCP_NX=1 or NEXUS_MCP_NX_EXEC=1)</h3>
+<ul>
+<li>Reached: CAP-284, 285, 289, 296, 306, and 292 and 320 in the desktop app; profile 1352, 1353.</li>
+<li>Partly: CAP-287 (only for the browser program), 291 (failure memory yes, the corrective gate no), 297 (synthesis yes, mounting the tool no), 299 (quarantine wrapping yes, taint guard no), 302 (one reference yes, whole arguments no).</li>
+<li>Some untested-here features have separate live code: tool routing (282), result cache (290), and the TypeScript gateway for allow lists, SSE limits and admission (286, 288, 315). Their rows could be tested against that code.</li>
+<li>The deep-grid engines are written inside the test file here too.</li>
+</ul>
+<h3 id="xiv-developer-api">XIV, developer API</h3>
+<p>Every evidence test starts the real server or proxy and sends HTTP requests. Many qualities are opt-in per request header or NEXUS_XIV_ switch; the switches the tests set directly also exist as settings. This part checks that rows are reachable, not again that each answer is right.</p>
+<h3 id="method-for-the-second-part">Method for the second part</h3>
+<p>Same as above, with nexus-mesh compiled as a private part of nexus-runtime (its own command included) and the database engine as a private part of nexus-proxy. nexus-store, nexus-airlock, nexus-packer, nexus-federation and the desktop app were checked by text search, which is weaker.</p>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/qa/fourth-mode-reach-audit-2026-12-26.md"><code>docs/qa/fourth-mode-reach-audit-2026-12-26.md</code></a> in the public repository.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/qa/unx-tagger-accuracy.html"><span>Previous</span>Tagger accuracy on the pinned corpus (page 04 section 12, UNX-Q…</a><a class="pager-next" href="../../reference/qa/real-run/w8-600b.html"><span>Next</span>Real run W8</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#all-14-domains-together">All 14 domains together</a></li><li class="toc-l2"><a href="#first-part-domains-i-to-v-and-ix-to-xiii">First part: Domains I to V and IX to XIII</a></li><li class="toc-l2"><a href="#by-kind-of-row">By kind of row</a></li><li class="toc-l2"><a href="#recommendation-per-domain">Recommendation per domain</a></li><li class="toc-l2"><a href="#rows-that-are-reached">Rows that are reached</a></li><li class="toc-l2"><a href="#module-by-module-nexus-runtime">Module by module (nexus-runtime)</a></li><li class="toc-l2"><a href="#how-it-was-checked">How it was checked</a></li><li class="toc-l2"><a href="#limits">Limits</a></li><li class="toc-l2"><a href="#second-part-domains-vi-vii-viii-and-xiv">Second part: Domains VI, VII, VIII and XIV</a></li><li class="toc-l3"><a href="#vi-knowledge-mesh-off-until-nexus-meshtoml-says-enabled--true">VI, knowledge mesh (off until nexus-mesh.toml says enabled = true)</a></li><li class="toc-l3"><a href="#vii-database-most-of-it-off-until-nexus_sqlite_nx1">VII, database (most of it off until NEXUS_SQLITE_NX=1)</a></li><li class="toc-l3"><a href="#viii-tool-layer-most-of-it-off-until-nexus_mcp_nx1-or-nexus_mcp_nx_exec1">VIII, tool layer (most of it off until NEXUS_MCP_NX=1 or NEXUS_MCP_NX_EXEC=1)</a></li><li class="toc-l3"><a href="#xiv-developer-api">XIV, developer API</a></li><li class="toc-l3"><a href="#method-for-the-second-part">Method for the second part</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><img src="../../assets/logo.png" alt="" class="logo-mark" width="28" height="28"> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory archive</a><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../gallery/index.html">Screenshots</a><a href="../../learn/credits.html">Credits &amp; licences</a></div>
+    <div class="foot-col foot-col-eco"><p class="foot-h">NEXUS Ecosystem</p><p class="foot-eco"><b>NEXUS Database</b><a rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Docs</a><a rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/lab/">Visual lab</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-database">GitHub</a></p><p class="foot-eco"><b>NEXUS P2P Network</b><a rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">Docs</a><a rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/lab/">Visual lab</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-network">GitHub</a></p><p class="foot-eco"><b>NEXUS P2P IDE</b><a rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">Docs</a><a rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/visuals/">Visual lab</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-ide">GitHub</a></p></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

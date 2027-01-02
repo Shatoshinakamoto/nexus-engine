@@ -32,16 +32,16 @@
 <nav class="eco" aria-label="NEXUS projects"><div class="eco-in"><span class="eco-h">NEXUS projects</span><a class="eco-link is-here" aria-current="true" href="../../index.html">Engine</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Database</a><a class="eco-link" rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">P2P Network</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">IDE</a></div></nav>
 <div class="shell">
 <nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
-<a class="side-link" href="../../reference/features/index.html">Features (256)</a>
+<a class="side-link" href="../../reference/features/index.html">Features (263)</a>
 <a class="side-link" href="../../reference/configuration/index.html">Configuration (27)</a>
-<a class="side-link" href="../../reference/commands/index.html">Commands (147)</a>
-<a class="side-link" href="../../reference/files/index.html">Files and formats (52)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (151)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (54)</a>
 <a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
 <a class="side-link" href="../../reference/specs/index.html">Specifications (11)</a>
 <a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (83)</a>
-<a class="side-link" href="../../reference/research/index.html">Research (70)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (71)</a>
 <a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
-<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (19)</a>
 <a class="side-link" href="../../reference/security/index.html">Security (4)</a>
 <a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
 <a class="side-link" href="../../reference/release/index.html">Release (2)</a>
@@ -180,6 +180,25 @@ timeouts; all SQL must be parameterized.</li>
 environment variables.</li>
 <li><strong>Logs</strong>: never log raw payloads, tokens, or API keys.</li>
 </ul>
+<h3 id="where-tests-may-fake-and-where-errors-are-logged">Where tests may fake, and where errors are logged</h3>
+<p>These two rules keep tests honest and logs readable. They apply to new code; older code follows when it is touched.</p>
+<ol>
+<li><strong>Fake only at the side-effect boundary.</strong> A boundary is where the program leaves its own code: the network, the
+clock, the file system of someone else's folder, a dialog, a model that is too large for a test, another process.
+Give that boundary one small interface (a Rust trait, a TypeScript type, a Python protocol) and pass a fake for it.
+Everything on our side of the boundary runs for real. Do not replace one of our own functions to make a test
+pass: the test then checks the replacement. Examples: <code>UpdatePort</code> and <code>HttpPort</code> in <code>claude-rust/core/src/</code>,
+<code>Store</code> in <code>claude-ui/src/lib/updateWatch.ts</code>.</li>
+<li><strong>Use a temporary folder and a real file</strong> instead of a fake file system, and a loopback server instead of a fake
+HTTP client where the wire format matters.</li>
+<li><strong>Say what was faked.</strong> A test with a fake model shows that the plumbing works, not that a model does. Results that
+are reported as measurements come from real models.</li>
+<li><strong>One place logs the full error.</strong> Code in the middle adds what it knows and returns the error (<code>?</code>, <code>throw</code>,
+<code>raise ... from</code>). Only the outermost handler of a request, job or command writes it to the log, once, with the
+request or job id. No &quot;log and return&quot;: it makes three entries of one failure.</li>
+<li><strong>The person sees a short message, the log the detail.</strong> The answer says what happened and what to do next; file
+paths, stack traces and library texts stay out of it (CWE-209), and secrets stay out of both (CWE-532).</li>
+</ol>
 <h2 id="6-commit-messages">6. Commit messages</h2>
 <p>Conventional commits, imperative mood:</p>
 <div class="code" data-lang="text" data-title="text"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">feat(airlock): add artifact.query offset paging
@@ -190,13 +209,13 @@ ci: run E2E tiers in a matrix</code></pre></div>
 <h2 id="7-pull-requests">7. Pull requests</h2>
 <p>Use the PR template. A PR is ready when:</p>
 <ul>
-<li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span><code>cargo test --workspace</code> passes</li>
-<li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span><code>npm test</code> passes</li>
-<li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span><code>python3 tests/e2e/run_e2e.py --validate-suite</code> passes</li>
-<li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span>affected E2E tiers pass</li>
-<li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span>docs updated (feature + command + changelog when behaviour changes)</li>
-<li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span>no secrets, no generated artifacts, no <code>antigravity</code> paths</li>
-<li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span>CI is green</li>
+<li><code>cargo test --workspace</code> passes</li>
+<li><code>npm test</code> passes</li>
+<li><code>python3 tests/e2e/run_e2e.py --validate-suite</code> passes</li>
+<li>affected E2E tiers pass</li>
+<li>docs updated (feature + command + changelog when behaviour changes)</li>
+<li>no secrets, no generated artifacts, no <code>antigravity</code> paths</li>
+<li>CI is green</li>
 </ul>
 <h2 id="8-security-issues">8. Security issues</h2>
 <p>Do <strong>not</strong> open a public issue. Follow <a href="security-policy.html"><code>SECURITY.md</code></a>.</p>
@@ -205,7 +224,7 @@ ci: run E2E tiers in a matrix</code></pre></div>
 <p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/CONTRIBUTING.md"><code>CONTRIBUTING.md</code></a> in the public repository.</p>
 <nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/project/code-of-conduct.html"><span>Previous</span>Code of conduct</a><a class="pager-next" href="../../reference/project/coverage.html"><span>Next</span>Coverage matrix</a></nav>
 </main>
-<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#1-ground-rules">1. Ground rules</a></li><li class="toc-l2"><a href="#2-toolchain">2. Toolchain</a></li><li class="toc-l2"><a href="#3-development-loop">3. Development loop</a></li><li class="toc-l2"><a href="#4-repository-layout">4. Repository layout</a></li><li class="toc-l2"><a href="#5-coding-standards">5. Coding standards</a></li><li class="toc-l2"><a href="#6-commit-messages">6. Commit messages</a></li><li class="toc-l2"><a href="#7-pull-requests">7. Pull requests</a></li><li class="toc-l2"><a href="#8-security-issues">8. Security issues</a></li></ul></nav>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#1-ground-rules">1. Ground rules</a></li><li class="toc-l2"><a href="#2-toolchain">2. Toolchain</a></li><li class="toc-l2"><a href="#3-development-loop">3. Development loop</a></li><li class="toc-l2"><a href="#4-repository-layout">4. Repository layout</a></li><li class="toc-l2"><a href="#5-coding-standards">5. Coding standards</a></li><li class="toc-l3"><a href="#where-tests-may-fake-and-where-errors-are-logged">Where tests may fake, and where errors are logged</a></li><li class="toc-l2"><a href="#6-commit-messages">6. Commit messages</a></li><li class="toc-l2"><a href="#7-pull-requests">7. Pull requests</a></li><li class="toc-l2"><a href="#8-security-issues">8. Security issues</a></li></ul></nav>
 </div>
 <footer class="foot">
   <div class="foot-in">

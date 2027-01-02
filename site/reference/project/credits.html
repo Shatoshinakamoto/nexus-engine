@@ -32,16 +32,16 @@
 <nav class="eco" aria-label="NEXUS projects"><div class="eco-in"><span class="eco-h">NEXUS projects</span><a class="eco-link is-here" aria-current="true" href="../../index.html">Engine</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Database</a><a class="eco-link" rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">P2P Network</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">IDE</a></div></nav>
 <div class="shell">
 <nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
-<a class="side-link" href="../../reference/features/index.html">Features (256)</a>
+<a class="side-link" href="../../reference/features/index.html">Features (263)</a>
 <a class="side-link" href="../../reference/configuration/index.html">Configuration (27)</a>
-<a class="side-link" href="../../reference/commands/index.html">Commands (147)</a>
-<a class="side-link" href="../../reference/files/index.html">Files and formats (52)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (151)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (54)</a>
 <a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
 <a class="side-link" href="../../reference/specs/index.html">Specifications (11)</a>
 <a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (83)</a>
-<a class="side-link" href="../../reference/research/index.html">Research (70)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (71)</a>
 <a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
-<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (19)</a>
 <a class="side-link" href="../../reference/security/index.html">Security (4)</a>
 <a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
 <a class="side-link" href="../../reference/release/index.html">Release (2)</a>
@@ -342,8 +342,13 @@ again); it resolves Xcode project files, ours resolves the project logs, and no 
 <p>For the comparison in row <code>LTX-E31</code> the reference pictures were made with <a href="https://github.com/NVlabs/Sana" rel="noopener noreferrer" class="ext">Sana and Sana-Sprint</a>
 by NVIDIA, MIT and co-authors (weights Apache-2.0 by their model cards; the Gemma-2 text encoder in the same download by
 Google under the Gemma Terms of Use), SD-Turbo by Stability AI (Stability AI Community Licence) and
-<a href="https://github.com/huggingface/diffusers" rel="noopener noreferrer" class="ext">diffusers</a> by Hugging Face (Apache-2.0). Test use only: no weights and no
-code of theirs are in this repository.
+<a href="https://github.com/huggingface/diffusers" rel="noopener noreferrer" class="ext">diffusers</a> by Hugging Face (Apache-2.0). No weights of theirs are in this
+repository.</p>
+<p>The native Sana-Sprint engine (<code>crates/nexus-runtime/src/image_diffusion_sana/</code>) is our own Rust code for the published
+design: &quot;SANA-Sprint: One-Step Diffusion with Continuous-Time Consistency Distillation&quot; (arXiv:2503.09641) and &quot;SANA&quot;
+(arXiv:2410.10629), with the 32x autoencoder of &quot;Deep Compression Autoencoder&quot; (arXiv:2410.10733). The
+instruction in front of every prompt (<code>text.rs</code>) is the text of the Sana project, word for word, under Apache-2.0,
+because the model was trained with it.
 The LTX model weights are under Lightricks' own community licences, are never bundled or fetched by NEXUS, and stay
 a person's own install; the plan lists each licence.</p>
 <h3 id="focusqueue-and-kairos-ide-ideas-for-the-fqk-plan-2026-12-22">FocusQueue and Kairos-IDE (ideas for the FQK plan, 2026-12-22)</h3>

@@ -32,16 +32,16 @@
 <nav class="eco" aria-label="NEXUS projects"><div class="eco-in"><span class="eco-h">NEXUS projects</span><a class="eco-link is-here" aria-current="true" href="../../index.html">Engine</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Database</a><a class="eco-link" rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">P2P Network</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">IDE</a></div></nav>
 <div class="shell">
 <nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
-<a class="side-link" href="../../reference/features/index.html">Features (256)</a>
+<a class="side-link" href="../../reference/features/index.html">Features (263)</a>
 <a class="side-link" href="../../reference/configuration/index.html">Configuration (27)</a>
-<a class="side-link" href="../../reference/commands/index.html">Commands (147)</a>
-<a class="side-link" href="../../reference/files/index.html">Files and formats (52)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (151)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (54)</a>
 <a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
 <a class="side-link" href="../../reference/specs/index.html">Specifications (11)</a>
 <a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (83)</a>
-<a class="side-link" href="../../reference/research/index.html">Research (70)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (71)</a>
 <details class="side-group" open><summary>Fourth mode and next-generation format <span class="count">19</span></summary><ul><li><a href="../../reference/track2/index.html">Fourth mode and next-generation format: overview</a></li><li><a href="../../reference/track2/fourth-mode-implementation-checklist.html">Fourth Model Mode (nexus-evidence / .nxm v2)</a></li><li><a href="../../reference/track2/fourth-mode-and-nextgen-format-brainstorm.html">Fourth Model Mode &amp; Next-Generation Container Format</a></li><li><a href="../../reference/track2/nexus-evidence-mode.html" aria-current="page">Fourth package mode</a></li><li><a href="../../reference/track2/agent-capability-roadmap.html">Nexus capable model package and agent</a></li><li><a href="../../reference/track2/nexus-anti-degradation-and-repair.html">Nexus Evidence</a></li><li><a href="../../reference/track2/nexus-evidence-research-frontier.html">Nexus Evidence</a></li><li><a href="../../reference/track2/nexus-relational-reasoning-frontier.html">Nexus fourth mode</a></li><li><a href="../../reference/track2/nexus-intent-to-outcome-frontier.html">Nexus fourth mode: from user intent to a verified outcome</a></li><li><a href="../../reference/track2/nexus-universal-model-architecture-umf-middleware-specification.html">Nexus Universal Model Architecture (.umf) &amp; Polyglot Runtime Sp…</a></li><li><a href="../../reference/track2/nexus-native-frontier-architecture.html">Nexus-native frontier</a></li><li><a href="../../reference/track2/desktop-studio-nextgen-capabilities-brainstorm.html">NexusEngineLLM Desktop Application</a></li><li><a href="../../reference/track2/fourth-mode-safeguards-architecture.html">Runtime safeguards: what each switch does</a></li><li><a href="../../reference/track2/nexus-brain-desktop-continuous-learning.html">The Nexus: brain-inspired execution, desktop agency and continu…</a></li><li><a href="../../reference/track2/nexus-native-model-research.html">The Nexus: native model capability and unified execution research</a></li><li><a href="../../reference/track2/readme.html">Track 2 — 1.58-Bit Ternary Model Pipeline</a></li><li><a href="../../reference/track2/weight-compiler.html">Track 2 — Weight Compiler (research/weight-compiler/compile_wei…</a></li><li><a href="../../reference/track2/unified-nxm-format-consolidation-plan.html">Unified .nxm / .nexus Model Format Consolidation, Debugging &amp; V…</a></li><li><a href="../../reference/track2/universal-model-design.html">Universal model package</a></li></ul></details>
-<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (19)</a>
 <a class="side-link" href="../../reference/security/index.html">Security (4)</a>
 <a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
 <a class="side-link" href="../../reference/release/index.html">Release (2)</a>
@@ -318,12 +318,17 @@
 </table></div>
 <p>Use paired tasks and several repetitions, randomized order, cold/warm results, failure/timeout counts, quality metrics with confidence intervals when samples justify them, and reproducible seeds/versions. Record total latency as routing + retrieval + model prefill/decode + tool/verification + queue/transfer, plus peak RAM/VRAM, disk/egress, energy where measurable and human approval time separately. Internal first-sample <code>ttft_ms</code> is not necessarily first visible output (<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/reports/20261120-gpu-timing-source-addendum.md" rel="noopener noreferrer" class="src-link">timing audit</a>). Reject a supposedly faster system if output quality, permissions or reproducibility fall below the pre-agreed floor. Report negative results.</p>
 <h2 id="9-delivery-plan-with-explicit-gono-go-gates">9. Delivery plan with explicit go/no-go gates</h2>
+<blockquote>
+<p><strong>Reviewed 2026-12-26.</strong> This page is an old design (November 2026). <code>[x]</code> means that the step is built, or that newer rows
+carry it; the note names them, and what is still open there is counted there and only there. <code>[ ]</code> means that it is open here.</p>
+</blockquote>
 <div class="table-wrap"><table>
 <thead>
 <tr>
 <th>Stage</th>
 <th>Deliverable</th>
 <th>Exit gate</th>
+<th>Status</th>
 </tr>
 </thead>
 <tbody>
@@ -331,36 +336,43 @@
 <td>0. Containment and truth</td>
 <td>Resolve authentication, cache/TTL, artifact ownership, schema validation, graph ownership, idempotency and other P0/P1 blockers in the <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/reports/20261120-comprehensive-remediation-plan.md" rel="noopener noreferrer" class="src-link">remediation plan</a>. Keep mock calculator out of production.</td>
 <td>Isolation and fault-injection regressions pass; clean build and known failures recorded.</td>
+<td>[x] Built or carried by the rows 3 to 6 of the <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/reports/20261120-comprehensive-remediation-plan.md#resolution-sequence-and-acceptance-evidence" rel="noopener noreferrer" class="src-link">remediation plan</a></td>
 </tr>
 <tr>
 <td>1. Offline skeleton</td>
 <td>Parse a bounded proposed manifest, capability discovery and event schema; no package-provided executables or automatic privileges. Implement a host calculator and mock model adapter in an isolated dev fixture.</td>
 <td>Independent math/property tests, manifest rejection/limits and deny-by-default policy tests; no real actions from mock text.</td>
+<td>[x] Built: strict manifests and tool lists in the tool gateway, deny by default, calculator without a model (<code>crates/nexus-proxy/src/executor.rs</code>)</td>
 </tr>
 <tr>
 <td>2. Local evidence</td>
 <td>Ingest a small authorized static corpus into SQLite/FTS, retain source spans and scoped ACL, support deletion/reindex. Compare with no retrieval.</td>
 <td>Reproducible held-out QA, citation/abstention and cross-workspace tests. No weight training.</td>
+<td>[x] Built: <a href="../features/catdb-context.html">catdb</a> and the lessons store, with sources, delete and a no-retrieval comparison in the <a href="../roadmap/db-self-learning-plan.html">LRN rows</a></td>
 </tr>
 <tr>
 <td>3. Real model loop</td>
 <td>Connect one supported text model with a versioned tool-call adapter; persistent workspace/chat, bounded calculator loop, optional reviewed file edits and isolated tests.</td>
 <td>Correct tool-selection and execution-based task eval; crash recovery, permissions, idempotency and cancellation tested.</td>
+<td>[x] Built: <a href="../features/native-tool-calls.html">native tool calls</a>, the <a href="../features/nexus-agent-cli.html">NEXUS agent</a> and held calls; its open points are in the <a href="../roadmap/native-tools-integration-plan.html">NTI rows</a></td>
 </tr>
 <tr>
 <td>4. Sandboxed expansion</td>
 <td>Add file parsers, browser and MCP plus optional image models as separately authorized brokers; test selected client versions.</td>
 <td>Prompt-injection, SSRF, sandbox escape-oriented tests, resource quotas, modality correctness, license and explicit user consent.</td>
+<td>[x] Built: <a href="../features/document-conversion.html">documents</a>, <a href="../features/browser-agent.html">browser</a>, tool gateway and pictures, each a program of its own; open points in the <a href="../roadmap/native-tools-integration-plan.html">NTI rows</a></td>
 </tr>
 <tr>
 <td>5. Experimental evidence programs</td>
 <td>Prototype typed query/compute graph and compare with SQL/FTS, standard RAG and strong existing agents.</td>
 <td>Publish costs, failures and reproducible benchmark; continue only if quality/security gates and measurable value justify complexity.</td>
+<td>[ ] Open: a typed query and compute graph has not been compared with plain search</td>
 </tr>
 <tr>
 <td>6. Optional federation and training</td>
 <td>Reviewed knowledge sharing first; later study federated analytics or distillation independently.</td>
 <td>Governance, consent, adversarial privacy, provenance, rollback/deletion limitations and legal review; no uncontrolled automatic synchronization.</td>
+<td>[x] Carried by the <a href="../roadmap/network-training-roadmap.html">NT rows</a> and LRN-9; sharing is opt-in</td>
 </tr>
 </tbody>
 </table></div>

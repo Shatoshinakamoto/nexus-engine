@@ -1,3 +1,4 @@
+//! **Not connected (PRC-78):** no program, route or page uses this module yet; only its tests or examples do.
 // =============================================================================
 // File: crates/nexus-ollama/src/nxm_segment_crypto.rs
 // @security NIST SP 800-53 SC-28 / SC-13 / SC-12 / SI-7, FIPS 197 (AES), SP 800-38D (GCM),

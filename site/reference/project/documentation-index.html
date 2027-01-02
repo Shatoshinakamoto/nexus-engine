@@ -32,16 +32,16 @@
 <nav class="eco" aria-label="NEXUS projects"><div class="eco-in"><span class="eco-h">NEXUS projects</span><a class="eco-link is-here" aria-current="true" href="../../index.html">Engine</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Database</a><a class="eco-link" rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">P2P Network</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">IDE</a></div></nav>
 <div class="shell">
 <nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
-<a class="side-link" href="../../reference/features/index.html">Features (256)</a>
+<a class="side-link" href="../../reference/features/index.html">Features (263)</a>
 <a class="side-link" href="../../reference/configuration/index.html">Configuration (27)</a>
-<a class="side-link" href="../../reference/commands/index.html">Commands (147)</a>
-<a class="side-link" href="../../reference/files/index.html">Files and formats (52)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (151)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (54)</a>
 <a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
 <a class="side-link" href="../../reference/specs/index.html">Specifications (11)</a>
 <a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (83)</a>
-<a class="side-link" href="../../reference/research/index.html">Research (70)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (71)</a>
 <a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
-<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (19)</a>
 <a class="side-link" href="../../reference/security/index.html">Security (4)</a>
 <a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
 <a class="side-link" href="../../reference/release/index.html">Release (2)</a>
@@ -212,7 +212,7 @@
 </tr>
 <tr>
 <td><a href="../track2/fourth-mode-implementation-checklist.html"><code>docs/track2/FOURTH-MODE-IMPLEMENTATION-CHECKLIST.md</code></a></td>
-<td>Persistent check-off (<code>[x]</code>) implementation matrix mapping all 16,860 capabilities (<code>CAP-001</code>..<code>CAP-16860</code>) across all 14 domains to their production Rust modules, endpoints, and verification tests.</td>
+<td>Persistent check-off (<code>[x]</code>) implementation matrix mapping all 16,860 capabilities (<code>CAP-001</code>..<code>CAP-16860</code>) across all 14 domains to their production Rust modules, endpoints, and verification tests: 2,239 done, 14,407 partial, 214 open of 16,860 (2026-12-26).</td>
 </tr>
 <tr>
 <td><a href="../track2/fourth-mode-safeguards-architecture.html"><code>docs/track2/fourth-mode-safeguards-architecture.md</code></a></td>
@@ -539,6 +539,10 @@
 <td>Selectable GPU backends (<code>MDC-19</code>, 2026-12-02): the existing wgpu WGSL kernel stays default; CubeCL over wgpu 30, CUDA and ROCm HIP are optional features under the GPU safety rules.</td>
 </tr>
 <tr>
+<td><a href="../commands/unused-modules.html"><code>docs/commands/unused-modules.md</code></a></td>
+<td><code>scripts/unused-modules.py</code>: engine modules that nothing uses, and the check that each one says so; <code>--check</code>.</td>
+</tr>
+<tr>
 <td><a href="../commands/master-roadmap-inventory.html"><code>docs/commands/master-roadmap-inventory.md</code></a></td>
 <td><code>scripts/master-roadmap-inventory.py</code>: counts the roadmap rows and writes the check list and the totals; <code>--check</code>, <code>--full FILE</code>.</td>
 </tr>
@@ -799,6 +803,10 @@
 <td>Remembered model hashes and the optional lineage graph behind the desktop's adapter fit grades (CSH-44).</td>
 </tr>
 <tr>
+<td><a href="../files/share-people-files.html"><code>docs/files/share-people-files.md</code></a></td>
+<td>The trusted publisher keys (<code>publishers.json</code>) the votes (<code>votes.json</code>) and the kept items (<code>keep.json</code>) of the community hub (CSH-50, CSH-51, CSH-54).</td>
+</tr>
+<tr>
 <td><a href="../files/share-use-files.html"><code>docs/files/share-use-files.md</code></a></td>
 <td>What community items in use leave on disk: the record <code>used.json</code>, kept listings, skill copies and the adapter generations (CSH-46, CSH-48).</td>
 </tr>
@@ -927,6 +935,14 @@
 <td><code>scripts/real/csh_use_check.sh</code>: a real model with a shared adapter in use must answer like the same model with that adapter merged by another program; also use, stop and remove of quorums, skills and models (CSH-46, CSH-48, CSH-60).</td>
 </tr>
 <tr>
+<td><a href="../commands/csh-update-check.html"><code>docs/commands/csh-update-check.md</code></a></td>
+<td><code>scripts/real/csh_update_check.sh</code>: a newer version of an installed skill and quorum is announced, compared line by line and used only when asked; your own changes are kept (CSH-47).</td>
+</tr>
+<tr>
+<td><a href="../commands/csh-proof-check.html"><code>docs/commands/csh-proof-check.md</code></a></td>
+<td><code>scripts/real/csh_proof_check.sh</code>: the signed records of a real lesson and a real benchmark run travel with the adapter, another computer reads the same numbers, and a record that is changed, unsigned or about another file is refused (CSH-28).</td>
+</tr>
+<tr>
 <td><a href="../commands/csh-keys-check.html"><code>docs/commands/csh-keys-check.md</code></a></td>
 <td><code>scripts/real/csh_keys_check.sh</code>: real-runtime check that a skill with Windows line endings is signed byte for byte, that a copy with its own publisher key and peer swarm folders leaves the usual ones alone, and that the hub status names the access key in use (CSH-PC-3b, SWM-20).</td>
 </tr>
@@ -1044,15 +1060,11 @@
 </tr>
 <tr>
 <td><a href="../features/fourth-mode-verification.html"><code>docs/features/fourth-mode-verification.md</code></a></td>
-<td>Fourth mode capability verification (FM-V, 2026-12-07): contract tests, evidence file and script, 10,813 / 16,860 CAP ids verified.</td>
+<td>Fourth mode capability verification (FM-V): what done, partial and open mean, contract tests, evidence and reach files, scripts.</td>
 </tr>
 <tr>
 <td><a href="../features/fourth-mode-deep-i-ii.html"><code>docs/features/fourth-mode-deep-i-ii.md</code></a></td>
 <td>Fourth mode deep grids Domains 1-2 (CAP-1861..3860, 2026-12-08): ten streaming engines x 8 copies on the shared deep-grid harness, io_uring prefetch column.</td>
-</tr>
-<tr>
-<td><a href="../features/fourth-mode-verification.html"><code>docs/features/fourth-mode-verification.md</code></a></td>
-<td>Fourth mode capability verification (FM-V, 2026-12-07): contract tests, evidence file and script, 10,662 / 16,860 CAP ids verified.</td>
 </tr>
 <tr>
 <td><a href="../features/fourth-mode-pcie-lan-swarm.html"><code>docs/features/fourth-mode-pcie-lan-swarm.md</code></a></td>
@@ -1061,10 +1073,6 @@
 <tr>
 <td><a href="../features/fourth-mode-hw-primitives.html"><code>docs/features/fourth-mode-hw-primitives.md</code></a></td>
 <td>Fourth mode hardware primitives (2026-12-08): <code>nexus-fm-sys</code> (O_DIRECT, io_uring/IoRing arena, userfaultfd, shm, sensors), dual-hash Merkle, .nxwarm, governor, wear guard, AES-XTS; remaining Domain I-II core and grid rows.</td>
-</tr>
-<tr>
-<td><a href="../features/fourth-mode-verification.html"><code>docs/features/fourth-mode-verification.md</code></a></td>
-<td>Fourth mode capability verification (FM-V, 2026-12-07): contract tests, evidence file and script, 10,662 / 16,860 CAP ids verified.</td>
 </tr>
 <tr>
 <td><a href="../features/fourth-mode-swarm-sweeps.html"><code>docs/features/fourth-mode-swarm-sweeps.md</code></a></td>
@@ -1303,6 +1311,7 @@
 <hr>
 <p>| <a href="../security/gpu-safety-rules.html"><code>docs/security/gpu-safety-rules.md</code></a> | Standing GPU safety rules for all GPU code (owner rule 2026-12-01): assume the GPU draws the screen, consent first, shared <code>gpu_safety</code> helpers, bounded jobs and waits, one job at a time. |
 | <a href="../security/fuzzing.html"><code>docs/security/fuzzing.md</code></a> | Fuzz targets and the hostile-file corpus for every <code>nexus-detect</code> parser (<code>UNX-SEC-02</code>) and for <code>.nxu</code> updates (NT-02): 11 libFuzzer targets, 107 committed seeds, the CI <code>fuzz</code> job and how to run and extend the corpus. |
+| <a href="../security/runtime-flags-settings-inventory.html"><code>docs/security/runtime-flags-settings-inventory.md</code></a> | Which <code>nexus-runtime</code> switches the desktop's settings cover, which stay with the operator, and why (<code>CCR-2</code>). |
 | <a href="../security/audit-2026-12-05.html"><code>docs/security/audit-2026-12-05.md</code></a> | Security and source audit of 2026-12-05: scanners run, findings AUD-NEX-01..05 (DNS-rebinding guard fixed), open checklist. |
 | <a href="../security/runtime-flags-settings-inventory.html"><code>docs/security/runtime-flags-settings-inventory.md</code></a> | List of the <code>nexus-runtime</code> environment variables and <code>serve</code> flags: which ones the desktop can set and which ones exist only as a variable or a flag (<code>CCR-2</code>). |</p>
 <h2 id="2-exported-architecture--roadmap-specifications-docsspecs">2. Exported Architecture &amp; Roadmap Specifications (<code>docs/specs/</code>)</h2>
@@ -1659,6 +1668,10 @@
 <td>Retest of every dropped or parked item for accuracy gains (owner rule 2026-12-13, Speed/Accuracy/Usage triangle): inventory, LCB results, what came back, PC list.</td>
 </tr>
 <tr>
+<td><a href="../research/infinity-and-icm-video-study.html"><code>docs/research/infinity-and-icm-video-study.md</code></a></td>
+<td>Infinity video and ICM video (2026-12-26): claims true, unproven or wrong; 3D, fractal and hyperbolic search ideas tested and rejected; the folder guess as a hint in the category database, built and measured.</td>
+</tr>
+<tr>
 <td><a href="../research/lrn-studies.html"><code>docs/research/lrn-studies.md</code></a></td>
 <td>Measurements behind LRN-5 (fix ranking), LRN-10 (near-duplicate errors) and LRN-8 (feedback).</td>
 </tr>
@@ -1787,6 +1800,10 @@
 <td>Opt-in exact (lossless) model-weight codec NXWP: field split + rANS, seekable SHA-256 tiles, measured on real BF16/F16/F32/Q8_0/K-quant models against zlib/xz/zstd and Arena's Python codecs.</td>
 </tr>
 <tr>
+<td><a href="../features/alternatives.html"><code>docs/features/alternatives.md</code></a></td>
+<td><code>POST /v1/nexus/alternatives</code>: up to eight answers to one prompt, read once and written together; same text as separate requests.</td>
+</tr>
+<tr>
 <td><a href="../features/kv-store.html"><code>docs/features/kv-store.md</code></a></td>
 <td>Opt-in compressed KV-cache pages (`NEXUS_KV_DTYPE=f16</td>
 </tr>
@@ -1832,6 +1849,7 @@
 <ul>
 <li><a href="../qa/livecodebench-method.html"><code>qa/livecodebench-method.md</code></a> - LiveCodeBench method: NEXUS's main test method for every model and format (owner rule 2026-12-12), problem sets, grading sandbox, LCB rows.</li>
 <li><a href="../qa/pc-pass-desktop-p2p-release.html"><code>qa/pc-pass-desktop-p2p-release.md</code></a> - PC pass list for the desktop, P2P porting, remediation, release and audit rows the cloud cannot close.</li>
+<li><a href="../qa/fourth-mode-reach-audit-2026-12-26.html"><code>qa/fourth-mode-reach-audit-2026-12-26.md</code></a> - Which fourth-mode capabilities a shipped program really reaches, for all 14 domains, and how that was checked.</li>
 <li><a href="../qa/unused-modules-2026-12-26.html"><code>qa/unused-modules-2026-12-26.md</code></a> - Engine modules that no program, route or page uses yet, with the ids of their roadmap rows (PRC-78).</li>
 <li><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/qa/mock-audit-2026-11-29.md" rel="noopener noreferrer" class="src-link"><code>qa/mock-audit-2026-11-29.md</code></a> - Codebase-wide audit of mocks, placeholders, fabricated values and unearned roadmap ticks, with the fix status of each finding.</li>
 <li><a href="../qa/real-run/w1-runtime.html"><code>qa/real-run/w1-runtime.md</code></a> - W1 real-run results: runtime with real models, parity with <code>transformers</code>, server runs, findings and not-run list.</li>
@@ -1854,7 +1872,9 @@
 <li><a href="../features/native-training.html"><code>features/native-training.md</code></a> - native training (NRT-9): LoRA adapters trained in-process on a <code>.nexus</code> base, signed as <code>.nxu</code>, applied by the native engine. Command: <a href="../commands/train-lora.html"><code>commands/train-lora.md</code></a>.</li>
 <li><a href="../features/native-deepseek.html"><code>features/native-deepseek.md</code></a> - native DeepSeek (NRT-3): multi-head latent attention with a latent-only KV cache, DeepSeek MoE routing and the DeepSeek pre-tokenizer; DeepSeek-Coder-V2-Lite runs in-process.</li>
 <li><a href="../features/native-embeddings.html"><code>features/native-embeddings.md</code></a> - native embeddings (NRT-2, NRT-2b): EmbeddingGemma, Qwen3-Embedding and BERT-family models (nomic-embed-text, all-MiniLM, BGE) run their full forward pass in-process for <code>/v1/embeddings</code> and <code>/api/embed</code>.</li>
+<li><a href="../features/pytorch-conversion.html"><code>features/pytorch-conversion.md</code></a> - convert PyTorch checkpoints: <code>pytorch_model.bin</code>, <code>.pt</code>, <code>.pth</code> and split checkpoints go through the sandboxed converter and then the normal conversion.</li>
 <li><a href="../features/native-rerank.html"><code>features/native-rerank.md</code></a> - native cross-encoder rerank (PRC-14): BERT, ModernBERT and Jina v2 reranker GGUFs score query/document pairs in-process for <code>/v1/rerank</code>.</li>
+<li><a href="../features/native-sana.html"><code>features/native-sana.md</code></a> - native Sana-Sprint (LTX-E31): the runtime's first diffusion transformer, 1,024-pixel pictures in two steps on a processor, prompts read by Gemma 2 on NEXUS's own text engine; opt-in image route backend (<code>NEXUS_SANA=1</code>), checked part by part against the authors' code.</li>
 <li><a href="../features/native-sdxl.html"><code>features/native-sdxl.md</code></a> - native SDXL text-to-image (PRC-20): NEXUS-owned U-Net with the text_time add-embedding, both CLIP encoders, Euler/DDIM/UniPC, low-memory mode; opt-in image route backend (<code>NEXUS_SDXL=1</code>).</li>
 <li><a href="../features/native-multistep-diffusion.html"><code>features/native-multistep-diffusion.md</code></a> - native multi-step diffusion (NRT-7): SD 2.1-base with DDIM / UniPC, guidance, negative prompt and a per-step hook, chosen by the image routes when a request needs it.</li>
 <li><a href="../features/native-lfm2.html"><code>features/native-lfm2.md</code></a> - native LFM2 (NRT-3): gated short-convolution layers with a per-sequence conv window, GQA attention with Q/K norms, <code>lfm2</code> pre-tokenizer.</li>
@@ -1883,7 +1903,12 @@
 <li><a href="../features/robust-aggregation.html"><code>features/robust-aggregation.md</code></a> - robust local aggregation: combines verified <code>.nxu</code> updates with clipping, trimmed mean / median / Multi-Krum and trust weighting (roadmap NT-04). Command: <a href="../commands/update.html#update-aggregate"><code>commands/update.md</code></a>.</li>
 <li><a href="../features/auto-tuning.html"><code>features/auto-tuning.md</code></a> - per-model automatic training settings: a learning-rate sweep, then refinement over time, kept under the norm cap. Command: <a href="../commands/passive.html#tune-id"><code>commands/passive.md</code></a>.</li>
 <li><a href="../features/fit-predictor.html"><code>features/fit-predictor.md</code></a> - experimental fit predictor (bandwidth probe + GGUF header facts predict memory fit and decode speed) and the Q8 kernel lab (roadmap RTM-1..3, RTM-5). Command: <a href="../commands/nexus-fit.html"><code>commands/nexus-fit.md</code></a>.</li>
-<li><a href="../features/media-job-planner.html"><code>features/media-job-planner.md</code></a> - experimental media job planner (LTX-E1..E4, opt-in <code>NEXUS_MEDIA_PLAN_ROUTE=1</code>): before a picture or video starts, says whether it fits in the memory that is free now (law fitted to 25 real SD-Turbo pictures, 0.3 % worst memory error on held-out sizes), what cheaper way would work, and how long it will take stage by stage; Cautious by default, Brave only with an explicit yes; keeps this machine's proofs and failures. With <code>NEXUS_MEDIA_PLAN_HOOK=1</code> (LTX-E30) it runs around real SD-Turbo pictures: picks the decoder, refuses what cannot fit before loading. Also covers the streamed load (LTX-E28, on by default), sliced attention (LTX-E29, <code>NEXUS_SD_ATTENTION=sliced</code>) and the fast kernels (LTX-E32, <code>NEXUS_SD_KERNELS=fast</code>: a 512-pixel picture in about 10 s instead of 40 on four cores).</li>
+<li><a href="../features/media-job-planner.html"><code>features/media-job-planner.md</code></a> - experimental media job planner (LTX-E1..E4, opt-in <code>NEXUS_MEDIA_PLAN_ROUTE=1</code>): before a picture or video starts, says whether it fits in the memory that is free now (law fitted to 25 real SD-Turbo pictures, 0.3 % worst memory error on held-out sizes), what cheaper way would work, and how long it will take stage by stage; Cautious by default, Brave only with an explicit yes; keeps this machine's proofs and failures. With <code>NEXUS_MEDIA_PLAN_HOOK=1</code> (LTX-E30, LTX-E33) it runs around real SD-Turbo and Sana-Sprint pictures: picks the decoder of SD-Turbo, refuses what cannot fit before loading, after dropping idle engines once (LTX-E6). Also covers the streamed load (LTX-E28, on by default), sliced attention (LTX-E29, <code>NEXUS_SD_ATTENTION=sliced</code>) and the fast kernels (LTX-E32, <code>NEXUS_SD_KERNELS=fast</code>: a 512-pixel picture in about 10 s instead of 40 on four cores).</li>
+<li><a href="../features/media-recipes.html"><code>features/media-recipes.md</code></a> - media recipes (LTX-E12, opt-in <code>NEXUS_MEDIA_STUDIO=1</code>): ways to make a picture, a clip or music as data, with the licences and what is still missing on this computer. File format: <a href="../files/media-recipes.html"><code>files/media-recipes.md</code></a>.</li>
+<li><a href="../features/media-assistant-queue.html"><code>features/media-assistant-queue.md</code></a> - the assistant's media queue (LTX-E14, same switch): <code>nexus --media URL</code> queues jobs from recipes, numbered per message, and a repeated call never makes a second job.</li>
+<li><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/guides/measuring-on-a-pc.md" rel="noopener noreferrer" class="src-link"><code>guides/measuring-on-a-pc.md</code></a> - how to time something on a PC that is also used for other work: conditions, cold and warm, order, repeats, what the result says (LTX-X4).</li>
+<li><a href="../features/studio-assets.html"><code>features/studio-assets.md</code></a> - every stored picture, clip, sound and text in NEXUS Desktop's Studio, with &quot;Ask about this&quot; and &quot;Change this picture&quot; (LTX-D2).</li>
+<li><a href="../features/studio-recipes.html"><code>features/studio-recipes.md</code></a> - the recipe gallery and the memory plan in NEXUS Desktop's Studio (LTX-D1, LTX-E7), and <code>nexus://studio/&lt;recipe&gt;</code> links.</li>
 <li><a href="../features/native-tool-calls.html"><code>features/native-tool-calls.md</code></a> - OpenAI tool loops on the native runtime: per-family call parsing (Qwen, Mistral, Llama 3.x, Harmony), Hermes/Mistral tool rendering, task-set scores (plan NRT-6).</li>
 <li><a href="../features/ollama-think-control.html"><code>features/ollama-think-control.md</code></a> - honours Ollama's <code>think</code> field on <code>/api/chat</code>: <code>think:false</code> suppresses a reasoning model's <code>&lt;think&gt;</code> block server-side via the template's <code>enable_thinking=false</code> prompt form (NR-8b).</li>
 <li><a href="../features/ollama-generation-timings.html"><code>features/ollama-generation-timings.md</code></a> - reports <code>prompt_eval_duration</code> (prefill) and <code>eval_duration</code> (decode) on <code>/api/chat</code> and <code>/api/generate</code> so the P2P fit-router rates nodes by true decode speed, not whole-job time (NR).</li>
@@ -2009,6 +2034,10 @@
 <tr>
 <td><a href="../commands/licence-pool.html"><code>docs/commands/licence-pool.md</code></a></td>
 <td><code>nexus-runtime licence-pool</code>: which <code>.nxm</code> components a licence set lets the runtime load.</td>
+</tr>
+<tr>
+<td><a href="../commands/merge-probe.html"><code>docs/commands/merge-probe.md</code></a></td>
+<td><code>nexus-runtime merge-probe</code>: measures a model built from other models against every source and checks that it stops (NXDB-96).</td>
 </tr>
 <tr>
 <td><a href="../commands/nexus-weightpack.html"><code>docs/commands/nexus-weightpack.md</code></a></td>

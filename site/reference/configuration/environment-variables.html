@@ -32,16 +32,16 @@
 <nav class="eco" aria-label="NEXUS projects"><div class="eco-in"><span class="eco-h">NEXUS projects</span><a class="eco-link is-here" aria-current="true" href="../../index.html">Engine</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Database</a><a class="eco-link" rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">P2P Network</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">IDE</a></div></nav>
 <div class="shell">
 <nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
-<a class="side-link" href="../../reference/features/index.html">Features (256)</a>
+<a class="side-link" href="../../reference/features/index.html">Features (263)</a>
 <details class="side-group" open><summary>Configuration <span class="count">28</span></summary><ul><li><a href="../../reference/configuration/index.html">Configuration: overview</a></li><li><a href="../../reference/configuration/cargo-config.html">.cargo/config.toml (workspace Cargo settings)</a></li><li><a href="../../reference/configuration/ci-workflow.html">.github/workflows/ci.yml - continuous integration for the engin…</a></li><li><a href="../../reference/configuration/claude-desktop-workflow.html">.github/workflows/claude-desktop.yml - installer builds of the …</a></li><li><a href="../../reference/configuration/release-workflow.html">.github/workflows/release.yml</a></li><li><a href="../../reference/configuration/rust-pin-age-workflow.html">.github/workflows/rust-pin-age.yml</a></li><li><a href="../../reference/configuration/site-live-workflow.html">.github/workflows/site-live.yml</a></li><li><a href="../../reference/configuration/workflow-v1-smoke-workflow.html">.github/workflows/workflow-v1-smoke-once.yml</a></li><li><a href="../../reference/configuration/catdb-json.html">catdb.json (category database switch)</a></li><li><a href="../../reference/configuration/claude-desktop-json.html">claude-desktop.json: NEXUS Desktop (redesign) settings</a></li><li><a href="../../reference/configuration/mcp-servers.html">Configuration Reference</a></li><li><a href="../../reference/configuration/environment-variables.html" aria-current="page">Configuration Reference: Environment Variables</a></li><li><a href="../../reference/configuration/direct-load-json.html">direct-load.json (direct model loading setting)</a></li><li><a href="../../reference/configuration/embodb-json.html">embodb.json — embodied databases runtime configuration</a></li><li><a href="../../reference/configuration/growth-limits.html">growth-limits.json</a></li><li><a href="../../reference/configuration/ide-choice-json.html">ide-choice.json: which IDE NEXUS opens</a></li><li><a href="../../reference/configuration/lora-provider-json.html">LoRA provider file</a></li><li><a href="../../reference/configuration/network-training.html">network-training.json: network training policy</a></li><li><a href="../../reference/configuration/nexus-mesh-toml.html">nexus-mesh.toml (private knowledge mesh)</a></li><li><a href="../../reference/configuration/nxdb-json.html">nxdb.json (NXDB store chat context)</a></li><li><a href="../../reference/configuration/passive-training.html">passive-training.json</a></li><li><a href="../../reference/configuration/retrieval-settings.html">retrieval-settings.json</a></li><li><a href="../../reference/configuration/router9-json.html">router9.json — 9router routing configuration</a></li><li><a href="../../reference/configuration/rust-toolchain.html">rust-toolchain.toml (the pinned Rust release)</a></li><li><a href="../../reference/configuration/site-vercel.html">site/vercel.json</a></li><li><a href="../../reference/configuration/sitelearn-json.html">sitelearn.json — site learning configuration</a></li><li><a href="../../reference/configuration/swarm-json.html">swarm.json</a></li><li><a href="../../reference/configuration/claude-rust-tauri-conf.html">tauri.conf.json: claude-rust window and security settings</a></li></ul></details>
-<a class="side-link" href="../../reference/commands/index.html">Commands (147)</a>
-<a class="side-link" href="../../reference/files/index.html">Files and formats (52)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (151)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (54)</a>
 <a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
 <a class="side-link" href="../../reference/specs/index.html">Specifications (11)</a>
 <a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (83)</a>
-<a class="side-link" href="../../reference/research/index.html">Research (70)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (71)</a>
 <a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
-<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (19)</a>
 <a class="side-link" href="../../reference/security/index.html">Security (4)</a>
 <a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
 <a class="side-link" href="../../reference/release/index.html">Release (2)</a>
@@ -675,6 +675,13 @@ variables in this version.</p>
 <td><code>0</code> builds the SDXL U-Net and VAE with candle's CPU kernels instead of NEXUS's (<code>sd_blocks/fast.rs</code>: im2col conv, layout-preserving attention, fused GEGLU). Same maths up to rounding; about 2x slower. No security effect. <a href="../features/native-sdxl.html">Feature page</a>.</td>
 </tr>
 <tr>
+<td><code>NEXUS_SANA</code></td>
+<td><code>crates/nexus-runtime/src/image_produce.rs</code>, every picture request</td>
+<td>unset (off)</td>
+<td><code>1</code> = on; anything else off</td>
+<td><code>1</code> lets the picture route use an installed Sana-Sprint folder (<code>sana*</code> under the models folder) for text-to-image requests it can fulfil: 256 to 1,024 pixels, 1 to 4 steps, no negative prompt. The first such request loads about 6 GiB. Security: the prompt check, the picture classifier and the provenance mark apply as for every picture model (CWE-400 for the memory). <a href="../features/native-sana.html">Feature page</a>.</td>
+</tr>
+<tr>
 <td><code>NEXUS_MIRAGE_OFFICIAL</code></td>
 <td>nexus-runtime, per <code>POST /v1/nexus/vision/mirage</code> request</td>
 <td>unset (off)</td>
@@ -819,7 +826,7 @@ variables in this version.</p>
 <td>nexus-runtime server, when a model with the prefix cache on is loaded</td>
 <td>unset (off)</td>
 <td>a folder path (created owner-only 0700; symlinks refused)</td>
-<td>NXDB-32: keep reused prompt prefixes' KV on disk so the first request after a restart reads it instead of recomputing it (<a href="../features/prefix-disk-cache.html">prefix-disk-cache.md</a>). Files hold prompt token ids and KV derived from prompts: no encryption at rest, use an encrypted volume (CWE-312). Refused in <code>--profile p2p-ai</code> (CWE-208).</td>
+<td>NXDB-32: keep reused prompt prefixes' KV on disk so the first request after a restart reads it instead of recomputing it (<a href="../features/prefix-disk-cache.html">prefix-disk-cache.md</a>). Works with every <code>NEXUS_KV_DTYPE</code>; a file only serves the format it was written in. Files hold prompt token ids and KV derived from prompts: no encryption at rest, use an encrypted volume (CWE-312). Refused in <code>--profile p2p-ai</code> (CWE-208).</td>
 </tr>
 <tr>
 <td><code>NEXUS_PREFIX_DISK_MIB</code></td>
@@ -876,6 +883,13 @@ variables in this version.</p>
 <td>the <code>NEXUS_ATTN_PARALLEL_MIN_WORK</code> value</td>
 <td>0..67108864 (clamped)</td>
 <td><code>LAT-11</code>: smallest estimated block attention work (<code>n*n*q_dim/2</code>) that takes the all-items path. Tests use 0. Security: bounded (CWE-400).</td>
+</tr>
+<tr>
+<td><code>NEXUS_EXPERT_GUESS</code></td>
+<td>nexus-runtime, MoE models run from their memory map</td>
+<td>off</td>
+<td><code>1</code>/<code>on</code>/<code>true</code>; needs <code>NEXUS_ORDERED_READER=1</code></td>
+<td><code>SWP-W5</code>: while a layer's attention runs, its router is asked early which experts it will want, and the ordered reader pages them in. The real choice is still made later, so results are identical (<a href="../features/native-deepseek.html">details</a>). Security: at most 16 sequences per step ask, and only the model's own mapped file is read (CWE-400)</td>
 </tr>
 <tr>
 <td><code>NEXUS_ATTN_PARALLEL_MIN_WORK</code></td>
@@ -1075,10 +1089,17 @@ variables in this version.</p>
 </tr>
 <tr>
 <td><code>NEXUS_MEDIA_PLAN_HOOK</code></td>
-<td>nexus-runtime, each SD-Turbo text-to-image job</td>
+<td>nexus-runtime, each SD-Turbo or Sana-Sprint text-to-image job</td>
 <td>off</td>
 <td><code>1</code>, <code>true</code>, <code>on</code> or <code>cautious</code> = Cautious; <code>brave</code> = Brave with the operator's standing yes; anything else keeps it off</td>
 <td>Puts the media job planner around the job: it picks the decoder (full when it fits, else banded; the same pixels), refuses a job that would not fit with 503 <code>media-plan-refused:...</code> <strong>before</strong> anything is loaded, and learns from the finished job (<a href="../features/media-job-planner.html">media job planner</a>, LTX-E30). Off = the picture path is unchanged (NIST CM-7). Brave still never passes the hard wall or a known failure (CWE-400). Writes only <code>&lt;models&gt;/media_plan/state.json</code> (mode 0600).</td>
+</tr>
+<tr>
+<td><code>NEXUS_MEDIA_STUDIO</code></td>
+<td>nexus-runtime, every request to <code>/v1/nexus/media/recipes</code>, <code>/v1/nexus/media/recipes/resolve</code> and <code>/v1/nexus/jobs/media-turn</code></td>
+<td>off</td>
+<td><code>1</code>, <code>true</code> or <code>on</code>; anything else is off</td>
+<td>Turns on the media recipes and the assistant's media queue (LTX-E12, E14). Off: these routes answer 404. Security: the routes need the management token; the prompt check, the picture classifier, the consent rule and the licence gate apply to what they start, as always (NIST AC-3). (<a href="../features/media-recipes.html">features/media-recipes.md</a>)</td>
 </tr>
 <tr>
 <td><code>NEXUS_MEDIA_PLAN_ALLOW_SLICED</code></td>
@@ -1086,6 +1107,13 @@ variables in this version.</p>
 <td>off</td>
 <td><code>1</code>, <code>true</code>, <code>on</code> allow it; anything else does not</td>
 <td>Lets the hook switch a job that would not fit to sliced attention. The picture then differs from the default one by float rounding (at most 1 of 255 per channel when measured, LTX-E29).</td>
+</tr>
+<tr>
+<td><code>NEXUS_MEDIA_PLAN_FREE_MODELS</code></td>
+<td>same, only with the hook on</td>
+<td>off</td>
+<td><code>1</code>, <code>true</code>, <code>on</code> allow it; anything else does not</td>
+<td>When a picture is refused for want of memory and dropping idle engines was not enough, idle chat models are unloaded too, least recently used first, once per request (<a href="../features/media-job-planner.html">section 2m</a>, LTX-E6). Models in use and models in <code>NEXUS_RESIDENCY_PIN</code> stay (CWE-362). They load again when asked for, so the next chat waits: on a server for several people leave it off (CWE-400).</td>
 </tr>
 <tr>
 <td><code>NEXUS_BANDWIDTH_PROBE</code></td>
@@ -1200,6 +1228,27 @@ variables in this version.</p>
 <td>BSL-4 step 2b: the model's own multi-token-prediction block drafts (Qwen3.5 GGUF with <code>nextn_predict_layers</code>); implies <code>NEXUS_MTP=1</code> and <code>NEXUS_SPEC_RECURRENT=1</code>. <code>NEXUS_SPEC_DRAFT</code> = guesses per round (default 2). Output unchanged. <a href="../features/mtp-drafter.html">Feature page</a></td>
 </tr>
 <tr>
+<td><code>NEXUS_SPECULATIVE=width</code></td>
+<td>nexus-runtime generation sessions (greedy requests only)</td>
+<td>off</td>
+<td><code>width</code></td>
+<td><code>RCR-9</code>: drafts come from the same model with fewer heads, neurons and KV pages. Output unchanged, but slower than plain decoding in every mix measured on a cloud CPU; for experiments only (<a href="../features/rubiks-cube-runtime.html">details</a>)</td>
+</tr>
+<tr>
+<td><code>NEXUS_SPEC_WIDTH_HEADS</code>, <code>NEXUS_SPEC_WIDTH_FFN</code></td>
+<td>same, with <code>NEXUS_SPECULATIVE=width</code></td>
+<td><code>1.0</code>, <code>0.25</code></td>
+<td>above 0, at most 1</td>
+<td>Share of attention heads and of feed-forward neurons the draft pass uses</td>
+</tr>
+<tr>
+<td><code>NEXUS_SPEC_WIDTH_PAGES</code></td>
+<td>same</td>
+<td><code>25</code></td>
+<td><code>5</code>..<code>99</code> percent; other numbers = all pages</td>
+<td>Share of KV pages the draft pass reads</td>
+</tr>
+<tr>
 <td><code>NEXUS_MTP</code></td>
 <td>GGUF load / compile (nexus-ollama)</td>
 <td>off</td>
@@ -1260,7 +1309,7 @@ variables in this version.</p>
 <td>nexus-runtime server (<code>serve</code>), once at the first model load; <code>nexus-runtime run</code>, for its model; <code>nexus-runtime decide --next-models-dir</code>, for a model that its score chooses (NBS-48). Not read by the other commands</td>
 <td>unset (gate off)</td>
 <td>comma-separated registry licence ids, at most 64 (<code>registry/unx-license-flags.json</code>), SPDX spellings accepted</td>
-<td>When set, a model whose licence is not listed is refused before any weight is read (NIST AC-3, CWE-863). A non-registry id or <code>unknown</code> in the list refuses every load (fail closed). (<a href="../features/licence-detection-and-pools.html">feature page</a> 2.5)</td>
+<td>When set, a model whose licence is not listed is refused before any weight is read (NIST AC-3, CWE-863). Since 2026-12-26 this holds for picture, clip, music, speech, transcription, text-recognition and vision models and for adapters too (LTX-E34); the safety models of the content gate are left out on purpose. A non-registry id or <code>unknown</code> in the list refuses every load (fail closed). (<a href="../features/licence-detection-and-pools.html">feature page</a> 2.5)</td>
 </tr>
 <tr>
 <td><code>NEXUS_LICENCE_ALLOW_UNKNOWN</code></td>
@@ -1393,7 +1442,14 @@ variables in this version.</p>
 <td>nexus-runtime, when an engine loads (new sessions use it; <code>NexusEngine::set_kv_store</code> changes it at run time)</td>
 <td><code>f32</code></td>
 <td><code>f32</code> (exact), <code>f16</code> (half the KV memory), <code>int8c</code> (about 27%, keys centered; <a href="../features/kv-store.html">feature page</a>), <code>k8v5</code> (BSL-16: about 24%, Hadamard-rotated heads, keys Q8_0 and values Q5_1; layers whose head size is not a power of two of at least 32 use <code>f16</code>). MLA models (DeepSeek, GLM; BML-6) take <code>f16</code> and <code>int8c</code> for their latent cache too, and use <code>f16</code> for <code>k8v5</code></td>
-<td><code>f16</code>, <code>int8c</code> and <code>k8v5</code> change stored values, so answers can differ from <code>f32</code> (measured: f16 kept every greedy token on 12 real prompts; int8c kept long prompts, drifted on some short ones). Unknown values use <code>f32</code> with one fixed warning (the value is not echoed). Secure default: <code>f32</code>.</td>
+<td><code>f16</code>, <code>int8c</code> and <code>k8v5</code> change stored values, so answers can differ from <code>f32</code> (measured: f16 kept every greedy token on 12 real prompts; int8c kept long prompts, drifted on some short ones). Prefix files on disk are kept in the same format (NXDB-81); after a change of format, the first request that matches an old file deletes it. Unknown values use <code>f32</code> with one fixed warning (the value is not echoed). Secure default: <code>f32</code>.</td>
+</tr>
+<tr>
+<td><code>NEXUS_KV_PAGE_SELECT</code></td>
+<td>nexus-runtime, when an engine loads</td>
+<td>off</td>
+<td><code>5</code>..<code>99</code> (percent); unset, <code>0</code>, <code>100</code>, <code>off</code> or anything else = off</td>
+<td><code>SWP-R6</code>: after 512 cached tokens each decode step reads only this share of the KV pages, the ones whose keys can match the current token best (<a href="../features/kv-store.html#query-aware-page-selection-swp-r6">feature page</a>). Answers can change, so leave it off when exact answers matter. No security effect beyond that; range-checked (CWE-20)</td>
 </tr>
 <tr>
 <td><code>NEXUS_PREFIX_FLIGHTS</code></td>
@@ -1660,7 +1716,7 @@ setting; it is never read as if it had the default unit (CWE-1284, NIST SI-10).<
 <td><code>NEXUS_RESIDENCY_BUDGET_MB</code></td>
 <td>MiB</td>
 <td><code>24GiB</code></td>
-<td>warning, no budget</td>
+<td>warning, the default budget</td>
 </tr>
 <tr>
 <td><code>NEXUS_DIRECT_MAX_RAM_MB</code></td>

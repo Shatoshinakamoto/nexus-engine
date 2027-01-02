@@ -1,0 +1,16 @@
+resident 6221312000 load_peak 6221312000
+denoise_extra [np.float64(37644032.15549738), np.float64(7882.81289196505), np.float64(0.0)]
+decode_extra [np.float64(55793082.64911316), np.float64(1590.0944290982263), np.float64(3.871164689709565e-05)]
+step_s [np.float64(0.2358301505837087), np.float64(0.00027670913113098577), np.float64(0.0)]
+decode_s [np.float64(0.2870035477791035), np.float64(1.4641967907784313e-05), np.float64(0.0)]
+encode 0.70040289375 load 30.526261221
+fit  [256, 256] 2 peak 5.948 law 5.943 -0.08%  time 3.0 law 3.0 -0.8% | text 5.85 den 5.85 dec 5.95 after 5.85 | step 0.49 dec 1.21 txt 0.81 load 36.2
+fit  [384, 384] 2 peak 6.045 law 6.065 +0.33%  time 5.2 law 4.9 -5.1% | text 5.83 den 5.83 dec 6.05 after 5.83 | step 0.95 dec 2.54 txt 0.73 load 32.7
+fit  [512, 512] 2 peak 6.252 law 6.237 -0.24%  time 7.9 law 7.6 -4.1% | text 5.88 den 5.88 dec 6.25 after 5.88 | step 1.39 dec 4.31 txt 0.79 load 29.3
+fit  [640, 640] 2 peak 6.481 law 6.459 -0.35%  time 11.3 law 11.0 -2.8% | text 5.90 den 5.90 dec 6.48 after 5.87 | step 2.12 dec 6.42 txt 0.66 load 30.3
+fit  [768, 768] 2 peak 6.743 law 6.732 -0.17%  time 15.1 law 15.2 +0.6% | text 5.90 den 5.90 dec 6.74 after 5.90 | step 2.86 dec 8.67 txt 0.73 load 35.3
+fit  [896, 896] 2 peak 7.045 law 7.058 +0.19%  time 20.0 law 20.2 +0.7% | text 5.90 den 5.91 dec 7.04 after 5.90 | step 3.66 dec 12.04 txt 0.64 load 38.6
+fit  [1024, 1024] 2 peak 7.424 law 7.438 +0.20%  time 24.6 law 25.9 +5.2% | text 5.92 den 5.95 dec 7.42 after 5.92 | step 4.38 dec 15.06 txt 0.77 load 30.8
+HELD [512, 1024] 1 peak 6.642 law 6.632 -0.15%  time 11.2 law 11.2 -0.4% | text 5.89 den 5.89 dec 6.64 after 5.89 | step 2.56 dec 8.04 txt 0.61 load 29.8
+HELD [1024, 768] 4 peak 7.009 law 7.033 +0.34%  time 23.9 law 27.0 +13.0% | text 5.79 den 5.82 dec 7.01 after 5.88 | step 3.02 dec 11.17 txt 0.67 load 30.5
+HELD [320, 704] 2 peak 6.182 law 6.181 -0.00%  time 6.8 law 6.7 -1.4% | text 5.86 den 5.86 dec 6.18 after 5.86 | step 1.30 dec 3.54 txt 0.67 load 28.6

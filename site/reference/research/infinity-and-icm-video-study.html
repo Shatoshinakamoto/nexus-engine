@@ -1,0 +1,356 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Infinity video and ICM video: what is true, what we tested, what we built (2026-12-26) · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="Infinity video and ICM video: what is true, what we tested, what we built (2026-12-26)">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.png" type="image/png">
+<link rel="icon" href="../../favicon.ico" sizes="any">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><img src="../../assets/logo.png" alt="" class="logo-mark" width="28" height="28"><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<nav class="eco" aria-label="NEXUS projects"><div class="eco-in"><span class="eco-h">NEXUS projects</span><a class="eco-link is-here" aria-current="true" href="../../index.html">Engine</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Database</a><a class="eco-link" rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">P2P Network</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">IDE</a></div></nav>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../reference/features/index.html">Features (263)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (27)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (151)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (54)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (11)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (83)</a>
+<details class="side-group" open><summary>Research <span class="count">56</span></summary><ul><li><a href="../../reference/research/index.html">Research: overview</a></li><li><a href="../../reference/research/dbrt-store-benchmark.html">.dbrt store benchmark</a></li><li><a href="../../reference/research/accuracy-retest-dropped-items.html">Accuracy retest of dropped, parked and unbuilt items (ACC rows)</a></li><li><a href="../../reference/research/arena-ideas-catalog.html">Arena ideas catalogue</a></li><li><a href="../../reference/research/arena-suggestions-audit.html">Arena research suggestions</a></li><li><a href="../../reference/research/benchmark-catalog-2026-12.html">Benchmark catalog and Hugging Face card survey</a></li><li><a href="../../reference/research/connectome-and-jepa-world-models.html">Connectome-Inspired Models and JEPA World Models in NEXUS</a></li><li><a href="../../reference/research/cross-project-agent-workflows-and-world-models.html">Cross-Project Agent Workflows, World Models, and Research Direc…</a></li><li><a href="../../reference/research/dba12-server-runtime-study.html">DBA-12 Study</a></li><li><a href="../../reference/research/dba3-rust-hot-path-benchmark.html">DBA-3 Study</a></li><li><a href="../../reference/research/emb16-treesitter-study.html">EMB-16 study</a></li><li><a href="../../reference/research/emb17-vault-study.html">EMB-17 study: blind form filling from a fact vault</a></li><li><a href="../../reference/research/emb18b-file-journal-study.html">EMB-18b study</a></li><li><a href="../../reference/research/emb9-emb12-studies.html">EMB-9 (blackboard) and EMB-12 (cliché library) studies</a></li><li><a href="../../reference/research/emb-part2-studies.html">Embodied Intelligence DB Part 2 — Pre-Build Studies</a></li><li><a href="../../reference/research/runtime-methods-brainstorm.html">Faster, more parallel runtimes with no hardware or model changes</a></li><li><a href="../../reference/research/go-no-go-by-component-kind.html">Go or no-go, per component kind</a></li><li><a href="../../reference/research/infinity-and-icm-video-study.html" aria-current="page">Infinity video and ICM video</a></li><li><a href="../../reference/research/latency-candidates.html">Latency candidates (round 2 list, LAT-16b)</a></li><li><a href="../../reference/research/tpu-big-model-lessons.html">Lessons for big models from the "321B on a free TPU" video (BML…</a></li><li><a href="../../reference/research/lrn-studies.html">LRN studies: fix ranking (LRN-5) and near-duplicate errors</a></li><li><a href="../../reference/research/mdc18-hardware-gaps.html">MDC-18: Test Hardware Gaps &amp; Short-Rental Decision Card</a></li><li><a href="../../reference/research/mirage-vision-techniques-study.html">Mirage vision model</a></li><li><a href="../../reference/research/n10-feasibility-notebook.html">N10 / M10 Living Feasibility Notebook</a></li><li><a href="../../reference/research/cross-project-workflow-runtime-audit-2026-12-23.html">NEXUS Cross-Project Workflow Runtime Audit — 2026-12-23</a></li><li><a href="../../reference/research/nt12-diloco.html">NT-12 research</a></li><li><a href="../../reference/research/nt12-secure-aggregation.html">NT-12 research</a></li><li><a href="../../reference/research/nt12-verifiable-training.html">NT-12 research</a></li><li><a href="../../reference/research/nt12-vision-audio-adapters.html">NT-12 research</a></li><li><a href="../../reference/research/nti24-post-quantum-inventory.html">NTI-24: post-quantum readiness inventory</a></li><li><a href="../../reference/research/nti25-media-candidates.html">NTI-25 and NTI-50</a></li><li><a href="../../reference/research/nti3-compression-study.html">NTI-3 study</a></li><li><a href="../../reference/research/nti47-ocr-study.html">NTI-47 study: OCR for scanned PDFs (CPU first)</a></li><li><a href="../../reference/research/nti53-explain-layer-study.html">NTI-53 study</a></li><li><a href="../../reference/research/nti6-codegraph-study.html">NTI-6 study: code-graph tools, tokens per solved task</a></li><li><a href="../../reference/research/nti60-front-matter-study.html">NTI-60 study</a></li><li><a href="../../reference/research/nti62-cli-workers.html">NTI-62: external coding CLIs as coordinator workers (design and…</a></li><li><a href="../../reference/research/nti65-notebook-study.html">NTI-65 study</a></li><li><a href="../../reference/research/nti67-screenshot-to-ui-study.html">NTI-67: screenshot-to-UI-code study on a native vision model</a></li><li><a href="../../reference/research/nti69-approval-surfaces.html">NTI-69: every approval surface, read against one rule</a></li><li><a href="../../reference/research/nti7-say-less-study.html">NTI-7 study</a></li><li><a href="../../reference/research/nti72-pdf-tables.html">NTI-72: PDF tables that swallow the next list</a></li><li><a href="../../reference/research/nti76-role-routing-study.html">NTI-76 study</a></li><li><a href="../../reference/research/nti80-review-panel-study.html">NTI-80 study</a></li><li><a href="../../reference/research/nti9-tool-pruning-study.html">NTI-9 study</a></li><li><a href="../../reference/research/nti93-noise-post-quantum.html">NTI-93: a post-quantum hybrid for NEXUS's Noise channels (study)</a></li><li><a href="../../reference/research/nxllm-n1-fidelity-report.html">NXLLM N1 fidelity report</a></li><li><a href="../../reference/research/nxllm-n5-structural-studies.html">NXLLM N5 report</a></li><li><a href="../../reference/research/selective-retrieval-plan.html">Research plan</a></li><li><a href="../../reference/research/mdc17-accelerators-and-cxl.html">Research: Data-Centre Accelerators and Very Large RAM</a></li><li><a href="../../reference/research/lowbit-ffn-tiling-study.html">Study: cell tiling and sliced execution on feed-forward blocks …</a></li><li><a href="../../reference/research/lowbit-outside-engine-comparison.html">Study: comparison with an outside low-bit engine on the same model</a></li><li><a href="../../reference/research/lowbit-asr-study.html">Study: low-bit quantisation of a speech recogniser</a></li><li><a href="../../reference/research/lowbit-dit-study.html">Study: low-bit quantisation of diffusion transformer blocks</a></li><li><a href="../../reference/research/qat-ternary-study.html">Study: quantisation-aware training and distillation into the Ne…</a></li><li><a href="../../reference/research/ggml-ternary-bridge-study.html">Study: the lossless bridge between the GGML ternary types and t…</a></li></ul></details>
+<details class="side-group" open><summary>Research / data <span class="count">1</span></summary><ul><li><a href="../../reference/research/data/nti53-outline-nti84.html">Explain outline</a></li></ul></details>
+<details class="side-group" open><summary>Research / nti items <span class="count">15</span></summary><ul><li><a href="../../reference/research/nti-items/00-inventory.html">Item 00: inventory of every ask, link and idea (second pass)</a></li><li><a href="../../reference/research/nti-items/02-fast-anything.html">Item 02: fast-anything</a></li><li><a href="../../reference/research/nti-items/03-math-results.html">Item 03: the 2026 math results, what is actually established, a…</a></li><li><a href="../../reference/research/nti-items/04-headline-tools.html">Item 04: the headline tools, second look, one at a time</a></li><li><a href="../../reference/research/nti-items/05-agency-agents.html">Item 05: agency-agents, everything it has and how NEXUS takes a…</a></li><li><a href="../../reference/research/nti-items/06-video-list.html">Item 06: the video's ~150 repositories, group by group (second …</a></li><li><a href="../../reference/research/nti-items/07-debate-and-angles.html">Item 07: lessons from the model debate, and the plan seen from …</a></li><li><a href="../../reference/research/nti-items/09-orchestration-comparison.html">Item 09: orchestration and method kits compared with NEXUS</a></li><li><a href="../../reference/research/nti-items/11-router-feature-diff.html">Item 11: model routers and free-API tools vs nexus-router9</a></li><li><a href="../../reference/research/nti-items/12-client-matrix.html">Item 12: coding-agent clients and apps against NEXUS</a></li><li><a href="../../reference/research/nti-items/01-lmstudio-and-bionic.html">NTI item 01</a></li><li><a href="../../reference/research/nti-items/08-lmstudio-sdk-protocol.html">NTI item 08: the LM Studio SDK protocol</a></li><li><a href="../../reference/research/nti-items/10-bionic-parity-map.html">NTI item 10: Bionic feature parity map</a></li><li><a href="../../reference/research/nti-items/13-model-sources.html">NTI item 13</a></li><li><a href="../../reference/research/nti-items/readme.html">NTI item reviews, one tool at a time</a></li></ul></details>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (19)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (4)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/research/index.html">Research</a><span class="sep">/</span><span>Infinity video and ICM video: what is true, what we tested, what we built (2026-12-26)</span></p>
+<article class="content prose">
+<h1 id="infinity-video-and-icm-video-what-is-true-what-we-tested-what-we-built-2026-12-26">Infinity video and ICM video: what is true, what we tested, what we built (2026-12-26)</h1>
+<p>Rows <code>MATH-3D-03..08</code> and <code>ICM-01..07</code> of the plan &quot;Sections A-4 through A-9&quot; in the Nexus-Mono-Repo. The owner's rule
+applies: list ideas, test them, build only what measurably improves speed, accuracy or resource use.</p>
+<p><strong>Result.</strong> One idea was worth building: the category database now treats its guess of the folder as a hint, not as a
+filter. On six sets of questions the right passage is among the first four 85 to 99 % of the time; before it was 52 to 83 %.
+The 3D, fractal and hyperbolic index ideas lost against simpler methods.</p>
+<h2 id="1-how-the-sources-were-read">1. How the sources were read</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Source</th>
+<th>Read how</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://www.youtube.com/watch?v=M_cSeqG8PEk" rel="noopener noreferrer" class="ext">Infinity video</a> (Ryan, 12:40, 2026-11-23)</td>
+<td>Whole transcript (automatic captions) and 25 still frames</td>
+</tr>
+<tr>
+<td><a href="https://www.youtube.com/watch?v=KLRIjQHptxo" rel="noopener noreferrer" class="ext">ICM video</a> (Jake Van Clief, 39:02, 2026-12-10)</td>
+<td>Through a third-party transcript page, not from YouTube itself, so wording is not quoted</td>
+</tr>
+<tr>
+<td><a href="https://github.com/RinDig/icm-architect" rel="noopener noreferrer" class="ext">icm-architect</a> (MIT) and its paper <a href="https://arxiv.org/abs/2603.16021" rel="noopener noreferrer" class="ext">arXiv 2603.16021</a></td>
+<td>Skill file, references, templates, scripts, paper</td>
+</tr>
+<tr>
+<td><a href="https://chat.eduba.io/" rel="noopener noreferrer" class="ext">EdubaWare</a></td>
+<td>Public pages only; it is a closed product behind a sign-in</td>
+</tr>
+<tr>
+<td><a href="https://www.dougengelbart.org/content/view/138/" rel="noopener noreferrer" class="ext">Engelbart 1962</a></td>
+<td>All but about the last 20,000 characters</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="2-infinity-video-claims">2. Infinity video: claims</h2>
+<p>The video never says that one kind of infinity covers a subject best. That is the owner's question, answered in section 4.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Claim</th>
+<th>Verdict</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Archimedes' polygons close in on the circle; at 786,432 sides the gap is about 25 trillionths</td>
+<td><strong>True</strong> (computed: 2.507e-11)</td>
+</tr>
+<tr>
+<td>Circles on circles (Fourier) can draw any closed curve; Lissajous curves with an irrational ratio never close</td>
+<td><strong>True</strong> (for the usual well-behaved curves)</td>
+</tr>
+<tr>
+<td>Collatz: 27 climbs to 9,232; every start up to 2^68 has been checked</td>
+<td><strong>True</strong> for the peak (computed); 2^68 is 295 quintillion, as shown. The conjecture itself is <strong>unproven</strong></td>
+</tr>
+<tr>
+<td>No program can decide for every program whether it stops (Turing, 1936)</td>
+<td><strong>True</strong></td>
+</tr>
+<tr>
+<td>The plane plus one point at infinity is a sphere (Riemann); Hopf's map (1931)</td>
+<td><strong>True</strong></td>
+</tr>
+<tr>
+<td>We are about three quarters of the way to &quot;forever&quot; on a conformal clock</td>
+<td><strong>True under the standard model of cosmology</strong> (computed: 0.734)</td>
+</tr>
+<tr>
+<td>Penrose's cyclic universe, echoes of an earlier one</td>
+<td><strong>Unproven</strong>; most cosmologists do not accept the claimed evidence</td>
+</tr>
+<tr>
+<td>The brain and the cosmic web are the same kind of thing; the universe looks at itself</td>
+<td><strong>Not a scientific claim.</strong> The likeness is visual and statistical at best</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="visual-techniques-worth-reusing">Visual techniques worth reusing</h3>
+<p>These belong to the Visual Lab (row <code>MATH-3D-08</code>): one object carried through every scene; live numbers next to the thing
+they measure; the same object from the side and from above; a dark ground with one accent colour; a zoom with its
+magnification shown; a logarithmic or conformal time axis so that very long spans fit; an end that is the start.
+The video was made with Python, OpenGL shaders and Skia; our labs can do the same with canvas and WebGL.</p>
+<h2 id="3-icm-video-and-its-sources-claims">3. ICM video and its sources: claims</h2>
+<p>ICM keeps an agent's instructions and stages in numbered plain-text folders.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Claim</th>
+<th>Verdict</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>&quot;$753,000 in 3 months&quot; with one folder</td>
+<td><strong>Unverified</strong>: the author's own account of course sales. He credits a team and an audience too</td>
+</tr>
+<tr>
+<td>Plain folders work with any vendor's agent</td>
+<td><strong>True</strong>, as far as that agent reads files and <code>AGENTS.md</code></td>
+</tr>
+<tr>
+<td>2,000 to 8,000 tokens per stage instead of 30,000 to 50,000</td>
+<td><strong>An estimate</strong> in the paper, not a measurement</td>
+</tr>
+<tr>
+<td>One agent with folders can replace a multi-agent framework</td>
+<td><strong>Unproven</strong>: the paper says no controlled comparison was made. The authors exclude real-time collaboration, many users at once and automatic branching</td>
+</tr>
+<tr>
+<td>Instruction files make agents more correct</td>
+<td><strong>Not supported</strong> by the two independent studies found: <a href="https://arxiv.org/abs/2602.11988" rel="noopener noreferrer" class="ext">arXiv 2602.11988</a> (no general gain, over 20 % more cost) and <a href="https://arxiv.org/abs/2607.27250" rel="noopener noreferrer" class="ext">arXiv 2607.27250</a> (small; no detectable effect)</td>
+</tr>
+<tr>
+<td>Folders are enough for control</td>
+<td><strong>Wrong</strong> for permissions, limits, isolation and audit. Those need code that enforces them</td>
+</tr>
+<tr>
+<td>EdubaWare keeps keys outside the workspace and isolates it</td>
+<td><strong>Not checkable</strong> from outside</td>
+</tr>
+<tr>
+<td>Engelbart: people, language, tools, method and training improve together</td>
+<td><strong>A sound framework</strong>, but a hypothesis paper, not a measurement</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Worth keeping:</strong> short plain-text maps, one home per fact, a check per stage. Our repositories already work this way.
+<strong>Not worth it:</strong> replacing the workflow engine with folders. The gap found by <code>tools/icm/walk_test.py</code> (Mono-Repo): five
+repositories have no <code>AGENTS.md</code>, so an agent that does not read <code>CLAUDE.md</code> sees no map (<code>ICM-05</code>), and some links are
+broken (<code>ICM-06</code>).</p>
+<h2 id="4-which-mathematics-finds-things-best-experiments">4. Which mathematics finds things best: experiments</h2>
+<p>Real sentence vectors are MiniLM-L6 (384 numbers). <code>recall@10</code> = share of the exact ten nearest that the method finds.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Idea</th>
+<th>Result</th>
+<th>Decision</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>3D space-filling curve (Hilbert, Morton) as an index, 2,067 passages, best 400 candidates</td>
+<td>recall@10 0.631 / 0.586. Three dimensions keep only 10.4 % of the variance</td>
+<td><strong>Rejected</strong> for search; fine for pictures</td>
+</tr>
+<tr>
+<td>Hyperbolic (Poincaré) space, learned positions of a real 672-folder tree</td>
+<td>Better at equal size (10 numbers: 0.927 against 0.663), but 30 ordinary numbers reach 0.965, and storing each folder's parent is exact and almost free</td>
+<td><strong>Rejected</strong> for folder trees</td>
+</tr>
+<tr>
+<td>Existing text vectors moved into the Poincaré ball</td>
+<td>The same top ten, always</td>
+<td><strong>No gain</strong> without a model trained for it</td>
+</tr>
+<tr>
+<td>Existing <code>hyperbolic_recall</code> harness, 13 tree shapes</td>
+<td>Hyperbolic wins on most, loses on some, about 1.5 times slower. The trees are synthetic</td>
+<td>Not evidence for real search</td>
+</tr>
+<tr>
+<td>Weights stored in Morton (fractal) tiles, 4096 x 4096</td>
+<td>12.6 to 17.4 ms against 5.4 to 6.6 ms per product</td>
+<td><strong>Rejected</strong></td>
+</tr>
+<tr>
+<td>Golden-ratio (&quot;never closing&quot;) sampling of questions</td>
+<td>Worse on one set, equal on one, better on one</td>
+<td>Not adopted</td>
+</tr>
+<tr>
+<td>One bit per number, then exact ranking of the best 100</td>
+<td>recall@10 0.986, answer in the first four 0.841 = 0.841, with 48 instead of 1,536 bytes scanned per vector</td>
+<td><strong>Kept as a row</strong> (<code>MATH-3D-06</code>): the category database has no such vectors yet</td>
+</tr>
+<tr>
+<td>Keyword and vector ranks combined</td>
+<td>First place: 0.911 against 0.830 on IDE docs, but 0.735 against 0.769 on Wikipedia</td>
+<td><strong>Study row</strong> (<code>MATH-3D-07</code>)</td>
+</tr>
+<tr>
+<td>Folder guess as a hint in the category database</td>
+<td>Below</td>
+<td><strong>Built</strong> (<code>MATH-3D-05</code>)</td>
+</tr>
+</tbody>
+</table></div>
+<p>So, for finding information on a computer, no kind of infinity wins. Real text needs far more than three dimensions, and
+the cheap exact methods (word statistics, a parent pointer, one-bit sketches) beat the elegant ones.</p>
+<h2 id="5-what-was-built-the-folder-guess-is-a-hint">5. What was built: the folder guess is a hint</h2>
+<p><code>CatDb::context</code> guessed the category of a question and filled its slots from there first. The guess is right only 58 to
+83 % of the time, and a wrong guess hid the answer. Now it ranks the best passages of the whole store and multiplies each
+BM25 score by <code>1 + 0.25 x probability of its category</code>.</p>
+<p>Answer among the first 4 / share of the 4 that is on the right topic:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Questions</th>
+<th>Before (<code>route_first</code>)</th>
+<th><code>gated</code></th>
+<th><code>full</code> (no hint)</th>
+<th><strong>Now (<code>blended</code> 0.25)</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Wikipedia A, used to choose 0.25 (3,152 passages, 1,500 questions)</td>
+<td>0.703 / 0.793</td>
+<td>0.811 / 0.805</td>
+<td>0.847 / 0.707</td>
+<td><strong>0.850 / 0.771</strong></td>
+</tr>
+<tr>
+<td>Wikipedia B (2,067; 3,000)</td>
+<td>0.760 / 0.812</td>
+<td>0.868 / 0.810</td>
+<td>0.906 / 0.714</td>
+<td><strong>0.907 / 0.769</strong></td>
+</tr>
+<tr>
+<td>Wikipedia C (15,739; 1,000)</td>
+<td>0.524 / 0.561</td>
+<td>0.806 / 0.585</td>
+<td>0.861 / 0.524</td>
+<td><strong>0.866 / 0.573</strong></td>
+</tr>
+<tr>
+<td>nexus-engine docs (7,161; 555)</td>
+<td>0.602 / 0.607</td>
+<td>0.688 / 0.635</td>
+<td>0.964 / 0.615</td>
+<td><strong>0.960 / 0.682</strong></td>
+</tr>
+<tr>
+<td>nexus-p2p-network docs (6,550; 493)</td>
+<td>0.720 / 0.722</td>
+<td>0.791 / 0.735</td>
+<td>0.980 / 0.661</td>
+<td><strong>0.976 / 0.740</strong></td>
+</tr>
+<tr>
+<td>nexus-p2p-ide docs (1,088; 112)</td>
+<td>0.830 / 0.830</td>
+<td>0.875 / 0.842</td>
+<td>1.000 / 0.663</td>
+<td><strong>0.991 / 0.739</strong></td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong>Accuracy:</strong> the answer is found far more often on all six sets. Nearly all of that comes from not filtering; the hint
+adds 5 to 8 points of on-topic passages at the same accuracy.</li>
+<li><strong>Cost of the change:</strong> on three sets the share of on-topic passages is lower than before (by 2, 4 and 9 points). Who
+wants topic over the exact answer can ask for <code>route_first</code> or <code>gated</code>.</li>
+<li><strong>Speed:</strong> 2.3 against 2.3 ms, 2.5 against 2.1, 9.7 against 10.4, 12.7 against 10.2, 14.6 against 11.1 and 3.0 against
+2.5 ms per question (three sets at a time on four cores, so differences of a few tenths mean nothing).</li>
+<li><strong>Usage:</strong> context size within 9 % of before, smaller on five of six sets.</li>
+</ul>
+<p>A weight of 0.5 or 1 brings more on-topic passages but loses answers on our own docs (0.932 and 0.879 on the engine set).</p>
+<h2 id="6-limits-of-these-numbers">6. Limits of these numbers</h2>
+<ul>
+<li>The three docs sets ask with the descriptions of <code>docs/README.md</code>, whose wording is close to the pages. Treat them as
+the easy case. The Wikipedia questions (SQuAD 1.1) were written by people who saw the paragraph.</li>
+<li>SQuAD is CC BY-SA 4.0. It was used as test data only and is not stored here.</li>
+<li>MiniLM was used for the vector tests only; nothing in the product depends on it.</li>
+<li>nexus-database has its own router and was not changed. Row <code>ICM-07</code> checks it with the same questions.</li>
+</ul>
+<h2 id="7-repeat-it">7. Repeat it</h2>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-comment"># data.py (in the run folder) writes &lt;set&gt;-p.jsonl and &lt;set&gt;-q.jsonl from SQuAD 1.1 and from the docs folders.</span>
+cargo run --release -p nexus-catdb --example context_rank_bench -- dev-p.jsonl dev-q.jsonl 4</code></pre></div>
+<p>Evidence: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-26_142346Z_catdb_5e71a77/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-26_142346Z_catdb_5e71a77</code></a> (pass; 358 tests, benchmark tables, scripts of all experiments).</p>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/research/infinity-and-icm-video-study.md"><code>docs/research/infinity-and-icm-video-study.md</code></a> in the public repository.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/research/go-no-go-by-component-kind.html"><span>Previous</span>Go or no-go, per component kind</a><a class="pager-next" href="../../reference/research/latency-candidates.html"><span>Next</span>Latency candidates (round 2 list, LAT-16b)</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#1-how-the-sources-were-read">1. How the sources were read</a></li><li class="toc-l2"><a href="#2-infinity-video-claims">2. Infinity video: claims</a></li><li class="toc-l3"><a href="#visual-techniques-worth-reusing">Visual techniques worth reusing</a></li><li class="toc-l2"><a href="#3-icm-video-and-its-sources-claims">3. ICM video and its sources: claims</a></li><li class="toc-l2"><a href="#4-which-mathematics-finds-things-best-experiments">4. Which mathematics finds things best: experiments</a></li><li class="toc-l2"><a href="#5-what-was-built-the-folder-guess-is-a-hint">5. What was built: the folder guess is a hint</a></li><li class="toc-l2"><a href="#6-limits-of-these-numbers">6. Limits of these numbers</a></li><li class="toc-l2"><a href="#7-repeat-it">7. Repeat it</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><img src="../../assets/logo.png" alt="" class="logo-mark" width="28" height="28"> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory archive</a><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../gallery/index.html">Screenshots</a><a href="../../learn/credits.html">Credits &amp; licences</a></div>
+    <div class="foot-col foot-col-eco"><p class="foot-h">NEXUS Ecosystem</p><p class="foot-eco"><b>NEXUS Database</b><a rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Docs</a><a rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/lab/">Visual lab</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-database">GitHub</a></p><p class="foot-eco"><b>NEXUS P2P Network</b><a rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">Docs</a><a rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/lab/">Visual lab</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-network">GitHub</a></p><p class="foot-eco"><b>NEXUS P2P IDE</b><a rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">Docs</a><a rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/visuals/">Visual lab</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-ide">GitHub</a></p></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

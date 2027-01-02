@@ -183,3 +183,20 @@ fn docs_page_shows_the_help_text() {
         "copy the output of `nexus-bench` without arguments into the synopsis of docs/commands/nexus-bench.md"
     );
 }
+
+/// `nexus-bench ... | head`: a reader that stops early must not make the tool panic.
+#[test]
+fn a_reader_that_stops_early_ends_the_tool_quietly() {
+    let mut child = Command::new(env!("CARGO_BIN_EXE_nexus-bench"))
+        .args(["judge", "rubrics"])
+        .stdout(std::process::Stdio::piped())
+        .stderr(std::process::Stdio::piped())
+        .spawn()
+        .unwrap();
+    // Closed before anything is read.
+    drop(child.stdout.take());
+    let out = child.wait_with_output().unwrap();
+    let err = String::from_utf8_lossy(&out.stderr);
+    assert!(out.status.success(), "{:?}: {err}", out.status);
+    assert!(err.is_empty(), "{err}");
+}

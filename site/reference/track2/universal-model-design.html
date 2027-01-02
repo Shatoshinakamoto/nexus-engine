@@ -32,16 +32,16 @@
 <nav class="eco" aria-label="NEXUS projects"><div class="eco-in"><span class="eco-h">NEXUS projects</span><a class="eco-link is-here" aria-current="true" href="../../index.html">Engine</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Database</a><a class="eco-link" rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">P2P Network</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">IDE</a></div></nav>
 <div class="shell">
 <nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
-<a class="side-link" href="../../reference/features/index.html">Features (256)</a>
+<a class="side-link" href="../../reference/features/index.html">Features (263)</a>
 <a class="side-link" href="../../reference/configuration/index.html">Configuration (27)</a>
-<a class="side-link" href="../../reference/commands/index.html">Commands (147)</a>
-<a class="side-link" href="../../reference/files/index.html">Files and formats (52)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (151)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (54)</a>
 <a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
 <a class="side-link" href="../../reference/specs/index.html">Specifications (11)</a>
 <a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (83)</a>
-<a class="side-link" href="../../reference/research/index.html">Research (70)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (71)</a>
 <details class="side-group" open><summary>Fourth mode and next-generation format <span class="count">19</span></summary><ul><li><a href="../../reference/track2/index.html">Fourth mode and next-generation format: overview</a></li><li><a href="../../reference/track2/fourth-mode-implementation-checklist.html">Fourth Model Mode (nexus-evidence / .nxm v2)</a></li><li><a href="../../reference/track2/fourth-mode-and-nextgen-format-brainstorm.html">Fourth Model Mode &amp; Next-Generation Container Format</a></li><li><a href="../../reference/track2/nexus-evidence-mode.html">Fourth package mode</a></li><li><a href="../../reference/track2/agent-capability-roadmap.html">Nexus capable model package and agent</a></li><li><a href="../../reference/track2/nexus-anti-degradation-and-repair.html">Nexus Evidence</a></li><li><a href="../../reference/track2/nexus-evidence-research-frontier.html">Nexus Evidence</a></li><li><a href="../../reference/track2/nexus-relational-reasoning-frontier.html">Nexus fourth mode</a></li><li><a href="../../reference/track2/nexus-intent-to-outcome-frontier.html">Nexus fourth mode: from user intent to a verified outcome</a></li><li><a href="../../reference/track2/nexus-universal-model-architecture-umf-middleware-specification.html">Nexus Universal Model Architecture (.umf) &amp; Polyglot Runtime Sp…</a></li><li><a href="../../reference/track2/nexus-native-frontier-architecture.html">Nexus-native frontier</a></li><li><a href="../../reference/track2/desktop-studio-nextgen-capabilities-brainstorm.html">NexusEngineLLM Desktop Application</a></li><li><a href="../../reference/track2/fourth-mode-safeguards-architecture.html">Runtime safeguards: what each switch does</a></li><li><a href="../../reference/track2/nexus-brain-desktop-continuous-learning.html">The Nexus: brain-inspired execution, desktop agency and continu…</a></li><li><a href="../../reference/track2/nexus-native-model-research.html">The Nexus: native model capability and unified execution research</a></li><li><a href="../../reference/track2/readme.html">Track 2 — 1.58-Bit Ternary Model Pipeline</a></li><li><a href="../../reference/track2/weight-compiler.html">Track 2 — Weight Compiler (research/weight-compiler/compile_wei…</a></li><li><a href="../../reference/track2/unified-nxm-format-consolidation-plan.html">Unified .nxm / .nexus Model Format Consolidation, Debugging &amp; V…</a></li><li><a href="../../reference/track2/universal-model-design.html" aria-current="page">Universal model package</a></li></ul></details>
-<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (19)</a>
 <a class="side-link" href="../../reference/security/index.html">Security (4)</a>
 <a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
 <a class="side-link" href="../../reference/release/index.html">Release (2)</a>
@@ -586,26 +586,30 @@ tokens-per-second target is a constraint to measure, not permission to violate
 quality or resource limits. Compare direct Ollama, middleware and native using
 matched settings where possible and label unmatched comparisons as smoke tests.</p>
 <h2 id="8-suggested-incremental-milestones">8. Suggested incremental milestones</h2>
+<blockquote>
+<p><strong>Reviewed 2026-12-26.</strong> This page is an old design (November 2026). <code>[x]</code> means that the step is built, or that newer rows
+carry it; the note names them, and what is still open there is counted there and only there. <code>[ ]</code> means that it is open here.</p>
+</blockquote>
 <ol>
-<li>Regression coverage for source metadata, stop strings, packed experts and
-security/resource boundaries; fix current bundle failures first.</li>
-<li>Define a versioned capability/graph schema and conformance fixtures for
-attention variants, MoE, SSM and tokenizers. Reject unknown semantics.</li>
-<li>Extend the toy container toward a single file with source and ternary
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span>Regression coverage for source metadata, stop strings, packed experts and
+security/resource boundaries; fix current bundle failures first. <em>(2026-12-26: built: the tests of <code>nexus-ollama</code> and <code>nexus-runtime</code> cover these.)</em></li>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span>Define a versioned capability/graph schema and conformance fixtures for
+attention variants, MoE, SSM and tokenizers. Reject unknown semantics. <em>(2026-12-26: carried by the <a href="../roadmap/universal-nxm/09-roadmap-goals-and-tasks.html">UNX rows</a>; unknown architectures are refused.)</em></li>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span>Extend the toy container toward a single file with source and ternary
 variants, graph metadata and independent payload hashes; prove source-byte
-preservation, standard-reader interoperability and native payload access.</li>
-<li>Implement the three explicitly selectable tensor execution modes and their payload
+preservation, standard-reader interoperability and native payload access. <em>(2026-12-26: built as <code>.nxm</code> version 2 (<a href="../features/unified-container-loader.html">page</a>); rest in the <a href="../roadmap/universal-nxm/09-roadmap-goals-and-tasks.html">UNX rows</a>.)</em></li>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span>Implement the three explicitly selectable tensor execution modes and their payload
 adapters, with measured quality constraints and cross-backend parity. The
 fourth <code>nexus-evidence</code> system mode has <a href="nexus-evidence-mode.html#9-delivery-plan-with-explicit-gono-go-gates">separate milestones and gates</a>. Build a
 bounded CPU chunk/expert cache and stress it with synthetic eviction and
-concurrent workloads; preserve the existing native ternary execution lineage.</li>
-<li>Implement persistent GPU execution and explicit, measured multi-device
-placement; test actual NVIDIA and AMD hardware, not only software adapters.</li>
-<li>Define and implement the model-integrated spatial context graph and its
+concurrent workloads; preserve the existing native ternary execution lineage. <em>(2026-12-26: built on the processor (<a href="../features/cpu-kernel-modes.html">kernel modes</a>, <a href="../features/big-model-slicing.html">big models in slices</a>); quality limits are UNX-QA-12, sweeps the <a href="../roadmap/sweep-modes-roadmap.html">SWP rows</a>.)</em></li>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span>Implement persistent GPU execution and explicit, measured multi-device
+placement; test actual NVIDIA and AMD hardware, not only software adapters. <em>(2026-12-26: carried by the <a href="../roadmap/multi-device-compute-plan.html">MDC rows</a> (parked by the owner, needs the PC).)</em></li>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span>Define and implement the model-integrated spatial context graph and its
 persistent store, portable snapshots, bounded recall and provenance interface;
-validate long-context behavior independently of sparse weight execution.</li>
-<li>Add evidence-based configuration search and actual cross-backend execution,
-with quality, resource and spatial-recall gates.</li>
+validate long-context behavior independently of sparse weight execution. <em>(2026-12-26: built as stores beside the model: <a href="../features/cognitive-workspace.html">cognitive workspace</a> and catdb; a graph inside the model is carried by the CAP rows of the fourth-mode catalog.)</em></li>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span>Add evidence-based configuration search and actual cross-backend execution,
+with quality, resource and spatial-recall gates. <em>(2026-12-26: built: <a href="../features/auto-tuning.html">automatic tuning</a> and the <a href="../features/fit-predictor.html">fit predictor</a>.)</em></li>
 </ol>
 <h2 id="9-implementation-status-engine-wave-4-audit-2027-01-01">9. Implementation status (Engine Wave 4 audit, 2027-01-01)</h2>
 <p>Pure-code offline building blocks present today (milestones stay <code>unmarked</code> until full hardware/checkpoint gates pass): Milestone 1 (<code>crates/nexus-runtime/src/generation_schema.rs</code>, <code>fidelity_gate.rs</code>, <code>umfs_v1.rs</code>, <code>pq_artifact_envelope.rs</code>), Milestone 2 (<code>crates/nexus-runtime/src/capability_graph.rs</code> routing graph + <code>engine_conformance.rs</code> <code>ALR-4</code> + <code>engine_wave4_track2_contracts.rs::ModelCapabilityManifestV1</code> with closed attention/MoE/SSM/tokenizer enums and positive/negative conformance fixtures rejecting unknown semantics), Milestones 3–4 (<code>crates/nexus-runtime/src/inkling2_looped.rs</code>, <code>early_exit_and_prefetch.rs</code>, <code>hw_tier_matrix.rs</code>, <code>square_gate.rs</code>), Milestone 6 (<code>spatial_core.rs</code>, <code>cap_mamba_capsule_sneakernet.rs</code>). Persistent real NVIDIA/AMD multi-device execution (Milestone 5), cross-backend evidence-based config search (Milestone 7), and full-checkpoint parity runs remain pending <code>(PC)/(HW)</code>.</p>

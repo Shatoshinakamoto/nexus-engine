@@ -686,6 +686,30 @@ enum Commands {
         json: bool,
     },
 
+    /// NXDB-96: check a model the database built from other models (`nxdb lineage merge` / `grow`) before it is
+    /// used: mean held-out loss of the composed model and of every source, and a "does it stop" check. The results
+    /// are written into the model's lineage as NXDB-73 evidence and printed as JSON. Exit code 4 when the composed
+    /// model is worse than its best source or falls into a repeat loop. See docs/commands/merge-probe.md.
+    MergeProbe {
+        /// The composed model folder (the one that holds `lineage.nxdbp`).
+        #[arg(long)]
+        composed: PathBuf,
+        /// A source model folder; give it once for every source of the merge, in the order the lineage names them.
+        #[arg(long = "source")]
+        sources: Vec<PathBuf>,
+        /// JSON file with the held-out text as token ids: `{"held_out": [[1,2,3], ...], "stop_prompt": [1,2]}`.
+        #[arg(long)]
+        held_out: PathBuf,
+        /// How many tokens the stop check may generate before the model counts as not stopping.
+        #[arg(long, default_value_t = 64)]
+        max_stop_tokens: usize,
+        /// NXDB-78: the content id of the distillation record (`nexus-distil`) whose training made this model, when
+        /// there was one. It is written into every evidence record, so an auditor can walk from the model to the
+        /// signed record of the data and the gate. One word, at most 128 characters.
+        #[arg(long)]
+        distillation_id: Option<String>,
+    },
+
     /// Detect the licence of a model file, a model folder, a `.nxm` composite
     /// or (with --project) a software project. Prints JSON: one registry
     /// licence id or `unknown`, the evidence and any conflict.
@@ -794,6 +818,9 @@ enum Commands {
         /// Do not carry NOTE: lines between cycles.
         #[arg(long)]
         no_notes: bool,
+        /// Keep the model's memory of earlier slices, so each cycle reads only the new ones (replaces notes).
+        #[arg(long)]
+        carry_state: bool,
         /// Prompt-token cap per cycle (256..=1048576).
         #[arg(long)]
         max_prompt_tokens: Option<usize>,
@@ -1153,6 +1180,12 @@ fn run_decide(
     compare_generate: Option<usize>,
 ) -> nexus_runtime::Result<()> {
     use nexus_runtime::decision as dc;
+    // The whole list is checked before the first answer, so one bad item is named at once instead of ending a long
+    // run in the middle.
+    for (id, req, _) in &items {
+        dc::validate(req)
+            .map_err(|e| nexus_runtime::RuntimeError::InvalidInput(format!("item {id}: {e}")))?;
+    }
     let mut out = io::stdout().lock();
     // Warm-up: one untimed decision (and generation) on the first item, so the first timed item does not pay for
     // paging the weights in.
@@ -3376,7 +3409,8 @@ fn train_lora_command(
         )));
     }
     eprintln!(
-        "[nexus-runtime] train-lora: base needs about {} MiB resident, {} MiB per swept layer + head; mode {:?}",
+        "[nexus-runtime] train-lora: base weights need about {} MiB resident, {} MiB per swept layer + head; mode {:?}. \
+         The training steps come on top and grow with the text length and --batch (the report has the measured peak).",
         resident / (1024 * 1024),
         swept / (1024 * 1024),
         mode
@@ -3490,6 +3524,37 @@ fn train_lora_command(
         }
         None => (None, None),
     };
+    // The largest relative weight change of the adapter as it is now, measured by the verifier itself with its limit
+    // lifted. Nothing is written from this.
+    let measure_norm = |tr: &LoraTrainer<'_>| -> nexus_runtime::Result<f64> {
+        let base = NexusBase::new(engine.file(), base_sha.clone());
+        let req = nxu::SignRequest {
+            base: nxu::BaseRef {
+                sha256: nxu::BaseView::sha256(&base).to_string(),
+                arch: base.arch_id().to_string(),
+                params: base.param_count(),
+            },
+            alpha_milli: (tr.config().alpha as f64 * 1000.0).round() as u64,
+            parent: None,
+            stats: nxu::Stats {
+                rows: tr.rows(),
+                steps: tr.steps(),
+                dp_epsilon_milli: None,
+                clip_norm_milli: 0,
+            },
+            issued_at: nxu::unix_now(),
+            lifetime_s: 3600,
+        };
+        let bytes = nxu::build_update(&signing, &tr.adapter_tensors()?, &req)
+            .map_err(RuntimeError::InvalidInput)?;
+        let mut open = nxu::VerifyPolicy::at(nxu::unix_now());
+        open.max_rel_norm = f64::MAX;
+        Ok(match nxu::verify(&bytes, &base, &open) {
+            Ok(v) => v.rel_norms.values().fold(0f64, |m, x| m.max(*x)),
+            // Any other refusal is reported by the check on the finished update.
+            Err(_) => 0.0,
+        })
+    };
     let t0 = std::time::Instant::now();
     let mut losses = Vec::with_capacity(steps);
     for step in 0..steps {
@@ -3530,6 +3595,21 @@ fn train_lora_command(
             step + 1,
             t0.elapsed().as_secs_f64()
         );
+        // Looked at after 1, 2, 4, 8, ... steps: a rate that is too high ends the run early, not after the last step.
+        let done = step + 1;
+        if done < steps && done.is_power_of_two() {
+            let rel = measure_norm(&tr)?;
+            if rel > norm_cap {
+                record(&tuning, &tr, loss, rel)?;
+                let lr = tr.config().lr;
+                return Err(RuntimeError::InvalidInput(format!(
+                    "norm_too_large after {done} of {steps} steps: the update already changes a weight matrix by {rel:.2} \
+                     of its size (the limit is {norm_cap:.2}), so it would be refused. Use a lower --lr (about {:.1e} for \
+                     {steps} steps) or fewer --steps; --lr auto finds a rate by itself",
+                    lr * (norm_cap * 0.7 / rel) * (done as f64 / steps as f64)
+                )));
+            }
+        }
     }
     let eval_after = mean_eval(&tr)?;
     let score_after = match (&tuning, eval_after) {
@@ -4539,6 +4619,76 @@ async fn dispatch(cli: Cli) -> nexus_runtime::Result<()> {
             println!("{}", serde_json::to_string_pretty(&j).unwrap_or_default());
             Ok(())
         }
+        Commands::MergeProbe {
+            composed,
+            sources,
+            held_out,
+            max_stop_tokens,
+            distillation_id,
+        } => {
+            use nexus_runtime::RuntimeError;
+            // SECURITY: the held-out file is operator input; it is read under a size cap and parsed strictly, so a
+            // huge or unknown field is an error rather than memory (CWE-400, CWE-20).
+            const MAX_HELD_OUT_BYTES: u64 = 16 << 20;
+            let size = std::fs::metadata(&held_out)
+                .map_err(|e| RuntimeError::Format(format!("held-out file: {e}")))?
+                .len();
+            if size > MAX_HELD_OUT_BYTES {
+                return Err(RuntimeError::Format(format!(
+                    "held-out file is larger than {MAX_HELD_OUT_BYTES} bytes"
+                )));
+            }
+            let text = std::fs::read_to_string(&held_out)
+                .map_err(|e| RuntimeError::Format(format!("held-out file: {e}")))?;
+            #[derive(serde::Deserialize)]
+            #[serde(deny_unknown_fields)]
+            struct HeldOut {
+                held_out: Vec<Vec<u32>>,
+                stop_prompt: Vec<u32>,
+            }
+            let input: HeldOut = serde_json::from_str(&text)
+                .map_err(|e| RuntimeError::Format(format!("held-out file: {e}")))?;
+            if input.held_out.is_empty() || input.stop_prompt.is_empty() {
+                return Err(RuntimeError::Format(
+                    "held-out file needs at least one held_out sequence and a stop_prompt".into(),
+                ));
+            }
+            if sources.is_empty() {
+                return Err(RuntimeError::Format("give at least one --source".into()));
+            }
+            // SECURITY: the id goes into a signed-at-rest evidence file that other programs read, so it is
+            // allow-listed here as the lineage reader allow-lists it: one word, no spaces, at most 128 characters
+            // (CWE-20, CWE-117).
+            if let Some(d) = distillation_id.as_deref() {
+                let word = !d.is_empty()
+                    && d.len() <= 128
+                    && d.bytes()
+                        .all(|b| b.is_ascii_alphanumeric() || b":._-".contains(&b));
+                if !word {
+                    return Err(RuntimeError::Format(
+                        "--distillation-id must be 1..=128 of [A-Za-z0-9:._-]".into(),
+                    ));
+                }
+            }
+            let src: Vec<&std::path::Path> = sources.iter().map(PathBuf::as_path).collect();
+            let report = nexus_runtime::merge_probe::probe_and_record_composed_merge_from(
+                &composed,
+                &src,
+                &input.held_out,
+                &input.stop_prompt,
+                max_stop_tokens,
+                distillation_id.as_deref(),
+            )?;
+            println!(
+                "{}",
+                serde_json::to_string_pretty(&report).unwrap_or_default()
+            );
+            if !report.passed {
+                // A failed probe must be visible to a script that runs this before it uses the model.
+                std::process::exit(4);
+            }
+            Ok(())
+        }
         Commands::LicenceDetect { path, project } => {
             let vocab = nexus_detect::record::Vocabulary::builtin();
             let limits = nexus_detect::acquire::Limits::default();
@@ -4668,6 +4818,7 @@ async fn dispatch(cli: Cli) -> nexus_runtime::Result<()> {
             max_new_tokens,
             confirm,
             no_notes,
+            carry_state,
             max_prompt_tokens,
             state,
             state_out,
@@ -4675,6 +4826,14 @@ async fn dispatch(cli: Cli) -> nexus_runtime::Result<()> {
             no_settings,
         } => {
             use nexus_runtime::{retrieval_settings as rs, sweep_exec as sx};
+            // Said before the sweep, which can take hours. The file is still created with `create_new` at the end,
+            // so one that appears meanwhile is not overwritten either (CWE-73, CWE-367).
+            if let Some(out) = state_out.as_ref().filter(|p| p.symlink_metadata().is_ok()) {
+                return Err(nexus_runtime::RuntimeError::InvalidInput(format!(
+                    "'{}' already exists; give --state-out a new file name",
+                    out.display()
+                )));
+            }
             let fail = |m: String| nexus_runtime::RuntimeError::InvalidInput(m);
             // Small, regular files only (CWE-59, CWE-400).
             let read_small =
@@ -4740,6 +4899,9 @@ async fn dispatch(cli: Cli) -> nexus_runtime::Result<()> {
             }
             if no_notes {
                 req.insert("carry_notes".into(), false.into());
+            }
+            if carry_state {
+                req.insert("carry_state".into(), true.into());
             }
             let request: rs::RetrievalProfile =
                 serde_json::from_value(serde_json::Value::Object(req))
@@ -4959,13 +5121,13 @@ async fn dispatch(cli: Cli) -> nexus_runtime::Result<()> {
             policy,
             state,
             action,
-        } => run_passive(policy, state, action).map_err(nexus_runtime::RuntimeError::Format),
+        } => run_passive(policy, state, action).map_err(nexus_runtime::RuntimeError::InvalidInput),
         // SECURITY: the stage command owns its own exit codes (documented in docs/commands/stage.md).
         Commands::Stage { args } => {
             std::process::exit(nexus_runtime::p2pg_stage::main_stage(&args))
         }
         Commands::Swarm { settings, action } => {
-            run_swarm(settings, action).map_err(nexus_runtime::RuntimeError::Format)
+            run_swarm(settings, action).map_err(nexus_runtime::RuntimeError::InvalidInput)
         }
         Commands::DiagCollect {
             out,
@@ -4987,7 +5149,7 @@ async fn dispatch(cli: Cli) -> nexus_runtime::Result<()> {
                 .map_err(nexus_runtime::RuntimeError::Format)
         }
         Commands::Update { action } => {
-            run_update(action).map_err(nexus_runtime::RuntimeError::Format)
+            run_update(action).map_err(nexus_runtime::RuntimeError::InvalidInput)
         }
         Commands::NetworkTraining {
             policy,
@@ -4996,7 +5158,7 @@ async fn dispatch(cli: Cli) -> nexus_runtime::Result<()> {
         } => run_network_training(policy, &models_dir, action)
             .map_err(nexus_runtime::RuntimeError::Format),
         Commands::Generations { models_dir, action } => {
-            run_generations(&models_dir, action).map_err(nexus_runtime::RuntimeError::Format)
+            run_generations(&models_dir, action).map_err(nexus_runtime::RuntimeError::InvalidInput)
         }
         Commands::Elastic { action } => match run_elastic(action) {
             Ok(true) => Ok(()),
@@ -5017,7 +5179,8 @@ async fn dispatch(cli: Cli) -> nexus_runtime::Result<()> {
                 },
         } => {
             use nexus_runtime::telemetry_tail::TailSource;
-            let source = TailSource::parse(&source).map_err(nexus_runtime::RuntimeError::Format)?;
+            let source =
+                TailSource::parse(&source).map_err(nexus_runtime::RuntimeError::InvalidInput)?;
             let url = url.unwrap_or_else(|| source.default_url().to_string());
             let opts = nexus_runtime::telemetry_tail::TailOptions {
                 url,
@@ -5051,7 +5214,10 @@ async fn dispatch(cli: Cli) -> nexus_runtime::Result<()> {
         } => {
             let mut files = Vec::new();
             for p in paths {
-                collect_gguf(&p, 0, &mut files);
+                // The reader takes full paths only (it refuses `..`), so `grow-scan .` is resolved first. A folder that
+                // is not there finds nothing, as before.
+                let full = std::fs::canonicalize(&p).unwrap_or(p);
+                collect_gguf(&full, 0, &mut files);
             }
             // Readable names for store files (Ollama blobs are sha256-<hex>).
             let mut names: std::collections::HashMap<PathBuf, String> = Default::default();

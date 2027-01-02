@@ -1,3 +1,4 @@
+//! **Not connected (PRC-78):** no program, route or page uses this module yet; only its tests or examples do.
 // =============================================================================
 // File: crates/nexus-detect/src/capability_status.rs
 // Security: NIST SP 800-53 SI-10, CWE-20, CWE-200, CWE-400 (task id checks, display-safe bounded evidence).

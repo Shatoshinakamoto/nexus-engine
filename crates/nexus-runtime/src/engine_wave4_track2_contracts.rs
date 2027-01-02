@@ -1,3 +1,4 @@
+//! **Not connected (PRC-78):** no program, route or page uses this module yet; only its tests or examples do.
 // =============================================================================
 // File: crates/nexus-runtime/src/engine_wave4_track2_contracts.rs
 // Security: CWE-20 (strict validation), CWE-400 (bounded inputs); NIST SP 800-53 SI-10.
