@@ -323,3 +323,9 @@ advisories for getrandom 0.2.17.
 - [`2026-12-09_044416Z_embodb_f4ec6d8`](../../HistoryTest/runs/2026-12-09_044416Z_embodb_f4ec6d8/RUN.md): fail
   (25/26), kept on purpose: it found a real ledger bug (a parent could depend on its own child, which deadlocks
   through inherited dependencies), fixed in the next commit.
+
+## Call chains (TWF-12, 2027-01-02)
+`code_callers` with `depth` 2 to 4 returns who calls the callers too, each use as depth, `in`, `of` and `at`; a name is
+expanded once and `limit` bounds the total (CWE-400). On 20 chain questions over `crates/nexus-router9/src` (depth 3)
+one call each gave 92,874 characters, against 228,961 characters in 218 one-level calls (Measured, characters, no
+model). Calls are matched by name, so two functions with one name share callers.
