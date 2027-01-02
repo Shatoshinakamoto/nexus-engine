@@ -112,7 +112,7 @@ expiry; claims kept apart from checks; a read-only "what is really running" view
 "running" never outlives evidence.
 
 ### FQK-25 needs-you records
-Same record as `SHP-19` (see [BUILD-GUIDE.md section M](../BUILD-GUIDE.md)). Repeats update it; agents only propose
+`SHP-19` is built on branch `claude/shp-eng2-all` (another thread); wait for the merge and use its record. Repeats update it; agents only propose
 reviews; at most five approved reviews above the focus list. Check: the scripted day of 200 signals.
 
 ### FQK-26 held turns
@@ -147,7 +147,9 @@ Write into `NTI-63` (ask once after a missed run) and `SHP-20` (a nudge never st
 ### FQK-33 "agents now" tiles (needs 24)
 Up to six read-and-steer tiles from records the core owns, updated by events, no timer. Check: 0 timer requests.
 
-![Mock-up, not the real app: agents waiting, running and done](mock-shp19-needs-you.png)
+![Mock-up, not the real app: agents waiting, running and done](mock-fqk33-tiles.png)
+
+*Mock-up. Not built. Values are invented.*
 
 ### FQK-34 screen sheets
 A bounded tree of typed parts drawn by our components; the person edits; typed edit list goes back. No agent HTML. Share

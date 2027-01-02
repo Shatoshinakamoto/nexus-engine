@@ -60,7 +60,7 @@ CI takes one to two hours, so push one whole section at a time.
 | Plan | Page |
 |---|---|
 | LTX concepts (`LTX`, also the IDE and TandemForge rows) | [build-guide/LTX.md](build-guide/LTX.md) |
-| Sheprd concepts (`SHP`, also the IDE and fleet rows) | [build-guide/SHP.md](build-guide/SHP.md) |
+| Sheprd concepts (`SHP`: what is free to build) | [build-guide/SHP.md](build-guide/SHP.md) |
 | FocusQueue and Kairos concepts (`FQK`) | [build-guide/FQK.md](build-guide/FQK.md) |
 
 Rows of other plans still have only the shared steps below or a line in the rows file.
@@ -354,42 +354,8 @@ Check: two different manifests for one name and version show as a conflict.
 
 *Mock-up. Not built. Values are invented.*
 
-#### `SHP-7` annotate a page for the agent
-
-1. In the native browser (`NTI-10`, `claude-ui/src/components/BrowserAgent.tsx`) add "Select element" for local pages.
-2. Collect the selector path, text and a short HTML snippet, and a cropped picture. Cap the summary at 300 characters and the data at 8 KB.
-3. Show exactly what will be sent. Send only when the person presses Send.
-4. Treat page content as untrusted text, never as instructions.
-
-Check: nothing leaves without Send; oversized data is refused; a page script cannot press Send.
-
-![Mock-up, not the real app: annotating an element and reviewing what is sent](build-guide/mock-shp7-annotate.png)
-
-*Mock-up. Not built. Values are invented.*
-
-#### `SHP-19` needs-you overview (agree the record with `FQK-25` first)
-
-1. Define one record per situation (machine, task, state, question). A repeat updates the same record.
-2. Sources: CWF-4 decisions, the CWF-12 digest and held tool calls. Other machines come only over links the person already paired.
-3. List waiting first, then running, then done. Answer from the row; snooze until the agent asks a question. Notifications carry no task text by default.
-
-Check: the same question twice gives one row; an unpaired machine adds nothing; follow the measured gain that `FQK-25` states.
-
-![Mock-up, not the real app: agents waiting, running and done](build-guide/mock-shp19-needs-you.png)
-
-*Mock-up. Not built. Values are invented.*
-
-#### `SHP-21` declarative add-ons
-
-1. Define a JSON schema for status items, side panels and palette commands, sharing the panel shape with `SHP-8`.
-2. Load from one folder with size and count caps; refuse unknown fields. Draw with app components only. No scripts, no HTML, no remote addresses.
-3. Each add-on is off until switched on.
-
-Check: hostile files (huge, deeply nested, unknown field, markup in a label) are refused or shown as plain text.
-
-![Mock-up, not the real app: an add-ons list with preview](build-guide/mock-shp21-mods.png)
-
-*Mock-up. Not built. Values are invented.*
+`SHP-7`, `SHP-19` and `SHP-21` are built by another Claude thread and wait for a merge (branch `claude/shp-eng2-all`).
+Do not build them.
 
 #### `UIX-20` calibration data before a conversion is kept
 
@@ -407,7 +373,7 @@ Also with pictures above: `MDC-16` (section E), `DRV-14` and `RCR-13` (section F
 `nexus-database`'s guide.
 
 **Interface goals that have no picture here:** `LTX-I7` (same screens in the VS Code extension; no new design),
-`SHP-23` (demo mode; no new screen), `LTX-X4` (a measuring page for test runs), `CWM-10` (model workshop catalog),
+`LTX-X4` (a measuring page for test runs), `CWM-10` (model workshop catalog),
 `UIX-16`, `UIX-17`, `UIX-23` (their screens are in pull request 586; see the screenshots in section H), and `UIX-27`
 (screen reader walk; nothing to draw).
 
