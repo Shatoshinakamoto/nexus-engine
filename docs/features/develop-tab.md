@@ -350,6 +350,21 @@ file by file with callees first. **Code** and the test buttons show the lines fr
 only; git runs only when the folder's `.git/config` passes an allow-list. A model may ask for it only inside the
 Bypass permissions window (`explain` joins `converge` there). Terminal: `nexus explain`. Full page:
 [Explain outline](explain-outline.md).
+Since 2027-01-02 the card also shows a **merge risk** note from fixed rules (`NTI-165`).
+
+### Question this plan first (NTI-165, 2027-01-02)
+
+An open card on the board has **Question this plan first**. Choose a model; NEXUS Desktop shows a native dialog with the
+model, the card and the size, and only after your yes sends the card's title, text and checklist, and the titles of the
+cards it waits for, to that model through the proxy. The model asks up to five questions about what the plan leaves open.
+Answer the ones that matter and press **Add my answers to the plan**: they go into the card's text, where the threads
+that work on it read them. Nothing else is saved.
+
+Security: only the person can ask, also inside the Bypass permissions window (CWE-862, NIST SP 800-53 AC-6). The card is
+data under a fixed system line, and only cleaned lines that are questions come back, at most five of 300 characters
+(OWASP LLM01, LLM05). One call, five minutes, 12 KiB of card text at most (CWE-400). The audit line has counts only
+(CWE-532). A cloud model behind the proxy gets the text, which the dialog says. Limits: a small model may ask about
+things that the card already says; the questions are help and no check.
 
 ## 2. How it works
 

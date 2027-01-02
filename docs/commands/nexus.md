@@ -347,6 +347,8 @@ nexus check --json registry/*.json | python3 -m json.tool
 (a test names it), `reached` (a checked symbol uses it), `assumed` (only explained: doc comment, commit message,
 docs) or `unexplained` (review these first), files ordered callees first. Feature page:
 [features/explain-outline.md](../features/explain-outline.md). Needs no model and no network.
+The outline ends with a **Merge risk** note (`NTI-165`): high, medium or low, from fixed rules, with the files and lines
+it rests on ([rules](../features/explain-outline.md#23-merge-risk-by-rules-nti-165)). It never changes the exit code.
 
 | Flag | Type | Default | What it does | Security note |
 |---|---|---|---|---|
@@ -354,7 +356,7 @@ docs) or `unexplained` (review these first), files ordered callees first. Featur
 | `--diff` | path or `-` | none | Explain this patch file (or standard input) instead; git is never run. Not with RANGE. | Read capped at 64 MiB; paths in it must be plain relative paths (CWE-22). |
 | `--message` | path | none | With `--diff`: the commit message(s), counted as an explanation. | At most 1 MiB of text. |
 | `--folder` | path | `.` | The project folder (the git repository, or the new side of `--diff`). | Links are never followed. |
-| `--json` | flag | off | Print the outline as JSON (`symbols`, `order`, `other_files`, `tests_changed`, `cut`). | — |
+| `--json` | flag | off | Print the outline as JSON (`symbols`, `order`, `other_files`, `tests_changed`, `cut`, and `risk` with `level` and `signals`: `rule`, `level`, `why`, `places`, `more`). | — |
 | `--prove` | flag | off | Prove the marks: a mutation check with your tests (feature page section 2.1). Needs RANGE ending at HEAD, `--test`, and no uncommitted edits. Adds a "Prove the marks" section (JSON: a `prove` key with `mutants`, `by_mark`, `checked_and_reached_caught_pct`). | **Runs your test command and edits your files** (one `panic!` at a time, each file restored). Refused on a dirty folder or a range not ending at HEAD. |
 | `--test` | text | none | With `--prove`: your test command, split on spaces (no shell, no quotes or `&&`; wrap those in a script). | Argument vector only (CWE-78); a first word starting with `-` is refused (CWE-88). It runs with your full environment in a terminal. |
 | `--prove-path` | relative path, repeatable (≤32) | every changed Rust file | With `--prove`: only functions under these folders (the code your command really builds). | Plain relative paths only (CWE-22). |

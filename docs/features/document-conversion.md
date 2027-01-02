@@ -138,8 +138,9 @@ none of them for its own security.
   (`docconv-unavailable:platform`) instead of running the parser unconfined.
 - **The Windows path has no archived test run yet.** The plan notes one conversion by hand on a Windows PC
   (2026-12-25); the PC check `NTI-PC-5` (all fixtures, and a file open that must fail) is still open.
-- **No installer contains the helper.** Build it yourself (section 4) and put it next to `nexus-runtime`; without it
-  office files, PDFs and e-books are refused (`docconv-unavailable`) on every system.
+- **Installers from before 2027-01-02 do not contain the helper.** The Linux and Windows installer build now puts it next
+  to `nexus-runtime` (`NTI-159`); no installer with it has been published or tried on a PC yet. With an older one, build
+  it yourself (section 4); without it office files, PDFs and e-books are refused (`docconv-unavailable`).
 - **PDF tables (fixed 2026-12-12, `NTI-72`).** pdf-inspector sometimes merged the list after a table into the
   table and added an empty column. NEXUS now repairs that inside the helper (`pdf_table_repair.rs`: a "ghost" column
   that only the spilled rows use is moved back out as a list or paragraph, no word lost); on 48 self-made PDFs the

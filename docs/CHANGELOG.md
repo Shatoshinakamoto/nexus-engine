@@ -1,3 +1,28 @@
+## 2027-01-02 - Merge-risk note, questions for a plan, installers that read documents (NTI-165, NTI-159, NTI-144, NTI-133)
+
+### Added
+- **Merge risk** (`NTI-165`, [page](features/explain-outline.md#23-merge-risk-by-rules-nti-165)): `nexus explain` and the
+  Develop card "Explain the changes" say high, medium or low, why, and which files and lines that rests on. Fixed rules;
+  no model is asked.
+- **Question this plan first** (`NTI-165`, [page](features/develop-tab.md#question-this-plan-first-nti-165-2027-01-02)): a
+  model you choose asks up to five questions about what a board card leaves open; your answers go into the card.
+- The Linux and Windows installers carry `nexus-docconv` (`NTI-159`), so an installed NEXUS can read Word, Excel,
+  PowerPoint, PDF and e-book files. No installer with it has been published yet.
+- Plan section 14, what NEXUS bundles for developers: rows `NTI-159` to `NTI-166`.
+
+### Changed
+- `nexus --resume` after Compact names the part that is still open (`NTI-144`).
+- The browser agent's route memory keeps, as hashes, which pages a late answer came from and opens them first on a repeat
+  (`NTI-133`).
+
+### Fixed
+- Two faults from joining branches: the desktop core did not build (two versions of the folder suggestion of first-run
+  setup; the one that asks before it searches the folder stays), and an interface test had lost an import.
+
+### Measured
+- `NTI-144`, 12 new resumed sessions with Qwen2.5-7B, run once: **7 of 12**, goal 8, **not met**
+  ([run](../HistoryTest/runs/2027-01-02_122905Z_agent-resume-gate_55e5465/RUN.md)).
+
 ## 2026-12-26 - Browser agent: large sites, lists over several pages and forms that were not sent (NTI-157, NTI-158, NTI-133)
 
 ### Changed

@@ -536,7 +536,7 @@ pub fn assess(outline: &Outline, view: &DiffView) -> MergeRisk {
         });
     }
     // Stable sort: inside one level the order of the rules above stays.
-    s.sort_by(|a, b| b.level.cmp(&a.level));
+    s.sort_by_key(|x| std::cmp::Reverse(x.level));
     MergeRisk {
         level: s.first().map_or(Level::Low, |x| x.level),
         signals: s,

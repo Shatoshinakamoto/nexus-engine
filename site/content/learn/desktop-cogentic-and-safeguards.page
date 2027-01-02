@@ -34,7 +34,7 @@ you also need the development files of WebKitGTK 4.1 and a key store such as GNO
 tools of Visual Studio.
 
 ```bash
-cargo build --release -p nexus-proxy -p nexus-runtime
+cargo build --release -p nexus-proxy -p nexus-runtime --features nexus-runtime/docconv
 make desktop-install
 make desktop
 ```

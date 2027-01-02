@@ -86,7 +86,7 @@ consequences. For now you build it yourself from the source code.</p>
 <p>You need Rust, Node.js 22.13 or newer, and the source of NEXUS with the <code>nexus-database</code> repository beside it. On Linux
 you also need the development files of WebKitGTK 4.1 and a key store such as GNOME Keyring, on Windows the C++ build
 tools of Visual Studio.</p>
-<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">cargo build --release -p nexus-proxy -p nexus-runtime
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">cargo build --release -p nexus-proxy -p nexus-runtime --features nexus-runtime/docconv
 make desktop-install
 make desktop</code></pre></div>
 <p>This builds and opens the app. Without <code>make</code>, for example on Windows:</p>

@@ -2866,7 +2866,6 @@ mod tests {
                 windows: false,
                 path_value: String::new(),
                 bundled_dir: Some(format!("{d}/bin")),
-                same_repo_checkout: None,
                 home: d.clone(),
                 studio_settings: format!("{d}/studio/studio-settings.json"),
                 other_path: format!("{d}/other/claude-desktop.json"),

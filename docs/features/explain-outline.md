@@ -120,7 +120,29 @@ explanation. So the outline now carries both:
   calls (first try, half-diff retry, follow-up), and the counts are reported (`retried`, `follow_ups`,
   `no_change_dropped` in the JSON; one stderr line in the CLI).
 
+### 2.3 Merge risk by rules (`NTI-165`)
+
+Every outline carries a note: **high**, **medium** or **low**, with one sentence and the places (at most eight, then a
+count) for each reason. Fixed rules make it (`crates/nexus-codescan/src/merge_risk.rs`); no model is asked.
+
+| Rule | Level | Says |
+|---|---|---|
+| `tests-removed`, `tests-skipped` | high | tests were taken away or switched off |
+| `protection-off` | high | a new line switches off a certificate check, a sandbox or a hook |
+| `build-pipeline` | high | files that build, test or publish the project changed |
+| `database-migration`, `access-code` | high | stored data, or code for sign-in, permissions, keys or isolation |
+| `not-read` | high | a part was too long or could not be read, so the note does not cover it |
+| `runs-text` | medium | a new line runs text as code or as a command |
+| `dependency-lock`, `dependency-list`, `binary-file` | medium | outside code, or a file nobody can read as text |
+| `code-deleted`, `no-test-changed`, `unexplained`, `large` | medium | deleted code files, no test, unexplained functions, a large change |
+
+The rules look at names and words, so they can warn about a harmless line (a file about the rules names them all) and can
+miss a fault that uses other words. **Low is not a proof that a change is safe.** The note blocks nothing.
+
 ## 3. How it is secure
+
+- The merge-risk note reads only the outline and the shown diff; it runs nothing. An empty or cut diff gives a warning
+  and never "low" (fail closed, NIST SP 800-53 SI-17). Places are cleaned and cut before they are shown (CWE-79, CWE-117).
 
 Threat model: the folder, its files and its `.git` may have been written by a model working there. The person's own
 `git` program and global git config are trusted; the repository is not.

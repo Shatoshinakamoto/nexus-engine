@@ -1,3 +1,13 @@
+## 2027-01-02 — A plan goes to a model only after the person's yes; the merge-risk note never calls an unread change safe (NTI-165, NTI-159, NTI-133)
+- **Type:** hardening (new features with their controls)
+- **CVE / CWE / advisory:** none; CWE-862, CWE-20, CWE-79, CWE-117, CWE-209, CWE-400, CWE-427, CWE-532; OWASP LLM01, LLM02, LLM05
+- **Severity:** not scored; no weakness in a published version was fixed
+- **Affected:** `claude-rust/core/src/{plan_questions.rs,develop_bridge.rs,setup_host.rs}`, `crates/nexus-codescan/src/merge_risk.rs`, `claude-ui/src/components/develop/{PlanQuestions.tsx,DevelopExplain.tsx}`, `crates/nexus-proxy/src/mcp_nx/{browser_memory.rs,browser_agent.rs}`, `claude-rust/scripts/{service-programs.mjs,external-signing.mjs}`
+- **What changed:** (1) `planQuestions` sends one board card to a chosen model. (2) The merge-risk note reads a diff with fixed rules. (3) The installers carry the document helper, and the Windows signing list names it. (4) Route memory keeps hashes of the pages behind an answer. (5) When two versions of the first-run folder suggestion were joined, the one that searches a folder only after the person agrees was kept.
+- **Why it is secure now:** a model cannot start (1), also inside Bypass; a native dialog names the model and the size, the card is data under a fixed system line, and only cleaned questions come back (NIST SP 800-53 AC-3, AC-6, SC-7). (2) runs nothing, and a cut or empty diff raises the risk (SI-17). (3) the helper keeps its own sandbox and is refused unsigned in a signed build (SI-7). (4) no address or page text is stored, a changed memory file is refused, and opening a page is a read on an allowed host. (5) a folder above a downloaded app is never searched by itself (CWE-427).
+- **Residual risk:** a cloud model behind the proxy receives the card's text, as the dialog says. Rules on words can miss a risky change, so "low" is shown with "not a proof".
+- **Verification:** `develop_plan_questions_need_the_persons_yes_and_change_nothing`, `nti165_*`, the tests in `merge_risk.rs`, `nti133_*` with a real Chromium, `claude-ui/tests/develop-explain.test.ts`; runs of this date in `HistoryTest/`. Windows and a real model for (1) were not tried.
+
 ## 2026-12-26 — Browser agent: new hints for the model give it no new right (NTI-157)
 - **Type:** hardening (design note for a feature change)
 - **CVE / CWE / advisory:** none; CWE-862, CWE-352, CWE-117, CWE-400; OWASP LLM01, LLM06; NIST SP 800-53 AC-3, AC-6
