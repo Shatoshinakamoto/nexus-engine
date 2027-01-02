@@ -1,0 +1,1 @@
+xargs -P3 over the built test programs

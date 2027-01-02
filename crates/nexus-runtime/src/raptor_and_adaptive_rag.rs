@@ -1,6 +1,7 @@
 //! **Not connected (PRC-78):** no program, route or page uses this module yet; only its tests or examples do.
 // =============================================================================
 // File: crates/nexus-runtime/src/raptor_and_adaptive_rag.rs
+// Security: NIST SP 800-53 SI-10, CWE-117, CWE-400 (details under "Security Controls" below).
 // Purpose: Complementary pure-Rust, bounded planning & guard helpers extending
 //          `sweep_plus.rs` without duplicating its executor logic:
 //          - `SWP-R4`: two-level cluster-summary RAPTOR sweep planner

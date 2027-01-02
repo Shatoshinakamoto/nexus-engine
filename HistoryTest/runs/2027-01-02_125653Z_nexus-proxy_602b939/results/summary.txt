@@ -1,0 +1,11 @@
+id: 2027-01-02_125653Z_nexus-proxy_602b939
+verdict: pass
+verdict_reason: not recorded
+passed: 707
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: 285.0
+commit: 602b939cdeef9f10d74f89f4a99d64b766a64e3d
+machine: cloud

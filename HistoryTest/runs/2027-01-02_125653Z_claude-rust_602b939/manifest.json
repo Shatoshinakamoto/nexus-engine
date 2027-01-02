@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "1048603e97018811fbed675cb6c1d0bc68480f057c928646b18b54456d9fc658",
+   "size": 1487
+  },
+  "command.txt": {
+   "sha256": "67cba64fbae54a1c8fc5b10ff8247bf2987bc6c34a88d97f05e28e30f3101b27",
+   "size": 55
+  },
+  "environment.md": {
+   "sha256": "6018dc577f714f5a7a6bc2032cfc5267895bb65b8bbf70382e95f50aeb84940d",
+   "size": 130
+  },
+  "logs/c_core_run.log": {
+   "sha256": "e141f7fc7ff6f5cd6594ad8ab859855458653c0b77b5adf465ed51d7a4721c86",
+   "size": 77121
+  },
+  "results/summary.txt": {
+   "sha256": "a8098575a14f4d5787c0f44da860eb442466caa94ae70cf80209d08b71995d44",
+   "size": 261
+  }
+ },
+ "previous": {
+  "manifest_sha256": "024c0681165015f0f0a39b27f9f002adde891d9a571bb743d9eb8dbf9c8fb6df",
+  "run_id": "2027-01-02_122905Z_agent-resume-gate_55e5465"
+ },
+ "run": {
+  "area": "claude-rust",
+  "branch_or_pr": "",
+  "collected_utc": "2027-01-02T12:56:53Z",
+  "commit": "602b939cdeef9f10d74f89f4a99d64b766a64e3d",
+  "count_unit": "",
+  "date_utc": "2027-01-02T12:56:53Z",
+  "dirty": false,
+  "duration_s": 200.0,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2027-01-02_125653Z_claude-rust_602b939",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 931,
+  "record": "imported",
+  "redactions": {
+   "logs/c_core_run.log": {
+    "secret": 1
+   }
+  },
+  "requested_by": "Claude (NTI thread)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Desktop core on the joint engine base",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

@@ -1,6 +1,7 @@
 //! **Not connected (PRC-78):** no program, route or page uses this module yet; only its tests or examples do.
 // =============================================================================
 // File: crates/nexus-runtime/src/overload.rs
+// Security: CWE-400, CWE-835, CWE-89 (details under the security notes below).
 // Purpose: Cognitive load and thrashing detector (fourth mode CAP-416, Domain XI, 2026-12-08).
 //          Before a request is answered, its PLANNING ENTROPY is measured: the request is split
 //          into its independent asks (numbered / bulleted items, sentences joined by "also",

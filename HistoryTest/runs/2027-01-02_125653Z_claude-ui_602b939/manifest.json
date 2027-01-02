@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "f71374b46d054c7d0f23df9b86c15cd38e16cf301ee447b11856bef22b0e5ebf",
+   "size": 1380
+  },
+  "command.txt": {
+   "sha256": "f135f9fa4f38fd0c92563221116e2f79df0838f5ff86440ae44d4b428576fc62",
+   "size": 9
+  },
+  "environment.md": {
+   "sha256": "eee08b8f8ee1deb7e537e02b48d520449cda6f1dca05866e8edd09aeaa6c6bc5",
+   "size": 128
+  },
+  "logs/ui.log": {
+   "sha256": "edb8d24318dc53a380e9692ec973768ca04192d856024ed4b3d94c5054733ee8",
+   "size": 209271
+  },
+  "results/summary.txt": {
+   "sha256": "69702f8ea769af51574f6c50e1181b581150e9db7a327214f257024b5e9bcdf8",
+   "size": 258
+  }
+ },
+ "previous": {
+  "manifest_sha256": "ed93f54ffb7bd1542a486f65b846cc65ab7f02919806cf49ab63cd10075bae0a",
+  "run_id": "2027-01-02_125653Z_claude-rust_602b939"
+ },
+ "run": {
+  "area": "claude-ui",
+  "branch_or_pr": "",
+  "collected_utc": "2027-01-02T12:56:53Z",
+  "commit": "602b939cdeef9f10d74f89f4a99d64b766a64e3d",
+  "count_unit": "",
+  "date_utc": "2027-01-02T12:56:53Z",
+  "dirty": false,
+  "duration_s": 60.0,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2027-01-02_125653Z_claude-ui_602b939",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 963,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "Claude (NTI thread)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Interface suite on the joint engine base",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

@@ -624,6 +624,7 @@ No new third-party crate entered `Cargo.lock` (`NTI-77` adds only the `nexus-emb
 | `HistoryTest/runs/2026-12-26_233454Z_browser-agent-gate_ac644a2` | `NTI-133` memory gate after the fix | **fail**: 17% fewer model calls (needs 30%), 10/10 both passes |
 | `HistoryTest/runs/2026-12-26_183423Z_browser-agent_61e999a` | Whole `nexus-proxy` suite with real headless Chromium: scout, page notes, message boxes, agents' requests | pass, 684 (18 ignored: they need a model or outside programs) |
 | `HistoryTest/runs/2026-12-26_183424Z_claude-desktop_61e999a` | `NTI-110` the whole way with the real programs: an agent asks, the person starts, one form allowed, one refused, exactly one POST; whole desktop core and window suites | pass; no click-through in a window |
+| `HistoryTest/runs/2027-01-02_125653Z_nexus-proxy_602b939` | `NTI-133`: the pages behind a late answer are kept as hashes and opened again on a repeat; the whole proxy suite with a real Chromium | pass, 707 (one time-limited test failed under load and passed alone) |
 
 The 20-task gate is met since `NTI-132` (18/20, 2026-12-13; 20/20 on 2026-12-26). The held-out sets behind two menus
 gave 0/10, 0/10 (2026-12-22), 7/10 and, after `NTI-157`, **8/10** (both 2026-12-26,

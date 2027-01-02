@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "e93aab44ebb970b941e0f6fa3fc6f754efbe9af2d0e3f5d06e5c9f5666d9c6bb",
+   "size": 1621
+  },
+  "command.txt": {
+   "sha256": "7a07b28194f0aa1b85dc54cc30f5174e9860cbaf1a6ab8996c1ef54c5121cf94",
+   "size": 39
+  },
+  "environment.md": {
+   "sha256": "c50ddbb60ed774b60233077d9f69569ed9990b1d4c563d8e57261cd50de1ad01",
+   "size": 130
+  },
+  "logs/proxy_suite.log": {
+   "sha256": "015de82fce808fdc6ddfa81d4fd54d39a7a0274ae040c8697fafa1b8fa108bb2",
+   "size": 47042
+  },
+  "results/summary.txt": {
+   "sha256": "28225b90be88ad92aab0c2b75dc1bdf8fa4a731fc5ea30de59a8a093760f28c7",
+   "size": 261
+  }
+ },
+ "previous": {
+  "manifest_sha256": "844352dccb9d36040f668f232839bcc8d656299e72c1d18afd20430404f725e2",
+  "run_id": "2027-01-02_125653Z_claude-ui_602b939"
+ },
+ "run": {
+  "area": "nexus-proxy",
+  "branch_or_pr": "",
+  "collected_utc": "2027-01-02T12:56:53Z",
+  "commit": "602b939cdeef9f10d74f89f4a99d64b766a64e3d",
+  "count_unit": "",
+  "date_utc": "2027-01-02T12:56:53Z",
+  "dirty": false,
+  "duration_s": 285.0,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2027-01-02_125653Z_nexus-proxy_602b939",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 707,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "Claude (NTI thread)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Proxy suite with a real Chromium on the joint engine base",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

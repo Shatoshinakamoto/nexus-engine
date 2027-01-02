@@ -18,6 +18,7 @@
 ### Fixed
 - Two faults from joining branches: the desktop core did not build (two versions of the folder suggestion of first-run
   setup; the one that asks before it searches the folder stays), and an interface test had lost an import.
+- Four source files of `nexus-runtime` name their security standards near the top again, which a CI check asks for.
 
 ### Measured
 - `NTI-144`, 12 new resumed sessions with Qwen2.5-7B, run once: **7 of 12**, goal 8, **not met**
