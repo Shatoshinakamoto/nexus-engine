@@ -1,0 +1,54 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "50bd4028527b9fff923fcac66348137d14f117f563d56e39f4e33fa88e29d00a",
+   "size": 1482
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "e42e3f8b0e3b811d93b273493e2573ce2601fd26f6ffbb62ebdda4ed60256007",
+   "size": 129
+  },
+  "results/summary.txt": {
+   "sha256": "200d56ee79550ddd8017d17af1e8aa5c1ae11665569ac7cc32b4acdc568ef90e",
+   "size": 335
+  }
+ },
+ "previous": {
+  "manifest_sha256": "0e282257d20088bb25d54e0a8dd93b3cc5cc12cb05e08b47712e9c0430059c54",
+  "run_id": "2027-01-01_142530Z_fourth-mode-wave2-caps_3e777d5"
+ },
+ "run": {
+  "area": "engine-596",
+  "branch_or_pr": "",
+  "collected_utc": "2027-01-02T13:02:39Z",
+  "commit": "0a101d59de31f752f31ebdaf50c2ed0303f9f894",
+  "count_unit": "",
+  "date_utc": "2027-01-02T13:02:39Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2027-01-02_130239Z_engine-596_0a101d5",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": null,
+  "record": "reported",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "596 containment branch on the joint base",
+  "verdict": "partial",
+  "verdict_reason": "release E2E and the full workspace run were not done here"
+ },
+ "schema": 1
+}

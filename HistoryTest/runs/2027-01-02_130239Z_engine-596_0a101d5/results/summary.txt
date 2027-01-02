@@ -1,0 +1,11 @@
+id: 2027-01-02_130239Z_engine-596_0a101d5
+verdict: partial
+verdict_reason: release E2E and the full workspace run were not done here
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 0a101d59de31f752f31ebdaf50c2ed0303f9f894
+machine: cloud
