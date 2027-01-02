@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "321876a46fbd755dc40d22657ee316a63da996ebcf9f6cb86df71180497c7a94",
+   "size": 1839
+  },
+  "command.txt": {
+   "sha256": "d1b33f9d8f724214f5e288fdc12b51d92c6bc4756adb4cdde71d2329d8fdff2c",
+   "size": 263
+  },
+  "environment.md": {
+   "sha256": "740ab73cd042cc484276383e26c362adb27c642c1f665a14560f7b94db560df2",
+   "size": 125
+  },
+  "logs/x12-tests.log": {
+   "sha256": "d8d05f9c9184a1ea5dcb2355abd90bc9cbe1000f5300ea05ae8b5a3282bc2698",
+   "size": 2416
+  },
+  "logs/x12-tier2.log": {
+   "sha256": "20ff06f059ebca2778448216dd0477866f93297da5a7376c3515eceb1784ad2a",
+   "size": 11889
+  },
+  "results/summary.txt": {
+   "sha256": "3a4333207f45f8f281563924fada884c79b6c0a0614dc55fcfde5a21ef0c217d",
+   "size": 238
+  }
+ },
+ "previous": {
+  "manifest_sha256": "8ba5bda0a3f69c4afd608674b74618a2d0e84df572bc5dd234333202d78ca352",
+  "run_id": "2026-12-26_213030Z_windows-checks_cf06d37"
+ },
+ "run": {
+  "area": "engine",
+  "branch_or_pr": "not pushed yet",
+  "collected_utc": "2026-12-26T21:30:34Z",
+  "commit": "a4af68036",
+  "count_unit": "",
+  "date_utc": "2026-12-26T21:30:34Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-26_213034Z_engine_a4af680",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 122,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "Fix false safety claims in NEXUS",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Free-space floor of the update commands: tests through the real program",
+  "verdict": "pass",
+  "verdict_reason": "Everything passed at the end."
+ },
+ "schema": 1
+}

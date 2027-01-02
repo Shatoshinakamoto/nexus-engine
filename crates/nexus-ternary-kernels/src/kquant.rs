@@ -216,21 +216,37 @@ fn check_args(
 // portable path on every CPU, and any row shard gives the same bits as the whole matrix.
 // ---------------------------------------------------------------------------------------------------------------
 
+/// Lane-reduced sum of each 32-element slice of `x` (Q4_K's min term), filled into caller scratch.
+fn xsums32_into(x: &[f32], out: &mut Vec<f32>) {
+    out.clear();
+    out.extend(x.as_chunks::<32>().0.iter().map(|c| {
+        let mut l = [0.0f32; 8];
+        for k in 0..4 {
+            for i in 0..8 {
+                l[i] += c[8 * k + i];
+            }
+        }
+        reduce_lanes(&l)
+    }));
+}
+
+/// Thread-local scratch wrapper eliminating per-matvec `Vec<f32>` heap allocations (`HWOPT-13`).
+fn with_xsums32<R>(x: &[f32], f: impl FnOnce(&[f32]) -> R) -> R {
+    thread_local! {
+        static SCRATCH: std::cell::RefCell<Vec<f32>> = const { std::cell::RefCell::new(Vec::new()) };
+    }
+    SCRATCH.with(|cell| {
+        let mut buf = cell.borrow_mut();
+        xsums32_into(x, &mut buf);
+        f(&buf)
+    })
+}
+
 /// Lane-reduced sum of each 32-element slice of `x` (Q4_K's min term), computed once per matvec.
 pub(crate) fn xsums32(x: &[f32]) -> Vec<f32> {
-    x.as_chunks::<32>()
-        .0
-        .iter()
-        .map(|c| {
-            let mut l = [0.0f32; 8];
-            for k in 0..4 {
-                for i in 0..8 {
-                    l[i] += c[8 * k + i];
-                }
-            }
-            reduce_lanes(&l)
-        })
-        .collect()
+    let mut out = Vec::with_capacity(x.len() / 32);
+    xsums32_into(x, &mut out);
+    out
 }
 
 /// Per-block scalars of a Q4_K block: the eight `(ds, ms)` pairs.
@@ -644,21 +660,22 @@ pub fn matvec_q4_k(
     out: &mut [f32],
 ) -> Result<(), TernaryError> {
     let row_bytes = check_args("Q4_K", rows, cols, data, x, out, QK_K, Q4_K_BLOCK_BYTES)?;
-    let xs = xsums32(x);
     let simd = use_avx2();
-    for (row, o) in data.chunks_exact(row_bytes).zip(out.iter_mut()) {
-        *o = if simd {
-            #[cfg(target_arch = "x86_64")]
-            // SAFETY: AVX2 checked by `use_avx2`; `row` is whole blocks and `x` / `xs` match it (check_args).
-            unsafe {
-                avx2::q4_k_row(row, x, &xs)
-            }
-            #[cfg(not(target_arch = "x86_64"))]
-            q4_k_row_portable(row, x, &xs)
-        } else {
-            q4_k_row_portable(row, x, &xs)
-        };
-    }
+    with_xsums32(x, |xs| {
+        for (row, o) in data.chunks_exact(row_bytes).zip(out.iter_mut()) {
+            *o = if simd {
+                #[cfg(target_arch = "x86_64")]
+                // SAFETY: AVX2 checked by `use_avx2`; `row` is whole blocks and `x` / `xs` match it (check_args).
+                unsafe {
+                    avx2::q4_k_row(row, x, xs)
+                }
+                #[cfg(not(target_arch = "x86_64"))]
+                q4_k_row_portable(row, x, xs)
+            } else {
+                q4_k_row_portable(row, x, xs)
+            };
+        }
+    });
     Ok(())
 }
 
@@ -674,21 +691,22 @@ pub fn matvec_q5_k(
     out: &mut [f32],
 ) -> Result<(), TernaryError> {
     let row_bytes = check_args("Q5_K", rows, cols, data, x, out, QK_K, Q5_K_BLOCK_BYTES)?;
-    let xs = xsums32(x);
     let simd = use_avx2();
-    for (row, o) in data.chunks_exact(row_bytes).zip(out.iter_mut()) {
-        *o = if simd {
-            #[cfg(target_arch = "x86_64")]
-            // SAFETY: as in `matvec_q4_k`.
-            unsafe {
-                avx2::q5_k_row(row, x, &xs)
-            }
-            #[cfg(not(target_arch = "x86_64"))]
-            q5_k_row_portable(row, x, &xs)
-        } else {
-            q5_k_row_portable(row, x, &xs)
-        };
-    }
+    with_xsums32(x, |xs| {
+        for (row, o) in data.chunks_exact(row_bytes).zip(out.iter_mut()) {
+            *o = if simd {
+                #[cfg(target_arch = "x86_64")]
+                // SAFETY: as in `matvec_q4_k`.
+                unsafe {
+                    avx2::q5_k_row(row, x, xs)
+                }
+                #[cfg(not(target_arch = "x86_64"))]
+                q5_k_row_portable(row, x, xs)
+            } else {
+                q5_k_row_portable(row, x, xs)
+            };
+        }
+    });
     Ok(())
 }
 
@@ -754,8 +772,8 @@ pub fn matvec_bf16(
 #[doc(hidden)]
 pub fn portable_row(kind: &str, row: &[u8], x: &[f32]) -> Option<f32> {
     match kind {
-        "Q4_K" => Some(q4_k_row_portable(row, x, &xsums32(x))),
-        "Q5_K" => Some(q5_k_row_portable(row, x, &xsums32(x))),
+        "Q4_K" => Some(with_xsums32(x, |xs| q4_k_row_portable(row, x, xs))),
+        "Q5_K" => Some(with_xsums32(x, |xs| q5_k_row_portable(row, x, xs))),
         "Q6_K" => Some(q6_k_row_portable(row, x)),
         "BF16" => Some(bf16_row_portable(row, x)),
         _ => None,

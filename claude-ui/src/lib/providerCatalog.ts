@@ -21,6 +21,9 @@ export interface ProviderPreset {
   docs: string;
 }
 
+/** The day this list was taken (plan OMS-E9); the page shows it. Refresh: docs/commands/gen-provider-catalog.md. */
+export const PROVIDERS_AS_OF = "2026-12-06";
+
 /** Well-known providers, including every API-key provider 9router names that has an OpenAI-compatible API. */
 export const PROVIDERS_CURATED: ProviderPreset[] = [
   {"id": "openai", "name": "OpenAI", "baseUrl": "https://api.openai.com/v1", "keyName": "OPENAI_API_KEY", "docs": "https://platform.openai.com/docs/api-reference"},
