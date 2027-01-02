@@ -18,6 +18,16 @@ off by default; GPU work only after the person's yes and through `gpu_safety`; u
 
 ## Will it run
 
+### E1 video has no memory law yet (partly done)
+Where: `media_plan.rs` (`Law`, `EngineSpec`). Steps: measure the video engine with `E5`, add its law, keep two cells back
+to check it. Check: the held-back cells are predicted within the tolerance the picture law meets (plan section 6.2).
+
+### E5 finish the measured-cell harness (partly done)
+Where: `scripts/real/media_plan_cells.py` and `crates/nexus-runtime/examples/media_plan_probe.rs`.
+Steps: (1) run each job under a hard memory cap; (2) binary-search the largest size that passes; (3) record peak memory
+and stage times and write `registry/media-cells.json`; (4) generate the compatibility page from it.
+Check: a run under a small cap finds the limit without harming the machine; the page is never edited by hand.
+
 ### E6 evict and retry once
 Where: `crates/nexus-runtime/src/media_plan_hook.rs` (wraps real jobs), `image_video_production_backend.rs`.
 1. Find how an allocation failure surfaces today (error text or type). Make it one typed error.
