@@ -11,7 +11,7 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { CAPABILITY_OPTIONS, cleanSavedSearches, priceText, FORMAT_OPTIONS, isNewSince, loadAcceptedLicences, loadSavedSearches, paramsText, parseBillions, SORT_OPTIONS, storeAcceptedLicences, storeSavedSearches, DISCOVER_SOURCES, mergeSourceResults, sourceLabel, exactFitText, FIT_CONTEXTS, MAX_MODEL_YAML_BYTES, modelYamlFacts, fitTone, formFromSettings, gb, jobActions, jobText, settingsChips, settingsFromForm, chatSettings, savedFor } from "../src/lib/hubModels.ts";
+import { CAPABILITY_OPTIONS, cleanSavedSearches, priceText, FORMAT_OPTIONS, isNewSince, loadAcceptedLicences, loadSavedSearches, paramsText, parseBillions, SORT_OPTIONS, storeAcceptedLicences, storeSavedSearches, chatSettings, savedFor, DISCOVER_SOURCES, mergeSourceResults, sourceLabel, exactFitText, FIT_CONTEXTS, MAX_MODEL_YAML_BYTES, modelYamlFacts, fitTone, formFromSettings, gb, jobActions, jobText, settingsChips, settingsFromForm } from "../src/lib/hubModels.ts";
 import { MIN_FREE_OS_RAM_BYTES, cpuText, extractBuildSha, memText, ramFloorStatus, soonestUnloadMinutes } from "../src/layout/StatusBar.tsx";
 import { DEVELOPER_ONLY_VIEWS, normalizeLayoutPrefs, showsAdvanced, showsDeveloper, visibleNavItems } from "../src/lib/layoutPrefs.ts";
 import { createMockHub, readLinkDemo } from "../src/bridge/mockHub.ts";
