@@ -98,6 +98,7 @@ person would miss are rows `UIX-13` to `UIX-23` and `UIX-38`.
 | UIX-37 | The same in TandemForge: rooms, P2P node, workspaces, gateways, missions | tandemforge | Needs the owner's yes first: its rules allow changes only on `ui/modern-workbench` | [ ] |
 | UIX-38 | Routes that a person may miss and that no other row covers: runtime sessions, consent and provenance of media, parts of a combined model, voice turns, questions about pictures, run backends | nexus-engine | Each has a screen, or a reason in `docs/files/route-screens.md` | [ ] found by `UIX-26`; in part 2026-12-26: a file from outside is checked for its mark in Studio › Gallery ([page](../features/real-media-production.md)), and combined models, key limits and the way back to defaults have screens, [page](../features/skills-speed-and-combined-models.md). Open: copying a voice |
 | UIX-39 | Speak with a model: dictate, a spoken conversation, read aloud, and the models for it | nexus-engine | Works in Chat without a script | done 2026-12-26, [page](../features/speak-with-a-model.md); not tried with a real microphone in the installed app |
+| UIX-40 | Screens for the program-only routes added by the work of 2026-12-28 to 2027-01-02 (waits, packs, toolchains, checks and gates, hardware placement, key-value plans); `claude-ui/tests/fixtures/route-reasons.json` lists them | nexus-engine | Each is called from a screen or keeps a written reason for programs | [ ] |
 
 ## 5. Picture, workspace, role and conversion rows (checked against main `fcc34471`)
 

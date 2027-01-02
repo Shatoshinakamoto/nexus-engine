@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "ffdd5498942ae9885751e56b68309cab84acf2ab1781de49559144ad60eb2436",
+   "size": 1507
+  },
+  "command.txt": {
+   "sha256": "91ef518389475b45d6b130200df809da29def16cc86d9ced84277dd82a181dc5",
+   "size": 124
+  },
+  "environment.md": {
+   "sha256": "eeee5795f9e819774a0e12475526ef370b02a56d41784a4d3853be1742fda917",
+   "size": 183
+  },
+  "logs/output.log": {
+   "sha256": "98dfdce3fb377f39f36b241d60513a0370cf76a6582dd70e745f2878951f4e4e",
+   "size": 1456
+  },
+  "results/summary.nxs": {
+   "sha256": "6b951c38f60b024487961fe6aee1927369fce90eec3c7fcd8e2023eddd6ba7a9",
+   "size": 399
+  },
+  "results/summary.txt": {
+   "sha256": "d6a1b2e75f800ab5aa096c638b467514292bbbbac4f8eac2a2399e72ac90667b",
+   "size": 259
+  }
+ },
+ "previous": {
+  "manifest_sha256": "3255d62ea80789acf7769d1b5b64f773eff661be525e8cc2855e86010c77fe52",
+  "run_id": "2026-12-27_001116Z_engine_58efc87"
+ },
+ "run": {
+  "area": "fourth-mode-wave2-caps",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "3e777d527069be2f7423207cb70b40284eb0afd6",
+  "count_unit": "tests",
+  "date_utc": "2027-01-01T14:25:30Z",
+  "dirty": true,
+  "duration_s": 1.5,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2027-01-01_142530Z_fourth-mode-wave2-caps_3e777d5",
+  "kind": "integration",
+  "machine": "pc",
+  "passed": 4,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Wave 2 77 Fourth Mode CAP contract tests",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

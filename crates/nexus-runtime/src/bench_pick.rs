@@ -553,22 +553,24 @@ pub(crate) mod tests {
 
     #[test]
     fn settings_are_all_or_nothing() {
+        let dir_x = std::env::temp_dir().join("nexus-bench-pick-x");
+        let dir_x_str = dir_x.to_string_lossy().into_owned();
         assert_eq!(settings_from(None, None), Ok(None));
         assert_eq!(settings_from(Some(String::new()), None), Ok(None));
         assert_eq!(settings_from(Some(hexkey(1)), None), Err("half_configured"));
         assert_eq!(
-            settings_from(None, Some("/x".into())),
+            settings_from(None, Some(dir_x_str.clone())),
             Err("half_configured")
         );
         assert_eq!(
-            settings_from(Some("zz".into()), Some("/x".into())),
+            settings_from(Some("zz".into()), Some(dir_x_str.clone())),
             Err("bad_key")
         );
         assert_eq!(
             settings_from(Some(hexkey(1)), Some("rel".into())),
             Err("bad_results_dir")
         );
-        let s = settings_from(Some(hexkey(1).to_uppercase()), Some("/x".into()))
+        let s = settings_from(Some(hexkey(1).to_uppercase()), Some(dir_x_str))
             .unwrap()
             .unwrap();
         assert_eq!(s.key, hexkey(1));
@@ -577,29 +579,30 @@ pub(crate) mod tests {
     /// NEXUS Desktop starts the runtime without the variables, so the options must be enough on their own.
     #[test]
     fn options_win_over_the_variables() {
+        let from_env = std::env::temp_dir().join("nexus-bench-pick-from-env");
+        let from_env_str = from_env.to_string_lossy().into_owned();
+        let from_option = std::env::temp_dir().join("nexus-bench-pick-from-option");
+        let from_option_str = from_option.to_string_lossy().into_owned();
         let env = |name: &str| match name {
             "NEXUS_BENCH_PICK_KEY" => Some(hexkey(1)),
-            _ => Some("/from-env".to_string()),
+            _ => Some(from_env_str.clone()),
         };
         let none = |_: &str| None;
         assert_eq!(configured(None, none), Ok(None));
         let s = configured(None, env).unwrap().unwrap();
-        assert_eq!((s.key, s.results), (hexkey(1), PathBuf::from("/from-env")));
-        let options = (Some(hexkey(2)), Some("/from-option".to_string()));
+        assert_eq!((s.key, s.results), (hexkey(1), from_env.clone()));
+        let options = (Some(hexkey(2)), Some(from_option_str));
         for s in [
             configured(Some(&options), none),
             configured(Some(&options), env),
         ] {
             let s = s.unwrap().unwrap();
-            assert_eq!(
-                (s.key, s.results),
-                (hexkey(2), PathBuf::from("/from-option"))
-            );
+            assert_eq!((s.key, s.results), (hexkey(2), from_option.clone()));
         }
         // One option next to the other variable, and a wrong option, which must not fall back to the variable.
         let key_only = (Some(hexkey(2)), None);
         let s = configured(Some(&key_only), env).unwrap().unwrap();
-        assert_eq!(s.results, PathBuf::from("/from-env"));
+        assert_eq!(s.results, from_env);
         let bad = (Some("zz".to_string()), None);
         assert_eq!(configured(Some(&bad), env), Err("bad_key"));
     }

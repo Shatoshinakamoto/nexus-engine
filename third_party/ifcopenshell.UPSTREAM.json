@@ -1,0 +1,17 @@
+{
+  "schema": "nexus-upstream-pin/v1",
+  "name": "ifcopenshell",
+  "description": "IfcOpenShell: LGPL architectural BIM/IFC schema & geometry toolkit reference for Autodesk Revit interoperability (3DCAD-01, U36). Metadata pin only; no upstream code vendored.",
+  "repository": "https://github.com/IfcOpenShell/IfcOpenShell",
+  "branch": "HEAD",
+  "licence": "LGPL-3.0-or-later",
+  "commit": "a08db32be551d89b37b0e8522e84d12586d3f9b0",
+  "checked_on": "2026-12-29",
+  "licence_hash_verified": false,
+  "isolation": {
+    "vendored": false,
+    "linked_or_compiled": false,
+    "silent_weight_bundle": false,
+    "rule": "Read-only metadata pin. Invoke strictly as an arm's-length CLI subprocess inside an isolated sandbox (CCR-6); never link into MIT/Apache crates."
+  }
+}

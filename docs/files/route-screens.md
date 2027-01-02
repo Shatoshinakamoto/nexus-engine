@@ -14,7 +14,7 @@ the routes in `claude-ui/src/shared/endpoints.ts` (CWE-749).
 | A screen uses another route for the same thing | 107 |
 | For other programs | 126 |
 | For developers | 155 |
-| Open: a screen is planned | 1 |
+| Open: a screen is planned | 61 |
 
 | Route | Service | Screen, or why there is none |
 |---|---|---|
@@ -116,6 +116,7 @@ the routes in `claude-ui/src/shared/endpoints.ts` (CWE-749).
 | `DELETE /v1/nexus/distributed/sweep/peers/:peer_id` | runtime | Runtime |
 | `DELETE /v1/nexus/quorums/:quorum_id` | runtime | Runtime |
 | `DELETE /v1/nexus/sessions/:id/authors/:author` | runtime | a conversation that runs inside the runtime; Chat has undo, going back, branches and settings for its own conversations |
+| `DELETE /v1/nexus/waits/:id` | runtime | open, UIX-40: added on 2026-12-28 to 2027-01-02 with no control on a screen yet |
 | `GET /api/ps` | runtime | Chat, Router, RuntimeSessions |
 | `GET /api/tags` | runtime | Chat, Home, Models, Settings, Swarm |
 | `GET /api/v1/models` | runtime | the standard address other programs use; the Chat, Studio and Models pages offer the same through the app |
@@ -162,8 +163,8 @@ the routes in `claude-ui/src/shared/endpoints.ts` (CWE-749).
 | `GET /v1/nexus/diagnostics` | runtime | RuntimeDiagnostics |
 | `GET /v1/nexus/diagnostics/decentralized` | runtime | a building block for programs that run inside NEXUS; it has no meaning on its own for a person |
 | `GET /v1/nexus/dialects` | runtime | a description of a feature for programmers: fields, limits and formats |
-| `GET /v1/nexus/direct-load` | runtime | Chat, Runtime |
-| `GET /v1/nexus/direct-load/models` | runtime | Chat, Runtime |
+| `GET /v1/nexus/direct-load` | runtime | Chat, Research, Runtime |
+| `GET /v1/nexus/direct-load/models` | runtime | Chat, Research, Runtime |
 | `GET /v1/nexus/distributed/clusters` | runtime | called by the workers of a distributed run; the person starts and follows the run on Workflows |
 | `GET /v1/nexus/distributed/sweep/peers` | runtime | Runtime, Swarm |
 | `GET /v1/nexus/documents/search` | runtime | a person adds documents, asks and opens the quoted place in Model Workshop, Category database; it keeps them on disk, this index only until the runtime stops |
@@ -171,6 +172,7 @@ the routes in `claude-ui/src/shared/endpoints.ts` (CWE-749).
 | `GET /v1/nexus/embodb/config` | runtime | Tools |
 | `GET /v1/nexus/embodb/status` | runtime | Tools |
 | `GET /v1/nexus/embodb/tools` | runtime | Tools |
+| `GET /v1/nexus/engine/info` | runtime | open, UIX-40: added on 2026-12-28 to 2027-01-02 with no control on a screen yet |
 | `GET /v1/nexus/epistemic/calibration` | runtime | a building block for programs that run inside NEXUS; it has no meaning on its own for a person |
 | `GET /v1/nexus/fit` | runtime | Models, Discover and the model cards show how well a model fits |
 | `GET /v1/nexus/gallery` | runtime | Activity, Chat, ModelWorkshop, Runtime, RuntimePublishPreview, Studio |
@@ -187,6 +189,7 @@ the routes in `claude-ui/src/shared/endpoints.ts` (CWE-749).
 | `GET /v1/nexus/handoff/plan` | runtime | called by other computers of a swarm or a mesh, or by the parts of a split model |
 | `GET /v1/nexus/hands/presence` | runtime | Tools |
 | `GET /v1/nexus/helpers` | runtime | the app itself uses it when it starts, stops or asks |
+| `GET /v1/nexus/heretic/descriptor` | runtime | open, UIX-40: added on 2026-12-28 to 2027-01-02 with no control on a screen yet |
 | `GET /v1/nexus/image/contract` | runtime | a description of a feature for programmers: fields, limits and formats |
 | `GET /v1/nexus/image/options` | runtime | Activity, Chat, ModelWorkshop, Runtime, RuntimePublishPreview, Studio |
 | `GET /v1/nexus/isolation` | runtime | a check of a proof, a record or a release, for tests and audits |
@@ -194,6 +197,7 @@ the routes in `claude-ui/src/shared/endpoints.ts` (CWE-749).
 | `GET /v1/nexus/jobs/:job_id` | runtime | ModelWorkshop |
 | `GET /v1/nexus/jobs/:job_id/result` | runtime | ModelWorkshop |
 | `GET /v1/nexus/jobs/events` | runtime | a live stream; the pages read the same facts page by page |
+| `GET /v1/nexus/kv-umfs/consent` | runtime | open, UIX-40: added on 2026-12-28 to 2027-01-02 with no control on a screen yet |
 | `GET /v1/nexus/layer/api-shape/stats` | runtime | a building block for programs that run inside NEXUS; it has no meaning on its own for a person |
 | `GET /v1/nexus/layer/audit/verify` | runtime | a building block for programs that run inside NEXUS; it has no meaning on its own for a person |
 | `GET /v1/nexus/layer/events` | runtime | a building block for programs that run inside NEXUS; it has no meaning on its own for a person |
@@ -203,6 +207,7 @@ the routes in `claude-ui/src/shared/endpoints.ts` (CWE-749).
 | `GET /v1/nexus/layer/spans` | runtime | a building block for programs that run inside NEXUS; it has no meaning on its own for a person |
 | `GET /v1/nexus/layer/stats` | runtime | a building block for programs that run inside NEXUS; it has no meaning on its own for a person |
 | `GET /v1/nexus/layer/ws` | runtime | a building block for programs that run inside NEXUS; it has no meaning on its own for a person |
+| `GET /v1/nexus/media-packs` | runtime | open, UIX-40: added on 2026-12-28 to 2027-01-02 with no control on a screen yet |
 | `GET /v1/nexus/media/consent` | runtime | Activity, Chat, ModelWorkshop, Runtime, RuntimePublishPreview, Studio |
 | `GET /v1/nexus/media/fetch` | runtime | Studio, Gallery and Photo tools send files, show the finished works with their checks, and ask before a job starts |
 | `GET /v1/nexus/media/generation-record` | runtime | Studio, Gallery and Photo tools send files, show the finished works with their checks, and ask before a job starts |
@@ -232,6 +237,8 @@ the routes in `claude-ui/src/shared/endpoints.ts` (CWE-749).
 | `GET /v1/nexus/p2p/control/tool-share` | runtime | P2pWorkspace, Tools |
 | `GET /v1/nexus/p2p/control/tool-share/local-tools` | runtime | P2pWorkspace, Tools |
 | `GET /v1/nexus/p2p/flows/traces` | runtime | Swarm |
+| `GET /v1/nexus/packs` | runtime | open, UIX-40: added on 2026-12-28 to 2027-01-02 with no control on a screen yet |
+| `GET /v1/nexus/packs/llms-txt` | runtime | open, UIX-40: added on 2026-12-28 to 2027-01-02 with no control on a screen yet |
 | `GET /v1/nexus/physics/bandwidth-fit` | runtime | a building block for programs that run inside NEXUS; it has no meaning on its own for a person |
 | `GET /v1/nexus/production/eval-report/:output_digest` | runtime | a check of a proof, a record or a release, for tests and audits |
 | `GET /v1/nexus/production/modification-record` | runtime | a check of a proof, a record or a release, for tests and audits |
@@ -261,6 +268,7 @@ the routes in `claude-ui/src/shared/endpoints.ts` (CWE-749).
 | `GET /v1/nexus/speech/reports` | runtime | a check of a proof, a record or a release, for tests and audits |
 | `GET /v1/nexus/staff/bots` | runtime | a building block for programs that run inside NEXUS; it has no meaning on its own for a person |
 | `GET /v1/nexus/state/commits` | runtime | Runtime |
+| `GET /v1/nexus/storage/audit-policy` | runtime | open, UIX-40: added on 2026-12-28 to 2027-01-02 with no control on a screen yet |
 | `GET /v1/nexus/storage/reports` | runtime | RuntimeDriveHealth |
 | `GET /v1/nexus/supervisor` | runtime | the app itself uses it when it starts, stops or asks |
 | `GET /v1/nexus/swarm/bench/record` | runtime | a check of a proof, a record or a release, for tests and audits |
@@ -286,6 +294,7 @@ the routes in `claude-ui/src/shared/endpoints.ts` (CWE-749).
 | `GET /v1/nexus/telemetry/firing/stream` | runtime | a live stream; the pages read the same facts page by page |
 | `GET /v1/nexus/telemetry/recent` | runtime | RuntimeTelemetry |
 | `GET /v1/nexus/telemetry/stream` | runtime | a live stream; the pages read the same facts page by page |
+| `GET /v1/nexus/toolchains` | runtime | open, UIX-40: added on 2026-12-28 to 2027-01-02 with no control on a screen yet |
 | `GET /v1/nexus/tools/review` | runtime | a check of a proof, a record or a release, for tests and audits |
 | `GET /v1/nexus/tools/review/licence/:tool_id` | runtime | a check of a proof, a record or a release, for tests and audits |
 | `GET /v1/nexus/training/lessons` | runtime | ModelWorkshop |
@@ -297,6 +306,8 @@ the routes in `claude-ui/src/shared/endpoints.ts` (CWE-749).
 | `GET /v1/nexus/video/contract` | runtime | a description of a feature for programmers: fields, limits and formats |
 | `GET /v1/nexus/vision/contract` | runtime | a description of a feature for programmers: fields, limits and formats |
 | `GET /v1/nexus/voice/cascade` | runtime | Talk in Chat runs the same three steps and shows each of them |
+| `GET /v1/nexus/waits` | runtime | open, UIX-40: added on 2026-12-28 to 2027-01-02 with no control on a screen yet |
+| `GET /v1/nexus/waits/mcp-tools` | runtime | open, UIX-40: added on 2026-12-28 to 2027-01-02 with no control on a screen yet |
 | `GET /v1/nexus/wire` | runtime | called by other computers of a swarm or a mesh, or by the parts of a split model |
 | `GET /v1/threads/:id/messages` | runtime | the standard address other programs use; the Chat, Studio and Models pages offer the same through the app |
 | `GET /v1/threads/:id/runs/:run_id` | runtime | the standard address other programs use; the Chat, Studio and Models pages offer the same through the app |
@@ -334,6 +345,7 @@ the routes in `claude-ui/src/shared/endpoints.ts` (CWE-749).
 | `POST /v1/nexus/adapters/library/remove` | runtime | ModelWorkshop |
 | `POST /v1/nexus/adapters/merge` | runtime | a building block with raw numbers of adapter weights; Model Workshop trains, adds and combines add-ons from files |
 | `POST /v1/nexus/adapters/validate` | runtime | a building block with raw numbers of adapter weights; Model Workshop trains, adds and combines add-ons from files |
+| `POST /v1/nexus/approval-surface/audit` | runtime | open, UIX-40: added on 2026-12-28 to 2027-01-02 with no control on a screen yet |
 | `POST /v1/nexus/audio/generate` | runtime | Studio and the Model Workshop start this work as a task that can be followed and stopped |
 | `POST /v1/nexus/audio/generate/stream` | runtime | Studio and the Model Workshop start this work as a task that can be followed and stopped |
 | `POST /v1/nexus/audio/vad` | runtime | Talk in Chat finds the pauses itself while a person speaks |
@@ -344,6 +356,8 @@ the routes in `claude-ui/src/shared/endpoints.ts` (CWE-749).
 | `POST /v1/nexus/av/plan` | runtime | a building block for programs that run inside NEXUS; it has no meaning on its own for a person |
 | `POST /v1/nexus/backends/install-plan` | runtime | plans for outside programs that would run models; none is packaged yet, so there is nothing to install |
 | `POST /v1/nexus/backends/load-plan` | runtime | plans for outside programs that would run models; none is packaged yet, so there is nothing to install |
+| `POST /v1/nexus/bench/anti-goodhart-gate` | runtime | open, UIX-40: added on 2026-12-28 to 2027-01-02 with no control on a screen yet |
+| `POST /v1/nexus/black-hole/self-cost` | runtime | open, UIX-40: added on 2026-12-28 to 2027-01-02 with no control on a screen yet |
 | `POST /v1/nexus/capabilities/execute` | runtime | a description of a feature for programmers: fields, limits and formats |
 | `POST /v1/nexus/catdb/config` | runtime | ModelWorkshop |
 | `POST /v1/nexus/catdb/op` | runtime | ModelWorkshop |
@@ -366,6 +380,7 @@ the routes in `claude-ui/src/shared/endpoints.ts` (CWE-749).
 | `POST /v1/nexus/contracts/grammar` | runtime | a description of a feature for programmers: fields, limits and formats |
 | `POST /v1/nexus/contracts/trap` | runtime | a description of a feature for programmers: fields, limits and formats |
 | `POST /v1/nexus/contracts/trap/invoke` | runtime | a description of a feature for programmers: fields, limits and formats |
+| `POST /v1/nexus/conversion-fidelity/evaluate` | runtime | open, UIX-40: added on 2026-12-28 to 2027-01-02 with no control on a screen yet |
 | `POST /v1/nexus/convert/export-legacy` | runtime | Studio and the Model Workshop start this work as a task that can be followed and stopped |
 | `POST /v1/nexus/convert/linearize-ssm` | runtime | Studio and the Model Workshop start this work as a task that can be followed and stopped |
 | `POST /v1/nexus/convert/stream` | runtime | a live stream; the pages read the same facts page by page |
@@ -383,7 +398,8 @@ the routes in `claude-ui/src/shared/endpoints.ts` (CWE-749).
 | `POST /v1/nexus/diagnostics/delete` | runtime | RuntimeDiagnostics |
 | `POST /v1/nexus/diagnostics/export` | runtime | RuntimeDiagnostics |
 | `POST /v1/nexus/dialects` | runtime | a description of a feature for programmers: fields, limits and formats |
-| `POST /v1/nexus/direct-load` | runtime | Chat, Runtime |
+| `POST /v1/nexus/diff-explain/outline` | runtime | open, UIX-40: added on 2026-12-28 to 2027-01-02 with no control on a screen yet |
+| `POST /v1/nexus/direct-load` | runtime | Chat, Research, Runtime |
 | `POST /v1/nexus/dispatch` | runtime | a building block for programs that run inside NEXUS; it has no meaning on its own for a person |
 | `POST /v1/nexus/distributed/cluster/configure` | runtime | called by the workers of a distributed run; the person starts and follows the run on Workflows |
 | `POST /v1/nexus/distributed/grow` | runtime | called by the workers of a distributed run; the person starts and follows the run on Workflows |
@@ -399,17 +415,24 @@ the routes in `claude-ui/src/shared/endpoints.ts` (CWE-749).
 | `POST /v1/nexus/documents/vector-search` | runtime | a person adds documents, asks and opens the quoted place in Model Workshop, Category database; it keeps them on disk, this index only until the runtime stops |
 | `POST /v1/nexus/embodb/config` | runtime | Tools |
 | `POST /v1/nexus/embodb/tool` | runtime | a building block for programs that run inside NEXUS; it has no meaning on its own for a person |
+| `POST /v1/nexus/engine/benchmark-tag` | runtime | open, UIX-40: added on 2026-12-28 to 2027-01-02 with no control on a screen yet |
+| `POST /v1/nexus/engine/conformance` | runtime | open, UIX-40: added on 2026-12-28 to 2027-01-02 with no control on a screen yet |
 | `POST /v1/nexus/engrams/build` | runtime | a building block for programs that run inside NEXUS; it has no meaning on its own for a person |
 | `POST /v1/nexus/engrams/mount` | runtime | a building block for programs that run inside NEXUS; it has no meaning on its own for a person |
 | `POST /v1/nexus/engrams/query` | runtime | a building block for programs that run inside NEXUS; it has no meaning on its own for a person |
 | `POST /v1/nexus/engrams/unmount` | runtime | a building block for programs that run inside NEXUS; it has no meaning on its own for a person |
 | `POST /v1/nexus/epistemic/observe` | runtime | a building block for programs that run inside NEXUS; it has no meaning on its own for a person |
 | `POST /v1/nexus/eval/canary` | runtime | a check of a proof, a record or a release, for tests and audits |
+| `POST /v1/nexus/external-models/audit` | runtime | open, UIX-40: added on 2026-12-28 to 2027-01-02 with no control on a screen yet |
+| `POST /v1/nexus/fair-economics/check` | runtime | open, UIX-40: added on 2026-12-28 to 2027-01-02 with no control on a screen yet |
 | `POST /v1/nexus/format/verify` | runtime | Models, Runtime |
+| `POST /v1/nexus/frontmatter/ground-signers` | runtime | open, UIX-40: added on 2026-12-28 to 2027-01-02 with no control on a screen yet |
 | `POST /v1/nexus/gallery/remove` | runtime | Studio |
+| `POST /v1/nexus/gemini/translate` | runtime | open, UIX-40: added on 2026-12-28 to 2027-01-02 with no control on a screen yet |
 | `POST /v1/nexus/governor/config` | runtime | FourthMode, Runtime |
 | `POST /v1/nexus/governor/evaluate` | runtime | FourthMode, Runtime |
 | `POST /v1/nexus/gpu/tensors` | runtime | RuntimeGpu |
+| `POST /v1/nexus/grants/recompute` | runtime | open, UIX-40: added on 2026-12-28 to 2027-01-02 with no control on a screen yet |
 | `POST /v1/nexus/graphs/import` | runtime | a building block for programs that run inside NEXUS; it has no meaning on its own for a person |
 | `POST /v1/nexus/graphs/run` | runtime | a building block for programs that run inside NEXUS; it has no meaning on its own for a person |
 | `POST /v1/nexus/grow/determined-size` | runtime | an experimental layer that is not joined to the model that answers in Chat, so a screen would promise an effect it does not have |
@@ -426,7 +449,9 @@ the routes in `claude-ui/src/shared/endpoints.ts` (CWE-749).
 | `POST /v1/nexus/hands/presence` | runtime | Tools |
 | `POST /v1/nexus/harvest/multi-teacher` | runtime | the training run itself adds checked rows, exports them and thins them out; Memory, Training data shows, filters and removes them |
 | `POST /v1/nexus/harvest/teacher` | runtime | the training run itself adds checked rows, exports them and thins them out; Memory, Training data shows, filters and removes them |
+| `POST /v1/nexus/heretic/plan` | runtime | open, UIX-40: added on 2026-12-28 to 2027-01-02 with no control on a screen yet |
 | `POST /v1/nexus/hub/lookup` | runtime | Models, Discover asks Hugging Face through the app |
+| `POST /v1/nexus/hw/evaluate-placement` | runtime | open, UIX-40: added on 2026-12-28 to 2027-01-02 with no control on a screen yet |
 | `POST /v1/nexus/image/generate` | runtime | Studio and the Model Workshop start this work as a task that can be followed and stopped |
 | `POST /v1/nexus/jarvis/turn` | runtime | a building block for programs that run inside NEXUS; it has no meaning on its own for a person |
 | `POST /v1/nexus/jobs/:job_id/cancel` | runtime | Activity |
@@ -453,6 +478,9 @@ the routes in `claude-ui/src/shared/endpoints.ts` (CWE-749).
 | `POST /v1/nexus/jobs/text-adapter` | runtime | Studio and the Model Workshop start this work as a task that can be followed and stopped |
 | `POST /v1/nexus/jobs/video` | runtime | Studio and the Model Workshop start this work as a task that can be followed and stopped |
 | `POST /v1/nexus/jobs/voice-finetune` | runtime | Studio and the Model Workshop start this work as a task that can be followed and stopped |
+| `POST /v1/nexus/kv-umfs/consent` | runtime | open, UIX-40: added on 2026-12-28 to 2027-01-02 with no control on a screen yet |
+| `POST /v1/nexus/kv/stride-plan` | runtime | open, UIX-40: added on 2026-12-28 to 2027-01-02 with no control on a screen yet |
+| `POST /v1/nexus/kv/validate-receipt` | runtime | open, UIX-40: added on 2026-12-28 to 2027-01-02 with no control on a screen yet |
 | `POST /v1/nexus/latent/exchange` | runtime | called by other computers of a swarm or a mesh, or by the parts of a split model |
 | `POST /v1/nexus/layer/cancel` | runtime | a building block for programs that run inside NEXUS; it has no meaning on its own for a person |
 | `POST /v1/nexus/media/:id/inject` | runtime | Studio, Gallery and Photo tools send files, show the finished works with their checks, and ask before a job starts |
@@ -476,6 +504,7 @@ the routes in `claude-ui/src/shared/endpoints.ts` (CWE-749).
 | `POST /v1/nexus/mesh/sync` | runtime | called by other computers of a swarm or a mesh, or by the parts of a split model |
 | `POST /v1/nexus/mesh/tombstone` | runtime | called by other computers of a swarm or a mesh, or by the parts of a split model |
 | `POST /v1/nexus/metadata/sanitize` | runtime | a check of a proof, a record or a release, for tests and audits |
+| `POST /v1/nexus/model-yaml/validate` | runtime | open, UIX-40: added on 2026-12-28 to 2027-01-02 with no control on a screen yet |
 | `POST /v1/nexus/models/carve` | runtime | Studio and the Model Workshop start this work as a task that can be followed and stopped |
 | `POST /v1/nexus/models/merge-delta` | runtime | Studio and the Model Workshop start this work as a task that can be followed and stopped |
 | `POST /v1/nexus/models/verify-merkle` | runtime | a check of a proof, a record or a release, for tests and audits |
@@ -492,6 +521,9 @@ the routes in `claude-ui/src/shared/endpoints.ts` (CWE-749).
 | `POST /v1/nexus/offline` | runtime | Models, Settings |
 | `POST /v1/nexus/open-knowledge/search` | runtime | ModelWorkshop |
 | `POST /v1/nexus/open-knowledge/sql-check` | runtime | ModelWorkshop |
+| `POST /v1/nexus/openlife/controller-evaluate` | runtime | open, UIX-40: added on 2026-12-28 to 2027-01-02 with no control on a screen yet |
+| `POST /v1/nexus/openlife/evaluate` | runtime | open, UIX-40: added on 2026-12-28 to 2027-01-02 with no control on a screen yet |
+| `POST /v1/nexus/openrouter/validate-catalog` | runtime | open, UIX-40: added on 2026-12-28 to 2027-01-02 with no control on a screen yet |
 | `POST /v1/nexus/p2p/control/account/begin` | runtime | P2pWorkspace |
 | `POST /v1/nexus/p2p/control/account/cancel` | runtime | P2pWorkspace |
 | `POST /v1/nexus/p2p/control/account/sessions/end` | runtime | P2pWorkspace |
@@ -511,6 +543,8 @@ the routes in `claude-ui/src/shared/endpoints.ts` (CWE-749).
 | `POST /v1/nexus/p2p/control/tool-share/start` | runtime | P2pWorkspace, Tools |
 | `POST /v1/nexus/p2p/control/tool-share/stop` | runtime | P2pWorkspace, Tools |
 | `POST /v1/nexus/p2p/flows/validate` | runtime | Swarm |
+| `POST /v1/nexus/packs/validate-contract` | runtime | open, UIX-40: added on 2026-12-28 to 2027-01-02 with no control on a screen yet |
+| `POST /v1/nexus/packs/validate-custom` | runtime | open, UIX-40: added on 2026-12-28 to 2027-01-02 with no control on a screen yet |
 | `POST /v1/nexus/pipe/execute` | runtime | called by other computers of a swarm or a mesh, or by the parts of a split model |
 | `POST /v1/nexus/pipe/slices` | runtime | called by other computers of a swarm or a mesh, or by the parts of a split model |
 | `POST /v1/nexus/ports/evaluate` | runtime | a description of a feature for programmers: fields, limits and formats |
@@ -528,12 +562,16 @@ the routes in `claude-ui/src/shared/endpoints.ts` (CWE-749).
 | `POST /v1/nexus/production/text` | runtime | Studio, Gallery and Photo tools send files, show the finished works with their checks, and ask before a job starts |
 | `POST /v1/nexus/production/verify-file` | runtime | Studio |
 | `POST /v1/nexus/production/verify-output` | runtime | Activity, Chat, ModelWorkshop, Runtime, RuntimePublishPreview, Studio |
+| `POST /v1/nexus/prompts/frame` | runtime | open, UIX-40: added on 2026-12-28 to 2027-01-02 with no control on a screen yet |
 | `POST /v1/nexus/public/catdb/:db/query` | runtime | called by other computers of a swarm or a mesh, or by the parts of a split model |
 | `POST /v1/nexus/quorums` | runtime | Runtime |
 | `POST /v1/nexus/quorums/evaluate` | runtime | Runtime |
+| `POST /v1/nexus/rattle/validate-contract` | runtime | open, UIX-40: added on 2026-12-28 to 2027-01-02 with no control on a screen yet |
 | `POST /v1/nexus/realtime/channel` | runtime | a description of a feature for programmers: fields, limits and formats |
 | `POST /v1/nexus/records/remote` | runtime | called by other computers of a swarm or a mesh, or by the parts of a split model |
 | `POST /v1/nexus/repro/pack` | runtime | a check of a proof, a record or a release, for tests and audits |
+| `POST /v1/nexus/resilience/canary-probe` | runtime | open, UIX-40: added on 2026-12-28 to 2027-01-02 with no control on a screen yet |
+| `POST /v1/nexus/resilience/repro-capsule` | runtime | open, UIX-40: added on 2026-12-28 to 2027-01-02 with no control on a screen yet |
 | `POST /v1/nexus/retrieval/model-defaults` | runtime | Chat, RuntimeRetrieval |
 | `POST /v1/nexus/retrieval/resolve` | runtime | RuntimeRetrieval |
 | `POST /v1/nexus/retrieval/settings` | runtime | RuntimeRetrieval |
@@ -546,6 +584,10 @@ the routes in `claude-ui/src/shared/endpoints.ts` (CWE-749).
 | `POST /v1/nexus/safeguards/evaluate` | runtime | Runtime |
 | `POST /v1/nexus/safeguards/profile` | runtime | Runtime |
 | `POST /v1/nexus/safeguards/toggle` | runtime | Runtime, RuntimeDiagnostics |
+| `POST /v1/nexus/safety/broad-screen-eval` | runtime | open, UIX-40: added on 2026-12-28 to 2027-01-02 with no control on a screen yet |
+| `POST /v1/nexus/security/anomaly-eval` | runtime | open, UIX-40: added on 2026-12-28 to 2027-01-02 with no control on a screen yet |
+| `POST /v1/nexus/security/mcp-poison-scan` | runtime | open, UIX-40: added on 2026-12-28 to 2027-01-02 with no control on a screen yet |
+| `POST /v1/nexus/security/mpa-verify` | runtime | open, UIX-40: added on 2026-12-28 to 2027-01-02 with no control on a screen yet |
 | `POST /v1/nexus/self-train/apoptosis` | runtime | an experimental layer that is not joined to the model that answers in Chat, so a screen would promise an effect it does not have |
 | `POST /v1/nexus/self-train/bisect` | runtime | an experimental layer that is not joined to the model that answers in Chat, so a screen would promise an effect it does not have |
 | `POST /v1/nexus/self-train/compile-rules` | runtime | an experimental layer that is not joined to the model that answers in Chat, so a screen would promise an effect it does not have |
@@ -572,10 +614,14 @@ the routes in `claude-ui/src/shared/endpoints.ts` (CWE-749).
 | `POST /v1/nexus/slices/pin` | runtime | a building block for programs that run inside NEXUS; it has no meaning on its own for a person |
 | `POST /v1/nexus/slices/plan` | runtime | ModelWorkshop, RuntimeDriveHealth |
 | `POST /v1/nexus/slices/resize-inflight` | runtime | a building block for programs that run inside NEXUS; it has no meaning on its own for a person |
+| `POST /v1/nexus/spec2proj/affected-tests` | runtime | open, UIX-40: added on 2026-12-28 to 2027-01-02 with no control on a screen yet |
+| `POST /v1/nexus/spec2proj/plan` | runtime | open, UIX-40: added on 2026-12-28 to 2027-01-02 with no control on a screen yet |
+| `POST /v1/nexus/spec2proj/scaffold` | runtime | open, UIX-40: added on 2026-12-28 to 2027-01-02 with no control on a screen yet |
 | `POST /v1/nexus/speculative/preview` | runtime | a building block for programs that run inside NEXUS; it has no meaning on its own for a person |
 | `POST /v1/nexus/speech/generate/stream` | runtime | Studio and the Model Workshop start this work as a task that can be followed and stopped |
 | `POST /v1/nexus/speech/reports` | runtime | a check of a proof, a record or a release, for tests and audits |
 | `POST /v1/nexus/speech/score` | runtime | a check of a proof, a record or a release, for tests and audits |
+| `POST /v1/nexus/square-gate/evaluate` | runtime | open, UIX-40: added on 2026-12-28 to 2027-01-02 with no control on a screen yet |
 | `POST /v1/nexus/staff/bots` | runtime | a building block for programs that run inside NEXUS; it has no meaning on its own for a person |
 | `POST /v1/nexus/state/checkout` | runtime | a building block for programs that run inside NEXUS; it has no meaning on its own for a person |
 | `POST /v1/nexus/state/context` | runtime | a building block for programs that run inside NEXUS; it has no meaning on its own for a person |
@@ -613,6 +659,7 @@ the routes in `claude-ui/src/shared/endpoints.ts` (CWE-749).
 | `POST /v1/nexus/swarm/share/seed` | runtime | Swarm |
 | `POST /v1/nexus/swarm/share/stop` | runtime | Swarm |
 | `POST /v1/nexus/swarm/share/use` | runtime | Swarm |
+| `POST /v1/nexus/swarm/validate-board` | runtime | open, UIX-40: added on 2026-12-28 to 2027-01-02 with no control on a screen yet |
 | `POST /v1/nexus/sweep/run` | runtime | Chat, RuntimeRetrieval |
 | `POST /v1/nexus/sweep/stream` | runtime | a live stream; the pages read the same facts page by page |
 | `POST /v1/nexus/sweeps/:id/:action` | runtime | Studio and the Model Workshop start this work as a task that can be followed and stopped |
@@ -628,8 +675,10 @@ the routes in `claude-ui/src/shared/endpoints.ts` (CWE-749).
 | `POST /v1/nexus/tasks/slice-merge` | runtime | called by other computers of a swarm or a mesh, or by the parts of a split model |
 | `POST /v1/nexus/tasks/slice-run` | runtime | ModelWorkshop, RuntimeDriveHealth |
 | `POST /v1/nexus/tasks/speech` | runtime | Studio |
+| `POST /v1/nexus/tee/validate-profile` | runtime | open, UIX-40: added on 2026-12-28 to 2027-01-02 with no control on a screen yet |
 | `POST /v1/nexus/telemetry/firing/capture` | runtime | RuntimeFiring |
 | `POST /v1/nexus/tokens/count` | runtime | the standard address other programs use; the Chat, Studio and Models pages offer the same through the app |
+| `POST /v1/nexus/toolchains/check-release` | runtime | open, UIX-40: added on 2026-12-28 to 2027-01-02 with no control on a screen yet |
 | `POST /v1/nexus/tools/review` | runtime | a check of a proof, a record or a release, for tests and audits |
 | `POST /v1/nexus/training/lessons` | runtime | ModelWorkshop |
 | `POST /v1/nexus/training/orders` | runtime | Develop, Runtime, Settings, Setup, Tools, Workflows |
@@ -638,6 +687,7 @@ the routes in `claude-ui/src/shared/endpoints.ts` (CWE-749).
 | `POST /v1/nexus/tuner/profile` | runtime | Runtime |
 | `POST /v1/nexus/tuner/sla` | runtime | checks a target for answer times against numbers that a test run measured |
 | `POST /v1/nexus/uacl/policy` | runtime | a building block for programs that run inside NEXUS; it has no meaning on its own for a person |
+| `POST /v1/nexus/umfs/validate` | runtime | open, UIX-40: added on 2026-12-28 to 2027-01-02 with no control on a screen yet |
 | `POST /v1/nexus/updates/inspect` | runtime | ModelWorkshop |
 | `POST /v1/nexus/updates/pack` | runtime | ModelWorkshop |
 | `POST /v1/nexus/updates/unpack` | runtime | ModelWorkshop |
@@ -649,6 +699,16 @@ the routes in `claude-ui/src/shared/endpoints.ts` (CWE-749).
 | `POST /v1/nexus/vision/zero-shot` | runtime | numbers of a picture for search programs; in Chat a person asks about a picture |
 | `POST /v1/nexus/voice/cascade` | runtime | Talk in Chat runs the same three steps and shows each of them |
 | `POST /v1/nexus/voice/cascade/run` | runtime | Talk in Chat runs the same three steps and shows each of them |
+| `POST /v1/nexus/wait-dag/live-step` | runtime | open, UIX-40: added on 2026-12-28 to 2027-01-02 with no control on a screen yet |
+| `POST /v1/nexus/wait-dag/live-wake` | runtime | open, UIX-40: added on 2026-12-28 to 2027-01-02 with no control on a screen yet |
+| `POST /v1/nexus/wait-dag/mcp-call` | runtime | open, UIX-40: added on 2026-12-28 to 2027-01-02 with no control on a screen yet |
+| `POST /v1/nexus/wait-dag/plan` | runtime | open, UIX-40: added on 2026-12-28 to 2027-01-02 with no control on a screen yet |
+| `POST /v1/nexus/wait-dag/select` | runtime | open, UIX-40: added on 2026-12-28 to 2027-01-02 with no control on a screen yet |
+| `POST /v1/nexus/wait-dag/validate-state` | runtime | open, UIX-40: added on 2026-12-28 to 2027-01-02 with no control on a screen yet |
+| `POST /v1/nexus/waits` | runtime | open, UIX-40: added on 2026-12-28 to 2027-01-02 with no control on a screen yet |
+| `POST /v1/nexus/waits/event` | runtime | open, UIX-40: added on 2026-12-28 to 2027-01-02 with no control on a screen yet |
+| `POST /v1/nexus/waits/mcp-call` | runtime | open, UIX-40: added on 2026-12-28 to 2027-01-02 with no control on a screen yet |
+| `POST /v1/nexus/waits/ready` | runtime | open, UIX-40: added on 2026-12-28 to 2027-01-02 with no control on a screen yet |
 | `POST /v1/nexus/workspaces/create` | runtime | a store of named values for agents that work together; people have projects in Chat for this (UIX-19) |
 | `POST /v1/nexus/workspaces/get` | runtime | a store of named values for agents that work together; people have projects in Chat for this (UIX-19) |
 | `POST /v1/nexus/workspaces/put` | runtime | a store of named values for agents that work together; people have projects in Chat for this (UIX-19) |

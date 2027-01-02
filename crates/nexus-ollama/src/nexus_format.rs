@@ -37,6 +37,8 @@ pub const NEXUS_MAGIC: [u8; 8] = *b"NEXUS\x00\x01\x00";
 pub const NEXUS_HEADER_SIZE: usize = 64;
 /// Tensor payload alignment in bytes (cache-line & AVX-512 aligned).
 pub const NEXUS_ALIGNMENT: usize = 64;
+/// Sector-aligned tensor payload alignment compatible with `O_DIRECT` / `FILE_FLAG_NO_BUFFERING` (`HWOPT-16`).
+pub const NEXUS_DIRECT_IO_ALIGNMENT: usize = 4096;
 /// Current `.nexus` container format version.
 pub const NEXUS_FORMAT_VERSION: u32 = 1;
 /// Maximum JSON manifest size allowed when loading untrusted `.nexus` files (64 MiB, `CWE-400`).
@@ -141,6 +143,16 @@ impl NexusHeader {
             payload_len,
             manifest_sha256,
         })
+    }
+
+    /// True when the container header and payload start align to >= 4 KiB sectors
+    /// so cold extents can be read via `O_DIRECT` / `FILE_FLAG_NO_BUFFERING` without
+    /// bounce-buffering (`HWOPT-16`).
+    pub fn is_direct_io_aligned(&self) -> bool {
+        let align = usize::from(self.alignment);
+        align >= NEXUS_DIRECT_IO_ALIGNMENT
+            && align.is_power_of_two()
+            && (self.payload_offset as usize).is_multiple_of(align)
     }
 }
 

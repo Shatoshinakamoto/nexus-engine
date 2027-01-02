@@ -316,6 +316,8 @@ pub struct RuntimeAppState {
         tokio::sync::Mutex<Option<crate::cognitive_workspace::CognitiveWorkspace>>,
     /// Binary latent thought bus (CAP-543): in-memory mailboxes for `POST /v1/nexus/latent/exchange`.
     pub latent_bus: std::sync::Mutex<crate::latent_bus::LatentBus>,
+    /// U40 (WAIT-01..05): bounded non-interrupting parallel wait board.
+    pub wait_board: std::sync::Mutex<crate::wait_board::WaitBoard>,
     pub dataset_ledger: RwLock<crate::fourth_mode::NxDatasetLedger>,
     /// Exported ledger rows as a training source (`UNX-FMT-19` / `UNX-D17`);
     /// bounded, in memory only, with the withdraw / output registry.
@@ -648,6 +650,15 @@ impl RuntimeAppState {
             cognitive_git: RwLock::new(cognitive_git),
             cognitive_workspace: tokio::sync::Mutex::new(None),
             latent_bus: std::sync::Mutex::new(crate::latent_bus::LatentBus::new()),
+            wait_board: std::sync::Mutex::new(
+                state_file
+                    .as_ref()
+                    .and_then(|p| p.parent())
+                    .map(|dir| dir.join("wait-board.json"))
+                    .filter(|p| p.is_file())
+                    .and_then(|p| crate::wait_board::WaitBoard::load_from_file(&p).ok())
+                    .unwrap_or_default(),
+            ),
             dataset_ledger: RwLock::new(dataset_ledger),
             ledger_exports: RwLock::new(crate::dataset_ledger_export::LedgerExportRegistry::new()),
             produced_components: RwLock::new(
@@ -1846,6 +1857,17 @@ const MANAGEMENT_READ_EXACT: &[&str] = &[
     "/v1/nexus/bench/pick",
     // KNOW-04 (Section A-8): read-only bundled open-knowledge catalog metadata.
     "/v1/nexus/open-knowledge/sources",
+    // U40 / U42: management-gated wait timer reads and starter pack catalog metadata.
+    "/v1/nexus/waits",
+    "/v1/nexus/waits/mcp-tools",
+    "/v1/nexus/packs",
+    "/v1/nexus/packs/llms-txt",
+    "/v1/nexus/toolchains",
+    "/v1/nexus/media-packs",
+    "/v1/nexus/heretic/descriptor",
+    "/v1/nexus/kv-umfs/consent",
+    "/v1/nexus/storage/audit-policy",
+    "/v1/nexus/engine/info",
 ];
 
 /// Management route families for writes (`UNX-API-06`). Since 2026-12-26 every write is management by default, so a new
@@ -1980,6 +2002,13 @@ const MANAGEMENT_PREFIXES: &[&str] = &[
     "/v1/nexus/diagnostics/",
     // KNOW-04 (Section A-8): management-gated open-knowledge search/plan preview and read-only SQL check.
     "/v1/nexus/open-knowledge/",
+    // U40 / U42: management-gated wait timers, dynamic pack validation, and SPEC2PROJ DAG planning.
+    "/v1/nexus/waits/",
+    "/v1/nexus/wait-dag/",
+    "/v1/nexus/resilience/",
+    "/v1/nexus/openlife/",
+    "/v1/nexus/packs/",
+    "/v1/nexus/spec2proj/",
     "/v1/nexus/speculative/preview",
     "/v1/nexus/state/",
     // SECURITY: state-patch streams write a SQLite store, the debugger pauses/edits generations and the tuner
@@ -2090,6 +2119,19 @@ fn gate_refused(service: &'static str, cause: &'static str) {
         cause,
         "",
     );
+}
+
+/// A request that names a tenant or a workspace closes the default prompt prefix cache for the whole process
+/// ([`crate::engine::keep_callers_apart`]), before the request reaches a model.
+///
+/// Security: callers that must stay apart never share cached prompts (CWE-524, CWE-208, NIST AC-4). A caller can only
+/// switch reuse off with these headers, never on.
+async fn keep_callers_apart_middleware(req: Request, next: Next) -> Response {
+    let headers = req.headers();
+    if headers.contains_key("x-nexus-tenant") || headers.contains_key("x-nexus-workspace") {
+        crate::engine::keep_callers_apart();
+    }
+    next.run(req).await
 }
 
 /// Management-route guard (`UNX-API-06`): management requests are refused
@@ -3143,6 +3185,298 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         .route(
             "/v1/nexus/open-knowledge/sql-check",
             post(crate::open_knowledge_routes::handle_sql_check),
+        )
+        // U40 / U42: live management-gated WaitBoard, Starter Packs, and SPEC2PROJ routes.
+        .route(
+            "/v1/nexus/waits",
+            get(crate::wait_pack_routes::handle_waits_list)
+                .post(crate::wait_pack_routes::handle_waits_register),
+        )
+        .route(
+            "/v1/nexus/waits/:id",
+            axum::routing::delete(crate::wait_pack_routes::handle_waits_cancel),
+        )
+        .route(
+            "/v1/nexus/waits/event",
+            post(crate::wait_pack_routes::handle_waits_event),
+        )
+        .route(
+            "/v1/nexus/waits/ready",
+            post(crate::wait_pack_routes::handle_waits_ready),
+        )
+        .route(
+            "/v1/nexus/waits/mcp-tools",
+            get(crate::wait_pack_routes::handle_waits_mcp_tools),
+        )
+        .route(
+            "/v1/nexus/waits/mcp-call",
+            post(crate::wait_pack_routes::handle_waits_mcp_call),
+        )
+        .route(
+            "/v1/nexus/packs",
+            get(crate::wait_pack_routes::handle_packs),
+        )
+        .route(
+            "/v1/nexus/packs/validate-custom",
+            post(crate::wait_pack_routes::handle_packs_validate_custom),
+        )
+        .route(
+            "/v1/nexus/spec2proj/plan",
+            post(crate::wait_pack_routes::handle_spec2proj_plan),
+        )
+        .route(
+            "/v1/nexus/spec2proj/scaffold",
+            post(crate::wait_pack_routes::handle_spec2proj_scaffold),
+        )
+        // Batch 630: OWASP LLM06 canary scan, MPA k-of-n export gate, off-hours anomaly audit,
+        // Blood contracts/llms.txt/affected-tests, and H100/B200 GPU TEE profile validation.
+        .route(
+            "/v1/nexus/packs/llms-txt",
+            get(crate::batch630_routes::handle_packs_llms_txt),
+        )
+        .route(
+            "/v1/nexus/packs/validate-contract",
+            post(crate::batch630_routes::handle_packs_validate_contract),
+        )
+        .route(
+            "/v1/nexus/spec2proj/affected-tests",
+            post(crate::batch630_routes::handle_spec2proj_affected_tests),
+        )
+        .route(
+            "/v1/nexus/security/mcp-poison-scan",
+            post(crate::batch630_routes::handle_mcp_poison_scan),
+        )
+        .route(
+            "/v1/nexus/security/mpa-verify",
+            post(crate::batch630_routes::handle_mpa_verify),
+        )
+        .route(
+            "/v1/nexus/security/anomaly-eval",
+            post(crate::batch630_routes::handle_anomaly_eval),
+        )
+        .route(
+            "/v1/nexus/tee/validate-profile",
+            post(crate::batch630_routes::handle_tee_validate_profile),
+        )
+        // Batch 631: Phase 1 opt-in Blood/FTLC toolchains, dual-compiler release gate, Anti-Goodhart & Rattle.
+        .route(
+            "/v1/nexus/toolchains",
+            get(crate::batch631_routes::handle_toolchains),
+        )
+        .route(
+            "/v1/nexus/toolchains/check-release",
+            post(crate::batch631_routes::handle_toolchains_check_release),
+        )
+        .route(
+            "/v1/nexus/bench/anti-goodhart-gate",
+            post(crate::batch631_routes::handle_anti_goodhart_gate),
+        )
+        .route(
+            "/v1/nexus/rattle/validate-contract",
+            post(crate::batch631_routes::handle_rattle_validate_contract),
+        )
+        // Batch 632: OpenLife safety invariants, StrideKV, honest 4-bucket HorizonKV, SmolSwarm & media packs.
+        .route(
+            "/v1/nexus/openlife/evaluate",
+            post(crate::batch632_routes::handle_openlife_evaluate),
+        )
+        .route(
+            "/v1/nexus/kv/stride-plan",
+            post(crate::batch632_routes::handle_kv_stride_plan),
+        )
+        .route(
+            "/v1/nexus/kv/validate-receipt",
+            post(crate::batch632_routes::handle_kv_validate_receipt),
+        )
+        .route(
+            "/v1/nexus/swarm/validate-board",
+            post(crate::batch632_routes::handle_swarm_validate_board),
+        )
+        .route(
+            "/v1/nexus/media-packs",
+            get(crate::batch632_routes::handle_media_packs),
+        )
+        // Batch 633: NEXUS-UMFS-v1 validator, opt-in AGPL-3.0 Heretic CLI adapter & 3-axis HW/k-pool/Möbius matrix.
+        .route(
+            "/v1/nexus/umfs/validate",
+            post(crate::batch633_routes::handle_umfs_validate),
+        )
+        .route(
+            "/v1/nexus/heretic/descriptor",
+            get(crate::batch633_routes::handle_heretic_descriptor),
+        )
+        .route(
+            "/v1/nexus/heretic/plan",
+            post(crate::batch633_routes::handle_heretic_plan),
+        )
+        .route(
+            "/v1/nexus/hw/evaluate-placement",
+            post(crate::batch633_routes::handle_hw_evaluate_placement),
+        )
+        // Batch 634: Octopus-SI-OS grants/storage policy, NTI-117 model.yaml, NTI-111/144 framing.
+        .route(
+            "/v1/nexus/grants/recompute",
+            post(crate::batch634_routes::handle_grants_recompute),
+        )
+        .route(
+            "/v1/nexus/model-yaml/validate",
+            post(crate::batch634_routes::handle_model_yaml_validate),
+        )
+        .route(
+            "/v1/nexus/prompts/frame",
+            post(crate::batch634_routes::handle_prompts_frame),
+        )
+        .route(
+            "/v1/nexus/storage/audit-policy",
+            get(crate::batch634_routes::handle_storage_audit_policy),
+        )
+        // Batch 635: Whitepaper v5/v6 self-cost, fair-economics & KV/UMFS/Heretic consent (<=16 KiB).
+        .route(
+            "/v1/nexus/black-hole/self-cost",
+            post(crate::batch634_routes::handle_black_hole_self_cost).layer(DefaultBodyLimit::max(
+                crate::batch634_routes::MAX_BATCH635_BODY_BYTES,
+            )),
+        )
+        .route(
+            "/v1/nexus/fair-economics/check",
+            post(crate::batch634_routes::handle_fair_economics_check).layer(DefaultBodyLimit::max(
+                crate::batch634_routes::MAX_BATCH635_BODY_BYTES,
+            )),
+        )
+        .route(
+            "/v1/nexus/kv-umfs/consent",
+            get(crate::batch634_routes::handle_kv_umfs_consent_get)
+                .post(crate::batch634_routes::handle_kv_umfs_consent_post)
+                .layer(DefaultBodyLimit::max(
+                    crate::batch634_routes::MAX_BATCH635_BODY_BYTES,
+                )),
+        )
+        .route(
+            "/v1/nexus/square-gate/evaluate",
+            post(crate::batch637_routes::handle_square_gate_evaluate).layer(DefaultBodyLimit::max(
+                crate::batch637_routes::MAX_BATCH637_BODY_BYTES,
+            )),
+        )
+        .route(
+            "/v1/nexus/engine/conformance",
+            post(crate::batch637_routes::handle_engine_conformance).layer(DefaultBodyLimit::max(
+                crate::batch637_routes::MAX_BATCH637_BODY_BYTES,
+            )),
+        )
+        .route(
+            "/v1/nexus/approval-surface/audit",
+            post(crate::batch637_routes::handle_approval_surface_audit).layer(
+                DefaultBodyLimit::max(crate::batch637_routes::MAX_BATCH637_BODY_BYTES),
+            ),
+        )
+        .route(
+            "/v1/nexus/diff-explain/outline",
+            post(crate::batch637_routes::handle_diff_explain_outline).layer(DefaultBodyLimit::max(
+                crate::batch637_routes::MAX_BATCH637_BODY_BYTES,
+            )),
+        )
+        .route(
+            "/v1/nexus/wait-dag/select",
+            post(crate::batch637_routes::handle_wait_dag_select).layer(DefaultBodyLimit::max(
+                crate::batch637_routes::MAX_BATCH637_BODY_BYTES,
+            )),
+        )
+        // Batch 638: external model containment, UNX-QA-12 fidelity, WaitDAG planner,
+        // ALR-1/ALR-8 engine info & tagging, NTI-99/125 translators, NTI-150/151/154 helpers.
+        .route(
+            "/v1/nexus/external-models/audit",
+            post(crate::batch637_routes::handle_external_model_audit).layer(DefaultBodyLimit::max(
+                crate::batch637_routes::MAX_BATCH637_BODY_BYTES,
+            )),
+        )
+        .route(
+            "/v1/nexus/conversion-fidelity/evaluate",
+            post(crate::batch637_routes::handle_conversion_fidelity_evaluate).layer(
+                DefaultBodyLimit::max(crate::batch637_routes::MAX_BATCH637_BODY_BYTES),
+            ),
+        )
+        .route(
+            "/v1/nexus/wait-dag/plan",
+            post(crate::batch637_routes::handle_wait_dag_plan).layer(DefaultBodyLimit::max(
+                crate::batch637_routes::MAX_BATCH637_BODY_BYTES,
+            )),
+        )
+        .route(
+            "/v1/nexus/wait-dag/validate-state",
+            post(crate::batch637_routes::handle_wait_dag_validate_state).layer(
+                DefaultBodyLimit::max(crate::batch637_routes::MAX_BATCH637_BODY_BYTES),
+            ),
+        )
+        .route(
+            "/v1/nexus/engine/info",
+            get(crate::batch637_routes::handle_engine_info),
+        )
+        .route(
+            "/v1/nexus/engine/benchmark-tag",
+            post(crate::batch637_routes::handle_benchmark_matrix_tag).layer(DefaultBodyLimit::max(
+                crate::batch637_routes::MAX_BATCH637_BODY_BYTES,
+            )),
+        )
+        .route(
+            "/v1/nexus/gemini/translate",
+            post(crate::batch637_routes::handle_gemini_translate).layer(DefaultBodyLimit::max(
+                crate::batch637_routes::MAX_BATCH637_BODY_BYTES,
+            )),
+        )
+        .route(
+            "/v1/nexus/openrouter/validate-catalog",
+            post(crate::batch637_routes::handle_openrouter_validate_catalog).layer(
+                DefaultBodyLimit::max(crate::batch637_routes::MAX_BATCH637_BODY_BYTES),
+            ),
+        )
+        .route(
+            "/v1/nexus/safety/broad-screen-eval",
+            post(crate::batch637_routes::handle_broad_screen_eval).layer(DefaultBodyLimit::max(
+                crate::batch637_routes::MAX_BATCH637_BODY_BYTES,
+            )),
+        )
+        .route(
+            "/v1/nexus/frontmatter/ground-signers",
+            post(crate::batch637_routes::handle_frontmatter_ground_signers).layer(
+                DefaultBodyLimit::max(crate::batch637_routes::MAX_BATCH637_BODY_BYTES),
+            ),
+        )
+        // Batch 639 (Wave N4): live WaitDAG v2 MCP execution, repro capsules, canary demotion & OpenLife.
+        .route(
+            "/v1/nexus/wait-dag/live-step",
+            post(crate::batch639_routes::handle_wait_dag_live_step).layer(DefaultBodyLimit::max(
+                crate::batch639_routes::MAX_BATCH639_BODY_BYTES,
+            )),
+        )
+        .route(
+            "/v1/nexus/wait-dag/live-wake",
+            post(crate::batch639_routes::handle_wait_dag_live_wake).layer(DefaultBodyLimit::max(
+                crate::batch639_routes::MAX_BATCH639_BODY_BYTES,
+            )),
+        )
+        .route(
+            "/v1/nexus/wait-dag/mcp-call",
+            post(crate::batch639_routes::handle_wait_dag_mcp_call).layer(DefaultBodyLimit::max(
+                crate::batch639_routes::MAX_BATCH639_BODY_BYTES,
+            )),
+        )
+        .route(
+            "/v1/nexus/resilience/repro-capsule",
+            post(crate::batch639_routes::handle_resilience_repro_capsule).layer(
+                DefaultBodyLimit::max(crate::batch639_routes::MAX_BATCH639_BODY_BYTES),
+            ),
+        )
+        .route(
+            "/v1/nexus/resilience/canary-probe",
+            post(crate::batch639_routes::handle_resilience_canary_probe).layer(
+                DefaultBodyLimit::max(crate::batch639_routes::MAX_BATCH639_BODY_BYTES),
+            ),
+        )
+        .route(
+            "/v1/nexus/openlife/controller-evaluate",
+            post(crate::batch639_routes::handle_openlife_evaluate).layer(DefaultBodyLimit::max(
+                crate::batch639_routes::MAX_BATCH639_BODY_BYTES,
+            )),
         )
         // Desktop parity part 2 (2026-12-01, desktop_task_routes.rs): command-line-only tools as polled tasks.
         .route(
@@ -4408,6 +4742,8 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
             Arc::clone(&state.passive),
             crate::passive_scheduler::activity_middleware,
         ))
+        // Tenant and workspace headers switch the shared prompt cache off.
+        .layer(middleware::from_fn(keep_callers_apart_middleware))
         // `UNX-API-06`: management routes refuse unauthorised and cross-origin calls.
         .layer(middleware::from_fn_with_state(
             Arc::clone(&state),
@@ -4642,8 +4978,13 @@ pub async fn shutdown_signal() {
 
 async fn handle_health(State(state): State<Arc<RuntimeAppState>>) -> impl IntoResponse {
     let loaded = state.loaded_count().await;
-    let available = state.discover_models().len()
-        + crate::direct_load::list_direct_models(&state.models_dir).len();
+    let st = Arc::clone(&state);
+    let available = tokio::task::spawn_blocking(move || {
+        st.discover_models().len()
+            + crate::direct_load::list_direct_models_cached(&st.models_dir).len()
+    })
+    .await
+    .unwrap_or(0);
     Json(serde_json::json!({
         "status": "ok",
         "service": "nexus-runtime",
@@ -4675,7 +5016,14 @@ async fn handle_v1_models(State(state): State<Arc<RuntimeAppState>>) -> impl Int
         .collect();
     let mut data = data;
     // NFL-1: models the runtime loads directly (GGUF, safetensors, Ollama, LM Studio), when that is on.
-    for m in crate::direct_load::list_direct_models(&state.models_dir) {
+    // HWOPT-01: TTL-cached inside `spawn_blocking` so async workers never block on disk scans.
+    let models_dir = state.models_dir.clone();
+    let direct_models = tokio::task::spawn_blocking(move || {
+        crate::direct_load::list_direct_models_cached(&models_dir)
+    })
+    .await
+    .unwrap_or_default();
+    for m in direct_models {
         data.push(serde_json::json!({
             "id": m.name,
             "object": "model",
@@ -6670,7 +7018,13 @@ async fn handle_api_tags(State(state): State<Arc<RuntimeAppState>>) -> impl Into
     .unwrap_or_default();
     // NFL-1: models the runtime loads directly (GGUF, safetensors, Ollama, LM Studio), when that is on. The
     // format says "direct" so clients can tell them from converted files.
-    for m in crate::direct_load::list_direct_models(&state.models_dir) {
+    let models_dir = state.models_dir.clone();
+    let direct_models = tokio::task::spawn_blocking(move || {
+        crate::direct_load::list_direct_models_cached(&models_dir)
+    })
+    .await
+    .unwrap_or_default();
+    for m in direct_models {
         models.push(serde_json::json!({
             "name": m.name,
             "model": m.name,

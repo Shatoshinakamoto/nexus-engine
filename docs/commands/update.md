@@ -18,6 +18,12 @@ profile. Offline only; no network access.
 **Output:** JSON on stdout. On success `{"ok": true, ...}`, exit code 0. On refusal `{"ok": false, "refusal": "<code>"}`,
 exit code 1, and a one-line error on stderr. Reason codes are listed in [`files/nxu-format.md`](../files/nxu-format.md).
 
+**Free space:** `sign`, `aggregate`, `pack` and `unpack` keep the free-space floor of
+[`growth-limits`](growth-limits.md) on the drive of the output: 10 GiB unless you change it
+(`nexus-runtime growth-limits --set-min-free-gib N`, 0 = off; `NEXUS_GROWTH_MIN_FREE_GIB` wins over the file). When the
+file would not fit above the floor, or the free space or the limits file cannot be read, the command writes nothing,
+prints `disk-floor:` with the figures and ends with exit code 1.
+
 **Environment:** `NEXUS_REQUIRE_PQ=1` makes every command here refuse files without an ML-DSA-65 signature
 (`pq_required`), also the commands that have no option for it; `sign --classical` then refuses to write one.
 `NEXUS_UPDATE_KEY` names the signing key file. Its ML-DSA-65 companion `mldsa65.pk8` (NTI-91) lives in the same folder

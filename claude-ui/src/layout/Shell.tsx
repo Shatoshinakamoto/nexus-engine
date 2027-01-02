@@ -29,7 +29,7 @@ import { NAV, SHORTCUTS, navItem } from "./nav";
 import { P2pMenu, P2pStatusPill, WorkspaceSwitch } from "../p2p/P2pWorkspace";
 import { p2pPage } from "../p2p/model";
 import { t } from "../strings/en";
-import { StatusBar } from "./StatusBar";
+import { StatusBar, extractBuildSha } from "./StatusBar";
 import type { ServiceStatus } from "../bridge/types";
 
 export function serviceTone(s: ServiceStatus["state"]): "ok" | "warn" | "danger" | "neutral" {
@@ -171,7 +171,11 @@ function OfflinePill() {
 }
 
 function ServicePills() {
+  const bridge = useBridge();
   const services = useApp((s) => s.services);
+  const info = useAsync(async () => ({ ok: true as const, data: await bridge.app.info() }), [bridge]);
+  const runtimeService = services.find((s) => s.id === "runtime");
+  const buildSha = extractBuildSha(info.data?.version) ?? extractBuildSha(runtimeService?.version);
   const order = ["proxy", "runtime", "gateway", "ollama"];
   const sorted = [...services].sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
   const tones = sorted.map((s) => serviceTone(s.state));
@@ -180,6 +184,18 @@ function ServicePills() {
   return (
     <>
       <OfflinePill />
+      {buildSha ? (
+        <div className="status-pills" aria-label="Build version">
+          <button
+            type="button"
+            className="status-pill"
+            onClick={() => navigate("help")}
+            title={`App: ${info.data?.version ?? "unknown"}${runtimeService?.version ? ` · Runtime: ${runtimeService.version}` : ""}`}
+          >
+            {`Build ${buildSha}`}
+          </button>
+        </div>
+      ) : null}
       <div className="status-pills" role="group" aria-label="P2P-AI status">
         <P2pStatusPill />
       </div>
