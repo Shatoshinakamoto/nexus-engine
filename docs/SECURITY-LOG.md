@@ -6,6 +6,15 @@
 - **Why it is secure now:** Removes all three vulnerabilities reported by live `cargo audit` in `claude-rust` (NIST SP 800-53 SI-2, RA-5, SSDF RV.1.1).
 - **Verification:** `cargo audit` in `claude-rust` reported 0 vulnerabilities (only pre-existing accepted warnings remain).
 
+## 2027-01-02 — Desktop cards no longer claim checks and safety controls that do not exist
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-655 (misleading security state), CWE-754; no CVE or advisory
+- **Severity:** not scored; KEV no. No released version has these cards (the last release with files is v0.1.0-alpha.4).
+- **Affected:** `claude-ui` Research view: `KvUmfsConsentCard`, `OpenLifeSafetyCard`, `WaitDagPhysicsStudioCard`
+- **What changed:** controls that no code reads are disabled and labelled "Not built yet"; the "Active" UMFS badge, the kill switch that stopped nothing and the fixed load, RAM and model figures are gone; the WaitDAG answer is read from the right field.
+- **Why it is secure now:** the screen only claims what the app read or applied (NIST SP 800-53 SI-10 for the answer's shape).
+- **Verification:** `tsc --noEmit`, `npm test` in `claude-ui` (841 passed, 3 skipped), `vite build`; new test `tests/research-cards-true-state.test.ts`.
+
 ## 2026-12-26 — The commands that write updates keep the free-space floor
 - **Type:** patch
 - **CVE / CWE / advisory:** none; CWE-400, CWE-636; NIST SP 800-53 SC-5

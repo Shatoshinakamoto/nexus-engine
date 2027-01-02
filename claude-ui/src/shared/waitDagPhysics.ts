@@ -132,3 +132,27 @@ export function validateNti69Preview(card: {
   if (card.nowEpochS >= card.expiresAtEpochS) return { ok: false, error: "approval_expired" };
   return { ok: true };
 }
+
+/** What the runtime answers to `nexus_wait_dag_step`, reduced to the values the card shows. */
+export interface LiveWaitDagView {
+  activeTimers: number;
+  nextSubtaskId: string | null;
+  skippedInterrupting: number;
+}
+
+/**
+ * Reads the answer of `POST /v1/nexus/waits/mcp-call`: `{ok, result: {dispatch: {...}}}`.
+ *
+ * @param body the parsed answer, untrusted shape.
+ * @returns the values, or null when any of them is missing or of the wrong type.
+ *
+ * Security: a field that is not there must not be shown as zero or "idle" (CWE-754, NIST SI-10).
+ */
+export function readWaitDagDispatch(body: unknown): LiveWaitDagView | null {
+  const dispatch = (body as { result?: { dispatch?: Record<string, unknown> } } | null)?.result?.dispatch;
+  if (!dispatch) return null;
+  const { active_timer_ids: ids, selected_subtask_id: next, skipped_interrupting: skipped } = dispatch;
+  if (!Array.isArray(ids) || typeof skipped !== "number") return null;
+  if (next !== null && typeof next !== "string") return null;
+  return { activeTimers: ids.length, nextSubtaskId: next, skippedInterrupting: skipped };
+}

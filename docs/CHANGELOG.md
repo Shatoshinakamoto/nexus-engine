@@ -4,6 +4,13 @@
 - `crates/nexus-runtime/src/shared_prefix_gqa.rs`: opt-in `gqa_group_scores`, numerically stable `hydragen_lse_merge`, and `quest_select_pages` ([page](features/shared-prefix-and-adaptive-depth.md)).
 - `crates/nexus-runtime/src/adaptive_depth.rs`: opt-in `calm_should_exit`, `layerskip_verify`, `mod_select_tokens`, and RAM-bounded `moe_prefetch_plan`.
 
+## 2027-01-02 - Research cards show only true states (`VID-1`)
+
+### Fixed
+- The KV/UMFS/Heretic card no longer shows **Active** or an opt-in. Nothing reads its settings, so each control is disabled and says "Not built yet".
+- The OpenLife card no longer shows an agent state, a CAPTCHA queue or a quarantine bin, and its Enable and Kill switch buttons are disabled: no agent is connected.
+- The WaitDAG card no longer shows a fixed load, RAM floor, k-pool or model count, or a made-up CI timer. **Sync** now reads the runtime's answer from `result.dispatch`; before, it always showed 0 timers and "idle".
+
 ## 2026-12-30 - Parallel `WaitBoard` (`U40`), rubric meta-metrics (`U41`), external model aliases & starter packs (`U42`)
 
 ### Added
