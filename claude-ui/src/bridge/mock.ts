@@ -913,6 +913,8 @@ export function createMockBridge(): Bridge {
       case "privacyBrokerDraft":
       case "staffBotAction":
         return { ok: false, error: "Ecosystem actions run in the NEXUS runtime; start the desktop app with the runtime to use them.", status: 503, code: "E_UPSTREAM" };
+      case "waitsMcpCall":
+        return { ok: false, error: "Live WaitDAG MCP sync runs in the NEXUS runtime; start the desktop app with the runtime to use it.", status: 503, code: "E_UPSTREAM" };
       case "handsPresenceGet":
       case "handsPresenceHere":
       case "handsPresenceAway":

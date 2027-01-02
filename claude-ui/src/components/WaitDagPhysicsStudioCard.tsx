@@ -11,6 +11,7 @@
  */
 import { useMemo, useState } from "react";
 import { Badge, Button, Callout, Card, Field, Select } from "./ui";
+import { useBridge } from "../lib/bridge-context";
 import {
   evaluateSquareGateHud,
   fireWakeEvent,
@@ -62,6 +63,7 @@ const INITIAL_SUBTASKS: WaitSubtaskLane[] = [
 ];
 
 export function WaitDagPhysicsStudioCard() {
+  const bridge = useBridge();
   const [presetSecs, setPresetSecs] = useState("300");
   const [wakeEvent, setWakeEvent] = useState("ci_build_done");
   const [timers, setTimers] = useState<WaitTimerLane[]>([
@@ -75,6 +77,8 @@ export function WaitDagPhysicsStudioCard() {
     },
   ]);
   const [errorMsg, setErrorMsg] = useState("");
+  const [syncStatus, setSyncStatus] = useState("");
+  const [syncBusy, setSyncBusy] = useState(false);
 
   const dispatch = useMemo(
     () => selectNonInterruptingSubtask(timers, INITIAL_SUBTASKS),
@@ -125,6 +129,35 @@ export function WaitDagPhysicsStudioCard() {
     setTimers((prev) => fireWakeEvent(prev, wakeEvent));
   };
 
+  // Button-triggered live sync only (zero idle polling; CCR-1, CCR-5).
+  const syncLiveWaitDag = async () => {
+    setSyncBusy(true);
+    setErrorMsg("");
+    try {
+      const res = await bridge.runtime.call<{
+        ok?: boolean;
+        dispatch?: { selected_subtask_id?: string | null; active_timer_ids?: string[] };
+      }>("waitsMcpCall", {
+        session_id: "desktop-research-01",
+        tool: "nexus_wait_dag_step",
+        arguments: { elapsed_secs: 0 },
+      });
+      if (!res.ok) {
+        setSyncStatus("");
+        setErrorMsg(`Live WaitDAG sync unavailable: ${res.error}`);
+        return;
+      }
+      const activeIds = res.data.dispatch?.active_timer_ids ?? [];
+      const selected = res.data.dispatch?.selected_subtask_id ?? "idle";
+      setSyncStatus(`Synced live MCP: ${activeIds.length} active timer(s), next=${selected}`);
+    } catch (e) {
+      setSyncStatus("");
+      setErrorMsg(`Live WaitDAG sync unavailable: ${e instanceof Error ? e.message : String(e)}`);
+    } finally {
+      setSyncBusy(false);
+    }
+  };
+
   return (
     <Card
       title="WaitDAG Studio, Black-Hole v7.1 Physics & OpenLife Safety"
@@ -140,8 +173,12 @@ export function WaitDagPhysicsStudioCard() {
           </Field>
           <Button onClick={addPresetTimer}>Add Parallel Timer</Button>
           <Button onClick={triggerWake}>Fire Wake Event</Button>
+          <Button busy={syncBusy} onClick={() => void syncLiveWaitDag()}>
+            Sync Live WaitDAG (MCP)
+          </Button>
         </div>
 
+        {syncStatus ? <Callout tone="ok">{syncStatus}</Callout> : null}
         {errorMsg ? <Callout tone="warn">{errorMsg}</Callout> : null}
 
         <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>

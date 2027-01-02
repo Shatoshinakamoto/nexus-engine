@@ -101,7 +101,7 @@ def test_t2_f01_02_cargo_dag_and_edition_check(ctx: E2ETestContext) -> None:
         timeout=30.0,
         check=False,
     )
-    assert res.returncode == 0
+    assert res.returncode == 0, f"cargo metadata failed (rc={res.returncode}): {res.stderr.strip()}"
     meta = json.loads(res.stdout)
     packages = {pkg["name"]: pkg for pkg in meta.get("packages", [])}
     adj: Dict[str, Set[str]] = {}

@@ -243,7 +243,7 @@ pub const PROXY_ACTIONS: [&str; 61] = [
 ];
 
 /// nexus-runtime routes the window may ask the shell to call.
-pub const RUNTIME_ACTIONS: [&str; 203] = [
+pub const RUNTIME_ACTIONS: [&str; 204] = [
     "health",
     "models",
     "safeguardsGet",
@@ -477,6 +477,7 @@ pub const RUNTIME_ACTIONS: [&str; 203] = [
     "privacyBrokerDraft",
     "staffBotsList",
     "staffBotAction",
+    "waitsMcpCall",
 ];
 
 /// Proxy actions that change state or run code: confirmed natively and audited.

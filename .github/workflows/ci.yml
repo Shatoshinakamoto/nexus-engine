@@ -605,8 +605,19 @@ jobs:
         with:
           python-version: "3.11"
 
-      - name: Install Rust toolchain (cargo metadata is exercised by F-01 tests)
-        uses: dtolnay/rust-toolchain@stable
+      - name: Install Rust toolchain (pinned via rust-toolchain.toml; cargo metadata is exercised by F-01 tests)
+        shell: bash
+        run: |
+          set -euo pipefail
+          for attempt in 1 2 3 4 5; do
+            if rustup show active-toolchain && rustc --version && cargo --version; then
+              exit 0
+            fi
+            echo "rustup attempt ${attempt}/5 failed; retrying in 5s..." >&2
+            sleep 5
+          done
+          echo "ERROR: failed to activate pinned Rust toolchain from rust-toolchain.toml after 5 attempts" >&2
+          exit 1
 
       - name: Install Track 2 Python dependencies
         run: |

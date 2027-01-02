@@ -386,6 +386,7 @@ export const RUNTIME_ACTIONS = [
   "privacyBrokerDraft",
   "staffBotsList",
   "staffBotAction",
+  "waitsMcpCall",
 ] as const;
 export type RuntimeAction = (typeof RUNTIME_ACTIONS)[number];
 
