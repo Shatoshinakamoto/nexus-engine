@@ -1,0 +1,70 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "e2d8c10374c7ff0cf755fa5cf941e829d5f635cfe6d920ac1fdf403186570ee0",
+   "size": 1561
+  },
+  "artifacts/replay2.sh": {
+   "sha256": "c24a9b3afc7e21d3c0284fee713a46348bba5fd33243a909d8892545f532a13b",
+   "size": 1702
+  },
+  "artifacts/replay3.sh": {
+   "sha256": "788cbe6978132d72c65845e38d7692fd61323f324909b37f7cf586678a9f5312",
+   "size": 508
+  },
+  "command.txt": {
+   "sha256": "38a9ab7cbab049a3aee193c595ceb3c6b1fb3cf2dd2b1eed3c377eb6215fd025",
+   "size": 109
+  },
+  "environment.md": {
+   "sha256": "35e9d5c732901200174a9450c6eb9db467f255f69ffcaefd197ed99ffc99c7e7",
+   "size": 192
+  },
+  "logs/output.log": {
+   "sha256": "54bd114ff95752ee914c06ebafa211de4cf133ec35cd0ac5c3beb0f401f7238d",
+   "size": 288037
+  },
+  "results/summary.nxs": {
+   "sha256": "c7f27231326278ed51d40432845fc66ce246511555462cdf5c0aa7400c7bfae5",
+   "size": 427
+  },
+  "results/summary.txt": {
+   "sha256": "4381ac8df25439527aa762a6810e4a3a631c2a88451dad9d0a7c47929b4bf48c",
+   "size": 247
+  }
+ },
+ "previous": {
+  "manifest_sha256": "0e282257d20088bb25d54e0a8dd93b3cc5cc12cb05e08b47712e9c0430059c54",
+  "run_id": "2027-01-01_142530Z_fourth-mode-wave2-caps_3e777d5"
+ },
+ "run": {
+  "area": "ci",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "d44712af10fcc75551bcc47b1a6be87368064841",
+  "count_unit": "tests",
+  "date_utc": "2027-01-02T12:32:36Z",
+  "dirty": false,
+  "duration_s": 1876.4,
+  "exit_code": 1,
+  "failed": 1,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2027-01-02_123236Z_ci_d44712a",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 356,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 5,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Sheprd batch on the second joint merge with main: workflow replay",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 1."
+ },
+ "schema": 1
+}

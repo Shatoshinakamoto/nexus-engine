@@ -1,0 +1,11 @@
+id: 2027-01-02_123236Z_ci_d44712a
+verdict: fail
+verdict_reason: The command ended with exit code 1.
+passed: 356
+failed: 1
+skipped: 5
+count_unit: tests
+exit_code: 1
+duration_s: 1876.4
+commit: d44712af10fcc75551bcc47b1a6be87368064841
+machine: cloud
