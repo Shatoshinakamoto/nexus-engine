@@ -4,6 +4,11 @@
 - `crates/nexus-runtime/src/shared_prefix_gqa.rs`: opt-in `gqa_group_scores`, numerically stable `hydragen_lse_merge`, and `quest_select_pages` ([page](features/shared-prefix-and-adaptive-depth.md)).
 - `crates/nexus-runtime/src/adaptive_depth.rs`: opt-in `calm_should_exit`, `layerskip_verify`, `mod_select_tokens`, and RAM-bounded `moe_prefetch_plan`.
 
+## 2027-01-02 - Build guides for the open roadmap goals
+
+### Added
+- `docs/roadmap/BUILD-GUIDE.md`, `docs/roadmap/BUILD-GUIDE-ROWS.md` and `docs/roadmap/build-guide/` (screenshots with demo data and labelled mock-ups). Documentation only; no roadmap states or totals changed.
+
 ## 2026-12-30 - Parallel `WaitBoard` (`U40`), rubric meta-metrics (`U41`), external model aliases & starter packs (`U42`)
 
 ### Added
