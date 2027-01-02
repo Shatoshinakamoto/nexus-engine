@@ -9,7 +9,7 @@ Batches 634 and 635 land clean-room runtime modules from `Octopus-SI-OS` (`947f7
 - `crates/nexus-runtime/src/prompt_framing.rs`: injects answer-only anti-placeholder directives and post-compaction resume framing (leaving LCB verbatim when `lcb_verbatim: true`).
 - `crates/nexus-runtime/src/black_hole_cost.rs` & `fair_econ.rs` & `crates/nexus-weightpack/src/rans.rs`: cost break-even, fair-corridor economics, and Smith Chart `|Gamma|` helpers.
 - `crates/nexus-runtime/src/batch634_routes.rs`: exposes management-gated routes (`POST /v1/nexus/grants/recompute`, `POST /v1/nexus/model-yaml/validate`, `POST /v1/nexus/prompts/frame`, `GET /v1/nexus/storage/audit-policy`, plus economics/consent endpoints).
-- `claude-ui/src/components/KvUmfsConsentCard.tsx` (mounted in `views/Research.tsx`): picker-first controls for `OLLAMA_KV_CACHE_DISK_TTL`, `OLLAMA_KV_CACHE_DISK_SIZE`, `Dory 2.0` `loop_k` pool isolation, `NEXUS-UMFS-v1` checks, and opt-in `AGPL-3.0` `Heretic` CLI consent banner (default unchecked).
+- `claude-ui/src/components/KvUmfsConsentCard.tsx` (mounted in `views/Research.tsx`): names the planned `OLLAMA_KV_CACHE_DISK_*`, `Dory 2.0` `loop_k`, `NEXUS-UMFS-v1` check and `Heretic` controls. Since 2027-01-02 (`VID-1`) each is disabled and says "Not built yet", because no code reads them.
 - `docs/specs/engine-protocol-v1.schema.json` (`ALR-1`) and `CITATIONS.md` mirror.
 
 ## How it is secure
@@ -20,7 +20,7 @@ Batches 634 and 635 land clean-room runtime modules from `Octopus-SI-OS` (`947f7
 
 ## How to use it
 - Query `GET /v1/nexus/storage/audit-policy` or post bounded JSON (`<=16 KiB`) to `/v1/nexus/grants/recompute`, `/v1/nexus/model-yaml/validate`, or `/v1/nexus/prompts/frame` with the management token.
-- Open the Desktop **Research** view to inspect `KvUmfsConsentCard` picker presets and consent toggles (`CCR-2`/`CCR-3`).
+- In the Desktop **Research** view the card is read-only: it lists what is not built.
 - Local verification: `cargo test --locked -p nexus-runtime --lib batch634_routes` and `cargo test --locked -p nexus-weightpack`.
 
 ## Dependencies
@@ -28,7 +28,7 @@ Batches 634 and 635 land clean-room runtime modules from `Octopus-SI-OS` (`947f7
 - Clean-room design patterns adapted from `miuuyy/Octopus-SI-OS` (`MIT`, Copyright (c) 2026 Octopus contributors).
 
 ## Limitations
-- `KvUmfsConsentCard.tsx` stages config previews only until backend persistence endpoints are wired in a follow-up batch.
+- `KvUmfsConsentCard.tsx` saves and applies nothing. No UMFS check runs because of it. The `OpenLife` card (`OpenLifeSafetyCard.tsx`) starts and stops no agent. The WaitDAG card shows only what `Sync` returns; adding timers from it is not built.
 - `audit_storage_readonly` caps directory traversal at `50,000` entries (`truncated: true`) to maintain bounded `CCR-5` latency.
 
 ## Troubleshooting

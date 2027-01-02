@@ -1,13 +1,12 @@
 /**
  * File: claude-ui/src/components/OpenLifeSafetyCard.tsx
- * Purpose: Picker-first (`CCR-2`, `CCR-3`) OpenLife consumer safety dashboard
- *          (`NXH-CON-06`): `default_enabled: false`, adaptive wake >= 60 s,
- *          daily spend ceiling, `PAUSED_NEEDS_HUMAN` CAPTCHA queue, unsolicited
- *          token/memecoin quarantine bin (auto-claim blocked), and kill switch.
- * Security: React text nodes only (`CWE-79`); zero background timers (`CCR-1`, `CCR-5`).
+ * Purpose: Place for the OpenLife safety controls (`NXH-CON-06`). No agent is connected to the app yet, so every
+ *          control is disabled and says "Not built yet" (VID-1). `evaluateOpenLifeAction` is the rule a real Enable
+ *          control will have to follow.
+ * Security: no control may suggest that it stops or starts an agent when it does not (CWE-655). React text nodes only
+ *           (`CWE-79`); no timers (`CCR-1`, `CCR-5`).
  */
-import { useState } from "react";
-import { Badge, Button, Callout, Card, Field, Select } from "./ui";
+import { Button, Callout, Card, Field, Select } from "./ui";
 
 export type OpenLifeCardState =
   | "DISABLED_DEFAULT"
@@ -15,12 +14,6 @@ export type OpenLifeCardState =
   | "PAUSED_NEEDS_HUMAN"
   | "PAUSED_SPEND_CAP"
   | "PAUSED_KILL_SWITCH";
-
-export interface QuarantinedToken {
-  symbol: string;
-  sender: string;
-  autoClaimed: false;
-}
 
 export function evaluateOpenLifeAction(params: {
   state: OpenLifeCardState;
@@ -44,113 +37,32 @@ export function evaluateOpenLifeAction(params: {
   return { canEnable: true, nextState: "RUNNING", reason: "ok" };
 }
 
-const WAKE_OPTIONS = [
-  { value: "60", label: "1 min (CCR-5 floor)" },
-  { value: "300", label: "5 min (Recommended)" },
-  { value: "900", label: "15 min (Low power)" },
-];
+/** The only choice of a select that no code reads. */
+const NOT_BUILT = [{ value: "", label: "Not built yet" }];
 
-const CAP_OPTIONS = [
-  { value: "50", label: "$0.50 / day" },
-  { value: "100", label: "$1.00 / day" },
-  { value: "500", label: "$5.00 / day" },
-];
-
+/** The card. Security: no state and no handlers, so it cannot show an agent as enabled or stopped. */
 export function OpenLifeSafetyCard() {
-  const [state, setState] = useState<OpenLifeCardState>("DISABLED_DEFAULT");
-  const [wakeSecs, setWakeSecs] = useState("300");
-  const [dailyCapCents, setDailyCapCents] = useState("100");
-  const [captchaQueue, setCaptchaQueue] = useState<string[]>([]);
-  const [quarantine, setQuarantine] = useState<QuarantinedToken[]>([]);
-  const [notice, setNotice] = useState("");
-
-  const handleEnable = () => {
-    const res = evaluateOpenLifeAction({
-      state,
-      wakeSecs: Number(wakeSecs),
-      dailyCapCents: Number(dailyCapCents),
-      spentCents: 0,
-      captchaQueue,
-    });
-    setState(res.nextState);
-    setNotice(res.canEnable ? "Agent enabled explicitly by user." : `Blocked: ${res.reason}`);
-  };
-
-  const handleSimCaptcha = () => {
-    setCaptchaQueue((q) => [...q, `captcha-${q.length + 1}`]);
-    setState("PAUSED_NEEDS_HUMAN");
-    setNotice("CAPTCHA detected: paused immediately (no automated bypass).");
-  };
-
-  const handleSimAirdrop = () => {
-    setQuarantine((items) => [
-      ...items,
-      { symbol: `AIRDROP${items.length + 1}`, sender: "0xuntrusted", autoClaimed: false },
-    ]);
-    setNotice("Unsolicited token quarantined (auto-claim disabled).");
-  };
-
-  const handleKillSwitch = () => {
-    setState("PAUSED_KILL_SWITCH");
-    setNotice("Kill switch engaged: outbound actions halted.");
-  };
-
-  const tone =
-    state === "RUNNING"
-      ? "ok"
-      : state === "PAUSED_NEEDS_HUMAN" || state === "PAUSED_KILL_SWITCH"
-        ? "danger"
-        : "neutral";
-
   return (
-    <Card
-      title="OpenLife Consumer Safety Controls (NXH-CON-06)"
-      subtitle="Default off (`default_enabled: false`) with adaptive wake >= 60 s, hard CAPTCHA pause, airdrop quarantine, and kill switch."
-    >
-      <div className="row" style={{ gap: 8, flexWrap: "wrap", alignItems: "center" }}>
-        <Badge tone={tone}>{state}</Badge>
-        <Badge tone="neutral">default_enabled: false</Badge>
-        <Badge tone={captchaQueue.length > 0 ? "warn" : "ok"}>
-          CAPTCHA queue: {captchaQueue.length}
-        </Badge>
-        <Badge tone="neutral">Quarantined tokens: {quarantine.length}</Badge>
-      </div>
-
-      <div className="row" style={{ gap: 12, marginTop: 12, flexWrap: "wrap" }}>
+    <Card title="OpenLife safety controls (NXH-CON-06)" subtitle="Not built yet. No agent runs from this app.">
+      <div className="row" style={{ gap: 12, flexWrap: "wrap" }}>
         <Field label="Adaptive wake cadence">
-          <Select value={wakeSecs} onChange={(e) => setWakeSecs(e.target.value)} options={WAKE_OPTIONS} />
+          <Select disabled value="" options={NOT_BUILT} />
         </Field>
         <Field label="Daily spend ceiling">
-          <Select
-            value={dailyCapCents}
-            onChange={(e) => setDailyCapCents(e.target.value)}
-            options={CAP_OPTIONS}
-          />
+          <Select disabled value="" options={NOT_BUILT} />
         </Field>
       </div>
 
       <div className="row" style={{ gap: 8, marginTop: 12, flexWrap: "wrap" }}>
-        <Button onClick={handleEnable}>Enable (explicit)</Button>
-        <Button onClick={handleSimCaptcha}>Simulate CAPTCHA</Button>
-        <Button onClick={handleSimAirdrop}>Quarantine airdrop</Button>
-        <Button onClick={handleKillSwitch}>Kill switch</Button>
+        <Button disabled>Enable (not built yet)</Button>
+        <Button disabled>Kill switch (not built yet)</Button>
       </div>
 
-      {notice ? (
-        <Callout tone={state === "PAUSED_KILL_SWITCH" || state === "PAUSED_NEEDS_HUMAN" ? "warn" : "info"} title="Safety status">
-          {notice}
+      <div style={{ marginTop: 12 }}>
+        <Callout tone="info">
+          These controls start nothing and stop nothing. There is no CAPTCHA queue and no token quarantine to show.
         </Callout>
-      ) : null}
-
-      {quarantine.length > 0 ? (
-        <div className="stack" style={{ marginTop: 8 }}>
-          {quarantine.map((item) => (
-            <div key={item.symbol} className="small">
-              <code>{item.symbol}</code> from <code>{item.sender}</code> — auto-claim: <code>false</code>
-            </div>
-          ))}
-        </div>
-      ) : null}
+      </div>
     </Card>
   );
 }
