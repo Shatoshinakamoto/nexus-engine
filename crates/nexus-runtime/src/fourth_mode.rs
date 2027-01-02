@@ -3046,9 +3046,25 @@ impl QuorumRegistry {
             + (def.members.len() as f64) * SSM_STATE_MB_PER_SLICE;
 
         let mut receipt_hasher = Sha256::new();
-        receipt_hasher.update(b"NEXUS_QUORUM_RECEIPT_V1:");
-        receipt_hasher.update(def.id.as_bytes());
-        receipt_hasher.update(prompt_sha256.as_bytes());
+        // V2 covers every vote and the rule they were counted by, so a report with one changed vote, weight or
+        // threshold no longer matches its receipt (CWE-345, NIST AU-10). Each text carries its length, so two
+        // different lists of members never hash to the same bytes.
+        receipt_hasher.update(b"NEXUS_QUORUM_RECEIPT_V2:");
+        let mut text = |t: &str| {
+            receipt_hasher.update((t.len() as u64).to_le_bytes());
+            receipt_hasher.update(t.as_bytes());
+        };
+        text(&def.id);
+        text(&format!("{:?}", def.voting_rule));
+        text(&prompt_sha256);
+        text(&format!("{effective_threshold:.6}"));
+        for o in &outcomes {
+            text(&o.member_id);
+            text(&format!(
+                "{:.3}|{:.6}|{}|{}|{}",
+                o.support_score, o.weight, o.has_veto, o.approved_seat, o.vetoed
+            ));
+        }
         receipt_hasher.update(if approved { b"APPROVED" } else { b"REJECTED" });
         let receipt_id = format!("nxquorum_{}", &hex::encode(receipt_hasher.finalize())[..32]);
 

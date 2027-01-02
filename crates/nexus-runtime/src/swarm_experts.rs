@@ -1,3 +1,4 @@
+//! **Not connected (PRC-78):** no program, route or page uses this module yet; only its tests or examples do.
 // =============================================================================
 // File: crates/nexus-runtime/src/swarm_experts.rs
 // Purpose: Expert-sharded MoE stages across peers, requesting side (`SWM-17`, closure item PRC-35,

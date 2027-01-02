@@ -189,7 +189,8 @@ Since 2026-11-24, `serve` accepts the P2P-AI profile (`--profile p2p-ai`, `--p2p
 token is on (NIST SC-7). Another address is refused at once: no folder is made and no background task starts. The line
 `listening on http://...` is printed only when the port is open.
 
-`GET /health` reports `version`, `api_version` and `build` (the `NEXUS_BUILD_COMMIT` set at compile time, else
+`GET /health` reports `version`, `api_version` and `build` (the first 12 digits of the Git
+commit it was built from; `NEXUS_BUILD_COMMIT` names it for a build without a Git folder, such as the container image; else
 `unknown`) beside the model counts, and `serve` stops gracefully on SIGTERM or Ctrl-C: it stops accepting
 connections, lets in-flight requests finish and exits with status 0 (backend ideas 12 and 59, 2026-11-24;
 `tests/graceful_shutdown.rs`).
@@ -219,7 +220,7 @@ disk. Tests: `tests/ephemeral_keeps_no_prompt.rs`, `tests/fourth_mode_ix_x_ephem
 
 HTTP management and configuration endpoints exposed on `nexus-runtime`:
 - `GET /v1/nexus/runtime/config` & `POST /v1/nexus/runtime/config`: Read or save the runtime's settings. A request with one bad value changes nothing. What a saved value does:
-  - `default_max_tokens`, `default_temperature`, `default_top_k`, `default_top_p` and `default_repetition_penalty` fill in what a request leaves out, from the next request on.
+  - `default_max_tokens`, `default_temperature`, `default_top_k`, `default_top_p` and `default_repetition_penalty` fill in what a request leaves out, from the next request on. `auto-configure` and `tune-for-device` do not change the temperature, top-k and top-p (since 2026-12-26).
   - `speculative_decoding` turns prompt-lookup drafting on or off for greedy answers from the next request on, while `NEXUS_SPECULATIVE` is not set and continuous batching is off. The answer stays the same.
   - `threads` counts from the next start, when neither `--cpu-threads` nor `NEXUS_MATVEC_THREADS` or `NEXUS_ECO=1` sets the count. `threads_set` says whether a count was saved; the count 4 in older state files does not count.
   - `active_mode` and `quality_tier` are labels in answers, and `model_size_b_hint` is the size the suggestions are made for.
@@ -245,6 +246,26 @@ not prove matching inference. The CLI's `bench` command also reports raw IDs.
 
 Building requires Rust and the workspace dependencies; serving requires a
 supported compiled `.nexus` model and sufficient memory.
+
+## Ollama and OpenAI requests
+
+Changed on 2026-12-26, so that programs written for Ollama work without changes:
+
+| Field | Rule |
+|---|---|
+| `stream` missing in `/api/chat` or `/api/generate` | The answer is a stream, as with Ollama. Send `"stream": false` for one JSON object. |
+| `num_predict` below 0 | No limit of its own; the runtime's limit of 4,096 tokens still ends the answer. |
+| `seed` missing or below 0 | A new random seed for each request. A fixed `seed` still gives the same answer again. |
+| `stop` | One text or a list. |
+| `content: null` beside `tool_calls` | Read as empty text. |
+
+- The last chunk of a streamed `/v1/chat/completions` or `/v1/completions` carries `usage`.
+- When a stream fails after its start, the last chunk has `finish_reason: "error"` and an `error` object with the reason.
+- A closed connection also stops an answer whose text the content check still holds back.
+- `POST /v1/embeddings` and `/api/embed` say in `nexus_truncated_inputs` how many inputs were longer than the model reads.
+- The receipt of a quorum (version 2) covers every vote, weight and the threshold. Receipts of version 1 covered the result only.
+- "listening on" is printed once the port is taken. A split model with a missing part is named once in the log.
+- `tune-for-device` prefers the mode you ask for when it fits, and counts ternary models with their real size.
 
 ## Limitations
 
@@ -404,7 +425,11 @@ coverage audit (`scripts/coverage-audit.py`) checks every row against the source
 | `POST` | `/v1/nexus/jobs/connector` | jobs connector post |
 | `POST` | `/v1/nexus/jobs/download` | jobs download post |
 | `POST` | `/v1/nexus/jobs/preview` | jobs preview post |
-| `POST` | `/v1/nexus/jobs/image` | jobs image post |
+| `POST` | `/v1/nexus/jobs/image` | jobs image post; an edit names its picture with `init_output_id` (a stored output) |
+| `POST` | `/v1/nexus/jobs/media-turn` | queue one media job of an assistant's message, opt-in `NEXUS_MEDIA_STUDIO=1` ([page](media-assistant-queue.md)) |
+| `GET` | `/v1/nexus/jobs/media-turn` | the media jobs of one message by number, or one job with its file ([page](media-assistant-queue.md)) |
+| `GET` | `/v1/nexus/media/recipes` | media recipes and what each one misses here, opt-in `NEXUS_MEDIA_STUDIO=1` ([page](media-recipes.md)) |
+| `POST` | `/v1/nexus/media/recipes/resolve` | the route and body for a recipe and a prompt; runs nothing ([page](media-recipes.md)) |
 | `POST` | `/v1/nexus/jobs/video` | jobs video post |
 | `POST` | `/v1/nexus/jobs/audio` | jobs audio post |
 | `POST` | `/v1/nexus/jobs/array` | jobs array post |
@@ -488,7 +513,7 @@ coverage audit (`scripts/coverage-audit.py`) checks every row against the source
 | `GET` | `/v1/nexus/runtime/config` | v1 nexus runtime config get |
 | `POST` | `/v1/nexus/runtime/config/reset` | v1 nexus runtime config reset |
 | `POST` | `/v1/nexus/format/verify` | v1 nexus format verify |
-| `GET` | `/v1/nexus/isolation` | the two isolation profiles, and in `helpers` what each helper program gets on this computer (`confined`, `not-confined` or `refused`) |
+| `GET` | `/v1/nexus/isolation` | the two isolation profiles, and in `helpers` what each helper program gets on this computer (`confined`, `not-confined` or `refused`); `signals_stay_inside` says whether a helper can signal only what it started (Linux 6.12 and later) |
 | `GET` | `/v1/nexus/api/surface` | v1 nexus api surface |
 | `POST` | `/v1/nexus/hub/lookup` | v1 nexus hub lookup |
 | `GET` | `/v1/nexus/taxonomy` | v1 nexus taxonomy |
@@ -612,6 +637,7 @@ coverage audit (`scripts/coverage-audit.py`) checks every row against the source
 | `POST` | `/v1/nexus/composites/licence-pool` | Mounted in `crates/nexus-runtime/src/server.rs` |
 | `POST` | `/v1/nexus/sweep/run` | Mounted in `crates/nexus-runtime/src/server.rs` |
 | `POST` | `/v1/nexus/sweep/stream` | Mounted in `crates/nexus-runtime/src/server.rs` |
+| `POST` | `/v1/nexus/alternatives` | Up to eight answers to one prompt, read once ([page](alternatives.md)) |
 | `POST` | `/v1/nexus/retrieval/model-defaults` | Mounted in `crates/nexus-runtime/src/server.rs` |
 | `GET` | `/v1/nexus/direct-load` | Mounted in `crates/nexus-runtime/src/server.rs` |
 | `GET` | `/v1/nexus/direct-load/models` | Mounted in `crates/nexus-runtime/src/server.rs` |
@@ -762,6 +788,25 @@ coverage audit (`scripts/coverage-audit.py`) checks every row against the source
 | `POST` | `/v1/nexus/swarm/share/list` | Mounted in `crates/nexus-runtime/src/server.rs` |
 | `POST` | `/v1/nexus/swarm/share/pack` | Mounted in `crates/nexus-runtime/src/server.rs` |
 | `GET` | `/v1/nexus/swarm/share/installed` | Mounted in `crates/nexus-runtime/src/server.rs` |
+| `GET` | `/v1/nexus/swarm/share/changes` | Mounted in `crates/nexus-runtime/src/server.rs` |
+| `GET` | `/v1/nexus/swarm/share/publishers` | Mounted in `crates/nexus-runtime/src/server.rs` |
+| `POST` | `/v1/nexus/swarm/share/publishers` | Mounted in `crates/nexus-runtime/src/server.rs` |
+| `GET` | `/v1/nexus/swarm/share/publisher` | Mounted in `crates/nexus-runtime/src/server.rs` |
+| `GET` | `/v1/nexus/swarm/share/votes` | Mounted in `crates/nexus-runtime/src/server.rs` |
+| `POST` | `/v1/nexus/swarm/share/votes` | Mounted in `crates/nexus-runtime/src/server.rs` |
+| `POST` | `/v1/nexus/swarm/share/vote` | Mounted in `crates/nexus-runtime/src/server.rs` |
+| `GET` | `/v1/nexus/swarm/share/keep` | Mounted in `crates/nexus-runtime/src/server.rs` |
+| `POST` | `/v1/nexus/swarm/share/keep` | Mounted in `crates/nexus-runtime/src/server.rs` |
+| `POST` | `/v1/nexus/swarm/share/keep/stop` | Mounted in `crates/nexus-runtime/src/server.rs` |
+| `POST` | `/v1/nexus/swarm/share/keepers` | Mounted in `crates/nexus-runtime/src/server.rs` |
+| `GET` | `/v1/nexus/swarm/share/related` | Mounted in `crates/nexus-runtime/src/server.rs` |
+| `GET` | `/v1/nexus/swarm/share/collection` | Mounted in `crates/nexus-runtime/src/server.rs` |
+| `GET` | `/v1/nexus/swarm/share/hardware` | Mounted in `crates/nexus-runtime/src/server.rs` |
+| `POST` | `/v1/nexus/swarm/share/report` | Mounted in `crates/nexus-runtime/src/server.rs` |
+| `POST` | `/v1/nexus/swarm/share/needed` | Mounted in `crates/nexus-runtime/src/server.rs` |
+| `POST` | `/v1/nexus/swarm/share/keep/help` | Mounted in `crates/nexus-runtime/src/server.rs` |
+| `POST` | `/v1/nexus/swarm/share/space` | Mounted in `crates/nexus-runtime/src/server.rs` |
+| `GET` | `/v1/nexus/swarm/share/proof` | Mounted in `crates/nexus-runtime/src/server.rs` |
 | `POST` | `/v1/nexus/swarm/share/use` | Mounted in `crates/nexus-runtime/src/server.rs` |
 | `POST` | `/v1/nexus/swarm/share/stop` | Mounted in `crates/nexus-runtime/src/server.rs` |
 | `POST` | `/v1/nexus/swarm/share/remove` | Mounted in `crates/nexus-runtime/src/server.rs` |
@@ -798,6 +843,66 @@ coverage audit (`scripts/coverage-audit.py`) checks every row against the source
 | `GET` | `/v1/nexus/open-knowledge/sources` | Mounted in `crates/nexus-runtime/src/server.rs` |
 | `POST` | `/v1/nexus/open-knowledge/search` | Mounted in `crates/nexus-runtime/src/server.rs` |
 | `POST` | `/v1/nexus/open-knowledge/sql-check` | Mounted in `crates/nexus-runtime/src/server.rs` |
+| `GET` | `/v1/nexus/waits` | Mounted in `crates/nexus-runtime/src/server.rs` (`wait_pack_routes.rs`) |
+| `POST` | `/v1/nexus/waits` | Mounted in `crates/nexus-runtime/src/server.rs` (`wait_pack_routes.rs`) |
+| `DELETE` | `/v1/nexus/waits/:id` | Mounted in `crates/nexus-runtime/src/server.rs` (`wait_pack_routes.rs`) |
+| `POST` | `/v1/nexus/waits/event` | Mounted in `crates/nexus-runtime/src/server.rs` (`wait_pack_routes.rs`) |
+| `POST` | `/v1/nexus/waits/ready` | Mounted in `crates/nexus-runtime/src/server.rs` (`wait_pack_routes.rs`) |
+| `GET` | `/v1/nexus/waits/mcp-tools` | Mounted in `crates/nexus-runtime/src/server.rs` (`wait_pack_routes.rs`) |
+| `POST` | `/v1/nexus/waits/mcp-call` | Mounted in `crates/nexus-runtime/src/server.rs` (`wait_pack_routes.rs`) |
+| `GET` | `/v1/nexus/packs` | Mounted in `crates/nexus-runtime/src/server.rs` (`wait_pack_routes.rs`) |
+| `POST` | `/v1/nexus/packs/validate-custom` | Mounted in `crates/nexus-runtime/src/server.rs` (`wait_pack_routes.rs`) |
+| `POST` | `/v1/nexus/spec2proj/plan` | Mounted in `crates/nexus-runtime/src/server.rs` (`wait_pack_routes.rs`) |
+| `POST` | `/v1/nexus/spec2proj/scaffold` | Mounted in `crates/nexus-runtime/src/server.rs` (`wait_pack_routes.rs`) |
+| `GET` | `/v1/nexus/packs/llms-txt` | Mounted in `crates/nexus-runtime/src/server.rs` (`batch630_routes.rs`) |
+| `POST` | `/v1/nexus/packs/validate-contract` | Mounted in `crates/nexus-runtime/src/server.rs` (`batch630_routes.rs`) |
+| `POST` | `/v1/nexus/spec2proj/affected-tests` | Mounted in `crates/nexus-runtime/src/server.rs` (`batch630_routes.rs`) |
+| `POST` | `/v1/nexus/security/mcp-poison-scan` | Mounted in `crates/nexus-runtime/src/server.rs` (`batch630_routes.rs`) |
+| `POST` | `/v1/nexus/security/mpa-verify` | Mounted in `crates/nexus-runtime/src/server.rs` (`batch630_routes.rs`) |
+| `POST` | `/v1/nexus/security/anomaly-eval` | Mounted in `crates/nexus-runtime/src/server.rs` (`batch630_routes.rs`) |
+| `POST` | `/v1/nexus/tee/validate-profile` | Mounted in `crates/nexus-runtime/src/server.rs` (`batch630_routes.rs`) |
+| `GET` | `/v1/nexus/toolchains` | Mounted in `crates/nexus-runtime/src/server.rs` (`batch631_routes.rs`) |
+| `POST` | `/v1/nexus/toolchains/check-release` | Mounted in `crates/nexus-runtime/src/server.rs` (`batch631_routes.rs`) |
+| `POST` | `/v1/nexus/openlife/evaluate` | Mounted in `crates/nexus-runtime/src/server.rs` (`batch632_routes.rs`) |
+| `POST` | `/v1/nexus/kv/stride-plan` | Mounted in `crates/nexus-runtime/src/server.rs` (`batch632_routes.rs`) |
+| `POST` | `/v1/nexus/kv/validate-receipt` | Mounted in `crates/nexus-runtime/src/server.rs` (`batch632_routes.rs`) |
+| `POST` | `/v1/nexus/swarm/validate-board` | Mounted in `crates/nexus-runtime/src/server.rs` (`batch632_routes.rs`) |
+| `GET` | `/v1/nexus/media-packs` | Mounted in `crates/nexus-runtime/src/server.rs` (`batch632_routes.rs`) |
+| `POST` | `/v1/nexus/umfs/validate` | Mounted in `crates/nexus-runtime/src/server.rs` (`batch633_routes.rs`) |
+| `GET` | `/v1/nexus/heretic/descriptor` | Mounted in `crates/nexus-runtime/src/server.rs` (`batch633_routes.rs`) |
+| `POST` | `/v1/nexus/heretic/plan` | Mounted in `crates/nexus-runtime/src/server.rs` (`batch633_routes.rs`) |
+| `POST` | `/v1/nexus/hw/evaluate-placement` | Mounted in `crates/nexus-runtime/src/server.rs` (`batch633_routes.rs`) |
+| `POST` | `/v1/nexus/grants/recompute` | Mounted in `crates/nexus-runtime/src/server.rs` (`batch634_routes.rs`) |
+| `POST` | `/v1/nexus/model-yaml/validate` | Mounted in `crates/nexus-runtime/src/server.rs` (`batch634_routes.rs`) |
+| `POST` | `/v1/nexus/prompts/frame` | Mounted in `crates/nexus-runtime/src/server.rs` (`batch634_routes.rs`) |
+| `GET` | `/v1/nexus/storage/audit-policy` | Mounted in `crates/nexus-runtime/src/server.rs` (`batch634_routes.rs`) |
+| `POST` | `/v1/nexus/black-hole/self-cost` | Mounted in `crates/nexus-runtime/src/server.rs` (`batch634_routes.rs`, `<=16 KiB`) |
+| `POST` | `/v1/nexus/fair-economics/check` | Mounted in `crates/nexus-runtime/src/server.rs` (`batch634_routes.rs`, `<=16 KiB`) |
+| `GET` | `/v1/nexus/kv-umfs/consent` | Mounted in `crates/nexus-runtime/src/server.rs` (`batch634_routes.rs`, `<=16 KiB`) |
+| `POST` | `/v1/nexus/kv-umfs/consent` | Mounted in `crates/nexus-runtime/src/server.rs` (`batch634_routes.rs`, `<=16 KiB`) |
+| `POST` | `/v1/nexus/bench/anti-goodhart-gate` | Mounted in `crates/nexus-runtime/src/server.rs` (`batch631_routes.rs`) |
+| `POST` | `/v1/nexus/rattle/validate-contract` | Mounted in `crates/nexus-runtime/src/server.rs` (`batch631_routes.rs`) |
+| `POST` | `/v1/nexus/square-gate/evaluate` | Mounted in `crates/nexus-runtime/src/server.rs` (`batch637_routes.rs`, `<=16 KiB`) |
+| `POST` | `/v1/nexus/engine/conformance` | Mounted in `crates/nexus-runtime/src/server.rs` (`batch637_routes.rs`, `<=16 KiB`) |
+| `POST` | `/v1/nexus/approval-surface/audit` | Mounted in `crates/nexus-runtime/src/server.rs` (`batch637_routes.rs`, `<=16 KiB`) |
+| `POST` | `/v1/nexus/diff-explain/outline` | Mounted in `crates/nexus-runtime/src/server.rs` (`batch637_routes.rs`, `<=16 KiB`) |
+| `POST` | `/v1/nexus/wait-dag/select` | Mounted in `crates/nexus-runtime/src/server.rs` (`batch637_routes.rs`, `<=16 KiB`) |
+| `POST` | `/v1/nexus/external-models/audit` | Mounted in `crates/nexus-runtime/src/server.rs` (`batch637_routes.rs`, `<=16 KiB`) |
+| `POST` | `/v1/nexus/conversion-fidelity/evaluate` | Mounted in `crates/nexus-runtime/src/server.rs` (`batch637_routes.rs`, `<=16 KiB`) |
+| `POST` | `/v1/nexus/wait-dag/plan` | Mounted in `crates/nexus-runtime/src/server.rs` (`batch637_routes.rs`, `<=16 KiB`) |
+| `POST` | `/v1/nexus/wait-dag/validate-state` | Mounted in `crates/nexus-runtime/src/server.rs` (`batch637_routes.rs`, `<=16 KiB`) |
+| `GET` | `/v1/nexus/engine/info` | Mounted in `crates/nexus-runtime/src/server.rs` (`batch637_routes.rs`, management read) |
+| `POST` | `/v1/nexus/engine/benchmark-tag` | Mounted in `crates/nexus-runtime/src/server.rs` (`batch637_routes.rs`, `<=16 KiB`) |
+| `POST` | `/v1/nexus/gemini/translate` | Mounted in `crates/nexus-runtime/src/server.rs` (`batch637_routes.rs`, `<=16 KiB`) |
+| `POST` | `/v1/nexus/openrouter/validate-catalog` | Mounted in `crates/nexus-runtime/src/server.rs` (`batch637_routes.rs`, `<=16 KiB`) |
+| `POST` | `/v1/nexus/safety/broad-screen-eval` | Mounted in `crates/nexus-runtime/src/server.rs` (`batch637_routes.rs`, `<=16 KiB`) |
+| `POST` | `/v1/nexus/frontmatter/ground-signers` | Mounted in `crates/nexus-runtime/src/server.rs` (`batch637_routes.rs`, `<=16 KiB`) |
+| `POST` | `/v1/nexus/wait-dag/live-step` | Mounted in `crates/nexus-runtime/src/server.rs` (`batch639_routes.rs`, `<=16 KiB`) |
+| `POST` | `/v1/nexus/wait-dag/live-wake` | Mounted in `crates/nexus-runtime/src/server.rs` (`batch639_routes.rs`, `<=16 KiB`) |
+| `POST` | `/v1/nexus/wait-dag/mcp-call` | Mounted in `crates/nexus-runtime/src/server.rs` (`batch639_routes.rs`, `<=16 KiB`) |
+| `POST` | `/v1/nexus/resilience/repro-capsule` | Mounted in `crates/nexus-runtime/src/server.rs` (`batch639_routes.rs`, `<=16 KiB`) |
+| `POST` | `/v1/nexus/resilience/canary-probe` | Mounted in `crates/nexus-runtime/src/server.rs` (`batch639_routes.rs`, `<=16 KiB`) |
+| `POST` | `/v1/nexus/openlife/controller-evaluate` | Mounted in `crates/nexus-runtime/src/server.rs` (`batch639_routes.rs`, `<=16 KiB`) |
 
 ## Troubleshooting
 

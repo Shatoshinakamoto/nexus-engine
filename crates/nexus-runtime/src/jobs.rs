@@ -202,7 +202,32 @@ pub struct JobRecord {
     /// snapshots (`serde(default)` keeps them readable).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub output_id: Option<String>,
+    /// LTX-E14: the assistant turn that asked for this job; absent on every other job and on older snapshots.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub turn: Option<TurnTag>,
 }
+
+/// Which request of which assistant turn made a job (LTX-E14, `media_turn.rs`). It is stored with the record, so a
+/// retry after a restart still finds the first job.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct TurnTag {
+    /// The turn's id, chosen by the client.
+    pub turn: String,
+    /// The request's id inside the turn (the assistant's tool-call id).
+    pub key: String,
+    /// The job's number in the turn, from 1.
+    pub number: u32,
+    /// SHA-256 of the whole request: a second request with the same key must be the same request.
+    pub input_sha256: String,
+}
+
+/// Most jobs one assistant turn may queue (CWE-400): a chat that loops cannot fill the queue.
+pub const MAX_TURN_JOBS: u32 = 12;
+/// Refusal of [`JobRegistry::create_in_turn`]: the turn has [`MAX_TURN_JOBS`] jobs.
+pub const TURN_FULL: &str = "turn-full:12 jobs are queued for this message already";
+/// Refusal of [`JobRegistry::create_in_turn`]: the key belongs to another request.
+pub const TURN_KEY_REUSED: &str =
+    "key-used-for-another-request:send a new key for a changed request";
 
 #[allow(clippy::large_enum_variant)] // RRB-071: style lint accepted, rewriting this code is out of scope for a formatting pass
 /// The parameters a resume needs. Serialized into the snapshot; every field
@@ -435,6 +460,62 @@ pub struct ImageJobSpec {
     /// The device lease the render wants (`cpu` or `gpu:<n>`).
     #[serde(default = "default_image_device")]
     pub device: String,
+    /// LTX-E12: LoRA adapters to merge, as (name, weight). Checked again by the picture backend.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub adapters: Vec<(String, f64)>,
+    /// LTX-E14: the picture an edit starts from; `None` for text-to-image.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub source: Option<PictureSource>,
+    /// LTX-E12: picture guidance of an instruction edit.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub image_cfg_scale: Option<f64>,
+    /// LTX-E14: the engine this job was queued for (`image_produce::Backend::name`). When another engine would serve
+    /// it by the time it runs, the job is refused by name: the person agreed to this engine and its licence.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub engine: Option<String>,
+}
+
+/// Where the starting picture of a queued edit comes from (LTX-E14). Only pictures this product made: an outside
+/// picture can show a real person and needs a consent record, which a job does not carry.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum PictureSource {
+    /// A stored output (`out_...`).
+    Output(String),
+    /// The output another job will make. The edit waits for it.
+    Job(String),
+}
+
+impl ImageJobSpec {
+    /// The spec as a request for the picture backend, with `init` as its starting picture.
+    pub fn request(
+        &self,
+        init: Option<crate::image_produce::InitSource>,
+    ) -> crate::image_produce::ImageRequest {
+        let edit = self.task == "instruction-editing";
+        crate::image_produce::ImageRequest {
+            prompt: self.prompt.clone(),
+            width: self.width.unwrap_or(512),
+            height: self.height.unwrap_or(512),
+            steps: self.steps,
+            seed: self.seed,
+            consent_id: None,
+            init,
+            // 0.6 is the default of `POST /v1/nexus/image/generate`; text-to-image does not read it.
+            strength: self.denoising_strength.unwrap_or(0.6),
+            negative: self.negative_prompt.clone(),
+            guidance: self.cfg_scale,
+            sampler: self.sampler_name.clone(),
+            // Full render: tiny-VAE preview decode (OGEC-14) is SD-Turbo only.
+            preview: false,
+            instruct: edit.then(|| {
+                self.image_cfg_scale
+                    .unwrap_or(crate::image_instruct_edit::DEFAULT_IMAGE_GUIDANCE)
+            }),
+            adapters: self.adapters.clone(),
+            engine: self.engine.clone(),
+        }
+    }
 }
 
 fn default_image_device() -> String {
@@ -672,6 +753,83 @@ impl JobRegistry {
             .inner
             .write()
             .map_err(|_| "job registry is unavailable")?;
+        self.create_locked(&mut inner, kind, subject, spec, None)
+    }
+
+    /// Creates a job for one request of an assistant turn, or returns the job this request made before (LTX-E14).
+    ///
+    /// * `turn`, `key` - the caller-checked ids of the turn and of the request in it.
+    /// * `input_sha256` - digest of the whole request.
+    ///
+    /// Returns the record and whether it is new.
+    ///
+    /// # Errors
+    /// [`TURN_KEY_REUSED`] when the key made another job before, [`TURN_FULL`] at the cap, or a registry refusal.
+    ///
+    /// # Security
+    /// CWE-362: look-up, numbering and creation happen under one write lock, so two copies of a retried request can
+    /// never both create a job. CWE-400: at most [`MAX_TURN_JOBS`] per turn.
+    pub fn create_in_turn(
+        &self,
+        turn: &str,
+        key: &str,
+        input_sha256: &str,
+        kind: JobKind,
+        subject: &str,
+        spec: JobSpec,
+    ) -> Result<(JobRecord, bool), &'static str> {
+        let mut inner = self
+            .inner
+            .write()
+            .map_err(|_| "job registry is unavailable")?;
+        let mut last = 0;
+        for record in inner.jobs.values().map(|e| &e.record) {
+            let Some(tag) = record.turn.as_ref().filter(|t| t.turn == turn) else {
+                continue;
+            };
+            if tag.key == key {
+                return if tag.input_sha256 == input_sha256 {
+                    Ok((record.clone(), false))
+                } else {
+                    Err(TURN_KEY_REUSED)
+                };
+            }
+            last = last.max(tag.number);
+        }
+        // The highest number, not the count: finished jobs may have been pruned, and a number is never given twice.
+        if last >= MAX_TURN_JOBS {
+            return Err(TURN_FULL);
+        }
+        let tag = TurnTag {
+            turn: turn.to_string(),
+            key: key.to_string(),
+            number: last + 1,
+            input_sha256: input_sha256.to_string(),
+        };
+        self.create_locked(&mut inner, kind, subject, spec, Some(tag))
+            .map(|r| (r, true))
+    }
+
+    /// The jobs of one assistant turn, by number.
+    pub fn turn_jobs(&self, turn: &str) -> Vec<JobRecord> {
+        let mut jobs: Vec<JobRecord> = self
+            .list()
+            .into_iter()
+            .filter(|r| r.turn.as_ref().is_some_and(|t| t.turn == turn))
+            .collect();
+        jobs.sort_by_key(|r| r.turn.as_ref().map(|t| t.number));
+        jobs
+    }
+
+    /// The shared part of [`Self::create`] and [`Self::create_in_turn`]; the caller holds the write lock.
+    fn create_locked(
+        &self,
+        inner: &mut RegistryInner,
+        kind: JobKind,
+        subject: &str,
+        spec: JobSpec,
+        turn: Option<TurnTag>,
+    ) -> Result<JobRecord, &'static str> {
         // Prune finished jobs (oldest first) while over the cap.
         while inner.jobs.len() >= MAX_JOBS {
             let oldest_finished = inner
@@ -721,6 +879,7 @@ impl JobRegistry {
             parent: None,
             device: None,
             output_id: None,
+            turn,
         };
         inner.order.push_back(id.clone());
         inner.jobs.insert(
@@ -733,7 +892,7 @@ impl JobRegistry {
             },
         );
         self.emit_for(&record, "queued");
-        self.persist(&inner);
+        self.persist(inner);
         Ok(record)
     }
 
@@ -849,15 +1008,21 @@ impl JobRegistry {
     }
 
     /// Finishes a job as cancelled (the worker reached a cancel boundary).
+    /// Sticky: once a job reaches a terminal state, it cannot be overwritten (`NXH-W7-11`).
     pub fn finish_cancelled(&self, id: &str) -> Result<JobRecord, &'static str> {
         self.mutate(id, |e| {
+            if e.record.state.is_terminal() {
+                return None;
+            }
             e.record.state = JobState::Cancelled;
             e.record.finished_at = Some(utc_now());
+            e.cancel.store(true, Ordering::Relaxed);
             Some("cancelled".into())
         })
     }
 
     /// Finishes a job as completed with final progress.
+    /// Sticky: once a job reaches a terminal state, it cannot be overwritten (`NXH-W7-11`).
     pub fn finish_completed(
         &self,
         id: &str,
@@ -865,6 +1030,9 @@ impl JobRegistry {
         total: u64,
     ) -> Result<JobRecord, &'static str> {
         self.mutate(id, |e| {
+            if e.record.state.is_terminal() {
+                return None;
+            }
             e.record.state = JobState::Completed;
             e.record.progress_done = done;
             e.record.progress_total = Some(total);
@@ -876,6 +1044,7 @@ impl JobRegistry {
     /// Finishes a render job as completed and records the stored output it
     /// produced. SECURITY: `output_id` is the registry's own `out_` id, never a
     /// path (CWE-22); it is cut to 64 characters before it is kept.
+    /// Sticky: once a job reaches a terminal state, it cannot be overwritten (`NXH-W7-11`).
     pub fn finish_completed_with_output(
         &self,
         id: &str,
@@ -885,6 +1054,9 @@ impl JobRegistry {
     ) -> Result<JobRecord, &'static str> {
         let output: String = output_id.chars().take(64).collect();
         self.mutate(id, |e| {
+            if e.record.state.is_terminal() {
+                return None;
+            }
             e.record.state = JobState::Completed;
             e.record.progress_done = done;
             e.record.progress_total = Some(total);
@@ -895,11 +1067,16 @@ impl JobRegistry {
     }
 
     /// Finishes a job as failed with a fixed, path-free message.
+    /// Sticky: once a job reaches a terminal state, it cannot be overwritten (`NXH-W7-11`).
     pub fn finish_failed(&self, id: &str, message: &str) -> Result<JobRecord, &'static str> {
         self.mutate(id, |e| {
+            if e.record.state.is_terminal() {
+                return None;
+            }
             e.record.state = JobState::Failed;
             e.record.error = Some(message.to_string());
             e.record.finished_at = Some(utc_now());
+            e.cancel.store(true, Ordering::Relaxed);
             Some("failed".into())
         })
     }
@@ -1546,6 +1723,13 @@ pub async fn run_convert_job(
         } else {
             output_path_bg.clone()
         };
+        // A PyTorch checkpoint goes through the sandboxed converter first; the copy is removed when this task ends.
+        let torch = crate::torch_source::prepare(src_path, &models_dir)?;
+        let source = match &torch {
+            Some(t) => t.folder.to_string_lossy().into_owned(),
+            None => source,
+        };
+        let recorded = torch.as_ref().map_or(std::path::Path::new(&source), |t| t.checkpoint.as_path());
         let manifest = match compile_auto_format(&source, None, &compile_to, &opts, resolved_fmt) {
             Err(nexus_ollama::Error::Digest { .. }) => {
                 eprintln!(
@@ -1561,7 +1745,7 @@ pub async fn run_convert_job(
         }
         log_write_guard("conversion", &write_guard.report());
         let mut entry = crate::conversion_lineage::build_entry(
-            std::path::Path::new(&source),
+            recorded,
             &output_path_bg,
             &manifest,
             resolved_fmt,
@@ -1569,6 +1753,9 @@ pub async fn run_convert_job(
             Some(job_id),
         )
         .map_err(|e| RuntimeError::Format(format!("the lineage entry could not be built: {e}")))?;
+        if torch.is_some() {
+            entry.input.format = "pytorch".to_string();
+        }
         if target == crate::convert_repack::TargetContainer::Dbrt {
             entry.output.format = "dbrt".to_string();
             entry.recipe.container = "dbrt".to_string();
@@ -1800,6 +1987,7 @@ pub async fn run_preview_job(
             preview: false,
             instruct: None,
             adapters: Vec::new(),
+            engine: None,
         };
         // SECURITY: the render goes through `produce_image`, so the prompt
         // gate, the fail-closed pixel gate and the provenance mark apply
@@ -1835,9 +2023,10 @@ pub async fn run_preview_job(
 /// installed, with the same gates as the image route, and records the stored
 /// output on the job; the render itself is one blocking generation, so a
 /// cancel during it takes effect at the next boundary (the output is then
-/// already stored and marked). Edit tasks need a starting picture, which a
-/// job spec does not carry, so they are refused by name; with no backend the
-/// render refuses honestly (`UNX-D6`).
+/// already stored and marked). Since 2026-12-26 (LTX-E14) an edit names its
+/// starting picture: a stored output, or a job whose output it waits for. An
+/// edit without one is refused by name; with no backend the render refuses
+/// honestly (`UNX-D6`).
 pub async fn run_image_job(
     state: Arc<crate::server::RuntimeAppState>,
     id: String,
@@ -1888,33 +2077,46 @@ pub async fn run_image_job(
         on_job_terminal(&state, &id, false);
         return;
     }
-    if spec.task != "text-to-image" {
+    let source = match (&spec.source, spec.task.as_str()) {
+        (None, "text-to-image") => Ok(None),
+        (Some(PictureSource::Output(out)), "image-to-image" | "instruction-editing") => {
+            Ok(Some(out.clone()))
+        }
+        (Some(PictureSource::Job(job)), "image-to-image" | "instruction-editing") => {
+            wait_for_output(&state, &id, job).await.map(Some)
+        }
         // SECURITY/CWE-20: an edit without its starting picture is refused by
         // name instead of being run as text-to-image.
-        let _ = state.jobs.finish_failed(
-            &id,
-            "image edit jobs need a starting picture; use POST /v1/nexus/image/generate with init_image",
-        );
-        on_job_terminal(&state, &id, false);
-        return;
-    }
-    let req = crate::image_produce::ImageRequest {
-        prompt: spec.prompt.clone(),
-        width: spec.width.unwrap_or(512),
-        height: spec.height.unwrap_or(512),
-        steps: spec.steps,
-        seed: spec.seed,
-        consent_id: None,
-        init: None,
-        strength: 1.0,
-        negative: spec.negative_prompt.clone(),
-        guidance: spec.cfg_scale,
-        sampler: spec.sampler_name.clone(),
-        // Full render: tiny-VAE preview decode (OGEC-14) is SD-Turbo only.
-        preview: false,
-        instruct: None,
-        adapters: Vec::new(),
+        (None, _) => Err(
+            "image edit jobs need a starting picture made here; send an outside picture to POST /v1/nexus/image/generate with a consent",
+        ),
+        _ => Err("this task takes no starting picture"),
     };
+    let init = match source {
+        Ok(out) => out.map(crate::image_produce::InitSource::Output),
+        Err(why) => {
+            if state.jobs.is_cancelled(&id) {
+                let _ = state.jobs.finish_cancelled(&id);
+            } else {
+                let _ = state.jobs.finish_failed(&id, why);
+            }
+            on_job_terminal(&state, &id, false);
+            return;
+        }
+    };
+    let req = spec.request(init);
+    // LTX-E14: the engine is part of what was agreed when the job was queued.
+    if let Some(want) = spec.engine.as_deref() {
+        let now = crate::image_produce::pick_backend(&state.models_dir, &req).map(|b| b.name());
+        if now != Some(want) {
+            let _ = state.jobs.finish_failed(
+                &id,
+                "the engine this job was queued for would no longer serve it; queue it again",
+            );
+            on_job_terminal(&state, &id, false);
+            return;
+        }
+    }
     match crate::image_produce::produce_image(&state, req).await {
         Some(Ok(out)) => {
             let _ = state
@@ -1934,6 +2136,39 @@ pub async fn run_image_job(
                 .finish_failed(&id, crate::image_backend::preview_refusal());
             on_job_terminal(&state, &id, false);
         }
+    }
+}
+
+/// How long an edit may wait for a source job that has not started although it was queued first.
+const SOURCE_START_GRACE: std::time::Duration = std::time::Duration::from_secs(10);
+
+/// Waits for the output of `source`, the job an edit builds on (LTX-E14).
+///
+/// Both jobs wait in the same first-in, first-out queue, so the source has already run or is running when the edit
+/// gets its turn. The exception is a restart after which the edit was resumed first: the source would then wait behind
+/// the edit for ever, so a source that does not start is a refusal, not a wait (CWE-833).
+async fn wait_for_output(
+    state: &Arc<crate::server::RuntimeAppState>,
+    id: &str,
+    source: &str,
+) -> Result<String, &'static str> {
+    let started = std::time::Instant::now();
+    loop {
+        if state.jobs.is_cancelled(id) {
+            return Err("cancelled");
+        }
+        let Some(record) = state.jobs.get(source) else {
+            return Err("the job this edit builds on is gone");
+        };
+        match (record.state, record.output_id) {
+            (JobState::Completed, Some(out)) => return Ok(out),
+            (JobState::Queued, _) if started.elapsed() > SOURCE_START_GRACE => {
+                return Err("the job this edit builds on has not started; start it first")
+            }
+            (JobState::Queued | JobState::Running | JobState::CancelRequested, _) => {}
+            _ => return Err("the job this edit builds on did not finish"),
+        }
+        tokio::time::sleep(std::time::Duration::from_millis(200)).await;
     }
 }
 
@@ -2297,5 +2532,155 @@ mod run08_tests {
             .record_child_terminal(&parent.id, &c1.id, true)
             .expect("parent completes");
         assert_eq!(done.state, JobState::Completed);
+    }
+
+    #[test]
+    fn terminal_states_are_sticky_after_limit_stop_and_set_cancel_flag() {
+        let registry = JobRegistry::new(None);
+        let rec = registry
+            .create(JobKind::Array, "limited job", JobSpec::Array)
+            .expect("creates");
+        let _ = registry.set_running(&rec.id).expect("runs");
+        let stop = crate::production_limits::LimitStop {
+            job_id: rec.id.clone(),
+            limit: "disk".into(),
+            cause: "disk-cap-exceeded".into(),
+            sampled: 9_000_000.0,
+            cap: 10_240.0,
+            unit: "mb".into(),
+        };
+        let stopped =
+            crate::production_limits::stop_job_for_limit(&registry, &stop).expect("stopped");
+        assert_eq!(stopped.state, JobState::Failed);
+        assert_eq!(stopped.error.as_deref(), Some("disk-cap-exceeded"));
+        assert!(registry.is_cancelled(&rec.id));
+        let original_finished_at = stopped.finished_at.clone();
+
+        for later in [
+            registry
+                .finish_failed(&rec.id, "later-worker-error")
+                .expect("sticky failed"),
+            registry
+                .finish_completed(&rec.id, 1, 1)
+                .expect("sticky completed"),
+            registry
+                .finish_completed_with_output(&rec.id, 1, 1, "out_ignored")
+                .expect("sticky completed_with_output"),
+            registry
+                .finish_cancelled(&rec.id)
+                .expect("sticky cancelled"),
+        ] {
+            assert_eq!(later.state, JobState::Failed);
+            assert_eq!(later.error.as_deref(), Some("disk-cap-exceeded"));
+            assert!(later.output_id.is_none());
+            assert_eq!(later.finished_at, original_finished_at);
+        }
+
+        let cancelled_rec = registry
+            .create(JobKind::Array, "cancel flag job", JobSpec::Array)
+            .expect("creates");
+        let _ = registry.set_running(&cancelled_rec.id).expect("runs");
+        let cancelled = registry
+            .finish_cancelled(&cancelled_rec.id)
+            .expect("cancels");
+        assert_eq!(cancelled.state, JobState::Cancelled);
+        assert!(registry.is_cancelled(&cancelled_rec.id));
+        let after = registry
+            .finish_completed(&cancelled_rec.id, 1, 1)
+            .expect("stays cancelled");
+        assert_eq!(after.state, JobState::Cancelled);
+    }
+}
+
+#[cfg(test)]
+mod turn_tests {
+    use super::*;
+
+    fn picture(prompt: &str) -> JobSpec {
+        let spec = serde_json::json!({ "task": "text-to-image", "prompt": prompt });
+        JobSpec::Image(serde_json::from_value(spec).unwrap())
+    }
+
+    fn ask(reg: &JobRegistry, turn: &str, key: &str) -> Result<(JobRecord, bool), &'static str> {
+        reg.create_in_turn(
+            turn,
+            key,
+            key,
+            JobKind::Image,
+            "quick-picture",
+            picture(key),
+        )
+    }
+
+    #[test]
+    fn ltx_e14_a_retry_returns_the_first_job_also_after_a_restart() {
+        let path = std::env::temp_dir().join(format!("nexus-turn-{}.json", std::process::id()));
+        let _ = fs::remove_file(&path);
+        let reg = JobRegistry::new(Some(path.clone()));
+        let (first, new) = ask(&reg, "t1", "a").unwrap();
+        assert!(new && first.turn.as_ref().unwrap().number == 1);
+        let (second, _) = ask(&reg, "t1", "b").unwrap();
+        assert_eq!(second.turn.as_ref().unwrap().number, 2);
+        let (again, new) = ask(&reg, "t1", "a").unwrap();
+        assert!(!new && again.id == first.id);
+        // Another request under the same key is an error, not a silent second meaning.
+        let other = reg.create_in_turn(
+            "t1",
+            "a",
+            "x",
+            JobKind::Image,
+            "quick-picture",
+            picture("x"),
+        );
+        assert_eq!(other.unwrap_err(), TURN_KEY_REUSED);
+        // Numbers and keys belong to one turn.
+        assert_eq!(ask(&reg, "t2", "a").unwrap().0.turn.unwrap().number, 1);
+        drop(reg);
+        let reg = JobRegistry::new(Some(path.clone()));
+        let (after, new) = ask(&reg, "t1", "a").unwrap();
+        assert!(!new && after.id == first.id && after.state == JobState::Interrupted);
+        let _ = fs::remove_file(&path);
+    }
+
+    #[test]
+    fn ltx_e14_copies_of_one_request_make_one_job_and_a_turn_is_capped() {
+        let reg = Arc::new(JobRegistry::new(None));
+        let ids: std::collections::BTreeSet<String> = (0..16)
+            .map(|_| {
+                let r = Arc::clone(&reg);
+                std::thread::spawn(move || ask(&r, "t", "same").unwrap().0.id)
+            })
+            .collect::<Vec<_>>()
+            .into_iter()
+            .map(|t| t.join().unwrap())
+            .collect();
+        assert_eq!((ids.len(), reg.turn_jobs("t").len()), (1, 1));
+        for i in 1..MAX_TURN_JOBS {
+            ask(&reg, "t", &format!("k{i}")).unwrap();
+        }
+        assert_eq!(ask(&reg, "t", "one-more").unwrap_err(), TURN_FULL);
+        assert!(
+            ask(&reg, "t", "same").is_ok(),
+            "a retry still finds its job at the cap"
+        );
+        let numbers: Vec<u32> = reg
+            .turn_jobs("t")
+            .iter()
+            .map(|r| r.turn.as_ref().unwrap().number)
+            .collect();
+        assert_eq!(numbers, (1..=MAX_TURN_JOBS).collect::<Vec<_>>());
+    }
+
+    #[test]
+    fn ltx_e14_older_job_specs_still_load() {
+        let JobSpec::Image(i) = picture("a") else {
+            unreachable!()
+        };
+        assert!(i.adapters.is_empty() && i.source.is_none() && i.engine.is_none());
+        let text = serde_json::to_string(&i).unwrap();
+        assert!(
+            !text.contains("adapters") && !text.contains("source"),
+            "{text}"
+        );
     }
 }

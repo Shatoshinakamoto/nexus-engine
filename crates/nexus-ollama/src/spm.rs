@@ -235,6 +235,7 @@ pub fn tokenizer_from_spm(
             .filter(|t| t.len() <= 64 * 1024)
             .map(str::to_owned),
         system_prompt: None,
+        charsmap_hex: None,
     })
 }
 

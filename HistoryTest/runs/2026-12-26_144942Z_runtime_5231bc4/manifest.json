@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "6fac16ffd5c264c65dace5948fbc1e21a7f24cfa2b7592ccac1184785140353f",
+   "size": 1668
+  },
+  "command.txt": {
+   "sha256": "f2670f0cfd01acc7fa23ba5b0f0ebae0f21808d70101e2210fd87583e25df0b7",
+   "size": 164
+  },
+  "environment.md": {
+   "sha256": "c5dc31603d25d15d872573534c545df1a3f5fc40ca9930181b10e038defdbfab",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "d440d69e9e7d85ed80853a0f637a6c7cc1f843da811c1efc800a92026199e29c",
+   "size": 6626
+  },
+  "results/summary.txt": {
+   "sha256": "420f524bf3de78c885ccd4903d9c9190253115a6936d6a79553df17c914fa466",
+   "size": 248
+  }
+ },
+ "previous": {
+  "manifest_sha256": "3da88845723420879f040c5d34f645f9112127dd9621b1e31aaa65dd407d40fd",
+  "run_id": "2026-12-26_143913Z_runtime_5231bc4"
+ },
+ "run": {
+  "area": "runtime",
+  "branch_or_pr": "claude/project-thread-1v2ag8",
+  "collected_utc": "",
+  "commit": "5231bc4f6e2bd2c4554a82cc3466526f9d3eea45",
+  "count_unit": "tests",
+  "date_utc": "2026-12-26T14:49:42Z",
+  "dirty": false,
+  "duration_s": 5.4,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-26_144942Z_runtime_5231bc4",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 68,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Plan decentralized community sharing hub",
+  "shortened_logs": [],
+  "skipped": 3,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "The two test programs that failed for lack of disk space, with more free space",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

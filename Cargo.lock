@@ -5194,6 +5194,7 @@ dependencies = [
  "hex",
  "memmap2",
  "nexus-codescan",
+ "nexus-nxdb",
  "nexus-pq-sign",
  "nexus-redact",
  "ring",
@@ -5265,6 +5266,7 @@ dependencies = [
  "getrandom 0.2.17",
  "hex",
  "nexus-codescan",
+ "nexus-nxdb",
  "nexus-pq-sign",
  "ring",
  "rusqlite",
@@ -5350,7 +5352,6 @@ dependencies = [
 name = "nexus-nxdb"
 version = "0.1.0"
 dependencies = [
- "memmap2",
  "nxdb",
  "serde",
  "serde_json",
@@ -5433,7 +5434,6 @@ dependencies = [
  "hex",
  "libc",
  "ring",
- "serde",
  "serde_json",
  "sha2 0.10.9",
  "windows-sys 0.61.2",

@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "f7bbb1d19dc2fe39f73ba5ac9aafc34e0c9ac0996bf865da662d1bdbef4f9fc3",
+   "size": 2239
+  },
+  "command.txt": {
+   "sha256": "be4f53cfb03ce4c5d2bf6d38cac0f248b051c2398622e101a69a42760806d573",
+   "size": 68
+  },
+  "environment.md": {
+   "sha256": "24c5771960c19f55c155ad1e2e63f32bc96ab5574390671358b76cc4ca7af0cf",
+   "size": 202
+  },
+  "logs/eng-embodb-test.log": {
+   "sha256": "bfb76d42545b1652d024275b29f7350b2b9b8e8d2978ac00fbe5db60d687e12e",
+   "size": 8421
+  },
+  "logs/eng-probe-test.log": {
+   "sha256": "8a181e73c2672380cf5c1817c449dd48122dc1e0b700d8fb442e782f139ac015",
+   "size": 14663
+  },
+  "logs/output.log": {
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "size": 0
+  },
+  "results/summary.txt": {
+   "sha256": "4d149b4cef67c90778560db72472ccac603a6b11fc2bba6f7a606d6699837b85",
+   "size": 271
+  }
+ },
+ "previous": {
+  "manifest_sha256": "f657c36d86c17bf35835093f3b76b07b64787cd0ab02455db8e10e94333d3ca9",
+  "run_id": "2026-12-22_190406Z_runtime-nxdb49-heal-real-pc_0bc2a85"
+ },
+ "run": {
+  "area": "embodb-packs",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "fcc344719a384633c68b3558120b80908aaf37a6",
+  "count_unit": "",
+  "date_utc": "2026-12-26T15:30:47Z",
+  "dirty": true,
+  "duration_s": 0.0,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-26_153047Z_embodb-packs_fcc3447",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 87,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NXDB-101: pack texts are read from named fields only, and the NXDB-96 merge probe has a command",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -14,13 +14,21 @@
 #            2. The named HistoryTest run's logs show `test <name> ... ok` for that test,
 #               and none of the tests naming that id failed in the run.
 #            3. The run's RUN.md verdict is `pass`.
-#          Then the id is added to the evidence map (existing entries are kept) and ticked
-#          in both encyclopedia editions (.md and .txt).
+#          Then the id is added to the evidence map (existing entries are kept).
+#
+#          Owner decision 2026-12-26: evidence alone is not enough for a tick. The mark is
+#            [x]  evidence, and docs/track2/fourth-mode-cap-reach.json says that a shipped
+#                 program reaches the capability
+#            [~]  evidence, but only tests (or a part of the promise) reach it: partial
+#            [ ]  no evidence
+#          and this script writes it into both encyclopedia editions (.md and .txt).
 #
 # Usage:   python3 -I scripts/fourth_mode_cap_evidence.py --run <run folder name> [--check]
+#          python3 -I scripts/fourth_mode_cap_evidence.py --marks [--check]
+#            --marks   take no run; only write the marks again (after an edit of the reach file).
 #            --check   only report what would change; exit 1 if the files are out of date.
 # Inputs:  repository files only (test sources, the run folder, the two encyclopedias,
-#          the evidence JSON). No network.
+#          the evidence JSON, the reach JSON). No network.
 # Outputs: rewrites docs/track2/fourth-mode-cap-evidence.json and the two encyclopedia
 #          editions in place; prints a summary.
 # Dependencies: Python 3 standard library only.
@@ -132,10 +140,16 @@ TEST_FILES = [
     ROOT / "crates/nexus-proxy/tests/fourth_mode_mcp_nx_profiles.rs",
     # Domain VIII deep grid CAP-8861..9860 through the shared deep-grid harness (20 columns x 5 topics x 8 copies).
     ROOT / "crates/nexus-proxy/tests/fourth_mode_mcp_nx_deep_grid.rs",
+    # Wave 2 (2027-01-01): 77 CAP rows (SEG 6 DMA-BUF, Mamba-2/SSM capsules/sneakernet, 40 route invariants).
+    ROOT / "crates/nexus-runtime/tests/fourth_mode_wave2_77_caps.rs",
 ]
 MD_PATH = ROOT / "docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md"
 TXT_PATH = ROOT / "docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.txt"
 EVIDENCE_PATH = ROOT / "docs/track2/fourth-mode-cap-evidence.json"
+REACH_PATH = ROOT / "docs/track2/fourth-mode-cap-reach.json"
+# One id, or `first..last`. SECURITY: fixed shape, bounded digits (CWE-20, CWE-1333).
+REACH_KEY = re.compile(r"CAP-(\d{3,5})(?:\.\.CAP-(\d{3,5}))?")
+TOTAL = 16860
 # SECURITY: run names are matched against the recorder's exact pattern before any path join
 # (no separators, no `..`), so --run cannot point outside HistoryTest/runs (CWE-22).
 RUN_NAME = re.compile(r"^[0-9]{4}-[0-9]{2}-[0-9]{2}_[0-9]{6}Z_[A-Za-z0-9._-]{1,80}$")
@@ -143,8 +157,8 @@ RUN_NAME = re.compile(r"^[0-9]{4}-[0-9]{2}-[0-9]{2}_[0-9]{6}Z_[A-Za-z0-9._-]{1,8
 TEST_FN = re.compile(r"^(?:async )?fn ([a-z0-9_]{1,120})\(\)")
 FIRST_DOC = re.compile(r"^/// ((?:CAP-\d{3,5} ){0,127}CAP-\d{3,5}):")
 LOG_LINE = re.compile(r"^test ([a-z0-9_]{1,120}) \.\.\. (ok|FAILED|ignored)$", re.M)
-MD_ENTRY = re.compile(r"^(\d+\.\s+)\[( |x)\](\s+\*\*`CAP-(\d+)`\s+—)", re.M)
-TXT_ENTRY = re.compile(r"^(\d+\.\s+)\[( |x)\](\s+CAP-(\d+)\s+—)", re.M)
+MD_ENTRY = re.compile(r"^(\d+\.\s+)\[( |x|~)\](\s+\*\*`CAP-(\d+)`\s+—)", re.M)
+TXT_ENTRY = re.compile(r"^(\d+\.\s+)\[( |x|~)\](\s+CAP-(\d+)\s+—)", re.M)
 SCOPE = (
     "contract: unit-scale behaviour checked against an independent reference or adversarial "
     "input; the encyclopedia's scale, speed and integration claims are not covered"
@@ -195,28 +209,61 @@ def run_results(run: str) -> dict[str, str]:
     return results
 
 
-def tick(text: str, pattern: re.Pattern, ids: set[int]) -> tuple[str, int]:
-    """Sets [x] on every entry whose CAP id is in ids; returns (text, number changed)."""
+def load_reach() -> tuple[set[int], set[int]]:
+    """Returns (reached ids, partly reached ids) from the reach file.
+
+    Raises ValueError for an unknown key shape, a bad range, an empty reason, or an id that is
+    both reached and partly reached (fail closed: a typing error must not turn into a tick).
+    """
+    data = json.loads(REACH_PATH.read_text(encoding="utf-8"))
+    out = []
+    for name in ("reached", "partly"):
+        ids: set[int] = set()
+        for key, why in data[name].items():
+            m = REACH_KEY.fullmatch(key)
+            first = int(m.group(1)) if m else 0
+            last = int(m.group(2) or first) if m else 0
+            if not 1 <= first <= last <= TOTAL or not isinstance(why, str) or not why.strip():
+                raise ValueError(f"reach file: bad entry {key!r}")
+            ids.update(range(first, last + 1))
+        out.append(ids)
+    if out[0] & out[1]:
+        raise ValueError(f"reach file: both reached and partly: {sorted(out[0] & out[1])[:10]}")
+    return out[0], out[1]
+
+
+def mark(cap: int, evidence: set[int], reached: set[int]) -> str:
+    """The mark an id must carry: "x" done, "~" partial, " " open."""
+    if cap not in evidence:
+        return " "
+    return "x" if cap in reached else "~"
+
+
+def write_marks(
+    text: str, pattern: re.Pattern, evidence: set[int], reached: set[int]
+) -> tuple[str, int]:
+    """Sets the right mark on every entry; returns (text, number changed)."""
     changed = 0
 
     def sub(m: re.Match) -> str:
         nonlocal changed
-        if int(m.group(4)) in ids and m.group(2) != "x":
-            changed += 1
-            return f"{m.group(1)}[x]{m.group(3)}"
-        return m.group(0)
+        want = mark(int(m.group(4)), evidence, reached)
+        changed += want != m.group(2)
+        return f"{m.group(1)}[{want}]{m.group(3)}"
 
     return pattern.sub(sub, text), changed
 
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0] if __doc__ else None)
-    ap.add_argument("--run", required=True, help="HistoryTest run folder name")
+    source = ap.add_mutually_exclusive_group(required=True)
+    source.add_argument("--run", help="HistoryTest run folder name")
+    source.add_argument("--marks", action="store_true", help="only write the marks again")
     ap.add_argument("--check", action="store_true", help="report only; exit 1 if stale")
     args = ap.parse_args()
 
-    caps = test_caps()
-    results = run_results(args.run)
+    caps = test_caps() if args.run else {}
+    results = run_results(args.run) if args.run else {}
     passed: set[int] = set()
     failed: set[int] = set()
     by_cap: dict[int, list[str]] = {}
@@ -245,10 +292,11 @@ def main() -> int:
         "See docs/features/fourth-mode-verification.md."
     )
     new_json = json.dumps(data, indent=2, sort_keys=True) + "\n"
-    ticked = {int(k[4:]) for k in ev}
+    evidence = {int(k[4:]) for k in ev}
+    reached, _ = load_reach()
 
-    md, n_md = tick(MD_PATH.read_text(encoding="utf-8"), MD_ENTRY, ticked)
-    txt, n_txt = tick(TXT_PATH.read_text(encoding="utf-8"), TXT_ENTRY, ticked)
+    md, n_md = write_marks(MD_PATH.read_text(encoding="utf-8"), MD_ENTRY, evidence, reached)
+    txt, n_txt = write_marks(TXT_PATH.read_text(encoding="utf-8"), TXT_ENTRY, evidence, reached)
     stale = (
         n_md
         or n_txt
@@ -257,7 +305,8 @@ def main() -> int:
     )
     print(
         f"tests={len(caps)} verified_ids_from_run={len(verified)} not_verified_ids={len(failed)} "
-        f"evidence_total={len(ev)} new_ticks_md={n_md} new_ticks_txt={n_txt}"
+        f"evidence_total={len(ev)} done={len(evidence & reached)} partial={len(evidence - reached)} "
+        f"changed_marks_md={n_md} changed_marks_txt={n_txt}"
     )
     if args.check:
         return 1 if stale else 0

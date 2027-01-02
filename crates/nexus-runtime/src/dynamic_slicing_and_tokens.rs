@@ -1,3 +1,5 @@
+//! **Not connected (PRC-78):** no program, route or page uses this module yet; only its tests or examples do.
+//!
 //! Dynamic Runtime Slicing, Mid-Prompt Context & Post-Prompt Repair,
 //! Token/Multimodal Efficiency (MCP + Vision), and Multi-OS Docker / Kali Pentest Catalog.
 //!

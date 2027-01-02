@@ -1,0 +1,68 @@
+fmt 0
+clippy 0
+C5ADONE
+runtime-lib 0 17:19:13
+runtime-0 0 17:20:17
+runtime-40 0 17:27:14
+runtime-80 0 17:29:06
+runtime-120 0 17:30:11
+runtime-160 0 17:32:17
+runtime-200 0 17:33:06
+nexus-airlock 0 17:33:12
+nexus-bench 0 17:33:44
+nexus-catdb 0 17:34:02
+nexus-codeingest 0 17:34:03
+nexus-codescan 0 17:34:04
+nexus-detect 0 17:34:24
+nexus-distil 0 17:34:29
+nexus-embodb 0 17:34:58
+nexus-federation 0 17:35:13
+nexus-fm-sys 0 17:35:14
+nexus-gpu-backends 0 17:35:15
+nexus-ir 0 17:35:15
+nexus-mesh 0 17:36:00
+nexus-nxdb 0 17:36:26
+nexus-ollama 0 17:36:45
+nexus-p2p-core 0 17:36:50
+nexus-p2p-profile 0 17:36:52
+nexus-p2pg 0 17:36:52
+nexus-packer 0 17:36:54
+nexus-pq-sign 0 17:36:54
+nexus-proxy 0 17:41:45
+nexus-redact 0 17:42:00
+nexus-router9 0 17:42:09
+nexus-share 0 17:42:15
+nexus-sheet 0 17:42:16
+nexus-sitelearn 0 17:43:28
+nexus-store 0 17:43:31
+nexus-swarm 0 17:43:57
+nexus-ternary-kernels 0 17:44:02
+nexus-tls 0 17:44:04
+nexus-weightpack 0 17:44:07
+nexus-zk-audit 0 17:46:58
+runtime-doc 0 17:47:05
+C6DONE
+release 0
+real 0
+C13DONE
+uici 0
+types 0
+uitest 0
+i18n 0
+rootci 0
+build 0
+roottest 0
+rust 0
+elec 0
+py 0
+pyunit 0
+wf 0
+JSDONE
+dep1 0
+dep2 0
+crc 0
+DEPDONE
+onnx fuzz 0
+FZODONE
+whisper fuzz 0
+FZWDONE

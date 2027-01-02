@@ -12,7 +12,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { CAPABILITY_OPTIONS, cleanSavedSearches, priceText, FORMAT_OPTIONS, isNewSince, loadAcceptedLicences, loadSavedSearches, paramsText, parseBillions, SORT_OPTIONS, storeAcceptedLicences, storeSavedSearches, DISCOVER_SOURCES, mergeSourceResults, sourceLabel, exactFitText, FIT_CONTEXTS, MAX_MODEL_YAML_BYTES, modelYamlFacts, fitTone, formFromSettings, gb, jobActions, jobText, settingsChips, settingsFromForm } from "../src/lib/hubModels.ts";
-import { cpuText, memText, soonestUnloadMinutes } from "../src/layout/StatusBar.tsx";
+import { MIN_FREE_OS_RAM_BYTES, cpuText, extractBuildSha, memText, ramFloorStatus, soonestUnloadMinutes } from "../src/layout/StatusBar.tsx";
 import { DEVELOPER_ONLY_VIEWS, normalizeLayoutPrefs, showsAdvanced, showsDeveloper, visibleNavItems } from "../src/lib/layoutPrefs.ts";
 import { createMockHub, readLinkDemo } from "../src/bridge/mockHub.ts";
 import type { HubJob } from "../src/bridge/hub-types.ts";
@@ -86,6 +86,21 @@ test("status bar text: memory, CPU and the soonest TTL unload", () => {
   const now = Date.parse("2026-12-12T10:00:00Z");
   assert.equal(soonestUnloadMinutes(["2026-12-12T10:30:00Z", "2026-12-12T10:05:00Z", "0001-01-01T00:00:00Z"].map((t) => ({ expiresAt: Date.parse(t) })), now), 5);
   assert.equal(soonestUnloadMinutes([{ expiresAt: null }], now), null);
+});
+
+test("NXH-W5-10: FLM-05 RAM-floor readout and build SHA extractor", () => {
+  assert.equal(MIN_FREE_OS_RAM_BYTES, 1024 * 1024 * 1024);
+  assert.deepEqual(ramFloorStatus(null), { belowFloor: false, label: "Floor: n/a" });
+  assert.deepEqual(ramFloorStatus({ memTotal: 16 * MIN_FREE_OS_RAM_BYTES, memAvailable: null, cpuPercent: null, cores: 8 }), { belowFloor: false, label: "Floor: n/a" });
+  assert.deepEqual(ramFloorStatus({ memTotal: 16 * MIN_FREE_OS_RAM_BYTES, memAvailable: MIN_FREE_OS_RAM_BYTES - 1, cpuPercent: 10, cores: 8 }), { belowFloor: true, label: "FLM-05: <1.0 GiB free" });
+  assert.deepEqual(ramFloorStatus({ memTotal: 16 * MIN_FREE_OS_RAM_BYTES, memAvailable: MIN_FREE_OS_RAM_BYTES, cpuPercent: 10, cores: 8 }), { belowFloor: false, label: "FLM-05: OK" });
+  assert.equal(extractBuildSha("1.0.0 (a1b2c3d)"), "a1b2c3d");
+  assert.equal(extractBuildSha("0.1.0 (0123456789abcdef0123456789abcdef01234567)"), "0123456789abcdef0123456789abcdef01234567");
+  assert.equal(extractBuildSha("1.0.0"), null);
+  assert.equal(extractBuildSha("1.0.0 (123456)"), null);
+  assert.equal(extractBuildSha("1.0.0 (not-hex-sha)"), null);
+  assert.equal(extractBuildSha(null), null);
+  assert.equal(extractBuildSha(undefined), null);
 });
 
 test("experience levels: Simple hides advanced, Power hides developer-only views, Developer shows all", () => {
@@ -389,6 +404,26 @@ test("Kaggle source is search-only and links out to an allow-listed page", async
   assert.ok(!isAllowedExternal("https://kaggle.com.evil.example/models/x"));
   const src = (await import("node:fs")).readFileSync(new URL("../src/components/ModelDiscover.tsx", import.meta.url), "utf8");
   assert.match(src, /s\.value !== "cloud" && s\.value !== "kaggle"/, "Kaggle is excluded from the All search");
+});
+
+// The settings saved per model in My Models reach the chat (they were saved and never used).
+test("the chat uses the model's saved settings until the person types others", () => {
+  const none = { temperature: null, topP: null, systemPrompt: null };
+  const saved = { temperature: 0.1, topP: 0.5, systemPrompt: "Answer in French." };
+  assert.deepEqual(chatSettings(none, saved, 0.7), { temperature: 0.1, topP: 0.5, systemPrompt: "Answer in French." });
+  assert.deepEqual(chatSettings(none, undefined, 0.7), { temperature: 0.7, topP: 0.92, systemPrompt: "" });
+  // Typed values win, also an emptied system prompt; 0 is a real temperature.
+  assert.deepEqual(chatSettings({ temperature: "0", topP: "1", systemPrompt: "" }, saved, 0.7), { temperature: 0, topP: 1, systemPrompt: "" });
+  // Out of range or no number: the temperature falls back, top-p is left out of the request.
+  assert.deepEqual(chatSettings({ temperature: "9", topP: "abc", systemPrompt: null }, saved, 0.7), { temperature: 0.1, topP: undefined, systemPrompt: "Answer in French." });
+});
+
+test("saved settings are found under the names the lists use, never on the object itself", () => {
+  const all = { "tiny.nxm": { temperature: 0.2 }, "llama3.2:latest": { topP: 0.4 } };
+  assert.equal(savedFor(all, "tiny")?.temperature, 0.2);
+  assert.equal(savedFor(all, "llama3.2")?.topP, 0.4);
+  assert.equal(savedFor(all, "other"), undefined);
+  assert.equal(savedFor(all, "constructor"), undefined);
 });
 
 // The texts next to the source buttons must say what the search does: "All sources" asks three catalogs, not every

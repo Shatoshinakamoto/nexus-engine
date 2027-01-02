@@ -1,0 +1,274 @@
+warning: unused workspace dependency `nexus-ir`
+  --> Cargo.toml:96:1
+   |
+96 | nexus-ir = { path = "crates/nexus-ir" }
+   | ^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_dependencies` is set to `warn` by default
+help: consider removing the workspace dependency `nexus-ir`
+warning: unused workspace dependency `nexus-proxy`
+  --> Cargo.toml:95:1
+   |
+95 | nexus-proxy = { path = "crates/nexus-proxy" }
+   | ^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `nexus-proxy`
+warning: unused field `authors` in `workspace.package`
+  --> Cargo.toml:88:1
+   |
+88 | authors = ["NEXUS Engine Contributors"]
+   | ^^^^^^^
+   |
+   = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
+help: consider removing the field `workspace.package.authors`
+warning: workspace (manifest) generated 3 warnings
+    Finished `test` profile [unoptimized] target(s) in 58.61s
+     Running tests/adapter_bind.rs (target/debug/build/nexus-runtime/dff63b432b992ba9/out/adapter_bind-dff63b432b992ba9)
+
+
+test result: ok. 8 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 9.82s
+
+     Running tests/adapter_generations_http.rs (target/debug/build/nexus-runtime/8c3690771c34d401/out/adapter_generations_http-8c3690771c34d401)
+
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.41s
+
+     Running tests/aggregate_cli.rs (target/debug/build/nexus-runtime/2e8afd50a5b0870d/out/aggregate_cli-2e8afd50a5b0870d)
+
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.42s
+
+     Running tests/api_ollama_durations_http.rs (target/debug/build/nexus-runtime/591ebf4991c682b8/out/api_ollama_durations_http-591ebf4991c682b8)
+
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.33s
+
+     Running tests/audio_voxtral_real.rs (target/debug/build/nexus-runtime/58f24d04497d4991/out/audio_voxtral_real-58f24d04497d4991)
+
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/batched_mla_moe.rs (target/debug/build/nexus-runtime/9425b31f8b661a07/out/batched_mla_moe-9425b31f8b661a07)
+
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.45s
+
+     Running tests/bench_swarm_lab.rs (target/debug/build/nexus-runtime/5d2efedb0222dd0d/out/bench_swarm_lab-5d2efedb0222dd0d)
+
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.52s
+
+     Running tests/bml12_copy_over_memory.rs (target/debug/build/nexus-runtime/55ce3a2c8fae5f55/out/bml12_copy_over_memory-55ce3a2c8fae5f55)
+
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.40s
+
+     Running tests/bml1_default_q2k.rs (target/debug/build/nexus-runtime/1a354c374f127c2a/out/bml1_default_q2k-1a354c374f127c2a)
+
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.77s
+
+     Running tests/bml1_lowbit_matvec.rs (target/debug/build/nexus-runtime/8fc1f48ce6c98117/out/bml1_lowbit_matvec-8fc1f48ce6c98117)
+
+
+test result: ok. 8 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.19s
+
+     Running tests/bml1_lowbit_native.rs (target/debug/build/nexus-runtime/a731036453f3ab4a/out/bml1_lowbit_native-a731036453f3ab4a)
+
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/bml3_short_chain_verify.rs (target/debug/build/nexus-runtime/067b45f5138c0bf5/out/bml3_short_chain_verify-067b45f5138c0bf5)
+
+
+test result: ok. 2 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.06s
+
+     Running tests/bsl17_prefix_media.rs (target/debug/build/nexus-runtime/4ad523c656b57e8d/out/bsl17_prefix_media-4ad523c656b57e8d)
+
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.71s
+
+     Running tests/bsl19_batch_identity.rs (target/debug/build/nexus-runtime/6f0a1c2571b4674b/out/bsl19_batch_identity-6f0a1c2571b4674b)
+
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.26s
+
+     Running tests/catdb_snapshot_http.rs (target/debug/build/nexus-runtime/3cad1891fbd35fd8/out/catdb_snapshot_http-3cad1891fbd35fd8)
+
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.22s
+
+     Running tests/convert_dbrt_catdb_http.rs (target/debug/build/nexus-runtime/250e3c69aae3014c/out/convert_dbrt_catdb_http-250e3c69aae3014c)
+
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.07s
+
+     Running tests/coord_wake_real.rs (target/debug/build/nexus-runtime/685454fc77e2e622/out/coord_wake_real-685454fc77e2e622)
+
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/cube_adapters.rs (target/debug/build/nexus-runtime/55894c3c7ca204d5/out/cube_adapters-55894c3c7ca204d5)
+
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.54s
+
+     Running tests/cube_folding.rs (target/debug/build/nexus-runtime/2ca9d94cec7e45a3/out/cube_folding-2ca9d94cec7e45a3)
+
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.36s
+
+     Running tests/cube_inject.rs (target/debug/build/nexus-runtime/bedc1059bfb298a9/out/cube_inject-bedc1059bfb298a9)
+
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.74s
+
+     Running tests/cube_inject_http.rs (target/debug/build/nexus-runtime/fa1c73846e86cc2e/out/cube_inject_http-fa1c73846e86cc2e)
+
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.21s
+
+     Running tests/cube_inject_real.rs (target/debug/build/nexus-runtime/247df32862829e32/out/cube_inject_real-247df32862829e32)
+
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/cube_moe_batch.rs (target/debug/build/nexus-runtime/40524ade24b63875/out/cube_moe_batch-40524ade24b63875)
+
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.47s
+
+     Running tests/cube_rollback.rs (target/debug/build/nexus-runtime/3612c053819a900d/out/cube_rollback-3612c053819a900d)
+
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.84s
+
+     Running tests/cube_sessions_flag.rs (target/debug/build/nexus-runtime/c156ae4e455cf455/out/cube_sessions_flag-c156ae4e455cf455)
+
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/cube_slices.rs (target/debug/build/nexus-runtime/eeb9cf2eaa73e32f/out/cube_slices-eeb9cf2eaa73e32f)
+
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.70s
+
+     Running tests/cube_undo.rs (target/debug/build/nexus-runtime/23bccdefe922fb61/out/cube_undo-23bccdefe922fb61)
+
+
+test result: ok. 5 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 2.90s
+
+     Running tests/dbrt_load.rs (target/debug/build/nexus-runtime/77375c55385c9ac1/out/dbrt_load-77375c55385c9ac1)
+
+
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.48s
+
+     Running tests/desktop_routes.rs (target/debug/build/nexus-runtime/acab7558bb17c300/out/desktop_routes-acab7558bb17c300)
+
+test lora_job_trains_inspects_and_installs_an_adapter_over_http ... FAILED
+test grow_scan_lists_a_model_and_a_grow_job_publishes_a_deeper_one ... FAILED
+test updates_verify_against_a_model_and_an_aggregate_job_combines_them ... FAILED
+
+failures:
+
+---- lora_job_trains_inspects_and_installs_an_adapter_over_http stdout ----
+
+thread 'lora_job_trains_inspects_and_installs_an_adapter_over_http' (8868) panicked at crates/nexus-runtime/tests/desktop_routes.rs:223:9:
+assertion `left == right` failed: {"error":"training refused: needs 1.00 GiB plus 10.00 GiB kept free, but only 2.10 GiB is free on the output drive"}
+  left: 422
+ right: 202
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- grow_scan_lists_a_model_and_a_grow_job_publishes_a_deeper_one stdout ----
+
+thread 'grow_scan_lists_a_model_and_a_grow_job_publishes_a_deeper_one' (8867) panicked at crates/nexus-runtime/tests/desktop_routes.rs:356:9:
+job: {"cancel_accepted":false,"created_at":"2026-12-26T14:18:33Z","device":"cpu","error":"growth refused: needs 0.00 GiB plus 10.00 GiB kept free, but only 2.10 GiB is free on the output drive","finished_at":"2026-12-26T14:18:33Z","id":"job_18f4d383a7dd0988000000000001","kind":"merge","progress_done":3,"progress_total":4,"progress_unit":"stages","state":"failed","subject":"merge production","updated_at":"2026-12-26T14:18:33Z"} result: {"error":{"message":"Model not found: no result for that job","type":"model_not_found"}}
+
+---- updates_verify_against_a_model_and_an_aggregate_job_combines_them stdout ----
+
+thread 'updates_verify_against_a_model_and_an_aggregate_job_combines_them' (8869) panicked at crates/nexus-runtime/tests/desktop_routes.rs:568:9:
+job: {"cancel_accepted":false,"created_at":"2026-12-26T14:18:33Z","device":"cpu","error":"disk-floor: the output drive reached its free-space floor; free space and run again","finished_at":"2026-12-26T14:18:33Z","id":"job_18f4d383a942eae5000000000001","kind":"fine-tune","progress_done":3,"progress_total":4,"progress_unit":"stages","state":"failed","subject":"fine-tune production","updated_at":"2026-12-26T14:18:33Z"} result: {"error":{"message":"Model not found: no result for that job","type":"model_not_found"}}
+
+
+failures:
+    grow_scan_lists_a_model_and_a_grow_job_publishes_a_deeper_one
+    lora_job_trains_inspects_and_installs_an_adapter_over_http
+    updates_verify_against_a_model_and_an_aggregate_job_combines_them
+
+test result: FAILED. 0 passed; 3 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.58s
+
+error: test failed, to rerun pass `-p nexus-runtime --test desktop_routes`
+     Running tests/desktop_tasks_server.rs (target/debug/build/nexus-runtime/535bec8a95ca7974/out/desktop_tasks_server-535bec8a95ca7974)
+
+test desktop_tasks_cover_slices_gpu_updates_and_media ... FAILED
+
+failures:
+
+---- desktop_tasks_cover_slices_gpu_updates_and_media stdout ----
+
+thread 'desktop_tasks_cover_slices_gpu_updates_and_media' (8904) panicked at crates/nexus-runtime/tests/desktop_tasks_server.rs:230:5:
+assertion `left == right` failed: {"chunk_count":0,"chunks":[],"elapsed_ms":1,"error":"invalid format: disk-floor: 1.9 GiB free, 0.0 GiB still to write plus a 16.0 GiB floor; free space or lower the floor, then resume","id":"task_733413e45e71713a8da14649","kind":"slice-fuse","next":0,"progress":{"done":0,"note":"tensors fused","total":27},"result":null,"state":"failed"}
+  left: String("failed")
+ right: "done"
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    desktop_tasks_cover_slices_gpu_updates_and_media
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.30s
+
+error: test failed, to rerun pass `-p nexus-runtime --test desktop_tasks_server`
+     Running tests/diag_public_lab.rs (target/debug/build/nexus-runtime/a85520e2c0b789ca/out/diag_public_lab-a85520e2c0b789ca)
+
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.49s
+
+     Running tests/diagnostics_routes.rs (target/debug/build/nexus-runtime/478224c09f3dfc0a/out/diagnostics_routes-478224c09f3dfc0a)
+
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running tests/direct_load.rs (target/debug/build/nexus-runtime/122c0643075780f3/out/direct_load-122c0643075780f3)
+
+
+test result: ok. 18 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.15s
+
+     Running tests/distil.rs (target/debug/build/nexus-runtime/265c9aad3e9f291f/out/distil-265c9aad3e9f291f)
+
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.65s
+
+     Running tests/draft_model_speculation.rs (target/debug/build/nexus-runtime/18f1ec9393242361/out/draft_model_speculation-18f1ec9393242361)
+
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.53s
+
+     Running tests/egress_surface_audit.rs (target/debug/build/nexus-runtime/a440c5ce0c8bf1a4/out/egress_surface_audit-a440c5ce0c8bf1a4)
+
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.26s
+
+     Running tests/embeddings_native.rs (target/debug/build/nexus-runtime/7a071a5ab5073ab6/out/embeddings_native-7a071a5ab5073ab6)
+
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running tests/embodb_http.rs (target/debug/build/nexus-runtime/8ff9dcec8a078a50/out/embodb_http-8ff9dcec8a078a50)
+
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.34s
+
+     Running tests/embodb_http_nxdb.rs (target/debug/build/nexus-runtime/8a313f9ba40bf233/out/embodb_http_nxdb-8a313f9ba40bf233)
+
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/embodb_swarm_lab.rs (target/debug/build/nexus-runtime/af369ae0496250dc/out/embodb_swarm_lab-af369ae0496250dc)
+
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.56s
+
+error: 2 targets failed:
+    `-p nexus-runtime --test desktop_routes`
+    `-p nexus-runtime --test desktop_tasks_server`

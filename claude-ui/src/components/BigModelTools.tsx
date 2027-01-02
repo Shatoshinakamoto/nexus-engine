@@ -123,6 +123,11 @@ interface Plan {
 
 /** A text field for a GGUF path with a picker of the GGUF models already found on this computer. */
 function GgufField({ label, value, onChange, models, id }: { label: string; value: string; onChange: (v: string) => void; models: PathModel[]; id: string }) {
+  const bridge = useBridge();
+  const browse = async () => {
+    const r = await bridge.dialog.pickFile();
+    if (!r.cancelled && r.paths[0]) onChange(r.paths[0]);
+  };
   return (
     <Field label={label} htmlFor={id} hint="Full path of a .gguf (for a split model, its first shard ...-00001-of-0000N.gguf)">
       <div className="stack" style={{ gap: 4 }}>
@@ -134,7 +139,12 @@ function GgufField({ label, value, onChange, models, id }: { label: string; valu
             options={[{ value: "", label: "Pick a local GGUF model…" }, ...models.map((m) => ({ value: m.path, label: m.name }))]}
           />
         ) : null}
-        <Input id={id} placeholder="/models/DeepSeek-V3-Q4_0-00001-of-00009.gguf" value={value} onChange={(e) => onChange(e.target.value)} />
+        <div className="row">
+          <Input id={id} placeholder="/models/DeepSeek-V3-Q4_0-00001-of-00009.gguf" value={value} onChange={(e) => onChange(e.target.value)} style={{ flex: 1 }} />
+          <Button size="sm" variant="ghost" icon="folder" onClick={() => void browse()}>
+            Browse…
+          </Button>
+        </div>
       </div>
     </Field>
   );

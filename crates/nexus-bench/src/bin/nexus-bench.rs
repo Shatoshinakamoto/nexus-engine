@@ -127,8 +127,33 @@ impl Args {
     }
 }
 
+/// Writes to stdout. A reader that has gone (`nexus-bench ... | head`) ends the tool quietly with exit code 0, as other
+/// command-line tools do; `println!` would panic. Any other write error (a full disk behind `>`) is told and is exit
+/// code 1, so a cut-off report is never taken for a whole one (CWE-252).
+fn write_out(text: std::fmt::Arguments) {
+    use std::io::Write;
+    let mut out = std::io::stdout().lock();
+    if let Err(e) = out.write_fmt(text).and_then(|()| out.flush()) {
+        if e.kind() == std::io::ErrorKind::BrokenPipe {
+            std::process::exit(0);
+        }
+        eprintln!("cannot write the output: {e}");
+        std::process::exit(1);
+    }
+}
+
+/// `print!` through [`write_out`].
+macro_rules! out {
+    ($($t:tt)*) => { write_out(format_args!($($t)*)) };
+}
+
+/// `println!` through [`write_out`].
+macro_rules! outln {
+    ($($t:tt)*) => { write_out(format_args!("{}\n", format_args!($($t)*))) };
+}
+
 fn print_json<T: serde::Serialize>(v: &T) {
-    println!("{}", serde_json::to_string_pretty(v).unwrap_or_default());
+    outln!("{}", serde_json::to_string_pretty(v).unwrap_or_default());
 }
 
 fn policy(a: &Args) -> Policy {
@@ -389,6 +414,8 @@ fn main() {
         "evidence-check" => cmd_evidence_check(&a), // NBS-48: the reference reader of those lines
         "connectome" => cmd_connectome(&a),
         "router-compare" => cmd_router_compare(&a),
+        "meta-metrics" => cmd_meta_metrics(&a),
+        "distill-gate" => cmd_distill_gate(&a),
         "queue" => cmd_queue(&a), // NBS-32/33: decentralized queue records and rules (decentral.rs)
         "reviews" => {
             let (src, _) = REVIEWS.get().unwrap_or_else(|| usage());
@@ -531,7 +558,7 @@ fn main() {
                     write_new(Path::new(&out), filled.as_bytes());
                     print_json(&serde_json::json!({"written": out}));
                 }
-                (None, None) => print!("{md}"),
+                (None, None) => out!("{md}"),
                 _ => usage(),
             }
         }
@@ -565,7 +592,7 @@ fn main() {
         "cite" => {
             let f = a.pos.first().cloned().unwrap_or_else(|| usage());
             match load_record(Path::new(&f), policy(&a)).unwrap_or_else(|e| fail(&e)) {
-                Loaded::Import(v) => println!("{}", v.record.citation()),
+                Loaded::Import(v) => outln!("{}", v.record.citation()),
                 Loaded::Result(_) => fail("not_an_import"),
             }
         }
@@ -1194,7 +1221,7 @@ fn judge_prompt(a: &Args) {
         reference.as_deref(),
     )
     .unwrap_or_else(|e| fail(&e));
-    println!("{p}");
+    outln!("{p}");
 }
 
 /// The judge's private half of a commit: kept owner-only until the reveal.
@@ -1972,6 +1999,78 @@ fn cmd_router_compare(a: &Args) {
         "planned_rounds": names.len(),
         "seed": seed,
         "schedule_sample": names.iter().take(6).collect::<Vec<_>>()
+    }));
+}
+
+/// `nexus-bench meta-metrics` (`U41`, `RUBRIC-01..03`): compute calibrated `w_judge` and emit
+/// typo/ambiguity warnings for `MEA` and `MRA` without mixing meta-metrics into task scores.
+fn cmd_meta_metrics(a: &Args) {
+    let cal_items: usize = a
+        .one("--cal-items")
+        .map(|v| v.parse().unwrap_or_else(|_| usage()))
+        .unwrap_or(0);
+    let mae_micro: i64 = a
+        .one("--mae-micro")
+        .map(|v| v.parse().unwrap_or_else(|_| usage()))
+        .unwrap_or(0);
+    let agreement_micro: i64 = a
+        .one("--agreement-micro")
+        .map(|v| v.parse().unwrap_or_else(|_| usage()))
+        .unwrap_or(0);
+    let alias = a.one("--alias").unwrap_or_default();
+    let weight =
+        nexus_bench::meta_metrics::judge_weight_micro(cal_items, mae_micro, agreement_micro)
+            .unwrap_or_else(|_| fail("bad_meta_metrics"));
+    let warning = nexus_bench::meta_metrics::alias_warning(&alias);
+    print_json(&serde_json::json!({
+        "ok": true,
+        "cal_items": cal_items,
+        "mae_micro": mae_micro,
+        "agreement_micro": agreement_micro,
+        "w_judge_micro": weight,
+        "calibrated": weight > 0,
+        "alias_warning": warning,
+        "rubrics_v2_count": nexus_bench::meta_metrics::rubrics_v2().len(),
+    }));
+}
+
+/// `nexus-bench distill-gate` (`U41`, `RUBRIC-04`): evaluate one candidate teacher/SFT sample
+/// against a calibrated v2 rubric (`w_judge` from MAE + Multi-Rater Agreement, CAD draft cap).
+fn cmd_distill_gate(a: &Args) {
+    let rubric_id = a.req("--rubric");
+    let raw_score: i64 = a.req("--score").parse().unwrap_or_else(|_| usage());
+    let has_draft_banner = a.has("--draft-banner");
+    let cal_items: usize = a
+        .one("--cal-items")
+        .map(|v| v.parse().unwrap_or_else(|_| usage()))
+        .unwrap_or(0);
+    let judge_mae_micro: i64 = a
+        .one("--mae-micro")
+        .map(|v| v.parse().unwrap_or_else(|_| usage()))
+        .unwrap_or(0);
+    let agreement_micro: i64 = a
+        .one("--agreement-micro")
+        .map(|v| v.parse().unwrap_or_else(|_| usage()))
+        .unwrap_or(0);
+    let min_score: Option<i64> = a
+        .one("--min-score")
+        .map(|v| v.parse().unwrap_or_else(|_| usage()));
+    let decision = nexus_bench::rubric_distill_gate::evaluate_distill_sample(
+        &nexus_bench::rubric_distill_gate::DistillGateRequest {
+            rubric_id: rubric_id.clone(),
+            raw_score,
+            has_draft_banner,
+            cal_items,
+            judge_mae_micro,
+            agreement_micro,
+            min_score,
+        },
+    )
+    .unwrap_or_else(|_| fail("bad_distill_gate_input"));
+    print_json(&serde_json::json!({
+        "ok": true,
+        "rubric_id": rubric_id,
+        "decision": decision,
     }));
 }
 

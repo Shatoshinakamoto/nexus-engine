@@ -1,0 +1,31 @@
+   |
+   = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
+help: consider removing the field `workspace.package.authors`
+warning: workspace (manifest) generated 3 warnings
+    Checking rusqlite v0.43.0
+    Checking zstd-sys v2.2.0+zstd.1.6.0
+    Checking zstd-safe v8.4.0
+    Checking zstd v0.14.5
+    Checking nxdb v0.1.0 (/home/user/nexus-database/crates/nxdb)
+    Checking nexus-nxdb v0.1.0 (/home/user/nexus-engine/crates/nexus-nxdb)
+    Checking nexus-embodb v0.1.0 (/home/user/nexus-engine/crates/nexus-embodb)
+    Checking nexus-store v0.1.0 (/home/user/nexus-engine/crates/nexus-store)
+    Checking axum v0.7.9
+    Checking nexus-airlock v0.1.0 (/home/user/nexus-engine/crates/nexus-airlock)
+    Checking nexus-share v0.1.0 (/home/user/nexus-engine/crates/nexus-share)
+    Checking miniz_oxide v0.9.1
+    Checking nexus-bench v0.1.0 (/home/user/nexus-engine/crates/nexus-bench)
+    Checking nexus-p2p-profile v0.1.0 (/home/user/nexus-engine/crates/nexus-p2p-profile)
+    Checking nexus-catdb v0.1.0 (/home/user/nexus-engine/crates/nexus-catdb)
+    Checking nexus-codeingest v0.1.0 (/home/user/nexus-engine/crates/nexus-codeingest)
+    Checking nexus-detect v0.1.0 (/home/user/nexus-engine/crates/nexus-detect)
+   Compiling nexus-runtime v0.1.0 (/home/user/nexus-engine/crates/nexus-runtime)
+    Checking nexus-ollama v0.1.0 (/home/user/nexus-engine/crates/nexus-ollama)
+    Checking nexus-sitelearn v0.1.0 (/home/user/nexus-engine/crates/nexus-sitelearn)
+    Checking nexus-mesh v0.1.0 (/home/user/nexus-engine/crates/nexus-mesh)
+    Checking nexus-router9 v0.1.0 (/home/user/nexus-engine/crates/nexus-router9)
+    Checking nexus-distil v0.1.0 (/home/user/nexus-engine/crates/nexus-distil)
+    Checking nexus-swarm v0.1.0 (/home/user/nexus-engine/crates/nexus-swarm)
+    Checking nexus-packer v0.1.0 (/home/user/nexus-engine/crates/nexus-packer)
+    Finished `dev` profile [unoptimized] target(s) in 5m 14s
+exit 0
