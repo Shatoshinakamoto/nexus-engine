@@ -2,7 +2,7 @@ NEXUS MASTER ROADMAP - COMBINED RECURSIVE CHECKLIST
 Source snapshot: current checkout; run python3 -I scripts/master-roadmap-inventory.py
 
 SCOPE AND COUNTING
-809 reachable local Markdown documents traced recursively from
+812 reachable local Markdown documents traced recursively from
 docs/roadmap/MASTER-UNIFIED-ROADMAP.md; HistoryTest, external URLs and generated/dependency
 folders are excluded. Every Markdown checklist item outside fenced code is
 included, including release, contributor and historical lists (labeled).
@@ -27,7 +27,7 @@ prose, uncatalogued tables and external plans may contain additional tasks.
       can still contain limitations. [ ] = source-unchecked, source-partial, or
       source-unmarked; unmarked does not mean unimplemented. For every item the
       status and source are printed. Independent verification is a separate
-      field: only 3 item(s) are marked independently verified, not 140171.
+      field: only 3 item(s) are marked independently verified, not 140172.
       The initial review and practical next priorities are preserved in
       docs/roadmap/MASTER-ROADMAP-INITIAL-REVIEW.txt.
 
@@ -225,6 +225,7 @@ docs/commands/site-tools.md | checkbox-only | total=0 | source-claimed complete=
 docs/commands/stage.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/commands/swarm.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/commands/sweep.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/commands/switch-fidelity.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/commands/sync-p2p-core.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/commands/sync-project-memory.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/commands/telemetry-tail.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
@@ -391,6 +392,7 @@ docs/features/mcp-gateway.md | checkbox-only | total=0 | source-claimed complete
 docs/features/mcp-nx.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/mdns-dns-sd.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/media-job-planner.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/features/memory-limits.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/mesh-egress.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/mid-prompt-extensions.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/mid-prompt-injection.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
@@ -473,6 +475,7 @@ docs/features/power-budget.md | checkbox-only | total=0 | source-claimed complet
 docs/features/prefix-disk-cache.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/prefix-media.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/project-memory-snapshot.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/features/prompt-blocks.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/prompt-cache-telemetry.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/proprioception-vector.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/public-diagnostics.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
@@ -771,7 +774,7 @@ docs/roadmap/OMNIMODAL-GENERATIVE-CORTEX-PLAN.md | checkboxes + feature-plan tas
 docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md | checkbox-only | total=106 | source-claimed complete=61 | needs review=45 | independently verified=0 | not independently verified=106
 docs/roadmap/PEER-SWARM-PLAN.md | checkboxes + feature-plan task rows | total=21 | source-claimed complete=20 | needs review=1 | independently verified=0 | not independently verified=21
 docs/roadmap/QUALITY-HUB-PLAN.md | checkboxes + feature-plan task rows | total=18 | source-claimed complete=18 | needs review=0 | independently verified=0 | not independently verified=18
-docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md | checkboxes + feature-plan task rows | total=42 | source-claimed complete=35 | needs review=7 | independently verified=0 | not independently verified=42
+docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md | checkboxes + feature-plan task rows | total=42 | source-claimed complete=36 | needs review=6 | independently verified=0 | not independently verified=42
 docs/roadmap/RUNTIME-METHODS-PLAN.md | checkboxes + feature-plan task rows | total=20 | source-claimed complete=17 | needs review=3 | independently verified=0 | not independently verified=20
 docs/roadmap/RUSTYFILES-LOOP-CRYPTO-NETWORK-PLAN.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/roadmap/SHEPRD-CONCEPTS-PLAN.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
@@ -3121,7 +3124,7 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
 [x] DR-52 | A contract test per requirement group above: approvals (one test per gated action, covering dialog shape, timeout decline and the audit entry), storage (delete warnings), link handler (off until enabled, read-only proposal) and first-run (read-only, no benchmark); the desktop core runs them headlessly on every change
     source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:310 | source-claims-done | independently-verified=no
 
-===== Other linked document checkboxes | total=122683 | source-claimed complete=122524 | needs review=159 | independently verified=0 | not independently verified=122683 =====
+===== Other linked document checkboxes | total=122683 | source-claimed complete=122525 | needs review=158 | independently verified=0 | not independently verified=122683 =====
 [x] docs/architecture/claude-desktop-redesign-plan.md:748 | Unit tests (shared UI logic, Electron main, Rust core) pass; Rust `clippy -D warnings` and TypeScript strict
     source=docs/architecture/claude-desktop-redesign-plan.md:748 | source-checked | independently-verified=no | section=9.1 Definition of "ready for production release"
 [x] docs/architecture/claude-desktop-redesign-plan.md:750 | UI smoke on every view with the mock bridge, zero console errors, `axe-core` with no serious or critical issues,
@@ -3846,8 +3849,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md:113 | source-checked | independently-verified=no | section=Todos for the next PRs (RCR-2 first)
 [x] docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md:114 | RCR-3 part 2: layer-range form of `forward_embeddings_block` (`embeddings_block_layers` + `finish_embeddings_block`).
     source=docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md:114 | source-checked | independently-verified=no | section=Todos for the next PRs (RCR-2 first)
-[ ] docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md:115 | RCR-3: measure expert-major MoE batching on models larger than RAM. The native-runtime thread saw batched prefill of the mapped 671B at 423 s to the first token vs 205 s token by token on 96 GB RAM (16B Lite in RAM: 2.7x faster); a profile is pending. Re-measured 2026-12-01 on the owner's PC (377.8 GB model, 96 GB RAM): batched 260 s and 346 s vs 176-197 s token by token; a 32-thread page-in prefetch made it worse (472 s) ([run](../../HistoryTest/runs/2026-12-01_144858Z_runtime-deepseek-671b_169dfa6/RUN.md), native-runtime thread). That thread's next change makes single-request prefill skip the batched pass when the model is larger than half of RAM (`NEXUS_BATCHED_FORWARD=1` overrides) and prefetch opt-in; multi-session serving still batches.
-    source=docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md:115 | source-unchecked | independently-verified=no | section=Todos for the next PRs (RCR-2 first)
+[x] docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md:115 | RCR-3: measure expert-major MoE batching on models larger than RAM. **Answered 2026-12-26 (`BML-13`)**: it depends on the length of the prompt. With DeepSeek-V2-Lite (10.4 GB) and 6 GB of memory one pass is 1.45x as fast as single tokens for 18 tokens, 2.5x for 69 and about 8x for 289 (that last single-token time is an estimate); the short prompts below had little to share. The runtime now chooses by length ([how prompts are read](../features/prompt-blocks.md)); a long prompt on the 671B itself has not been measured (that model is no longer on the PC). History: The native-runtime thread saw batched prefill of the mapped 671B at 423 s to the first token vs 205 s token by token on 96 GB RAM (16B Lite in RAM: 2.7x faster); a profile is pending. Re-measured 2026-12-01 on the owner's PC (377.8 GB model, 96 GB RAM): batched 260 s and 346 s vs 176-197 s token by token; a 32-thread page-in prefetch made it worse (472 s) ([run](../../HistoryTest/runs/2026-12-01_144858Z_runtime-deepseek-671b_169dfa6/RUN.md), native-runtime thread). That thread's next change makes single-request prefill skip the batched pass when the model is larger than half of RAM (`NEXUS_BATCHED_FORWARD=1` overrides) and prefetch opt-in; multi-session serving still batches.
+    source=docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md:115 | source-checked | independently-verified=no | section=Todos for the next PRs (RCR-2 first)
 [x] docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md:116 | RCR-5 part 3: `nexus_adapter` on `/api/chat` and `/api/generate`, per-adapter MLA `kv_b_proj` merge cache.
     source=docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md:116 | source-checked | independently-verified=no | section=Todos for the next PRs (RCR-2 first)
 [x] docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md:117 | RCR-6: session checkpoints (`checkpoint`, `rollback`, `fork`), bit-identical continuation on attention, MoE, Mamba and hybrid models.
