@@ -1,7 +1,6 @@
-//! **Not connected (PRC-78):** no program, route or page uses this module yet; only its tests or examples do.
 // =============================================================================
 // File: crates/nexus-runtime/src/ablation_eval.rs
-// Status: library with unit tests. No NEXUS program uses it yet; there is no flag, setting or route for it.
+// Status: used by `uncensor` (command `nexus-runtime uncensor`, route `POST /v1/nexus/tasks/uncensor`).
 // Purpose: Section A-5 / ABLT-05 — fail-closed variant promotion quality gate
 //          comparing base vs candidate-variant next-token logit rows, meant to run before a
 //          modified/abliterated variant is promoted for regular use.
