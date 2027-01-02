@@ -69,6 +69,8 @@ pub const USAGE: &str = "usage:
   nexus-bench evidence-check FILE
   nexus-bench connectome [--neurons N] [--ticks N]
   nexus-bench router-compare [--repetitions N] [--seed N]
+  nexus-bench meta-metrics [--cal-items N] [--mae-micro N] [--agreement-micro N] [--alias LABEL]
+  nexus-bench distill-gate --rubric ID --score N [--draft-banner] [--cal-items N] [--mae-micro N] [--agreement-micro N] [--min-score N]
 PATH is a file or a folder (its *.json files, not its sub-folders).
 Review lists for published scores: verify, score, sheet, cite, block, export, hf-eval-results, irt fit, irt estimate, quality
 take [--reviews FILE --reviews-key HEX [--reviewed-only]]: imports that the master's signed list rejected are
@@ -86,6 +88,7 @@ pub const SWITCHES: &[&str] = &[
     "--reviewed-only",
     "--confident",
     "--cards-only",
+    "--draft-banner",
 ];
 
 /// Extra options of the commands that read import records (review lists, NBS-23/37).
@@ -411,6 +414,26 @@ pub const COMMANDS: &[Command] = &[
     row("evidence-check", 1, 1, &[]),
     row("connectome", 0, 0, &["--neurons", "--ticks"]),
     row("router-compare", 0, 0, &["--repetitions", "--seed"]),
+    row(
+        "meta-metrics",
+        0,
+        0,
+        &["--cal-items", "--mae-micro", "--agreement-micro", "--alias"],
+    ),
+    row(
+        "distill-gate",
+        0,
+        0,
+        &[
+            "--rubric",
+            "--score",
+            "--draft-banner",
+            "--cal-items",
+            "--mae-micro",
+            "--agreement-micro",
+            "--min-score",
+        ],
+    ),
 ];
 
 /// The options of a command line in the order given, each with its value.

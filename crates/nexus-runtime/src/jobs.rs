@@ -1008,15 +1008,21 @@ impl JobRegistry {
     }
 
     /// Finishes a job as cancelled (the worker reached a cancel boundary).
+    /// Sticky: once a job reaches a terminal state, it cannot be overwritten (`NXH-W7-11`).
     pub fn finish_cancelled(&self, id: &str) -> Result<JobRecord, &'static str> {
         self.mutate(id, |e| {
+            if e.record.state.is_terminal() {
+                return None;
+            }
             e.record.state = JobState::Cancelled;
             e.record.finished_at = Some(utc_now());
+            e.cancel.store(true, Ordering::Relaxed);
             Some("cancelled".into())
         })
     }
 
     /// Finishes a job as completed with final progress.
+    /// Sticky: once a job reaches a terminal state, it cannot be overwritten (`NXH-W7-11`).
     pub fn finish_completed(
         &self,
         id: &str,
@@ -1024,6 +1030,9 @@ impl JobRegistry {
         total: u64,
     ) -> Result<JobRecord, &'static str> {
         self.mutate(id, |e| {
+            if e.record.state.is_terminal() {
+                return None;
+            }
             e.record.state = JobState::Completed;
             e.record.progress_done = done;
             e.record.progress_total = Some(total);
@@ -1035,6 +1044,7 @@ impl JobRegistry {
     /// Finishes a render job as completed and records the stored output it
     /// produced. SECURITY: `output_id` is the registry's own `out_` id, never a
     /// path (CWE-22); it is cut to 64 characters before it is kept.
+    /// Sticky: once a job reaches a terminal state, it cannot be overwritten (`NXH-W7-11`).
     pub fn finish_completed_with_output(
         &self,
         id: &str,
@@ -1044,6 +1054,9 @@ impl JobRegistry {
     ) -> Result<JobRecord, &'static str> {
         let output: String = output_id.chars().take(64).collect();
         self.mutate(id, |e| {
+            if e.record.state.is_terminal() {
+                return None;
+            }
             e.record.state = JobState::Completed;
             e.record.progress_done = done;
             e.record.progress_total = Some(total);
@@ -1054,11 +1067,16 @@ impl JobRegistry {
     }
 
     /// Finishes a job as failed with a fixed, path-free message.
+    /// Sticky: once a job reaches a terminal state, it cannot be overwritten (`NXH-W7-11`).
     pub fn finish_failed(&self, id: &str, message: &str) -> Result<JobRecord, &'static str> {
         self.mutate(id, |e| {
+            if e.record.state.is_terminal() {
+                return None;
+            }
             e.record.state = JobState::Failed;
             e.record.error = Some(message.to_string());
             e.record.finished_at = Some(utc_now());
+            e.cancel.store(true, Ordering::Relaxed);
             Some("failed".into())
         })
     }
@@ -2514,6 +2532,63 @@ mod run08_tests {
             .record_child_terminal(&parent.id, &c1.id, true)
             .expect("parent completes");
         assert_eq!(done.state, JobState::Completed);
+    }
+
+    #[test]
+    fn terminal_states_are_sticky_after_limit_stop_and_set_cancel_flag() {
+        let registry = JobRegistry::new(None);
+        let rec = registry
+            .create(JobKind::Array, "limited job", JobSpec::Array)
+            .expect("creates");
+        let _ = registry.set_running(&rec.id).expect("runs");
+        let stop = crate::production_limits::LimitStop {
+            job_id: rec.id.clone(),
+            limit: "disk".into(),
+            cause: "disk-cap-exceeded".into(),
+            sampled: 9_000_000.0,
+            cap: 10_240.0,
+            unit: "mb".into(),
+        };
+        let stopped =
+            crate::production_limits::stop_job_for_limit(&registry, &stop).expect("stopped");
+        assert_eq!(stopped.state, JobState::Failed);
+        assert_eq!(stopped.error.as_deref(), Some("disk-cap-exceeded"));
+        assert!(registry.is_cancelled(&rec.id));
+        let original_finished_at = stopped.finished_at.clone();
+
+        for later in [
+            registry
+                .finish_failed(&rec.id, "later-worker-error")
+                .expect("sticky failed"),
+            registry
+                .finish_completed(&rec.id, 1, 1)
+                .expect("sticky completed"),
+            registry
+                .finish_completed_with_output(&rec.id, 1, 1, "out_ignored")
+                .expect("sticky completed_with_output"),
+            registry
+                .finish_cancelled(&rec.id)
+                .expect("sticky cancelled"),
+        ] {
+            assert_eq!(later.state, JobState::Failed);
+            assert_eq!(later.error.as_deref(), Some("disk-cap-exceeded"));
+            assert!(later.output_id.is_none());
+            assert_eq!(later.finished_at, original_finished_at);
+        }
+
+        let cancelled_rec = registry
+            .create(JobKind::Array, "cancel flag job", JobSpec::Array)
+            .expect("creates");
+        let _ = registry.set_running(&cancelled_rec.id).expect("runs");
+        let cancelled = registry
+            .finish_cancelled(&cancelled_rec.id)
+            .expect("cancels");
+        assert_eq!(cancelled.state, JobState::Cancelled);
+        assert!(registry.is_cancelled(&cancelled_rec.id));
+        let after = registry
+            .finish_completed(&cancelled_rec.id, 1, 1)
+            .expect("stays cancelled");
+        assert_eq!(after.state, JobState::Cancelled);
     }
 }
 

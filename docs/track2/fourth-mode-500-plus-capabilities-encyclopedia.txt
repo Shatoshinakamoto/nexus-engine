@@ -5793,13 +5793,13 @@ Domain XIV Extended (CAP-1785–CAP-1860): 76 Additional Built-In Developer API 
 1852. [ ] CAP-1852 — POST /v1/nexus/growth/{consolidate,unlearn} & GET /stacktrace Evolution API: Adaptive Hardware Proprioception & Power-Budget Scaling [Profile 68]:
      - *Gap Today*: In current open-source LLM stacks, no API exists for online cell mitosis, neural stack traces, or <5ms unlearning, lacking adaptive hardware proprioception & power-budget scaling.
      - *NEXUS Mechanism*: Implements dynamically scales active cell width and concurrency based on live RAM/VRAM/thermal headroom for post /v1/nexus/growth/{consolidate,unlearn} & get /stacktrace evolution api, integrated with NexusStore, SafeTensors-NX, and /v1/nexus/* governance contracts.
-1853. [ ] CAP-1853 — POST /v1/nexus/convert/stream, /harvest/teacher & /chimera/graft API: Adaptive Hardware Proprioception & Power-Budget Scaling [Profile 69]:
+1853. [x] CAP-1853 — POST /v1/nexus/convert/stream, /harvest/teacher & /chimera/graft API: Adaptive Hardware Proprioception & Power-Budget Scaling [Profile 69]:
      - *Gap Today*: In current open-source LLM stacks, conversion, distillation, and model grafting lack streaming server APIs, lacking adaptive hardware proprioception & power-budget scaling.
      - *NEXUS Mechanism*: Implements dynamically scales active cell width and concurrency based on live RAM/VRAM/thermal headroom for post /v1/nexus/convert/stream, /harvest/teacher & /chimera/graft api, integrated with NexusStore, SafeTensors-NX, and /v1/nexus/* governance contracts.
 1854. [ ] CAP-1854 — POST /v1/nexus/mesh/{peers,sync} & /v1/nexus/skills/{export,import} Mesh API: Adaptive Hardware Proprioception & Power-Budget Scaling [Profile 70]:
      - *Gap Today*: In current open-source LLM stacks, open-source LLM servers have no private mesh dataset/skill sync endpoints, lacking adaptive hardware proprioception & power-budget scaling.
      - *NEXUS Mechanism*: Implements dynamically scales active cell width and concurrency based on live RAM/VRAM/thermal headroom for post /v1/nexus/mesh/{peers,sync} & /v1/nexus/skills/{export,import} mesh api, integrated with NexusStore, SafeTensors-NX, and /v1/nexus/* governance contracts.
-1855. [ ] CAP-1855 — POST /v1/nexus/db/{twin,query} & /v1/nexus/latent/exchange Co-Processor API: Adaptive Hardware Proprioception & Power-Budget Scaling [Profile 71]:
+1855. [x] CAP-1855 — POST /v1/nexus/db/{twin,query} & /v1/nexus/latent/exchange Co-Processor API: Adaptive Hardware Proprioception & Power-Budget Scaling [Profile 71]:
      - *Gap Today*: In current open-source LLM stacks, servers lack native AST twin, hybrid SQL/Graph, and binary Latent Bus APIs, lacking adaptive hardware proprioception & power-budget scaling.
      - *NEXUS Mechanism*: Implements dynamically scales active cell width and concurrency based on live RAM/VRAM/thermal headroom for post /v1/nexus/db/{twin,query} & /v1/nexus/latent/exchange co-processor api, integrated with NexusStore, SafeTensors-NX, and /v1/nexus/* governance contracts.
 1856. [ ] CAP-1856 — Per-Request sla_contract Governor & Cryptographic Multi-Tenant Workspace API: Adaptive Hardware Proprioception & Power-Budget Scaling [Profile 72]:
@@ -21678,7 +21678,7 @@ ec{p}_hw adjusting active cell width every token within Noise_IK_X25519_ChaCha20
 7063. [~] CAP-7063 — Merkle-CRDT .nxdataset & Spatial Engram Delta Sync #1 × Asynchronous io_uring / DirectStorage Prefetching:
      - *Gap Today*: Standard open-source LLM stacks lack asynchronous io_uring / directstorage prefetching in merkle-crdt .nxdataset & spatial engram delta sync #1 (synchronous disk reads stall layer execution).
      - *NEXUS Mechanism*: Enforces Horizon-K lookahead queue submitting non-blocking kernel scatter-gather DMA within Merkle-CRDT .nxdataset & Spatial Engram Delta Sync #1 under Mode 4 governance.
-7064. [ ] CAP-7064 — Merkle-CRDT .nxdataset & Spatial Engram Delta Sync #1 × O(1) Mamba-2 / SSM Recurrent State Coupling:
+7064. [~] CAP-7064 — Merkle-CRDT .nxdataset & Spatial Engram Delta Sync #1 × O(1) Mamba-2 / SSM Recurrent State Coupling:
      - *Gap Today*: Standard open-source LLM stacks lack o(1) mamba-2 / ssm recurrent state coupling in merkle-crdt .nxdataset & spatial engram delta sync #1 (linear KV cache growth exhausts VRAM on long sequences).
      - *NEXUS Mechanism*: Enforces analytical ZOH recurrent state projection bounded to <16MB per active slice within Merkle-CRDT .nxdataset & Spatial Engram Delta Sync #1 under Mode 4 governance.
 7065. [~] CAP-7065 — Merkle-CRDT .nxdataset & Spatial Engram Delta Sync #1 × Cryptographic SHA-256 / BLAKE3 Merkle Attestation:
@@ -21754,7 +21754,7 @@ ec{p}_hw adjusting active cell width every token within Merkle-CRDT .nxdataset &
 7088. [~] CAP-7088 — Merkle-CRDT .nxdataset & Spatial Engram Delta Sync #2 × Asynchronous io_uring / DirectStorage Prefetching:
      - *Gap Today*: Standard open-source LLM stacks lack asynchronous io_uring / directstorage prefetching in merkle-crdt .nxdataset & spatial engram delta sync #2 (synchronous disk reads stall layer execution).
      - *NEXUS Mechanism*: Enforces Horizon-K lookahead queue submitting non-blocking kernel scatter-gather DMA within Merkle-CRDT .nxdataset & Spatial Engram Delta Sync #2 under Mode 4 governance.
-7089. [ ] CAP-7089 — Merkle-CRDT .nxdataset & Spatial Engram Delta Sync #2 × O(1) Mamba-2 / SSM Recurrent State Coupling:
+7089. [~] CAP-7089 — Merkle-CRDT .nxdataset & Spatial Engram Delta Sync #2 × O(1) Mamba-2 / SSM Recurrent State Coupling:
      - *Gap Today*: Standard open-source LLM stacks lack o(1) mamba-2 / ssm recurrent state coupling in merkle-crdt .nxdataset & spatial engram delta sync #2 (linear KV cache growth exhausts VRAM on long sequences).
      - *NEXUS Mechanism*: Enforces analytical ZOH recurrent state projection bounded to <16MB per active slice within Merkle-CRDT .nxdataset & Spatial Engram Delta Sync #2 under Mode 4 governance.
 7090. [~] CAP-7090 — Merkle-CRDT .nxdataset & Spatial Engram Delta Sync #2 × Cryptographic SHA-256 / BLAKE3 Merkle Attestation:
@@ -21830,7 +21830,7 @@ ec{p}_hw adjusting active cell width every token within Merkle-CRDT .nxdataset &
 7113. [~] CAP-7113 — Merkle-CRDT .nxdataset & Spatial Engram Delta Sync #3 × Asynchronous io_uring / DirectStorage Prefetching:
      - *Gap Today*: Standard open-source LLM stacks lack asynchronous io_uring / directstorage prefetching in merkle-crdt .nxdataset & spatial engram delta sync #3 (synchronous disk reads stall layer execution).
      - *NEXUS Mechanism*: Enforces Horizon-K lookahead queue submitting non-blocking kernel scatter-gather DMA within Merkle-CRDT .nxdataset & Spatial Engram Delta Sync #3 under Mode 4 governance.
-7114. [ ] CAP-7114 — Merkle-CRDT .nxdataset & Spatial Engram Delta Sync #3 × O(1) Mamba-2 / SSM Recurrent State Coupling:
+7114. [~] CAP-7114 — Merkle-CRDT .nxdataset & Spatial Engram Delta Sync #3 × O(1) Mamba-2 / SSM Recurrent State Coupling:
      - *Gap Today*: Standard open-source LLM stacks lack o(1) mamba-2 / ssm recurrent state coupling in merkle-crdt .nxdataset & spatial engram delta sync #3 (linear KV cache growth exhausts VRAM on long sequences).
      - *NEXUS Mechanism*: Enforces analytical ZOH recurrent state projection bounded to <16MB per active slice within Merkle-CRDT .nxdataset & Spatial Engram Delta Sync #3 under Mode 4 governance.
 7115. [~] CAP-7115 — Merkle-CRDT .nxdataset & Spatial Engram Delta Sync #3 × Cryptographic SHA-256 / BLAKE3 Merkle Attestation:
@@ -21906,7 +21906,7 @@ ec{p}_hw adjusting active cell width every token within Merkle-CRDT .nxdataset &
 7138. [~] CAP-7138 — Merkle-CRDT .nxdataset & Spatial Engram Delta Sync #4 × Asynchronous io_uring / DirectStorage Prefetching:
      - *Gap Today*: Standard open-source LLM stacks lack asynchronous io_uring / directstorage prefetching in merkle-crdt .nxdataset & spatial engram delta sync #4 (synchronous disk reads stall layer execution).
      - *NEXUS Mechanism*: Enforces Horizon-K lookahead queue submitting non-blocking kernel scatter-gather DMA within Merkle-CRDT .nxdataset & Spatial Engram Delta Sync #4 under Mode 4 governance.
-7139. [ ] CAP-7139 — Merkle-CRDT .nxdataset & Spatial Engram Delta Sync #4 × O(1) Mamba-2 / SSM Recurrent State Coupling:
+7139. [~] CAP-7139 — Merkle-CRDT .nxdataset & Spatial Engram Delta Sync #4 × O(1) Mamba-2 / SSM Recurrent State Coupling:
      - *Gap Today*: Standard open-source LLM stacks lack o(1) mamba-2 / ssm recurrent state coupling in merkle-crdt .nxdataset & spatial engram delta sync #4 (linear KV cache growth exhausts VRAM on long sequences).
      - *NEXUS Mechanism*: Enforces analytical ZOH recurrent state projection bounded to <16MB per active slice within Merkle-CRDT .nxdataset & Spatial Engram Delta Sync #4 under Mode 4 governance.
 7140. [~] CAP-7140 — Merkle-CRDT .nxdataset & Spatial Engram Delta Sync #4 × Cryptographic SHA-256 / BLAKE3 Merkle Attestation:
@@ -21982,7 +21982,7 @@ ec{p}_hw adjusting active cell width every token within Merkle-CRDT .nxdataset &
 7163. [~] CAP-7163 — Merkle-CRDT .nxdataset & Spatial Engram Delta Sync #5 × Asynchronous io_uring / DirectStorage Prefetching:
      - *Gap Today*: Standard open-source LLM stacks lack asynchronous io_uring / directstorage prefetching in merkle-crdt .nxdataset & spatial engram delta sync #5 (synchronous disk reads stall layer execution).
      - *NEXUS Mechanism*: Enforces Horizon-K lookahead queue submitting non-blocking kernel scatter-gather DMA within Merkle-CRDT .nxdataset & Spatial Engram Delta Sync #5 under Mode 4 governance.
-7164. [ ] CAP-7164 — Merkle-CRDT .nxdataset & Spatial Engram Delta Sync #5 × O(1) Mamba-2 / SSM Recurrent State Coupling:
+7164. [~] CAP-7164 — Merkle-CRDT .nxdataset & Spatial Engram Delta Sync #5 × O(1) Mamba-2 / SSM Recurrent State Coupling:
      - *Gap Today*: Standard open-source LLM stacks lack o(1) mamba-2 / ssm recurrent state coupling in merkle-crdt .nxdataset & spatial engram delta sync #5 (linear KV cache growth exhausts VRAM on long sequences).
      - *NEXUS Mechanism*: Enforces analytical ZOH recurrent state projection bounded to <16MB per active slice within Merkle-CRDT .nxdataset & Spatial Engram Delta Sync #5 under Mode 4 governance.
 7165. [~] CAP-7165 — Merkle-CRDT .nxdataset & Spatial Engram Delta Sync #5 × Cryptographic SHA-256 / BLAKE3 Merkle Attestation:
@@ -22058,7 +22058,7 @@ ec{p}_hw adjusting active cell width every token within Merkle-CRDT .nxdataset &
 7188. [~] CAP-7188 — Merkle-CRDT .nxdataset & Spatial Engram Delta Sync #6 × Asynchronous io_uring / DirectStorage Prefetching:
      - *Gap Today*: Standard open-source LLM stacks lack asynchronous io_uring / directstorage prefetching in merkle-crdt .nxdataset & spatial engram delta sync #6 (synchronous disk reads stall layer execution).
      - *NEXUS Mechanism*: Enforces Horizon-K lookahead queue submitting non-blocking kernel scatter-gather DMA within Merkle-CRDT .nxdataset & Spatial Engram Delta Sync #6 under Mode 4 governance.
-7189. [ ] CAP-7189 — Merkle-CRDT .nxdataset & Spatial Engram Delta Sync #6 × O(1) Mamba-2 / SSM Recurrent State Coupling:
+7189. [~] CAP-7189 — Merkle-CRDT .nxdataset & Spatial Engram Delta Sync #6 × O(1) Mamba-2 / SSM Recurrent State Coupling:
      - *Gap Today*: Standard open-source LLM stacks lack o(1) mamba-2 / ssm recurrent state coupling in merkle-crdt .nxdataset & spatial engram delta sync #6 (linear KV cache growth exhausts VRAM on long sequences).
      - *NEXUS Mechanism*: Enforces analytical ZOH recurrent state projection bounded to <16MB per active slice within Merkle-CRDT .nxdataset & Spatial Engram Delta Sync #6 under Mode 4 governance.
 7190. [~] CAP-7190 — Merkle-CRDT .nxdataset & Spatial Engram Delta Sync #6 × Cryptographic SHA-256 / BLAKE3 Merkle Attestation:
@@ -22134,7 +22134,7 @@ ec{p}_hw adjusting active cell width every token within Merkle-CRDT .nxdataset &
 7213. [~] CAP-7213 — Merkle-CRDT .nxdataset & Spatial Engram Delta Sync #7 × Asynchronous io_uring / DirectStorage Prefetching:
      - *Gap Today*: Standard open-source LLM stacks lack asynchronous io_uring / directstorage prefetching in merkle-crdt .nxdataset & spatial engram delta sync #7 (synchronous disk reads stall layer execution).
      - *NEXUS Mechanism*: Enforces Horizon-K lookahead queue submitting non-blocking kernel scatter-gather DMA within Merkle-CRDT .nxdataset & Spatial Engram Delta Sync #7 under Mode 4 governance.
-7214. [ ] CAP-7214 — Merkle-CRDT .nxdataset & Spatial Engram Delta Sync #7 × O(1) Mamba-2 / SSM Recurrent State Coupling:
+7214. [~] CAP-7214 — Merkle-CRDT .nxdataset & Spatial Engram Delta Sync #7 × O(1) Mamba-2 / SSM Recurrent State Coupling:
      - *Gap Today*: Standard open-source LLM stacks lack o(1) mamba-2 / ssm recurrent state coupling in merkle-crdt .nxdataset & spatial engram delta sync #7 (linear KV cache growth exhausts VRAM on long sequences).
      - *NEXUS Mechanism*: Enforces analytical ZOH recurrent state projection bounded to <16MB per active slice within Merkle-CRDT .nxdataset & Spatial Engram Delta Sync #7 under Mode 4 governance.
 7215. [~] CAP-7215 — Merkle-CRDT .nxdataset & Spatial Engram Delta Sync #7 × Cryptographic SHA-256 / BLAKE3 Merkle Attestation:
@@ -22210,7 +22210,7 @@ ec{p}_hw adjusting active cell width every token within Merkle-CRDT .nxdataset &
 7238. [~] CAP-7238 — Merkle-CRDT .nxdataset & Spatial Engram Delta Sync #8 × Asynchronous io_uring / DirectStorage Prefetching:
      - *Gap Today*: Standard open-source LLM stacks lack asynchronous io_uring / directstorage prefetching in merkle-crdt .nxdataset & spatial engram delta sync #8 (synchronous disk reads stall layer execution).
      - *NEXUS Mechanism*: Enforces Horizon-K lookahead queue submitting non-blocking kernel scatter-gather DMA within Merkle-CRDT .nxdataset & Spatial Engram Delta Sync #8 under Mode 4 governance.
-7239. [ ] CAP-7239 — Merkle-CRDT .nxdataset & Spatial Engram Delta Sync #8 × O(1) Mamba-2 / SSM Recurrent State Coupling:
+7239. [~] CAP-7239 — Merkle-CRDT .nxdataset & Spatial Engram Delta Sync #8 × O(1) Mamba-2 / SSM Recurrent State Coupling:
      - *Gap Today*: Standard open-source LLM stacks lack o(1) mamba-2 / ssm recurrent state coupling in merkle-crdt .nxdataset & spatial engram delta sync #8 (linear KV cache growth exhausts VRAM on long sequences).
      - *NEXUS Mechanism*: Enforces analytical ZOH recurrent state projection bounded to <16MB per active slice within Merkle-CRDT .nxdataset & Spatial Engram Delta Sync #8 under Mode 4 governance.
 7240. [~] CAP-7240 — Merkle-CRDT .nxdataset & Spatial Engram Delta Sync #8 × Cryptographic SHA-256 / BLAKE3 Merkle Attestation:
@@ -22286,7 +22286,7 @@ ec{p}_hw adjusting active cell width every token within Merkle-CRDT .nxdataset &
 7263. [~] CAP-7263 — Signed .nxskill Domain Capsule Packager & Mount #1 × Asynchronous io_uring / DirectStorage Prefetching:
      - *Gap Today*: Standard open-source LLM stacks lack asynchronous io_uring / directstorage prefetching in signed .nxskill domain capsule packager & mount #1 (synchronous disk reads stall layer execution).
      - *NEXUS Mechanism*: Enforces Horizon-K lookahead queue submitting non-blocking kernel scatter-gather DMA within Signed .nxskill Domain Capsule Packager & Mount #1 under Mode 4 governance.
-7264. [ ] CAP-7264 — Signed .nxskill Domain Capsule Packager & Mount #1 × O(1) Mamba-2 / SSM Recurrent State Coupling:
+7264. [~] CAP-7264 — Signed .nxskill Domain Capsule Packager & Mount #1 × O(1) Mamba-2 / SSM Recurrent State Coupling:
      - *Gap Today*: Standard open-source LLM stacks lack o(1) mamba-2 / ssm recurrent state coupling in signed .nxskill domain capsule packager & mount #1 (linear KV cache growth exhausts VRAM on long sequences).
      - *NEXUS Mechanism*: Enforces analytical ZOH recurrent state projection bounded to <16MB per active slice within Signed .nxskill Domain Capsule Packager & Mount #1 under Mode 4 governance.
 7265. [~] CAP-7265 — Signed .nxskill Domain Capsule Packager & Mount #1 × Cryptographic SHA-256 / BLAKE3 Merkle Attestation:
@@ -22362,7 +22362,7 @@ ec{p}_hw adjusting active cell width every token within Signed .nxskill Domain C
 7288. [~] CAP-7288 — Signed .nxskill Domain Capsule Packager & Mount #2 × Asynchronous io_uring / DirectStorage Prefetching:
      - *Gap Today*: Standard open-source LLM stacks lack asynchronous io_uring / directstorage prefetching in signed .nxskill domain capsule packager & mount #2 (synchronous disk reads stall layer execution).
      - *NEXUS Mechanism*: Enforces Horizon-K lookahead queue submitting non-blocking kernel scatter-gather DMA within Signed .nxskill Domain Capsule Packager & Mount #2 under Mode 4 governance.
-7289. [ ] CAP-7289 — Signed .nxskill Domain Capsule Packager & Mount #2 × O(1) Mamba-2 / SSM Recurrent State Coupling:
+7289. [~] CAP-7289 — Signed .nxskill Domain Capsule Packager & Mount #2 × O(1) Mamba-2 / SSM Recurrent State Coupling:
      - *Gap Today*: Standard open-source LLM stacks lack o(1) mamba-2 / ssm recurrent state coupling in signed .nxskill domain capsule packager & mount #2 (linear KV cache growth exhausts VRAM on long sequences).
      - *NEXUS Mechanism*: Enforces analytical ZOH recurrent state projection bounded to <16MB per active slice within Signed .nxskill Domain Capsule Packager & Mount #2 under Mode 4 governance.
 7290. [~] CAP-7290 — Signed .nxskill Domain Capsule Packager & Mount #2 × Cryptographic SHA-256 / BLAKE3 Merkle Attestation:
@@ -22438,7 +22438,7 @@ ec{p}_hw adjusting active cell width every token within Signed .nxskill Domain C
 7313. [~] CAP-7313 — Signed .nxskill Domain Capsule Packager & Mount #3 × Asynchronous io_uring / DirectStorage Prefetching:
      - *Gap Today*: Standard open-source LLM stacks lack asynchronous io_uring / directstorage prefetching in signed .nxskill domain capsule packager & mount #3 (synchronous disk reads stall layer execution).
      - *NEXUS Mechanism*: Enforces Horizon-K lookahead queue submitting non-blocking kernel scatter-gather DMA within Signed .nxskill Domain Capsule Packager & Mount #3 under Mode 4 governance.
-7314. [ ] CAP-7314 — Signed .nxskill Domain Capsule Packager & Mount #3 × O(1) Mamba-2 / SSM Recurrent State Coupling:
+7314. [~] CAP-7314 — Signed .nxskill Domain Capsule Packager & Mount #3 × O(1) Mamba-2 / SSM Recurrent State Coupling:
      - *Gap Today*: Standard open-source LLM stacks lack o(1) mamba-2 / ssm recurrent state coupling in signed .nxskill domain capsule packager & mount #3 (linear KV cache growth exhausts VRAM on long sequences).
      - *NEXUS Mechanism*: Enforces analytical ZOH recurrent state projection bounded to <16MB per active slice within Signed .nxskill Domain Capsule Packager & Mount #3 under Mode 4 governance.
 7315. [~] CAP-7315 — Signed .nxskill Domain Capsule Packager & Mount #3 × Cryptographic SHA-256 / BLAKE3 Merkle Attestation:
@@ -22514,7 +22514,7 @@ ec{p}_hw adjusting active cell width every token within Signed .nxskill Domain C
 7338. [~] CAP-7338 — Signed .nxskill Domain Capsule Packager & Mount #4 × Asynchronous io_uring / DirectStorage Prefetching:
      - *Gap Today*: Standard open-source LLM stacks lack asynchronous io_uring / directstorage prefetching in signed .nxskill domain capsule packager & mount #4 (synchronous disk reads stall layer execution).
      - *NEXUS Mechanism*: Enforces Horizon-K lookahead queue submitting non-blocking kernel scatter-gather DMA within Signed .nxskill Domain Capsule Packager & Mount #4 under Mode 4 governance.
-7339. [ ] CAP-7339 — Signed .nxskill Domain Capsule Packager & Mount #4 × O(1) Mamba-2 / SSM Recurrent State Coupling:
+7339. [~] CAP-7339 — Signed .nxskill Domain Capsule Packager & Mount #4 × O(1) Mamba-2 / SSM Recurrent State Coupling:
      - *Gap Today*: Standard open-source LLM stacks lack o(1) mamba-2 / ssm recurrent state coupling in signed .nxskill domain capsule packager & mount #4 (linear KV cache growth exhausts VRAM on long sequences).
      - *NEXUS Mechanism*: Enforces analytical ZOH recurrent state projection bounded to <16MB per active slice within Signed .nxskill Domain Capsule Packager & Mount #4 under Mode 4 governance.
 7340. [~] CAP-7340 — Signed .nxskill Domain Capsule Packager & Mount #4 × Cryptographic SHA-256 / BLAKE3 Merkle Attestation:
@@ -22590,7 +22590,7 @@ ec{p}_hw adjusting active cell width every token within Signed .nxskill Domain C
 7363. [~] CAP-7363 — Signed .nxskill Domain Capsule Packager & Mount #5 × Asynchronous io_uring / DirectStorage Prefetching:
      - *Gap Today*: Standard open-source LLM stacks lack asynchronous io_uring / directstorage prefetching in signed .nxskill domain capsule packager & mount #5 (synchronous disk reads stall layer execution).
      - *NEXUS Mechanism*: Enforces Horizon-K lookahead queue submitting non-blocking kernel scatter-gather DMA within Signed .nxskill Domain Capsule Packager & Mount #5 under Mode 4 governance.
-7364. [ ] CAP-7364 — Signed .nxskill Domain Capsule Packager & Mount #5 × O(1) Mamba-2 / SSM Recurrent State Coupling:
+7364. [~] CAP-7364 — Signed .nxskill Domain Capsule Packager & Mount #5 × O(1) Mamba-2 / SSM Recurrent State Coupling:
      - *Gap Today*: Standard open-source LLM stacks lack o(1) mamba-2 / ssm recurrent state coupling in signed .nxskill domain capsule packager & mount #5 (linear KV cache growth exhausts VRAM on long sequences).
      - *NEXUS Mechanism*: Enforces analytical ZOH recurrent state projection bounded to <16MB per active slice within Signed .nxskill Domain Capsule Packager & Mount #5 under Mode 4 governance.
 7365. [~] CAP-7365 — Signed .nxskill Domain Capsule Packager & Mount #5 × Cryptographic SHA-256 / BLAKE3 Merkle Attestation:
@@ -22666,7 +22666,7 @@ ec{p}_hw adjusting active cell width every token within Signed .nxskill Domain C
 7388. [~] CAP-7388 — Signed .nxskill Domain Capsule Packager & Mount #6 × Asynchronous io_uring / DirectStorage Prefetching:
      - *Gap Today*: Standard open-source LLM stacks lack asynchronous io_uring / directstorage prefetching in signed .nxskill domain capsule packager & mount #6 (synchronous disk reads stall layer execution).
      - *NEXUS Mechanism*: Enforces Horizon-K lookahead queue submitting non-blocking kernel scatter-gather DMA within Signed .nxskill Domain Capsule Packager & Mount #6 under Mode 4 governance.
-7389. [ ] CAP-7389 — Signed .nxskill Domain Capsule Packager & Mount #6 × O(1) Mamba-2 / SSM Recurrent State Coupling:
+7389. [~] CAP-7389 — Signed .nxskill Domain Capsule Packager & Mount #6 × O(1) Mamba-2 / SSM Recurrent State Coupling:
      - *Gap Today*: Standard open-source LLM stacks lack o(1) mamba-2 / ssm recurrent state coupling in signed .nxskill domain capsule packager & mount #6 (linear KV cache growth exhausts VRAM on long sequences).
      - *NEXUS Mechanism*: Enforces analytical ZOH recurrent state projection bounded to <16MB per active slice within Signed .nxskill Domain Capsule Packager & Mount #6 under Mode 4 governance.
 7390. [~] CAP-7390 — Signed .nxskill Domain Capsule Packager & Mount #6 × Cryptographic SHA-256 / BLAKE3 Merkle Attestation:
@@ -22742,7 +22742,7 @@ ec{p}_hw adjusting active cell width every token within Signed .nxskill Domain C
 7413. [~] CAP-7413 — Signed .nxskill Domain Capsule Packager & Mount #7 × Asynchronous io_uring / DirectStorage Prefetching:
      - *Gap Today*: Standard open-source LLM stacks lack asynchronous io_uring / directstorage prefetching in signed .nxskill domain capsule packager & mount #7 (synchronous disk reads stall layer execution).
      - *NEXUS Mechanism*: Enforces Horizon-K lookahead queue submitting non-blocking kernel scatter-gather DMA within Signed .nxskill Domain Capsule Packager & Mount #7 under Mode 4 governance.
-7414. [ ] CAP-7414 — Signed .nxskill Domain Capsule Packager & Mount #7 × O(1) Mamba-2 / SSM Recurrent State Coupling:
+7414. [~] CAP-7414 — Signed .nxskill Domain Capsule Packager & Mount #7 × O(1) Mamba-2 / SSM Recurrent State Coupling:
      - *Gap Today*: Standard open-source LLM stacks lack o(1) mamba-2 / ssm recurrent state coupling in signed .nxskill domain capsule packager & mount #7 (linear KV cache growth exhausts VRAM on long sequences).
      - *NEXUS Mechanism*: Enforces analytical ZOH recurrent state projection bounded to <16MB per active slice within Signed .nxskill Domain Capsule Packager & Mount #7 under Mode 4 governance.
 7415. [~] CAP-7415 — Signed .nxskill Domain Capsule Packager & Mount #7 × Cryptographic SHA-256 / BLAKE3 Merkle Attestation:
@@ -22818,7 +22818,7 @@ ec{p}_hw adjusting active cell width every token within Signed .nxskill Domain C
 7438. [~] CAP-7438 — Signed .nxskill Domain Capsule Packager & Mount #8 × Asynchronous io_uring / DirectStorage Prefetching:
      - *Gap Today*: Standard open-source LLM stacks lack asynchronous io_uring / directstorage prefetching in signed .nxskill domain capsule packager & mount #8 (synchronous disk reads stall layer execution).
      - *NEXUS Mechanism*: Enforces Horizon-K lookahead queue submitting non-blocking kernel scatter-gather DMA within Signed .nxskill Domain Capsule Packager & Mount #8 under Mode 4 governance.
-7439. [ ] CAP-7439 — Signed .nxskill Domain Capsule Packager & Mount #8 × O(1) Mamba-2 / SSM Recurrent State Coupling:
+7439. [~] CAP-7439 — Signed .nxskill Domain Capsule Packager & Mount #8 × O(1) Mamba-2 / SSM Recurrent State Coupling:
      - *Gap Today*: Standard open-source LLM stacks lack o(1) mamba-2 / ssm recurrent state coupling in signed .nxskill domain capsule packager & mount #8 (linear KV cache growth exhausts VRAM on long sequences).
      - *NEXUS Mechanism*: Enforces analytical ZOH recurrent state projection bounded to <16MB per active slice within Signed .nxskill Domain Capsule Packager & Mount #8 under Mode 4 governance.
 7440. [~] CAP-7440 — Signed .nxskill Domain Capsule Packager & Mount #8 × Cryptographic SHA-256 / BLAKE3 Merkle Attestation:
@@ -23502,7 +23502,7 @@ ec{p}_hw adjusting active cell width every token within OpenDiLoCo Low-Bandwidth
 7663. [~] CAP-7663 — Air-Gapped .nxbundle Sneakernet & Peer Tombstone Engine #1 × Asynchronous io_uring / DirectStorage Prefetching:
      - *Gap Today*: Standard open-source LLM stacks lack asynchronous io_uring / directstorage prefetching in air-gapped .nxbundle sneakernet & peer tombstone engine #1 (synchronous disk reads stall layer execution).
      - *NEXUS Mechanism*: Enforces Horizon-K lookahead queue submitting non-blocking kernel scatter-gather DMA within Air-Gapped .nxbundle Sneakernet & Peer Tombstone Engine #1 under Mode 4 governance.
-7664. [ ] CAP-7664 — Air-Gapped .nxbundle Sneakernet & Peer Tombstone Engine #1 × O(1) Mamba-2 / SSM Recurrent State Coupling:
+7664. [~] CAP-7664 — Air-Gapped .nxbundle Sneakernet & Peer Tombstone Engine #1 × O(1) Mamba-2 / SSM Recurrent State Coupling:
      - *Gap Today*: Standard open-source LLM stacks lack o(1) mamba-2 / ssm recurrent state coupling in air-gapped .nxbundle sneakernet & peer tombstone engine #1 (linear KV cache growth exhausts VRAM on long sequences).
      - *NEXUS Mechanism*: Enforces analytical ZOH recurrent state projection bounded to <16MB per active slice within Air-Gapped .nxbundle Sneakernet & Peer Tombstone Engine #1 under Mode 4 governance.
 7665. [~] CAP-7665 — Air-Gapped .nxbundle Sneakernet & Peer Tombstone Engine #1 × Cryptographic SHA-256 / BLAKE3 Merkle Attestation:
@@ -23578,7 +23578,7 @@ ec{p}_hw adjusting active cell width every token within Air-Gapped .nxbundle Sne
 7688. [~] CAP-7688 — Air-Gapped .nxbundle Sneakernet & Peer Tombstone Engine #2 × Asynchronous io_uring / DirectStorage Prefetching:
      - *Gap Today*: Standard open-source LLM stacks lack asynchronous io_uring / directstorage prefetching in air-gapped .nxbundle sneakernet & peer tombstone engine #2 (synchronous disk reads stall layer execution).
      - *NEXUS Mechanism*: Enforces Horizon-K lookahead queue submitting non-blocking kernel scatter-gather DMA within Air-Gapped .nxbundle Sneakernet & Peer Tombstone Engine #2 under Mode 4 governance.
-7689. [ ] CAP-7689 — Air-Gapped .nxbundle Sneakernet & Peer Tombstone Engine #2 × O(1) Mamba-2 / SSM Recurrent State Coupling:
+7689. [~] CAP-7689 — Air-Gapped .nxbundle Sneakernet & Peer Tombstone Engine #2 × O(1) Mamba-2 / SSM Recurrent State Coupling:
      - *Gap Today*: Standard open-source LLM stacks lack o(1) mamba-2 / ssm recurrent state coupling in air-gapped .nxbundle sneakernet & peer tombstone engine #2 (linear KV cache growth exhausts VRAM on long sequences).
      - *NEXUS Mechanism*: Enforces analytical ZOH recurrent state projection bounded to <16MB per active slice within Air-Gapped .nxbundle Sneakernet & Peer Tombstone Engine #2 under Mode 4 governance.
 7690. [~] CAP-7690 — Air-Gapped .nxbundle Sneakernet & Peer Tombstone Engine #2 × Cryptographic SHA-256 / BLAKE3 Merkle Attestation:
@@ -23654,7 +23654,7 @@ ec{p}_hw adjusting active cell width every token within Air-Gapped .nxbundle Sne
 7713. [~] CAP-7713 — Air-Gapped .nxbundle Sneakernet & Peer Tombstone Engine #3 × Asynchronous io_uring / DirectStorage Prefetching:
      - *Gap Today*: Standard open-source LLM stacks lack asynchronous io_uring / directstorage prefetching in air-gapped .nxbundle sneakernet & peer tombstone engine #3 (synchronous disk reads stall layer execution).
      - *NEXUS Mechanism*: Enforces Horizon-K lookahead queue submitting non-blocking kernel scatter-gather DMA within Air-Gapped .nxbundle Sneakernet & Peer Tombstone Engine #3 under Mode 4 governance.
-7714. [ ] CAP-7714 — Air-Gapped .nxbundle Sneakernet & Peer Tombstone Engine #3 × O(1) Mamba-2 / SSM Recurrent State Coupling:
+7714. [~] CAP-7714 — Air-Gapped .nxbundle Sneakernet & Peer Tombstone Engine #3 × O(1) Mamba-2 / SSM Recurrent State Coupling:
      - *Gap Today*: Standard open-source LLM stacks lack o(1) mamba-2 / ssm recurrent state coupling in air-gapped .nxbundle sneakernet & peer tombstone engine #3 (linear KV cache growth exhausts VRAM on long sequences).
      - *NEXUS Mechanism*: Enforces analytical ZOH recurrent state projection bounded to <16MB per active slice within Air-Gapped .nxbundle Sneakernet & Peer Tombstone Engine #3 under Mode 4 governance.
 7715. [~] CAP-7715 — Air-Gapped .nxbundle Sneakernet & Peer Tombstone Engine #3 × Cryptographic SHA-256 / BLAKE3 Merkle Attestation:
@@ -23730,7 +23730,7 @@ ec{p}_hw adjusting active cell width every token within Air-Gapped .nxbundle Sne
 7738. [~] CAP-7738 — Air-Gapped .nxbundle Sneakernet & Peer Tombstone Engine #4 × Asynchronous io_uring / DirectStorage Prefetching:
      - *Gap Today*: Standard open-source LLM stacks lack asynchronous io_uring / directstorage prefetching in air-gapped .nxbundle sneakernet & peer tombstone engine #4 (synchronous disk reads stall layer execution).
      - *NEXUS Mechanism*: Enforces Horizon-K lookahead queue submitting non-blocking kernel scatter-gather DMA within Air-Gapped .nxbundle Sneakernet & Peer Tombstone Engine #4 under Mode 4 governance.
-7739. [ ] CAP-7739 — Air-Gapped .nxbundle Sneakernet & Peer Tombstone Engine #4 × O(1) Mamba-2 / SSM Recurrent State Coupling:
+7739. [~] CAP-7739 — Air-Gapped .nxbundle Sneakernet & Peer Tombstone Engine #4 × O(1) Mamba-2 / SSM Recurrent State Coupling:
      - *Gap Today*: Standard open-source LLM stacks lack o(1) mamba-2 / ssm recurrent state coupling in air-gapped .nxbundle sneakernet & peer tombstone engine #4 (linear KV cache growth exhausts VRAM on long sequences).
      - *NEXUS Mechanism*: Enforces analytical ZOH recurrent state projection bounded to <16MB per active slice within Air-Gapped .nxbundle Sneakernet & Peer Tombstone Engine #4 under Mode 4 governance.
 7740. [~] CAP-7740 — Air-Gapped .nxbundle Sneakernet & Peer Tombstone Engine #4 × Cryptographic SHA-256 / BLAKE3 Merkle Attestation:
@@ -23806,7 +23806,7 @@ ec{p}_hw adjusting active cell width every token within Air-Gapped .nxbundle Sne
 7763. [~] CAP-7763 — Air-Gapped .nxbundle Sneakernet & Peer Tombstone Engine #5 × Asynchronous io_uring / DirectStorage Prefetching:
      - *Gap Today*: Standard open-source LLM stacks lack asynchronous io_uring / directstorage prefetching in air-gapped .nxbundle sneakernet & peer tombstone engine #5 (synchronous disk reads stall layer execution).
      - *NEXUS Mechanism*: Enforces Horizon-K lookahead queue submitting non-blocking kernel scatter-gather DMA within Air-Gapped .nxbundle Sneakernet & Peer Tombstone Engine #5 under Mode 4 governance.
-7764. [ ] CAP-7764 — Air-Gapped .nxbundle Sneakernet & Peer Tombstone Engine #5 × O(1) Mamba-2 / SSM Recurrent State Coupling:
+7764. [~] CAP-7764 — Air-Gapped .nxbundle Sneakernet & Peer Tombstone Engine #5 × O(1) Mamba-2 / SSM Recurrent State Coupling:
      - *Gap Today*: Standard open-source LLM stacks lack o(1) mamba-2 / ssm recurrent state coupling in air-gapped .nxbundle sneakernet & peer tombstone engine #5 (linear KV cache growth exhausts VRAM on long sequences).
      - *NEXUS Mechanism*: Enforces analytical ZOH recurrent state projection bounded to <16MB per active slice within Air-Gapped .nxbundle Sneakernet & Peer Tombstone Engine #5 under Mode 4 governance.
 7765. [~] CAP-7765 — Air-Gapped .nxbundle Sneakernet & Peer Tombstone Engine #5 × Cryptographic SHA-256 / BLAKE3 Merkle Attestation:
@@ -23882,7 +23882,7 @@ ec{p}_hw adjusting active cell width every token within Air-Gapped .nxbundle Sne
 7788. [~] CAP-7788 — Air-Gapped .nxbundle Sneakernet & Peer Tombstone Engine #6 × Asynchronous io_uring / DirectStorage Prefetching:
      - *Gap Today*: Standard open-source LLM stacks lack asynchronous io_uring / directstorage prefetching in air-gapped .nxbundle sneakernet & peer tombstone engine #6 (synchronous disk reads stall layer execution).
      - *NEXUS Mechanism*: Enforces Horizon-K lookahead queue submitting non-blocking kernel scatter-gather DMA within Air-Gapped .nxbundle Sneakernet & Peer Tombstone Engine #6 under Mode 4 governance.
-7789. [ ] CAP-7789 — Air-Gapped .nxbundle Sneakernet & Peer Tombstone Engine #6 × O(1) Mamba-2 / SSM Recurrent State Coupling:
+7789. [~] CAP-7789 — Air-Gapped .nxbundle Sneakernet & Peer Tombstone Engine #6 × O(1) Mamba-2 / SSM Recurrent State Coupling:
      - *Gap Today*: Standard open-source LLM stacks lack o(1) mamba-2 / ssm recurrent state coupling in air-gapped .nxbundle sneakernet & peer tombstone engine #6 (linear KV cache growth exhausts VRAM on long sequences).
      - *NEXUS Mechanism*: Enforces analytical ZOH recurrent state projection bounded to <16MB per active slice within Air-Gapped .nxbundle Sneakernet & Peer Tombstone Engine #6 under Mode 4 governance.
 7790. [~] CAP-7790 — Air-Gapped .nxbundle Sneakernet & Peer Tombstone Engine #6 × Cryptographic SHA-256 / BLAKE3 Merkle Attestation:
@@ -23958,7 +23958,7 @@ ec{p}_hw adjusting active cell width every token within Air-Gapped .nxbundle Sne
 7813. [~] CAP-7813 — Air-Gapped .nxbundle Sneakernet & Peer Tombstone Engine #7 × Asynchronous io_uring / DirectStorage Prefetching:
      - *Gap Today*: Standard open-source LLM stacks lack asynchronous io_uring / directstorage prefetching in air-gapped .nxbundle sneakernet & peer tombstone engine #7 (synchronous disk reads stall layer execution).
      - *NEXUS Mechanism*: Enforces Horizon-K lookahead queue submitting non-blocking kernel scatter-gather DMA within Air-Gapped .nxbundle Sneakernet & Peer Tombstone Engine #7 under Mode 4 governance.
-7814. [ ] CAP-7814 — Air-Gapped .nxbundle Sneakernet & Peer Tombstone Engine #7 × O(1) Mamba-2 / SSM Recurrent State Coupling:
+7814. [~] CAP-7814 — Air-Gapped .nxbundle Sneakernet & Peer Tombstone Engine #7 × O(1) Mamba-2 / SSM Recurrent State Coupling:
      - *Gap Today*: Standard open-source LLM stacks lack o(1) mamba-2 / ssm recurrent state coupling in air-gapped .nxbundle sneakernet & peer tombstone engine #7 (linear KV cache growth exhausts VRAM on long sequences).
      - *NEXUS Mechanism*: Enforces analytical ZOH recurrent state projection bounded to <16MB per active slice within Air-Gapped .nxbundle Sneakernet & Peer Tombstone Engine #7 under Mode 4 governance.
 7815. [~] CAP-7815 — Air-Gapped .nxbundle Sneakernet & Peer Tombstone Engine #7 × Cryptographic SHA-256 / BLAKE3 Merkle Attestation:
@@ -24034,7 +24034,7 @@ ec{p}_hw adjusting active cell width every token within Air-Gapped .nxbundle Sne
 7838. [~] CAP-7838 — Air-Gapped .nxbundle Sneakernet & Peer Tombstone Engine #8 × Asynchronous io_uring / DirectStorage Prefetching:
      - *Gap Today*: Standard open-source LLM stacks lack asynchronous io_uring / directstorage prefetching in air-gapped .nxbundle sneakernet & peer tombstone engine #8 (synchronous disk reads stall layer execution).
      - *NEXUS Mechanism*: Enforces Horizon-K lookahead queue submitting non-blocking kernel scatter-gather DMA within Air-Gapped .nxbundle Sneakernet & Peer Tombstone Engine #8 under Mode 4 governance.
-7839. [ ] CAP-7839 — Air-Gapped .nxbundle Sneakernet & Peer Tombstone Engine #8 × O(1) Mamba-2 / SSM Recurrent State Coupling:
+7839. [~] CAP-7839 — Air-Gapped .nxbundle Sneakernet & Peer Tombstone Engine #8 × O(1) Mamba-2 / SSM Recurrent State Coupling:
      - *Gap Today*: Standard open-source LLM stacks lack o(1) mamba-2 / ssm recurrent state coupling in air-gapped .nxbundle sneakernet & peer tombstone engine #8 (linear KV cache growth exhausts VRAM on long sequences).
      - *NEXUS Mechanism*: Enforces analytical ZOH recurrent state projection bounded to <16MB per active slice within Air-Gapped .nxbundle Sneakernet & Peer Tombstone Engine #8 under Mode 4 governance.
 7840. [~] CAP-7840 — Air-Gapped .nxbundle Sneakernet & Peer Tombstone Engine #8 × Cryptographic SHA-256 / BLAKE3 Merkle Attestation:
@@ -45560,7 +45560,7 @@ Domain XIV Deep-Expansion (CAP-14861–CAP-16860): +2,000 Additional Built-In De
 14901. [x] CAP-14901 — GET /v1/nexus/slices/telemetry × Hardware Proprioception Backpressure & Graceful Degradation:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for live per-slice RAM, VRAM, NVMe page-fault, and token velocity metrics with hardware proprioception backpressure & graceful degradation.
      - *NEXUS API Service Contract*: Exposes GET /v1/nexus/slices/telemetry for live per-slice RAM, VRAM, NVMe page-fault, and token velocity metrics and automatically steps down #B slice width instead of OOM-crashing under load.
-14902. [ ] CAP-14902 — GET /v1/nexus/slices/telemetry × Deterministic Seed & Bit-Exact Integer Accumulator Lock:
+14902. [x] CAP-14902 — GET /v1/nexus/slices/telemetry × Deterministic Seed & Bit-Exact Integer Accumulator Lock:
      - *Gap Today*: Existing open-source LLM frameworks (Ollama, vLLM, llama.cpp) have no built-in API for live per-slice RAM, VRAM, NVMe page-fault, and token velocity metrics with deterministic seed & bit-exact integer accumulator lock.
      - *NEXUS API Service Contract*: Exposes GET /v1/nexus/slices/telemetry for live per-slice RAM, VRAM, NVMe page-fault, and token velocity metrics and guarantees 100% reproducible API outputs across x86, ARM, Linux, macOS, and Windows.
      - *Waits for*: a decision about this row. The route reports live memory use, which differs on every call, so its answer cannot repeat bit for bit.

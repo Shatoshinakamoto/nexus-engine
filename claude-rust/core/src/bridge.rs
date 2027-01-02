@@ -2860,6 +2860,7 @@ mod tests {
                 windows: false,
                 path_value: String::new(),
                 bundled_dir: Some(format!("{d}/bin")),
+                same_repo_checkout: None,
                 home: d.clone(),
                 studio_settings: format!("{d}/studio/studio-settings.json"),
                 other_path: format!("{d}/other/claude-desktop.json"),
@@ -6982,6 +6983,7 @@ mod tests {
     }
 
     /// NTI-78: the browse tests share one run slot and the process-wide NEXUS_BROWSE_BIN, so they run one at a time.
+    #[cfg(unix)]
     static BROWSE_LOCK: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
 
     /// Writes an executable stand-in for `nexus-browse` (a /bin/sh script that speaks the pipe protocol).
