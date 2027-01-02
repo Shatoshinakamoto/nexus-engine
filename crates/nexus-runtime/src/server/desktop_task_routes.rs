@@ -1463,6 +1463,7 @@ fn image_request(
         steps: req.steps,
         seed: req.seed,
         consent_id: None,
+        engine: None,
         init,
         strength: req.strength.unwrap_or(0.6),
         negative: req.negative_prompt.filter(|n| !n.trim().is_empty()),

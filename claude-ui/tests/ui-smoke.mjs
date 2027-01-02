@@ -833,7 +833,7 @@ async function setupFinish(browser, theme) {
   await axe(page, name("Find NEXUS with a suggestion"));
   await page.getByRole("button", { name: "Look there" }).click();
   check(`${name("Find NEXUS")}: after the click its programs are listed`, await shows(page.getByText("nexus-engine/target/release/nexus-runtime").first()));
-  check(`${name("Find NEXUS")}: a folder can be chosen in a dialog`, await shows(page.getByRole("button", { name: "Choose folder…" })));
+  check(`${name("Find NEXUS")}: a folder can be chosen in a dialog`, await shows(page.getByRole("button", { name: "Browse…" })));
   await page.getByRole("button", { name: "Check and use" }).first().click();
   check(`${name("Find NEXUS")}: a checked program is chosen`, await shows(page.getByText("Chosen").first()));
   await next();
@@ -1185,7 +1185,7 @@ async function communityItems(browser, theme) {
   await button("Keep it available: SQL adapter").click();
   check(`[${theme}] keep: the promise is shown with its end`, await shows(adapter.getByText(/Others can get this item from this computer until \d{4}-\d\d-\d\d\. Your hub knows it\./)));
   await card.getByRole("button", { name: "Space for sharing", exact: true }).click();
-  await card.getByRole("textbox", { name: "Most space for shared items, 1 to 2000 GB" }).fill("5");
+  await card.getByRole("combobox", { name: "Most space for shared items, 1 to 2000 GB" }).fill("5");
   await button("Save the space for sharing").click();
   check(`[${theme}] keep: the space is saved`, await shows(card.getByText("of 5 GB. You keep 1 item available.", { exact: false })));
   await axe(page, `[${theme}] Swarm › My community items, keeping an item`);
