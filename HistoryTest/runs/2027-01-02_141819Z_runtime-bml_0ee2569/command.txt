@@ -1,0 +1,1 @@
+cargo test -p nexus-ternary-kernels -p nexus-ollama; cargo test -p nexus-runtime (lib, every test file); cargo build --release; tests/e2e/run_e2e.py --all; python -m unittest discover -s tests; scripts checks

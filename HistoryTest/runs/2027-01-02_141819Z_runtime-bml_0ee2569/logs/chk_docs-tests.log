@@ -1,0 +1,16 @@
+FAIL master_roadmap_index_check :: 23 problem(s)
+      FIND: not linked from the roadmap: CITATIONS.md
+      FIND: not linked from the roadmap: docs/features/batch628-flow-state-ring-sweep.md
+      FIND: not linked from the roadmap: docs/features/batch629-waitmcp-dynpacks-spec2proj-distill.md
+      FIND: not linked from the roadmap: docs/features/batch630-security-blood-tee-normguard.md
+      FIND: not linked from the roadmap: docs/features/batch631-toolchains-llms10-antigoodhart-rattle.md
+      FIND: not linked from the roadmap: docs/features/batch632-openlife-kv-smolswarm-media.md
+      FIND: not linked from the roadmap: docs/features/batch633-umfs-heretic-hwtier.md
+      FIND: not linked from the roadmap: docs/features/batch634-octopus-model-yaml-ui.md
+      FIND: not linked from the roadmap: docs/features/batch637-squaregate-conformance-approval-waitdag.md
+      FIND: not linked from the roadmap: docs/features/batch639-live-waitdag-mcp-resilience.md
+PASS test_t1_f20_01_docs_core_files_and_specs_mirror
+PASS test_t1_f20_02_docs_features_seven_sections
+PASS test_t1_f20_03_docs_commands_config_and_files
+PASS test_t2_f20_03_static_scan_no_hardcoded_secrets
+PASS test_t2_f20_04_docs_relative_links_and_index_completeness
