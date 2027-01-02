@@ -1,0 +1,74 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "2e80b6d61e2302a588adebe782302b19bb954fdd97ac80a9e00338996c22e841",
+   "size": 2073
+  },
+  "command.txt": {
+   "sha256": "12eac6b72138704985572fe682e99cfa5b9bf8105524459ea5522bbf4394df8f",
+   "size": 79
+  },
+  "environment.md": {
+   "sha256": "61c1011bf92a34b3c766b89da51e77b4c6fc9ba05ba7a4e0ccdfcd3fc862cc18",
+   "size": 125
+  },
+  "logs/final.py": {
+   "sha256": "45505f0724dfbe64ac69e30aae21ec739266bed8719d9993d5a7e2924398d98c",
+   "size": 1212
+  },
+  "logs/runs.jsonl": {
+   "sha256": "1cdd63d8cfaa3b9566b0c9e34cdeef1b44d5f8f8a8d9a15568c548b3182021bc",
+   "size": 92140
+  },
+  "logs/study.py": {
+   "sha256": "97a7cb9a5e9e0a19e67de2499b2ee1deec38f3fee6d4ca4b82739eb643822c14",
+   "size": 5853
+  },
+  "logs/variants.jsonl": {
+   "sha256": "22adec2471e4859cd24f62b2fe2665caca67c50eed14c30ec677f2988a416aa5",
+   "size": 64829
+  },
+  "logs/variants.py": {
+   "sha256": "7c304c5715d352056ef31ca09f2919fa4cc3accbd44034c59ce4d4df53037184",
+   "size": 3208
+  },
+  "results/summary.txt": {
+   "sha256": "3f8f19d51744016098375e4ceac22d20c5873ed97f9c761a73b07c6c176b78dd",
+   "size": 255
+  }
+ },
+ "previous": {
+  "manifest_sha256": "0e282257d20088bb25d54e0a8dd93b3cc5cc12cb05e08b47712e9c0430059c54",
+  "run_id": "2027-01-01_142530Z_fourth-mode-wave2-caps_3e777d5"
+ },
+ "run": {
+  "area": "sheets",
+  "branch_or_pr": "claude/project-thread-atmgfo",
+  "collected_utc": "2027-01-02T12:38:51Z",
+  "commit": "c280d4994fc7d9bf056045a8d0571c9b0611ef9c",
+  "count_unit": "",
+  "date_utc": "2027-01-02T12:38:51Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 28,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2027-01-02_123851Z_sheets_c280d49",
+  "kind": "eval",
+  "machine": "cloud",
+  "passed": 44,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "Finish the spreadsheet feature rows",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "OMS-E6: the nexus agent with and without its file checkers",
+  "verdict": "partial",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

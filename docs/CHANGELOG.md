@@ -1,3 +1,13 @@
+## 2027-01-02 - File checkers measured with a real model (`OMS-E6`)
+
+### Changed
+- [File checkers](features/file-checkers.md#measured-with-and-without-the-checkers): 36 tasks with and without them on
+  Qwen2.5-Coder 1.5B. No false "done" (6 without), 5 broken files against 6, the same 22 tasks solved, 2.4 times the
+  time.
+
+### Fixed
+- `Cargo.toml`: removed three unused workspace entries that Cargo 1.100.1 warned about.
+
 ## 2026-12-30 - Shared-prefix GQA (`LAT-10`, `RTM-10`, `SWP-R6`) and adaptive-depth helpers (`SWP-W1/W2/W3/W5`)
 
 ### Added

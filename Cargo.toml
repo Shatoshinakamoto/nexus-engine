@@ -85,15 +85,12 @@ edition = "2021"
 license = "MIT OR Apache-2.0"
 # 1.89: rusqlite 0.43 (bundled SQLite 3.54.1, RUSTSEC-2026-0459 fixed) needs it; raised 2026-11-24.
 rust-version = "1.95"
-authors = ["NEXUS Engine Contributors"]
 
 [workspace.dependencies]
 # Internal workspace crates
 nexus-store = { path = "crates/nexus-store" }
 nexus-airlock = { path = "crates/nexus-airlock" }
 nexus-packer = { path = "crates/nexus-packer" }
-nexus-proxy = { path = "crates/nexus-proxy" }
-nexus-ir = { path = "crates/nexus-ir" }
 nexus-ternary-kernels = { path = "crates/nexus-ternary-kernels" }
 nexus-ollama = { path = "crates/nexus-ollama" }
 nexus-p2p-profile = { path = "crates/nexus-p2p-profile" }
