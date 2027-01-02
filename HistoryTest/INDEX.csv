@@ -3008,3 +3008,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-26_233446Z_runtime-nxdb-joint_3a59e09,2026-12-26T23:34:46Z,runtime-nxdb-joint,3a59e09,603,cloud container,pass,1937,0,11,"Affected tests on the NXDB branch with main fa822c1b9, before the joint run"
 2026-12-27_001116Z_engine_58efc87,2026-12-27T00:11:16Z,engine,58efc87,claude/safety-repairs-1798325400,cloud container,pass,6493,0,,Workflow run on the merge of main (fa822c1b9) into two safety repairs
 2026-12-27_004305Z_proxy_619dc48,2026-12-27T00:43:05Z,proxy,619dc48,claude/windows-proxy-tests,cloud container,pass,42,0,,Repairs for five nexus-proxy tests that fail on Windows
+2027-01-01_142530Z_fourth-mode-wave2-caps_3e777d5,2027-01-01T14:25:30Z,fourth-mode-wave2-caps,3e777d5,,user PC (Windows),pass,4,0,0,Wave 2 77 Fourth Mode CAP contract tests

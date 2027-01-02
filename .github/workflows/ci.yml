@@ -56,7 +56,8 @@ jobs:
     # The job took 87 min on 2026-12-20 (PR #503, e47a17ef) and the next run was cancelled at the 90 min limit
     # while fourth_mode_zk_disclosure (a debug-build Groth16 proof, ~17.5 min) was still running. 120 min keeps
     # a bounded runaway guard (CM-6, resource limits) without cancelling a healthy run.
-    timeout-minutes: 120
+    # 2027-01-01: 120 min cut fourth_mode_xiv_layer short on cold runners after batch637..wave4 crate growth.
+    timeout-minutes: 165
     env:
       # Test and dev builds without debug info: the full workspace test build ran the 14 GB runner disk out of
       # space on 2026-12-18 (45 MB left, `ld terminated with signal 7`). Release builds are unaffected.
@@ -302,9 +303,12 @@ jobs:
         run: git clone --depth 1 https://github.com/Shatoshinakamoto/nexus-database.git ../nexus-database
 
       # cargo-fuzz builds with sanitizer passes that need the nightly compiler.
+      # Pin to nightly-2026-12-26 (rustc 1.103.0-nightly 6f5af70d5, passed PR #585 run 51958630249):
+      # newer floating nightly broke upstream asn1-rs 0.7.2 with E0308 (PR #620 run 52515994223).
       - name: Install Rust nightly
-        uses: dtolnay/rust-toolchain@nightly
+        uses: dtolnay/rust-toolchain@master
         with:
+          toolchain: nightly-2026-12-26
           components: llvm-tools-preview
 
       - name: Cache Cargo
@@ -324,7 +328,7 @@ jobs:
       - name: Build fuzz targets (ASan)
         working-directory: fuzz
         env:
-          RUSTUP_TOOLCHAIN: nightly
+          RUSTUP_TOOLCHAIN: nightly-2026-12-26
         # --codegen-units 16: cargo-fuzz defaults to ONE codegen unit for -O builds, and the ASan + coverage
         # build of nexus-runtime in one unit needed over 15 GB of RAM: the 16 GB runner was killed ("runner has
         # received a shutdown signal") in every run since 2026-12-17. With 16 units it peaks near 10 GB
@@ -334,7 +338,7 @@ jobs:
       - name: Replay hostile corpus and smoke-fuzz each parser (20s each)
         working-directory: fuzz
         env:
-          RUSTUP_TOOLCHAIN: nightly
+          RUSTUP_TOOLCHAIN: nightly-2026-12-26
         run: |
           set -euo pipefail
           for t in $(ls fuzz_targets/fuzz_*.rs | xargs -n1 basename | sed 's/\.rs$//'); do

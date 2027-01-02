@@ -391,4 +391,27 @@ mod tests {
         assert!(blocked.is_none());
         assert_eq!(sent, pieces.concat());
     }
+
+    #[test]
+    fn lat17_cadence_constants_and_holdback_prevent_seam_leak() {
+        // Owner decision 2026-12-07 / LAT-SR-4: safety-gate cadence stays at 160 / 96.
+        const {
+            assert!(CHECK_EVERY == 160);
+            assert!(HOLD_BACK == 96);
+            assert!(HOLD_BACK < CHECK_EVERY);
+        }
+
+        // Place a blocked term so its prefix sits right inside the 96-byte hold-back tail
+        // when the 160-byte check triggers, and its tail arrives on the next chunk.
+        let mut g = sg(true);
+        let prefix = "x".repeat(CHECK_EVERY - 5);
+        let Step::Release(first) = g.push(&format!("{prefix}STAND")) else {
+            panic!("first check should release only text older than HOLD_BACK");
+        };
+        assert_eq!(first.len(), CHECK_EVERY - HOLD_BACK);
+        assert!(!first.contains("STAND"));
+
+        let step = g.push("IN-CHILD trailing output".repeat(10).as_str());
+        assert!(matches!(step, Step::Block(_)));
+    }
 }

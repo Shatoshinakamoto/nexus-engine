@@ -248,6 +248,69 @@ Run: [`2026-12-26_142346Z_catdb_5e71a77`](../HistoryTest/runs/2026-12-26_142346Z
 - Three tests failed on Windows although the code was right (the output form of newer Node, and a helper that exists on
   Unix only).
 
+## 2026-12-30 - Shared-prefix GQA (`LAT-10`, `RTM-10`, `SWP-R6`) and adaptive-depth helpers (`SWP-W1/W2/W3/W5`)
+
+### Added
+- `crates/nexus-runtime/src/shared_prefix_gqa.rs`: opt-in `gqa_group_scores`, numerically stable `hydragen_lse_merge`, and `quest_select_pages` ([page](features/shared-prefix-and-adaptive-depth.md)).
+- `crates/nexus-runtime/src/adaptive_depth.rs`: opt-in `calm_should_exit`, `layerskip_verify`, `mod_select_tokens`, and RAM-bounded `moe_prefetch_plan`.
+
+## 2026-12-30 - Parallel `WaitBoard` (`U40`), rubric meta-metrics (`U41`), external model aliases & starter packs (`U42`)
+
+### Added
+- `crates/nexus-runtime/src/wait_board.rs` (`WAIT-01..03`): bounded (`1..=900 s`, max `16` active) session-isolated parallel wait timers with `tokio::sync::Notify` wakeups and ready-task filtering ([page](features/wait-rubrics-and-starter-packs.md)).
+- `crates/nexus-bench/src/meta_metrics.rs` & `crates/nexus-bench/data/rubrics-v2.json` (`RUBRIC-01..04`): deterministic integer micro-unit `MAE`, `MRR@k`, exact/within-1 agreement, Cohen's `κ`, Spearman's `ρ`, `MEA`/`MRA` alias warnings, calibrated `w_judge` decay, 4 validated v2 domain rubrics (code security, CAD/blueprint draft-only, game-dev asset readiness, grounded citation faithfulness), `weighted_judge_axis_score_micro`, and `distil_accept_row` quarantine gate.
+- `crates/nexus-runtime/src/domain_packs.rs` (`PACK-02`): 8 declarative starter packs across 5 hardware profiles (`default_enabled = false`, `silent_download_allowed = false`, real `default_native_mcp_catalog()` IDs).
+- `crates/nexus-runtime/src/spec_to_project.rs` (`PACK-04`): Markdown-only task extractor and Kahn DAG validator rejecting cycles, traversal paths (`CWE-22`), and concurrent file-ownership overlaps.
+
+### Fixed
+- `crates/nexus-runtime/src/direct_load.rs` (`PACK-01`): accept exact `lmstudio:<id>` and `ollama:<ref>` prefixes strictly against the scanned allow-list in `find_listed` without weakening `validate_model_name` or touching disk with caller text (`CWE-22`).
+
+## 2026-12-30 - Unified native MCP dispatch gate (`U37`) and `package.mjs` `CARGO_TARGET_DIR` fix
+
+### Added
+- `crates/nexus-runtime/src/native_mcp_dispatch.rs`: single authoritative fail-closed gate connecting `native_mcp_registry`, `native_mcp_schema_loader`, `native_mcp_creative`, and `native_mcp_ecosystem` ([page](features/native-mcp-unified-dispatch.md)).
+
+### Fixed
+- `claude-rust/scripts/package.mjs`: resolve `bundleRoot` from `process.env.CARGO_TARGET_DIR` when set so packaging never copies a stale installer from `claude-rust/target/release/bundle/`.
+
+## 2026-12-30 - Creative/Ecosystem MCP validators (`NMCP-06/07`), deferred schema loader, and `Spatial-LoRA` eval gate (`SPATIAL-07`)
+
+### Added
+- `crates/nexus-runtime/src/native_mcp_creative.rs` (`NMCP-06`): clean-room `3dcraft`, headless Blender (`GPLv3` CLI + SHA-256 pin), OpenSCAD (`GPLv2` CLI), Godot 4, Unity 6, and UE5 loopback JSON-RPC validators ([page](features/native-mcp-creative-and-ecosystem.md)).
+- `crates/nexus-runtime/src/native_mcp_ecosystem.rs` (`NMCP-07`): fail-closed policy gates for Data, Scraping, Cloud/Observability, Productivity, Search/Science, Browser, Design, Mobile/IoT, and Swarm (`WFR-5` leases).
+- `crates/nexus-runtime/src/native_mcp_schema_loader.rs` (`NMCP-02` deferred loader): compact turn-0 index capped under `TURN0_TOKEN_BUDGET` (`500` tokens) and deterministic `mcp.search_tools` capped at `5` enabled results.
+- `crates/nexus-runtime/src/spatial_eval.rs` (`SPATIAL-07`): base vs. `Spatial-LoRA` promotion gate reporting cold/warm medians separately and failing closed on missing draft stamp, regressions, or `< 10` fixtures ([page](features/spatial-eval-gate.md)).
+
+## 2026-12-30 - Core native MCP tools (`NMCP-04/05`), watertight CAD exports (`SPATIAL-04`), and `EMB-9/12`/`LRN-10` helpers
+
+### Added
+- `crates/nexus-runtime/src/native_mcp_core.rs` (`NMCP-04`): allow-listed fs read, ignore-aware bounded search, `markitdown`-style HTML→Markdown stripper, secret-skipping `repomix`-style packer, SELECT-only SQL guard, and SSRF URL validator ([page](features/native-mcp-core-and-os.md)).
+- `crates/nexus-runtime/src/native_mcp_os.rs` (`NMCP-05`): cross-OS `OsControlBackend` trait (Windows UIA, Linux AT-SPI2, macOS AX/TCC) with consent TTL, visible indicator, `AtomicBool` kill-switch, `CCR-1` foreground yield, and password-field block.
+- `crates/nexus-runtime/src/spatial_cad_export.rs` (`SPATIAL-04`): pure-Rust watertight ASCII STL/OBJ exporters round-tripping through `spatial_core::verify_spatial_artifact`, XML-escaped URDF emitter, and sandboxed `build123d`/`OpenSCAD` CLI-only planner ([page](features/spatial-cad-and-emb-helpers.md)).
+- `crates/nexus-runtime/src/blackboard_cliche.rs` (`LRN-10`, `EMB-9`, `EMB-12`): normalized error clustering, confidence-checked blackboard hypothesis table, and test/license-gated cliché library.
+
+## 2026-12-29 - Native MCP tool registry (`NMCP-02`) and `Nexus-Spatial-Core` blueprint/critic foundation (`SPATIAL-01..03`)
+
+### Added
+- `crates/nexus-runtime/src/native_mcp_registry.rs`: deny-by-default toggleable catalog for `nexus-native-mcp-tools`, `CCR-2` precedence resolver, license isolation (`GPLv3`/`AGPL-3.0`/`FSL-1.1`/`MPL-2.0`), sandbox gate (`CCR-6`), and deferred `mcp.search_tools` lookup keeping turn-0 prompt overhead under 500 tokens ([page](features/native-mcp-registry.md)).
+- `crates/nexus-runtime/src/spatial_core.rs`: `SpatialDagV1` IR with exact rational millimeter geometry (`i128`-checked) and 63-bit Z-order Morton indexing (`nexus_bench::hyperbolic_3d`), deterministic layer-separated SVG/DXF blueprint emitters with XSS/group-code guards, and fail-closed critic returning structured clash/manifold/budget residuals ([page](features/spatial-core.md)).
+- `claude-ui/src/components/NativeMcpCatalogCard.tsx` and `claude-ui/src/components/SpatialBlueprintCard.tsx` mounted on the **Research** view (`CCR-3` picker-first, zero GPU probes or idle timers, mandatory PE/architect draft-only banner).
+- `crates/nexus-runtime/src/mcp_benchmark.rs` (`NMCP-03`), `crates/nexus-runtime/src/spatial_engine_bridges.rs` (`SPATIAL-05` validator), and `crates/nexus-runtime/src/spatial_datasets.rs` (`SPATIAL-06` license gate) ([page](features/mcp-benchmark-and-spatial-bridges.md)).
+
+### Fixed
+- Added `NIST SP 800-53` / `OWASP ASVS` citations to `docs/features/spatial-core.md` so `T1-F20-02` passes.
+
+## 2026-12-29 - SAM 3D, generative 3D, and parametric CAD/BIM interchange contract (`3DCAD-01..03`), CI golden path fix, and philosophy guide
+
+### Added
+- `crates/nexus-runtime/src/cad_3d_interchange.rs`: clean-room registry, license/region/GPU consent gates, GPL/LGPL subprocess-only enforcement, sandbox boundary check (`CCR-6`), path/magic-byte validation, and argv-only preview for Meta SAM 3D Body/Objects, `TRELLIS.2`, `Hunyuan3D`, `build123d`, `CadQuery`, `OpenSCAD`, `IfcOpenShell`, and Blender CLI ([page](features/sam3d-generative-cad.md)).
+- Read-only upstream metadata pins in `third_party/{sam-3d-body,sam-3d-objects,trellis2,build123d,ifcopenshell}.UPSTREAM.json` (no code vendored, no weights bundled).
+- `claude-ui/src/components/Cad3DStudioCard.tsx` mounted on the **Research** view (`CCR-3` picker-first preset/backend/file selector with explicit consent & sandbox badges; zero GPU probe or idle timers).
+- `CLAUDE.md` Section 9 referencing the Hybrid Universal Engineering Philosophy (strictly subordinate to Sections 1–3).
+
+### Fixed
+- `.github/workflows/ci.yml`: pass `--bins "$CARGO_TARGET_DIR/release"` instead of hardcoded `target/release` to `scripts/cli_golden.py` so `main` CI finds `nexus-sheet` and `nexus-bench` when `/mnt/cargo-target` is used.
+
 ## 2026-12-26 - `update` and `train-lora` keep the free-space floor
 
 ### Fixed

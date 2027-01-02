@@ -221,6 +221,8 @@ pub fn set_settings(next: DirectLoadSettings) -> std::result::Result<(), String>
         .write()
         .map_err(|_| "settings lock poisoned".to_string())?;
     *g = next;
+    drop(g);
+    invalidate_direct_list_cache();
     Ok(())
 }
 
@@ -343,7 +345,19 @@ pub fn list_direct_models(models_dir: &Path) -> Vec<DirectModel> {
     scan_root(models_dir, models_dir, None, &mut out);
     // NFL-5, NED-03: extra folders (`NEXUS_DIRECT_DIRS`, path-list syntax, and the setting `extra_dirs`) and the
     // Hugging Face hub cache (`NEXUS_DIRECT_HF_CACHE=1`). Both are opt-in; each root has its own containment check.
+    let lmstudio_dir = s
+        .lmstudio
+        .then(|| nexus_ollama::discover_lmstudio_dir(None))
+        .flatten();
+    let lmstudio_canon = lmstudio_dir
+        .as_deref()
+        .and_then(|d| std::fs::canonicalize(d).ok());
     for root in extra_roots() {
+        if let Some(ref lm_canon) = lmstudio_canon {
+            if std::fs::canonicalize(&root).ok().as_ref() == Some(lm_canon) {
+                continue;
+            }
+        }
         scan_root(&root, &root, Some("dir"), &mut out);
     }
     if let Some(hub) = hf_cache_root() {
@@ -378,34 +392,98 @@ pub fn list_direct_models(models_dir: &Path) -> Vec<DirectModel> {
             }
         }
     }
-    if s.lmstudio {
-        if let Some(dir) = nexus_ollama::discover_lmstudio_dir(None) {
-            for m in nexus_ollama::list_lmstudio_models(&dir).unwrap_or_default() {
-                if m.kind == nexus_ollama::LmStudioKind::Projector {
-                    continue;
-                }
-                // Shards 2..N of a split set load with shard 1; listing them would offer models that cannot open.
-                let fname = m.path.file_name().and_then(|n| n.to_str()).unwrap_or("");
-                if nexus_ollama::big_model::parse_split_name(fname)
-                    .is_some_and(|(_, idx, _)| idx != 1)
-                {
-                    continue;
-                }
-                out.push(DirectModel {
-                    name: slug("lmstudio", &m.id),
-                    source: DirectSource::Lmstudio,
-                    label: m.id.clone(),
-                    size_bytes: m.size_bytes,
-                    path: m.path.clone(),
-                    licence_text: None,
-                });
+    if let Some(dir) = lmstudio_dir {
+        for m in nexus_ollama::list_lmstudio_models(&dir).unwrap_or_default() {
+            if m.kind == nexus_ollama::LmStudioKind::Projector {
+                continue;
             }
+            // Shards 2..N of a split set load with shard 1; listing them would offer models that cannot open.
+            let fname = m.path.file_name().and_then(|n| n.to_str()).unwrap_or("");
+            if nexus_ollama::big_model::parse_split_name(fname).is_some_and(|(_, idx, _)| idx != 1)
+            {
+                continue;
+            }
+            out.push(DirectModel {
+                name: slug("lmstudio", &m.id),
+                source: DirectSource::Lmstudio,
+                label: m.id.clone(),
+                size_bytes: m.size_bytes,
+                path: m.path.clone(),
+                licence_text: None,
+            });
         }
     }
     out.sort_by(|a, b| a.name.cmp(&b.name));
     out.dedup_by(|a, b| a.name == b.name);
+    dedup_canonical_paths(&mut out);
     out.truncate(MAX_LISTED);
     out
+}
+
+const DIRECT_LIST_CACHE_TTL: std::time::Duration = std::time::Duration::from_secs(5);
+const DIRECT_LIST_CACHE_MAX_ROOTS: usize = 16;
+
+type DirectListCacheMap =
+    std::collections::HashMap<PathBuf, (std::time::Instant, Vec<DirectModel>)>;
+
+fn direct_list_cache() -> &'static std::sync::Mutex<DirectListCacheMap> {
+    static CACHE: OnceLock<std::sync::Mutex<DirectListCacheMap>> = OnceLock::new();
+    CACHE.get_or_init(|| std::sync::Mutex::new(std::collections::HashMap::new()))
+}
+
+/// Drop cached direct-model directory listings (called after settings updates).
+pub fn invalidate_direct_list_cache() {
+    if let Ok(mut g) = direct_list_cache().lock() {
+        g.clear();
+    }
+}
+
+/// TTL-cached wrapper around [`list_direct_models`] (`HWOPT-01`, `CCR-1`/`CCR-5`).
+/// Avoids repeating full filesystem/Ollama/LM Studio directory scans on every `/health`
+/// or `/v1/models` poll; bounded to `16` distinct roots (`CWE-400`).
+pub fn list_direct_models_cached(models_dir: &Path) -> Vec<DirectModel> {
+    let key = models_dir.to_path_buf();
+    let now = std::time::Instant::now();
+    if let Ok(g) = direct_list_cache().lock() {
+        if let Some((stored_at, items)) = g.get(&key) {
+            if now.duration_since(*stored_at) < DIRECT_LIST_CACHE_TTL {
+                return items.clone();
+            }
+        }
+    }
+    let fresh = list_direct_models(models_dir);
+    if let Ok(mut g) = direct_list_cache().lock() {
+        if g.len() >= DIRECT_LIST_CACHE_MAX_ROOTS && !g.contains_key(&key) {
+            g.clear();
+        }
+        g.insert(key, (now, fresh.clone()));
+    }
+    fresh
+}
+
+/// Collapses duplicate entries that resolve to the same canonical file path (e.g. when `--models-dir`
+/// equals `~/.lmstudio/models`), preferring specialized sources (`Lmstudio`/`Ollama`/`Hf`) over generic
+/// `Gguf` folder entries while keeping alias resolution (`lmstudio:<id>`, `ollama:<ref>`) intact.
+fn dedup_canonical_paths(models: &mut Vec<DirectModel>) {
+    fn source_rank(src: &DirectSource) -> u8 {
+        match src {
+            DirectSource::Lmstudio | DirectSource::Ollama => 0,
+            DirectSource::Nxdb => 1,
+            DirectSource::Safetensors => 2,
+            DirectSource::Gguf => 3,
+        }
+    }
+    models.sort_by(|a, b| {
+        source_rank(&a.source)
+            .cmp(&source_rank(&b.source))
+            .then_with(|| a.name.cmp(&b.name))
+    });
+    let mut seen_paths = std::collections::BTreeSet::new();
+    models.retain(|m| {
+        let canon = std::fs::canonicalize(&m.path).unwrap_or_else(|_| m.path.clone());
+        seen_paths.insert(canon)
+    });
+    models.sort_by(|a, b| a.name.cmp(&b.name));
 }
 
 /// Name with an optional source prefix (`dir--<name>`), so extra folders cannot shadow the models folder.
@@ -434,6 +512,12 @@ const MAX_SUBFOLDER_DEPTH: u8 = 2;
 /// Security: depth-capped (`MAX_SUBFOLDER_DEPTH`) and count-capped (`MAX_LISTED`), so a folder link loop or a huge
 /// tree cannot make listing unbounded (CWE-400, CWE-835); every entry must still resolve inside `containment`
 /// (CWE-59, CWE-22).
+/// True when `dir` looks like an Ollama model store root (`manifests/` + `blobs/` subdirectories).
+/// Scanning raw `blobs/` creates bogus `dir--blobs__sha256-...` aliases for unreferenced/projector blobs.
+fn is_ollama_store(dir: &Path) -> bool {
+    dir.join("manifests").is_dir() && dir.join("blobs").is_dir()
+}
+
 fn scan_dir(
     dir: &Path,
     containment: &Path,
@@ -442,6 +526,9 @@ fn scan_dir(
     depth: u8,
     out: &mut Vec<DirectModel>,
 ) {
+    if depth == 0 && is_ollama_store(dir) {
+        return;
+    }
     let joined = |name: &str| -> String {
         if sub.is_empty() {
             name.to_string()
@@ -685,6 +772,24 @@ pub fn resolve_model_request(models_dir: &Path, raw: &str) -> Result<String> {
 fn find_listed(listed: &[DirectModel], text: &str) -> Option<String> {
     if let Some(m) = listed.iter().find(|m| m.label == text) {
         return Some(m.name.clone());
+    }
+    // PACK-01 / SECURITY: allow exact `lmstudio:<id>` and `ollama:<ref>` aliases only against the runtime's own
+    // scanned allow-list, never joining caller text into a filesystem path (CWE-22, CWE-73, CWE-203).
+    if let Some(id) = text.strip_prefix("lmstudio:") {
+        if let Some(m) = listed
+            .iter()
+            .find(|m| m.source == DirectSource::Lmstudio && m.label == id)
+        {
+            return Some(m.name.clone());
+        }
+    }
+    if let Some(reference) = text.strip_prefix("ollama:") {
+        if let Some(m) = listed
+            .iter()
+            .find(|m| m.source == DirectSource::Ollama && m.label == reference)
+        {
+            return Some(m.name.clone());
+        }
     }
     if !text.contains(['/', '\\']) {
         return None;
@@ -2066,9 +2171,23 @@ mod tests {
         let find = |text: &str| find_listed(&listed, text);
         assert_eq!(find("granite4:3b").as_deref(), Some("ollama--granite4--3b"));
         assert_eq!(
+            find("ollama:granite4:3b").as_deref(),
+            Some("ollama--granite4--3b")
+        );
+        assert_eq!(
             find("p/r/f.gguf").as_deref(),
             Some("lmstudio--p__r__f.gguf")
         );
+        assert_eq!(
+            find("lmstudio:p/r/f.gguf").as_deref(),
+            Some("lmstudio--p__r__f.gguf")
+        );
+        // Source-prefix mismatch and un-listed traversal inputs must stay refused (CWE-22).
+        assert_eq!(find("ollama:p/r/f.gguf"), None);
+        assert_eq!(find("lmstudio:granite4:3b"), None);
+        assert_eq!(find("lmstudio:../etc/passwd"), None);
+        assert_eq!(find("ollama:not-installed:7b"), None);
+        assert_eq!(find("lmstudio:"), None);
         assert_eq!(find("/data/models/m.gguf").as_deref(), Some("dir--m"));
         for text in [
             "/store/blobs/sha256-ab",
@@ -2101,5 +2220,63 @@ mod tests {
         assert!(!same_path_text(listed, r"D:\Models\Tiny.gguf", true));
         assert!(same_path_text("/m/t.gguf", "/m/t.gguf", false));
         assert!(!same_path_text("/m/t.gguf", "/m/T.gguf", false));
+    }
+
+    #[test]
+    fn dedup_canonical_paths_prefers_lmstudio_over_generic_gguf() {
+        let tmp = std::env::temp_dir().join(format!("dedup-canon-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&tmp);
+        std::fs::create_dir_all(&tmp).unwrap();
+        let file = tmp.join("m.gguf");
+        std::fs::write(&file, b"GGUF").unwrap();
+        let mut items = vec![
+            DirectModel {
+                name: "dir--m".into(),
+                source: DirectSource::Gguf,
+                label: "m.gguf".into(),
+                size_bytes: 4,
+                path: file.clone(),
+                licence_text: None,
+            },
+            DirectModel {
+                name: "lmstudio--p__r__m.gguf".into(),
+                source: DirectSource::Lmstudio,
+                label: "p/r/m.gguf".into(),
+                size_bytes: 4,
+                path: file,
+                licence_text: None,
+            },
+        ];
+        dedup_canonical_paths(&mut items);
+        assert_eq!(items.len(), 1);
+        assert_eq!(items[0].name, "lmstudio--p__r__m.gguf");
+        let _ = std::fs::remove_dir_all(&tmp);
+    }
+
+    #[test]
+    fn scan_root_skips_ollama_store_and_lists_normal_gguf_folder() {
+        let base = std::env::temp_dir().join(format!("scan-ollama-skip-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&base);
+        let ollama_root = base.join("ollama-store");
+        std::fs::create_dir_all(ollama_root.join("manifests")).unwrap();
+        let blobs = ollama_root.join("blobs");
+        std::fs::create_dir_all(&blobs).unwrap();
+        std::fs::write(blobs.join("sha256-deadbeef"), b"GGUF\x03\x00\x00\x00").unwrap();
+        let mut ollama_out = Vec::new();
+        scan_root(&ollama_root, &ollama_root, Some("dir"), &mut ollama_out);
+        assert!(
+            ollama_out.is_empty(),
+            "Ollama store root must not emit dir-- blobs entries, got {:?}",
+            ollama_out.iter().map(|m| &m.name).collect::<Vec<_>>()
+        );
+
+        let normal_root = base.join("normal-gguf");
+        std::fs::create_dir_all(&normal_root).unwrap();
+        std::fs::write(normal_root.join("m.gguf"), b"GGUF\x03\x00\x00\x00").unwrap();
+        let mut normal_out = Vec::new();
+        scan_root(&normal_root, &normal_root, Some("dir"), &mut normal_out);
+        assert_eq!(normal_out.len(), 1);
+        assert_eq!(normal_out[0].name, "dir--m");
+        let _ = std::fs::remove_dir_all(&base);
     }
 }
