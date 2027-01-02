@@ -4,8 +4,8 @@
 //   1. Container/layout recognition across `.gguf`, `.safetensors`, `.nexus` v1,
 //      `.onnx`, Ollama (`manifests/` + `blobs/sha256-*`), and LM Studio.
 //   2. Zero false-positive traversal conflicts on legitimate cross-drive / spaced
-//      external model roots (`A:\OllamaModels`, `C:\Users\john1\.lmstudio\models`,
-//      `C:\Users\john1\AppData\Local\NEXUS Desktop\models`).
+//      external model roots (Ollama models folder, LM Studio models folder,
+//      spaced Desktop folder).
 //   3. Fail-closed refusal of 12+ hostile `CWE-22`/`CWE-59`/`CWE-918`/UNC/ADS/NUL/
 //      `> 8` `extra_dirs` vectors and pickle files (`.pkl`, `.pt`, `.bin`).
 //   4. Live multi-timer (`3` parallel timers `<= 900 s`) `WaitDagLiveExecutor` +
@@ -64,8 +64,8 @@ fn accepts_cross_drive_external_roots_and_rejects_hostile_traversal_vectors() {
     let valid_dirs = if cfg!(windows) {
         vec![
             r"A:\OllamaModels".to_string(),
-            r"C:\Users\john1\.lmstudio\models".to_string(),
-            r"C:\Users\john1\AppData\Local\NEXUS Desktop\models".to_string(),
+            r"E:\LMStudio\models".to_string(),
+            r"C:\ProgramData\NEXUS Desktop\models".to_string(),
         ]
     } else {
         vec![
@@ -91,8 +91,8 @@ fn accepts_cross_drive_external_roots_and_rejects_hostile_traversal_vectors() {
     assert_eq!(ok_ollama.format, Some(ExternalModelFormat::Ollama));
 
     let ok_lms = audit_external_model_candidate_text(
-        &[r"C:\Users\john1\.lmstudio\models".to_string()],
-        r"C:\Users\john1\.lmstudio\models\org\repo\model-q4.gguf",
+        &[r"E:\LMStudio\models".to_string()],
+        r"E:\LMStudio\models\org\repo\model-q4.gguf",
     );
     assert!(ok_lms.accepted, "expected accepted: {:?}", ok_lms);
 

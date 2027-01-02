@@ -586,8 +586,8 @@ mod tests {
         );
         assert!(ok_ollama.accepted);
         let ok_lm = audit_external_model_candidate_text(
-            &[r"C:\Users\dev\.lmstudio\models".to_string()],
-            r"C:\Users\dev\.lmstudio\models\pub\repo\model.gguf",
+            &[r"E:\LMStudio\models".to_string()],
+            r"E:\LMStudio\models\pub\repo\model.gguf",
         );
         assert!(ok_lm.accepted);
 
