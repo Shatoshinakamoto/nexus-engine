@@ -37,10 +37,12 @@ use std::sync::Arc;
 use claude_rust_core::app::App;
 use claude_rust_core::links::is_allowed_external;
 use claude_rust_core::paths::PRODUCT_NAME;
+use claude_rust_core::window_rules::is_app_page;
 use claude_rust_core::window_rules::{download_allowed, download_target, navigation_allowed};
 use serde_json::json;
-use claude_rust_core::window_rules::is_app_page;
-use tauri::webview::{DownloadEvent, NewWindowResponse, PageLoadEvent, PermissionKind, PermissionResponse};
+use tauri::webview::{
+    DownloadEvent, NewWindowResponse, PageLoadEvent, PermissionKind, PermissionResponse,
+};
 use tauri::{
     AppHandle, DragDropEvent, Manager, Runtime, WebviewUrl, WebviewWindow, WebviewWindowBuilder,
     WindowEvent,
@@ -186,8 +188,17 @@ pub fn create<R: Runtime>(
             let paths = paths.clone();
             tauri::async_runtime::spawn_blocking(move || app.models_dropped(paths));
         }
-        WindowEvent::Focused(true) => background_app.set_background(false),
-        WindowEvent::Focused(false) | WindowEvent::Resized(_) => {
+        WindowEvent::Focused(true) => {
+            background_app.set_window_focused(true);
+            background_app.set_background(false);
+        }
+        WindowEvent::Focused(false) => {
+            background_app.set_window_focused(false);
+            let hidden =
+                watched.is_minimized().unwrap_or(false) || !watched.is_visible().unwrap_or(true);
+            background_app.set_background(hidden);
+        }
+        WindowEvent::Resized(_) => {
             let hidden =
                 watched.is_minimized().unwrap_or(false) || !watched.is_visible().unwrap_or(true);
             background_app.set_background(hidden);

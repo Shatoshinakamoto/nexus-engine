@@ -397,9 +397,17 @@ pub struct UnavailableOllamaModel {
 /// Lists the installed Ollama references that can not be converted or fused here, so a caller can say why a model
 /// the user sees in `ollama list` is missing instead of dropping it silently (MA-26).
 pub fn list_unavailable_ollama_models(models_dir: &Path) -> Result<Vec<UnavailableOllamaModel>> {
+    let available: std::collections::BTreeSet<String> = list_ollama_models(models_dir)?
+        .into_iter()
+        .map(|e| e.full_ref)
+        .collect();
+    let mut seen_unavail = std::collections::BTreeSet::new();
     let mut out = Vec::new();
     for (path, display, tag) in ollama_manifest_paths(models_dir)? {
         let full_ref = format!("{display}:{tag}");
+        if available.contains(&full_ref) || !seen_unavail.insert(full_ref.clone()) {
+            continue;
+        }
         match parse_ollama_manifest(models_dir, &path, &display, &tag) {
             Ok(entry) if entry.model_blob_path.is_file() => {}
             Ok(_) => out.push(UnavailableOllamaModel {
@@ -424,13 +432,21 @@ pub fn list_unavailable_ollama_models(models_dir: &Path) -> Result<Vec<Unavailab
     Ok(out)
 }
 
-/// Lists all valid Ollama models found under `<models_dir>/manifests/<registry>/<namespace>/<model>/<tag>`.
+/// Lists all valid Ollama models found under `<models_dir>/manifests` and `<models_dir>/manifests-v2`.
+/// When a `manifests/` entry is missing or corrupted (for example zero-filled after a crash),
+/// a valid matching entry under `manifests-v2/` is used instead. Entries are deduplicated by `(name, tag)`.
 /// Cloud models and manifests whose weights are missing are left out; [`list_unavailable_ollama_models`] names them.
 pub fn list_ollama_models(models_dir: &Path) -> Result<Vec<OllamaModelEntry>> {
     let mut entries = Vec::new();
+    let mut seen = std::collections::BTreeSet::new();
     for (path, display, tag) in ollama_manifest_paths(models_dir)? {
+        let key = (display.clone(), tag.clone());
+        if seen.contains(&key) {
+            continue;
+        }
         if let Ok(entry) = parse_ollama_manifest(models_dir, &path, &display, &tag) {
             if entry.model_blob_path.is_file() {
+                seen.insert(key);
                 entries.push(entry);
             }
         }
@@ -438,42 +454,45 @@ pub fn list_ollama_models(models_dir: &Path) -> Result<Vec<OllamaModelEntry>> {
     Ok(entries)
 }
 
-/// Every `(manifest path, display name, tag)` under `<models_dir>/manifests`.
+/// Every `(manifest path, display name, tag)` under `<models_dir>/manifests` followed by `<models_dir>/manifests-v2`.
 fn ollama_manifest_paths(models_dir: &Path) -> Result<Vec<(PathBuf, String, String)>> {
-    let manifests_root = models_dir.join("manifests");
-    if !manifests_root.is_dir() {
-        return Ok(Vec::new());
-    }
-
     let mut entries = Vec::new();
-    for reg_entry in sorted_dir_entries(&manifests_root)? {
-        if !reg_entry.is_dir() {
+    for root_name in ["manifests", "manifests-v2"] {
+        let manifests_root = models_dir.join(root_name);
+        if !manifests_root.is_dir() {
             continue;
         }
-        let reg_name = file_name_str(&reg_entry)?;
-        for ns_entry in sorted_dir_entries(&reg_entry)? {
-            if !ns_entry.is_dir() {
+        for reg_entry in sorted_dir_entries(&manifests_root)? {
+            if !reg_entry.is_dir() {
                 continue;
             }
-            let ns_name = file_name_str(&ns_entry)?;
-            for model_entry in sorted_dir_entries(&ns_entry)? {
-                if !model_entry.is_dir() {
+            let reg_name = file_name_str(&reg_entry)?;
+            for ns_entry in sorted_dir_entries(&reg_entry)? {
+                if !ns_entry.is_dir() {
                     continue;
                 }
-                let model_name = file_name_str(&model_entry)?;
-                for tag_entry in sorted_dir_entries(&model_entry)? {
-                    if !tag_entry.is_file() {
+                let ns_name = file_name_str(&ns_entry)?;
+                for model_entry in sorted_dir_entries(&ns_entry)? {
+                    if !model_entry.is_dir() {
                         continue;
                     }
-                    let tag_name = file_name_str(&tag_entry)?;
-                    let display_name = if reg_name == "registry.ollama.ai" && ns_name == "library" {
-                        model_name.clone()
-                    } else if reg_name == "registry.ollama.ai" {
-                        format!("{ns_name}/{model_name}")
-                    } else {
-                        format!("{reg_name}/{ns_name}/{model_name}")
-                    };
-                    entries.push((tag_entry.clone(), display_name, tag_name));
+                    let model_name = file_name_str(&model_entry)?;
+                    for tag_entry in sorted_dir_entries(&model_entry)? {
+                        if !tag_entry.is_file() {
+                            continue;
+                        }
+                        let tag_name = file_name_str(&tag_entry)?;
+                        let is_default_reg =
+                            reg_name == "registry.ollama.ai" || reg_name == "ollama.com";
+                        let display_name = if is_default_reg && ns_name == "library" {
+                            model_name.clone()
+                        } else if is_default_reg {
+                            format!("{ns_name}/{model_name}")
+                        } else {
+                            format!("{reg_name}/{ns_name}/{model_name}")
+                        };
+                        entries.push((tag_entry.clone(), display_name, tag_name));
+                    }
                 }
             }
         }
@@ -514,20 +533,6 @@ pub fn resolve_ollama_model(models_dir: &Path, model_ref: &str) -> Result<Ollama
     validate_ref_segment(namespace)?;
     validate_ref_segment(model)?;
 
-    let manifest_path = models_dir
-        .join("manifests")
-        .join(registry)
-        .join(namespace)
-        .join(model)
-        .join(tag);
-
-    if !manifest_path.is_file() {
-        return Err(Error::NotFound(format!(
-            "Ollama model '{model_ref}' not found at '{}'",
-            manifest_path.display()
-        )));
-    }
-
     let display_name = if registry == "registry.ollama.ai" && namespace == "library" {
         model.to_string()
     } else if registry == "registry.ollama.ai" {
@@ -535,7 +540,48 @@ pub fn resolve_ollama_model(models_dir: &Path, model_ref: &str) -> Result<Ollama
     } else {
         format!("{registry}/{namespace}/{model}")
     };
-    parse_ollama_manifest(models_dir, &manifest_path, &display_name, tag)
+
+    let manifest_path = models_dir
+        .join("manifests")
+        .join(registry)
+        .join(namespace)
+        .join(model)
+        .join(tag);
+
+    let first_err = if manifest_path.is_file() {
+        match parse_ollama_manifest(models_dir, &manifest_path, &display_name, tag) {
+            Ok(entry) => return Ok(entry),
+            Err(err) => Some(err),
+        }
+    } else {
+        None
+    };
+
+    // Fall back to Ollama's `manifests-v2` tree (maps `registry.ollama.ai` -> `ollama.com`),
+    // rescuing models whose legacy `manifests/` entry is absent or zeroed/corrupted.
+    let v2_reg = if registry == "registry.ollama.ai" {
+        "ollama.com"
+    } else {
+        registry
+    };
+    let v2_path = models_dir
+        .join("manifests-v2")
+        .join(v2_reg)
+        .join(namespace)
+        .join(model)
+        .join(tag);
+    if v2_path.is_file() {
+        if let Ok(entry) = parse_ollama_manifest(models_dir, &v2_path, &display_name, tag) {
+            return Ok(entry);
+        }
+    }
+
+    Err(first_err.unwrap_or_else(|| {
+        Error::NotFound(format!(
+            "Ollama model '{model_ref}' not found at '{}'",
+            manifest_path.display()
+        ))
+    }))
 }
 
 fn sorted_dir_entries(dir: &Path) -> Result<Vec<PathBuf>> {
@@ -640,6 +686,37 @@ mod cloud_tests {
             err.contains("cloud model") && !err.contains("remote.example"),
             "{err}"
         );
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn manifests_v2_rescues_zeroed_legacy_manifest() {
+        let dir = std::env::temp_dir().join(format!("nexus-v2-rescue-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(dir.join("blobs")).unwrap();
+        let weights = blob(&dir, b"GGUF-v2");
+        let cfg = blob(&dir, b"{}");
+        // Legacy manifests/ entry is zero-filled (matching real A:\OllamaModels crash stubs).
+        let legacy_dir = dir.join("manifests/registry.ollama.ai/library/llama3.2");
+        fs::create_dir_all(&legacy_dir).unwrap();
+        fs::write(legacy_dir.join("1b"), vec![0u8; 64]).unwrap();
+        // Valid matching manifest sits in manifests-v2/ollama.com/library/llama3.2/1b.
+        let v2_dir = dir.join("manifests-v2/ollama.com/library/llama3.2");
+        fs::create_dir_all(&v2_dir).unwrap();
+        let m = serde_json::json!({
+            "schemaVersion": 2,
+            "config": {"mediaType": "x", "digest": cfg, "size": 2},
+            "layers": [{"mediaType": MEDIA_TYPE_MODEL, "digest": weights, "size": 7}]
+        });
+        fs::write(v2_dir.join("1b"), m.to_string()).unwrap();
+
+        let listed = list_ollama_models(&dir).unwrap();
+        assert_eq!(listed.len(), 1);
+        assert_eq!(listed[0].full_ref, "llama3.2:1b");
+        let resolved = resolve_ollama_model(&dir, "llama3.2:1b").unwrap();
+        assert_eq!(resolved.full_ref, "llama3.2:1b");
+        let unavail = list_unavailable_ollama_models(&dir).unwrap();
+        assert!(unavail.is_empty());
         let _ = fs::remove_dir_all(&dir);
     }
 }
