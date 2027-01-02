@@ -2,7 +2,7 @@ NEXUS MASTER ROADMAP - COMBINED RECURSIVE CHECKLIST
 Source snapshot: current checkout; run python3 -I scripts/master-roadmap-inventory.py
 
 SCOPE AND COUNTING
-809 reachable local Markdown documents traced recursively from
+816 reachable local Markdown documents traced recursively from
 docs/roadmap/MASTER-UNIFIED-ROADMAP.md; HistoryTest, external URLs and generated/dependency
 folders are excluded. Every Markdown checklist item outside fenced code is
 included, including release, contributor and historical lists (labeled).
@@ -735,6 +735,8 @@ docs/roadmap/AUTONOMOUS-DISTILLATION-AND-LORA-SERVICE-PLAN.md | checkbox-only | 
 docs/roadmap/BANDWIDTH-OPTIMIZATION-ROUND2-10WAVE.md | checkbox-only | total=5000 | source-claimed complete=5000 | needs review=0 | independently verified=0 | not independently verified=5000
 docs/roadmap/BANDWIDTH-PHYSICS-AND-10WAVE-PLAN.md | checkbox-only | total=5000 | source-claimed complete=5000 | needs review=0 | independently verified=0 | not independently verified=5000
 docs/roadmap/BASALT-OPTIMIZATIONS-PLAN.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/roadmap/BUILD-GUIDE-ROWS.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/roadmap/BUILD-GUIDE.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/roadmap/COMMUNITY-SHARING-HUB-PLAN.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/roadmap/CONNECTOME-JEPA-IMPLEMENTATION-PLAN.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/roadmap/COORDINATOR-WORKFLOWS-PLAN.md | checkboxes + feature-plan task rows | total=18 | source-claimed complete=18 | needs review=0 | independently verified=0 | not independently verified=18
@@ -786,6 +788,11 @@ docs/roadmap/UNIVERSAL-ECOSYSTEM-AND-GUI-EXPANSION-PLAN.md | checkbox-only | tot
 docs/roadmap/UNIVERSAL-SOURCE-TRACEABILITY.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/roadmap/VERIFICATION-AND-DEBUG-GOALS.md | checkbox-only | total=41 | source-claimed complete=41 | needs review=0 | independently verified=0 | not independently verified=41
 docs/roadmap/WORKFLOW-V1-RUNTIME-PLAN.md | checkboxes + feature-plan task rows | total=9 | source-claimed complete=3 | needs review=6 | independently verified=0 | not independently verified=9
+docs/roadmap/build-guide/FQK.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/roadmap/build-guide/LTX.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/roadmap/build-guide/NTI.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/roadmap/build-guide/OTHER-PLANS.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/roadmap/build-guide/SHP.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/roadmap/universal-100k/D01.md | checkbox-only | total=8500 | source-claimed complete=8500 | needs review=0 | independently verified=0 | not independently verified=8500
 docs/roadmap/universal-100k/D02.md | checkbox-only | total=8500 | source-claimed complete=8500 | needs review=0 | independently verified=0 | not independently verified=8500
 docs/roadmap/universal-100k/D03.md | checkbox-only | total=8500 | source-claimed complete=8500 | needs review=0 | independently verified=0 | not independently verified=8500

@@ -4,6 +4,13 @@ Welcome to the living documentation and security compliance suite for **NEXUS En
 
 ---
 
+## Building the open goals
+
+| Document | One-Line Description |
+|---|---|
+| [`docs/roadmap/BUILD-GUIDE.md`](./roadmap/BUILD-GUIDE.md) | Step-by-step guide to the open roadmap goals, how each is checked, screenshots and mock-ups. |
+| [`docs/roadmap/BUILD-GUIDE-ROWS.md`](./roadmap/BUILD-GUIDE-ROWS.md) | Every open table row with its source line and what it says now (generated 2027-01-02). |
+
 ## 0. End-User Guides (Start Here)
 
 | Document | One-Line Description |
