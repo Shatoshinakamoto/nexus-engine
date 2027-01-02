@@ -61,6 +61,7 @@ CI takes one to two hours, so push one whole section at a time.
 |---|---|
 | LTX concepts (`LTX`, also the IDE and TandemForge rows) | [build-guide/LTX.md](build-guide/LTX.md) |
 | Sheprd concepts (`SHP`, also the IDE and fleet rows) | [build-guide/SHP.md](build-guide/SHP.md) |
+| FocusQueue and Kairos concepts (`FQK`) | [build-guide/FQK.md](build-guide/FQK.md) |
 
 Rows of other plans still have only the shared steps below or a line in the rows file.
 
