@@ -1,0 +1,21 @@
+// Whole engine site on main of 2027-01-02
+// Recalculate: nexus-sheet print results/summary.nxs
+
+sheet Runs
+
+Seconds : Number s
+Exit    : Number
+
+| Run | Seconds | Exit | Passed |
+| --- | --- | --- | --- |
+| 1 | 289.9 | 0 | * |
+
+Passed := Exit == 0
+
+sheet Summary
+
+| Label | Value |
+| --- | --- |
+| Duration | = Runs.Seconds.mean() |
+| Passed | = Runs.Passed.trues() |
+| Runs | = Runs.Run.count() |

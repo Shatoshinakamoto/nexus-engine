@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "fddf5d60c58ce4da6c1ccdae2fb43dad066df99501abb01a9275b3b3e8c0e25e",
+   "size": 1626
+  },
+  "command.txt": {
+   "sha256": "be7325442af6b973f3a59429557604ec639b04eb5073f1035b448f6bd7facf2f",
+   "size": 458
+  },
+  "environment.md": {
+   "sha256": "c16d5d1438f93d0c7ad026d26835f8e1744063c9efeaaac107acb4bbd0060f5d",
+   "size": 194
+  },
+  "logs/output.log": {
+   "sha256": "383bb59fee91aa48e64ff38f988affc2d99545e1e5152050c695f2deaa9df3bc",
+   "size": 15637
+  },
+  "results/summary.nxs": {
+   "sha256": "f7b3d55a84895947f50549b2e1ebfa0a58b1b2eff07483dab12c0a57724ccdd2",
+   "size": 400
+  },
+  "results/summary.txt": {
+   "sha256": "13782b3feb0f9902239d135aeb42869e07c8069d67666757d0cffdc41295a006",
+   "size": 247
+  }
+ },
+ "previous": {
+  "manifest_sha256": "0e282257d20088bb25d54e0a8dd93b3cc5cc12cb05e08b47712e9c0430059c54",
+  "run_id": "2027-01-01_142530Z_fourth-mode-wave2-caps_3e777d5"
+ },
+ "run": {
+  "area": "site",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "c298d315573f3d0b51b1a1ee22be95a7e12d7f53",
+  "count_unit": "tests",
+  "date_utc": "2027-01-02T12:13:49Z",
+  "dirty": false,
+  "duration_s": 289.9,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2027-01-02_121349Z_site_c298d31",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 68,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Update all project sites and visual labs",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Whole engine site on main of 2027-01-02",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
