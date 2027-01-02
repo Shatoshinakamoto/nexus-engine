@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "bd3e1f80877f4bc120b34bc219eb99ddd4ce0391f8f3f39fe00626d6c3145cde",
+   "size": 1531
+  },
+  "command.txt": {
+   "sha256": "1657c2c8ce18fc06efd3e355d45005096aa1a47080f40e1f595421a3184fcf4e",
+   "size": 80
+  },
+  "environment.md": {
+   "sha256": "556c10e6bfdc860108605d9357bf941a06c220a5c31ff15f73d2942bfab75be0",
+   "size": 199
+  },
+  "logs/output.log": {
+   "sha256": "314687cc7146fa28c17f5abf213e1263ec5263713fe344c8f412aa89a4816e05",
+   "size": 182599
+  },
+  "results/summary.nxs": {
+   "sha256": "fc6d8e9a1337f067a6a54f9196e4bb19f7b04a942a0b63ee34c76110807aa169",
+   "size": 421
+  },
+  "results/summary.txt": {
+   "sha256": "eb5f1194adfa6c3da0518902a97a2a5e6edd8bdb12e6309f827f20477557b0a1",
+   "size": 259
+  }
+ },
+ "previous": {
+  "manifest_sha256": "0e282257d20088bb25d54e0a8dd93b3cc5cc12cb05e08b47712e9c0430059c54",
+  "run_id": "2027-01-01_142530Z_fourth-mode-wave2-caps_3e777d5"
+ },
+ "run": {
+  "area": "claude-ui",
+  "branch_or_pr": "claude/vid1-true-cards-2027-01-02",
+  "collected_utc": "",
+  "commit": "3b6e5052ff2f7db1d01c3064328265bde50df240",
+  "count_unit": "",
+  "date_utc": "2027-01-02T12:24:59Z",
+  "dirty": false,
+  "duration_s": 28.7,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2027-01-02_122459Z_claude-ui_3b6e505",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 841,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 3,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "VID-1: Research cards show only true states (claude-ui tests)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
