@@ -230,16 +230,8 @@ fn decode_rans(body: &[u8], count: usize) -> Result<Vec<u8>, RansError> {
     if total != PROB_SCALE {
         return Err(RansError::Malformed("table sum"));
     }
-    // One packed entry per slot: symbol, its frequency and (slot - cum). A single lookup per decoded symbol.
-    let mut slot_tab = vec![(0u8, 0u16, 0u16); PROB_SCALE as usize];
-    for &s in &syms {
-        let c = cum[s as usize] as usize;
-        let f = freq[s as usize] as usize;
-        for (k, e) in slot_tab[c..c + f].iter_mut().enumerate() {
-            // freq <= 4096 and k < 4096 both fit u16.
-            *e = (s, f as u16, k as u16);
-        }
-    }
+    // HWOPT-15: pack (symbol: 8b, bias k: 12b, freq-1: 12b) into one u32 inside a thread-local
+    // 16 KiB table (zero heap allocations per tile, L1d-friendly, zero unsafe).
     let mut state = [0u32; LANES];
     for (lane, st) in state.iter_mut().enumerate() {
         let b = body
@@ -255,43 +247,107 @@ fn decode_rans(body: &[u8], count: usize) -> Result<Vec<u8>, RansError> {
     if !words.len().is_multiple_of(2) {
         return Err(RansError::Malformed("odd word stream"));
     }
-    let mut wi = 0usize;
+    thread_local! {
+        static SLOT_TAB: std::cell::RefCell<Box<[u32; PROB_SCALE as usize]>> =
+            std::cell::RefCell::new(Box::new([0u32; PROB_SCALE as usize]));
+    }
     let mut out = vec![0u8; count];
-    let mask = PROB_SCALE - 1;
-    // One decode step. With 12-bit probabilities and a 32-bit state in [2^16, 2^32), x >> 12 >= 16, so after the
-    // step x >= 16 and a single 16-bit read always restores x >= 2^16: at most one read per symbol.
-    let mut step = |x: &mut u32, o: &mut u8| -> Result<(), RansError> {
-        let (s, f, bias) = slot_tab[(*x & mask) as usize];
-        *o = s;
-        *x = f as u32 * (*x >> PROB_BITS) + bias as u32;
-        if *x < RANS_L {
-            let w = words
-                .get(wi..wi + 2)
-                .ok_or(RansError::Malformed("truncated words"))?;
-            *x = (*x << 16) | u16::from_le_bytes([w[0], w[1]]) as u32;
-            wi += 2;
+    SLOT_TAB.with(|cell| {
+        let mut slot_tab = cell.borrow_mut();
+        for &s in &syms {
+            let c = cum[s as usize] as usize;
+            let f = freq[s as usize] as usize;
+            let f_enc = ((f - 1) as u32) << 20;
+            for (k, e) in slot_tab[c..c + f].iter_mut().enumerate() {
+                *e = (s as u32) | ((k as u32) << 8) | f_enc;
+            }
+        }
+        let mut wi = 0usize;
+        let mask = PROB_SCALE - 1;
+        // One decode step. With 12-bit probabilities and a 32-bit state in [2^16, 2^32), x >> 12 >= 16, so after the
+        // step x >= 16 and a single 16-bit read always restores x >= 2^16: at most one read per symbol.
+        let mut step = |x: &mut u32, o: &mut u8| -> Result<(), RansError> {
+            let packed = slot_tab[(*x & mask) as usize];
+            let s = packed as u8;
+            let bias = (packed >> 8) & 0xFFF;
+            let f = (packed >> 20) + 1;
+            *o = s;
+            *x = f * (*x >> PROB_BITS) + bias;
+            if *x < RANS_L {
+                let w = words
+                    .get(wi..wi + 2)
+                    .ok_or(RansError::Malformed("truncated words"))?;
+                *x = (*x << 16) | u16::from_le_bytes([w[0], w[1]]) as u32;
+                wi += 2;
+            }
+            Ok(())
+        };
+        // chunks_exact_mut (not as_chunks_mut): the tail after the loop is read with into_remainder().
+        #[allow(clippy::chunks_exact_to_as_chunks)]
+        let mut chunks = out.chunks_exact_mut(LANES);
+        for c in &mut chunks {
+            step(&mut state[0], &mut c[0])?;
+            step(&mut state[1], &mut c[1])?;
+            step(&mut state[2], &mut c[2])?;
+            step(&mut state[3], &mut c[3])?;
+        }
+        for (lane, o) in chunks.into_remainder().iter_mut().enumerate() {
+            step(&mut state[lane], o)?;
+        }
+        let nwords = words.len() / 2;
+        let wi = wi / 2;
+        // SECURITY: a correct stream ends exactly where the encoder started: all words used, every state back at L.
+        if wi != nwords || state.iter().any(|&s| s != RANS_L) {
+            return Err(RansError::Malformed("final state"));
         }
         Ok(())
-    };
-    // chunks_exact_mut (not as_chunks_mut): the tail after the loop is read with into_remainder().
-    #[allow(clippy::chunks_exact_to_as_chunks)]
-    let mut chunks = out.chunks_exact_mut(LANES);
-    for c in &mut chunks {
-        step(&mut state[0], &mut c[0])?;
-        step(&mut state[1], &mut c[1])?;
-        step(&mut state[2], &mut c[2])?;
-        step(&mut state[3], &mut c[3])?;
-    }
-    for (lane, o) in chunks.into_remainder().iter_mut().enumerate() {
-        step(&mut state[lane], o)?;
-    }
-    let nwords = words.len() / 2;
-    let wi = wi / 2;
-    // SECURITY: a correct stream ends exactly where the encoder started: all words used, every state back at L.
-    if wi != nwords || state.iter().any(|&s| s != RANS_L) {
-        return Err(RansError::Malformed("final state"));
-    }
+    })?;
     Ok(out)
+}
+
+/// Signed Smith Chart reflection threshold (`gamma_signed >= 2/3`, i.e., `Z_L >= 5 * Z_0`)
+/// above which fetching/decoding stalls dominate compute and tile prefetching should back off.
+pub const SMITH_STALL_GAMMA_THRESHOLD: f64 = 2.0 / 3.0;
+
+/// Result of the overflow-safe Smith Chart reflection coefficient gate (`|(Z_L - Z_0)/(Z_L + Z_0)|`).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct SmithReflection {
+    /// Normalized impedance `z = Z_L / Z_0` (may be `f64::INFINITY` only at extreme ratios).
+    pub z_norm: f64,
+    /// Signed reflection coefficient `(Z_L - Z_0) / (Z_L + Z_0)`, finite in `[-1.0, 1.0]`.
+    pub gamma_signed: f64,
+    /// Magnitude `|Γ|`, finite in `[0.0, 1.0]`.
+    pub gamma_abs: f64,
+    /// `true` when `gamma_signed >= 2/3` (`Z_L / Z_0 >= 5`), signaling a fetch-stall regime.
+    pub fetch_stall: bool,
+}
+
+/// Computes the overflow-safe Smith Chart reflection coefficient `Γ = (Z_L - Z_0) / (Z_L + Z_0)`.
+///
+/// Returns `None` if either impedance is zero, negative, `NaN`, or infinite (CWE-20).
+/// Scales both inputs by `max(Z_L, Z_0)` before addition so extreme finite pairs never overflow
+/// `(Z_L + Z_0)` to `inf / inf = NaN`. Does not alter rANS encoding or decoding behavior.
+#[must_use]
+pub fn smith_reflection_gate(load_impedance: f64, ref_impedance: f64) -> Option<SmithReflection> {
+    if !load_impedance.is_finite()
+        || !ref_impedance.is_finite()
+        || load_impedance <= 0.0
+        || ref_impedance <= 0.0
+    {
+        return None;
+    }
+    let scale = load_impedance.max(ref_impedance);
+    let a = load_impedance / scale;
+    let b = ref_impedance / scale;
+    let gamma_signed = ((a - b) / (a + b)).clamp(-1.0, 1.0);
+    let gamma_abs = gamma_signed.abs();
+    let z_norm = load_impedance / ref_impedance;
+    Some(SmithReflection {
+        z_norm,
+        gamma_signed,
+        gamma_abs,
+        fetch_stall: gamma_signed >= SMITH_STALL_GAMMA_THRESHOLD,
+    })
 }
 
 #[cfg(test)]
@@ -360,5 +416,56 @@ mod tests {
         }
         assert!(decode(&[7], 1).is_err());
         assert!(decode(&[], 0).is_err());
+    }
+
+    #[test]
+    fn smith_reflection_gate_handles_boundaries_and_extremes() {
+        let matched = smith_reflection_gate(10.0, 10.0).unwrap();
+        assert_eq!(matched.gamma_signed, 0.0);
+        assert_eq!(matched.gamma_abs, 0.0);
+        assert!(!matched.fetch_stall);
+
+        // Exact threshold z = 5 -> gamma_signed = (5 - 1) / (5 + 1) = 2/3 -> stall flagged.
+        let at_thresh = smith_reflection_gate(5.0, 1.0).unwrap();
+        assert!((at_thresh.gamma_signed - SMITH_STALL_GAMMA_THRESHOLD).abs() < 1e-15);
+        assert!(at_thresh.fetch_stall);
+
+        let below = smith_reflection_gate(4.99, 1.0).unwrap();
+        assert!(below.gamma_signed < SMITH_STALL_GAMMA_THRESHOLD);
+        assert!(!below.fetch_stall);
+
+        // Fast fetch (Z_L < Z_0) gives negative gamma_signed and large |gamma|, never a fetch stall.
+        let fast = smith_reflection_gate(1.0, 5.0).unwrap();
+        assert!((fast.gamma_signed + SMITH_STALL_GAMMA_THRESHOLD).abs() < 1e-15);
+        assert!((fast.gamma_abs - SMITH_STALL_GAMMA_THRESHOLD).abs() < 1e-15);
+        assert!(!fast.fetch_stall);
+
+        // Overflow-safe extreme finite values never produce NaN.
+        let huge_pair = smith_reflection_gate(f64::MAX, f64::MAX).unwrap();
+        assert_eq!(huge_pair.gamma_signed, 0.0);
+        assert!(!huge_pair.fetch_stall);
+
+        let huge_load = smith_reflection_gate(1e308, 1e-308).unwrap();
+        assert_eq!(huge_load.gamma_signed, 1.0);
+        assert_eq!(huge_load.gamma_abs, 1.0);
+        assert!(huge_load.fetch_stall);
+
+        let tiny_load = smith_reflection_gate(f64::MIN_POSITIVE, f64::MIN_POSITIVE).unwrap();
+        assert_eq!(tiny_load.gamma_signed, 0.0);
+        assert!(!tiny_load.fetch_stall);
+
+        // Invalid inputs rejected fail-closed.
+        for (l, r) in [
+            (0.0, 1.0),
+            (1.0, 0.0),
+            (-5.0, 1.0),
+            (1.0, -5.0),
+            (f64::NAN, 1.0),
+            (1.0, f64::NAN),
+            (f64::INFINITY, 1.0),
+            (1.0, f64::NEG_INFINITY),
+        ] {
+            assert!(smith_reflection_gate(l, r).is_none(), "l={l} r={r}");
+        }
     }
 }

@@ -153,6 +153,10 @@ Suggested sequence and owners; no calendar promises. Each phase is blocked until
 
 Go/no-go: if quality regresses beyond agreed limits, authorization is bypassed, identity/provenance is uncertain, metrics show no benefit, or capability cannot be tested, ship the safe fallback or keep the feature experimental. Phase ordering can overlap only when isolation and evidence boundaries are maintained. None of the above authorizes accessing a user's files, network or tools without their approval.
 
+### Implementation status (Engine Wave 4 audit, 2027-01-01)
+
+Pure-code offline building blocks present today (no phase exit gate is closed without its full empirical/hardware/security evidence): Phase 0 (`crates/nexus-runtime/src/evidence_gate.rs`, `anti_goodhart.rs`), Phase 1 (`task_contract.rs`, `approval_surface_audit.rs`, `native_mcp_core.rs`, `rattle_contract.rs`), Phase 2 (`crates/nexus-store`, `claude-rust/core` workspace sessions), Phase 3 (`opensandbox_contract.rs`, `claude-rust/core/src/win_sandbox.rs`, `agent_cli::jail_untrusted`), Phase 4 (`crates/nexus-proxy/src/mcp_nx/browser*.rs`, `routes/mcp_nx.rs`, `browser_agent_loop_guards.rs`), Phase 5 (`capability_graph.rs`, `engine_conformance.rs`, `fidelity_gate.rs`, `umfs_v1.rs`, `engine_wave4_track2_contracts.rs::ModelCapabilityManifestV1`), Phase 6 (`square_gate.rs`, `hw_tier_matrix.rs`, `os_ram_probe.rs`), Phase 7 (`crates/nexus-catdb`, `crates/nexus-embodb`, `crates/nexus-nxdb`, `notebook_retrieval_bm25.rs`). Real-checkpoint logits, physical multi-GPU execution, independent security reviews, and held-out benchmark gates remain pending `(PC)/(HW)`.
+
 ## 10. Research references
 
 - [1](https://modelcontextprotocol.io/specification/2025-11-25): MCP specification, including trust and user control; implement against pinned version and verify supported transports.

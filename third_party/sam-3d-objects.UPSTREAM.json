@@ -1,0 +1,17 @@
+{
+  "schema": "nexus-upstream-pin/v1",
+  "name": "sam-3d-objects",
+  "description": "Meta SAM 3D Objects: two-stage DiT single-image 3D object/scene reconstruction reference (3DCAD-01, U36). Metadata pin only; NO weights bundled and NO upstream code vendored.",
+  "repository": "https://github.com/facebookresearch/sam-3d-objects",
+  "branch": "HEAD",
+  "licence": "SAM-License (custom; research + commercial subject to terms/AUP; explicit user consent required)",
+  "commit": "f91db411c50efee93d8db7aeb323885650f6f722",
+  "checked_on": "2026-12-29",
+  "licence_hash_verified": false,
+  "isolation": {
+    "vendored": false,
+    "linked_or_compiled": false,
+    "silent_weight_bundle": false,
+    "rule": "Read-only metadata pin. Run only as an isolated, arm's-length subprocess after explicit user license acceptance and GPU consent (CCR-5, CCR-6)."
+  }
+}

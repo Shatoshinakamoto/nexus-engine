@@ -1,0 +1,68 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://nexus-engine.local/schemas/engine-protocol-v1.schema.json",
+  "title": "NEXUS Engine Protocol v1 (ALR-1)",
+  "description": "Uniform contract for native and alternative inference engines behind /v1/chat/completions, /v1/completions, /v1/embeddings, /v1/nexus/engine/info, /health, and error payloads.",
+  "type": "object",
+  "oneOf": [
+    { "$ref": "#/$defs/engine_info" },
+    { "$ref": "#/$defs/health_response" },
+    { "$ref": "#/$defs/error_response" }
+  ],
+  "$defs": {
+    "engine_info": {
+      "type": "object",
+      "required": ["name", "language", "version", "devices", "model_formats", "capabilities"],
+      "properties": {
+        "name": { "type": "string", "minLength": 1 },
+        "language": { "type": "string", "minLength": 1 },
+        "version": { "type": "string", "minLength": 1 },
+        "devices": { "type": "array", "items": { "type": "string" } },
+        "model_formats": { "type": "array", "items": { "type": "string" } },
+        "capabilities": {
+          "type": "object",
+          "properties": {
+            "streaming": { "type": "boolean" },
+            "mid_prompt_injection": { "type": "boolean" },
+            "images": { "type": "boolean" },
+            "audio": { "type": "boolean" },
+            "umfs_v1": { "type": "boolean" },
+            "loop_k_pools": { "type": "boolean" }
+          }
+        }
+      }
+    },
+    "health_response": {
+      "type": "object",
+      "required": ["ok"],
+      "properties": {
+        "ok": { "type": "boolean" },
+        "version": { "type": "string" }
+      }
+    },
+    "error_response": {
+      "type": "object",
+      "required": ["error"],
+      "properties": {
+        "error": {
+          "type": "object",
+          "required": ["message", "code"],
+          "properties": {
+            "message": { "type": "string" },
+            "code": { "type": "string" },
+            "type": { "type": "string" }
+          }
+        }
+      }
+    },
+    "routes": {
+      "const": [
+        "POST /v1/chat/completions",
+        "POST /v1/completions",
+        "POST /v1/embeddings",
+        "GET /v1/nexus/engine/info",
+        "GET /health"
+      ]
+    }
+  }
+}
