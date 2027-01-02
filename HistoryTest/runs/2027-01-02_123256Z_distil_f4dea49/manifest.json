@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "1baf963dbe0e0e34187ef73b8960e3533662fddd8c523b29de87b5fea0ab8ae9",
+   "size": 1964
+  },
+  "command.txt": {
+   "sha256": "1ef0b8cf85b96256b1078feabab3244124a679de0fde8065807977e62842fd3a",
+   "size": 294
+  },
+  "environment.md": {
+   "sha256": "6ae3e144711fa0555b80d596f2987ef56bec49ac9d22c513f698a32ef27a6a5c",
+   "size": 196
+  },
+  "logs/output.log": {
+   "sha256": "5aa9fd02683d395925661e4cea6b488c3a8cb3e3c26120ab9277dea7d4ef6bf0",
+   "size": 182256
+  },
+  "results/summary.nxs": {
+   "sha256": "25def3cc96ce3ab67a6564366624c694be840069651f9d15180ba0b3f102553d",
+   "size": 469
+  },
+  "results/summary.txt": {
+   "sha256": "93755801ea82d3f1a10394118d0271233d02b57491cdc446d14d0fbce8474e62",
+   "size": 256
+  }
+ },
+ "previous": {
+  "manifest_sha256": "0e282257d20088bb25d54e0a8dd93b3cc5cc12cb05e08b47712e9c0430059c54",
+  "run_id": "2027-01-01_142530Z_fourth-mode-wave2-caps_3e777d5"
+ },
+ "run": {
+  "area": "distil",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "f4dea497a96b98816de8d4f04592cf82f8ba3508",
+  "count_unit": "tests",
+  "date_utc": "2027-01-02T12:32:56Z",
+  "dirty": false,
+  "duration_s": 828.9,
+  "exit_code": 101,
+  "failed": 1,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2027-01-02_123256Z_distil_f4dea49",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 2231,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "secret": 54
+   }
+  },
+  "requested_by": "Plan autonomous decentralized distillation training",
+  "shortened_logs": [],
+  "skipped": 14,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "nexus-runtime: lessons that survive a restart, 100 answers, records between machines, LoRA service repairs",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 101."
+ },
+ "schema": 1
+}

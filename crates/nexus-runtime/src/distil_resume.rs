@@ -48,6 +48,9 @@ fn digest(parts: &[&[u8]]) -> [u8; 32] {
     h.finalize().into()
 }
 
+/// How long a folder that looks busy is asked again before the job is refused.
+const LOCK_WAIT: std::time::Duration = std::time::Duration::from_secs(1);
+
 /// Opens a file of the folder for reading and writing. Links are refused (CWE-59).
 fn open(path: &Path) -> Result<File, String> {
     if std::fs::symlink_metadata(path).is_ok_and(|m| !m.is_file()) {
@@ -172,8 +175,16 @@ impl Checkpoint {
         // SECURITY: the folder holds training text (CWE-732).
         nexus_pq_sign::key_file::lock_new_dir(dir, existed).map_err(|_| UNUSABLE)?;
         let lock = open(&dir.join("lock"))?;
-        lock.try_lock()
-            .map_err(|_| "another run uses this checkpoint folder")?;
+        // A program that this process starts holds a copy of every open file until it has replaced itself (fork, then
+        // exec), so the lock of a run that just ended can stand for a moment longer. Ask again before refusing.
+        // SECURITY: bounded, and it still refuses when the lock stays (CWE-362, CWE-400).
+        let until = std::time::Instant::now() + LOCK_WAIT;
+        while lock.try_lock().is_err() {
+            if std::time::Instant::now() >= until {
+                return Err("another run uses this checkpoint folder".into());
+            }
+            std::thread::sleep(std::time::Duration::from_millis(10));
+        }
         Ok(Self {
             dir: Some(dir.to_path_buf()),
             job,
@@ -323,6 +334,20 @@ mod tests {
         hurt[ends[2] - 1] ^= 1;
         std::fs::write(d.0.join("a"), hurt).unwrap();
         assert_eq!(made(&mut d.open(1).log("a").unwrap(), 6), [2, 3, 4, 5]);
+    }
+
+    #[test]
+    fn a_lock_that_ends_in_a_moment_is_waited_for_and_one_that_stays_is_refused() {
+        let d = Dir::new("lock");
+        let first = d.open(1);
+        let busy = Checkpoint::open(Some(&d.0), [1; 32]).unwrap_err();
+        assert_eq!(busy, "another run uses this checkpoint folder");
+        let ends = std::thread::spawn(move || {
+            std::thread::sleep(LOCK_WAIT / 10);
+            drop(first);
+        });
+        drop(d.open(1));
+        ends.join().unwrap();
     }
 
     #[test]
