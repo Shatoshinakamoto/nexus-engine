@@ -1,3 +1,4 @@
+//! **Not connected (PRC-78):** no program, route or page uses this module yet; only its tests or examples do.
 // =============================================================================
 // File: crates/nexus-runtime/src/cap_route_invariants_matrix.rs
 // Purpose: Pure-Rust route invariant matrix verifier covering all 40 remaining

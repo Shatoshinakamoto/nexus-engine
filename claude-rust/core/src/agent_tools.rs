@@ -164,6 +164,24 @@ pub fn tools_note(cards: &[ToolCard]) -> String {
     s
 }
 
+/// The hint for a READ or LIST line that found nothing: `READ: media-recipes` means the tool `nexus:media-recipes`, and a file that
+/// does not exist can mean that the task needs a tool. `None` when no tool fits.
+///
+/// * `path` - what the model wrote; compared as a whole with each id, and with its part behind the last `:`.
+///
+/// # Security
+/// It is only a sentence for the model. The call still needs a `TOOL:` line and the person's yes (CWE-862).
+pub fn misread_hint(cards: &[ToolCard], path: &str) -> Option<String> {
+    let p = path.trim();
+    let Some(c) = cards.iter().find(|c| c.id == p || c.id.rsplit(':').next() == Some(p)) else {
+        // Nothing with this name: point at a tool that can be called without arguments, when there is one.
+        let c = cards.iter().find(|c| c.signature == "()" && c.side_effect == "readonly")?;
+        return Some(format!("If the task needs a tool and not a file, start with `TOOL: {} {{}}`", c.id));
+    };
+    let args = if c.signature == "()" { "{}" } else { "{\"arg\": \"value\"}" };
+    Some(format!("This is a tool and not a file, so your next answer is: `TOOL: {} {args}`", c.id))
+}
+
 /// The agent's tool state for one run: the cards routed so far (the only ones that may be called).
 pub struct ToolBox<'a> {
     pub gateway: &'a mut dyn ToolGateway,
@@ -257,9 +275,9 @@ impl<'a> ToolBox<'a> {
 
 /// The NEXUS proxy's tool routes.
 pub struct HttpTools {
-    base: String,
+    pub(crate) base: String,
     key: Option<String>,
-    client: reqwest::Client,
+    pub(crate) client: reqwest::Client,
     rt: tokio::runtime::Runtime,
 }
 
@@ -283,7 +301,8 @@ impl HttpTools {
         Ok(HttpTools { base: url.as_str().trim_end_matches('/').to_string(), key, client, rt })
     }
 
-    fn send(&self, req: reqwest::RequestBuilder) -> Result<(u16, Value), String> {
+    /// Sends one request with the key and reads a bounded JSON answer (`Null` when it is not JSON).
+    pub(crate) fn send(&self, req: reqwest::RequestBuilder) -> Result<(u16, Value), String> {
         let req = match &self.key {
             Some(k) => req.bearer_auth(k),
             None => req,
@@ -386,6 +405,22 @@ impl ToolGateway for HttpTools {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_read_line_with_a_tool_name_finds_the_tool() {
+        let card = |id: &str| ToolCard { id: id.into(), signature: "()".into(), purpose: "p".into(), side_effect: "readonly".into() };
+        let cards = [card("nexus:media-recipes"), card("fs:read_file")];
+        for said in ["media-recipes", "nexus:media-recipes", " media-recipes "] {
+            assert!(misread_hint(&cards, said).unwrap().ends_with("`TOOL: nexus:media-recipes {}`"));
+        }
+        // A missing file is only pointed at a tool that takes no arguments, and at none when there is none.
+        for other in ["", "recipes", "src/media-recipes", "read_file.rs", "nexus"] {
+            assert!(misread_hint(&cards, other).unwrap().starts_with("If the task needs a tool"), "{other}");
+        }
+        let with_args = [ToolCard { signature: "(path: string)".into(), ..card("fs:read_file") }];
+        assert!(misread_hint(&with_args, "notes.txt").is_none());
+        assert!(misread_hint(&with_args, "read_file").unwrap().contains("fs:read_file {\"arg\""));
+    }
 
     struct Yes(u32, bool);
     impl Approver for Yes {

@@ -1,0 +1,5 @@
+   |
+   = note: `cargo::unused_dependencies` is set to `warn` by default
+help: consider removing the dependency on `serde`
+warning: `nexus-pq-sign` (manifest) generated 1 warning
+    Finished `dev` profile [unoptimized] target(s) in 14m 23s

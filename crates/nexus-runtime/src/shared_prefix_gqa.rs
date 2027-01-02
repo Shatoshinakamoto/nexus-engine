@@ -1,3 +1,4 @@
+//! **Not connected (PRC-78):** no program, route or page uses this module yet; only its tests or examples do.
 // =============================================================================
 // File: crates/nexus-runtime/src/shared_prefix_gqa.rs
 // Purpose: GQA group attention scoring (`LAT-10`), Hydragen-style shared-prefix

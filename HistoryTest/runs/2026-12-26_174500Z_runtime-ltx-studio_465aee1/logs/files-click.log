@@ -1,0 +1,44 @@
+mediaRecipes GET /v1/nexus/media/recipes -> 200 (5232 bytes)
+mediaRecipes GET /v1/nexus/media/recipes -> 200 (5232 bytes)
+generatorsGet GET /v1/nexus/generators -> 200 (634 bytes)
+outputsList GET /v1/nexus/production/outputs -> 200 (3540 bytes)
+generatorsGet GET /v1/nexus/generators -> 200 (634 bytes)
+outputsList GET /v1/nexus/production/outputs -> 200 (3540 bytes)
+mediaPlan POST /v1/nexus/media/plan -> 200 (927 bytes)
+mediaPlan POST /v1/nexus/media/plan -> 200 (926 bytes)
+outputGet GET /v1/nexus/production/outputs/out_bee8f4302dffd5d4 -> 200 (3063132 bytes)
+mediaPlan POST /v1/nexus/media/plan -> 200 (924 bytes)
+outputGet GET /v1/nexus/production/outputs/out_0a6969639358bb00 -> 200 (779565 bytes)
+outputGet GET /v1/nexus/production/outputs/out_f329b026b0eeecde -> 200 (3037685 bytes)
+outputGet GET /v1/nexus/production/outputs/out_97a300297970a3cf -> 200 (779565 bytes)
+outputGet GET /v1/nexus/production/outputs/out_94c8acf7bb6d6ed9 -> 200 (3139505 bytes)
+outputGet GET /v1/nexus/production/outputs/out_bacb30b7084359e5 -> 200 (3081298 bytes)
+outputGet GET /v1/nexus/production/outputs/out_bc7b0ef0820f3eb6 -> 200 (3139505 bytes)
+outputGet GET /v1/nexus/production/outputs/out_a7cf5c2a9659821a -> 200 (3081298 bytes)
+outputGet GET /v1/nexus/production/outputs/out_cb55767853f7c347 -> 200 (776826 bytes)
+outputGet GET /v1/nexus/production/outputs/out_670779dbb6b95df2 -> 200 (776826 bytes)
+files: Picture, sana-sprint, 8 minutes ago ## Picture, sd-turbo, 9 minutes ago ## Picture, sana-sprint, 1 hour ago ## Picture, sd-turbo, 1 hour ago ## Picture, sana-sprint, 2 hours ago ## Picture, sana-sprint, 2 hours ago ## Picture, sana-sprint, 2 hours ago ## Picture, sana-sprint, 2 hours ago ## Picture, sd-turbo, 2 hours ago ## Picture, sd-turbo, 2 hours ago
+small pictures: 10
+asked while showing the list: 10
+accessibility files: no finding
+search sana: 6
+outputGet GET /v1/nexus/production/outputs/out_bee8f4302dffd5d4 -> 200 (3063132 bytes)
+outputGet GET /v1/nexus/production/outputs/out_bee8f4302dffd5d4 -> 200 (3063132 bytes)
+accessibility open file: no finding
+facts: Picture, sana-sprint, 8 minutes ago | Ask about this | Change this picture | Made | 12/26/2026, 6:25:15 PM | Model | sana-sprint | Engine | nexus-sana-native | Output record | out_bee8f4302dffd5d4 | SHA-256 | e280096d5b750927e06071b8be442cbcd717a34bc575667a5cc1270a7db3fb81 | Signed mark | yes
+focus after change: studio-recipe-prompt
+form: Picture, sana-sprint, 8 min…
+chat: out_bee8f4302dffd5d4.png (3074 KiB) | This model may not see images
+focus in chat: TEXTAREA
+accessibility chat with a picture: no finding
+mediaRecipes GET /v1/nexus/media/recipes -> 200 (5232 bytes)
+generatorsGet GET /v1/nexus/generators -> 200 (641 bytes)
+outputsList GET /v1/nexus/production/outputs -> 200 (3540 bytes)
+mediaRecipes GET /v1/nexus/media/recipes -> 200 (5232 bytes)
+generatorsGet GET /v1/nexus/generators -> 200 (641 bytes)
+outputsList GET /v1/nexus/production/outputs -> 200 (3540 bytes)
+mediaPlan POST /v1/nexus/media/plan -> 200 (927 bytes)
+mediaPlan POST /v1/nexus/media/plan -> 200 (926 bytes)
+mediaPlan POST /v1/nexus/media/plan -> 200 (924 bytes)
+small pictures again: 10, files asked for on return: 0
+console errors: none

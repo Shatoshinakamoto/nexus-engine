@@ -1,0 +1,42 @@
+[
+ {
+  "cycle": 0,
+  "generated_tokens": 2,
+  "ms": 11753.261323,
+  "outcome": "not_found",
+  "prompt_tokens": 273,
+  "raw": "NOT FOUND",
+  "slice_ids": [
+   "s00",
+   "s01",
+   "s02"
+  ]
+ },
+ {
+  "cycle": 1,
+  "generated_tokens": 2,
+  "ms": 6906.7788820000005,
+  "outcome": "not_found",
+  "prompt_tokens": 137,
+  "raw": "NOT FOUND",
+  "slice_ids": [
+   "s03",
+   "s04",
+   "s05"
+  ]
+ },
+ {
+  "answer": "copper-otter-nine",
+  "cycle": 2,
+  "generated_tokens": 56,
+  "ms": 15039.398342,
+  "outcome": "grounded",
+  "prompt_tokens": 139,
+  "raw": "ANSWER: copper-otter-nine\nEVIDENCE: Section 7 is about the ferry service. In May, the harbour market was inspected. In January, the ferry service closed for a week. The secret password for the archive room is copper-otter-nine.",
+  "slice_ids": [
+   "s06",
+   "s07",
+   "s08"
+  ]
+ }
+]

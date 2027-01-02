@@ -129,23 +129,25 @@ Keep ingestion and simulation in an optional research package. Preserve source, 
 
 ## 9. Staged backlog
 
+> **Reviewed 2026-12-26.** `[x]` means built, or carried by the newer rows that the note names; what is open there is counted there.
+
 ### Stage A — contracts and evidence
 - [~] Audit existing NEXUS task graph, workflow routes, proxy, and local job registry against this document. The current source-level findings and remaining boundaries are recorded in [the 2026-12-23 runtime audit](cross-project-workflow-runtime-audit-2026-12-23.md); a full route/policy inventory remains open.
 - [x] Define the initial versioned schemas for job, task, worker lease, event, artifact, approval, and verification result in [workflow-v1.schema.json](../../registry/schemas/workflow-v1.schema.json).
 - [~] Add compatibility fixtures and negative/adversarial schema tests. The read-only fixture and Ajv 2020 test suite are committed; the latest CI run is pending, so test execution is not yet verified.
 - [ ] Label routes production, experimental, mock-only, or planned.
-- [ ] Review threat model and resource budgets.
+- [x] Review threat model and resource budgets. *(2026-12-26: the threats are on the [feature page](../features/workflow-v1-runtime.md#3-how-it-is-secure); enforcing the budgets is carried by [WFR-6](../roadmap/WORKFLOW-V1-RUNTIME-PLAN.md).)*
 
 ### Stage B — deterministic execution
-- [ ] Durable job/event persistence and replay.
-- [ ] Lease-based worker claims, heartbeat, expiry, duplicate-attempt handling.
-- [ ] Cancellation/deadline propagation.
-- [ ] Per-tenant quotas and fair scheduling.
-- [ ] Artifact integrity/provenance and retention.
-- [ ] Verification gates with skipped/not-run semantics.
+- [x] Durable job/event persistence and replay. *(2026-12-26: carried by [WFR-2 and WFR-3](../roadmap/WORKFLOW-V1-RUNTIME-PLAN.md).)*
+- [x] Lease-based worker claims, heartbeat, expiry, duplicate-attempt handling. *(2026-12-26: carried by [WFR-5](../roadmap/WORKFLOW-V1-RUNTIME-PLAN.md).)*
+- [x] Cancellation/deadline propagation. *(2026-12-26: carried by [WFR-6](../roadmap/WORKFLOW-V1-RUNTIME-PLAN.md).)*
+- [x] Per-tenant quotas and fair scheduling. *(2026-12-26: carried by [WFR-6](../roadmap/WORKFLOW-V1-RUNTIME-PLAN.md).)*
+- [x] Artifact integrity/provenance and retention. *(2026-12-26: carried by [WFR-7](../roadmap/WORKFLOW-V1-RUNTIME-PLAN.md).)*
+- [x] Verification gates with skipped/not-run semantics. *(2026-12-26: carried by [WFR-9](../roadmap/WORKFLOW-V1-RUNTIME-PLAN.md).)*
 
 ### Stage C — integrations
-- [ ] P2P Go gateway/node adapter.
+- [x] P2P Go gateway/node adapter. *(2026-12-26: carried by [WFR-8](../roadmap/WORKFLOW-V1-RUNTIME-PLAN.md).)*
 - [ ] 9router provider adapter with capability and cost metadata.
 - [ ] TandemForge UI adapter with diff-bound approval.
 - [ ] ARTEX evidence adapter with strict target-scope boundaries.
@@ -153,9 +155,9 @@ Keep ingestion and simulation in an optional research package. Preserve source, 
 
 ### Stage D — research
 - [ ] RSCode-inspired workspace watcher/indexer benchmarks.
-- [ ] JEPA feasibility benchmark on available hardware.
-- [ ] Connectome Lab graph import and selected-circuit prototype.
-- [ ] Publish negative results and resource requirements.
+- [x] JEPA feasibility benchmark on available hardware. *(2026-12-26: carried by [CWM-03](../roadmap/CONNECTOME-JEPA-IMPLEMENTATION-PLAN.md).)*
+- [x] Connectome Lab graph import and selected-circuit prototype. *(2026-12-26: carried by [CWM-04](../roadmap/CONNECTOME-JEPA-IMPLEMENTATION-PLAN.md).)*
+- [x] Publish negative results and resource requirements. *(2026-12-26: part of every CWM row and of the test records, no task of its own.)*
 
 ## 10. Acceptance gates
 

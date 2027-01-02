@@ -142,7 +142,7 @@ pub fn building_parallel() -> bool {
 }
 
 /// Whether SiLU and GELU built right now may use [`exp_fast`] (inside [`build_fast_shared`] only).
-pub(super) fn building_fast_exp() -> bool {
+pub(crate) fn building_fast_exp() -> bool {
     BUILD.with(Cell::get) == Build::FastShared
 }
 
@@ -158,7 +158,7 @@ fn building_conv(side: usize) -> Option<Layout> {
 
 /// Copies a CPU f32 tensor's elements out in row-major order (no copy beyond `contiguous` when it already is).
 /// Fails closed for any other device or dtype.
-pub(super) fn with_f32<R>(t: &Tensor, f: impl FnOnce(&[f32]) -> R) -> Result<R> {
+pub(crate) fn with_f32<R>(t: &Tensor, f: impl FnOnce(&[f32]) -> R) -> Result<R> {
     if t.dtype() != DType::F32 || !matches!(t.device(), Device::Cpu) {
         bail!(
             "fast kernels need CPU f32 tensors, got {:?} on {:?}",
@@ -186,7 +186,7 @@ pub(super) fn with_f32<R>(t: &Tensor, f: impl FnOnce(&[f32]) -> R) -> Result<R> 
 /// lhs and rhs take any (row, column) strides. Every index the kernel can touch is checked against the slice
 /// lengths before the raw-pointer call, so it cannot read or write out of bounds (CWE-119/CWE-787).
 #[allow(clippy::too_many_arguments)]
-pub(super) fn gemm_f32(
+pub(crate) fn gemm_f32(
     (m, n, k): (usize, usize, usize),
     dst: &mut [f32],
     (d_off, d_rs): (usize, usize),
@@ -241,7 +241,7 @@ pub(super) fn gemm_f32(
 }
 
 /// Multiplies sizes, failing on overflow (CWE-190).
-pub(super) fn mul(dims: &[usize]) -> Result<usize> {
+pub(crate) fn mul(dims: &[usize]) -> Result<usize> {
     dims.iter()
         .try_fold(1usize, |a, &d| a.checked_mul(d))
         .ok_or_else(|| candle_core::Error::Msg("tensor size overflows".into()))
@@ -324,7 +324,7 @@ pub fn geglu_erf(x: &Tensor) -> Result<Tensor> {
 }
 
 /// `x[..., :n] * gelu(x[..., n:])` for any element-wise `gelu`, one parallel pass over the rows of `x`.
-pub(super) fn geglu_with(x: &Tensor, gelu: impl Fn(f32) -> f32 + Sync) -> Result<Tensor> {
+pub(crate) fn geglu_with(x: &Tensor, gelu: impl Fn(f32) -> f32 + Sync) -> Result<Tensor> {
     let dims = x.dims().to_vec();
     let Some((&two_n, lead)) = dims.split_last() else {
         bail!("geglu needs at least one dimension")
@@ -475,7 +475,7 @@ fn exp_neg(z: f32) -> f32 {
 /// exp(z) for any z, cut off at exp(-87) = 1.6e-38 and exp(88) = 1.7e38 (~1 ulp in between; LTX-E32). Inside
 /// `1 / (1 + exp(z))`, its only use, the cut-off changes nothing an f32 can show. NaN stays NaN.
 #[inline(always)]
-pub(super) fn exp_fast(z: f32) -> f32 {
+pub(crate) fn exp_fast(z: f32) -> f32 {
     exp_core(if z > 88.0 { 88.0 } else { z })
 }
 

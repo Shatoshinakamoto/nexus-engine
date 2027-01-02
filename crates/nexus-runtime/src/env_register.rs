@@ -1,3 +1,4 @@
+//! **Not connected (PRC-78):** no program, route or page uses this module yet; only its tests or examples do.
 // =============================================================================
 // File: crates/nexus-runtime/src/env_register.rs
 // Purpose: Automatic time-zone, locale and environment context binding without prompt bloat

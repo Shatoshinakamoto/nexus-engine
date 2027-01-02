@@ -335,3 +335,57 @@ async fn sweep_routes_cover_stream_sources_extras_and_model_defaults() {
     assert_eq!(v["model_defaults_from"], "manifest", "{v}");
     assert_eq!(v["resolved"]["options"]["mode"], "cycles", "{v}");
 }
+
+/// RTM-13: `/v1/nexus/alternatives` gives one answer per seed, repeats them for the same seeds and refuses bad counts.
+/// SWP-R5: a sweep with `carry_state` answers the same as one that reads every window from the start.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn alternatives_and_carried_state_over_http() {
+    let s = Scratch(
+        PathBuf::from(env!("CARGO_TARGET_TMPDIR"))
+            .join(format!("alternatives_{}", std::process::id())),
+    );
+    let base = serve(&s.0).await;
+    let messages = json!([{ "role": "user", "content": "Name a harbour." }]);
+    let body = json!({ "model": "tiny", "messages": messages, "k": 3, "seed": 7, "max_tokens": 12, "temperature": 1.3 });
+    let (st, text) = post(&base, "/v1/nexus/alternatives", body).await;
+    assert_eq!(st, 200, "{text}");
+    let v: Value = serde_json::from_str(&text).unwrap();
+    assert_eq!(v["batched"], true, "{v}");
+    let answers = v["answers"].as_array().unwrap();
+    let seeds: Vec<u64> = answers
+        .iter()
+        .map(|a| a["seed"].as_u64().unwrap())
+        .collect();
+    assert_eq!(seeds, [7, 8, 9]);
+    // One answer alone, by its seed, is the same text.
+    let one = json!({ "model": "tiny", "messages": messages, "seeds": [8], "max_tokens": 12, "temperature": 1.3 });
+    let (st, text) = post(&base, "/v1/nexus/alternatives", one).await;
+    assert_eq!(st, 200, "{text}");
+    let w: Value = serde_json::from_str(&text).unwrap();
+    assert_eq!(w["answers"][0]["text"], answers[1]["text"]);
+    for bad in [
+        json!({ "model": "tiny", "messages": messages, "k": 0 }),
+        json!({ "model": "tiny", "messages": messages, "k": 9 }),
+        json!({ "model": "tiny", "messages": messages, "k": 2, "seeds": [1] }),
+        json!({ "model": "tiny", "messages": [] }),
+        json!({ "model": "tiny", "messages": messages, "temperature": -1.0 }),
+        json!({ "model": "tiny", "messages": messages, "surprise": 1 }),
+    ] {
+        let (st, text) = post(&base, "/v1/nexus/alternatives", bad.clone()).await;
+        assert!((400..500).contains(&st), "{bad} gave {st}: {text}");
+    }
+
+    let mut options = small();
+    options["mode"] = json!("full");
+    options["carry_state"] = json!(true);
+    let sweep = json!({ "model": "tiny", "question": "What is number 3?", "text": short_text(), "slice_chars": 200, "options": options });
+    let (st, first) = post(&base, "/v1/nexus/sweep/run", sweep.clone()).await;
+    assert_eq!(st, 200, "{first}");
+    let v: Value = serde_json::from_str(&first).unwrap();
+    let cycles = v["report"]["cycles"].as_array().unwrap();
+    assert!(cycles.len() > 1, "{v}");
+    // Later cycles read only what is new, and each names only its own slices.
+    let read = |i: usize| cycles[i]["prompt_tokens"].as_u64().unwrap();
+    assert!(read(1) < read(0), "{v}");
+    assert_eq!(cycles[1]["slice_ids"].as_array().unwrap().len(), 1, "{v}");
+}

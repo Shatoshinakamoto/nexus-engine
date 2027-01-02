@@ -1,0 +1,12 @@
+{"program": "old", "scenario": "engine", "step": "SD-Turbo 512", "status": 200, "seconds": 41.3, "available_before_gib": 14.21, "rss_after_gib": 5.32, "error": null}
+{"program": "old", "scenario": "engine", "step": "Sana-Sprint 1024", "status": 503, "seconds": 0.0, "available_before_gib": 9.72, "rss_after_gib": 5.33, "error": null}
+{"program": "old", "scenario": "engine", "step": "the same again", "status": 503, "seconds": 0.0, "available_before_gib": 9.72, "rss_after_gib": 5.33, "error": null}
+{"program": "new", "scenario": "engine", "step": "SD-Turbo 512", "status": 200, "seconds": 35.0, "available_before_gib": 14.2, "rss_after_gib": 5.33, "error": null}
+{"program": "new", "scenario": "engine", "step": "Sana-Sprint 1024", "status": 200, "seconds": 64.2, "available_before_gib": 9.71, "rss_after_gib": 6.5, "error": null}
+{"program": "new", "scenario": "engine", "step": "the same again", "status": 200, "seconds": 26.9, "available_before_gib": 7.69, "rss_after_gib": 6.56, "error": null}
+{"program": "new", "scenario": "chat", "step": "chat with Gemma 2 2B", "status": 200, "seconds": 22.0, "available_before_gib": 13.87, "rss_after_gib": 3.19, "error": null}
+{"program": "new", "scenario": "chat", "step": "Sana-Sprint 1024", "status": 503, "seconds": 0.0, "available_before_gib": 8.9, "rss_after_gib": 3.19, "error": "{\"ok\": false, \"refused\": \"media-plan-refused:over_budget\"}"}
+{"program": "new", "scenario": "chat", "step": "the same again", "status": 503, "seconds": 0.0, "available_before_gib": 8.9, "rss_after_gib": 3.19, "error": "{\"ok\": false, \"refused\": \"media-plan-refused:over_budget\"}"}
+{"program": "new", "scenario": "chat-allowed", "step": "chat with Gemma 2 2B", "status": 200, "seconds": 11.7, "available_before_gib": 13.78, "rss_after_gib": 3.19, "error": null}
+{"program": "new", "scenario": "chat-allowed", "step": "Sana-Sprint 1024", "status": 200, "seconds": 56.9, "available_before_gib": 9.05, "rss_after_gib": 6.57, "error": null}
+{"program": "new", "scenario": "chat-allowed", "step": "the same again", "status": 200, "seconds": 28.7, "available_before_gib": 5.67, "rss_after_gib": 6.63, "error": null}

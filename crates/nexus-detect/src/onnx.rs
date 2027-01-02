@@ -235,6 +235,42 @@ pub fn sniff_onnx_prefix(prefix: &[u8]) -> bool {
     probe_truncated_onnx_head(prefix)
 }
 
+/// Whether the first bytes can be the start of an ONNX `ModelProto` at all: every top-level field that fits into
+/// `head` is one that `ModelProto` has, with its wire type, and none is longer than the file.
+///
+/// Weaker than [`sniff_onnx_prefix`]: a real model whose `opset_import` stands behind a large graph passes here only. It
+/// keeps a file of random bytes named `.onnx` from being called ONNX (CWE-434).
+pub fn could_be_onnx(head: &[u8], file_len: u64) -> bool {
+    let mut pos = 0usize;
+    let mut fields = 0usize;
+    // SECURITY: at most 256 fields of the bounded head are looked at (CWE-400).
+    while pos < head.len() && fields < 256 {
+        let Some((tag, next)) = decode_varint_slice(head, pos) else {
+            break;
+        };
+        // onnx.proto: 1 ir_version and 5 model_version are numbers; 2 producer_name, 3 producer_version, 4 domain,
+        // 6 doc_string, 7 graph, 8 opset_import, 14 metadata_props, 20 training_info, 25 functions and
+        // 26 configuration have a length.
+        let step = match (tag >> 3, tag & 7) {
+            (1 | 5, 0) => decode_varint_slice(head, next).map(|(_, end)| end as u64),
+            (2..=4 | 6..=8 | 14 | 20 | 25 | 26, 2) => match decode_varint_slice(head, next) {
+                Some((len, start)) => match (start as u64).checked_add(len) {
+                    Some(end) if end <= file_len => Some(end),
+                    _ => return false,
+                },
+                None => None,
+            },
+            _ => return false,
+        };
+        fields += 1;
+        match step {
+            Some(end) if end < head.len() as u64 => pos = end as usize,
+            _ => break,
+        }
+    }
+    fields > 0
+}
+
 fn probe_truncated_onnx_head(prefix: &[u8]) -> bool {
     let mut pos = 0usize;
     let mut saw_ir = false;

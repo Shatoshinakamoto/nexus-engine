@@ -82,3 +82,23 @@ test("evidence is bounded and type-checked (CWE-20, CWE-400)", () => {
   assert.equal(ev[0].key, "k");
   assert.deepEqual(adaptEvidence("nope"), []);
 });
+
+test("a file header and the missing parts of a model part are shown, junk is left out", () => {
+  const c = adaptExplained({
+    ...real,
+    header: { headline: "Whisper speech recogniser (tiny)", facts: [{ label: "Width", value: "384" }, { label: "Bad", value: 5 }, null] },
+    part_needs: [
+      { capability: "text-to-image", missing: ["missing role: vae", "one of: denoiser-unet or denoiser-dit"] },
+      { capability: "nx:voice-chat", missing: ["missing capability: text-to-speech"] },
+      { capability: "x", missing: "vae" },
+    ],
+  })!;
+  assert.deepEqual(c.header, { headline: "Whisper speech recogniser (tiny)", facts: [{ label: "Width", value: "384" }] });
+  assert.deepEqual(c.part_needs, [
+    { use: "text-to-image", missing: "vae, denoiser-unet or denoiser-dit" },
+    { use: "voice-chat", missing: "text-to-speech" },
+  ]);
+  const old = adaptExplained(real)!;
+  assert.equal(old.header, undefined);
+  assert.deepEqual(old.part_needs, []);
+});

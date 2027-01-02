@@ -406,6 +406,26 @@ test("Kaggle source is search-only and links out to an allow-listed page", async
   assert.match(src, /s\.value !== "cloud" && s\.value !== "kaggle"/, "Kaggle is excluded from the All search");
 });
 
+// The settings saved per model in My Models reach the chat (they were saved and never used).
+test("the chat uses the model's saved settings until the person types others", () => {
+  const none = { temperature: null, topP: null, systemPrompt: null };
+  const saved = { temperature: 0.1, topP: 0.5, systemPrompt: "Answer in French." };
+  assert.deepEqual(chatSettings(none, saved, 0.7), { temperature: 0.1, topP: 0.5, systemPrompt: "Answer in French." });
+  assert.deepEqual(chatSettings(none, undefined, 0.7), { temperature: 0.7, topP: 0.92, systemPrompt: "" });
+  // Typed values win, also an emptied system prompt; 0 is a real temperature.
+  assert.deepEqual(chatSettings({ temperature: "0", topP: "1", systemPrompt: "" }, saved, 0.7), { temperature: 0, topP: 1, systemPrompt: "" });
+  // Out of range or no number: the temperature falls back, top-p is left out of the request.
+  assert.deepEqual(chatSettings({ temperature: "9", topP: "abc", systemPrompt: null }, saved, 0.7), { temperature: 0.1, topP: undefined, systemPrompt: "Answer in French." });
+});
+
+test("saved settings are found under the names the lists use, never on the object itself", () => {
+  const all = { "tiny.nxm": { temperature: 0.2 }, "llama3.2:latest": { topP: 0.4 } };
+  assert.equal(savedFor(all, "tiny")?.temperature, 0.2);
+  assert.equal(savedFor(all, "llama3.2")?.topP, 0.4);
+  assert.equal(savedFor(all, "other"), undefined);
+  assert.equal(savedFor(all, "constructor"), undefined);
+});
+
 // The texts next to the source buttons must say what the search does: "All sources" asks three catalogs, not every
 // one, and mature Civitai models can be switched on (Settings › Privacy), so a hint that says "always hidden" is wrong.
 test("Discover texts match what the search does", async () => {

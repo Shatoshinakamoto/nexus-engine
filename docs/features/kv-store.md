@@ -76,8 +76,9 @@ flowchart LR
     size 48 or 16) get `f16` pages, and so do MLA latents (one row is key and value, see below).
   - **Overflow.** A row whose block scale or minimum does not fit f16, or that has a non-finite value, widens that
     page to `f32` (earlier rows decoded once) instead of storing infinities.
-  - **Not exported.** Like int8c, a k8v5 cache is not written to the prefix disk store (NXDB-32), because
-    re-quantizing decoded rows would not rebuild the same pages.
+  - **On disk (NXDB-81).** Like int8c, a k8v5 prefix is kept by the [prefix disk store](./prefix-disk-cache.md) as its
+    own codes and scales, because quantizing decoded rows again would not rebuild the same pages. A prefix with a
+    widened page is not written.
   - **Fast read (rotated space).** Undoing the rotation for every cached row cost 150-260 ns per head and made
     decoding 0.75x of `f32` on LCB. The decode kernel now works in the rotated space instead: it reads each row as
     `k_r = H (k - c)` / `v_r = H v` (K8V5 rows need no transform at all; page 0 and widened pages are turned when
@@ -98,6 +99,33 @@ flowchart LR
     every head of the thread, once for the scores and once for the weighted sum. The whole history is never rebuilt as
     `f32`. The arithmetic and its order are those of the plain kernel, so the result has the same bits as the plain
     kernel on decoded pages (tested).
+
+### Query-aware page selection (SWP-R6)
+
+Opt-in: `NEXUS_KV_PAGE_SELECT=<percent>`. The idea is Quest's (Tang et al. 2024, arXiv 2406.10774); the code is our own
+(`crates/nexus-runtime/src/kv_page_select.rs`). Every full page of 16 tokens keeps the smallest and largest value of
+its keys per dimension. For the current token, these give an upper limit for how well any key in the page can match.
+Each head then reads only the pages with the highest limits. The first page, the two newest pages and the part-filled
+page are always read. Below 512 cached tokens nothing is skipped.
+
+This changes answers now and then, so it is off by default. Twelve planted questions over a 2,000-token prompt, cloud,
+4 vCPU, 2026-12-26 ([run](../../HistoryTest/runs/2026-12-26_175528Z_runtime_920c0dd/RUN.md)):
+
+| Model | Pages read | Time per token | Right | Same text as all pages |
+|---|---|---|---|---|
+| Qwen2.5-0.5B Q8_0 | 100% | 48.9 ms | 8 / 12 | - |
+| | 50% | 56.6 ms | 8 / 12 | 12 / 12 |
+| | 25% | 42.5 ms | 8 / 12 | 11 / 12 |
+| | 10% | 34.6 ms | 7 / 12 | 9 / 12 |
+| Qwen2.5-Coder-1.5B Q8_0 | 100% | 102.4 ms | 12 / 12 | - |
+| | 50% | 77.8 ms | 12 / 12 | 12 / 12 |
+| | 25% | 84.0 ms | 12 / 12 | 12 / 12 |
+| | 10% | 91.2 ms | 12 / 12 | 12 / 12 |
+
+At 25% the answers agree in 23 of 24 cases (95.8%, the goal was 95%) and decoding is 1.15 to 1.22 times faster. The
+sample is small and the times on this shared machine vary by some 10 to 20%, which is why 10% looks slower than 50% on
+the second model. The page limits add one eighth to an `f32` cache. It works on `f32` pages of ordinary attention; other
+page formats and MLA models read all pages.
 
 ## 3. How it is secure
 

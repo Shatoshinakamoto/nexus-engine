@@ -187,6 +187,20 @@ impl Lineage {
                 .contains(b)
     }
 
+    /// Every digest with the same weights as `a`, by edges whose source passes `trusted`; at most `max`, without `a`.
+    pub fn same_weight_digests(
+        &self,
+        a: &str,
+        trusted: impl Fn(&Source) -> bool,
+        max: usize,
+    ) -> Vec<String> {
+        self.component(a, |e| e.relation.same_weights() && trusted(&e.source))
+            .into_iter()
+            .filter(|x| x != a)
+            .take(max)
+            .collect()
+    }
+
     /// Other artefacts (formats, quants) of the same weights as `a`.
     pub fn other_artefacts(&self, a: &str) -> Vec<String> {
         self.component(a, |e| e.relation.same_weights())

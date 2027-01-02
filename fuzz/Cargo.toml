@@ -197,3 +197,15 @@ name = "fuzz_dbrt_header"
 path = "fuzz_targets/fuzz_dbrt_header.rs"
 test = false
 doc = false
+
+[[bin]]
+name = "fuzz_onnx_weights"
+path = "fuzz_targets/fuzz_onnx_weights.rs"
+test = false
+doc = false
+
+[[bin]]
+name = "fuzz_whisper_ggml"
+path = "fuzz_targets/fuzz_whisper_ggml.rs"
+test = false
+doc = false
