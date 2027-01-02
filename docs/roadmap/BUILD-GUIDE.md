@@ -63,6 +63,7 @@ CI takes one to two hours, so push one whole section at a time.
 | Sheprd concepts (`SHP`: what is free to build) | [build-guide/SHP.md](build-guide/SHP.md) |
 | FocusQueue and Kairos concepts (`FQK`) | [build-guide/FQK.md](build-guide/FQK.md) |
 | Native tools (`NTI`) | [build-guide/NTI.md](build-guide/NTI.md) |
+| Workflow, distillation, crypto screens, loading, speed and real-run bugs | [build-guide/OTHER-PLANS.md](build-guide/OTHER-PLANS.md) |
 
 Rows of other plans still have only the shared steps below or a line in the rows file.
 
