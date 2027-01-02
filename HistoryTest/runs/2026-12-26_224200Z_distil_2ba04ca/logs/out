@@ -1,0 +1,77 @@
+[nexus-runtime] loaded 'qwen2.5-0.5b-instruct-q4_k_m.gguf' directly (gguf-direct): 134 of 291 tensors used in place, 499 MiB transcoded into RAM
+[nexus-runtime] loaded 'qwen2.5-1.5b-instruct-q4_k_m.gguf' directly (gguf-direct): 141 of 339 tensors used in place, 1800 MiB transcoded into RAM
+[nexus-runtime] distil: teacher 10/300
+[nexus-runtime] distil: teacher 20/300
+[nexus-runtime] distil: teacher 30/300
+[nexus-runtime] distil: teacher 40/300
+[nexus-runtime] loaded 'qwen2.5-0.5b-instruct-q4_k_m.gguf' directly (gguf-direct): 134 of 291 tensors used in place, 499 MiB transcoded into RAM
+[nexus-runtime] loaded 'qwen2.5-1.5b-instruct-q4_k_m.gguf' directly (gguf-direct): 141 of 339 tensors used in place, 1800 MiB transcoded into RAM
+[nexus-runtime] distil: teacher 10/300
+[nexus-runtime] distil: teacher 20/300
+[nexus-runtime] distil: teacher 30/300
+[nexus-runtime] distil: teacher 40/300
+[nexus-runtime] distil: teacher 50/300
+[nexus-runtime] distil: teacher 60/300
+[nexus-runtime] distil: teacher 70/300
+[nexus-runtime] distil: teacher 80/300
+[nexus-runtime] distil: teacher 90/300
+[nexus-runtime] distil: teacher 100/300
+[nexus-runtime] distil: teacher 110/300
+[nexus-runtime] distil: teacher 120/300
+[nexus-runtime] distil: teacher 130/300
+[nexus-runtime] distil: teacher 140/300
+[nexus-runtime] distil: train 10/300
+[nexus-runtime] distil: train 20/300
+[nexus-runtime] distil: train 30/300
+[nexus-runtime] distil: train 40/300
+[nexus-runtime] distil: train 50/300
+[nexus-runtime] distil: train 60/300
+[nexus-runtime] distil: train 70/300
+[nexus-runtime] distil: train 80/300
+[nexus-runtime] distil: train 90/300
+[nexus-runtime] distil: train 100/300
+[nexus-runtime] distil: train 110/300
+[nexus-runtime] distil: train 120/300
+[nexus-runtime] distil: train 130/300
+[nexus-runtime] distil: train 140/300
+[nexus-runtime] distil: train 150/300
+[nexus-runtime] distil: train 160/300
+[nexus-runtime] distil: train 170/300
+[nexus-runtime] distil: train 180/300
+[nexus-runtime] distil: train 190/300
+[nexus-runtime] distil: train 200/300
+[nexus-runtime] distil: train 210/300
+[nexus-runtime] distil: train 220/300
+[nexus-runtime] distil: train 230/300
+[nexus-runtime] distil: train 240/300
+[nexus-runtime] distil: train 250/300
+[nexus-runtime] distil: train 260/300
+[nexus-runtime] distil: train 270/300
+[nexus-runtime] distil: train 280/300
+[nexus-runtime] distil: train 290/300
+[nexus-runtime] distil: train 300/300
+[nexus-runtime] distil: answers 20/100
+[nexus-runtime] distil: answers 40/100
+[nexus-runtime] loaded 'qwen2.5-0.5b-instruct-q4_k_m.gguf' directly (gguf-direct): 134 of 291 tensors used in place, 499 MiB transcoded into RAM
+[nexus-runtime] loaded 'qwen2.5-1.5b-instruct-q4_k_m.gguf' directly (gguf-direct): 141 of 339 tensors used in place, 1800 MiB transcoded into RAM
+[nexus-runtime] distil: teacher 10/300
+[nexus-runtime] distil: teacher 20/300
+[nexus-runtime] distil: teacher 30/300
+[nexus-runtime] distil: teacher 40/300
+[nexus-runtime] distil: teacher 50/300
+[nexus-runtime] distil: teacher 60/300
+[nexus-runtime] distil: teacher 70/300
+[nexus-runtime] distil: teacher 80/300
+[nexus-runtime] distil: teacher 90/300
+[nexus-runtime] distil: teacher 100/300
+[nexus-runtime] distil: teacher 110/300
+[nexus-runtime] distil: teacher 120/300
+[nexus-runtime] distil: teacher 130/300
+[nexus-runtime] distil: teacher 140/300
+[nexus-runtime] distil: answers 20/100
+[nexus-runtime] distil: answers 40/100
+[nexus-runtime] distil: answers 60/100
+[nexus-runtime] distil: answers 80/100
+[nexus-runtime] distil: answers 100/100
+{"run":{"mode":"logits","teacher_base":"6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e","student_base":"74a4da8c9fdbcd15bd1f6d01d621410d31c6fc00986f5eb687824e7b93d7a9db","train_sha256":"384462c4ec364e6b6995dbdf834ff1be89761cd13354f42ff4203a5185722809","heldout_sha256":"40e9edfd5461c234da13c55151069a64f7a3c324f90bd4c6fadb1e958a4ba057","train_rows":142,"heldout_rows":110,"settings":{"steps":300,"batch":1,"rank":8,"alpha_milli":16000,"lr_nano":50000,"max_seq":512,"seed":1,"top_k":64,"text":"reference"},"loss_before_micro":681751,"loss_after_micro":630276,"answers":{"n":100,"before":48,"after":48,"wins":13,"losses":13},"kept":true,"reason":"kept","adapter_cid":"bafkreifwq2te6cpiycyjo5lth53dcxe5l4a4hnedhamq7mya4kl4i64txy","overlap_checked":true,"rows_removed":0,"hardware":"x86_64 cpu, 4 threads","wall_ms":7882663},"update_id":"b686a64f09e8c0b09775733f76315c9d5f01c3b48338190fb300e297c47b93be","answers_dropped":0,"too_long":8,"first_loss":0.24143804082852352,"last_loss":0.14208523023550151,"teacher_seconds":1686.999416126,"train_seconds":2270.019948226,"earlier_seconds":5989.876,"answers_verdict":"no_clear_difference","largest_change":0.014487918939213777}
+exit 0 12:57:29

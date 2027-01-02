@@ -1,0 +1,11 @@
+id: 2027-01-02_125930Z_lint_666c0cf
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 256.8
+commit: 666c0cf3df144c5a9b8ae5dd8e1150b70a19cfa0
+machine: cloud

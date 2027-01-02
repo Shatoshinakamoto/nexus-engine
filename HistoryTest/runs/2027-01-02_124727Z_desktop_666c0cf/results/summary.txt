@@ -1,0 +1,11 @@
+id: 2027-01-02_124727Z_desktop_666c0cf
+verdict: fail
+verdict_reason: The command ended with exit code 1.
+passed: 955
+failed: 2
+skipped: 3
+count_unit: tests
+exit_code: 1
+duration_s: 58.7
+commit: 666c0cf3df144c5a9b8ae5dd8e1150b70a19cfa0
+machine: cloud

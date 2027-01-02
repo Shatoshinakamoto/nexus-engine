@@ -1,0 +1,78 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "c4bc9cbc68a256ba8f4afda74b49c780fdb8e5606c8b8ec2a2b6439d4a956110",
+   "size": 2697
+  },
+  "artifacts/rows/heldout.jsonl": {
+   "sha256": "40e9edfd5461c234da13c55151069a64f7a3c324f90bd4c6fadb1e958a4ba057",
+   "size": 92937
+  },
+  "artifacts/rows/train.jsonl": {
+   "sha256": "384462c4ec364e6b6995dbdf834ff1be89761cd13354f42ff4203a5185722809",
+   "size": 186525
+  },
+  "artifacts/run_trial.sh": {
+   "sha256": "b59d3a080d45f1b68c84a8ae70059d147d2611d2bc583544581cf12eadd04099",
+   "size": 910
+  },
+  "artifacts/trial.sh": {
+   "sha256": "e3568b2e1f29096d47a4ed49f44bda9ef61637de782747f81d55688bba1b6243",
+   "size": 1676
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "a67b8b90b84cfe5ef10407ae185fc4221413852cbf6771dc8f6ecba0a2213d67",
+   "size": 125
+  },
+  "logs/out": {
+   "sha256": "a6a143e24b5ee9349a8e9f9a68078ecd06496f37dcaed1e5b77a606649bb2cd1",
+   "size": 4738
+  },
+  "results/run.json": {
+   "sha256": "50d9b8396c20fdceb3ce02a250eb2e30be1a3fa02fcd84ee256a1d466c91673a",
+   "size": 994
+  },
+  "results/summary.txt": {
+   "sha256": "570ddf53357cdb2260fe046e8ad65cb8b1f356ba8ef7637bb5226848de6fd3c2",
+   "size": 382
+  }
+ },
+ "previous": {
+  "manifest_sha256": "b3220e25656b2907b9459589a36db845174bd2177de482517c5c4aa37c2d21d2",
+  "run_id": "2027-01-02_124727Z_desktop_666c0cf"
+ },
+ "run": {
+  "area": "distil",
+  "branch_or_pr": "",
+  "collected_utc": "2027-01-02T12:58:26Z",
+  "commit": "2ba04cac6236ee7c77cae050e0aa37105801fb70",
+  "count_unit": "",
+  "date_utc": "2026-12-26T22:42:00Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-26_224200Z_distil_2ba04ca",
+  "kind": "eval",
+  "machine": "cloud",
+  "passed": null,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "Plan autonomous decentralized distillation training",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Trial: a lesson on the teacher's right answers (DST-16)",
+  "verdict": "pass",
+  "verdict_reason": "The job ended by itself and the lesson did no harm by the rule fixed beforehand. This is not a proof of a gain."
+ },
+ "schema": 1
+}

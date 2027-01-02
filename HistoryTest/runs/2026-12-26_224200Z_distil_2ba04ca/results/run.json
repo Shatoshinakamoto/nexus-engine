@@ -1,0 +1,36 @@
+{
+  "mode": "logits",
+  "teacher_base": "6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e",
+  "student_base": "74a4da8c9fdbcd15bd1f6d01d621410d31c6fc00986f5eb687824e7b93d7a9db",
+  "train_sha256": "384462c4ec364e6b6995dbdf834ff1be89761cd13354f42ff4203a5185722809",
+  "heldout_sha256": "40e9edfd5461c234da13c55151069a64f7a3c324f90bd4c6fadb1e958a4ba057",
+  "train_rows": 142,
+  "heldout_rows": 110,
+  "settings": {
+    "steps": 300,
+    "batch": 1,
+    "rank": 8,
+    "alpha_milli": 16000,
+    "lr_nano": 50000,
+    "max_seq": 512,
+    "seed": 1,
+    "top_k": 64,
+    "text": "reference"
+  },
+  "loss_before_micro": 681751,
+  "loss_after_micro": 630276,
+  "answers": {
+    "n": 100,
+    "before": 48,
+    "after": 48,
+    "wins": 13,
+    "losses": 13
+  },
+  "kept": true,
+  "reason": "kept",
+  "adapter_cid": "bafkreifwq2te6cpiycyjo5lth53dcxe5l4a4hnedhamq7mya4kl4i64txy",
+  "overlap_checked": true,
+  "rows_removed": 0,
+  "hardware": "x86_64 cpu, 4 threads",
+  "wall_ms": 7882663
+}

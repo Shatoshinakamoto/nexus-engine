@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "73e909bf2fa5011f172935c4cb41ba59c5e5d5cfb83a417516a52653da88a999",
+   "size": 1726
+  },
+  "command.txt": {
+   "sha256": "75932dd10043894be03df749dc4e7623d7f0af754c93d9a1e4ac1e60b8776e28",
+   "size": 85
+  },
+  "environment.md": {
+   "sha256": "6a17e36c1281210144ca065977614a57171bd89e409c1f191a3407fcb8ba2c07",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "f2f50ac07e35204ac0e75281693a0656b5529d8aeaf85a3e211f5e87d2b2ded0",
+   "size": 13163
+  },
+  "results/summary.nxs": {
+   "sha256": "0bd3ac7574f500e90a48f887de46b8e6abf2d03837e881910896233cf83d70ad",
+   "size": 439
+  },
+  "results/summary.txt": {
+   "sha256": "4388ec5c920fd5fd2417e6115948213aa6d9454855e8a711d2d1b56cc5bc3840",
+   "size": 249
+  }
+ },
+ "previous": {
+  "manifest_sha256": "5cef3ed6deffdb68f5e4ac2de9b542d35286252c026f6090f7b42c4907b91d2c",
+  "run_id": "2027-01-02_125742Z_distil_666c0cf"
+ },
+ "run": {
+  "area": "desktop",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "666c0cf3df144c5a9b8ae5dd8e1150b70a19cfa0",
+  "count_unit": "tests",
+  "date_utc": "2027-01-02T13:03:31Z",
+  "dirty": false,
+  "duration_s": 49.9,
+  "exit_code": 1,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2027-01-02_130331Z_desktop_666c0cf",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 51,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Plan autonomous decentralized distillation training",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NEXUS Desktop: strings, parity and Rust core (the steps after the window tests)",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 1."
+ },
+ "schema": 1
+}

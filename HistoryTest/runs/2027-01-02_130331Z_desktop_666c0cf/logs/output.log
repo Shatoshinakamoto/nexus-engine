@@ -1,0 +1,373 @@
+== npm --prefix claude-ui run check:i18n
+
+> @nexus-engine/claude-ui@1.0.0 check:i18n
+> node scripts/check-i18n.mjs
+
+OK: 90 catalog keys, 90 rendered, no missing or unused keys
+== claude-ui/node_modules/.bin/tsx claude-rust/parity/generate-fixtures.ts --check
+parity: fixtures.json is up to date
+== npm --prefix claude-rust test
+
+> @nexus-engine/claude-rust-packaging@0.1.0 test
+> node --test tests/scripts/signing.test.mjs tests/scripts/update-signing.test.mjs tests/scripts/external-signing.test.mjs tests/scripts/installer-hooks.test.mjs tests/scripts/no-conflict-markers.test.mjs tests/scripts/p2p-sidecars.test.mjs tests/scripts/service-programs.test.mjs tests/scripts/cli-programs.test.mjs
+
+TAP version 13
+# Subtest: the terminal programs map to fixed /usr/bin names
+ok 1 - the terminal programs map to fixed /usr/bin names
+  ---
+  duration_ms: 1.418866
+  type: 'test'
+  ...
+# Subtest: any other program or path is refused
+ok 2 - any other program or path is refused
+  ---
+  duration_ms: 0.489371
+  type: 'test'
+  ...
+# Subtest: NTI-43: fast-anything installs as /usr/bin/fast-anything
+ok 3 - NTI-43: fast-anything installs as /usr/bin/fast-anything
+  ---
+  duration_ms: 8.953685
+  type: 'test'
+  ...
+# Subtest: NTI-43: the pinned fast-anything version and commit are read from the repository
+ok 4 - NTI-43: the pinned fast-anything version and commit are read from the repository
+  ---
+  duration_ms: 8.816095
+  type: 'test'
+  ...
+# Subtest: Windows: Python is found through the py launcher before the Store alias python3
+ok 5 - Windows: Python is found through the py launcher before the Store alias python3
+  ---
+  duration_ms: 0.622054
+  type: 'test'
+  ...
+# Subtest: the app version comes from [workspace.package] and must be plain x.y.z
+ok 6 - the app version comes from [workspace.package] and must be plain x.y.z
+  ---
+  duration_ms: 64.62511
+  type: 'test'
+  ...
+# Subtest: verify options: absolute paths, a plain publisher name, an optional 40-hex thumbprint
+ok 7 - verify options: absolute paths, a plain publisher name, an optional 40-hex thumbprint
+  ---
+  duration_ms: 62.242624
+  type: 'test'
+  ...
+# Subtest: the common name is read as one value, quotes and all
+ok 8 - the common name is read as one value, quotes and all
+  ---
+  duration_ms: 0.58322
+  type: 'test'
+  ...
+# Subtest: only a Valid, timestamped signature by the exact publisher is accepted
+ok 9 - only a Valid, timestamped signature by the exact publisher is accepted
+  ---
+  duration_ms: 0.477993
+  type: 'test'
+  ...
+# Subtest: signed programs must carry the product name and the build's version
+ok 10 - signed programs must carry the product name and the build's version
+  ---
+  duration_ms: 0.245576
+  type: 'test'
+  ...
+# Subtest: only an unsigned Windows MSI build without update packages is taken
+ok 11 - only an unsigned Windows MSI build without update packages is taken
+  ---
+  duration_ms: 0.667272
+  type: 'test'
+  ...
+# Subtest: each program to sign is found exactly once inside the unpacked MSI
+ok 12 - each program to sign is found exactly once inside the unpacked MSI
+  ---
+  duration_ms: 0.387174
+  type: 'test'
+  ...
+# Subtest: the service may only add signatures to the named programs
+ok 13 - the service may only add signatures to the named programs
+  ---
+  duration_ms: 2.291959
+  type: 'test'
+  ...
+# Subtest: the signed manifest and SHA256SUMS describe the signed files
+ok 14 - the signed manifest and SHA256SUMS describe the signed files
+  ---
+  duration_ms: 0.571706
+  type: 'test'
+  ...
+# Subtest: a test-signed run checks everything but trust, and is never called signed
+ok 15 - a test-signed run checks everything but trust, and is never called signed
+  ---
+  duration_ms: 0.848701
+  type: 'test'
+  ...
+# Subtest: an exported MSI table is read as columns and rows
+ok 16 - an exported MSI table is read as columns and rows
+  ---
+  duration_ms: 0.31193
+  type: 'test'
+  ...
+# Subtest: the installer database may differ only in the signature tables and the signed programs' sizes
+ok 17 - the installer database may differ only in the signature tables and the signed programs' sizes
+  ---
+  duration_ms: 3.87417
+  type: 'test'
+  ...
+# Subtest: signed programs get their new hashes in resources and services
+ok 18 - signed programs get their new hashes in resources and services
+  ---
+  duration_ms: 0.358733
+  type: 'test'
+  ...
+# Subtest: the hook runs before install and before uninstall
+ok 19 - the hook runs before install and before uninstall
+  ---
+  duration_ms: 0.686277
+  type: 'test'
+  ...
+# Subtest: only processes inside the install folder's bin folder are stopped, never by name
+ok 20 - only processes inside the install folder's bin folder are stopped, never by name
+  ---
+  duration_ms: 0.346274
+  type: 'test'
+  ...
+# Subtest: the system PowerShell is used by absolute path, and a survivor stops the installer with code 5
+ok 21 - the system PowerShell is used by absolute path, and a survivor stops the installer with code 5
+  ---
+  duration_ms: 0.099215
+  type: 'test'
+  ...
+# Subtest: package.mjs hands the hook to the NSIS bundle
+ok 22 - package.mjs hands the hook to the NSIS bundle
+  ---
+  duration_ms: 0.107757
+  type: 'test'
+  ...
+# Subtest: F17: a fresh per-machine MSI install goes to Program Files and never uses the per-user NSIS folder
+ok 23 - F17: a fresh per-machine MSI install goes to Program Files and never uses the per-user NSIS folder
+  ---
+  duration_ms: 0.417979
+  type: 'test'
+  ...
+# Subtest: F17: the NSIS uninstaller removes the per-user install-folder value
+ok 24 - F17: the NSIS uninstaller removes the per-user install-folder value
+  ---
+  duration_ms: 0.084798
+  type: 'test'
+  ...
+# Subtest: WebView2 is embedded at build time, never downloaded and run from %TEMP% at install time
+ok 25 - WebView2 is embedded at build time, never downloaded and run from %TEMP% at install time
+  ---
+  duration_ms: 0.12689
+  type: 'test'
+  ...
+# Subtest: NSIS: the user's PATH gets <install>\\bin after install and loses it on uninstall, safely
+ok 26 - NSIS: the user's PATH gets <install>\\bin after install and loses it on uninstall, safely
+  ---
+  duration_ms: 0.159412
+  type: 'test'
+  ...
+# Subtest: MSI: <install>\\bin goes on the machine PATH through the Environment table and leaves on uninstall
+ok 27 - MSI: <install>\\bin goes on the machine PATH through the Environment table and leaves on uninstall
+  ---
+  duration_ms: 0.531386
+  type: 'test'
+  ...
+# Subtest: no tracked file contains merge-conflict markers
+ok 28 - no tracked file contains merge-conflict markers
+  ---
+  duration_ms: 2961.653378
+  type: 'test'
+  ...
+# Subtest: the Windows installer fragment is well-formed enough to build (no markers, one Wix root)
+ok 29 - the Windows installer fragment is well-formed enough to build (no markers, one Wix root)
+  ---
+  duration_ms: 0.27267
+  type: 'test'
+  ...
+# Subtest: stages both programs and the recorded options list with hashes
+ok 30 - stages both programs and the recorded options list with hashes
+  ---
+  duration_ms: 16.669378
+  type: 'test'
+  ...
+# Subtest: a symlinked program is refused
+ok 31 - a symlinked program is refused
+  ---
+  duration_ms: 5.615208
+  type: 'test'
+  ...
+# Subtest: a program that is not the P2P-AI node or gateway is refused
+ok 32 - a program that is not the P2P-AI node or gateway is refused
+  ---
+  duration_ms: 8.761664
+  type: 'test'
+  ...
+# Subtest: an options list that differs from the recorded copy is refused
+ok 33 - an options list that differs from the recorded copy is refused
+  ---
+  duration_ms: 15.814332
+  type: 'test'
+  ...
+# Subtest: the browser agent's program ships where it can run
+ok 34 - the browser agent's program ships where it can run
+  ---
+  duration_ms: 0.995951
+  type: 'test'
+  ...
+# Subtest: every Windows program is on the list of files that must be signed
+ok 35 - every Windows program is on the list of files that must be signed
+  ---
+  duration_ms: 0.118168
+  type: 'test'
+  ...
+# Subtest: a signed build signs every service program it bundles, and nothing else in the folder
+ok 36 - a signed build signs every service program it bundles, and nothing else in the folder
+  ---
+  duration_ms: 0.187318
+  type: 'test'
+  ...
+# Subtest: package.mjs bundles this list, and the documented build command builds all of it
+ok 37 - package.mjs bundles this list, and the documented build command builds all of it
+  ---
+  duration_ms: 1.518781
+  type: 'test'
+  ...
+# Subtest: without --sign nothing is signed, and a stray signing setting is refused
+ok 38 - without --sign nothing is signed, and a stray signing setting is refused
+  ---
+  duration_ms: 1.12254
+  type: 'test'
+  ...
+# Subtest: Windows with a certificate in the store: SHA-256, timestamp, thumbprint, argument list
+ok 39 - Windows with a certificate in the store: SHA-256, timestamp, thumbprint, argument list
+  ---
+  duration_ms: 0.729475
+  type: 'test'
+  ...
+# Subtest: Windows with the owner's own self-signed certificate: explicit switch, optional timestamp
+ok 40 - Windows with the owner's own self-signed certificate: explicit switch, optional timestamp
+  ---
+  duration_ms: 0.765475
+  type: 'test'
+  ...
+# Subtest: read-back signatures: what each method accepts
+ok 41 - read-back signatures: what each method accepts
+  ---
+  duration_ms: 0.391124
+  type: 'test'
+  ...
+# Subtest: Windows with Azure Trusted Signing
+ok 42 - Windows with Azure Trusted Signing
+  ---
+  duration_ms: 0.216889
+  type: 'test'
+  ...
+# Subtest: Windows settings that are missing, partial, mixed or malformed are refused
+ok 43 - Windows settings that are missing, partial, mixed or malformed are refused
+  ---
+  duration_ms: 5.883156
+  type: 'test'
+  ...
+# Subtest: macOS needs a Developer ID identity and notarisation credentials
+ok 44 - macOS needs a Developer ID identity and notarisation credentials
+  ---
+  duration_ms: 0.369515
+  type: 'test'
+  ...
+# Subtest: Linux: --sign is refused, because Tauri does not sign deb or rpm packages
+ok 45 - Linux: --sign is refused, because Tauri does not sign deb or rpm packages
+  ---
+  duration_ms: 0.081754
+  type: 'test'
+  ...
+# Subtest: no options and no key: no updater
+ok 46 - no options and no key: no updater
+  ---
+  duration_ms: 1.556052
+  type: 'test'
+  ...
+# Subtest: a private key without the options is refused
+ok 47 - a private key without the options is refused
+  ---
+  duration_ms: 0.361024
+  type: 'test'
+  ...
+# Subtest: both options with the private key: the overlay turns signed update packages and signed versions on
+ok 48 - both options with the private key: the overlay turns signed update packages and signed versions on
+  ---
+  duration_ms: 4.956072
+  type: 'test'
+  ...
+# Subtest: half settings are refused
+ok 49 - half settings are refused
+  ---
+  duration_ms: 0.226687
+  type: 'test'
+  ...
+# Subtest: feed addresses must be https without credentials
+ok 50 - feed addresses must be https without credentials
+  ---
+  duration_ms: 0.45871
+  type: 'test'
+  ...
+# Subtest: public key files are checked
+ok 51 - public key files are checked
+  ---
+  duration_ms: 0.352972
+  type: 'test'
+  ...
+1..51
+# tests 51
+# suites 0
+# pass 51
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 3190.372629
+== cargo test --locked -p claude-rust-core
+    Updating crates.io index
+ Downloading crates ...
+  Downloaded zbus_macros v5.19.3
+  Downloaded zvariant v5.15.2
+  Downloaded zvariant_utils v4.2.1
+  Downloaded zbus v5.19.3
+   Compiling num-traits v0.2.19
+   Compiling zvariant_utils v4.2.1
+   Compiling num-integer v0.1.47
+   Compiling zvariant_derive v5.15.1
+   Compiling num-bigint v0.4.8
+   Compiling zvariant v5.15.2
+   Compiling zbus_names v4.3.5
+   Compiling num-rational v0.4.2
+   Compiling zbus_macros v5.19.3
+   Compiling num-iter v0.1.46
+   Compiling num-complex v0.4.6
+   Compiling num v0.4.3
+   Compiling claude-rust-core v0.1.0 (/home/user/nexus-engine/claude-rust/core)
+   Compiling nexus-sheet v0.1.0 (/home/user/nexus-engine/crates/nexus-sheet)
+   Compiling zbus v5.19.3
+   Compiling secret-service v5.2.0
+   Compiling zbus-secret-service-keyring-store v1.0.1
+   Compiling keyring v4.2.0
+error[E0618]: expected function, found `bool`
+   --> core/src/setup_host.rs:262:57
+    |
+104 | fn suggested_checkout(env: &SetupEnv) -> Option<String> {
+    | ------------------------------------------------------- this function of the same name is available here, but it's shadowed by the local binding
+...
+217 |     let (checkout, suggested_checkout) = match checkout_raw {
+    |                    ------------------ `suggested_checkout` has type `bool`
+...
+262 |         "suggestedCheckout": checkout.is_none().then(|| suggested_checkout(env)).flatten(),
+    |                                                         ^^^^^^^^^^^^^^^^^^-----
+    |                                                         |
+    |                                                         call expression requires function
+
+For more information about this error, try `rustc --explain E0618`.
+error: could not compile `claude-rust-core` (lib) due to 1 previous error
+warning: build failed, waiting for other jobs to finish...
+error: could not compile `claude-rust-core` (lib test) due to 1 previous error
+STEP FAILED: cargo test --locked -p claude-rust-core

@@ -198,9 +198,27 @@ What public benchmarks say about this kept adapter, 2026-12-26, with [`dst_effec
 - What the answers show: they became 17 % shorter (247 tokens instead of 299 on average), steps are left out, and the numbers
   go wrong. One of the 19 lost answers only ended with another number, the other 18 are mistakes.
 - The likely cause, not proven yet: this lesson used `--text reference`. The student then learns the short wording of the rows,
-  with the teacher's word probabilities along that wording, and not how the teacher itself works a question out.
-  `--text teacher`, the default, has not been measured with a benchmark. Until it is, look at
+  with the teacher's word probabilities along that wording, and not how the teacher itself works a question out. No harm was
+  seen with the two other texts (next table). Look at
   [`nexus-distil effect`](../commands/nexus-distil.md#before-and-after) before you switch an adapter on.
+
+**Which text helps?** (row DST-16). The pilot was repeated with other lesson texts, with the same models, steps, learning
+rate and held-out rows. Fixed beforehand: a text does harm when the job's own answer check says `worse`.
+
+| Lesson text | Rows used | Held-out loss | Right before, after (of 100) | Gained, lost | Verdict |
+|---|---|---|---|---|---|
+| The rows' own short answers (`reference`, the pilot; judged by GSM8K, table above) | 300 | 14 % lower | 51, 38 | 6, 19 | **`worse`** |
+| The student's own answers (`student`, [run](../../HistoryTest/runs/2026-12-26_215600Z_distil_2ba04ca/RUN.md)) | 140, most of them twice | 7 % lower | 48, 49 | 13, 12 | `no_clear_difference` |
+| The teacher's own worked answers, only those with the right result ([run](../../HistoryTest/runs/2026-12-26_224200Z_distil_2ba04ca/RUN.md)) | 142, most of them twice | 8 % lower | 48, 48 | 13, 13 | `no_clear_difference` |
+
+- **No harm is seen with either text, and no gain either.** The default, `--text teacher`, stays. That the short wording of the
+  rows made the pilot's student worse is the likely reason, not a proof: that lesson also had more rows.
+- The loss fell in all three lessons, while the answers went down, up by one and nowhere. The loss does not tell them apart; the
+  answer check does.
+- Limits: one pair of small models, one skill, 300 steps, 100 questions. With about 26 changed answers a difference shows only
+  from about 10 points on, so a smaller harm or gain would not have been seen. The first line was judged on benchmark questions
+  and the other two on held-out rows of the same kind: compare before and after within a line, not the lines with each other.
+- Whether more steps on more rows help is what the long lesson on the PC asks (DST-PC-2, plan section 13).
 
 ## Dependencies
 
