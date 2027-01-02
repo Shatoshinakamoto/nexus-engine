@@ -238,6 +238,20 @@ fn media_turn_path(o: &Map<String, Value>) -> Result<String, String> {
     }
 }
 
+/// The runtime's media job id, `flow_` and 32 lower-case hex digits.
+///
+/// # Security
+/// One fixed shape, so the path cannot leave the route (CWE-22).
+fn media_job_id(o: &Map<String, Value>) -> Result<&str, String> {
+    o.get("job")
+        .and_then(Value::as_str)
+        .filter(|id| {
+            id.strip_prefix("flow_")
+                .is_some_and(|h| h.len() == 32 && h.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f')))
+        })
+        .ok_or_else(|| "Invalid job".to_string())
+}
+
 /// The path of one stored output (LTX-D2; the same rule as outputPath in claude-ui endpoints.ts).
 ///
 /// # Errors
@@ -1073,6 +1087,11 @@ fn runtime(action: &str, b: Option<&Value>) -> Result<EndpointCall, String> {
         "generatorsGet" => EndpointCall::get("/v1/nexus/generators"),
         "outputsList" => EndpointCall::get("/v1/nexus/production/outputs"),
         "outputGet" => EndpointCall::get(output_path(&o)?),
+        // Media tools (DSV-50..57). SECURITY: same rules as endpoints.ts: documented keys only, job ids of one shape.
+        "mediaTools" => EndpointCall::get("/v1/nexus/media/tools"),
+        "mediaFlowRun" => EndpointCall::post("/v1/nexus/media/flow/run", Value::Object(pick_keys(&o, &["flow", "inputs", "keep"]))),
+        "mediaFlowJob" => EndpointCall::get(format!("/v1/nexus/media/flow/jobs/{}", media_job_id(&o)?)),
+        "mediaFlowCancel" => EndpointCall::post("/v1/nexus/media/flow/cancel", serde_json::json!({ "job": media_job_id(&o)? })),
         "tasksList" => EndpointCall::get("/v1/nexus/tasks"),
         // Network training and adapter generations (NT-09). SECURITY: documented keys only (CWE-20, CWE-915); both
         // changes are sensitive actions (native confirmation + audit). A generation change is limited to enable,

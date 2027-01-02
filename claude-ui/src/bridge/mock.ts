@@ -1240,6 +1240,10 @@ export function createMockBridge(): Bridge {
       case "generatorsGet":
       case "outputsList":
       case "outputGet":
+      case "mediaTools":
+      case "mediaFlowRun":
+      case "mediaFlowJob":
+      case "mediaFlowCancel":
       case "taskGet":
       case "taskCancel":
         return { ok: false, error: ONLY_IN_THE_RUNTIME, status: 503, code: "E_UPSTREAM" };

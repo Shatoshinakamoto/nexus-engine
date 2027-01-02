@@ -11,6 +11,7 @@
  *          3x faster per 512 px picture end to end on a cloud CPU, lower detail) or "Full quality".
  * LTX-D1 / LTX-E7 (2026-12-26): the recipe gallery (components/StudioRecipes.tsx) at the top, and the memory plan in the
  *          Image card: a size that does not fit is greyed out with its numbers, a tight one asks first.
+ * DSV-50..57 (2027-01-02): the media tools card (components/MediaTools.tsx): edit sound, speech and pictures.
  * LTX-D2 (2026-12-26): the stored files at the end of the page (components/StudioAssets.tsx).
  * Security:
  *  - The runtime runs the same checks as its public routes (limits, consent, prompt content gate) before any audio,
@@ -25,6 +26,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Badge, Button, Callout, Card, Field, Input, KeyValues, Page, Segmented, TextArea } from "../components/ui";
+import { MediaTools } from "../components/MediaTools";
 import { StudioAssets, type ChosenPicture } from "../components/StudioAssets";
 import { PlanLine, sizeOptions, StudioRecipes, TightDialog, useSizePlans } from "../components/StudioRecipes";
 import { planWords, type SizePlan } from "../lib/mediaStudio";
@@ -439,6 +441,7 @@ export function StudioView() {
   // The list of stored files is read again when anything on this page is finished.
   const [made, setMade] = useState(0);
   const onMade = useCallback(() => setMade((n) => n + 1), []);
+  const [edited, setEdited] = useState(0);
   const [change, setChange] = useState<ChosenPicture | null>(null);
   const [canChange, setCanChange] = useState(false);
   return (
@@ -452,7 +455,8 @@ export function StudioView() {
       <Generator kind="music" onMade={onMade} />
       <Generator kind="speech" onMade={onMade} />
       <ImageGenerator recipesEnded={recipesEnded} onMade={onMade} />
-      <StudioAssets refresh={`${made} ${recipesEnded}`} onChange={canChange ? setChange : undefined} />
+      <MediaTools onStored={() => setEdited((n) => n + 1)} />
+      <StudioAssets refresh={`${made} ${recipesEnded} ${edited}`} onChange={canChange ? setChange : undefined} />
     </Page>
   );
 }

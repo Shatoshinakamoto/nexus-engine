@@ -118,6 +118,13 @@ function outputPath(b: unknown): string {
   return `/v1/nexus/production/outputs/${id}`;
 }
 
+// SECURITY: the runtime's media job id shape, so the path can't leave the route (CWE-22).
+function mediaJobId(b: unknown): string {
+  const id = obj(b).job;
+  if (typeof id !== "string" || !/^flow_[0-9a-f]{32}$/.test(id)) throw new Error("Invalid job");
+  return id;
+}
+
 function wfJobId(b: unknown): string {
   const id = param(obj(b).job_id, "");
   // SECURITY: workflow-v1 job id must be one safe path segment without dots or slashes (CWE-22).
@@ -809,6 +816,12 @@ export const RUNTIME_ENDPOINTS: Record<RuntimeAction, Builder> = {
   generatorsGet: () => ({ method: "GET", path: "/v1/nexus/generators" }),
   outputsList: () => ({ method: "GET", path: "/v1/nexus/production/outputs" }),
   outputGet: (b) => ({ method: "GET", path: outputPath(b) }),
+  // Media tools (DSV-50..57, docs/features/media-tools.md). SECURITY: documented keys only (CWE-915); the runtime checks
+  // the whole flow, every file and every setting before anything runs.
+  mediaTools: () => ({ method: "GET", path: "/v1/nexus/media/tools" }),
+  mediaFlowRun: (b) => ({ method: "POST", path: "/v1/nexus/media/flow/run", body: pick(obj(b), ["flow", "inputs", "keep"]) }),
+  mediaFlowJob: (b) => ({ method: "GET", path: `/v1/nexus/media/flow/jobs/${mediaJobId(b)}` }),
+  mediaFlowCancel: (b) => ({ method: "POST", path: "/v1/nexus/media/flow/cancel", body: { job: mediaJobId(b) } }),
   tasksList: () => ({ method: "GET", path: "/v1/nexus/tasks" }),
   taskGet: (b) => {
     const id = taskId(b);

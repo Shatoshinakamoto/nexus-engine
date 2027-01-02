@@ -370,6 +370,11 @@ export const RUNTIME_ACTIONS = [
   // Studio's stored files (LTX-D2): the list, and one file as `{media_type, base64}`.
   "outputsList",
   "outputGet",
+  // Media tools (DSV-50..57).
+  "mediaTools",
+  "mediaFlowRun",
+  "mediaFlowJob",
+  "mediaFlowCancel",
   "tasksList",
   "taskGet",
   "taskCancel",
