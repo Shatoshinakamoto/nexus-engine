@@ -318,41 +318,7 @@ Check: a used or old grant is refused; a revoked phone gets refused on its next 
 
 *Mock-up. Not built. Values are invented.*
 
-#### `CSH-31`, `CSH-50`, `CSH-55`: scores, votes and reports on a listing
-
-1. Screens live in `claude-ui/src/components/CommunityHub.tsx` and `CommunityItems.tsx`; the runtime routes are in `crates/nexus-runtime/src/share_hub.rs` (`/v1/nexus/swarm/share/hub/*`).
-2. `CSH-31`: show measured score and speed for this hardware class. Its status says it waits for host cards in the scores export (`NBS-43..45`). Check that first.
-3. `CSH-50`: offer "It worked" and "It did not" only after the item was used on this computer; sign with `crates/nexus-share/src/vote.rs`; say before sending that the vote is public.
-4. `CSH-55`: a reason picked from a list, sent to the moderation queue built in `CSH-19` (`hub_moderation.ts` in the private repository).
-
-Check: no vote button for an unused item; a second vote replaces the first; a report with text outside the list is refused.
-
-![Mock-up, not the real app: a listing with measured score, vote buttons and report](build-guide/mock-csh-listing.png)
-
-*Mock-up. Not built. Values are invented.*
-
-#### `CSH-51` keep available, `CSH-53` collections
-
-1. `CSH-51`: a button that signs a lease with `crates/nexus-share/src/lease.rs` for 14 days, with a stop button. Recruit picks (`recruit.rs`) run only while the switch is on.
-2. `CSH-53`: a new signed manifest kind listing items by content id. The Rust, Go and IDE readers change together, and an old reader must refuse it cleanly.
-3. Installing shows every item, its size and licence in one review.
-
-Check: an expired lease stops counting; a collection with one tampered item installs nothing.
-
-![Mock-up, not the real app: a collection with install and keep-available](build-guide/mock-csh-keep-collections.png)
-
-*Mock-up. Not built. Values are invented.*
-
-#### `CSH-57` publisher page
-
-1. Query the local index (`crates/nexus-share/src/index.rs`, which already filters by publisher keys).
-2. Show all items of one key, the verified badge, first seen and conflicting releases. Add the "tell me" switch only if `CSH-54` is built with it.
-
-Check: two different manifests for one name and version show as a conflict.
-
-![Mock-up, not the real app: a publisher page](build-guide/mock-csh-publisher.png)
-
-*Mock-up. Not built. Values are invented.*
+`CSH-28`, `31`, `34`, `36`, `37`, `43`, `47` and `49` to `55`, and `CSH-57`, belong to another Claude thread. Do not build them.
 
 `SHP-7`, `SHP-19` and `SHP-21` are built by another Claude thread and wait for a merge (branch `claude/shp-eng2-all`).
 Do not build them.
