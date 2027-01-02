@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "aee91bc4338e312064cdec2f735bce92b4ac6b084e1395f7f1d6445e8ff55df5",
+   "size": 1726
+  },
+  "command.txt": {
+   "sha256": "2b9b1a71f322a0ac9868883acbaae840d5857ea32643f0cbcb34b52ffcec5acf",
+   "size": 270
+  },
+  "environment.md": {
+   "sha256": "310d756d83aebb3bfb614e0408f007e3f0f404940c717c3d72bae4688290dc73",
+   "size": 202
+  },
+  "logs/output.log": {
+   "sha256": "55c0a51fe0318ad9ceaa68fecfd3fff5315ffcb06d689704ba1dd2b4db714a3e",
+   "size": 175922
+  },
+  "results/summary.nxs": {
+   "sha256": "b1a36efbd97e0868f11d92a8d1d6ef423c47f6ebfc290d786854f951979126a9",
+   "size": 439
+  },
+  "results/summary.txt": {
+   "sha256": "43f1c82a5633acaeedef18e6811105bb9b092e69b379db69340ffca81b52e6cd",
+   "size": 258
+  }
+ },
+ "previous": {
+  "manifest_sha256": "ec478606c4fd5b778553d862aaa2cbcd68976c226a6e12ae4bc925ef644cc8fd",
+  "run_id": "2027-01-02_130440Z_media-joint2_6108d04"
+ },
+ "run": {
+  "area": "media-joint2",
+  "branch_or_pr": "claude/project-thread-teq3go",
+  "collected_utc": "",
+  "commit": "6108d0415e07c7e21fd51745b1353d00451b4995",
+  "count_unit": "tests",
+  "date_utc": "2027-01-02T13:09:28Z",
+  "dirty": false,
+  "duration_s": 248.2,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2027-01-02_130928Z_media-joint2_6108d04",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 2186,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "secret": 54
+   }
+  },
+  "requested_by": "claude",
+  "shortened_logs": [],
+  "skipped": 14,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Runtime library, media and P2P tests on the second joint base, one compile job",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

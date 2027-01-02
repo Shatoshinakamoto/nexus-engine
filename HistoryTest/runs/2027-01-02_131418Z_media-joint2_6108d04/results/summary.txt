@@ -1,0 +1,11 @@
+id: 2027-01-02_131418Z_media-joint2_6108d04
+verdict: fail
+verdict_reason: The command ended with exit code 1.
+passed: 34
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 1
+duration_s: 80.7
+commit: 6108d0415e07c7e21fd51745b1353d00451b4995
+machine: cloud

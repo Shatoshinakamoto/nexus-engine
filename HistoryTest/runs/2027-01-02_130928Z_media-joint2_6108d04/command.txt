@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+cargo test -j 1 --locked --no-fail-fast -p nexus-runtime --lib --test media_plan_route --test ltx_media_studio --test ltx_media_licence_gate --test p2p_profile --test p2p_control_routes -p nexus-p2p-profile

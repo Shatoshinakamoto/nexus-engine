@@ -1,0 +1,11 @@
+id: 2027-01-02_131635Z_media-joint2_6108d04
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 14.4
+commit: 6108d0415e07c7e21fd51745b1353d00451b4995
+machine: cloud
