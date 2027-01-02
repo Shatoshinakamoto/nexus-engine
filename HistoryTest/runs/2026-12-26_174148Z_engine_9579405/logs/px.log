@@ -1,0 +1,84 @@
+warning: unused workspace dependency `nexus-ir`
+  --> Cargo.toml:96:1
+   |
+96 | nexus-ir = { path = "crates/nexus-ir" }
+   | ^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_dependencies` is set to `warn` by default
+help: consider removing the workspace dependency `nexus-ir`
+warning: unused workspace dependency `nexus-proxy`
+  --> Cargo.toml:95:1
+   |
+95 | nexus-proxy = { path = "crates/nexus-proxy" }
+   | ^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `nexus-proxy`
+warning: unused field `authors` in `workspace.package`
+  --> Cargo.toml:88:1
+   |
+88 | authors = ["NEXUS Engine Contributors"]
+   | ^^^^^^^
+   |
+   = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
+help: consider removing the field `workspace.package.authors`
+warning: workspace (manifest) generated 3 warnings
+   Compiling nexus-pq-sign v0.1.0 (/home/user/nexus-engine/crates/nexus-pq-sign)
+   Compiling nexus-redact v0.1.0 (/home/user/nexus-engine/crates/nexus-redact)
+   Compiling nexus-store v0.1.0 (/home/user/nexus-engine/crates/nexus-store)
+   Compiling nexus-embodb v0.1.0 (/home/user/nexus-engine/crates/nexus-embodb)
+   Compiling nexus-ternary-kernels v0.1.0 (/home/user/nexus-engine/crates/nexus-ternary-kernels)
+   Compiling nexus-p2p-profile v0.1.0 (/home/user/nexus-engine/crates/nexus-p2p-profile)
+   Compiling nexus-catdb v0.1.0 (/home/user/nexus-engine/crates/nexus-catdb)
+   Compiling nexus-airlock v0.1.0 (/home/user/nexus-engine/crates/nexus-airlock)
+   Compiling nexus-share v0.1.0 (/home/user/nexus-engine/crates/nexus-share)
+   Compiling nexus-detect v0.1.0 (/home/user/nexus-engine/crates/nexus-detect)
+   Compiling nexus-bench v0.1.0 (/home/user/nexus-engine/crates/nexus-bench)
+   Compiling nexus-runtime v0.1.0 (/home/user/nexus-engine/crates/nexus-runtime)
+   Compiling nexus-sitelearn v0.1.0 (/home/user/nexus-engine/crates/nexus-sitelearn)
+   Compiling nexus-ollama v0.1.0 (/home/user/nexus-engine/crates/nexus-ollama)
+   Compiling nexus-distil v0.1.0 (/home/user/nexus-engine/crates/nexus-distil)
+   Compiling nexus-mesh v0.1.0 (/home/user/nexus-engine/crates/nexus-mesh)
+   Compiling nexus-packer v0.1.0 (/home/user/nexus-engine/crates/nexus-packer)
+   Compiling nexus-fm-sys v0.1.0 (/home/user/nexus-engine/crates/nexus-fm-sys)
+   Compiling nexus-router9 v0.1.0 (/home/user/nexus-engine/crates/nexus-router9)
+   Compiling nexus-swarm v0.1.0 (/home/user/nexus-engine/crates/nexus-swarm)
+   Compiling nexus-gpu-backends v0.1.0 (/home/user/nexus-engine/crates/nexus-gpu-backends)
+   Compiling nexus-proxy v0.1.0 (/home/user/nexus-engine/crates/nexus-proxy)
+    Finished `test` profile [unoptimized] target(s) in 3m 30s
+     Running unittests src/lib.rs (/dev/shm/tgt/debug/build/nexus-proxy/3ed4284bbbe16cd6/out/nexus_proxy-3ed4284bbbe16cd6)
+
+running 31 tests
+test offline::tests::offline_off_allows_everything ... ok
+test offline::tests::loopback_detection_is_strict ... ok
+test offline::tests::allow_lan_p2p_is_carried_but_not_yet_enforced_here ... ok
+test offline::tests::offline_on_allows_only_loopback ... ok
+test offline::tests::refusal_message_never_echoes_the_path_or_query ... ok
+test routes::offline::tests::the_body_takes_two_booleans_and_nothing_else ... ok
+test routes::workflows::workflow_ingress_auth_tests::desktop_calls_fit_the_request_types ... ok
+test routes::workflows::workflow_ingress_auth_tests::management_token_is_required_and_compared_exactly ... ok
+test routes::workflows::workflow_ingress_auth_tests::principals_reach_only_their_own_scope_and_the_operator_reaches_all ... ok
+test workflow_contract::tests::accepts_shared_read_only_workflow_fixture ... ok
+test workflow_contract::tests::accepts_valid_dag ... ok
+test workflow_contract::tests::rejects_cycles ... ok
+test workflow_contract::tests::rejects_duplicate_json_struct_fields ... ok
+test workflow_contract::tests::rejects_duplicate_task_ids ... ok
+test workflow_contract::tests::rejects_invalid_deadline ... ok
+test workflow_contract::tests::rejects_invalid_metadata_and_unbounded_values ... ok
+test workflow_contract::tests::rejects_missing_dependencies ... ok
+test workflow_contract::tests::rejects_shared_invalid_workflow_fixtures ... ok
+test workflow_contract::tests::rejects_unknown_fields ... ok
+test workflow_contract::tests::strict_parser_allows_scalar_metadata_null ... ok
+test workflow_contract::tests::strict_parser_rejects_duplicate_keys_at_every_depth ... ok
+test workflow_contract::tests::strict_parser_rejects_excessive_nesting ... ok
+test workflow_contract::tests::strict_parser_rejects_null_outside_metadata ... ok
+test workflow_contract::tests::validates_rfc3339_timestamp_offsets_and_fraction ... ok
+test workflow_guard::tests::u26_stage_model_routing_and_cost_ledger_budget_guard ... ok
+test workflow_guard::tests::wfr7_tenant_isolated_artifact_store_and_digest_verification ... ok
+test workflow_guard::tests::wfr8_worker_policy_enforces_lease_model_budget_and_no_shell ... ok
+test workflow_guard::tests::wfr9_approval_binding_and_honest_verification_outcomes ... ok
+test tests::test_declarative_workflow_execution ... ok
+test workflow_contract::tests::persists_only_validated_jobs_and_initial_readiness ... ok
+test routes::tools::approval_tests::a_held_workflow_step_pauses_the_run_and_takes_its_id_back ... ok
+
+test result: ok. 31 passed; 0 failed; 0 ignored; 0 measured; 181 filtered out; finished in 0.03s
+

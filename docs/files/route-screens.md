@@ -10,9 +10,9 @@ the routes in `claude-ui/src/shared/endpoints.ts` (CWE-749).
 
 | Reached | Routes |
 |---|---|
-| On a screen | 250 |
-| A screen uses another route for the same thing | 107 |
-| For other programs | 126 |
+| On a screen | 284 |
+| A screen uses another route for the same thing | 100 |
+| For other programs | 123 |
 | For developers | 155 |
 | Open: a screen is planned | 61 |
 
@@ -25,12 +25,12 @@ the routes in `claude-ui/src/shared/endpoints.ts` (CWE-749).
 | `GET /api/tags` | proxy | Chat, Home, Models, Settings, Swarm |
 | `GET /api/version` | proxy | the standard address other programs use; the Chat, Studio and Models pages offer the same through the app |
 | `GET /health` | proxy | Help, ModelWorkshop, Runtime |
-| `GET /nexus/artifacts` | proxy | a page shows the same facts through another route |
+| `GET /nexus/artifacts` | proxy | Memory |
 | `GET /nexus/artifacts/:id/slice` | proxy | a page shows the same facts through another route |
 | `GET /nexus/config` | proxy | Chat, Settings |
 | `GET /nexus/events` | proxy | a page shows the same facts through another route |
 | `GET /nexus/failures` | proxy | Memory |
-| `GET /nexus/graph` | proxy | a page shows the same facts through another route |
+| `GET /nexus/graph` | proxy | Memory |
 | `GET /nexus/memories` | proxy | Memory |
 | `GET /nexus/metrics/tokens` | proxy | Router |
 | `GET /nexus/offline` | proxy | the app itself uses it when it starts, stops or asks |
@@ -39,7 +39,7 @@ the routes in `claude-ui/src/shared/endpoints.ts` (CWE-749).
 | `GET /nexus/state/details` | proxy | Memory |
 | `GET /nexus/state/summary` | proxy | Home, Memory |
 | `GET /nexus/tools` | proxy | Tools, Workflows |
-| `GET /nexus/tools/route` | proxy | a page shows the same facts through another route |
+| `GET /nexus/tools/route` | proxy | Tools |
 | `GET /v1/models` | proxy | Api, Chat, Help, Home, ModelWorkshop, Models, Router, Runtime, RuntimeRetrieval, Settings, Setup, Swarm |
 | `GET /v1/nexus/artifacts/:id/exists` | proxy | a page shows the same facts through another route |
 | `GET /v1/nexus/artifacts/:id/slice` | proxy | a page shows the same facts through another route |
@@ -56,9 +56,9 @@ the routes in `claude-ui/src/shared/endpoints.ts` (CWE-749).
 | `GET /v1/nexus/mcp/approvals` | proxy | the app itself uses it when it starts, stops or asks |
 | `GET /v1/nexus/mcp/tools` | proxy | a building block for programs that run inside NEXUS; it has no meaning on its own for a person |
 | `GET /v1/nexus/sessions/:id/authors` | proxy | a conversation that runs inside the runtime; Chat has undo, going back, branches and settings for its own conversations |
-| `GET /v1/nexus/workflows/:job_id` | proxy | called by the workers of a distributed run; the person starts and follows the run on Workflows |
+| `GET /v1/nexus/workflows/:job_id` | proxy | Workflows |
 | `GET /v1/nexus/workflows/:job_id/artifacts/:artifact_id` | proxy | called by the workers of a distributed run; the person starts and follows the run on Workflows |
-| `GET /v1/nexus/workflows/:job_id/events` | proxy | called by the workers of a distributed run; the person starts and follows the run on Workflows |
+| `GET /v1/nexus/workflows/:job_id/events` | proxy | Workflows |
 | `POST /api/chat` | proxy | the standard address other programs use; the Chat, Studio and Models pages offer the same through the app |
 | `POST /api/embed` | proxy | ModelWorkshop, Models |
 | `POST /api/generate` | proxy | many pages |
@@ -127,8 +127,8 @@ the routes in `claude-ui/src/shared/endpoints.ts` (CWE-749).
 | `GET /llm` | runtime | the standard address other programs use; the Chat, Studio and Models pages offer the same through the app |
 | `GET /nexus/generation/schema` | runtime | Models |
 | `GET /nexus/hardware/profile` | runtime | a page shows the same facts through another route |
-| `GET /nexus/models/explain` | runtime | a page shows the same facts through another route |
-| `GET /nexus/models/fit` | runtime | a page shows the same facts through another route |
+| `GET /nexus/models/explain` | runtime | Models |
+| `GET /nexus/models/fit` | runtime | Models |
 | `GET /nexus/models/inspect` | runtime | a page shows the same facts through another route |
 | `GET /nexus/models/list` | runtime | a page shows the same facts through another route |
 | `GET /nexus/models/stores` | runtime | Models |
@@ -153,7 +153,7 @@ the routes in `claude-ui/src/shared/endpoints.ts` (CWE-749).
 | `GET /v1/nexus/capabilities/checklist` | runtime | a description of a feature for programmers: fields, limits and formats |
 | `GET /v1/nexus/catdb/config` | runtime | ModelWorkshop |
 | `GET /v1/nexus/catdb/list` | runtime | ModelWorkshop |
-| `GET /v1/nexus/catdb/sites` | runtime | ModelWorkshop |
+| `GET /v1/nexus/catdb/sites` | runtime | ModelWorkshop, Studio |
 | `GET /v1/nexus/contracts/trap` | runtime | a description of a feature for programmers: fields, limits and formats |
 | `GET /v1/nexus/conversions/lineage` | runtime | a check of a proof, a record or a release, for tests and audits |
 | `GET /v1/nexus/convert/:job_id/scorecard` | runtime | Studio and the Model Workshop start this work as a task that can be followed and stopped |
@@ -177,7 +177,7 @@ the routes in `claude-ui/src/shared/endpoints.ts` (CWE-749).
 | `GET /v1/nexus/fit` | runtime | Models, Discover and the model cards show how well a model fits |
 | `GET /v1/nexus/gallery` | runtime | Activity, Chat, ModelWorkshop, Runtime, RuntimePublishPreview, Studio |
 | `GET /v1/nexus/gallery/:id` | runtime | Activity, Chat, ModelWorkshop, Runtime, RuntimePublishPreview, Studio |
-| `GET /v1/nexus/generators` | runtime | a description of a feature for programmers: fields, limits and formats |
+| `GET /v1/nexus/generators` | runtime | Activity, Chat, ModelWorkshop, Runtime, RuntimePublishPreview, Studio |
 | `GET /v1/nexus/governor/config` | runtime | FourthMode, Runtime |
 | `GET /v1/nexus/gpu/adapters` | runtime | RuntimeGpu |
 | `GET /v1/nexus/gpu/inventory` | runtime | RuntimeGpu |
@@ -197,6 +197,7 @@ the routes in `claude-ui/src/shared/endpoints.ts` (CWE-749).
 | `GET /v1/nexus/jobs/:job_id` | runtime | ModelWorkshop |
 | `GET /v1/nexus/jobs/:job_id/result` | runtime | ModelWorkshop |
 | `GET /v1/nexus/jobs/events` | runtime | a live stream; the pages read the same facts page by page |
+| `GET /v1/nexus/jobs/media-turn` | runtime | Activity, Chat, Develop, ModelWorkshop, Runtime, RuntimePublishPreview, Settings, Setup, Studio, Tools, Workflows |
 | `GET /v1/nexus/kv-umfs/consent` | runtime | open, UIX-40: added on 2026-12-28 to 2027-01-02 with no control on a screen yet |
 | `GET /v1/nexus/layer/api-shape/stats` | runtime | a building block for programs that run inside NEXUS; it has no meaning on its own for a person |
 | `GET /v1/nexus/layer/audit/verify` | runtime | a building block for programs that run inside NEXUS; it has no meaning on its own for a person |
@@ -211,6 +212,7 @@ the routes in `claude-ui/src/shared/endpoints.ts` (CWE-749).
 | `GET /v1/nexus/media/consent` | runtime | Activity, Chat, ModelWorkshop, Runtime, RuntimePublishPreview, Studio |
 | `GET /v1/nexus/media/fetch` | runtime | Studio, Gallery and Photo tools send files, show the finished works with their checks, and ask before a job starts |
 | `GET /v1/nexus/media/generation-record` | runtime | Studio, Gallery and Photo tools send files, show the finished works with their checks, and ask before a job starts |
+| `GET /v1/nexus/media/recipes` | runtime | Activity, Chat, ModelWorkshop, Runtime, RuntimePublishPreview, Studio |
 | `GET /v1/nexus/media/safeguards` | runtime | RuntimeMediaRules |
 | `GET /v1/nexus/memory/state` | runtime | the runtime plans and reserves memory itself when it loads a model; a person sets the limit in Models, This computer |
 | `GET /v1/nexus/mesh/audit` | runtime | called by other computers of a swarm or a mesh, or by the parts of a split model |
@@ -242,8 +244,8 @@ the routes in `claude-ui/src/shared/endpoints.ts` (CWE-749).
 | `GET /v1/nexus/physics/bandwidth-fit` | runtime | a building block for programs that run inside NEXUS; it has no meaning on its own for a person |
 | `GET /v1/nexus/production/eval-report/:output_digest` | runtime | a check of a proof, a record or a release, for tests and audits |
 | `GET /v1/nexus/production/modification-record` | runtime | a check of a proof, a record or a release, for tests and audits |
-| `GET /v1/nexus/production/outputs` | runtime | Studio, Gallery and Photo tools send files, show the finished works with their checks, and ask before a job starts |
-| `GET /v1/nexus/production/outputs/:id` | runtime | Studio, Gallery and Photo tools send files, show the finished works with their checks, and ask before a job starts |
+| `GET /v1/nexus/production/outputs` | runtime | Studio |
+| `GET /v1/nexus/production/outputs/:id` | runtime | Develop, Runtime, Settings, Setup, Tools, Workflows |
 | `GET /v1/nexus/production/outputs/:id/c2pa` | runtime | Studio, Gallery and Photo tools send files, show the finished works with their checks, and ask before a job starts |
 | `GET /v1/nexus/production/records` | runtime | ModelWorkshop, Models |
 | `GET /v1/nexus/production/safety-status` | runtime | Studio, Gallery and Photo tools send files, show the finished works with their checks, and ask before a job starts |
@@ -276,13 +278,22 @@ the routes in `claude-ui/src/shared/endpoints.ts` (CWE-749).
 | `GET /v1/nexus/swarm/bench/status` | runtime | a check of a proof, a record or a release, for tests and audits |
 | `GET /v1/nexus/swarm/peers` | runtime | Swarm |
 | `GET /v1/nexus/swarm/settings` | runtime | ModelWorkshop, RuntimeDiagnostics, Swarm |
+| `GET /v1/nexus/swarm/share/changes` | runtime | Swarm |
+| `GET /v1/nexus/swarm/share/collection` | runtime | Swarm |
 | `GET /v1/nexus/swarm/share/fit` | runtime | Swarm |
+| `GET /v1/nexus/swarm/share/hardware` | runtime | Swarm |
 | `GET /v1/nexus/swarm/share/hub/status` | runtime | Swarm |
 | `GET /v1/nexus/swarm/share/installed` | runtime | Swarm |
 | `GET /v1/nexus/swarm/share/ipfs/status` | runtime | Swarm |
-| `GET /v1/nexus/swarm/share/manifest` | runtime | called by other computers of a swarm or a mesh, or by the parts of a split model |
+| `GET /v1/nexus/swarm/share/keep` | runtime | Swarm |
+| `GET /v1/nexus/swarm/share/manifest` | runtime | Swarm |
+| `GET /v1/nexus/swarm/share/proof` | runtime | Swarm |
+| `GET /v1/nexus/swarm/share/publisher` | runtime | Swarm |
+| `GET /v1/nexus/swarm/share/publishers` | runtime | Swarm |
+| `GET /v1/nexus/swarm/share/related` | runtime | Swarm |
 | `GET /v1/nexus/swarm/share/search` | runtime | Swarm |
 | `GET /v1/nexus/swarm/share/status` | runtime | Swarm |
+| `GET /v1/nexus/swarm/share/votes` | runtime | Swarm |
 | `GET /v1/nexus/swarm/status` | runtime | Swarm |
 | `GET /v1/nexus/sweeps/:id/certificate` | runtime | Studio and the Model Workshop start this work as a task that can be followed and stopped |
 | `GET /v1/nexus/sweeps/:id/heatmap` | runtime | Studio and the Model Workshop start this work as a task that can be followed and stopped |
@@ -345,6 +356,7 @@ the routes in `claude-ui/src/shared/endpoints.ts` (CWE-749).
 | `POST /v1/nexus/adapters/library/remove` | runtime | ModelWorkshop |
 | `POST /v1/nexus/adapters/merge` | runtime | a building block with raw numbers of adapter weights; Model Workshop trains, adds and combines add-ons from files |
 | `POST /v1/nexus/adapters/validate` | runtime | a building block with raw numbers of adapter weights; Model Workshop trains, adds and combines add-ons from files |
+| `POST /v1/nexus/alternatives` | runtime | several answers from one prompt in one pass, for programs; Chat has no control for it yet |
 | `POST /v1/nexus/approval-surface/audit` | runtime | open, UIX-40: added on 2026-12-28 to 2027-01-02 with no control on a screen yet |
 | `POST /v1/nexus/audio/generate` | runtime | Studio and the Model Workshop start this work as a task that can be followed and stopped |
 | `POST /v1/nexus/audio/generate/stream` | runtime | Studio and the Model Workshop start this work as a task that can be followed and stopped |
@@ -360,10 +372,10 @@ the routes in `claude-ui/src/shared/endpoints.ts` (CWE-749).
 | `POST /v1/nexus/black-hole/self-cost` | runtime | open, UIX-40: added on 2026-12-28 to 2027-01-02 with no control on a screen yet |
 | `POST /v1/nexus/capabilities/execute` | runtime | a description of a feature for programmers: fields, limits and formats |
 | `POST /v1/nexus/catdb/config` | runtime | ModelWorkshop |
-| `POST /v1/nexus/catdb/op` | runtime | ModelWorkshop |
+| `POST /v1/nexus/catdb/op` | runtime | ModelWorkshop, Studio |
 | `POST /v1/nexus/catdb/sites/config` | runtime | Memory, Learn a site changes the settings that are safe to change in a window; the whole file stays with the operator |
-| `POST /v1/nexus/catdb/sites/op` | runtime | ModelWorkshop |
-| `POST /v1/nexus/catdb/sites/settings` | runtime | ModelWorkshop |
+| `POST /v1/nexus/catdb/sites/op` | runtime | ModelWorkshop, Studio |
+| `POST /v1/nexus/catdb/sites/settings` | runtime | ModelWorkshop, Studio |
 | `POST /v1/nexus/chimera/align-vocab` | runtime | joins layers of two models as an experiment; the result has to be trained before it is useful |
 | `POST /v1/nexus/chimera/graft` | runtime | joins layers of two models as an experiment; the result has to be trained before it is useful |
 | `POST /v1/nexus/cogentic` | runtime | Research |
@@ -468,6 +480,7 @@ the routes in `claude-ui/src/shared/endpoints.ts` (CWE-749).
 | `POST /v1/nexus/jobs/image` | runtime | Studio and the Model Workshop start this work as a task that can be followed and stopped |
 | `POST /v1/nexus/jobs/lora-train` | runtime | ModelWorkshop, Swarm |
 | `POST /v1/nexus/jobs/media-adapter` | runtime | Studio and the Model Workshop start this work as a task that can be followed and stopped |
+| `POST /v1/nexus/jobs/media-turn` | runtime | Activity, Chat, Develop, ModelWorkshop, Runtime, RuntimePublishPreview, Settings, Setup, Studio, Tools, Workflows |
 | `POST /v1/nexus/jobs/merge` | runtime | Studio and the Model Workshop start this work as a task that can be followed and stopped |
 | `POST /v1/nexus/jobs/native` | runtime | Studio and the Model Workshop start this work as a task that can be followed and stopped |
 | `POST /v1/nexus/jobs/preview` | runtime | Studio and the Model Workshop start this work as a task that can be followed and stopped |
@@ -489,7 +502,8 @@ the routes in `claude-ui/src/shared/endpoints.ts` (CWE-749).
 | `POST /v1/nexus/media/generation-record` | runtime | Studio, Gallery and Photo tools send files, show the finished works with their checks, and ask before a job starts |
 | `POST /v1/nexus/media/generation-record/verify` | runtime | Studio, Gallery and Photo tools send files, show the finished works with their checks, and ask before a job starts |
 | `POST /v1/nexus/media/job-check` | runtime | Studio, Gallery and Photo tools send files, show the finished works with their checks, and ask before a job starts |
-| `POST /v1/nexus/media/plan` | runtime | Studio, Gallery and Photo tools send files, show the finished works with their checks, and ask before a job starts |
+| `POST /v1/nexus/media/plan` | runtime | Activity, Chat, ModelWorkshop, Runtime, RuntimePublishPreview, Studio |
+| `POST /v1/nexus/media/recipes/resolve` | runtime | Studio, Gallery and Photo tools send files, show the finished works with their checks, and ask before a job starts |
 | `POST /v1/nexus/media/safeguards/preset` | runtime | each rule is switched by itself, with its own warning; one click for all of them would skip those warnings |
 | `POST /v1/nexus/media/safeguards/toggle` | runtime | RuntimeMediaRules |
 | `POST /v1/nexus/media/upload` | runtime | Studio, Gallery and Photo tools send files, show the finished works with their checks, and ask before a job starts |
@@ -653,12 +667,22 @@ the routes in `claude-ui/src/shared/endpoints.ts` (CWE-749).
 | `POST /v1/nexus/swarm/share/hub/sync` | runtime | Swarm |
 | `POST /v1/nexus/swarm/share/ipfs/fetch` | runtime | Swarm |
 | `POST /v1/nexus/swarm/share/ipfs/pin` | runtime | Swarm |
+| `POST /v1/nexus/swarm/share/keep` | runtime | Swarm |
+| `POST /v1/nexus/swarm/share/keep/help` | runtime | Swarm |
+| `POST /v1/nexus/swarm/share/keep/stop` | runtime | Swarm |
+| `POST /v1/nexus/swarm/share/keepers` | runtime | Swarm |
 | `POST /v1/nexus/swarm/share/list` | runtime | Swarm |
+| `POST /v1/nexus/swarm/share/needed` | runtime | Swarm |
 | `POST /v1/nexus/swarm/share/pack` | runtime | Swarm |
+| `POST /v1/nexus/swarm/share/publishers` | runtime | Swarm |
 | `POST /v1/nexus/swarm/share/remove` | runtime | Swarm |
+| `POST /v1/nexus/swarm/share/report` | runtime | Swarm |
 | `POST /v1/nexus/swarm/share/seed` | runtime | Swarm |
+| `POST /v1/nexus/swarm/share/space` | runtime | Swarm |
 | `POST /v1/nexus/swarm/share/stop` | runtime | Swarm |
 | `POST /v1/nexus/swarm/share/use` | runtime | Swarm |
+| `POST /v1/nexus/swarm/share/vote` | runtime | Swarm |
+| `POST /v1/nexus/swarm/share/votes` | runtime | Swarm |
 | `POST /v1/nexus/swarm/validate-board` | runtime | open, UIX-40: added on 2026-12-28 to 2027-01-02 with no control on a screen yet |
 | `POST /v1/nexus/sweep/run` | runtime | Chat, RuntimeRetrieval |
 | `POST /v1/nexus/sweep/stream` | runtime | a live stream; the pages read the same facts page by page |

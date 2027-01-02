@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "17b2e834ceeea7814a0f4b492d2e23b92181ff66c4421dad41ae6d0e9bd58598",
+   "size": 1565
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "a3cd512370eb998b635a047265c17a62b387b1556c092b8b98a7027c4dd0c0c8",
+   "size": 124
+  },
+  "logs/winfix.log": {
+   "sha256": "a6cde96dce979cb429f7f4572621ced93ec7c1cdc96718c611094d76de3db677",
+   "size": 293
+  },
+  "results/summary.txt": {
+   "sha256": "c299895c9bc0bde0c5a55a08f9fe2757f32a488b19b63095e03007529162457b",
+   "size": 261
+  }
+ },
+ "previous": {
+  "manifest_sha256": "3255d62ea80789acf7769d1b5b64f773eff661be525e8cc2855e86010c77fe52",
+  "run_id": "2026-12-27_001116Z_engine_58efc87"
+ },
+ "run": {
+  "area": "proxy",
+  "branch_or_pr": "claude/windows-proxy-tests",
+  "collected_utc": "2026-12-27T00:43:05Z",
+  "commit": "619dc488dd865690be4d4d3ff8bf3a1318464031",
+  "count_unit": "",
+  "date_utc": "2026-12-27T00:43:05Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-27_004305Z_proxy_619dc48",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 42,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "Fix false safety claims in NEXUS",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Repairs for five nexus-proxy tests that fail on Windows",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

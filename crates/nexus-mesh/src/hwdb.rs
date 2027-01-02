@@ -1,3 +1,4 @@
+//! **Not connected (PRC-78):** no program, route or page uses this module yet; only its tests or examples do.
 // =============================================================================
 // File: crates/nexus-mesh/src/hwdb.rs
 // Purpose: Hardware-keyed encrypted SQLite-NX state database (encyclopedia CAP-280): the

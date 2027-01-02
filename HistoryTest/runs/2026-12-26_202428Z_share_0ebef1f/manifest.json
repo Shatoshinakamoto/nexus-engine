@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "709d73269721bedc4ad0d5cdbedcee35c2c4f5ca1b63a2f80c552de75e3c56ed",
+   "size": 1368
+  },
+  "command.txt": {
+   "sha256": "f5d24b701b148eff281e3e8802d616325e8974b4b71013a6b56fc02a164b55e6",
+   "size": 163
+  },
+  "environment.md": {
+   "sha256": "737dcb559586a6d32a4f5a0e5db7a08d1ab03c4e994ef8c09789156c7b5af33b",
+   "size": 195
+  },
+  "logs/output.log": {
+   "sha256": "6ea1ae9ad8d8bc0d0591f1c7a60469dedcf7bbfe3fe25687aceb357678928763",
+   "size": 4501
+  },
+  "results/summary.txt": {
+   "sha256": "64abdf61db33b94e7664fd14bf81853c1f2bee7873984fb823157203372f4468",
+   "size": 251
+  }
+ },
+ "previous": {
+  "manifest_sha256": "e31447772ff9d22dde929bbdbfd485a1d086b619923d4e91ba15e0ea4aca122c",
+  "run_id": "2026-12-26_202351Z_desktop_0ebef1f"
+ },
+ "run": {
+  "area": "share",
+  "branch_or_pr": "claude/project-thread-1v2ag8",
+  "collected_utc": "",
+  "commit": "0ebef1f00a6ea34d810fda730ff3ae9632868974",
+  "count_unit": "packages",
+  "date_utc": "2026-12-26T20:24:28Z",
+  "dirty": true,
+  "duration_s": 42.7,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-26_202428Z_share_0ebef1f",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 137,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "community-hub",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Hub gate with the terminal commands",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

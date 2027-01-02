@@ -203,7 +203,7 @@ export function AutoMatrixPanel({ onApplied }: { onApplied: () => void }) {
             </div>
           ) : null}
           <div className="small muted">
-            Apply saves the suggestion. The runtime uses its thread count from the next start, and its drafting, answer length and temperature from the next request. It saves the backend, context and memory values but does not use them yet.
+            Apply saves the suggestion. The runtime uses its thread count from the next start, and its drafting and answer length from the next request. The temperature stays as it is. It saves the backend, context and memory values but does not use them yet.
           </div>
         </div>
       </Card>

@@ -282,8 +282,8 @@ impl EncoderSpec {
 /// Biases of the `nomic-bert` linear layers are optional (v1.5 has none); `bert` requires them, as Hugging Face
 /// `BertModel` always has them. `jina-bert-v2` has BERT attention with biases and a GeGLU MLP (`ffn_gate`, `ffn_up`
 /// without biases). `modern-bert` is pre-LayerNorm without biases (all biases optional; layer 0 has no `attn_norm`).
-/// `nomic-bert-moe` uses dense SwiGLU on non-MoE layers and stacked `ffn_gate_exps`/`ffn_up_exps`/`ffn_down_exps`
-/// plus `ffn_gate_inp` on MoE layers. A cross-encoder adds the `cls.*` head of [`RankHead`].
+/// `nomic-bert-moe` has an MLP on non-MoE layers and stacked `ffn_up_exps`/`ffn_down_exps` plus `ffn_gate_inp` on
+/// MoE layers; with `ffn_gate`/`ffn_gate_exps` they are SwiGLU, without (nomic-embed-text v2) plain GELU. A cross-encoder adds the `cls.*` head of [`RankHead`].
 pub fn expected_encoder_tensors(
     spec: &EncoderSpec,
     vocab: usize,
@@ -345,14 +345,15 @@ pub fn expected_encoder_tensors(
                     t("attn_output_norm.weight", vec![h], true);
                     t("attn_output_norm.bias", vec![h], true);
                     t("ffn_gate_inp.weight", vec![ne, h], true);
-                    t("ffn_gate_exps.weight", vec![ne, ef, h], true);
+                    // Absent in nomic-embed-text v2: its experts are plain GELU layers, not gated ones.
+                    t("ffn_gate_exps.weight", vec![ne, ef, h], false);
                     t("ffn_up_exps.weight", vec![ne, ef, h], true);
                     t("ffn_down_exps.weight", vec![ne, h, ef], true);
                     t("layer_output_norm.weight", vec![h], true);
                     t("layer_output_norm.bias", vec![h], true);
                     continue;
                 }
-                t("ffn_gate.weight", vec![f, h], true);
+                t("ffn_gate.weight", vec![f, h], fam == "nomic-bert");
                 t("ffn_gate.bias", vec![f], false);
             }
             _ => {
@@ -463,7 +464,10 @@ fn rank_head_from_gguf(gguf: &GgufFile, family: &str, hidden: usize) -> Result<O
         labels,
         has_output: out.is_some(),
         // RoBERTa-style pair (`<s> A </s></s> B </s>`): the Jina v1 English tokenizer is a `RobertaTokenizer`.
-        double_sep: family == "jina-bert-v2" && kind != "bert" || pre == "roberta-bpe",
+        // So are the XLM-RoBERTa tokenizers (`t5`, a SentencePiece unigram model) of bge-reranker-v2-m3.
+        double_sep: family == "jina-bert-v2" && kind != "bert"
+            || pre == "roberta-bpe"
+            || kind == "t5",
         // BERT WordPiece pairs carry token type 1 on the second segment when the model has a type table.
         type_b: kind == "bert"
             && shape_of("token_types.weight").is_some_and(|s| s.first().is_some_and(|&n| n >= 2)),
@@ -497,6 +501,8 @@ pub fn encoder_spec_from_gguf(gguf: &GgufFile) -> Result<Option<EncoderSpec>> {
     let hidden = need("embedding_length")?;
     let token_types = match shape_of("token_types.weight") {
         Some(s) if s.len() == 2 => s[0],
+        // One segment only (XLM-RoBERTa models): the row is stored 1-D.
+        Some(s) if s == [hidden] => 1,
         Some(_) => {
             return Err(Error::Format(
                 "encoder 'token_types.weight' must be 2D".into(),
@@ -619,7 +625,11 @@ pub fn encoder_spec_from_gguf(gguf: &GgufFile) -> Result<Option<EncoderSpec>> {
             Some((_, shape, _)) if *shape == t.row_major_shape => {}
             // A one-row head weight stored 1-D (`[hidden]`), as some converters write it.
             Some((n, shape, _))
-                if n == "cls.weight" && shape[0] == 1 && t.row_major_shape == [shape[1]] => {}
+                if matches!(
+                    n.as_str(),
+                    "cls.weight" | "cls.output.weight" | "token_types.weight"
+                ) && shape[0] == 1
+                    && t.row_major_shape == [shape[1]] => {}
             Some((_, shape, _)) => {
                 return Err(Error::Format(format!(
                     "encoder tensor '{}' has shape {:?}, expected {shape:?}",
@@ -680,6 +690,7 @@ pub fn classify_encoder_gguf(
             max_tokens: max_ctx,
             add_eos: true,
             add_bos: true,
+            rank_template: None,
         }
     } else {
         gguf_embedding_spec(gguf, &spec.family, spec.hidden, max_ctx)?
@@ -774,7 +785,7 @@ mod tests {
         let exp = expected_encoder_tensors(&s, 30522);
         assert!(exp
             .iter()
-            .any(|(t, sh, r)| t == "blk.0.ffn_gate.weight" && *sh == vec![3072, 768] && *r));
+            .any(|(t, sh, r)| t == "blk.0.ffn_gate.weight" && *sh == vec![3072, 768] && !*r));
         assert!(exp
             .iter()
             .any(|(t, sh, r)| t == "blk.1.ffn_gate_inp.weight" && *sh == vec![8, 768] && *r));
@@ -782,7 +793,7 @@ mod tests {
             .iter()
             .any(|(t, sh, r)| t == "blk.1.ffn_gate_exps.weight"
                 && *sh == vec![8, 3072, 768]
-                && *r));
+                && !*r));
         assert!(!exp.iter().any(|(t, _, _)| t == "blk.1.ffn_gate.weight"));
     }
 

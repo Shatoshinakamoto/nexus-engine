@@ -1,3 +1,4 @@
+//! **Not connected (PRC-78):** no program, route or page uses this module yet; only its tests or examples do.
 // =============================================================================
 // File: crates/nexus-runtime/src/mcp_benchmark.rs
 // Purpose: NMCP-03 (U37) — cross-runtime empirical benchmark contract, exact

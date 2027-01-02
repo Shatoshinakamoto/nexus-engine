@@ -55,7 +55,8 @@ function actionsByPath(): Map<string, Set<string>> {
   const entries = [...text.matchAll(/^ {2}(\w+): /gm)];
   entries.forEach((e, i) => {
     const block = text.slice(e.index, entries[i + 1]?.index ?? text.length);
-    for (const p of block.matchAll(/["`](\/[A-Za-z][^"`\s]*)["`]/g)) {
+    // The path ends at its closing quote, at "?" or where a computed tail such as `${q ? "?" : ""}` begins.
+    for (const p of block.matchAll(/["`](\/[A-Za-z](?:[^"`\s?$]|\$\{[^}\s]*\})*)(?=["`?]|\$\{)/g)) {
       const key = shape(p[1]);
       out.set(key, (out.get(key) ?? new Set()).add(e[1]));
     }

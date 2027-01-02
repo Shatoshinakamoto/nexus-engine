@@ -11,6 +11,11 @@
  * UIX-38: components/FileMark.tsx looks for the AI-generated mark in a file from this computer.
  * UIX-23: components/PictureText.tsx reads the printed text of a photo or scan.
  * UIX-25: components/StudioModels.tsx gets the models this page needs.
+ * OGEC-14 (2026-12-07): an Image card (SD-Turbo) with the decoder choice: "Quick preview" (TAESD tiny decoder, about
+ *          3x faster per 512 px picture end to end on a cloud CPU, lower detail) or "Full quality".
+ * LTX-D1 / LTX-E7 (2026-12-26): the recipe gallery (components/StudioRecipes.tsx) at the top, and the memory plan in the
+ *          Image card: a size that does not fit is greyed out with its numbers, a tight one asks first.
+ * LTX-D2 (2026-12-26): the stored files at the end of the page (components/StudioAssets.tsx).
  * Security:
  *  - The runtime runs the same checks as its public routes (limits, consent, prompt content gate) before any audio,
  *    labels the stream AI-generated and stores a signed, marked WAV (EU AI Act Art. 50, OGEC-SR-5); this page shows
@@ -32,6 +37,8 @@ import { PictureText } from "../components/PictureText";
 import { StudioModels } from "../components/StudioModels";
 import { ComboInput, NumberInput } from "../components/pickers";
 import { SEEDS, VOICES, numberChoices } from "../lib/pickers";
+import { StudioAssets, type ChosenPicture } from "../components/StudioAssets";
+import { StudioRecipes } from "../components/StudioRecipes";
 import { TaskStatus, useRuntimeTask, type RuntimeTask } from "../components/TaskStatus";
 import {
   audioParts,
@@ -185,10 +192,14 @@ function DoneInfo({ task }: { task: RuntimeTask }) {
 }
 
 /** One generator card (music or speech). */
-function Generator({ kind }: { kind: "music" | "speech" }) {
+function Generator({ kind, onMade }: { kind: "music" | "speech"; onMade: () => void }) {
   const runtimeUp = useApp((s) => s.services.some((x) => x.id === "runtime" && (x.state === "running" || x.state === "external")));
   const bridge = useBridge();
   const task = useRuntimeTask();
+  const finished = task.view?.state === "done";
+  useEffect(() => {
+    if (finished) onMade();
+  }, [finished, onMade]);
   // OGEC-6c / OGEC-14: the fast built-in voice by default; Parler when the person wants to describe a voice.
   const [engine, setEngine] = useState<SpeechEngine>("vits");
   const [speed, setSpeed] = useState("");
@@ -339,6 +350,12 @@ export function StudioView() {
   // Counts arrivals of models, so the picture form reads again what the runtime can do now.
   const [models, setModels] = useState(0);
   const arrived = useCallback(() => setModels((n) => n + 1), []);
+  const [recipesEnded, setRecipesEnded] = useState("");
+  // The list of stored files is read again when anything on this page is finished.
+  const [made, setMade] = useState(0);
+  const onMade = useCallback(() => setMade((n) => n + 1), []);
+  const [change, setChange] = useState<ChosenPicture | null>(null);
+  const [canChange, setCanChange] = useState(false);
   const [preset, setPreset] = useState<{ key: number; form: PictureForm } | null>(null);
   return (
     <Page title="Studio" description="Make music, speech and pictures on this computer with the native NEXUS runtime, or read the text in a picture. Everything you make is labelled AI-generated and the runtime keeps a signed copy.">
@@ -366,9 +383,11 @@ export function StudioView() {
       <div hidden={tab !== "create"}>
         <div className="stack">
           <StudioModels onInstalled={arrived} />
-          <PictureMaker models={models} preset={preset} />
-          <Generator kind="music" />
-          <Generator kind="speech" />
+          <StudioRecipes onEnded={setRecipesEnded} change={change} onCanChange={setCanChange} />
+          <PictureMaker models={models} preset={preset} recipesEnded={recipesEnded} onMade={onMade} />
+          <Generator kind="music" onMade={onMade} />
+          <Generator kind="speech" onMade={onMade} />
+          <StudioAssets refresh={`${made} ${recipesEnded}`} onChange={canChange ? setChange : undefined} />
           <PictureText />
         </div>
       </div>

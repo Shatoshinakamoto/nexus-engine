@@ -418,6 +418,24 @@ function ProgramsStep(props: {
       })}
       <Card title="Built NEXUS yourself?" subtitle="Name the folder of your NEXUS checkout to look in its target/release folder.">
         <div className="stack">
+          {r?.suggestedCheckout ? (
+            // SECURITY: a suggestion only. The folder is searched after this click, and each program still needs the
+            // native confirmation before it runs (CWE-426).
+            <Callout title="This app was built in a NEXUS checkout.">
+              An engine was built in <span className="mono">{r.suggestedCheckout}</span>. Look there only if this is your own folder.{" "}
+              <Button
+                size="sm"
+                icon="search"
+                busy={find.busy}
+                onClick={() => {
+                  setCheckout(r.suggestedCheckout ?? "");
+                  onLook(r.suggestedCheckout);
+                }}
+              >
+                Look there
+              </Button>
+            </Callout>
+          ) : null}
           <div className="row">
             <FolderInput aria-label="NEXUS checkout folder" placeholder="~/src/nexus-engine" value={checkout} maxLength={1024} onChange={setCheckout} onKeyDown={(e) => e.key === "Enter" && onLook(checkout.trim() || null)} style={{ flex: 1 }} />
             <Button icon="search" busy={find.busy} onClick={() => onLook(checkout.trim() || null)}>

@@ -143,6 +143,256 @@
 - `task.update` in a workflow offered a form without its required summary, so the proxy refused the step.
 - The browser test looked for a tab name and a switch state that had changed, and stopped before its last parts.
 
+## 2026-12-26 - Media recipes, a media queue for the assistant, a recipe gallery in Studio, licence checks for media models, and room for a picture before it is refused (LTX-D1, E6, E7, E12 to E15, E26, E34)
+
+### Added
+- **Media recipes** (`NEXUS_MEDIA_STUDIO=1`): eight ways to make a picture, a clip or music as data
+  (`registry/media-recipes.json`, own recipes in the models folder). A recipe names the engine, good numbers, an optional
+  adapter with its trigger words and the licences; the list says what is ready and what is missing
+  ([page](features/media-recipes.md), LTX-E12).
+- **A media queue for the assistant** (same switch): `nexus --media URL` lists recipes, queues jobs and shows their state.
+  Jobs are numbered per turn, the same call sent twice returns the first job, a turn has a limit, and a job can wait for
+  the picture of another one ([page](features/media-assistant-queue.md), LTX-E14).
+- **`nexus` helps a small chat model that reads a tool's name as a file**: the refusal names the `TOOL:` line to write.
+- **Recipes in NEXUS Desktop's Studio** (LTX-D1): a gallery with a search, what is ready and what is missing, and the finished
+  picture, clip or sound on the page. `nexus://studio/<recipe>` opens one and starts nothing.
+- **The memory plan in Studio** (LTX-E7): with `NEXUS_MEDIA_PLAN_ROUTE=1` every size shows what it needs, what is free and how
+  long it takes; a size that does not fit is greyed out, a tight one asks first ([page](features/studio-recipes.md)).
+- **Stored files in Studio** (LTX-D2): every picture, clip, sound and text the runtime made, newest first, with small pictures,
+  a filter and a search. "Ask about this" puts a picture into Chat, "Change this picture" into a recipe
+  ([page](features/studio-assets.md)).
+- **Updates wait for work** (LTX-X6): NEXUS Desktop does not install an update while a reply, a download or a runtime job is
+  going. New switch "Look once a day" (Settings › Privacy, off until turned on) ([page](features/claude-desktop.md)).
+- **End-to-end jobs install the pinned Rust release first** (`ci.yml`): two checks that started side by side both installed it,
+  which failed a run by chance ([page](configuration/rust-toolchain.md)).
+- **Two guides** (LTX-X3, LTX-X4): where tests may use fakes and where errors are logged (`CONTRIBUTING.md`), and
+  [measuring on a PC](guides/measuring-on-a-pc.md).
+- **Room before a refusal** (LTX-E6): with `NEXUS_MEDIA_PLAN_HOOK=1` a picture that does not fit makes the runtime drop idle
+  picture, music and speech engines first and ask the planner again; with `NEXUS_MEDIA_PLAN_FREE_MODELS=1` also idle chat
+  models. Each step runs once per request. Measured: a 1,024-pixel picture that was refused after another engine had been
+  used is now made, in 64 s with loading ([section 2m](features/media-job-planner.md)).
+- **Loaded models and eject** now also list and eject the Sana, SDXL and InstructPix2Pix picture engines
+  (`GET /api/ps`, `keep_alive: 0`), which live outside the list added by the loaded-models change.
+- Licence ids `ltx-2-community` and `ltx-2x-community`, names from model cards (`aliases`), and a sentence about revenue and
+  user limits (`notice`) that NEXUS Desktop shows before a licence is ticked or a model is downloaded (LTX-E26).
+
+### Changed
+- **The operator's list of accepted licences now holds for media models too** (LTX-E34): pictures, clips, music, speech,
+  transcription, vision, text recognition and adapters. With `NEXUS_LICENCE_ACCEPTED` set, a media model outside the list
+  answers 403. Without it nothing changes. Safety models are not checked, on purpose
+  ([page](features/licence-detection-and-pools.md)).
+- **An adapter that this engine can apply only in part is refused** with the number and kind of the layers
+  (`adapter-layers-unsupported:`). Before, the usable layers were applied and nobody was told (LTX-E15,
+  [page](features/native-image-editing-and-adapters.md)).
+
+### Fixed
+- The LTX-2.x licence was read as Apache-2.0 and Kimi K2's modified MIT licence as MIT. A text that adds limits of its own is
+  never read as a plain licence any more.
+- SDXL and InstructPix2Pix stayed in memory until the runtime was restarted. They are now released after
+  `NEXUS_GEN_IDLE_SECS` like the other engines.
+
+### Not added
+- **Words from a chat model behind a short picture prompt** (LTX-E13) were built, measured and taken out again: pictures matched
+  the request less, not more ([numbers](roadmap/LTX-CONCEPTS-PLAN.md)).
+
+Run: [`2026-12-26_174500Z_runtime-ltx-studio_465aee1`](../HistoryTest/runs/2026-12-26_174500Z_runtime-ltx-studio_465aee1/RUN.md). Security log: [2026-12-26](SECURITY-LOG.md).
+
+## 2026-12-26 - Sana-Sprint, a native picture model for 1,024 pixels; faster loading of models that are copied to 8 bits; Gemma and Llama 2 folders are read with the right word list (LTX-E31 and LTX-E33, opt-in)
+
+### Added
+- `NEXUS_SANA=1`: the picture routes can use an installed **Sana-Sprint** folder. 1,024-pixel pictures in two steps, in two
+  thirds of the time the authors' code needs on the same processor (26 against 40 s, 512 pixels 8 against 12.6 s), with 5.9 GiB
+  loaded and 7.4 GiB at the highest point. The runtime's first diffusion
+  transformer: no Python, no other program, no new dependency. Off by default; nothing is downloaded or bundled
+  ([page](features/native-sana.md)).
+- The [media job planner](features/media-job-planner.md) knows Sana-Sprint. With `NEXUS_MEDIA_PLAN_HOOK=1` a picture that would not fit in the free
+  memory is refused before 6 GiB are loaded, and `POST /v1/nexus/media/plan` answers for it (LTX-E33).
+- Gemma 2 loads from Hugging Face folders (safetensors), for chat too. Before, only its GGUF form worked. Gemma 1 and 3
+  folders are still refused (MA-23).
+- `sana_sprint_probe` (times, memory, comparison with the authors' code part by part), `ltx_e31_sana_reference.py` (writes the
+  numbers to compare with) and `live_media_sana.py` (the engine through the real server).
+
+### Changed
+- **Models that are copied to 8 bits when they load, load faster.** The copy is made on all cores instead of one: Hugging
+  Face folders, BF16 files and the GGUF kinds without a kernel of their own. Converting Qwen 2.5 0.5B to `q8_0` takes 3.9 instead of
+  7.8 s. The weights are the same byte for byte.
+  Conversions (`nexus-ollama compile`) to `q8_0` and `q4_0` use the same code; the similarity figures they print can differ
+  in the last digits, because they are now summed in pieces.
+- The byte cap of the safetensors reader for picture models counts the tensors that are read, not the whole file.
+
+### Fixed
+- **Hugging Face folders whose `tokenizer.json` holds a SentencePiece word list** (Gemma, Llama 2, TinyLlama, Phi-3, Mistral)
+  were read as if it were a GPT-2 list. Prompts were split into the wrong pieces and answers showed `▁` in place of spaces.
+  They are now split exactly as Hugging Face's own library does it, checked with four public lists
+  ([details](features/nexus-ollama.md)). **A `.nexus` file that was converted from such a folder must be converted again.**
+  GGUF files and Ollama models were never affected.
+
+Run: [`2026-12-26_125700Z_runtime-ltx-sana_1c78f1d`](../HistoryTest/runs/2026-12-26_125700Z_runtime-ltx-sana_1c78f1d/RUN.md). Security log: [2026-12-26](SECURITY-LOG.md).
+
+## 2026-12-26 - Community hub in the terminal: trust, vote, keep and report (CSH-31, 50, 51, 54, 55, 57)
+
+### Added
+- **`nexus share`** has 15 more commands: `publishers`, `publisher`, `trust`, `forget`, `seen`, `hardware`, `tried`, `works`,
+  `broken`, `kept`, `keep`, `unkeep`, `keepers`, `needed` and `report`.
+- What becomes public (a vote, a report, an announced promise) is shown first and sent only with `--yes`.
+
+Command page: [nexus share](commands/nexus-share-cli.md). Runs: [tests](../HistoryTest/runs/2026-12-26_202208Z_desktop_0ebef1f/RUN.md),
+[real hub](../HistoryTest/runs/2026-12-26_202428Z_share_0ebef1f/RUN.md) (137 checks). Security log: [2026-12-26](SECURITY-LOG.md).
+After the merge with `main` (#589, #601, #611, #612) the default runtime address is port 11436:
+[tests](../HistoryTest/runs/2026-12-26_232919Z_share_2e65cdb/RUN.md), [real hub](../HistoryTest/runs/2026-12-26_232920Z_share_2e65cdb/RUN.md).
+
+## 2026-12-26 - Community hub: scores for hardware like yours, and packs by what they can do (CSH-31, CSH-36)
+
+### Added
+- **"On hardware like yours"** on listed models and adapters: what other computers measured for the same files (score, speed,
+  memory), by kind of computer, with how many computers stand behind each row. Route `share/hardware`.
+- **"What a pack can do"** in "More filters", and "Skills" on a pack's card: 14 actions, read from the signed skills of the pack
+  when the package is made.
+
+### Changed
+- A pack whose `can-` tag names an action that its skills do not have is refused (`wrong_can_tag`).
+
+Feature page: [sections 4p and 4q](features/community-sharing-hub.md#4p-search-packs-by-what-they-can-do-csh-36). Format:
+[share-package-format, section 4g](files/share-package-format.md#4g-skill-tags-of-packs-csh-36). Security log:
+[2026-12-26](SECURITY-LOG.md).
+
+## 2026-12-26 - Community hub: items that need you, and a computer that helps by itself if you let it (CSH-51)
+
+### Added
+- **"Items that need you"** on "My community items": your installed items that too few people keep, with a button to keep each. Your
+  hub does not learn what you have installed.
+- **"Keep such items by itself"** (off by default): this computer looks twice a day and keeps up to 5 more such items for 14 days
+  each, in half of your space for sharing.
+- Routes `share/needed` and `share/keep/help`; fields `help`, `helped_at`, `not_these` and `items[].auto` in `share/keep.json`.
+
+Feature page: [section 4l](features/community-sharing-hub.md#4l-keep-an-item-available-and-the-space-for-it-csh-51-csh-52).
+
+## 2026-12-26 - Community hub: collections, what goes with what, the quant of a model, and reports (CSH-34, 49, 53, 55)
+
+### Added
+- **Collections**: a signed list of up to 50 community items with notes. Make one in "Publish to the community", and open it with
+  "What is in it".
+- **"Models for it"**, **"Adapters and other versions"** and **"Adapters for one of my models"**: listed items that go together.
+- **"Stored as"** on listed models: the quant (for example Q4_K_M), read from the file when the package is made.
+- **"Report"**: tell the authority of your hub about a harmful item.
+- Routes `share/collection`, `share/related`, `share/report`; the package kind `collection`; field `items` of `share/pack`.
+
+### Changed
+- The local list of the hub has a new table for models and is built again once from the signed listings it holds.
+- A model package whose `quant-` tag does not match its file is refused (`wrong_quant_tag`).
+
+Feature page: [sections 4m to 4o](features/community-sharing-hub.md#4m-report-an-item-csh-55). Format:
+[share-package-format](files/share-package-format.md). Security log: [2026-12-26](SECURITY-LOG.md).
+
+## 2026-12-26 - Community hub: keep an item available, and a space for shared items that clears itself (CSH-51, CSH-52)
+
+### Added
+- **"Keep available"** on "My community items": share an item for 7, 14 or 30 days, and tell your hub with a signed promise if you
+  want. "Who else keeps it?" counts the promises of others, checked on your computer.
+- **"Space for sharing"**: the most that shared data may take (20 GB unless changed). When it is full, items that nobody asked for
+  lately make room. Items you promised to keep, a running download and everything you installed stay.
+- Routes `share/keep`, `share/keep/stop`, `share/keepers`, `share/space`, and the file `share/keep.json`.
+
+### Changed
+- A download or an offer that does not fit any more clears old shared data first, instead of ending with `store_full`.
+
+Feature page: [section 4l](features/community-sharing-hub.md#4l-keep-an-item-available-and-the-space-for-it-csh-51-csh-52).
+File: [share-people-files](files/share-people-files.md). Security log: [2026-12-26](SECURITY-LOG.md).
+
+## 2026-12-26 - Community hub: publishers you trust, a page per publisher, and "It works here" votes (CSH-43, 50, 54, 57)
+
+### Added
+- **"Publishers you trust"**: put a publisher key on your own list, see what is new from it, and search only its items.
+  Trusting never fetches or uses anything.
+- **Publisher page**: every listed item of one key, when it was first seen here, withdrawals, and versions signed twice.
+- **"It works here" / "It does not work here"** after you used an item: one signed, public vote on your hub, shown in full before it
+  is sent. "Does it work?" shows counts that your computer checked itself.
+- Fit grade "Reported working" now uses real reports for the pair of adapter and model file.
+- Routes `share/publishers`, `share/publisher`, `share/votes`, `share/vote` and the search filter `trusted=true`.
+- The gate `scripts/real/csh_hub_check.sh` also checks pack scores, publishers and votes
+  ([page](commands/csh-hub-check.md)).
+
+Feature page: [sections 4j and 4k](features/community-sharing-hub.md#4j-publishers-you-trust-and-the-page-of-a-publisher-csh-54-csh-57).
+Files: [share-people-files](files/share-people-files.md). Security log: [2026-12-26](SECURITY-LOG.md).
+
+## 2026-12-26 - Community hub: a newer version of an installed item is announced, and you see what it changes first (CSH-47)
+
+### Added
+- **"Version X is out"** on "My community items" when the publisher of an installed item has listed a higher version with
+  the same key. Nothing is fetched or replaced by itself.
+- **"What changes"**: new scripts, another licence or base model, a weaker signature, changed files, and the changed lines
+  once the newer version is on this computer. Characters that nobody can see are written out.
+- "Get version X" and "Use version X instead".
+- Route `GET /v1/nexus/swarm/share/changes?from=&to=`, field `update` in `GET /v1/nexus/swarm/share/installed`.
+- Terminal: `nexus share updates`, `nexus share changes CID`, both with `--json`, and `nexus share fetch` with an address
+  ([command page](commands/nexus-share-cli.md)).
+- Gate `scripts/real/csh_update_check.sh` ([page](commands/csh-update-check.md)).
+
+### Fixed
+- Using a newer version of a community quorum wrote over the changes you had made to it. Your version is kept now as
+  `mine-<package>-1`, and the answer says so.
+
+Feature page: [community sharing hub, section 4i](features/community-sharing-hub.md#4i-newer-versions-of-what-you-installed-csh-47).
+Security log: [2026-12-26](SECURITY-LOG.md).
+
+## 2026-12-26 - Community hub: signed test records travel with an adapter or a model, and NEXUS says which ones count (CSH-28)
+
+### Added
+- **"What was measured"** on the Community card and on "My community items". An adapter or a model can carry the signed
+  records of its training, of a second measurement by somebody else, and of benchmark runs. The view shows the numbers,
+  how they were measured, whose key signed them and how many other keys agree. The publisher's own words are not used.
+- Records that do not count are listed with the reason, for example a check that the trainer signed about their own work.
+- Search switch **"Only items with signed test records"** (`with_proof=true`; `nexus-share search --with-proof`), and the
+  number of records on every listing.
+- Folder `evidence/` in `lora` and `model` packages
+  ([format, section 4d](files/share-package-format.md#4d-signed-test-records-evidence-kinds-lora-and-model-csh-28)). A
+  package with a changed, unsigned or foreign record can neither be packed nor installed.
+- Route `GET /v1/nexus/swarm/share/proof?cid=` and the terminal command `nexus share proof CID`
+  ([command page](commands/nexus-share-cli.md)).
+- `verify`, `install` and the review before publishing say how many records a package holds.
+- Gate `scripts/real/csh_proof_check.sh` ([page](commands/csh-proof-check.md)): a real 1.5B model teaches a real 0.5B
+  model, the lesson is repeated, the adapter is benchmarked, four keys sign, and another computer has to show the same
+  numbers.
+
+### Changed
+- `bench_known_keys` in [`swarm.json`](configuration/swarm-json.md) also marks the keys you know in "What was measured".
+- When packing fails, the working copy of your files is removed in every case. Before, a few kinds of error left it.
+- The benchmark score of a one-model package is also found when the package holds test records.
+
+### Known limits
+- A signature says who reported a number, not that the number is true, and one person can have several keys.
+- NEXUS builds before this version refuse an adapter package that holds test records.
+- A model package that used a folder `evidence/` for other files is refused now.
+
+Feature page: [community sharing hub, section 4h](features/community-sharing-hub.md#4h-what-was-measured-signed-test-records-csh-28).
+Security log: [2026-12-22](SECURITY-LOG.md).
+
+## 2026-12-26 - The category database finds the answer more often: a guessed folder is a hint, no longer a filter
+
+### Changed
+- `CatDb::context` (chats with a category database, `nexus-catdb context`, the `context` operation) ranks the best passages
+  of the whole store and lifts those of the likely category, instead of filling its slots from that category first. The
+  answer is among the first four passages for 85 to 99 % of the questions of six test sets, before 52 to 83 %. On three of
+  the sets fewer of the four passages are from the answer's category (2 to 9 points).
+- The public snapshot query without `routing_mode` and `confidence_margin` ranks the same way (was `gated`).
+
+### Added
+- Values `blended` (the new default of `context`) and `route_first` (the old rule) of `routing_mode`
+  ([page](features/catdb-context.md)).
+- `crates/nexus-catdb/examples/context_rank_bench.rs`: compares all routing modes on questions with a known answer.
+- [Study of the infinity video and the ICM video](research/infinity-and-icm-video-study.md): which claims hold, and which
+  3D, fractal and hyperbolic ideas were tested and rejected.
+
+Run: [`2026-12-26_142346Z_catdb_5e71a77`](../HistoryTest/runs/2026-12-26_142346Z_catdb_5e71a77/RUN.md) (pass).
+
+## 2026-12-27 - The memory clause of the SLA header works on Windows
+
+### Fixed
+- `nexus-proxy` on Windows refused every request with `max_ram_mb` in `x-nexus-sla-contract` (503, "violated"), because
+  it could not measure its own memory. It reads it now. On macOS the proxy still refuses the clause.
+- Three tests failed on Windows although the code was right (the output form of newer Node, and a helper that exists on
+  Unix only).
+
 ## 2026-12-30 - Shared-prefix GQA (`LAT-10`, `RTM-10`, `SWP-R6`) and adaptive-depth helpers (`SWP-W1/W2/W3/W5`)
 
 ### Added
@@ -214,6 +464,203 @@
   (10 GiB unless you change it, 0 turns it off) and refuse with `disk-floor:`, without leaving a file. `train-lora`
   also refuses before it starts when the drive is at the floor already. The earlier entry about an output without a
   folder held for jobs only.
+
+## 2026-12-26 - Prefix files keep every KV page format, 7.2 times smaller for DeepSeek-style models (NXDB-81)
+
+### Added
+- Sessions with `NEXUS_KV_DTYPE=int8c` or `k8v5` now get prefix files ([page](features/prefix-disk-cache.md)); before,
+  none was written. The file holds the cache's own codes and scales and the exact first page, so the cache that comes
+  back is the same cache. Growing chats still add only their new tokens.
+- `KvLayerCache::export_prefix`, `from_prefix` and `is_latent`, `kv_store::RowForm`, `prefix_disk::Side`.
+- `crates/nexus-runtime/tests/nxdb81_prefix_latent.rs` (ignored, a measurement): bytes and times for ten cases, run
+  [`2026-12-26_194759Z_runtime-nxdb81-formats_127a3d0`](../HistoryTest/runs/2026-12-26_194759Z_runtime-nxdb81-formats_127a3d0/RUN.md).
+
+### Changed
+- `f16` prefixes are stored as halves (half the bytes), and the one row per token of a DeepSeek-style model is stored
+  once instead of twice. For such a model an `int8c` prefix takes 639 bytes a token a layer and reads in 25 ms; the
+  `f32` prefix took 4,608 bytes and 166 ms before (1,024 tokens, 27 layers).
+- Older files still load. Older runtimes skip the new files, and still read `f32` files of ordinary models.
+
+### Removed
+- `KvLayerCache::export_rows` and `from_rows`, replaced by the two functions above.
+
+### Notes
+- An earlier run of the same day (`2026-12-26_174204Z_runtime-nxdb81_b642306`) gave 577 bytes for an int8 latent. It
+  used one scale a row, where the cache keeps nine; the real figure is 612, or 639 with the exact first page.
+
+## 2026-12-26 - Embodied pack texts are read from named fields only, and the merge check has a command
+
+### Added
+- `nexus-runtime merge-probe` ([page](commands/merge-probe.md)): runs the NXDB-96 merge check on a model the database
+  built from other models. It measures the held-out loss of the composed model and of every source, checks that the
+  model stops instead of repeating itself, writes the numbers into the model's lineage as NXDB-73 evidence and prints
+  the report as JSON. Exit code 4 when the composed model scored below its best source or fell into a repeat loop, so
+  a script can refuse a bad merge before an hour of benchmarking. `merge_probe::probe_and_record_composed_merge`
+  existed since NXDB-96 was built but nothing called it.
+- `crates/nexus-embodb/tests/pack_v2.rs`: `a_segment_written_as_a_bare_list_is_refused` rewrites a pack's recipes
+  segment as bare JSON lists, re-hashes and re-signs the head, and expects `bad_pack`.
+- `nexus-runtime merge-probe --distillation-id ID` (NXDB-78): writes the content id of the `nexus-distil` record whose
+  training made the model into every evidence record of the run, so the lineage of a built model names the signed
+  record its data came from. The id is allow-listed (1 to 128 of `[A-Za-z0-9:._-]`) before it reaches the evidence
+  file. `merge_probe::probe_and_record_composed_merge_from` is the library call; the old
+  `probe_and_record_composed_merge` keeps its signature and passes `None`. Until now `EvidenceRec.distillation_id`
+  was written by nobody but unit tests.
+
+### Changed
+- `crates/nexus-embodb` reads every pack text with `nexus_nxdb::named_json::read` instead of `serde_json`
+  (NXDB-101): the canonical head, the atlas and skills segments of pack v1, and the head, recipes, sounds and vocal
+  segments of pack v2. `serde` also reads a struct written as a bare list in field order, which the Go and JavaScript
+  readers of the same format refuse, so one signed pack could mean one thing here and another elsewhere (CWE-436).
+  The crate now depends on `nexus-nxdb` (a re-export of the nexus-database crate) for the strict reader.
+- [`docs/features/embodied-databases.md`](features/embodied-databases.md) and
+  [`docs/features/direct-model-loading.md`](features/direct-model-loading.md) say how each is read and checked now.
+
+## 2026-12-26 - Repairs in the embodied, category and site databases
+
+### Added
+- `skill_compile` takes `typing` (`include` or `skip`) and answers with `left_out`
+  ([command page](commands/nexus-embodb.md#mcp-tools)).
+- `pack-export` answers with `skills_left_out` and `names_left_out` and warns on stderr.
+
+### Changed
+- Another machine's steps that send, pay or delete are not taken over with a pack, and its skills with such a step do not
+  start (`irreversible_step`) ([trust rules](features/embodied-databases.md#packs-and-swarm-sharing-emb-14-emb-15)).
+- A lesson's fix over 4,096 bytes is refused with `too_long`. It was stored cut before.
+- `research_remember` refuses links that carry a token, a key, a session or a signature (`url_credentials`).
+
+### Fixed
+- Notebook: a sentence with a number, date or quotation gets a source only when the passage really holds that value. The
+  rules are now the same as in an NXDB store ([how it works](features/notebook.md#2-how-it-works)).
+- Category database: a passage number is never given again, and lessons, votes, imported sessions, links and learned sites
+  forget only passages that came from them.
+- A lesson whose fix failed is no longer taught as verified, its text follows each change of the fix that is shown, and a
+  merge keeps the samples of a lesson whose fix is not proven.
+- A text that a person teaches stays when a vote that had taught the same text is undone.
+- Compiling a skill no longer leaves typed text out without a word. A skill made from a demonstration holds exactly the
+  steps that were shown.
+- Packs no longer hold screen names that came from other machines or whose origin is unknown, nor skills that send, pay or
+  delete, nor skills that touch apps which were not chosen. Names in files of older versions are shared again as soon as
+  the screen is named again.
+- Learning a site skips links that hold a secret (`link_secret`) and goes on with the other pages
+  ([how](features/site-learning.md#3-how-it-is-secure)). One page that the store cannot take no longer stops the whole site
+  (`not_storable`).
+
+## 2026-12-26 - Functional faults from the review: search models, PyTorch files, chat settings and Ollama requests
+
+### Added
+- bge-m3, bge-reranker-v2-m3, nomic-embed-text v2, Qwen3-Reranker and EmbeddingGemma as llama.cpp writes it load and run
+  ([search models](features/native-embeddings.md), [rerankers](features/native-rerank.md)). The real files give the scores on
+  their model pages.
+- PyTorch checkpoints can be converted, in the desktop and with `POST /nexus/models/convert` ([page](features/pytorch-conversion.md)).
+- `nexus_truncated_inputs` in the answers of `/v1/embeddings` and `/api/embed`.
+
+### Changed
+- **`/api/chat` and `/api/generate` stream when `stream` is missing**, in the runtime and the proxy, as Ollama does. Send
+  `"stream": false` for one JSON object.
+- Without a `seed` every answer uses a new random one. It was always 0, so "ask again" gave the same words.
+- The receipt of a quorum covers the votes, weights and the threshold (version 2).
+- The proof session that is removed when there are too many is the oldest one, not the first by name.
+- An old document index of a model without a recorded digest has to be built again, because the space id changed.
+
+### Fixed
+- System prompt, temperature and top-p saved for a model were never used in the chat. Retry and Regenerate forgot them too.
+- Models from Docker Hub did not appear in My Models or Chat.
+- `num_predict: -1`, `seed: -1`, `stop` as one text and `content: null` were answered with 422.
+- Streamed answers had no `usage`, so the 9router counted 0 tokens. A stream that failed gave no reason.
+- A closed connection was noticed late while the content check held text back.
+- Two search models could share one space id, so an index could mix their vectors.
+- The one-click Add of the found runtime in the 9router wrote no output limit, so Claude Code and Qwen Code were refused.
+- `nexus schedule run-due` could start a task twice.
+- `run model.gguf --image x.png` inside the folder of the model did not find the vision file.
+- A split model with a missing part disappeared from the list without a message. "listening on" was printed before the port was taken.
+- `train-lora --lr auto` could repeat a run exactly; a rate that is too high was reported only after the last step; the memory
+  line did not say that it counts the base weights only.
+- Sealed workspace entries were not read back after a restart.
+- `sweep --state-out` with an existing file failed only after the whole sweep. `decide` stopped at a bad item in the middle of a list.
+- `tune-for-device` ignored the wanted mode and counted ternary models as 16-bit.
+- Tool search called a card confident because of one shared word.
+- `nexus-sheet`: overflow of unit exponents, `0 ± u` in products, names defined twice, slow long columns
+  ([page](commands/nexus-sheet.md)).
+- Fit answers: Q2_K files count with their stored size where they run from the file; macOS reads its free memory.
+- `composites/operate` with `create`, `import_folder` or `import_ollama` asked for an output file that was there already.
+- `nexus-runtime grow-scan .` skipped every file, because the path was relative.
+- Random bytes in a file named `.onnx` were called ONNX, so the memory check said "Fits in memory".
+- `GET /health` always said `"build":"unknown"`; `nexus-proxy --version` and `nexus-settings --version` name the build now.
+- The Auto panel could never turn prompt lookup on. The runtime now measures the decode speed that decides it.
+- Auto-configure and tune-for-device saved a temperature of 0.7 for every program that names none. They leave it alone now.
+- A sweep in mode `cycles` that left parts unread did not say so.
+- `nexus-bench ... | head` ended in a panic.
+- Wrong kind of message for a missing swarm consent, a refused `.nxu` file and a model name with an ending.
+
+## 2026-12-26 - Open sweep and runtime rows: shared-prefix speed-up, several answers per prompt, ONNX and whisper.cpp files
+
+### Added
+- `POST /v1/nexus/alternatives` ([page](features/alternatives.md)): up to eight answers to one prompt, read once and
+  written together (`RTM-13`). `nexus-lcb gen` and `run` use it with `--alternatives`.
+- `nexus-lcb run` ([page](commands/nexus-lcb.md)): writes and tests at the same time, with a limit on waiting programs
+  (`RTM-15`).
+- Direct loading of ONNX exports of transformer models and of whisper.cpp `ggml-*.bin` files (`NFL-7`)
+  ([page](features/direct-model-loading.md)).
+- Opt-in switches ([list](configuration/environment-variables.md)): `NEXUS_KV_PAGE_SELECT` reads only the best share of
+  the cache (`SWP-R6`), `NEXUS_EXPERT_GUESS` reads mixture-of-experts weights ahead (`SWP-W5`), and
+  `NEXUS_SPECULATIVE=width` drafts with a narrower model (`RCR-9`; slower on a CPU, for experiments).
+- Sweep option `carry_state` (`--carry-state`, desktop switch): each cycle keeps the model's state of the slices before
+  it instead of notes (`SWP-R5`).
+- Two fuzz targets for the new file readers, `fuzz_onnx_weights` and `fuzz_whisper_ggml`
+  ([page](security/fuzzing.md)).
+
+### Changed
+- Sessions that share a prompt prefix read it once per decode step (`RTM-10`): 8 sessions on 4,096 shared tokens take
+  146 ms instead of 297 ms per step, with the same numbers bit for bit. On by default.
+- A BF16 safetensors model whose converted copy would not fit in memory now runs from its file as stored (`NFL-3`).
+  K-quant GGUF files did this already.
+
+### Fixed
+- A BERT-type folder in safetensors form (`bert`, `roberta`, ...) loaded without an error and then could answer nothing.
+  It is now refused with the hint to use the GGUF build, which runs.
+
+### Removed
+- `workflow_stations.rs` and the cost planner in `superposed_drafts.rs`: nothing called them. `nexus-lcb run` and the
+  alternatives route do the work.
+
+### Roadmaps
+- Sweep modes, latency, native formats, Rubik's cube runtime and runtime methods: rows checked against the code and
+  closed with their test, or marked with what they wait for.
+  Partial, because the row promises more than is built or measured: `RTM-13` (three answers cost 3.1 times one, goal
+  below 1.5), `RTM-15` (no planner station), `NFL-7` (no FLUX folders), `NFL-3` and `RCR-7` (large models on the PC) and
+  `RCR-12` (batched Whisper decoding measured at 1.13x, not built).
+
+Run: [`2026-12-26_175528Z_runtime_920c0dd`](../HistoryTest/runs/2026-12-26_175528Z_runtime_920c0dd/RUN.md).
+
+## 2026-12-26 - Fourth mode is counted by what a person can use
+
+### Changed
+- A fourth-mode capability is done only when a shipped program reaches it. 2,236 done, 14,383 partial, 241 open of 16,860 (before: 16,619 done). Test-only rows
+  carry the new mark `[~]`. Owner decision; [reach audit](qa/fourth-mode-reach-audit-2026-12-26.md),
+  [how an entry gets its mark](features/fourth-mode-verification.md).
+- `scripts/verify-fourth-mode-checklist.py` (CI) also fails on a mark that the evidence and reach files do not allow, and on
+  pages that quote other totals. The master roadmap counts `[~]` rows as partial.
+
+### Added
+- `docs/track2/fourth-mode-cap-reach.json`: what makes each capability reachable. `scripts/fourth_mode_cap_evidence.py --marks`.
+- `GET /v1/nexus/capabilities/checklist` reports `done`, `done_ids` and `partial`; capability receipts carry `in_use`.
+
+## 2026-12-26 - Fourth mode: 42 developer-API rows (streamed-answer gates, cancel, proxy canary)
+
+### Added
+- `x-nexus-canary`, `x-nexus-wire` and `x-nexus-deterministic` work on the streamed endpoints; background `GET` and
+  streamed calls can be cancelled and preempted; nexus-proxy runs the sealed canary suite on its upstream
+  ([quality layer](features/fourth-mode-domain-xiv-quality-layer.md), [engine qualities](features/fourth-mode-xiv-engine-qualities.md)).
+
+### Changed
+- A canary call on a streamed endpoint was refused (`409 canary_needs_buffered_answer`); it is now held back until the
+  gate has decided.
+- Under a savepoint, `convert/stream` and `chimera/graft` publish their files only on commit.
+
+### Fixed
+- A rolled-back `stream/state-patch` call now removes its patch rows (the database joined the savepoint).
+- A store-and-forward timeout or size refusal no longer keeps the changes of a savepoint call.
+- The heatmap stream task ends when its client goes away.
 
 ## 2026-12-26 - NEXUS Desktop shows and ejects every loaded model, and models give their memory back
 
@@ -404,6 +851,54 @@ Runs: [whole site, js job and first end-to-end tier after the last merge](../His
 [whole site at both sizes](../HistoryTest/runs/2026-12-26_183121Z_site_85fcc6b/RUN.md),
 [workflow steps, stopped at the missing link](../HistoryTest/runs/2026-12-26_183606Z_e2e_85fcc6b/RUN.md), 
 [the rest after the two repairs](../HistoryTest/runs/2026-12-26_183803Z_e2e_fdb4fbf/RUN.md)
+
+## 2026-12-26 - Bugs from the real runs, honest texts for read-only runs, and a new sandbox for each Windows helper run
+
+### Added
+- `nexus-runtime` opens the `.nexus` text model packed in a `.nxm` v2.1 composite, in place (`RRB-013`,
+  [page](features/unx-composite-and-production.md)).
+- `scripts/unused-modules.py` finds engine modules that no program, route or page uses; CI refuses a new one that does not
+  say so. 65 modules are marked, and rows RTM-17 and NTI-17 are "partial" again ([command page](commands/unused-modules.md),
+  PRC-78, PRC-80).
+- NEXUS Desktop, first-run setup: an app that you built yourself suggests the engine built in the same checkout, and the
+  checkout can be chosen in a folder dialog (PRC-77). Nothing in that folder runs before you confirm its exact path.
+- The model card in NEXUS Desktop and `GET /nexus/models/explain` say more about files that NEXUS does not run itself: the
+  field `header` shows what a whisper.cpp, NumPy or TensorFlow Lite file is, and `part_needs` lists what one part of a model,
+  such as an image decoder, still needs ([page](features/unx-tag-routes.md), PRC-80).
+- `POST /v1/nexus/hub/lookup` returns the repository's tags with what NEXUS does with each, and `runs_own_code` when the
+  uploader says that the repository runs its own code.
+- PC results of 2026-12-26 are archived in `HistoryTest/`.
+- The roadmap totals count 12 more plans, so the engine's feature plans have 1,024 rows now: 639 done, 122 partial, 263 open.
+  "Built" without a test counts as partial
+  ([command page](commands/master-roadmap-inventory.md)).
+- Row [PRC-79](roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md): run the changed Windows helpers on a PC.
+
+### Changed
+- The number of ticked fourth-mode capabilities is marked as under review: many may rest on modules that only tests call.
+- Linux 6.12 and later: a helper program can signal only itself and what it started (PRC-75).
+  `GET /v1/nexus/isolation` has the new field `signals_stay_inside`, `false` on older kernels.
+- Workflows › Missions: the card "Sandboxed runs" is now "Read-only runs", because that is what the proxy does. A run counts
+  as read-only only when the proxy confirms it; otherwise the card and the run say so and the mission does not pass.
+- The proxy's note for such a run says "read-only run policy" instead of "sandbox policy". The field `sandboxed` is unchanged.
+- Windows: the PyTorch converter, the document converter and the two `nxdb` writers get a new AppContainer for each run
+  ([SECURITY-LOG.md](SECURITY-LOG.md)).
+- The old design pages of November (`docs/track2`, the cross-project research page, the format plan) say for each step what is
+  built, which newer row carries it, or that it is open. A step that another row carries is no longer counted twice, and the
+  boxes of the pull request form and the contributor list are no longer counted as work: 867 rows need work or a look, 958
+  before. Nothing was built for this. What stays open there: a test desktop for programs that use the screen, the comparison
+  with existing agents, the event experiment, and the four-model run ([totals](roadmap/MASTER-ROADMAP-TOTALS.txt)).
+- [Bug list of the real runs](qa/real-run/bug-ledger.md): every open row was checked against the code. Nine were already
+  repaired and say so now.
+
+### Fixed
+- NEXUS Desktop lost changes in Workflows: a mission that ended wrote back the workflows, missions and switch as they were at
+  its start. A run that ended before the saved data was read could replace all of it.
+- A chat that is too long for the model gets a 400 that says how many tokens it has, how many the model holds and what to do,
+  on `/api/chat`, `/api/generate` and `/v1/chat/completions` of the proxy. It was a 502 without a reason (`RRB-039`).
+- The reader for old GGML files refused every real one, and the reader for TensorFlow Lite counted the wrong list. No
+  program used them until now ([page](features/nexus-detect.md)).
+- A GGUF file without `general.file_type` shows the encoding of its tensors instead of `unknown` (`RRB-057`).
+- `POST /nexus/offline` refuses unknown fields with 422 (`RRB-037`). A misspelt field was ignored and looked saved.
 
 ## 2026-12-26 - Release files start on Linux systems from 2024 on, and the desktop workflow can build
 

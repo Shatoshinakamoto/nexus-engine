@@ -244,7 +244,7 @@ export function createMockHub(audit: (action: string, target: string, decision: 
         return { ok: true, repo: { id: repo, likes: 171, downloads: 757812, updatedAt: "2026-10-02T00:00:00.000Z", task: "text-generation", gated: false, license: "apache-2.0", baseModel: null, commit: "0".repeat(40), url: `https://huggingface.co/${repo}` }, revision: "main", variants: demoVariants(repo), memory: { memTotal: 16 * GIB, memAvailable: DEMO_AVAILABLE, cpuPercent: cpu, cores: 8 } };
       },
       async licences() {
-        return { ok: true, licences: [{ id: "apache-2.0", spdx: "Apache-2.0", flags: ["permissive", "commercial-allowed"], commercial: true }, { id: "mit", spdx: "MIT", flags: ["permissive", "commercial-allowed"], commercial: true }, { id: "cc-by-nc-4.0", spdx: "CC-BY-NC-4.0", flags: ["non-commercial"], commercial: false }] };
+        return { ok: true, licences: [{ id: "apache-2.0", spdx: "Apache-2.0", flags: ["permissive", "commercial-allowed"], commercial: true }, { id: "mit", spdx: "MIT", flags: ["permissive", "commercial-allowed"], commercial: true }, { id: "cc-by-nc-4.0", spdx: "CC-BY-NC-4.0", flags: ["non-commercial"], commercial: false }, { id: "ltx-2-community", spdx: "LicenseRef-LTX-2-Community", flags: ["use-restrictions", "distill-derivative"], commercial: false, notice: "Free for organisations below USD 10,000,000 annual revenue; above that Lightricks asks for a paid licence." }] };
       },
       async publishers() {
         return { ok: true, publishers: [{ name: "lmstudio-community", about: "GGUF and MLX conversions picked for LM Studio" }, { name: "ggml-org", about: "llama.cpp project's reference GGUFs" }, { name: "bartowski", about: "Wide range of GGUF quantisations" }] };

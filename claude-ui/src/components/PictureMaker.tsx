@@ -23,6 +23,8 @@ import { SEEDS, numberChoices } from "../lib/pickers";
 import { useApp } from "../lib/store";
 import { NeedsService } from "./NeedsService";
 import { OutsidePhoto } from "./OutsidePhoto";
+import { planWords, type SizePlan } from "../lib/mediaStudio";
+import { PlanLine, sizeOptions, TightDialog, useSizePlans } from "./StudioRecipes";
 import { ComboInput, NumberInput } from "./pickers";
 import { TaskStatus, useRuntimeTask } from "./TaskStatus";
 import { Badge, Button, Callout, Card, Field, KeyValues, Segmented, Select, TextArea, fmtBytes, fmtRelative } from "./ui";
@@ -64,9 +66,21 @@ export function usePicture(id: string): string | null {
  * The Image card.
  * @param preset Settings to start from ("use these settings again", "change this picture"); `key` makes the same
  *        settings count again when they are asked for twice.
+ * @param recipesEnded Names the ended jobs of the recipe gallery: each one may have changed the free memory.
+ * @param onMade Called when a picture is finished.
  * @param models Changes when a model arrives (UIX-25); the choices are read again and the typed words stay.
  */
-export function PictureMaker({ preset, models }: { preset: { key: number; form: PictureForm } | null; models: number }) {
+export function PictureMaker({
+  preset,
+  models,
+  recipesEnded,
+  onMade,
+}: {
+  preset: { key: number; form: PictureForm } | null;
+  models: number;
+  recipesEnded: string;
+  onMade: () => void;
+}) {
   const bridge = useBridge();
   const up = useRuntimeUp();
   const task = useRuntimeTask();
@@ -104,6 +118,16 @@ export function PictureMaker({ preset, models }: { preset: { key: number; form: 
   const detailed = needsDetailed(form, options?.turboSteps ?? 8);
   const from = usePicture(form.task === "create" || outside ? "" : form.from);
 
+  // LTX-E7: what the planner says about each size of the fast model (nothing while its route is off, the default).
+  const planned = up && form.task === "create" && !detailed;
+  const plans = useSizePlans(planned ? "sd-turbo" : null, SIDES, Number(form.steps.trim()) || 1, form.decode === "preview", `${task.view?.state} ${recipesEnded}`);
+  const plan = planned ? plans[form.side] : undefined;
+  const [tight, setTight] = useState<SizePlan | null>(null);
+  const finished = task.view?.state === "done";
+  useEffect(() => {
+    if (finished) onMade();
+  }, [finished, onMade]);
+
   // The finished picture joins the gallery; its settings are kept so they can be used again.
   useEffect(() => {
     if (!madeId || !sent || !picture) return;
@@ -115,6 +139,12 @@ export function PictureMaker({ preset, models }: { preset: { key: number; form: 
   const start = (f: PictureForm, from: Outside | null, seed?: number) => {
     setSent({ form: f, outside: from });
     void task.start("imageStart", pictureBody(f, options, seed, from), "Image");
+  };
+  /** Asks first when the chosen size leaves little memory. */
+  const go = () => {
+    if (plan && !tight && planWords(plan).ask) return setTight(plan);
+    setTight(null);
+    start(form, outside);
   };
   const redoFull = () => {
     if (!picture || picture.seed === null || !sent) return;
@@ -184,7 +214,7 @@ export function PictureMaker({ preset, models }: { preset: { key: number; form: 
             ]}
           />
         ) : null}
-        <Segmented label="Size" value={String(form.side)} onChange={(v) => set("side", Number(v))} options={SIDES.map((n) => ({ value: String(n), label: `${n} px` }))} />
+        <Segmented label="Size" value={String(form.side)} onChange={(v) => set("side", Number(v))} options={planned ? sizeOptions(SIDES, plans) : SIDES.map((n) => ({ value: String(n), label: `${n} px` }))} />
         <details>
           <summary>More settings</summary>
           <div className="stack" style={{ marginTop: 8 }}>
@@ -216,8 +246,10 @@ export function PictureMaker({ preset, models }: { preset: { key: number; form: 
           </div>
         </details>
         {problem ? <span className="small muted">{problem}</span> : null}
+        <PlanLine plan={plan} />
+        <TightDialog plan={tight} onYes={go} onClose={() => setTight(null)} />
         <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>
-          <Button variant="primary" icon="play" busy={task.busy} disabled={!up || !!problem || running} onClick={() => start(form, outside)}>
+          <Button variant="primary" icon="play" busy={task.busy} disabled={!up || !!problem || running || (plan ? planWords(plan).blocked : false)} onClick={go}>
             {form.task === "create" ? "Make picture" : "Change picture"}
           </Button>
           <Button icon="refresh" disabled={running || !picture || picture.decode !== "preview" || picture.seed === null} onClick={redoFull}>

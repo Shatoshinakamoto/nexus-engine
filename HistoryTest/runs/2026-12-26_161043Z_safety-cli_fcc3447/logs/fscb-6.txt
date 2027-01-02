@@ -1,0 +1,10 @@
+session 8e5eb0cff329e442 (resume with: nexus --resume 8e5eb0cff329e442)
+step 1: Run { argv: ["where.exe", "whoami"] }
+
+Command (no shell): ["where.exe","whoami"]
+Folder: the project folder
+Sandbox: none on this computer; the command can read and change your files and use the network, like any program you sta
+rt
+Run this command? [y/N] n
+  refused: the person said no. That is final for this run: do not ask again and do not do the same thing another way; ca
+rry on without it or explain in DONE

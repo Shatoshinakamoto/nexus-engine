@@ -39,7 +39,8 @@ use crate::db::{
     MAX_QUERY_TOKENS, MAX_SEARCH_TOKENS, MAX_TEXT_BYTES,
 };
 use crate::routing::{
-    format_context_block, routing_margin, RoutingDecision, RoutingMode, DEFAULT_MARGIN_THRESHOLD,
+    check_route_weight, format_context_block, mode_label, routing_margin, weigh_by_route,
+    RoutingDecision, RoutingMode, DEFAULT_MARGIN_THRESHOLD,
 };
 use crate::text::{counts, fts_query, tokenize, top_tokens};
 use crate::{validate_db_name, CatDbError};
@@ -1076,6 +1077,12 @@ impl PartitionedCatDb {
         mode: RoutingMode,
     ) -> Result<PartitionQueryResult, CatDbError> {
         check_text(prompt, MAX_PROMPT_BYTES)?;
+        match mode {
+            RoutingMode::Blended { weight } => check_route_weight(weight)?,
+            // Kept only for comparison on the single-file store.
+            RoutingMode::RouteFirst => return Err(CatDbError("bad_routing_mode")),
+            _ => {}
+        }
         self.prompt_seq = self.prompt_seq.saturating_add(1);
         self.catalog
             .execute(
@@ -1098,12 +1105,7 @@ impl PartitionedCatDb {
             return Ok(PartitionQueryResult {
                 routing,
                 decision: RoutingDecision {
-                    mode_used: match mode {
-                        RoutingMode::Full => "full",
-                        RoutingMode::Top1 => "top1",
-                        RoutingMode::Top2 => "top2",
-                        RoutingMode::Gated { .. } => "gated",
-                    },
+                    mode_used: mode_label(mode),
                     margin,
                     threshold: 0.0,
                     fell_back_to_full: matches!(mode, RoutingMode::Full),
@@ -1128,7 +1130,7 @@ impl PartitionedCatDb {
         };
 
         match mode {
-            RoutingMode::Full => {
+            RoutingMode::Full | RoutingMode::Blended { .. } | RoutingMode::RouteFirst => {
                 fell_back_to_full = true;
                 target_prefixes.push(String::new());
             }
@@ -1170,6 +1172,11 @@ impl PartitionedCatDb {
 
         let mut touched: Vec<String> = Vec::new();
         let mut chosen: Vec<ContextPassage> = Vec::new();
+        // The route can lift a passage from below the top k, so `Blended` looks deeper before it ranks.
+        let depth = match mode {
+            RoutingMode::Blended { .. } => (k * 4).max(32),
+            _ => k,
+        };
         for pfx in &target_prefixes {
             let pids = self.matching_partitions(pfx)?;
             let scope = if pfx.is_empty() { "global" } else { "category" };
@@ -1177,7 +1184,7 @@ impl PartitionedCatDb {
                 if !touched.contains(&pid) {
                     touched.push(pid.clone());
                 }
-                chosen.extend(self.search_partition(&pid, &query, pfx, k, scope)?);
+                chosen.extend(self.search_partition(&pid, &query, pfx, depth, scope)?);
             }
         }
 
@@ -1191,6 +1198,9 @@ impl PartitionedCatDb {
             }
         }
 
+        if let RoutingMode::Blended { weight } = mode {
+            weigh_by_route(&mut chosen, &routing, weight);
+        }
         chosen.sort_by(|a, b| a.score.total_cmp(&b.score).then_with(|| a.id.cmp(&b.id)));
         let mut seen_ids = std::collections::HashSet::new();
         chosen.retain(|p| seen_ids.insert(p.id));
@@ -1200,12 +1210,7 @@ impl PartitionedCatDb {
         Ok(PartitionQueryResult {
             routing: ctx.routing,
             decision: RoutingDecision {
-                mode_used: match mode {
-                    RoutingMode::Full => "full",
-                    RoutingMode::Top1 => "top1",
-                    RoutingMode::Top2 => "top2",
-                    RoutingMode::Gated { .. } => "gated",
-                },
+                mode_used: mode_label(mode),
                 margin,
                 threshold,
                 fell_back_to_full,
@@ -1290,6 +1295,46 @@ mod tests {
         ));
         let _ = fs::remove_dir_all(&p);
         p
+    }
+
+    /// A wrong route hides the answer in `Top1`, not in `Blended`, also when each category is its own file.
+    #[test]
+    fn blended_finds_the_answer_across_partitions_and_refuses_bad_modes() {
+        let dir = temp_dir("blended");
+        let mut db = PartitionedCatDb::open(&dir, PartitionConfig::default()).unwrap();
+        for i in 0..6 {
+            let text =
+                format!("Court surface upkeep note {i}: court court surface clay and grass.");
+            db.teach("sport/tennis", &text, "tennis").unwrap();
+            // BM25 weighs a word by how rare it is inside one partition file, so a file with a single
+            // passage would score almost zero; a few unrelated passages make it a normal one.
+            let text = format!("Statute filing number {i} about maritime insurance and licences.");
+            db.teach("law/appeals", &text, "filler").unwrap();
+        }
+        db.teach(
+            "law/appeals",
+            "The appeal court overturned the zoning verdict.",
+            "answer",
+        )
+        .unwrap();
+        let q = "court surface court zoning verdict court";
+        let mut ask = |mode| db.context_with_routing(q, 3, 4000, mode);
+        let found = |r: &PartitionQueryResult| r.passages.iter().any(|p| p.source == "answer");
+        assert!(!found(&ask(RoutingMode::Top1).unwrap()));
+        let r = ask(RoutingMode::Blended { weight: 0.25 }).unwrap();
+        assert!(found(&r));
+        assert_eq!(r.decision.mode_used, "blended");
+        for (mode, code) in [
+            (
+                RoutingMode::Blended { weight: f64::NAN },
+                "bad_route_weight",
+            ),
+            (RoutingMode::RouteFirst, "bad_routing_mode"),
+        ] {
+            assert!(matches!(ask(mode), Err(CatDbError(c)) if c == code));
+        }
+        drop(db);
+        let _ = fs::remove_dir_all(&dir);
     }
 
     #[test]

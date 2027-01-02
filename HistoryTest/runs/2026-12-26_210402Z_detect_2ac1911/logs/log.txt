@@ -1,0 +1,6 @@
+cargo test -p nexus-detect: see detect.log
+cargo test -p nexus-runtime --test tag_routes : test result: ok. 1 passed; 0 failed
+cargo test -p nexus-runtime --test runtime_integration hub : test result: ok. 1 passed; 0 failed; 68 filtered out
+cargo clippy -p nexus-detect -p nexus-runtime --lib --tests -- -D warnings : no findings
+claude-ui npm test : 826 tests, 824 passed, 0 failed, 2 skipped
+cargo test -p nexus-runtime --lib (hub_lookup, tags): not run, the build ran out of memory on this machine; CI runs it

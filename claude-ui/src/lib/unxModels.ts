@@ -435,6 +435,42 @@ export interface ModelCardData {
   local_support?: { status?: string; badge?: string; detail?: string };
   ollama_capabilities?: string[];
   user_label?: { display_name?: string; notes?: string; trust?: string } | null;
+  /** What the header of a whisper.cpp, NumPy or TensorFlow Lite file says (UNX-FMT-10). */
+  header?: { headline: string; facts: { label: string; value: string }[] };
+  /** For one part of a model: what it can be used for and what is still missing (UNX-TAX-11). */
+  part_needs?: { use: string; missing: string }[];
+}
+
+/**
+ * The runtime's `header` block as display text. Untrusted: a description can come from the file, so each text is cut and
+ * the list is capped (CWE-400); the view renders it as text (CWE-79).
+ */
+function adaptHeader(raw: unknown): ModelCardData["header"] {
+  const h = asObj(raw);
+  const headline = asStr(h?.headline);
+  if (!h || !headline) return undefined;
+  const facts = asArr(h.facts)
+    .map(asObj)
+    .flatMap((f) => {
+      const label = asStr(f?.label);
+      const value = asStr(f?.value);
+      return label && value ? [{ label: label.slice(0, 64), value: value.slice(0, 256) }] : [];
+    });
+  return { headline: headline.slice(0, 200), facts: facts.slice(0, 12) };
+}
+
+/** The runtime's `part_needs` as short lines: "missing role: vae" becomes "vae". At most eight uses are shown. */
+function adaptPartNeeds(raw: unknown): ModelCardData["part_needs"] {
+  return asArr(raw)
+    .map(asObj)
+    .flatMap((n) => {
+      const use = asStr(n?.capability);
+      const missing = asArr(n?.missing).filter((m): m is string => typeof m === "string");
+      if (!use || missing.length === 0) return [];
+      const words = missing.map((m) => m.replace(/^(missing role|missing capability|one of): /, "").replace(/^alternative set \d+ missing: /, ""));
+      return [{ use: use.replace(/^nx:/, "").slice(0, 64), missing: words.join(", ").slice(0, 300) }];
+    })
+    .slice(0, 8);
 }
 
 const STORE_BADGE: Record<string, string> = {
@@ -502,6 +538,8 @@ export function adaptExplained(raw: unknown): ModelCardData | undefined {
   const container = asStr(fmt.container);
   const conf = (c: unknown) => (typeof c === "number" ? c.toFixed(2) : asStr(c));
   return {
+    header: adaptHeader(d.header),
+    part_needs: adaptPartNeeds(d.part_needs),
     record: {
       primary_kind: asStr(roles[0]?.role),
       format: { primary: container === "nxm-v2" && version ? `nxm-v${version}` : container, trust: asStr(roles[0]?.trust), safety_class: asStr(fmt.safety_class) },

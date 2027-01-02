@@ -1,3 +1,4 @@
+//! **Not connected (PRC-78):** no program, route or page uses this module yet; only its tests or examples do.
 // =============================================================================
 // File: crates/nexus-runtime/src/cap_mamba_capsule_sneakernet.rs
 // Purpose: Pure-Rust Merkle-CRDT `.nxdataset` & spatial engram delta sync,

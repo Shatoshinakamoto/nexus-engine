@@ -1,3 +1,5 @@
+//! **Not connected (PRC-78):** no program, route or page uses this module yet; only its tests or examples do.
+//!
 //! RTM-17: Rewind-and-inject repair and best-of-N forks from one checkpoint.
 //!
 //! Checkpoints KV/prompt state before an edit, runs post-answer verification tests,

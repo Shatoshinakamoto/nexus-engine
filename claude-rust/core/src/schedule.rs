@@ -16,6 +16,8 @@
 //! - Same budgets as a manual run: mode, max steps, command timeout, sandbox and check come from the schedule and go
 //!   through agent_cli unchanged (plan mode stays read-only, auto-edit still asks for every command).
 //! - CWE-400: at most 64 schedules, 50 recorded runs each, interval 5 minutes .. 30 days, file size capped.
+//! - CWE-362: `run_due` holds a lock file for the whole pass and moves the next time on BEFORE a run, so a timer and
+//!   `nexus schedule loop` together never start the same task twice.
 //! - CWE-367/CWE-59: the file is written atomically into an owner-only folder; ids are CSPRNG hex and checked.
 //! - The endpoint key is never stored: it comes from NEXUS_API_KEY in the environment of the scheduler (CWE-256).
 //!
@@ -354,26 +356,54 @@ impl ScheduleStore {
         self.save(&all)
     }
 
-    /// Runs every due, unpaused schedule once through `run` (which performs one agent run and returns its record),
-    /// and records the result. `next_at` moves on by whole intervals (missed runs are not stacked up). Returns the
-    /// ids that ran. The file is re-read around each run so a pause made meanwhile is kept.
+    /// Takes the lock that only one `run_due` pass holds at a time. `None`: another process is running due tasks.
     ///
-    /// The time moves on BEFORE the run starts, so `nexus schedule loop` and NEXUS Desktop (UIX-18) working on the same
-    /// file do not both run a schedule, and one that crashes the program is not started again at once (CWE-367, CWE-400).
+    /// The lock belongs to the open file, so the system releases it when the process ends, also after a crash.
+    ///
+    /// # Security
+    /// The file lives in the owner-only data folder; it is opened without truncating and nothing is written to it
+    /// (CWE-362, CWE-59).
+    fn run_lock(&self) -> Result<Option<std::fs::File>, String> {
+        let dir = self.path.parent().ok_or("bad schedules path")?;
+        crate::fsutil::ensure_private_dir(dir).map_err(|_| "the schedules folder could not be made".to_string())?;
+        let file = std::fs::OpenOptions::new()
+            .create(true)
+            .truncate(false)
+            .write(true)
+            .open(dir.join("schedules.lock"))
+            .map_err(|_| "the schedules lock file could not be opened".to_string())?;
+        match file.try_lock() {
+            Ok(()) => Ok(Some(file)),
+            Err(std::fs::TryLockError::WouldBlock) => Ok(None),
+            Err(std::fs::TryLockError::Error(_)) => Err("the schedules lock could not be taken".into()),
+        }
+    }
+
+    /// Runs every due, unpaused schedule once through `run` (which performs one agent run and returns its record)
+    /// and records the result. Returns the ids that ran.
+    ///
+    /// `next_at` moves on by whole intervals BEFORE the run (missed runs are not stacked up), so a run that is
+    /// killed is not repeated at once. The file is re-read before and after each run, so a pause or a removal made
+    /// meanwhile is kept. While another process runs due tasks nothing is started and the list is empty.
     pub fn run_due(&self, now: u64, run: &mut dyn FnMut(&Schedule) -> RunRecord) -> Result<Vec<String>, String> {
+        let Some(_lock) = self.run_lock()? else {
+            return Ok(Vec::new());
+        };
         let due: Vec<String> = self.load()?.into_iter().filter(|s| s.due(now)).map(|s| s.id).collect();
         let mut ran = Vec::new();
         for id in due {
             let mut all = self.load()?;
-            // Paused, removed or taken by another program since the list was made: leave it.
-            let Some(cur) = all.iter_mut().find(|x| x.id == id && x.due(now)) else { continue };
+            let Some(cur) = all.iter_mut().find(|x| x.id == id && x.due(now)) else {
+                continue;
+            };
             let missed = now.saturating_sub(cur.next_at) / cur.every_secs;
             cur.next_at += (missed + 1) * cur.every_secs;
             // Before the run too: a one-time task that crashes the program does not start again.
             cur.paused = cur.once;
-            let s = cur.clone();
+            let task = cur.clone();
             self.save(&all)?;
-            let rec = run(&s);
+            let rec = run(&task);
+            ran.push(id.clone());
             let mut all = self.load()?;
             if let Some(cur) = all.iter_mut().find(|x| x.id == id) {
                 cur.runs.push(rec);
@@ -382,7 +412,6 @@ impl ScheduleStore {
                     cur.runs.drain(..extra);
                 }
                 self.save(&all)?;
-                ran.push(id);
             }
         }
         Ok(ran)
@@ -693,6 +722,51 @@ mod tests {
         st.remove(&id).unwrap();
         assert!(st.load().unwrap().is_empty());
         assert!(st.remove(&id).is_err());
+    }
+
+    /// Two processes over one data folder (a timer and `nexus schedule loop`): while one runs a task, the other
+    /// starts nothing, and the next time is already saved when the run begins.
+    #[test]
+    fn a_due_task_is_started_once_by_two_callers() {
+        let data = tmp();
+        let (one, two) = (ScheduleStore::new(&data), ScheduleStore::new(&data));
+        let id = one
+            .add("t", "http://127.0.0.1:1", "m", data.to_str().unwrap(), "plan", 1, vec![], 3600, 1000, true)
+            .unwrap();
+        let rec = || RunRecord {
+            at: 1000,
+            session: None,
+            finished: true,
+            steps: 1,
+            unanswered: vec![],
+            error: None,
+        };
+        let mut nested = 0;
+        let ran = one
+            .run_due(1000, &mut |s| {
+                assert_eq!(two.load().unwrap()[0].next_at, 4600, "claimed before the run");
+                assert!(two
+                    .run_due(1000, &mut |_| {
+                        nested += 1;
+                        rec()
+                    })
+                    .unwrap()
+                    .is_empty());
+                assert_eq!(s.id, id);
+                rec()
+            })
+            .unwrap();
+        assert_eq!((ran, nested), (vec![id.clone()], 0));
+        // The lock is free again, and a removal made during a run is kept.
+        let ran = two
+            .run_due(5000, &mut |s| {
+                one.remove(&s.id).unwrap();
+                rec()
+            })
+            .unwrap();
+        assert_eq!(ran, vec![id]);
+        assert!(one.load().unwrap().is_empty());
+        let _ = std::fs::remove_dir_all(&data);
     }
 
     /// NTI-PC-63 finding 2: commands refused by rule (no question asked) are in the run record too.

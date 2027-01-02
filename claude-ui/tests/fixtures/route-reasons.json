@@ -40,7 +40,6 @@
       "/v1/nexus/latent/exchange",
       "/v1/nexus/tasks/slice-merge",
       "/v1/nexus/slices/telemetry",
-      "/v1/nexus/swarm/share/manifest",
       "/v1/nexus/mesh/*",
       "/v1/nexus/records/remote",
       "/v1/nexus/wire",
@@ -64,12 +63,10 @@
     "why": "a page shows the same facts through another route",
     "routes": [
       "/nexus/artifacts*",
-      "/nexus/graph",
       "/nexus/events",
       "/nexus/hardware/profile",
       "/nexus/models/*",
       "/nexus/p2p/*",
-      "/nexus/tools/route",
       "/v1/nexus/artifacts/*"
     ]
   },
@@ -115,7 +112,6 @@
       "/v1/nexus/video/contract",
       "/v1/nexus/vision/contract",
       "/v1/nexus/dialects",
-      "/v1/nexus/generators",
       "/v1/nexus/capabilities/*",
       "/v1/nexus/contracts/*",
       "/v1/nexus/ports/evaluate",
@@ -386,6 +382,13 @@
     "row": "UIX-38",
     "routes": [
       "/v1/nexus/audio/voice-clone"
+    ]
+  },
+  {
+    "kind": "developer",
+    "why": "several answers from one prompt in one pass, for programs; Chat has no control for it yet",
+    "routes": [
+      "/v1/nexus/alternatives"
     ]
   },
   {

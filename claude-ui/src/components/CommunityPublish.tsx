@@ -26,6 +26,8 @@ import {
   type PublishForm,
   type PublishReview,
 } from "../lib/communityPublish";
+import { parseInstalled } from "../lib/communityItems";
+import { linesOf } from "../lib/shareCollection";
 import { formatBytes, SHARE_KINDS } from "../lib/sharePreview";
 import { toast } from "../lib/store";
 import { Button, Callout, Card, Field, Input, KeyValues, Select, Switch, TextArea } from "./ui";
@@ -50,6 +52,16 @@ export function CommunityPublish({ seedReady, onDone }: { seedReady: boolean; on
     setAccept(false);
     setMade(null);
     setError(null);
+  };
+
+  /** CSH-53: the installed items as a start; the person takes out what does not belong. */
+  const addMine = async () => {
+    setBusy(true);
+    const r = await bridge.runtime.call<unknown>("shareInstalled");
+    setBusy(false);
+    const mine = r.ok ? linesOf(parseInstalled(r.data)?.items ?? []) : "";
+    if (!mine) return setError(r.ok ? "There is no community item on this computer yet." : publishRefusal(r.error));
+    set("items", mine);
   };
 
   const check = async () => {
@@ -110,9 +122,6 @@ export function CommunityPublish({ seedReady, onDone }: { seedReady: boolean; on
   return (
     <Card title="Publish to the community" subtitle="Make a signed package from a folder. Nothing leaves this computer until you choose Seed.">
       <div className="stack">
-        <Field label="Folder" hint="The folder that holds only what you want to share." htmlFor="publish-source">
-          <FolderInput id="publish-source" value={form.source} maxLength={4096} onChange={(v) => set("source", v)} />
-        </Field>
         <Field label="Kind" htmlFor="publish-kind">
           <Select
             id="publish-kind"
@@ -121,6 +130,18 @@ export function CommunityPublish({ seedReady, onDone }: { seedReady: boolean; on
             options={[{ value: "", label: "Choose…" }, ...SHARE_KINDS.map((k) => ({ value: k, label: k }))]}
           />
         </Field>
+        {form.kind === "collection" ? (
+          <Field label="Items" hint="One item per line: its address, then a note if you like." htmlFor="publish-items">
+            <TextArea id="publish-items" rows={4} maxLength={14000} value={form.items} onChange={(e) => set("items", e.target.value)} />
+            <Button size="sm" variant="ghost" onClick={() => void addMine()} busy={busy}>
+              Fill in my community items
+            </Button>
+          </Field>
+        ) : (
+          <Field label="Folder" hint="The folder that holds only what you want to share." htmlFor="publish-source">
+            <FolderInput id="publish-source" value={form.source} maxLength={4096} onChange={(v) => set("source", v)} />
+          </Field>
+        )}
         {text("name", "Name", 64, "Lowercase letters, digits and '-', such as sql-helper.")}
         {text("version", "Version", 20)}
         {text("title", "Title", 120)}
@@ -129,8 +150,8 @@ export function CommunityPublish({ seedReady, onDone }: { seedReady: boolean; on
           <ComboInput id="publish-licence" value={form.licence} maxLength={128} onChange={(e) => set("licence", e.target.value)} choices={LICENCES} />
         </Field>
         {text("tags", "Tags", 500, "Optional, separated by commas.")}
-        {flag("pointerOnly", "Share as a link only (without the files)")}
-        {form.pointerOnly ? (
+        {form.kind === "collection" ? null : flag("pointerOnly", "Share as a link only (without the files)")}
+        {form.pointerOnly && form.kind !== "collection" ? (
           <Field label="Links to the original files" hint="One https address per line." htmlFor="publish-urls">
             <TextArea id="publish-urls" rows={2} maxLength={4000} value={form.sourceUrls} onChange={(e) => set("sourceUrls", e.target.value)} />
           </Field>
@@ -141,7 +162,7 @@ export function CommunityPublish({ seedReady, onDone }: { seedReady: boolean; on
         {!review && !made ? (
           <div>
             <Button onClick={check} busy={busy} disabled={problem !== null}>
-              Check folder
+              {form.kind === "collection" ? "Check collection" : "Check folder"}
             </Button>{" "}
             {problem ? <span className="small muted">{problem}</span> : null}
           </div>
@@ -153,6 +174,8 @@ export function CommunityPublish({ seedReady, onDone }: { seedReady: boolean; on
                 ["Package", review.package],
                 ["Files", `${review.files}, ${formatBytes(review.bytes)}`],
                 ["Scripts", review.containsScripts ? "yes, labelled for everyone who looks at it" : "none"],
+                // CSH-28: the review already checked each record's signature and that it is about a file of this folder.
+                ["Signed test records", review.proofs ? `${review.proofs}, each about a file in this folder` : "none"],
               ]}
             />
             {review.removed > 0 ? (

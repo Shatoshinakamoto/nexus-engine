@@ -22,7 +22,9 @@ you to answer later.
   approver**. The run record keeps time, session id, finished, steps, the questions answered no (≤ 50), and errors;
   the last 50 runs are kept.
   Since 2026-12-26 it also keeps the agent's closing sentence (at most 1,000 characters).
-- The next run time moves forward by whole intervals: missed runs are not stacked.
+- The next run time moves forward by whole intervals: missed runs are not stacked. Since 2026-12-26 it moves before the run
+  starts, so a run that is killed does not start again at once.
+- Only one process runs due tasks at a time (a lock file in the data folder). A second `run-due` or `loop` starts nothing.
 - `list`, `log ID`, `pause ID`, `resume ID`, `rm ID`.
 
 ## 3. How it is secure
@@ -30,7 +32,7 @@ you to answer later.
 | Threat | Control | Standard |
 |---|---|---|
 | A scheduled run does something nobody approved | unattended approver answers no to every question; command tiers (NTI-81) and the sandbox still apply | AC-3, CWE-862 |
-| Endless runs | step budget, one run per schedule per call, interval 5 min..30 days, ≤ 64 schedules | CWE-400 |
+| Endless or overlapping runs | one process at a time holds the lock (CWE-362), step budget, one run per schedule per call, interval 5 min..30 days, ≤ 64 schedules | CWE-400 |
 | Key stored on disk | `NEXUS_API_KEY` is read from the environment at run time, never saved | IA-5, CWE-312 |
 | Schedule file tampered by other users | private folder (0700) and file (0600), atomic writes; a damaged file is an error, never guessed. Windows (NTI-PC-63, 2026-12-13): after each write and before each read the file's DACL is replaced by one owner-only entry (protected from inheritance), and a file owned by another standard account is refused | AC-6, CWE-732, CWE-345 |
 | Lost audit trail | every run recorded with its session, refused questions, and commands refused by rule without a question (shells such as `cmd /c`, privilege raisers, inline code, catastrophic commands), shown as `Refused by rule: [argv] (why)` | AU-2, AU-3 |
@@ -61,10 +63,6 @@ None new.
 ## 6. Limitations and known risks
 
 - `plan` and `ask` modes produce little without a person; `auto-edit` still cannot run commands unattended.
-- Two callers can run the same task at the same time. The next run time is saved only after a run ends, and there is no
-  lock, so a second `run-due` or `loop` that starts meanwhile runs the task again. Use one caller only, and let it call
-  less often than the longest run takes. On Linux, `flock -n FILE nexus schedule run-due` skips a call while another one
-  still runs.
 - Windows: only `schedules.json` is locked, not the whole CLI folder (locking a folder rewrites the ACL of
   everything under it). Between the atomic rename and the ACL change there is a short window in which the file has
   the folder's ACL; a replacement in that window is owned by the other account and refused on the next load. Keep

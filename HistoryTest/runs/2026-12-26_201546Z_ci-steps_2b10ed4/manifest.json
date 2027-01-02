@@ -1,0 +1,78 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "23873c2dfece4e220e4f8eaf1348e742413855545a13b017b280276e175dd841",
+   "size": 1712
+  },
+  "command.txt": {
+   "sha256": "288788ca83f7d6be547b214c368a0179981391e24f6ee69f9a6bd74da9bd886d",
+   "size": 29
+  },
+  "environment.md": {
+   "sha256": "20ffd076369d9311d889b14a614bdf88c2d65e1965402a611dcc54d84788e442",
+   "size": 127
+  },
+  "logs/ci-bridge.log": {
+   "sha256": "1e23b14c560733df1eec91987fd952efaa0a43f1cab6c5ff070060afb2bb6b48",
+   "size": 1869
+  },
+  "logs/ci-dep1.log": {
+   "sha256": "e2f84f80cd75ce887b50c40b737a2dd68a1326b9a3e73c7eba3b10fd129d6691",
+   "size": 1931
+  },
+  "logs/ci-dep2.log": {
+   "sha256": "23e4af6baea4ebf69f44ddb6da868325d402743721f452f4c5ba5b7f72069043",
+   "size": 584
+  },
+  "logs/ci-js.log": {
+   "sha256": "34da0f26b216efb056b6425ec73cf4d1c3a11581b03fb8f732151f6afffec06e",
+   "size": 67207
+  },
+  "logs/ci-py.log": {
+   "sha256": "df8fad597fc573b030c0db487a37c089d8c5157853934f3cbe3965d10fb033cf",
+   "size": 4769
+  },
+  "logs/ci-schema.log": {
+   "sha256": "0215a84900c50067deda75eb3c816e480888b289638800fbd1d26b181035d0ad",
+   "size": 299
+  },
+  "results/summary.txt": {
+   "sha256": "b2bebc49fccca7eac6668637d4b98bd33ce284a4a1c8ec44a2d7f93a6e038bb3",
+   "size": 285
+  }
+ },
+ "previous": {
+  "manifest_sha256": "94e3bd4586e41a39343617f5147ef3f03cef82684c46e05d44966a5f9de8d0f1",
+  "run_id": "2026-12-26_201546Z_runtime_2b10ed4"
+ },
+ "run": {
+  "area": "ci-steps",
+  "branch_or_pr": "claude/project-thread-1v2ag8",
+  "collected_utc": "2026-12-26T20:15:46Z",
+  "commit": "2b10ed4d0030b0796bb2a355c2f74e2c89fbc74f",
+  "count_unit": "",
+  "date_utc": "2026-12-26T20:15:46Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-26_201546Z_ci-steps_2b10ed4",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": null,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "community-hub",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Web packages, Python suite, gateway integration, workflow schema, old desktop crates",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

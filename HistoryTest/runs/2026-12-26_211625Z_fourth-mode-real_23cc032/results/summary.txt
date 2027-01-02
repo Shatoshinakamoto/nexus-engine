@@ -1,0 +1,11 @@
+id: 2026-12-26_211625Z_fourth-mode-real_23cc032
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 5
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 726.6
+commit: 23cc0321c94f27817fcf5f1312ed43e83cbe7e67
+machine: cloud

@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "44da5f8fbdde6135575b0391e79f338ef924fcd88fa0b786007abab849ebd014",
+   "size": 1855
+  },
+  "command.txt": {
+   "sha256": "543e0863575f093ac47af503d882e584bc1b5f21c613603f6c01aa8907376ecb",
+   "size": 89
+  },
+  "environment.md": {
+   "sha256": "7ee2399955e16974cb39d73d0a7a0b0afc0a313bada98ed1bd6f181000bda46f",
+   "size": 132
+  },
+  "logs/fsc-3-lf.txt": {
+   "sha256": "0a79758ee4bdbb9ce32a0f940de25f9b2a0f0497ce091fb4bc96c697fdb11ae4",
+   "size": 86456
+  },
+  "logs/fsc-3.txt": {
+   "sha256": "0e2100e17a02c28a5ccd1c1bc97ffc2edcaf29158f1661c9b19965831f6c1584",
+   "size": 73617
+  },
+  "results/summary.txt": {
+   "sha256": "3291dadc1e7c22812c14a53bb623f7696055a65301ad77f345dabbd7982a8a8b",
+   "size": 355
+  }
+ },
+ "previous": {
+  "manifest_sha256": "d257b93c116fe15e85a223771e3b51a200484c485dfce0a76ec79e2836b24e59",
+  "run_id": "2026-12-26_161025Z_ltx-video_fcc3447"
+ },
+ "run": {
+  "area": "safety-core",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-26T16:26:53Z",
+  "commit": "fcc344719a384633c68b3558120b80908aaf37a6",
+  "count_unit": "",
+  "date_utc": "2026-12-26T16:10:42Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 32,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-26_161042Z_safety-core_fcc3447",
+  "kind": "other",
+  "machine": "pc",
+  "passed": 640,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "PC test pass",
+  "shortened_logs": [],
+  "skipped": 4,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "FSC-PC-3: core tests on Windows",
+  "verdict": "fail",
+  "verdict_reason": "Eight failures need Unix programs; the 7 in nti82_converge are likely a test path that is not in its final form."
+ },
+ "schema": 1
+}

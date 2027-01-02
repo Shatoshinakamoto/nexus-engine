@@ -82,9 +82,9 @@ small-model effects, not engine faults:
 |---|---|---|---|
 | RRB-W4-01 | medium | **fixed** (W1, #249; re-run 2026-11-28 passes) | Proxy `/api/embed` forwards to the runtime's `/api/embed`, which does not exist (the runtime serves `/v1/embeddings`). Embeddings through the proxy do not work with the native runtime. |
 | RRB-W4-02 | low | **fixed** (W1, #249; re-run passes) | Same for `/api/ps`. |
-| RRB-W4-03 | low | open | `POST /nexus/offline` accepts unknown fields (HTTP 200); docs say it takes exactly two. |
+| RRB-W4-03 | low | **fixed** 2026-12-26 (422) | `POST /nexus/offline` accepts unknown fields (HTTP 200); docs say it takes exactly two. |
 | RRB-W4-04 | high | **fixed** | Fixed 30 s upstream timeout cut off any chat through the proxy on a CPU runtime (HTTP 502). Now `NEXUS_UPSTREAM_TIMEOUT_SECS`. |
-| RRB-W4-05 | medium | open | Proxy packs about 560 tokens around a 2-token message. The 260K tiny model (context 128) cannot be used through the proxy at all; small models answer worse behind it ("Paris" directly, rambling through it). |
+| RRB-W4-05 | medium | partly fixed (277 added tokens on 2026-12-26) | Proxy packs about 560 tokens around a 2-token message. The 260K tiny model (context 128) cannot be used through the proxy at all; small models answer worse behind it ("Paris" directly, rambling through it). |
 | RRB-W4-06 | medium | **fixed** | `conformance-suite.py` crashed with `KeyError: 'tool-use'`, and its model-dependent suites reported "blocked" for any model, never testing one. New `--model` runs real checks. |
 | RRB-W4-07 | info | open | `nexus-ir route` is labelled `simulated`, `runtime_verified: false` and gives fixed ratios. It is not evidence of routing. |
 | RRB-W4-08 | low | fixed | T2-F20-02 failed on main because of a W3 comment. |

@@ -384,11 +384,9 @@ export async function sendRemote(
   return true;
 }
 
-/**
- * Asks the last message of a conversation again (drops the answer).
- * @param options the same as for a new message; without them the answer would ignore the system prompt and the project.
- */
-export async function retryLast(bridge: Bridge, convId: string, options: SendOptions = {}): Promise<void> {
+/** Retries the last user message of a conversation (drops the failed assistant turn). `options` are the settings of the
+ *  chat window, the same as for a new message: without them a retry forgot the system prompt and the temperature. */
+export async function retryLast(bridge: Bridge, convId: string, options: Parameters<typeof sendMessage>[3] = {}): Promise<void> {
   const conv = getState().conversations.find((c) => c.id === convId);
   if (!conv) return;
   const lastUser = [...conv.turns].reverse().find((t) => t.role === "user");

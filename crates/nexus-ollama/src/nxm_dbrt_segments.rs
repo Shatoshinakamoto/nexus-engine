@@ -1,3 +1,4 @@
+//! **Not connected (PRC-78):** no program, route or page uses this module yet; only its tests or examples do.
 // =============================================================================
 // File: crates/nexus-ollama/src/nxm_dbrt_segments.rs
 // Purpose: DBA-8 & EMB-14 `.nxm` carrier (docs/roadmap/DBRT-ARCHITECTURE-PLAN.md): carries

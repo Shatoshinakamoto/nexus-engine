@@ -35,6 +35,8 @@ file, and the names and signed results of the installed models); writes only to 
 | `--compare-generate N` | integer | off | 1..64 | Also generate the answer greedily (at most N tokens, stops at a newline) before each decision, parse it back to an option and time it |
 | `--ram-budget-mb MB` | integer | none | | Memory the layer plan counts with (same as `run`); a planning value, no limit |
 
+The whole list is checked before the first answer. A bad item stops the command at once and is named by its id.
+
 Before the timed items, one untimed decision (and generation) runs on the first item so weight paging is not
 counted.
 

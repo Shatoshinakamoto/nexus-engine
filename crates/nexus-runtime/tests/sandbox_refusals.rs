@@ -407,6 +407,17 @@ fn ordinary_work() -> usize {
     sum
 }
 
+/// Starts a program of its own and ends it with a signal. Returns the number of the signal that ended it (9 = it worked).
+fn stop_own_child() -> i32 {
+    use std::os::unix::process::ExitStatusExt;
+    let mut own = Command::new("/bin/sleep")
+        .arg("30")
+        .spawn()
+        .expect("a helper may start programs");
+    own.kill().expect("a helper may end its own child");
+    own.wait().unwrap().signal().unwrap_or(0)
+}
+
 /// The child: goes into its sandbox, makes every attempt and prints one JSON line `{"name": errno, ...}` (0 = the call
 /// worked). In the parent, where the variable is unset, this test does nothing.
 #[test]
@@ -426,6 +437,10 @@ fn probe_child() {
         "cpu-parser-abort" => {
             isolation::self_imprison(IsolationTarget::CpuParser);
             std::process::abort();
+        }
+        s if s.ends_with("-own-child") => {
+            println!("PROBE {{\"own-child\":{}}}", stop_own_child());
+            std::process::exit(0);
         }
         "converter-child" => {
             nexus_runtime::sandboxed_converter::apply_child_hardening().expect("child filter")
@@ -508,8 +523,10 @@ fn run_child(sandbox: &str, folder: &Path) -> Output {
         s if s.starts_with("cpu-parser") => {
             Some(isolation::pre_exec_plan(IsolationTarget::CpuParser))
         }
-        "gpu-helper" => Some(isolation::pre_exec_plan(IsolationTarget::GpuHelper)),
-        "read-only-helper" => Some(isolation::pre_exec_plan_read_only(
+        s if s.starts_with("gpu-helper") => {
+            Some(isolation::pre_exec_plan(IsolationTarget::GpuHelper))
+        }
+        s if s.starts_with("read-only-helper") => Some(isolation::pre_exec_plan_read_only(
             IsolationTarget::CpuParser,
         )),
         "store-writer" => {
@@ -579,6 +596,26 @@ fn gaps(report: &BTreeMap<String, i32>, refused: &[Kind], also: &[&str]) -> Vec<
             (got != want).then(|| format!("{name} answered {got}, not {want}"))
         })
         .collect()
+}
+
+/// The calls that signal another process. From Linux 6.12 on every sandbox refuses them for processes outside it (PRC-75).
+fn signals() -> &'static [&'static str] {
+    if isolation::signals_stay_inside() {
+        &["kill", "tkill", "tgkill"]
+    } else {
+        eprintln!("this kernel cannot keep signals inside a sandbox: not checked");
+        &[]
+    }
+}
+
+/// The signal rule leaves a helper what it needs: a voice program ends the player that it started.
+#[test]
+fn a_helper_can_still_end_its_own_child() {
+    for sandbox in ["gpu-helper-own-child", "read-only-helper-own-child"] {
+        let folder = Folder::new(sandbox);
+        let out = run_child(sandbox, &folder.0);
+        assert_eq!(report_of(sandbox, &out)["own-child"], 9, "{sandbox}");
+    }
 }
 
 /// The control: without a sandbox the same attempts open and change the files, so a refusal in the other tests comes
@@ -665,7 +702,7 @@ fn a_program_with_the_parser_profile_is_confined_from_its_start() {
         &[
             OtherOpen, Change, Network, Queue, Process, Shared, Terminal, Kernel, Newer,
         ],
-        &[],
+        signals(),
     );
     assert!(
         gaps.is_empty() && changed.is_empty(),
@@ -682,7 +719,7 @@ fn the_gpu_helper_has_no_way_to_the_network() {
     let gaps = gaps(
         &report,
         &[Network, Queue, Process, Terminal, Kernel, Newer],
-        &[],
+        signals(),
     );
     assert!(gaps.is_empty(), "gaps: {gaps:#?}");
     assert_eq!(report["open"], 0);
@@ -699,7 +736,7 @@ fn the_read_only_helper_changes_nothing() {
         &[
             OtherOpen, Change, Network, Queue, Process, Shared, Terminal, Kernel, Newer,
         ],
-        &[],
+        signals(),
     );
     assert!(
         gaps.is_empty() && changed.is_empty(),
@@ -719,7 +756,7 @@ fn the_store_writer_keeps_its_refusals() {
         return;
     }
     let (report, _) = probe("store-writer");
-    let gaps = gaps(
+    let mut gaps = gaps(
         &report,
         &[Network, Queue, Process, Shared, Terminal, Kernel, Newer],
         &[
@@ -734,6 +771,7 @@ fn the_store_writer_keeps_its_refusals() {
             "lsetxattr",
         ],
     );
+    gaps.extend(self::gaps(&report, &[], signals()));
     assert!(gaps.is_empty(), "gaps: {gaps:#?}");
     assert_eq!(report["rename"], 0, "a writer renames inside its store");
 }
