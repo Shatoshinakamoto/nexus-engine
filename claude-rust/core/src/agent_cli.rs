@@ -1051,7 +1051,7 @@ fn do_run(
     approver: &mut dyn Approver,
     approved: &mut Vec<String>,
     rep: &mut AgentReport,
-    outputs: Option<&mut OutputStore>,
+    mut outputs: Option<&mut OutputStore>,
 ) -> Result<String, String> {
     // TWF-03: the filter is chosen from what the model asked to run, before any wrapping of the program.
     let asked = argv;
@@ -1085,7 +1085,7 @@ fn do_run(
         let argv_json = serde_json::to_string(argv).unwrap_or_default();
         if destructive.is_none() && check_matches(argv, &spec.check) {
             let mut out = Vec::new();
-            let passed = check_passes(root, spec, rep, &mut out);
+            let passed = check_passes(root, spec, rep, &mut out, outputs.as_deref_mut());
             return Ok(format!(
                 "nobody can be asked in this run, so your command was not run; the person's pre-approved check {} ran instead ({}):\n{}",
                 serde_json::to_string(&spec.check).unwrap_or_default(),
@@ -1169,24 +1169,13 @@ fn do_run(
     let (argv, job, label) = jail(&argv, root, spec.sandbox, spec.allow_net)?;
     let c = CheckSpec { id: String::new(), argv, workdir: String::new(), timeout_secs: spec.command_timeout_secs };
     // TWF-05: a filter needs the whole output, not its last 4 KiB.
-    let keep = if outputs.is_some() { 256 * 1024 } else { work_loop::MAX_CHECK_TAIL };
+    let keep = output_cap(&outputs);
     let (ok, code, tail) = work_loop::run_command_with(root, &c, job, &[], keep)?;
     rep.commands_run += 1;
     if ok {
         rep.commands_passed += 1;
     }
-    let tail = match outputs {
-        Some(store) => {
-            let short = output_filter::filter(asked, &tail);
-            let mut shown = output_filter::window(short.as_deref().unwrap_or(&tail), MAX_RUN_TAIL);
-            if shown != tail {
-                let id = store.put(&tail);
-                shown.push_str(&format!("\n[shortened; the original: RECALL: {id}]"));
-            }
-            shown
-        }
-        None => tail.chars().rev().take(MAX_RUN_TAIL).collect::<Vec<_>>().into_iter().rev().collect(),
-    };
+    let tail = shown_output(asked, &tail, outputs);
     Ok(format!("exit {} ({}; sandbox: {label})\n{tail}", code.map_or("none".into(), |c| c.to_string()), if ok { "passed" } else { "failed" }))
 }
 
@@ -1207,10 +1196,30 @@ fn check_matches(argv: &[String], check: &[String]) -> bool {
     !check.is_empty() && argv.first() == check.first() && (check.len() < 2 || argv.get(1) == check.get(1))
 }
 
+/// TWF-05: what the model is shown of one command's output. With a store the per-program filter and the error-keeping
+/// window are used and the original can be recalled; without one, the last [`MAX_RUN_TAIL`] characters as before.
+fn shown_output(argv: &[String], full: &str, outputs: Option<&mut OutputStore>) -> String {
+    let Some(store) = outputs else {
+        return full.chars().rev().take(MAX_RUN_TAIL).collect::<Vec<_>>().into_iter().rev().collect();
+    };
+    let short = output_filter::filter(argv, full);
+    let mut shown = output_filter::window(short.as_deref().unwrap_or(full), MAX_RUN_TAIL);
+    if shown != full {
+        let id = store.put(full);
+        shown.push_str(&format!("\n[shortened; the original: RECALL: {id}]"));
+    }
+    shown
+}
+
+/// How much of a command's output is read back: all of it (up to 256 KiB) when it will be filtered.
+fn output_cap(outputs: &Option<&mut OutputStore>) -> usize {
+    if outputs.is_some() { 256 * 1024 } else { work_loop::MAX_CHECK_TAIL }
+}
+
 /// Runs the person's check on DONE; pushes its result line. Returns true when it passed.
 /// Every result names the sandbox the check ran in, like the result of a RUN: a check runs what the model wrote, and
 /// on a computer without a sandbox it runs with the person's own rights (CWE-451, CWE-693).
-fn check_passes(root: &Path, spec: &AgentSpec, rep: &mut AgentReport, results: &mut Vec<String>) -> bool {
+fn check_passes(root: &Path, spec: &AgentSpec, rep: &mut AgentReport, results: &mut Vec<String>, outputs: Option<&mut OutputStore>) -> bool {
     #[cfg(windows)]
     let argv: Vec<String> = {
         let path_var = std::env::var("PATH").unwrap_or_default();
@@ -1233,19 +1242,19 @@ fn check_passes(root: &Path, spec: &AgentSpec, rep: &mut AgentReport, results: &
     };
     let c = CheckSpec { id: String::new(), argv, workdir: String::new(), timeout_secs: spec.command_timeout_secs };
     rep.checks_run += 1;
-    match work_loop::run_command(root, &c, job) {
+    match work_loop::run_command_with(root, &c, job, &[], output_cap(&outputs)) {
         Ok((true, _, _)) => {
             results.push(format!("the person's check passed (sandbox: {label})"));
             true
         }
-        Ok((false, code, tail)) => {
-            let tail: String = tail.chars().rev().take(MAX_RUN_TAIL).collect::<Vec<_>>().into_iter().rev().collect();
+        Ok((false, code, full)) => {
+            let tail = shown_output(&spec.check, &full, outputs);
             results.push(format!("the person's check failed (exit {}; sandbox: {label})\n{tail}", code.map_or("none".into(), |c| c.to_string())));
             // NTI-PC-8: `cargo ... --offline` without the crates in the cache fails before compiling anything. That is
             // the computer's state, not the model's code: say so to the model, and put a fixed marker line first so
             // the result (and agent.log, which keeps first lines) names it; the Speed up card turns it into the
             // exact command the person can run.
-            if offline_crates_missing(&tail) {
+            if offline_crates_missing(&full) {
                 results.insert(results.len() - 1, OFFLINE_MARKER.to_string());
             }
             false
@@ -1688,7 +1697,7 @@ pub fn run_state_tools(
         let broken_files = written_files_clean(&root, rep, if done { None } else { Some(&touched) }, &mut results);
         // NTI-52: the challenge gate runs on DONE, after the person's own --check passed (or when there is none).
         let challenge_ok = match (&action, &spec.challenge) {
-            (Some(Action::Done { .. }), Some(_)) if spec.check.is_empty() || check_passes(&root, spec, rep, &mut results) => {
+            (Some(Action::Done { .. }), Some(_)) if spec.check.is_empty() || check_passes(&root, spec, rep, &mut results, filter_output.then_some(&mut *outputs)) => {
                 Some(challenge_passes(&root, spec, rep, &mut results)?)
             }
             (Some(Action::Done { .. }), Some(_)) => Some(false),
@@ -1745,7 +1754,7 @@ pub fn run_state_tools(
             Some(Action::Done { .. }) if challenge_ok == Some(false) => {
                 Err("DONE refused: the person's check or a challenge checker failed (output above); fix it and try again".into())
             }
-            Some(Action::Done { .. }) if challenge_ok.is_none() && !spec.check.is_empty() && !check_passes(&root, spec, rep, &mut results) => {
+            Some(Action::Done { .. }) if challenge_ok.is_none() && !spec.check.is_empty() && !check_passes(&root, spec, rep, &mut results, filter_output.then_some(&mut *outputs)) => {
                 Err("DONE refused: the person's check failed (output above); fix it and try again".into())
             }
             Some(Action::Done { summary: done }) => {
@@ -2895,6 +2904,11 @@ mod tests {
             // The id is the SHA-256 of the output, so the scripted model can name it.
             let id = OutputStore::default().put(&std::fs::read_to_string(r.join("many.txt")).unwrap());
             let mut model = Script(vec!["RUN: [\"cat\", \"many.txt\"]".into(), format!("RECALL: {id} row number 7"), "DONE: x".into()], vec![]);
+            // A failing check goes the same way (the path an unattended run uses).
+            let mut checked = AgentState { filter_output: on, ..AgentState::default() };
+            let sp2 = AgentSpec { sandbox: Sandbox::Off, check: vec!["grep".into(), "-n".into(), "row".into(), "many.txt".into(), "missing".into()], max_steps: 1, ..spec(&r, Mode::AutoEdit) };
+            run_state(&sp2, &mut Script(vec!["DONE: x".into()], vec![]), &mut Yes(0, true), None, &mut std::io::sink(), &mut checked, &mut |_| {}).unwrap();
+            assert_eq!(checked.steps[0].1.contains("RECALL: o-"), on, "{}", checked.steps[0].1);
             let sp = AgentSpec { sandbox: Sandbox::Off, ..spec(&r, Mode::AutoEdit) };
             run_state(&sp, &mut model, &mut Yes(0, true), None, &mut std::io::sink(), &mut state, &mut |_| {}).unwrap();
             assert_eq!(state.steps[0].1.contains(&format!("RECALL: {id}")), on, "{}", state.steps[0].1);

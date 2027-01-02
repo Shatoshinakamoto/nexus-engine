@@ -5,7 +5,7 @@
 ## Overview
 Test runs, searches and file lists fill a model's context with lines it does not need, and keeping only the last 4 KiB
 cuts away lines it does need. With the switch on, the output of known commands is shortened by rules for each program,
-and the model can read the original again.
+and the model can read the original again. This covers both `RUN` and a failing `--check`.
 
 ## How it works
 - `claude-rust/core/src/output_filter.rs` filters `git status|log|diff|show|ls-files|grep`, `grep`/`rg` with line
