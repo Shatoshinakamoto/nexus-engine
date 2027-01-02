@@ -379,7 +379,7 @@ node ../scripts/build-gateway-bundle.mjs target/release/gateway   # the MCP gate
 ### Making installers (plan PR 5)
 
 ```bash
-cargo build --release --locked -p nexus-proxy -p nexus-runtime        # the service programs to bundle
+cargo build --release --locked -p nexus-proxy -p nexus-runtime --features nexus-runtime/docconv        # the service programs to bundle
 node claude-rust/scripts/package.mjs --out /tmp/nexus-tauri --services target/release
 sudo apt-get install /tmp/nexus-tauri/nexus-desktop_*_amd64.deb
 xvfb-run -a dbus-run-session -- node claude-rust/tests/e2e/tauri-smoke.mjs --app /usr/bin/nexus-desktop --resources "/usr/lib/NEXUS Desktop" --bundled-gateway

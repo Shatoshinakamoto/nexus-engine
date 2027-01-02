@@ -13,9 +13,9 @@
  *   --out <folder>       Required. Absolute or relative folder for the results; must not exist yet or be empty.
  *   --bundles <list>     Comma-separated installer types for this system. Linux: deb, rpm, appimage (default deb,rpm).
  *                        Windows: nsis, msi (default nsis). macOS: app, dmg (default app).
- *   --services <folder>  Folder holding nexus-proxy, nexus-runtime, nexus-s2-converter and, except on Windows,
- *                        nexus-browse (with .exe on Windows), for example the repository's target/release after
- *                        `cargo build --release -p nexus-proxy -p nexus-runtime`.
+ *   --services <folder>  Folder holding nexus-proxy, nexus-runtime, nexus-s2-converter, nexus-docconv (Linux and
+ *                        Windows) and, except on Windows, nexus-browse (with .exe on Windows), for example the repository's target/release after
+ *                        `cargo build --release -p nexus-proxy -p nexus-runtime --features nexus-runtime/docconv`.
  *                        Without it the installer has no service programs and the first-run wizard looks for them.
  *   --fast-anything <folder>  Optional (NTI-43, needs --cli): fast-anything built from third_party/fast-anything, e.g.
  *                        target/fast-anything/release after `CARGO_TARGET_DIR=target/fast-anything cargo build --release
@@ -73,7 +73,7 @@ import { copyFileSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSy
 import { basename, dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { buildGatewaySea } from "./build-gateway-sea.mjs";
-import { servicePrograms } from "./service-programs.mjs";
+import { buildCommand, servicePrograms } from "./service-programs.mjs";
 import { signingPlan, signStaged, verifySignatures } from "./signing.mjs";
 import { updatePlan } from "./update-signing.mjs";
 import { stageP2pSidecars } from "./p2p-sidecars.mjs";
@@ -272,18 +272,18 @@ function prepareOut(out) {
 
 /**
  * Checks one service program and copies it into the staging bin/ folder.
- * @param {string} folder the --services folder. @param {string} name a program of service-programs.mjs. @param {string} [pkg] its cargo package (default: name).
+ * @param {string} folder the --services folder. @param {string} name a program of service-programs.mjs.
  * @returns {{file: string, version: string, sha256: string}}
  * Security: exact file name, regular file, not a link; `--version` must name the program (CWE-59, CWE-345).
  */
-function addService(folder, name, pkg = name) {
+function addService(folder, name) {
   const file = windows ? `${name}.exe` : name;
   const src = join(folder, file);
   let st;
   try {
     st = lstatSync(src);
   } catch {
-    fail(`${src} was not found; build it with cargo build --release -p ${pkg} in the repository root`);
+    fail(`${src} was not found; build the programs with this command in the repository root: ${buildCommand(process.platform)}`);
   }
   if (st.isSymbolicLink() || !st.isFile()) fail(`${src} must be a regular file, not a link`);
   const answer = run(src, ["--version"], { quiet: true, env: { PATH: process.env.PATH ?? "", SystemRoot: process.env.SystemRoot ?? "" } }).trim();
@@ -346,7 +346,7 @@ function main() {
   const services = [];
   if (opts.services) {
     step(`adding the service programs from ${opts.services}`);
-    for (const p of servicePrograms(process.platform)) services.push(addService(opts.services, p.name, p.pkg));
+    for (const p of servicePrograms(process.platform)) services.push(addService(opts.services, p.name));
   } else {
     step("no --services folder: the installer has no service programs, and the first-run wizard looks for them");
   }

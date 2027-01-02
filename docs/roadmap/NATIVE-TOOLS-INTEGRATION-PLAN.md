@@ -640,6 +640,14 @@ A one-item-at-a-time review of every listed tool lives in [`docs/research/nti-it
 | NTI-156 | Browser agent keeps what it read (found by practice runs of `NTI-134`): lists over several pages counted wrong, runs that read the answer and ended empty, tick boxes and sent forms misread | Native | **built** 2026-12-26 ([page](../features/browser-agent.md#page-notes-and-the-last-question-nti-156)): remembers 12 pages of a run, puts the pages of one list together, one last question when a run ends empty or went round, says what a tick box and a sent form show, names a finished download. 20-task gate **met, 20 of 20** (`HistoryTest/runs/2026-12-26_180233Z_browser-agent-gate_2f94d22`); the fourth unseen set gave 7 of 10, one short (`HistoryTest/runs/2026-12-26_180234Z_browser-agent-gate_2f94d22`, continued in `NTI-134`) | the 20-task gate still at least 18/20 and the `NTI-134` fourth unseen set at least 8/10 with the 7B |
 | NTI-157 | Browser agent, the three misses of the fourth unseen set (found by `NTI-134`): a list over two pages answered from the last one, a filled form that is never saved, a page that is not read because one folder of a large site uses up the page limit | Native | **built** 2026-12-26 ([page](../features/browser-agent.md#site-scout-reading-the-menus-first-nti-134)): folders take turns in the scout, words in one sentence count more, an answer from a list over several pages is worked out again, the button of an unsent form is named. The three misses again: 3 of 3 (`HistoryTest/runs/2026-12-26_200843Z_browser-agent-gate_fc83fa9`); fifth unseen set **met, 8 of 10** (`HistoryTest/runs/2026-12-26_200842Z_browser-agent-gate_fc83fa9`); 20-task gate **met, 20 of 20** (`HistoryTest/runs/2026-12-26_210919Z_browser-agent-gate_fc83fa9`) | the 20-task gate still at least 18/20 and a fifth unseen set of 10 tasks, run once, at least 8/10 with the 7B |
 | NTI-158 | Browser agent, the two misses of the fifth unseen set (found by `NTI-157`): the scout ignores task words of three letters ("vet"), and "the latest" is answered with the last line of an unsorted list | Native | **built** 2026-12-26: words of three letters count; an answer to "the latest" or "the cheapest" is worked out again, with the dates in order; also closed page sections are shown and a click on a drop-down list is explained (both missed in the `NTI-133` gate). Both tasks pass with the 7B (`HistoryTest/runs/2026-12-26_222648Z_browser-agent-gate_ac644a2`, `HistoryTest/runs/2026-12-26_222004Z_browser-agent-gate_565292a`); all 70 used tasks point to a sensible page; the 20-task gate is still to be run on this version | both tasks pass with the 7B, the 20-task gate still at least 18/20, and all 70 used tasks still point to a sensible page |
+| NTI-159 | Installers carry `nexus-docconv` (section 14): the runtime, `nexus-catdb` and `nexus-sitelearn` look for it only beside themselves, and no installer had it, so an installed NEXUS refused every Word, Excel, PowerPoint, PDF and e-book file | Native | **built** 2027-01-02: `claude-rust/scripts/service-programs.mjs` lists it for Linux and Windows, all builds use `--features nexus-runtime/docconv`, the packager stops when it is missing; an installer was not made here (PC check) | the program list, the three workflow jobs and `build-all.py` agree (test); on the PC a `.docx` and a `.pdf` convert in the installed app |
+| NTI-160 | The coding agent (`nexus`, Develop threads) reads documents: `READ: spec.pdf` or `.docx`, `.xlsx`, `.pptx`, `.epub` goes through `nexus-docconv` and comes back as Markdown, marked as data from a file | Native | not started | a task whose needed fact is only in a PDF is solved by the 7B; a refused or hostile file ends in a plain sentence; no parser runs in the agent's own process |
+| NTI-161 | `nexus doctor` and a Develop card "Your tools": which NEXUS programs are there, which outside tools were found (git, ripgrep, Node, Python, Rust, Go, a container engine, a browser) with version, and what stays unavailable without each. It installs nothing and changes no PATH | Native | not started | finds each tool on Linux and on the owner's PC; a missing program is named with the exact next step; finding a tool never runs a program from the open project (CWE-426) |
+| NTI-162 | `nexus mcp`: one local MCP server with NEXUS's own developer tools (repository pack, explain a diff, document to Markdown, site and memory search, code outline) for Claude Code, Codex, Gemini CLI and editors. Read only, project folder chosen at start, tools listed short first and in full on request | Native | not started | three client programs list and call the tools; the first listing stays under 500 tokens; nothing outside the chosen folder is readable |
+| NTI-163 | `native_mcp_core.rs`, `native_mcp_dispatch.rs` and `native_mcp_os.rs` (`NMCP-04/05`) have no caller. Compare each function with what NEXUS already uses (`nexus pack`, the agent's `SEARCH`, `nexus-sitelearn`, `nexus-nxdb`), keep the better one behind `NTI-162`, and remove the other | Study → Native | not started | every function left is reached by a person through `NTI-162` or the app, or is deleted; no second address guard or secret filter stays |
+| NTI-164 | Installers carry every program a developer is told to use. (a) The GitHub installer jobs and `build-all.py` do not pass `--cli` or `--fast-anything`, so their installers hold no `nexus`, `nexus-develop` or `fast-anything`; only installers made by hand with these options do. (b) Small programs with a command page are in no installer: `nexus-share` (`nexus share` starts it and fails today), `nexus-catdb`, `nexus-sheet`, `nexus-codeingest`, `nexus-sitelearn` | Native | not started | every installer made by the workflow or `build-all.py` has them; each answers `--version` from the installed folder; installer growth is measured and under 40 MB |
+| NTI-165 | `VID-10` of the video plan: in the Develop tab "Question this plan first" (the model asks up to five questions about gaps before work starts, answers are saved with the plan) and a merge-risk note on a diff worked out by rules (size, deleted tests, changed locks, workflows, migrations, security files) | Native | not started | both run from the tab without a command line; the risk note needs no model and names the lines it rests on |
+| NTI-166 | Browser agent on Windows: the broker needs the browser's private pipe on file handles 3 and 4, which only Linux and macOS starts give today; pass two inherited handles to the installed Edge or Chrome | Native | not started | the page tests of `nti10_browser_agent` pass on the owner's PC; no debugging port is opened (CWE-306) |
 pass; studies `NTI-6`/`NTI-9` in parallel in the cloud; `NTI-17` handed to the native runtime thread.
 
 ## 11. Security, dependencies and risks
@@ -707,3 +715,72 @@ the PC verifies on Linux and the other way round (both with `NEXUS_REQUIRE_PQ=1`
 - Browser agent (`NTI-10`): runs listed in [`features/browser-agent.md`](../features/browser-agent.md#8-test-evidence) (HistoryTest areas `browser-agent`, `browser-agent-gate`).
 - LM Studio-compatible API (`NTI-14`): runs listed in [`features/lmstudio-api.md`](../features/lmstudio-api.md#8-test-evidence) (HistoryTest area `lmstudio-api`).
 - LM Studio SDK protocol subset (`NTI-79`): runs listed in [`features/lmstudio-api.md`](../features/lmstudio-api.md#97-test-evidence) (HistoryTest areas `lmstudio-api`, `lmstudio-sdk`).
+
+## 14. What NEXUS bundles natively for developers (2027-01-02)
+
+(Section 13 is the second pass over the video references, `VID-1` to `VID-12`; it arrives with pull request 639.)
+
+**Goal.** A developer installs NEXUS once and can plan, write, check and explain code with a local model, without
+collecting tools first. "Bundled" means: in the installer, started by the app or by `nexus`, and checked by a test.
+A library that nothing starts is not bundled.
+
+### 14.1 What a person gets today
+
+Checked against `main` `73e5b939a` and the packaging scripts. Sizes are Linux release builds. "yes\*": only when the
+installer was made with `--cli` (and `--fast-anything`), which the automatic builds do not do yet (`NTI-164`).
+
+| Need | Part of NEXUS | In the installer | Gap |
+|---|---|---|---|
+| Write and change code | `nexus` (coding agent), Develop threads | yes\* (9 MB) | cannot read PDF or Office files (`NTI-160`) |
+| Plans, notes, checks, quality | Develop tab, `nexus-develop` | yes\* | no questions about a plan before work starts (`NTI-165`) |
+| Explain and prove a change | `nexus explain`, `--prove`, Develop card | yes\* | no merge-risk note (`NTI-165`) |
+| Give a model the whole project | `nexus pack` | yes\* | only from the command line or an attached file, not for other coding tools (`NTI-162`) |
+| Speed up a slow function | `nexus fast`, `fast-anything` (pinned fork, [page](../features/fast-anything.md)) | yes\* | Windows needs the msvc toolchain (`NTI-147`) |
+| Run code safely | `nexus run-code` | yes\* | needs Python or Node on the computer (`NTI-161` says so) |
+| Check proofs | `nexus lean` | yes\* | Lean itself is not included |
+| Word, Excel, PDF, e-book to Markdown | `nexus-docconv` (28 MB) | **no**, fixed by `NTI-159` | macOS has no isolation yet (`NTI-70`) |
+| Use a website for me | `nexus-browse` | Linux and macOS | not on Windows (`NTI-166`) |
+| Share work | `nexus share` | the command, **not** the program it starts | `NTI-164` |
+| Project and lesson memory | `nexus-catdb` (12 MB), `nexus-sitelearn` | **no** | `NTI-164` |
+| Other coding tools use NEXUS's model | proxy, router9, Connections tab | yes | they cannot use NEXUS's own tools (`NTI-162`) |
+| Built-in tool catalog (54 entries) | Research tab card | the list only | the tool code has no caller (`NTI-163`) |
+
+### 14.2 Order of work
+
+| Step | Rows | Why in this order |
+|---|---|---|
+| 1 | `NTI-159`, `NTI-164` | the code exists, only the installer lacks it: the most gain for the least change |
+| 2 | `NTI-160`, `NTI-165` | both improve the daily loop of plan, write and review |
+| 3 | `NTI-161` | says in one place what works and what is missing |
+| 4 | `NTI-163`, then `NTI-162` | decide which tool code stays, then offer it to other coding tools |
+| 5 | `NTI-166` | largest piece, can be tested only on the owner's Windows PC |
+
+### 14.3 Build steps for the next rows
+
+**`NTI-164`.** First let the workflow jobs and `build-all.py` build and pass `--cli` and `--fast-anything`. Then add each program to `servicePrograms` with its package, and to `MUST_BE_SIGNED` when it ships on Windows.
+Give `nexus share` the same "beside this program only" lookup as the other helpers: today it also tries PATH (CWE-426).
+Add `--version` where a program lacks it. Note the installer size before and after.
+
+**`NTI-160`.** In `claude-rust/core/src/agent_cli.rs`, `do_read` checks the file's ending against the labels of
+`nexus-docconv`. The bytes go to the helper on standard input, with a fixed argument list, an empty environment, a time
+limit and the size limits of `crates/nexus-catdb/src/docs.rs`. The Markdown passes the same secret filter as any other
+file the agent reads. Never add a parser to the agent itself.
+
+**`NTI-165`.** The merge-risk note is a pure function over the `DiffView` that `nexus explain` already builds, so the
+command and the card show the same result. The plan questions use the thread's own model; the answers go into the plan
+file, and a person can skip them.
+
+**`NTI-162`.** Start from `nexus lean mcp`, which already speaks the protocol over standard input and output. Reuse the
+pack, explain and document code; add no network tool in the first version.
+
+### 14.4 What stays out
+
+- **Model files and a browser.** Too large, and both have their own licences and updates. The app offers the download and
+  uses the browser that is installed.
+- **GPL, AGPL and source-available tools** (for example `blender-mcp`, `basic-memory`, `sentry-mcp`): only as programs the
+  person installs, never inside the installer.
+- **Skill or agent packs from the internet.** They are instructions a model will follow (OWASP LLM01). The imported
+  roster (`NTI-12`) is the only one, and it is pinned and reviewed.
+- **Changes to PATH or to other programs' settings** without the person's yes.
+
+Ideas that came from the videos keep their `VID-*` number; a row here names it when it builds one.
