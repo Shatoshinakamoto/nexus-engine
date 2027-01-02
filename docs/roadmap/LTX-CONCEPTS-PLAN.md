@@ -124,8 +124,8 @@ resource use).
 | LTX-E3 | A | E | **Proof frontier.** Per machine and engine bucket, keep the job shapes that finished cleanly as a Pareto frontier (machine-local file, mode 0600, bounded). A job at or under a proven point is "measured here". An epoch number drops old proofs when an engine changes | [x] built and tested: proofs, failures, recovery of killed attempts (section 6.2); filled by real pictures through the hook of LTX-E30 (section 6.3); separate proofs per kernel set since LTX-E32 |
 | LTX-E4 | A | E | **Staged time estimate.** Load + steps x (fixed + per cell) + decode per cell, each stage corrected separately from this machine's finished jobs, never by one global factor. One number for the planner and the job record | [x] built (section 6.2). Its gain is measured on a second machine (section 6.5): 8.3 % mean error with one factor per stage, 20.4 % with one for everything, 64.4 % without |
 | LTX-E5 | B | E | **Measured-cell harness.** A script runs real jobs under a hard memory cap and binary-searches the limit, records peak memory and stage times, and writes `registry/media-cells.json`; the compatibility page is generated from it | [~] first version: `scripts/real/media_plan_cells.py` and the probe measure a grid, hold cells back for checking and fit the law. The memory cap, the search for the limit and the registry file are open (section 6.2) |
-| LTX-E6 | B | E | **Evict and retry once.** On an allocation failure in a media engine, unload idle residents (RTM-9), retry one rung lower on the ladder, never loop | [ ] |
-| LTX-E7 | B | D | Studio shows the plan: sizes and frame counts that do not fit are greyed out with the reason and the numbers; a memory meter; a question before a Brave job | [ ] |
+| LTX-E6 | B | E | **Evict and retry once.** On an allocation failure in a media engine, unload idle residents (RTM-9), retry one rung lower on the ladder, never loop | [x] built 2026-12-26 with the opt-in hook of LTX-E30, as room made once before a refusal: a picture that was refused is now made (section 6.6) |
+| LTX-E7 | B | D | Studio shows the plan: sizes and frame counts that do not fit are greyed out with the reason and the numbers; a memory meter; a question before a Brave job | [x] built 2026-12-26, with `NEXUS_MEDIA_PLAN_ROUTE=1` on the runtime: sizes with needed and free memory and the time, greyed out with the numbers, a question for a tight one; no frame counts, because the planner has no law for the clip engines yet ([page](../features/studio-recipes.md)) |
 | LTX-E8 | C | E | Join the frontier with `nexus-fit`: proven model loads and context sizes for language models | [ ] |
 
 ### 4.2 Queue and lanes
@@ -139,12 +139,12 @@ resource use).
 ### 4.3 Tools, recipes and the assistant
 | Id | Rank | Repo | Row | Status |
 |---|---|---|---|---|
-| LTX-E12 | B | E | **Recipes as data.** `registry/media-recipes.json` with a schema: id, mode, engine, adapter, trigger phrase, strength range, required inputs, devices, licence id. Adapters are fetched on first use behind the licence gate | [ ] |
-| LTX-D1 | B | D | Studio home becomes a tool gallery: one entry per recipe, quick search, deep link `nexus://studio/<tool>` (allow-listed like `nexus://add_mcp`) | [ ] |
-| LTX-E13 | B | E | **Prompt rewrite with rules.** Off, auto or manual; local model by default; trigger phrase kept and re-checked; no second rewrite; same seed gives the same rewrite; a failure uses the typed prompt. The content gate checks the typed **and** the rewritten prompt | [ ] |
-| LTX-E14 | B | E | **Assistant as a queue client.** Job numbers per turn, stable ids with input equality so a retry returns the first job, a cap per turn, dependent jobs wait for their source; tools state what they cannot do | [ ] |
-| LTX-E15 | C | E | An adapter that does not match the model is **reported**, never skipped silently (check `image_lora.rs` first) | [ ] |
-| LTX-D2 | C | D | Assets page over the output registry: path-free ids, thumbnails, "ask about this" | [ ] |
+| LTX-E12 | B | E | **Recipes as data.** `registry/media-recipes.json` with a schema: id, mode, engine, adapter, trigger phrase, strength range, required inputs, devices, licence id. Adapters are fetched on first use behind the licence gate | [~] built 2026-12-26 as opt-in `NEXUS_MEDIA_STUDIO=1`: file, schema, lists with licences and what is missing ([page](../features/media-recipes.md)). Left: fetching with one click |
+| LTX-D1 | B | D | Studio home becomes a tool gallery: one entry per recipe, quick search, deep link `nexus://studio/<tool>` (allow-listed like `nexus://add_mcp`) | [x] built 2026-12-26 with the switch of LTX-E12: gallery, search, form, jobs with results, `nexus://studio/<recipe>` ([page](../features/studio-recipes.md)) |
+| LTX-E13 | B | E | **Prompt rewrite with rules.** Off, auto or manual; local model by default; trigger phrase kept and re-checked; no second rewrite; same seed gives the same rewrite; a failure uses the typed prompt. The content gate checks the typed **and** the rewritten prompt | [x] built, measured and **left out** 2026-12-26: with a 2B chat model pictures match the request less (section 6.6). To be tried again only with a better model and a gain on the same 48 prompts |
+| LTX-E14 | B | E | **Assistant as a queue client.** Job numbers per turn, stable ids with input equality so a retry returns the first job, a cap per turn, dependent jobs wait for their source; tools state what they cannot do | [x] built 2026-12-26 with the switch of LTX-E12: `nexus --media URL` and `POST /v1/nexus/jobs/media-turn` ([page](../features/media-assistant-queue.md)) |
+| LTX-E15 | C | E | An adapter that does not match the model is **reported**, never skipped silently (check `image_lora.rs` first) | [x] built 2026-12-26: an adapter with layers the engine cannot apply is refused with their number, and the answer names what was applied |
+| LTX-D2 | C | D | Assets page over the output registry: path-free ids, thumbnails, "ask about this" | [x] built 2026-12-26 as the card "Stored files" in Studio: list with small pictures, filter, search, open, "Ask about this" in Chat, "Change this picture" with a recipe ([page](../features/studio-assets.md)). No delete button: the runtime has no route for it |
 
 ### 4.4 Remote from a phone
 | Id | Rank | Repo | Row | Status |
@@ -168,13 +168,15 @@ does not edit those files; the rows were handed to the coordinator for their own
 | LTX-E23 | C | E | LTX-2.x through a **separate helper process** (their Apache-2.0 pipelines), for machines with a 16 to 24 GB GPU: text, image and audio to video with sound. Weights only with `--accept-licence`. It is GPU work, so the GPU safety rule applies in full. A helper is a bridge, not the native runtime | [ ] |
 | LTX-E24 | C | E | Research: what a native LTX-class engine needs (22B transformer, Gemma 4 12B encoder, video and audio VAE). Needs the GPU path, which is parked (MDC) | [ ] |
 | LTX-E25 | C | E | Invisible marks (VideoSeal, AudioSeal) beside the signed mark, opt-in, with a detect route; documented as "not a signature" | [ ] |
-| LTX-E26 | B | E | Licence ids `ltx-2-community` and `ltx-2x-community` in licence detection and pools (LIC): opt-in, not permissive, revenue notice shown at accept, derivatives inherit the licence, hub items carry the licence text | [ ] |
+| LTX-E26 | B | E | Licence ids `ltx-2-community` and `ltx-2x-community` in licence detection and pools (LIC): opt-in, not permissive, revenue notice shown at accept, derivatives inherit the licence, hub items carry the licence text | [x] built 2026-12-26, in the engine and NEXUS Desktop: detection, pools, model card names and the revenue notice before a licence is ticked ([page](../features/licence-detection-and-pools.md)). P2P-AI's own list does not have the two ids yet and refuses them as unknown |
 | LTX-E27 | C | E | Control pre-processors with permissive weights (depth, pose) and training recipes as data for native LoRA training | [ ] |
 | LTX-E28 | A | E | **Load SD-Turbo without the 3 GiB bump** (found by the planner's measurement, section 6.2). The engine kept 4.70 GiB but peaked at 7.74 GiB while loading, so a machine with 8 GiB free could not start. The U-Net is now read one tensor at a time | [x] built, on by default: load peak 7.74 to 5.01 GiB, median load time 7.5 to 6.4 s, same weights, model hash and pixels; `NEXUS_SD_LOAD=buffered` is the old loader (section 6.3) |
 | LTX-E29 | B | E | **Sliced attention for large pictures** (same measurement). The denoiser's working memory grew with the square of the cells: 0.85 GiB at 512 pixels, 3.50 GiB at 768. The attention can now be computed 64 rows at a time. Tolerance against the default picture: no colour value more than 1 of 255 away | [x] built, opt-in (`NEXUS_SD_ATTENTION=sliced`, or by the planner when allowed): 3.50 to 0.50 GiB at 768 pixels, steps about 10 to 25 % faster; largest difference in 7 real pictures 1 of 255 (section 6.3) |
 | LTX-E30 | B | E | **Let the planner pick the decoder and guard a real job** (same measurement). The banded decoder is exact and uses less than half the working memory, but it is slower than the full one up to 640 pixels (about equal at 768). With the hook on, the planner uses the full decoder when it fits, falls back to banded, refuses a job that cannot fit before anything is loaded, and learns from every finished job | [x] built, opt-in (`NEXUS_MEDIA_PLAN_HOOK=1`), SD-Turbo text-to-image only; the default path is unchanged; pictures through the hook are bit-identical to the default path (section 6.3) |
-| LTX-E31 | B | E | **Native diffusion transformer engine with flow-matching samplers** (asked by the coordinator 2026-12-22; `OGEC-8` waits on it). The runtime makes pictures with U-Net models only (SD 2.1, SD-Turbo, SDXL). Three steps, each kept only with a measured gain: (0, done) run the reference pipeline of Sana-Sprint 0.6B and Sana 0.6B on the cloud machine against SD-Turbo on the same prompts and record time, peak memory and a CLIP score; (1) build a Sana-class engine: transformer with linear attention, the 32x autoencoder decoder, Gemma-2 2B hidden states as the text encoder, a velocity (flow-matching) sampler and the few-step consistency sampler; (2) wire the Z-Image, FLUX.1 and SD3 model code that the tensor library already ships, for machines with more memory. Size, candidates and verdict: section 4.5.1 | [~] NRT, OGEC. Step 0 done 2026-12-22 (section 4.5.2): Sana-Sprint passes the gate at 1,024 pixels (28 s against 46 s for SD-Turbo, one correct picture instead of copies) and ties at 512. No engine code yet; LTX-E32, which had to come first, is done, so step 1 is next |
+| LTX-E31 | B | E | **Native diffusion transformer engine with flow-matching samplers** (asked by the coordinator 2026-12-22; `OGEC-8` waits on it). The runtime makes pictures with U-Net models only (SD 2.1, SD-Turbo, SDXL). Three steps, each kept only with a measured gain: (0, done) run the reference pipeline of Sana-Sprint 0.6B and Sana 0.6B on the cloud machine against SD-Turbo on the same prompts and record time, peak memory and a CLIP score; (1) build a Sana-class engine: transformer with linear attention, the 32x autoencoder decoder, Gemma-2 2B hidden states as the text encoder, a velocity (flow-matching) sampler and the few-step consistency sampler; (2) wire the Z-Image, FLUX.1 and SD3 model code that the tensor library already ships, for machines with more memory. Size, candidates and verdict: section 4.5.1 | [~] NRT, OGEC. Step 0 done 2026-12-22 (section 4.5.2): Sana-Sprint passes the gate at 1,024 pixels (28 s against 46 s for SD-Turbo, one correct picture instead of copies) and ties at 512. **Step 1 done 2026-12-26** (section 4.5.3), opt-in `NEXUS_SANA=1`: a native Sana-Sprint engine paints 1,024 pixels in 26 s where the reference needs 40 s, with 7.4 GiB at the peak. `OGEC-8` has its flow model. Step 2 is open and needs a machine with more memory |
 | LTX-E32 | A | E | **Give SD-Turbo the convolution kernel SDXL already has** (found by step 0 of LTX-E31). On the same machine and weights PyTorch needs 2.1 s for a step and 6.1 s for the decoder at 512 pixels; our engine needs 7.1 to 9.5 s and 28 to 34 s. `sd_blocks/fast.rs` holds a faster 3x3 convolution that took SDXL's decoder from 35.2 to 10.7 s and its U-Net pass from 18.3 to 9.2 s (2026-12-12), but SD-Turbo still runs on the tensor library's kernel. Same tolerance as LTX-E29 (at most 1 of 255), opt-in first, memory of the re-laid kernels measured. A Sana engine needs this kernel too, because its decoder is almost all convolutions | [x] opt-in `NEXUS_SD_KERNELS=fast` (section 6.4): 512 pixels in 10.5 instead of 40 s, 768 in 24.7 instead of 83.5 s, at most 1 of 255 apart, no extra memory for weights |
+| LTX-E33 | B | E | **The planner knows Sana-Sprint** (found by step 1 of LTX-E31: its first picture loads 6 GiB, and nothing stopped it on a machine without them). Limits, a memory law and stage times fitted to real pictures; the hook of LTX-E30 guards the job | [x] built 2026-12-26 with the opt-in hook of LTX-E30: refused before anything is loaded, same pixels when it runs (section 4.5.3) |
+| LTX-E34 | B | E | **The accepted-licence list holds for media models** (found by LTX-E26: only chat models went through the licence gate, so a list set by the operator did not stop a picture, music or speech model). Every media loader asks the gate before it reads a weight, also for text models inside picture models and for adapters | [x] built 2026-12-26: 403 outside the list, nothing changes without one ([page](../features/licence-detection-and-pools.md)) |
 | LTX-N3 | C | N | Research: spread guided tiles or decode bands of one job over peers (their "tiled data-parallel" and "distributed decoder"), blended by the requester | [ ] |
 
 ### 4.5.1 LTX-E31: candidates, size and verdict (written before step 0; its result is in 4.5.2)
@@ -327,15 +329,58 @@ A Sana engine built on the same kernels would inherit that gap: its 22 s of deco
 not our engine's memory. No weights are shipped: Sana is Apache-2.0 by its model card, its Gemma-2 text encoder is under the Gemma
 Terms of Use, and a product that downloads it would have to show those terms first.
 
+### 4.5.3 LTX-E31 step 1: the native Sana-Sprint engine (2026-12-26)
+Built, opt-in with `NEXUS_SANA=1`. Page: [`native-sana`](../features/native-sana.md). Run: [`2026-12-26_125700Z_runtime-ltx-sana_1c78f1d`](../../HistoryTest/runs/2026-12-26_125700Z_runtime-ltx-sana_1c78f1d/RUN.md).
+
+Same machine as 4.5.2 (4 cores, 15 GiB, no graphics card), same weights, two steps, transformer and decoder in f32. Seconds
+are medians of three rounds after loading, both programs measured in one session:
+
+| Part, seconds | Reference, 1,024 px | NEXUS, 1,024 px | Reference, 512 px | NEXUS, 512 px |
+|---|---|---|---|---|
+| Read the prompt | 3.2 | 0.9 | 1.6 | 0.8 |
+| Two denoising steps | 8.7 | 9.4 | 2.9 | 2.9 |
+| Decode | 28.5 | 15.9 | 8.1 | 4.4 |
+| **Whole picture** | **40.4** | **26.2** | **12.6** | **8.1** |
+
+| Question of 4.5.1 | Answer |
+|---|---|
+| **Speed** | Two thirds of the reference's time at both sizes. The decoder is 1.7 to 1.8 times as fast as PyTorch's; the denoising steps are equal at 512 pixels and 10 to 30 % slower at 1,024. Against SD-Turbo with the fast kernels of LTX-E32 (512 px, two steps, 10.5 s on 22 December) it is the faster one too |
+| **Accuracy** | From the same text states and noise 290 of 3.1 million colour values differ, by 1 of 255. The 8-bit text model moves details of the picture (32 dB at 1,024 px, 36 dB at 512); the authors' own `bf16` setting moves them too, a little less (37 dB) |
+| **Resource use** | 5.9 GiB loaded, 7.4 GiB at the highest point of a 1,024-pixel picture. The reference holds about 8 GiB of weights |
+
+**What made the difference.**
+
+* The decoder works in planes and in bands that fit a core's cache. Its enlarging step repeats every value four times, so
+  the convolution behind it needs 9 of 16 products.
+* Inside the decoder SiLU returned numbers near 1e-35. The next convolution then computed with subnormal numbers, 10 times
+  slower. The exponent is held at 40 now; no result moves by more than a rounding step.
+* The fixed instruction of about 200 tokens in front of every prompt is read once, when the model loads.
+
+**What the work found on the way**, and fixed for every model:
+
+* Models that are copied to 8 bits when they load were packed on one core. All cores do it now, with the same bytes: converting Qwen 2.5 0.5B to `q8_0` takes 3.9 instead of 7.8 s, to `q4_0` 4.8 instead of 7.7 s.
+* Gemma 2 loads from Hugging Face folders. The test of that showed an older fault: word lists of the SentencePiece kind
+  (Gemma, Llama 2, TinyLlama, Phi-3, Mistral) in a `tokenizer.json` were read as GPT-2 lists. Prompts were split into the
+  wrong pieces and answers showed `▁` in place of spaces. Four public lists are now split exactly as Hugging Face does it.
+
+**The job planner knows the engine (LTX-E33, same day).** Its memory law was fitted to seven real pictures and is at most 0.3 % off for three others; the time is 0.4, 1.4 and 13 % off. With the hook of LTX-E30 on, a picture that would not fit is refused before the model is loaded. Section 2l of the
+[planner page](../features/media-job-planner.md) has the table.
+
+**Not built, with the reason.** Releasing the text model before denoising, as 4.5.2 proposed, would save 2.6 GiB between two
+pictures and cost about 16 s of loading for each one; the whole engine is released after the idle time instead. Sana with 20
+steps shares every part except the sampler, but it is slower than Sana-Sprint and needs a second pass per step: it waits
+until somebody needs its spelling. Step 2 (Z-Image, FLUX.1, SD3 for bigger machines) needs a machine with more memory.
+**Open:** a check on Windows and on a processor without AVX-512 (`LTX-PC-5`).
+
 ### 4.6 Engineering habits
 | Id | Rank | Repo | Row | Status |
 |---|---|---|---|---|
 | LTX-X1 | A | E, I, T | **Conflict mender.** For the append-only project logs, keep both sides' entries in order and remove the markers; refuse every other file; a check that fails when any conflict marker is left in a tracked text file | [x] section 6.1 |
 | LTX-X2 | B | E, I | Generated contracts with a drift check: the route list becomes front-end types, and CI fails when the generated file differs from the committed one | [ ] |
-| LTX-X3 | C | E, I, T | Write the service-boundary rule into the contributor guides: tests fake only at the side-effect boundary; one place logs tracebacks | [ ] |
-| LTX-X4 | C | E | A "measuring cells" page for PC runs (mains power, sleep block, background users, cold and warm) used by every thread that measures on the owner's PC | [ ] |
+| LTX-X3 | C | E, I, T | Write the service-boundary rule into the contributor guides: tests fake only at the side-effect boundary; one place logs tracebacks | [~] in this repository since 2026-12-26 (`CONTRIBUTING.md`, section 5); the IDE and TandemForge follow |
+| LTX-X4 | C | E | A "measuring cells" page for PC runs (mains power, sleep block, background users, cold and warm) used by every thread that measures on the owner's PC | [x] 2026-12-26: [measuring on a PC](../guides/measuring-on-a-pc.md) |
 | LTX-X5 | C | E | Listing pattern for the NEXUS MCP gateway in editor directories: install configuration only, sign-in discovered from the server, one-time upload tickets | [ ] |
-| LTX-X6 | C | D | Updates: a periodic check and "never restart while a job runs" | [ ] |
+| LTX-X6 | C | D | Updates: a periodic check and "never restart while a job runs" | [x] 2026-12-26: "Look once a day" (off until turned on), and an install waits for running replies, downloads and runtime jobs ([page](../features/claude-desktop.md)). Tried with fakes for the feed and the runtime only: no build with an update feed exists yet |
 | LTX-X7 | C | D, I | Hardware floor notice: replace only the tools that cannot run; keep the rest of the app | [ ] |
 
 ### 4.7 nexus-p2p-ide
@@ -359,7 +404,7 @@ Terms of Use, and a product that downloads it would have to show those terms fir
 | LTX-T5 | C | T | Refusals with numbers in the Model Registry ("needs 15.8 GB, this machine has 12.0 GB") | [ ] |
 | LTX-T6 | C | T | Approvals page reachable from a paired phone | [ ] |
 
-Totals: 58 rows (LTX-E 32, LTX-D 3, LTX-N 3, LTX-X 7, LTX-I 7, LTX-T 6): 9 done, 4 partial, 45 open (2026-12-22).
+Totals: 60 rows (LTX-E 34, LTX-D 3, LTX-N 3, LTX-X 7, LTX-I 7, LTX-T 6): 21 done, 6 partial, 33 open (2026-12-26). One of the 21, LTX-E13, is closed because the measurement spoke against it.
 
 ## 5. Decisions taken (owner standing rule: go with the recommended option)
 
@@ -537,7 +582,7 @@ changes and this one changes last bits. Making it the default is a decision for 
 
 **Not done, said plainly.**
 
-* One processor type. AVX2 and Windows are check LTX-PC-4.
+* One processor type when this was written. AVX2 and Windows were measured on 2026-12-26 (LTX-PC-4 in the table of PC checks).
 * SDXL keeps its own kernels. They got the cache-sized bands (same bits, unit-tested); its times were not measured again. Winograd and the 1x1 path would
   probably help it as well and need their own picture check.
 * F(4x4, 3x3) was tried in isolation: about 25 % off the decoder's convolutions for twenty times the rounding error. Not built.
@@ -567,6 +612,35 @@ PC with two small model servers, which does not matter for a merge tool.
 
 **Evidence.** `HistoryTest/runs/2026-12-22_160500Z_runtime-media-plan_e31bc61`.
 
+### 6.6 LTX-E6 and LTX-E13, measured (2026-12-26)
+
+**LTX-E6, room before a refusal: kept.** After one SD-Turbo picture the old engine refused a 1,024-pixel Sana-Sprint picture, every
+time. The new one drops the idle SD-Turbo and makes it in 64 s with loading. With a chat model in the way it still refuses by
+default, and makes the picture in 57 s when the operator allows unloading chat models. Numbers and limits:
+[section 2m of the planner's page](../features/media-job-planner.md).
+
+**LTX-E13, details for a short prompt: left out.** 48 typed prompts (objects, animals, places, scenes with counts), SD-Turbo at
+512 pixels in 2 steps, seed 1, Gemma 2 2B as the chat model. Every picture is scored with CLIP ViT-B/32 against the **typed**
+prompt, because the question is whether it shows better what the person asked for. Same prompt and seed are compared in pairs;
+the intervals are bootstrap 95 % intervals of the mean difference.
+
+| Prompt sent to the picture model | CLIP score | Difference to the typed prompt | Better | Worse |
+|---|---|---|---|---|
+| as typed | 0.318 | | | |
+| with the chat model's words behind it | 0.310 | **-0.007** (-0.013 to -0.002) | 18 | 30 |
+| with the same fixed words behind every prompt ("soft natural light, sharp focus, detailed, photograph") | 0.312 | **-0.006** (-0.011 to -0.002) | 22 | 26 |
+
+* Both ways lose a little, and the interval leaves zero out. In the pictures, an astronaut on a horse becomes a soldier in armour and
+  a bear on a swing sits in the grass: the added words take attention from the typed ones.
+* It also costs 3 to 7 s of a chat model per prompt, and the memory of that model. So it loses on accuracy, speed and resource use.
+* A free rewrite ("improve this prompt") was read, not measured in pictures: with the usual instruction the small model put people
+  into 14 of the first 15 prompts ("John paints a red apple on a wooden table") and lost a count ("three candles" became "Sarah,
+  candles"). A stricter instruction stopped that in the 48 answers read; its pictures were not made.
+* **Limits.** One picture model, one chat model, one seed, one score. CLIP measures how well a picture fits the words, not how
+  pretty it is. The code was taken out before the pull request; prompts, answers, scores and scripts are in the run.
+
+**Evidence.** `HistoryTest/runs/2026-12-26_174500Z_runtime-ltx-studio_465aee1`.
+
 ## 7. PC checks
 
 | Id | Check on the owner's Windows PC (A: drive) | Status |
@@ -574,4 +648,5 @@ PC with two small model servers, which does not matter for a merge tool.
 | LTX-PC-1 | Mender on a Windows checkout with CRLF settings: same result as on Linux | **passed 2026-12-22**: 28 tests, and the replay of a real merge leaves the same four blob ids as on Linux; run `2026-12-22_153041Z_tools-mender_e31bc61` |
 | LTX-PC-2 | Planner cells on the 12-core PC: run `scripts/real/media_plan_cells.py run` with the same grid, then compare. Expected: peak memory within a few percent of the cloud law without refitting; time off by one factor per stage. Record how far one factor for everything and one factor per stage each close the gap (this is the measured gain row LTX-E4 still owes) | **passed 2026-12-22**, section 6.5; run `2026-12-22_160500Z_runtime-media-plan_e31bc61` |
 | LTX-PC-3 | LAN Remote pairing from a real phone (after LTX-E16) | open |
-| LTX-PC-4 | Fast SD-Turbo kernels on the PC (a processor without AVX-512): speed against the default, and at most 1 of 255 apart. Exact steps: `pc-pass/ltx-pc-steps.md` of the project files | open |
+| LTX-PC-4 | Fast SD-Turbo kernels on the PC (a processor without AVX-512): speed against the default, and at most 1 of 255 apart. Exact steps: `pc-pass/ltx-pc-4-steps.md` of the project files | **passed 2026-12-26** at engine `fcc344719` ([run](../../HistoryTest/runs/2026-12-26_133200Z_runtime-media-plan_fcc3447/RUN.md)): faster in all twelve pairs. Full decoder 1.9 to 2.5 times (512 pixels 26.4 to 11.3 s and 28.5 to 12.4 s, 768 pixels 56.2 to 26.2 s and 72.3 to 29.5 s), banded decoder 1.4 to 2.4 times. At most 1 of 255 apart in ten comparisons. At 768 pixels the peak falls from 8.2 to 6.7 GiB (full) and from 8.1 to 5.9 GiB (banded). Other programs used 20 to 28 % of the processor |
+| LTX-PC-5 | Sana-Sprint on the PC (Windows, a processor without AVX-512): the time of a 1,024-pixel picture, the comparison with the reference numbers part by part, and peak memory against the planner's law. Needs the owner's yes to 7.7 GB of models on the A: drive (Gemma Terms of Use for the text model) | open |

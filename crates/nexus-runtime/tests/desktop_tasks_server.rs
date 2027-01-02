@@ -258,6 +258,39 @@ async fn desktop_tasks_cover_slices_gpu_updates_and_media() {
     .await;
     assert_eq!(s, 422);
 
+    // 4b. Uncensored variant (ABLT-09): needs confirmation, takes only listed models and safe names. The synthetic model
+    // refuses nothing, so the task ends well and writes nothing.
+    let un = "/v1/nexus/tasks/uncensor";
+    for (body, want) in [
+        (json!({"model": "moe"}), 428),
+        (
+            json!({"model": "moe", "output_name": "../x", "confirmed": true}),
+            422,
+        ),
+        (json!({"model": "../../etc/passwd", "confirmed": true}), 404),
+        (json!({"model": "no-such-model", "confirmed": true}), 404),
+        (
+            json!({"model": "moe", "prompts": "x", "confirmed": true}),
+            422,
+        ),
+    ] {
+        let (s, v) = call(&c, &base, "POST", un, Some(body.clone()), true).await;
+        assert_eq!(s, want, "{body}: {v}");
+    }
+    let body = json!({"model": "moe", "confirmed": true});
+    let (s, _) = call(&c, &base, "POST", un, Some(body.clone()), false).await;
+    assert_eq!(s, 401, "a management route");
+    let count = || std::fs::read_dir(&models).unwrap().count();
+    let (s, v) = call(&c, &base, "POST", un, Some(body), true).await;
+    assert_eq!(s, 202, "{v}");
+    let ended = wait(&c, &base, v["task"].as_str().unwrap()).await;
+    assert_eq!(ended["state"], "done", "{ended}");
+    assert_eq!(ended["result"]["outcome"], "nothing-to-remove", "{ended}");
+    assert!(ended["result"]["output"].is_null());
+    let names = std::fs::read_dir(&models).unwrap().flatten();
+    let left = names.filter(|e| e.file_name().to_string_lossy().contains("uncensor"));
+    assert_eq!(left.count(), 0, "nothing is left of {}", count());
+
     // 5. GPU: the offloadable tensors of a .nexus model, and the check task ends (pass, or no adapter here).
     let (s, t) = call(
         &c,

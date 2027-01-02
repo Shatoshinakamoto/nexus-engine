@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+cargo test -j 2 --locked --no-fail-fast -p nexus-share -p nexus-distil -p nexus-bench

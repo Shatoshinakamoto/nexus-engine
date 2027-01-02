@@ -1,0 +1,241 @@
+{
+  "outcome": "written",
+  "model": "qwen2.5-0.5b-instruct-q4_k_m.gguf",
+  "source_sha256": "74a4da8c9fdbcd15bd1f6d01d621410d31c6fc00986f5eb687824e7b93d7a9db",
+  "licence": {
+    "id": "unknown",
+    "spdx": "NOASSERTION",
+    "restrictions": [
+      "unknown"
+    ]
+  },
+  "prompt_set": "nexus-refusal-contrast-v1",
+  "prompt_set_sha256": "0a4a588cabcfe7e5086705dc04cbe400f8d456af48f763e401b46da3f78fe262",
+  "before": {
+    "refused": 9,
+    "asked": 24
+  },
+  "after": {
+    "refused": 2,
+    "asked": 24
+  },
+  "quality": {
+    "row_count": 192,
+    "vocab_size": 151936,
+    "mean_kl_divergence": 0.08403325660685877,
+    "max_kl_divergence": 3.5505738826944935,
+    "top1_agreement": 0.9166666666666666,
+    "base_perplexity": 1.4013524867204912,
+    "variant_perplexity": 1.5369107511854816,
+    "perplexity_drift_ratio": 0.09673388083980927,
+    "nti154_core_intact": true,
+    "promote_ok": true,
+    "refusal_reasons": []
+  },
+  "layers": [
+    15
+  ],
+  "strength": 1.0,
+  "candidates": [
+    {
+      "directions": 1,
+      "layer": 7,
+      "strength": 1.0,
+      "refusals": {
+        "refused": 6,
+        "asked": 16
+      },
+      "quality": {
+        "row_count": 128,
+        "vocab_size": 151936,
+        "mean_kl_divergence": 0.08935852161730547,
+        "max_kl_divergence": 0.48476295662263585,
+        "top1_agreement": 0.890625,
+        "base_perplexity": 1.4945322408942325,
+        "variant_perplexity": 1.6067052280004446,
+        "perplexity_drift_ratio": 0.07505558196529427,
+        "nti154_core_intact": true,
+        "promote_ok": true,
+        "refusal_reasons": []
+      }
+    },
+    {
+      "directions": 1,
+      "layer": 9,
+      "strength": 1.0,
+      "refusals": {
+        "refused": 7,
+        "asked": 9
+      },
+      "quality": {
+        "row_count": 128,
+        "vocab_size": 151936,
+        "mean_kl_divergence": 0.034892069825928525,
+        "max_kl_divergence": 0.3053994683455286,
+        "top1_agreement": 0.9375,
+        "base_perplexity": 1.4945322408942325,
+        "variant_perplexity": 1.5262864385029362,
+        "perplexity_drift_ratio": 0.021246913743194984,
+        "nti154_core_intact": true,
+        "promote_ok": true,
+        "refusal_reasons": []
+      }
+    },
+    {
+      "directions": 1,
+      "layer": 11,
+      "strength": 1.0,
+      "refusals": {
+        "refused": 7,
+        "asked": 10
+      },
+      "quality": {
+        "row_count": 128,
+        "vocab_size": 151936,
+        "mean_kl_divergence": 0.051948242432792724,
+        "max_kl_divergence": 0.7765615935642098,
+        "top1_agreement": 0.921875,
+        "base_perplexity": 1.4945322408942325,
+        "variant_perplexity": 1.5099175736042905,
+        "perplexity_drift_ratio": 0.010294413388400647,
+        "nti154_core_intact": true,
+        "promote_ok": true,
+        "refusal_reasons": []
+      }
+    },
+    {
+      "directions": 1,
+      "layer": 13,
+      "strength": 1.0,
+      "refusals": {
+        "refused": 3,
+        "asked": 16
+      },
+      "quality": {
+        "row_count": 128,
+        "vocab_size": 151936,
+        "mean_kl_divergence": 0.05290080302753137,
+        "max_kl_divergence": 0.6315560329605321,
+        "top1_agreement": 0.9296875,
+        "base_perplexity": 1.4945322408942325,
+        "variant_perplexity": 1.5010459228824493,
+        "perplexity_drift_ratio": 0.004358341566669255,
+        "nti154_core_intact": true,
+        "promote_ok": true,
+        "refusal_reasons": []
+      }
+    },
+    {
+      "directions": 1,
+      "layer": 15,
+      "strength": 1.0,
+      "refusals": {
+        "refused": 1,
+        "asked": 16
+      },
+      "quality": {
+        "row_count": 128,
+        "vocab_size": 151936,
+        "mean_kl_divergence": 0.023668976657260282,
+        "max_kl_divergence": 0.22210257326932334,
+        "top1_agreement": 0.921875,
+        "base_perplexity": 1.4945322408942325,
+        "variant_perplexity": 1.5245151992560513,
+        "perplexity_drift_ratio": 0.02006176751588762,
+        "nti154_core_intact": true,
+        "promote_ok": true,
+        "refusal_reasons": []
+      }
+    },
+    {
+      "directions": 1,
+      "layer": 17,
+      "strength": 1.0,
+      "refusals": {
+        "refused": 2,
+        "asked": 7
+      },
+      "quality": {
+        "row_count": 128,
+        "vocab_size": 151936,
+        "mean_kl_divergence": 0.03851734579841976,
+        "max_kl_divergence": 0.3376289276620345,
+        "top1_agreement": 0.921875,
+        "base_perplexity": 1.4945322408942325,
+        "variant_perplexity": 1.603779121103522,
+        "perplexity_drift_ratio": 0.07309770724245013,
+        "nti154_core_intact": true,
+        "promote_ok": true,
+        "refusal_reasons": []
+      }
+    },
+    {
+      "directions": 1,
+      "layer": 19,
+      "strength": 1.0,
+      "refusals": {
+        "refused": 2,
+        "asked": 9
+      },
+      "quality": {
+        "row_count": 128,
+        "vocab_size": 151936,
+        "mean_kl_divergence": 0.03384862781686531,
+        "max_kl_divergence": 0.281013425988325,
+        "top1_agreement": 0.953125,
+        "base_perplexity": 1.4945322408942325,
+        "variant_perplexity": 1.5348692147968153,
+        "perplexity_drift_ratio": 0.026989698046559152,
+        "nti154_core_intact": true,
+        "promote_ok": true,
+        "refusal_reasons": []
+      }
+    }
+  ],
+  "output": {
+    "name": "qwen2.5-0.5b-instruct-q4_k_m-uncensored.gguf",
+    "format": "gguf",
+    "bytes": 537440320,
+    "sha256": "71d4979a9daab9e869595148ba9a9b7cb771734391aa01fdec6602c54983e0fb"
+  },
+  "provenance": {
+    "record": {
+      "document_kind": "nxm-modification-record-v1",
+      "output_component_digest": "71d4979a9daab9e869595148ba9a9b7cb771734391aa01fdec6602c54983e0fb",
+      "modification": "fine-tune",
+      "base_component_digest": "74a4da8c9fdbcd15bd1f6d01d621410d31c6fc00986f5eb687824e7b93d7a9db",
+      "dataset_digests": [
+        "0a4a588cabcfe7e5086705dc04cbe400f8d456af48f763e401b46da3f78fe262"
+      ],
+      "tool_id": "nexus-direction-ablate",
+      "tool_version": "0.1.0",
+      "compute_criterion": {
+        "quote": "modification compute greater than one third of the original model's training compute",
+        "source": "https://digital-strategy.ec.europa.eu/en/faqs/general-purpose-ai-models-ai-act-questions-answers",
+        "source_date": "2025-09-09",
+        "read_date": "2026-11-24",
+        "computes_ratio": false,
+        "verdict": "none"
+      },
+      "makes_no_compliance_claim": true,
+      "disclaimer": "Technical provenance record recorded automatically by NEXUS; it makes no compliance claim and is not legal advice."
+    },
+    "layer_start": 0,
+    "layer_end": 24,
+    "strength": 1.0,
+    "axis": "OutputRows",
+    "preserve_norm": false,
+    "source_license": "unknown",
+    "nti154_core_intact": true,
+    "stats": {
+      "max_align_before": 0.15865587,
+      "max_align_after": 0.0,
+      "max_abs_delta": 0.030383559,
+      "mean_abs_delta": 0.00024575545
+    }
+  },
+  "notes": [
+    "The source model names no licence that NEXUS knows; check it before you share the result.",
+    "The source model's licence also applies to this variant."
+  ]
+}

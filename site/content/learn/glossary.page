@@ -17,7 +17,7 @@ If you read only six entries, take **model**, **token**, **context window**, **q
 
 | Term | Plain meaning | Read more |
 |---|---|---|
-| Abliteration | Changing the numbers of a model so that it no longer refuses. NEXUS Desktop only shows a plan for this and changes no model | [NEXUS Desktop](desktop-cogentic-and-safeguards.html) |
+| Abliteration | Changing the numbers of a model so that it no longer refuses. NEXUS writes a new, labelled copy and leaves the original as it is | [NEXUS Desktop](desktop-cogentic-and-safeguards.html) |
 | Activation | A number that one layer of a model passes on to the next while it works | [Neuro-Synaptic lab](../lab/neuro-synaptic.html) |
 | Agent | A model that works in several steps and uses tools, instead of giving one answer | [Terminal agent](terminal-agent.html) |
 | Airlock | The part of the proxy that stores a long tool result and gives the model only a short summary. The model can then ask for the piece it needs | [Tool calls](tool-calls.html) |

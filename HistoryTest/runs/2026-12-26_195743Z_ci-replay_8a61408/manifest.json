@@ -1,0 +1,82 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "6dea5c33c67836fd3db69511e885d5b3e6a6c8e01ee3c36e148c9d1740b07374",
+   "size": 1946
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "4746de6af6ff5ca7a87c094127316c9dc078f149ebe357009a96474cbcc7da0c",
+   "size": 128
+  },
+  "logs/rec8/federation.log": {
+   "sha256": "e72ffe4b760fcb12543a09b53bfa82499da578145e8d6cf9aaa512a0a3934f0d",
+   "size": 558
+  },
+  "logs/rec8/python-tests.txt": {
+   "sha256": "cb7db0511d3239abb36f4e127b5e3e195de992b148e48a9796e81d443874319c",
+   "size": 112
+  },
+  "logs/rec8/tier1.log": {
+   "sha256": "fcbcea930a4e281a9960c48ffe36795fc8a3c5c4ec49967c44cf02b62c971599",
+   "size": 11752
+  },
+  "logs/rec8/tier2.log": {
+   "sha256": "35322073281eb9ede98ff195a924719c391806b137f0f4a7be55f5561ea71e3b",
+   "size": 11895
+  },
+  "logs/rec8/tier3.log": {
+   "sha256": "64f1097a1d22d3fe79c83ca02017eca3c4de0f1ac562b15c1dd09d7922bde32b",
+   "size": 3109
+  },
+  "logs/rec8/tier4.log": {
+   "sha256": "b34d48474508845bc07a404e101e47bb75ddb2c04663eec54e5ac9cd8eeb9b9c",
+   "size": 1836
+  },
+  "logs/rec8/ui-tests.txt": {
+   "sha256": "991ad98db03bb0e6e7d33c03f57fbd768a2df1c5a8f4a7a3fbca82eb36323d6e",
+   "size": 106
+  },
+  "results/summary.txt": {
+   "sha256": "c3e616794d302eeae645391a4ce1d3f612399f3f98a8b1f2067720c80632a4c4",
+   "size": 256
+  }
+ },
+ "previous": {
+  "manifest_sha256": "21f89c1ac6b8350c5b9f4fe8b065a6b623e27258c36772f4194cf15c1a4ff477",
+  "run_id": "2026-12-26_195408Z_ci-replay_7e836bf"
+ },
+ "run": {
+  "area": "ci-replay",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-26T19:57:43Z",
+  "commit": "8a61408b1de8b6493793af0941f03efe88ffacf2",
+  "count_unit": "",
+  "date_utc": "2026-12-26T19:57:43Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-26_195743Z_ci-replay_8a61408",
+  "kind": "other",
+  "machine": "cloud",
+  "passed": 1407,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "thread Add one-click uncensored model conversion",
+  "shortened_logs": [],
+  "skipped": 4,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Checks after merging main with #592",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

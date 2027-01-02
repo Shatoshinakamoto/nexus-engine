@@ -1,0 +1,2 @@
+cd claude-rust/core && cargo test
+cd claude-ui && npx vite build && node tests/ui-smoke.mjs --out OUT --shots

@@ -14,6 +14,7 @@ Several runtime features could only be used from a terminal. They are now in NEX
 |---|---|
 | `nexus-runtime swarm status / settings / kill`, `POST /v1/nexus/swarm/fetch` | **Swarm & Graph › Peer swarm**: status (including the relay row), opt-in consent, the switches and peer scopes, the kill switch, download a model from peers, the swarm ids this computer is in and the known peers (`GET /v1/nexus/swarm/peers`, `SWM-10`), and **Run a model split across peers** (`POST /v1/nexus/swarm/generate`, `SWM-11`) |
 | `nexus-ollama slice-plan`, `slice-run`, `slice-fuse` | **Models › Model Workshop › Big models**: slice plan, load every slice (with read checks), merge two big GGUF models slice by slice |
+| `nexus-runtime uncensor` | **Models › Model Workshop › Variant (Abliterate)**: measure a listed model and write an [uncensored variant](uncensored-variants.md) |
 | `nexus-runtime gpu-test`, `bench --gpu-q8-tensor` | **Runtime › GPU**: list adapters with the strict parity test, benchmark one Q8_0 matrix on the GPU against the CPU |
 | `nexus-runtime update sign`, `update pack`, `update unpack` | **Model Workshop › Updates (.nxu) › Sign and send updates** |
 | `POST /v1/audio/music` and `/v1/audio/speech` streamed (OGEC-4, OGEC-6) | **Studio**: music (MusicGen small) and speech (Parler-TTS tiny), played while they are generated |
@@ -54,7 +55,7 @@ sequenceDiagram
 - **Stop and progress** for slice runs and fuses: `RunControl` in `big_model.rs` carries a stop flag (checked after each
   slice or tensor) and a progress counter.
 - **Routes** (`desktop_task_routes.rs`, all behind the runtime's management guard, see section 3): `POST /v1/nexus/slices/plan`,
-  `POST /v1/nexus/tasks/{slice-run, slice-fuse, gpu-check, gpu-bench, nxu-sign, music, speech}`,
+  `POST /v1/nexus/tasks/{slice-run, slice-fuse, uncensor, gpu-check, gpu-bench, nxu-sign, music, speech}`,
   `POST /v1/nexus/gpu/tensors`, `POST /v1/nexus/updates/{pack, unpack}`, `GET /v1/nexus/tasks`,
   `GET /v1/nexus/tasks/{id}?from=N`, `POST /v1/nexus/tasks/{id}/cancel`.
 - **Shell actions** (20 new): `swarmStatus`, `swarmSettingsGet`, `swarmSettingsSet`, `swarmKill`, `swarmFetch`,

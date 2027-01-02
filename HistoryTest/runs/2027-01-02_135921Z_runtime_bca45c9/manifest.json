@@ -1,0 +1,137 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "12c9184bf50401f55727651664b3ed1140487f63324b466eff776a44b25856a5",
+   "size": 2920
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "af6f504ed5527cf4db4159988ddaaf5ee234da929205d266ba62e705ba980c94",
+   "size": 126
+  },
+  "logs/rec/clippy.log": {
+   "sha256": "ac406ed578c3e3ad82b70c966637bd08af313c3a9390efbad502b5a368ecf588",
+   "size": 17151
+  },
+  "logs/rec/crc3.log": {
+   "sha256": "f392a7fe674aa68f20389700cb070dc4139e31b4fcf15e78e3ee4ecccab92b62",
+   "size": 39982
+  },
+  "logs/rec/e2e1.log": {
+   "sha256": "be4351ea71868782c7bbdbf5c645a91b87fcf0f4f3eab1ca183dca48df4c1430",
+   "size": 11755
+  },
+  "logs/rec/e2e2.log": {
+   "sha256": "c5484c6f75905a30f2d2dafb0712eee8611b24a74adfd8ab2d78e482e0051a73",
+   "size": 11896
+  },
+  "logs/rec/e2e3.log": {
+   "sha256": "0b3397b4aba9b74d386f0990c7979777873ef7872b92c4ff5d8a119e7ee43717",
+   "size": 3112
+  },
+  "logs/rec/e2e4.log": {
+   "sha256": "dd09bc052607cb61d2a7dd22393da59c89415522f4a7547ce0ae237757596d6c",
+   "size": 1837
+  },
+  "logs/rec/py.log": {
+   "sha256": "e016867b4fd360ce4fb5cfabed4d2b1e8dfd5fe0e5d29fb873049a79dacd1231",
+   "size": 1671
+  },
+  "logs/rec/rt-aa.log": {
+   "sha256": "fa5e9da2fe4e795834488344cff8a7a0e4fd26b6e9fd97f450820e0eb5cda2b7",
+   "size": 3289
+  },
+  "logs/rec/rt-ab.log": {
+   "sha256": "f1029e157f6b769ecc1c9fead324225a42ac9fad0e4ef0ed21a928fdb73cfdf8",
+   "size": 3324
+  },
+  "logs/rec/rt-ac.log": {
+   "sha256": "cb99f2ef34521eeab41e5bcdff0abb7200fdde5b4ff2efd1d2f5f9b62ea3ef98",
+   "size": 3329
+  },
+  "logs/rec/rt-ad.log": {
+   "sha256": "b0246e79236fb05e82dd2f5ee35999d549935b6b24ee3d443fe151faa49376e5",
+   "size": 3297
+  },
+  "logs/rec/rt-ae.log": {
+   "sha256": "5b2d7d4f6d0bf1f20aef798f7341ea02e272e13a73edfdeb0f1324c4e2699c55",
+   "size": 3288
+  },
+  "logs/rec/rt-af.log": {
+   "sha256": "65326eb0c6d71058e2b8f98d43580e11252f49d6e0623274ac92610684ac1936",
+   "size": 3284
+  },
+  "logs/rec/rt-ag.log": {
+   "sha256": "745667ade5f23bae5dee448262b6fd089fd05142173d943e4958d0a58188465e",
+   "size": 3291
+  },
+  "logs/rec/rt-ah.log": {
+   "sha256": "29fb5f20202d4daf7f1c5ffed0e6eb177d77310396ba443691204298bf183668",
+   "size": 3290
+  },
+  "logs/rec/rt-ai.log": {
+   "sha256": "148f76bb2e33a1d15e0d0a0b6a35eebf6c39987a5ed7f6eb784491337eafc7a1",
+   "size": 220
+  },
+  "logs/rec/rtlib.log": {
+   "sha256": "6ee453ee6869d208dd522b2fb19d4698e5bf70d9b9065125c138fc0857065819",
+   "size": 37698
+  },
+  "logs/rec/summary.log": {
+   "sha256": "1de75103833de80564df893e9ecb93e10a444a50f3aff3efd3cde71af7db4eb3",
+   "size": 204
+  },
+  "logs/rec/ui.log": {
+   "sha256": "872f2c8c85c5fb9da30a891ddf356cafbac3e960c919e373ce06121b7d1a31bb",
+   "size": 40000
+  },
+  "results/summary.txt": {
+   "sha256": "4f82b37bade5557ea440790eb00390783299e813b22f31d01d276846d1502187",
+   "size": 336
+  }
+ },
+ "previous": {
+  "manifest_sha256": "0e282257d20088bb25d54e0a8dd93b3cc5cc12cb05e08b47712e9c0430059c54",
+  "run_id": "2027-01-01_142530Z_fourth-mode-wave2-caps_3e777d5"
+ },
+ "run": {
+  "area": "runtime",
+  "branch_or_pr": "PR 607",
+  "collected_utc": "2027-01-02T13:59:21Z",
+  "commit": "bca45c9df477fa7065441ff42e74b6dc3c5c7ec7",
+  "count_unit": "",
+  "date_utc": "2027-01-02T13:59:21Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2027-01-02_135921Z_runtime_bca45c9",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": null,
+  "record": "imported",
+  "redactions": {
+   "logs/rec/crc3.log": {
+    "secret": 1
+   },
+   "logs/rec/rtlib.log": {
+    "secret": 51
+   }
+  },
+  "requested_by": "uncensored variants thread",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "PR 607 on the joint engine merge base 20e336fb",
+  "verdict": "partial",
+  "verdict_reason": "One expected generated-file failure and some CI jobs not run."
+ },
+ "schema": 1
+}

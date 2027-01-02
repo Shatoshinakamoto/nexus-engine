@@ -65,10 +65,10 @@ The switch at the top chooses how much you see. **Simple** shows Home, Chat, Mod
 |---|---|
 | **Home** | Start and stop services, first steps, recent activity |
 | **Chat** | Talk to a model |
-| **Models** | Models on this computer, search and download, conversion, and a catalogue of open data with its licences. Under **Model Workshop**, **Train LoRA** asks where to train, also [on other computers](training-on-other-computers.html), and **Passive training** has a card for [lessons between your models](distillation.html). The tab "Variant (Abliterate)" only shows a plan |
+| **Models** | Models on this computer, search and download, conversion, and a catalogue of open data with its licences. Under **Model Workshop**, **Train LoRA** asks where to train, also [on other computers](training-on-other-computers.html), and **Passive training** has a card for [lessons between your models](distillation.html). Tab "Variant (Abliterate)" (newer than the download) writes a measured copy that refuses less |
 | **Develop** | Projects, plans, checks and agents that work on code. Experimental |
 | **Studio** | Make music, speech and pictures with the runtime. Experimental |
-| **Tools**, **Workflows** | See and run tools, and [chain several of them](workflows.html). The tab **Job records**, for your own worker programs, needs a proxy that you start by hand with a management token |
+| **Tools**, **Workflows** | See and run tools, and [chain several of them](workflows.html). Tab **Job records** needs a hand-started proxy with a management token |
 | **Connections** | Other providers and connectors. Off until you allow it |
 | **API** | Try the allowed requests and copy them as `curl` |
 | **Memory** | What the proxy stored: memories, failures, long tool results. Delete it here |

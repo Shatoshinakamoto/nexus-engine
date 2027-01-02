@@ -1,0 +1,131 @@
+    Finished `test` profile [unoptimized] target(s) in 38.29s
+     Running tests/adapter_bind.rs (target/debug/build/nexus-runtime/92fcfb41a9f03fe4/out/adapter_bind-92fcfb41a9f03fe4)
+test an_adapter_larger_than_the_limit_is_refused ... ok
+test a_very_strong_or_weak_alpha_keeps_its_effect ... ok
+test adapters_of_fused_layers_are_split_exactly ... ok
+test an_update_is_bound_again_for_the_exact_file ... ok
+test an_adapter_that_does_not_fit_is_refused_as_a_whole ... ok
+test real_adapter_equals_its_merged_model ... ignored, needs a downloaded model and adapter
+test the_wrong_row_order_would_not_be_noticed_by_any_size_check ... ok
+test every_pairing_of_formats_equals_the_merged_model ... ok
+test no_accepted_layer_is_ignored_by_the_engine ... ok
+test result: ok. 8 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 7.01s
+     Running tests/adapter_generations_http.rs (target/debug/build/nexus-runtime/49d3c38659f58f79/out/adapter_generations_http-49d3c38659f58f79)
+test generations_cli_manages_the_store ... ok
+test generations_persist_apply_on_load_and_fail_closed ... ok
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.77s
+     Running tests/aggregate_cli.rs (target/debug/build/nexus-runtime/af6807052589abb4/out/aggregate_cli-af6807052589abb4)
+test aggregate_refuses_junk_drops_the_crafted_update_and_writes_a_verified_nxu ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.26s
+     Running tests/api_ollama_durations_http.rs (target/debug/build/nexus-runtime/8cce5dafba64ceaf/out/api_ollama_durations_http-8cce5dafba64ceaf)
+test api_chat_and_generate_report_prompt_and_eval_durations ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.23s
+     Running tests/audio_voxtral_real.rs (target/debug/build/nexus-runtime/d3fcbcb14f62cc95/out/audio_voxtral_real-d3fcbcb14f62cc95)
+test voxtral_listens_natively ... ok
+test features_and_tokens_match_the_reference ... ok
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/batched_mla_moe.rs (target/debug/build/nexus-runtime/a778304a8bdeefd6/out/batched_mla_moe-a778304a8bdeefd6)
+test real_deepseek_batched_prefill_is_bit_identical ... ok
+test real_deepseek_prefill_speed ... ok
+test expert_mass_trim_still_matches_token_by_token ... ok
+test packed_moe_loaded_directly_batches_bit_identically ... ok
+test several_sequences_in_one_deepseek_batch ... ok
+test deepseek_batched_prefill_is_bit_identical ... ok
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.28s
+     Running tests/bench_swarm_lab.rs (target/debug/build/nexus-runtime/77bf28c4c3fd19e4/out/bench_swarm_lab-77bf28c4c3fd19e4)
+test records_reach_every_node_without_a_gateway ... ok
+test a_node_that_alters_records_is_refused ... ok
+test a_node_with_the_switch_off_shares_nothing_and_is_not_blamed ... ok
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.45s
+     Running tests/bml12_copy_over_memory.rs (target/debug/build/nexus-runtime/bce7244c365bdb80/out/bml12_copy_over_memory-bce7244c365bdb80)
+test a_real_model_too_big_for_a_copy_loads_without_a_switch ... ok
+test a_file_whose_copy_does_not_fit_runs_on_its_stored_blocks ... ok
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.24s
+     Running tests/bml1_default_q2k.rs (target/debug/build/nexus-runtime/a02621b4ca66a7e2/out/bml1_default_q2k-a02621b4ca66a7e2)
+test q2k_files_run_in_place_by_default_and_one_switch_goes_back ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.55s
+     Running tests/bml1_lowbit_matvec.rs (target/debug/build/nexus-runtime/9a10dac31824f531/out/bml1_lowbit_matvec-9a10dac31824f531)
+test hostile_shapes_and_lengths_fail_closed ... ok
+test iq_groups_rebuild_the_decoder_weights ... ok
+test kinds_report_the_ggml_block_geometry ... ok
+test lab_kernel_speed ... ignored
+test decode_row_matches_whole_tensor_dequantization ... ok
+test kernels_give_the_bits_of_decode_then_lanes ... ok
+test every_kind_matches_the_dequantize_reference ... ok
+test multi_input_gives_the_one_input_bits ... ok
+test raw_random_blocks_give_the_decoder_bits_for_any_rows_and_inputs ... ok
+test result: ok. 8 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.14s
+     Running tests/bml1_lowbit_native.rs (target/debug/build/nexus-runtime/eafc71e55d542941/out/bml1_lowbit_native-eafc71e55d542941)
+test real_lowbit_model_runs_in_place ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/bml3_short_chain_verify.rs (target/debug/build/nexus-runtime/bc4bd6874d53334a/out/bml3_short_chain_verify-bc4bd6874d53334a)
+test lab_expert_passes_for_one_verify_window ... ignored
+test rule_batches_short_chains_only_when_asked ... ok
+test short_verify_window_batched_is_bit_identical ... ok
+test result: ok. 2 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.05s
+     Running tests/bsl17_prefix_media.rs (target/debug/build/nexus-runtime/e04b47742cb4344b/out/bsl17_prefix_media-e04b47742cb4344b)
+test media_prefix_reuses_whole_pictures_only_and_keeps_logits ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.26s
+     Running tests/bsl19_batch_identity.rs (target/debug/build/nexus-runtime/7ca9af29e6ef65ec/out/bsl19_batch_identity-7ca9af29e6ef65ec)
+test real_models_prefill_chain_matches_token_path ... ok
+test real_models_are_batch_invariant ... ok
+test row_bits_do_not_depend_on_batch_width ... ok
+test synthetic_models_are_batch_invariant ... ok
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.99s
+     Running tests/catdb_snapshot_http.rs (target/debug/build/nexus-runtime/73f39e8778735fbe/out/catdb_snapshot_http-73f39e8778735fbe)
+test public_snapshot_lifecycle_signing_range_rate_limit_and_privacy ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.31s
+     Running tests/convert_dbrt_catdb_http.rs (target/debug/build/nexus-runtime/fefb63ebea780dd1/out/convert_dbrt_catdb_http-fefb63ebea780dd1)
+test desktop_convert_to_and_from_an_nxdb_model_folder ... ok
+test desktop_convert_to_dbrt_and_repack_between_nexus_containers ... ok
+test catdb_is_opt_in_and_adds_routed_context_to_chats ... ok
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.68s
+     Running tests/coord_wake_real.rs (target/debug/build/nexus-runtime/53fd21f0157d50c5/out/coord_wake_real-53fd21f0157d50c5)
+test coordinator_turn_message_changes_a_running_answer ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/cube_adapters.rs (target/debug/build/nexus-runtime/bc82fa38aa46c9a3/out/cube_adapters-bc82fa38aa46c9a3)
+test one_batched_pass_serves_mixed_adapters ... ok
+test mla_session_adapter_merge_is_cached_per_digest ... ok
+test batching_scheduler_serves_mixed_adapters ... ok
+test session_adapters_equal_engine_wide_adapters ... ok
+test chat_requests_choose_a_library_adapter ... ok
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.50s
+     Running tests/cube_folding.rs (target/debug/build/nexus-runtime/61d6bf795f74d518/out/cube_folding-61d6bf795f74d518)
+test real_models_fold_losslessly ... ok
+test early_exit_falls_back_on_ssm_and_refuses_bad_depths ... ok
+test early_exit_drafts_keep_greedy_output ... ok
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.42s
+     Running tests/cube_inject.rs (target/debug/build/nexus-runtime/d4010a1746af6fb1/out/cube_inject-d4010a1746af6fb1)
+test batched_injection_misuse_fails_closed ... ok
+test batched_request_stops_when_its_client_is_gone ... ok
+test batched_request_cancels_from_another_thread ... ok
+test injection_does_not_touch_other_sessions ... ok
+test chat_injectable_matches_across_paths_and_a_longer_prompt ... ok
+test injection_misuse_fails_closed ... ok
+test injected_tokens_continue_exactly_like_a_longer_prompt ... ok
+test batched_injection_matches_serial_even_with_preemption ... ok
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.65s
+     Running tests/cube_inject_http.rs (target/debug/build/nexus-runtime/1331af21833a53e3/out/cube_inject_http-1331af21833a53e3)
+test injection_misuse_is_refused ... ok
+test streamed_chat_takes_an_injection_and_closes_its_session ... ok
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.20s
+     Running tests/cube_inject_real.rs (target/debug/build/nexus-runtime/38120472c21713fe/out/cube_inject_real-38120472c21713fe)
+test injected_user_turn_redirects_a_real_chat_and_cannot_forge_markers ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/cube_moe_batch.rs (target/debug/build/nexus-runtime/913275ce9c6e357e/out/cube_moe_batch-913275ce9c6e357e)
+test moe_batch_misuse_fails_closed ... ok
+test real_models_batch_bit_identically ... ok
+test gated_dense_batches_match_token_path ... ok
+test moe_models_batch_bit_identically ... ok
+test gated_moe_batches_match_token_path ... ok
+test variant_models_batch_bit_identically ... ok
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.31s
+     Running tests/cube_rollback.rs (target/debug/build/nexus-runtime/fb35d2b85370adcc/out/cube_rollback-fb35d2b85370adcc)
+test real_models_roll_back_an_injected_turn ... ok
+test rollback_refuses_another_models_checkpoint ... ok
+test fork_branches_without_touching_the_original ... ok
+test rollback_undoes_an_injection_on_every_layer_family ... ok
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.86s
+     Running tests/cube_sessions_flag.rs (target/debug/build/nexus-runtime/62438d4d7aee48a1/out/cube_sessions_flag-62438d4d7aee48a1)
+test max_sessions_flag_enables_batching_once_and_refuses_bad_values ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s

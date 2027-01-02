@@ -1,0 +1,44 @@
+# Subtest: graph: cycle detection and removal
+# Subtest: graph: export/import round trip and bad input
+# Subtest: convert: ternary command is quoted and safetensors has a path
+# Subtest: fuse: weights must sum to one; slerp takes two models
+# Subtest: compose: validates name and payloads
+# Subtest: DR-01..DR-08 & UNX-SR-09: model card badges, fit tones, task groups, and 'You said' honesty
+# Subtest: UNX-P9 / UNX-ETH-02: speech fine-tuning requires explicit speaker consent ID
+# Subtest: graph N4: router -> cluster -> peers compiles to a split run
+# Subtest: graph N4: bad graphs are refused with a sentence
+# Subtest: graph N4: import keeps known kinds only
+# Subtest: peer URLs follow the runtime's own SSRF guard
+# Subtest: peer and governor drafts use the runtime's ranges
+# Subtest: log merging is ordered, de-duplicated and bounded
+# Subtest: client snippets only ever point at this computer
+# Subtest: help search finds topics by every word, best title matches first
+# Subtest: bundled help topics are complete and uniquely addressed
+# Subtest: every relative link in a bundled topic resolves: to a bundled heading or to a file in the repository
+# Subtest: argument boxes and key names
+# Subtest: tool risk levels fail closed and workflow drafts are checked step by step
+# Subtest: run records are Markdown with every summary and error redacted
+# Subtest: artifact structure maps are read defensively
+# Subtest: toolkit credentials become keychain references and other settings are asked for
+# Subtest: every toolkit in the public registry becomes a valid gateway config
+# Subtest: the typed bridge only sends allow-listed method names and drops malformed events
+# Subtest: the demo bridge keeps a verifiable audit chain and asks for sensitive changes
+# Subtest: validated defaults survive the demo bridge's export and import
+# Subtest: chat events that arrive before chat.start returns are replayed in order
+# Subtest: the demo bridge answers config.reset with an envelope
+# Subtest: the Backends taxonomy card gets plain text from the real runtime shape (F11, React \#31)
+# Subtest: WAV for the shell
+# Subtest: preview bridge
+# Subtest: read aloud
+# Subtest: convertRequest sends a policy and format the runtime accepts
+# Subtest: convertRequest builds an NXDB model folder body (NXDB-51)
+# Subtest: fuseRequest builds the real /v1/nexus/jobs/fuse body
+# Subtest: job endpoints: fuse is confirmed, job ids are strict
+# tests 737
+# suites 84
+# pass 734
+# fail 0
+# cancelled 0
+# skipped 3
+# todo 0
+# duration_ms 27717.58745

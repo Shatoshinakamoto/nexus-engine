@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "c8850bf98ecca8ae5bd8964b1b9d5841d11b13dc985a8583ff14cf409d710387",
+   "size": 1662
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "aa106bfd6c18875c834df84e2e43fdf33b804e0e5f07f75f8cd1a91610c50566",
+   "size": 126
+  },
+  "logs/rec6/rt-lib.log": {
+   "sha256": "5dc859cb99d3120b374252bf02c31a235e1d447005ce1feb61bd9a523d23f6b8",
+   "size": 141001
+  },
+  "results/summary.txt": {
+   "sha256": "dfe7d6c4c089e540a8c86ad8a147e820db722a2b3c077f0a509fdd83d297c682",
+   "size": 255
+  }
+ },
+ "previous": {
+  "manifest_sha256": "5446343acf5e0451ab0c2e0cc89afc2afef3bc9e66826d2856ebc23786814c35",
+  "run_id": "2026-12-26_184658Z_ci-replay_0da81ec"
+ },
+ "run": {
+  "area": "runtime",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-26T18:53:17Z",
+  "commit": "d49b80f51afc14914ba5180b3cd73063e9653c45",
+  "count_unit": "",
+  "date_utc": "2026-12-26T18:53:17Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-26_185317Z_runtime_d49b80f",
+  "kind": "other",
+  "machine": "cloud",
+  "passed": 1799,
+  "record": "imported",
+  "redactions": {
+   "logs/rec6/rt-lib.log": {
+    "secret": 54
+   }
+  },
+  "requested_by": "thread Add one-click uncensored model conversion",
+  "shortened_logs": [],
+  "skipped": 10,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "nexus-runtime unit tests on the merged branch",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

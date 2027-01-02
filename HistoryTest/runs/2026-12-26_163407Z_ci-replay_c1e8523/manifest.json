@@ -1,0 +1,162 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "0a59ddf028c935317e4b9ece41b6fcd9029e467617f47a9d1d842a898ada480c",
+   "size": 3153
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "6cbbd9096daf5ab60f6a5290f95d1b90607d697c24d25837e359bd362bd453b5",
+   "size": 128
+  },
+  "logs/ci/claude-rust-core.txt": {
+   "sha256": "91d5e9efcf877d3a9920e060da4fba93c7782dd89892b71fe61ac48c6f769d05",
+   "size": 2449
+  },
+  "logs/ci/clippy.log": {
+   "sha256": "97bb557207e5dec089059be837858c23b67fa47431268098e9a0a7255e44b46f",
+   "size": 61
+  },
+  "logs/ci/old1.log": {
+   "sha256": "286b4695c3cb1924569862c8705376a0f3cfb9d2d0f89cb94ae83aaa460744ec",
+   "size": 1470
+  },
+  "logs/ci/old2.log": {
+   "sha256": "fa219ccf11a555d3dc1880328b87e6dc5eeafd42b5243a1bc849c21709e641f7",
+   "size": 496
+  },
+  "logs/ci/python-tests.txt": {
+   "sha256": "e2f85a355d070c8829e7d19481fd6b59a8d80a30a23b1b3e550b813245897ec5",
+   "size": 119
+  },
+  "logs/ci/real.log": {
+   "sha256": "b7478ebdfea88544da332d2246d2bb3889504b2e6fd5af27074a9fe3c6b56ec9",
+   "size": 975
+  },
+  "logs/ci/release.log": {
+   "sha256": "f11f6cd4cf8e3edea3d23032833563602a5e0b2ea947610d41e43983212b6b02",
+   "size": 64
+  },
+  "logs/ci/rerun-disk.log": {
+   "sha256": "d37673e654a0449b5e92b80feb7bf04c2badea65469a6e8d07cf562daaa24d15",
+   "size": 795
+  },
+  "logs/ci/rest.log": {
+   "sha256": "388b148e7bddd2d2ecd1d2ac5498e011a31e06d8b2f54df6c03c58e9c20075c2",
+   "size": 199526
+  },
+  "logs/ci/rt-aa.log": {
+   "sha256": "c0c6919a8c4e982d50559796c202658ca7b7eb865c458c2aa46d44e11dd68658",
+   "size": 10254
+  },
+  "logs/ci/rt-ab.log": {
+   "sha256": "c7d10c6db5d5900a1c8d9f43dbc912321c41b6ccc3f0379f1d9ef8db227aad2e",
+   "size": 41242
+  },
+  "logs/ci/rt-ac.log": {
+   "sha256": "45e5a3a08de01e108c6ea4a15515b4788f6a966bfd6cc8fef1529bf6d0ead65a",
+   "size": 40585
+  },
+  "logs/ci/rt-ad.log": {
+   "sha256": "0e57ac9756f06217bbce573cc431cea83e3cc52f5dde48db498fbc7a942c7b35",
+   "size": 9750
+  },
+  "logs/ci/rt-ae.log": {
+   "sha256": "ff2ca9cbff8f4e82ee5efd610130dde10bbd8c2f158d3634dfca22ab0bc77e20",
+   "size": 11280
+  },
+  "logs/ci/rt-af.log": {
+   "sha256": "2bd93631697afb030e85552f036d4b5e45c7c80e3d823682740e0008605ebec8",
+   "size": 9391
+  },
+  "logs/ci/rt-ag.log": {
+   "sha256": "bb19795042d65e06395695c85beeada0ac358b9691b35d28988e16f537b96fd1",
+   "size": 7921
+  },
+  "logs/ci/rt-ah.log": {
+   "sha256": "9ee270db5781aa5895c8836d2543fbe83f6dc3a8277d98a5d28cf6f819a50ed8",
+   "size": 14906
+  },
+  "logs/ci/rt-ai.log": {
+   "sha256": "a3067e0e8e71abaa17df251df76ebc603c69515ee5a821852d06ec5bc23f17f4",
+   "size": 8314
+  },
+  "logs/ci/rt-doc.log": {
+   "sha256": "fc9c1988f6aa23378263269c04177c8d8d0119e116eb43e825fb36b3eee24291",
+   "size": 155
+  },
+  "logs/ci/rt-lib.log": {
+   "sha256": "68fdcc8a1fef3b0f7d0c3f71377da63c9b30c99a349a4c982b1499b30470bec6",
+   "size": 137655
+  },
+  "logs/ci/summary.txt": {
+   "sha256": "9d033ab73a189e9034ce6e371db3ca376006afd5977da50369c730207fb13d36",
+   "size": 244
+  },
+  "logs/ci/tier1.log": {
+   "sha256": "6ccb773620e9a427bc82b8d833084829e8c968d5c97b5e2a4d9bbcb33f2a7f4d",
+   "size": 11772
+  },
+  "logs/ci/tier2.log": {
+   "sha256": "1a09f26978a7c7dba6a4dc30edc53e43e1580dad635f028cd0a1f336cb5f3e8e",
+   "size": 11909
+  },
+  "logs/ci/tier3.log": {
+   "sha256": "18b0be4cc29e69ab51090e7d4c1de6b9eada5a5c9c7b73c30f8d33841163be5a",
+   "size": 3124
+  },
+  "logs/ci/tier4.log": {
+   "sha256": "29e9bfde9b9a2113527b2db361a5980393b654e4aadcc6e9441ceafc3619ba48",
+   "size": 1843
+  },
+  "logs/ci/ui-tests.txt": {
+   "sha256": "3ac89f0cf8410bc0b5487a155f8ac0e3770fff36be61cd0f0b392de621c1ba3d",
+   "size": 2536
+  },
+  "results/summary.txt": {
+   "sha256": "a3091fa0714859991d7533587e22cb055ed6bccbbdd12b8e99cd5656179f588a",
+   "size": 258
+  }
+ },
+ "previous": {
+  "manifest_sha256": "282cf0dd2a8ac6d5e511a245a7bbf3b6930ca3f3a0478f9bba443c8d488e117d",
+  "run_id": "2026-12-26_154154Z_e2e_e64f10d"
+ },
+ "run": {
+  "area": "ci-replay",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-26T16:34:07Z",
+  "commit": "c1e852380d2d74f03e82305c98649ffd79832bbd",
+  "count_unit": "",
+  "date_utc": "2026-12-26T16:34:07Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-26_163407Z_ci-replay_c1e8523",
+  "kind": "other",
+  "machine": "cloud",
+  "passed": 6192,
+  "record": "imported",
+  "redactions": {
+   "logs/ci/rt-lib.log": {
+    "secret": 54
+   }
+  },
+  "requested_by": "thread Add one-click uncensored model conversion",
+  "shortened_logs": [],
+  "skipped": 148,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Local replay of the Actions jobs for uncensored variants",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

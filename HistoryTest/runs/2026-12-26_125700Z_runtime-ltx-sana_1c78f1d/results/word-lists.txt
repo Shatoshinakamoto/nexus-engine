@@ -1,0 +1,12 @@
+
+running 3 tests
+test a_gpt2_list_stays_a_gpt2_list ... ok
+test a_sentencepiece_list_with_gpt2_letters_is_split_as_hugging_face_does_it ... ok
+tokenizer: 204 texts, 103966 tokens, 0 left out, 0 texts differ []
+Mistral-7B-v0.1: 200 texts, 113425 tokens, 4 left out, 0 texts differ []
+Phi-3-mini-4k-instruct: 204 texts, 115545 tokens, 0 left out, 0 texts differ []
+TinyLlama-1.1B-Chat-v1.0: 204 texts, 115545 tokens, 0 left out, 0 texts differ []
+test public_word_lists_are_split_as_hugging_face_does_it ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 11.80s
+

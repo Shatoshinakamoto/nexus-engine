@@ -1,0 +1,9 @@
+    Finished `test` profile [unoptimized] target(s) in 6.18s
+     Running tests/desktop_routes.rs (target/debug/build/nexus-runtime/665bb23494368cd6/out/desktop_routes-665bb23494368cd6)
+test grow_scan_lists_a_model_and_a_grow_job_publishes_a_deeper_one ... ok
+test updates_verify_against_a_model_and_an_aggregate_job_combines_them ... ok
+test lora_job_trains_inspects_and_installs_an_adapter_over_http ... ok
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.35s
+     Running tests/desktop_tasks_server.rs (target/debug/build/nexus-runtime/f3b990b2bb171b13/out/desktop_tasks_server-f3b990b2bb171b13)
+test desktop_tasks_cover_slices_gpu_updates_and_media ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.06s

@@ -26,6 +26,7 @@ import type { DesktopConfig, ProxyTuning, SecretMeta, ServiceId, UpdateCheck as 
 import { Badge, Button, Callout, Card, CodeBlock, Dialog, EmptyState, Field, Input, KeyValues, Page, Segmented, Select, SettingRow, Skeleton, Switch, TextArea, fmtRelative, ScrollArea, TableWrap } from "../components/ui";
 import { ModelPicker, formatModelOptionLabel, useLocalModelSpecs } from "../components/ModelPicker";
 import { act, asLoad, useBridge } from "../lib/bridge-context";
+import { dailyLookOn, setDailyLook } from "../lib/updateWatch";
 import {
   keepWarmEnabled,
   setAppearanceExtras,
@@ -923,6 +924,8 @@ function RuntimeOfflineSwitch() {
 
 function Privacy({ config, update }: SectionProps) {
   const set = (patch: Partial<DesktopConfig["privacy"]>) => update((c) => ({ ...c, privacy: { ...c.privacy, ...patch } }));
+  // The daily look belongs to this window, so it applies at once, without "Save" (lib/updateWatch.ts).
+  const [daily, setDaily] = useState(() => dailyLookOn());
   return (
     <div className="stack">
       <Card title="What may leave this computer">
@@ -930,8 +933,19 @@ function Privacy({ config, update }: SectionProps) {
         <SettingRow title="Search model catalogs" description={CATALOG_SEARCH_SENDS}>
           <Switch label="Search model catalogs" checked={config.privacy.allowCatalogSearch} onChange={(v) => set({ allowCatalogSearch: v })} />
         </SettingRow>
-        <SettingRow title="Check for updates" description="Only when you press Check now, asks the update feed for the newest release. Sends the app version and nothing about you. Nothing is downloaded until you confirm.">
+        <SettingRow title="Check for updates" description="Asks the update feed for the newest release when you press Check now, and once a day if you turn that on below. Sends the app version and nothing about you. Nothing is downloaded until you confirm.">
           <Switch label="Check for updates" checked={config.privacy.allowUpdateChecks} onChange={(v) => set({ allowUpdateChecks: v })} />
+        </SettingRow>
+        <SettingRow title="Look once a day" description="While this window is open. Tells you when there is a new version and does nothing else. Needs Check for updates.">
+          <Switch
+            label="Look for updates once a day"
+            checked={daily && config.privacy.allowUpdateChecks}
+            disabled={!config.privacy.allowUpdateChecks}
+            onChange={(v) => {
+              setDaily(v);
+              setDailyLook(v);
+            }}
+          />
         </SettingRow>
         <UpdateCheck />
         <SettingRow title="Show mature (18+) models" description="Lets Models › Discover list Civitai models rated above PG. Off by default. Models that sexualise minors, or that are marked as showing real people, are never shown whatever this says.">
@@ -974,7 +988,7 @@ function UpdateCheck() {
     setBusy(true);
     try {
       const r = await bridge.updates.install(version);
-      if (r.ok) toast("ok", `NEXUS Desktop ${r.installed} is installed`, "The app starts again to finish.");
+      if (r.ok) toast("ok", `NEXUS Desktop ${r.installed} is installed`, "Close the app and open it again to use it.");
       else if (r.declined) toast("info", "Cancelled", "Nothing was installed.");
       else toast("danger", "The update was not installed", r.error);
     } finally {

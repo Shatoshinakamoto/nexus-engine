@@ -1,0 +1,11 @@
+id: 2026-12-26_195408Z_ci-replay_7e836bf
+verdict: partial
+verdict_reason: not recorded
+passed: 4193
+failed: 1
+skipped: 122
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 7e836bf665568f153e5383cc60dfb52866049108
+machine: cloud

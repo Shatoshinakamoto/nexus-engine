@@ -1,0 +1,150 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "b4e11d98afdd0b9a5d72874bc75938c4491f96edfd2b17036bfe652a670a1b4b",
+   "size": 3099
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "47e67bb6ab8b7779f6fc4222631b4dc96f206e8f45151da384b276dbd83d1d0a",
+   "size": 128
+  },
+  "logs/rec5/claude-rust-core.txt": {
+   "sha256": "5067c39b673b7c2b77139dc08a00b2693b4121de3eac7633fd44de5c9ddafc36",
+   "size": 2637
+  },
+  "logs/rec5/clippy.log": {
+   "sha256": "9990b439b9f83f1d42791b82cc6e8633f74b12c2be629fdc78b317bc9a17a335",
+   "size": 61
+  },
+  "logs/rec5/python-tests.txt": {
+   "sha256": "ea089d6c0c5bebdf6d2418e589df71223264be8052b084e9c3bb7ab9db8e4f18",
+   "size": 112
+  },
+  "logs/rec5/real.log": {
+   "sha256": "d8a7c6b1f6dfdb8513e978627f62b18c6fa6c94a43983e323367a0ea05b9a794",
+   "size": 976
+  },
+  "logs/rec5/release.log": {
+   "sha256": "8d974b01aba33e23d2014649d31f0d7532f5a88f88dfbf636c66430d8d450be1",
+   "size": 64
+  },
+  "logs/rec5/rerun-cap421.log": {
+   "sha256": "fc7ad86231b4cda1ef1a4cf750535a5ac2f9341f194d44f8e5c5ddc674d63cbe",
+   "size": 6527
+  },
+  "logs/rec5/rest.log": {
+   "sha256": "37b2a9ab3ad280be554435a1ed841554e2aa50fbafc90f900c2c9cbdf08e6aff",
+   "size": 203696
+  },
+  "logs/rec5/rt-aa.log": {
+   "sha256": "35efb223374db8c438ee70eed85106c4d82b3c70f20da42d68fe7d2ee783d45f",
+   "size": 10257
+  },
+  "logs/rec5/rt-ab.log": {
+   "sha256": "d3f8d51d21cc9531dd890bbdfc62393dc9152eaa198ebed02f766adeffac68a3",
+   "size": 32025
+  },
+  "logs/rec5/rt-ac.log": {
+   "sha256": "3497dd7021adb8b53e0367cff9472f9fec4bbb57d94dbe9765b51c57d3d4e4b8",
+   "size": 49524
+  },
+  "logs/rec5/rt-ad.log": {
+   "sha256": "35a0d256fc2a3de8bac3a86d0bac3d628644e7667384c004f2b66994d555ae51",
+   "size": 9959
+  },
+  "logs/rec5/rt-ae.log": {
+   "sha256": "958f25ebeffd98ae451c2fce383adb8c4faba8bccdfef8831b26b31dcc962ca6",
+   "size": 11666
+  },
+  "logs/rec5/rt-af.log": {
+   "sha256": "b4044fe893902ea49d8093a557c8786c0bc1d0918ac7e3f48a206bb4837597d5",
+   "size": 9059
+  },
+  "logs/rec5/rt-ag.log": {
+   "sha256": "45ddab5dc8dc57c9f7781fdc9b4dcb5c9c625e800ffab4c0b8b2a8b9d7265029",
+   "size": 8278
+  },
+  "logs/rec5/rt-ah.log": {
+   "sha256": "cc96f37010ca10050bfc03c1b386b3dda47d62a2973604f9fa40636889f08e78",
+   "size": 14363
+  },
+  "logs/rec5/rt-ai.log": {
+   "sha256": "7e09376efe93e01c60c3684863a3d2624798794a13c0119f4ff278607a840119",
+   "size": 10171
+  },
+  "logs/rec5/rt-aj.log": {
+   "sha256": "cd1090d8043de13474e6b0ceeda28dbe216476a0e136aba2ca663fbb1d646710",
+   "size": 1034
+  },
+  "logs/rec5/rt-doc.log": {
+   "sha256": "b79d83fa3118a78fcc5f847cc23500aa00502e9bf12c696614798058af95e005",
+   "size": 155
+  },
+  "logs/rec5/summary.txt": {
+   "sha256": "559620fd68a192ef869dca79902eaf729c80a3483f666fcd37b314f5fd6825ad",
+   "size": 237
+  },
+  "logs/rec5/tier1.log": {
+   "sha256": "0f96eb6a1ed748f21cfe47f5535b573ef7ba7a055597e1bda4dc9ce06a4d0d03",
+   "size": 11806
+  },
+  "logs/rec5/tier2.log": {
+   "sha256": "9bc8014a95fd5f6bec4b4e1265a9975a0255f4bca6ffd8bf4c0537e4604769a5",
+   "size": 11938
+  },
+  "logs/rec5/tier3.log": {
+   "sha256": "ba94df5f2faa5465ac8199dcfad7cb9ebe4199a804af5bac0e1762d76877f5f1",
+   "size": 3128
+  },
+  "logs/rec5/tier4.log": {
+   "sha256": "04ea1f94a7d7c129c5832c3a5ad26005f7e3fe86d5bec4cf8851cc318fb1aa45",
+   "size": 1844
+  },
+  "logs/rec5/ui-tests.txt": {
+   "sha256": "cb8f559cf1ba1b149b3b0422c1acb85e147841d47b6f97da60d594559164ea17",
+   "size": 105
+  },
+  "results/summary.txt": {
+   "sha256": "07e58c6d0da190a51322d82e715780bd76b76bb5aaaf871d410ae4e957ae6d23",
+   "size": 258
+  }
+ },
+ "previous": {
+  "manifest_sha256": "1f4c93cb435c75626cb8f87a006b5460b70596f4ff58dce70b7fcc7393db34c4",
+  "run_id": "2026-12-26_170050Z_claude-desktop_1b55740"
+ },
+ "run": {
+  "area": "ci-replay",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-26T18:46:58Z",
+  "commit": "0da81ec56e9e2e81fd4570269dc40e2a57817978",
+  "count_unit": "",
+  "date_utc": "2026-12-26T18:46:58Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-26_184658Z_ci-replay_0da81ec",
+  "kind": "other",
+  "machine": "cloud",
+  "passed": 4489,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "thread Add one-click uncensored model conversion",
+  "shortened_logs": [],
+  "skipped": 139,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Local replay of the Actions jobs on the merged branch (with #602)",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

@@ -550,7 +550,7 @@ between Linux, Windows and Mac: see <a href="sandbox-and-mcp-security.html">the 
 <aside class="callout honest"><p class="callout-title">What does not work yet</p><div class="callout-body">
 <ul>
 <li><strong>Not every crate is in use.</strong> <code>federation</code> and <code>weightpack</code> have code and tests, but no other part of NEXUS calls them.</li>
-<li><strong>Some parts of the used crates wait for a caller, too.</strong> For example, <code>direction_ablate</code>, <code>farm_placement</code> and
+<li><strong>Some parts of the used crates wait for a caller, too.</strong> For example, <code>farm_placement</code> and
 <code>numa_pools</code> in <code>runtime</code> and <code>execution_boundary</code> in <code>airlock</code> have tests, but no program calls them.
 <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/qa/unused-modules-2026-12-26.md" rel="noopener noreferrer" class="src-link">The whole list</a> has 53 modules.</li>
 <li><strong>The runtime is one very large crate.</strong> It holds text, pictures, sound, training, sharing and many experiments. A change

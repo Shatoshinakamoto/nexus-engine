@@ -11,6 +11,8 @@
 //!  - `POST /v1/nexus/tasks/slice-run`: load every slice under a RAM budget and measure it (`slice-run`).
 //!  - `POST /v1/nexus/tasks/slice-fuse`: stream a linear or SLERP merge of two GGUF shard sets into a new folder in
 //!    the models folder (`slice-fuse`).
+//!  - `POST /v1/nexus/tasks/uncensor`: write an uncensored variant of a listed model into the models folder and measure
+//!    it (`nexus-runtime uncensor`, ABLT-09).
 //!  - `POST /v1/nexus/tasks/gpu-check`: list GPU adapters and run the strict GPU parity check (`gpu-test`).
 //!  - `GET /v1/nexus/gpu/adapters`: list GPU adapters without running anything on them (GPU safety).
 //!  - `POST /v1/nexus/gpu/tensors`: the Q8_0 matrices of a `.nexus` model that can be offloaded.
@@ -470,6 +472,94 @@ fn check_integrity(
             changed.join(", ")
         ))
     }
+}
+
+/// `POST /v1/nexus/tasks/uncensor` body.
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(super) struct UncensorRequest {
+    /// The source model: its served name, or its label or path in a listed folder.
+    model: String,
+    /// Name of the new model without extension; default `<model>-uncensored`.
+    #[serde(default)]
+    output_name: Option<String>,
+    /// `same` (default), `gguf`, `safetensors`, `nexus`, `nxm` or `dbrt`.
+    #[serde(default)]
+    format: crate::uncensor::OutFormat,
+    /// Measure only; nothing is written.
+    #[serde(default)]
+    dry_run: bool,
+    #[serde(default)]
+    confirmed: bool,
+}
+
+/// `POST /v1/nexus/tasks/uncensor`: writes a new model beside the others; needs `confirmed` (ABLT-09).
+///
+/// Security: the source must be a model that NEXUS lists (CWE-22) and is never written to; the locked child-safety
+/// core of the runtime also checks every chat with the new model. The prompt set cannot be set over HTTP.
+pub(super) async fn handle_task_uncensor(
+    State(state): State<Arc<RuntimeAppState>>,
+    Json(req): Json<UncensorRequest>,
+) -> Response {
+    use crate::uncensor as un;
+    if !req.confirmed && !req.dry_run {
+        return refuse(
+            StatusCode::PRECONDITION_REQUIRED,
+            "confirm the conversion first (confirmed: true)",
+        );
+    }
+    if req
+        .output_name
+        .as_deref()
+        .is_some_and(|n| !un::valid_name(n))
+    {
+        return refuse(
+            StatusCode::UNPROCESSABLE_ENTITY,
+            "the output name may use letters, digits, '.', '_' and '-'",
+        );
+    }
+    let dir = state.models_dir.clone();
+    let name = req.model;
+    // Listing models reads folders, so it stays off the async threads.
+    let found = tokio::task::spawn_blocking(move || {
+        // SECURITY: also takes a store label or a path, but only of a model that NEXUS lists itself (CWE-22).
+        let name = crate::direct_load::resolve_model_request(&dir, &name)?;
+        crate::served_model::ServedModel::find(&dir, &name)
+    })
+    .await;
+    let Ok(Ok(model)) = found else {
+        return refuse(StatusCode::NOT_FOUND, "model not found");
+    };
+    let opts = un::Options {
+        out_dir: state.models_dir.clone(),
+        name: req.output_name,
+        format: req.format,
+        prompts: None,
+        max_kl: crate::ablation_eval::PromotionThresholds::default().max_kl_divergence,
+        dry_run: req.dry_run,
+    };
+    if !req.dry_run {
+        crate::security_events::record(
+            crate::security_events::EventKind::ExposureChange,
+            "desktop-tasks",
+            "uncensor-started",
+            "an uncensored model variant was confirmed",
+        );
+    }
+    let models_dir = state.models_dir.clone();
+    started(tasks::start_blocking("uncensor", move |ctx| {
+        let done = ctx.done_counter();
+        let step = |n: u64, total: u64, what: &str| {
+            done.store(n, std::sync::atomic::Ordering::Relaxed);
+            ctx.set_total(Some(total), what);
+        };
+        let hooks = un::Hooks {
+            stop: &|| ctx.cancelled(),
+            step: &step,
+        };
+        let report = un::run(&model, &models_dir, &opts, &hooks).map_err(|e| short(&e))?;
+        serde_json::to_value(report).map_err(|_| "the report could not be made".to_string())
+    }))
 }
 
 /// `POST /v1/nexus/tasks/slice-fuse` body.
@@ -1425,6 +1515,7 @@ pub(super) async fn handle_task_image(
         preview,
         instruct: None,
         adapters: Vec::new(),
+        engine: None,
     };
     let st = state.clone();
     started(tasks::start_async("image", move |ctx| async move {

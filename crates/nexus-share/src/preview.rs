@@ -129,23 +129,10 @@ pub fn from_blocks(m: &Manifest, store: Option<&dyn crate::blocks::Blocks>) -> P
         return pending;
     };
     // A README far over the display cap is not loaded into memory; it shows after the install.
-    if e.bytes > 4 * MAX_README as u64 {
-        return pending;
-    }
-    let Ok(cid) = crate::cid::Cid::parse(&e.cid) else {
+    // SECURITY: the bytes must be the file the publisher signed (CWE-345), which `read_listed` checks.
+    let Some(mut buf) = crate::blocks::read_listed(store, e, 4 * MAX_README as u64) else {
         return pending;
     };
-    let Ok(dag) = crate::blocks::load_dag(store, &cid, e.bytes + (64 << 10), 64) else {
-        return pending;
-    };
-    let Ok(mut buf) = crate::unixfs::read_file(&dag, &cid, e.bytes) else {
-        return pending;
-    };
-    use sha2::Digest;
-    // SECURITY: the bytes must be the file the publisher signed (CWE-345).
-    if hex::encode(sha2::Sha256::digest(&buf)) != e.sha256 {
-        return pending;
-    }
     let truncated = buf.len() > MAX_README;
     buf.truncate(MAX_README);
     Preview {

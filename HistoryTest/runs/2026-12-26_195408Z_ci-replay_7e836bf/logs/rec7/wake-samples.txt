@@ -1,0 +1,5 @@
+Wake to first token, ms (limit 25). Branch = this commit, main = e6627d6a.
+Alone, branch: 4.22 4.57 4.59 4.71 4.83 4.64 4.78 5.42 4.92 5.14
+Alone, main:   5.27 5.47 5.34 5.17 5.49 5.18 5.21 4.24 4.43 5.26
+Beside cap41x to cap43x, branch: 10.82 12.42 17.43 4.52 4.58 4.87 5.26 5.73 6.06 8.41 9.41 9.52
+Beside cap41x to cap43x, main:   11.29 11.42 13.19 17.14 4.75 6.35 6.62 7.39 7.45 7.55 9.20 9.59

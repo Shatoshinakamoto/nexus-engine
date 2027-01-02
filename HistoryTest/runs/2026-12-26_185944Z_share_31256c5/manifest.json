@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "9a79814603b8474984b5659ffd3bde0e67af8baf717f995bf1c364efb37062c0",
+   "size": 1380
+  },
+  "command.txt": {
+   "sha256": "179cc706105825e3ca33452549a1a8d835fcfd5cd9b6fdabee637aacf61b6284",
+   "size": 165
+  },
+  "environment.md": {
+   "sha256": "aedafdfc56e41c7ba60db53ff122e693bc8bddbdebe979aeb33f02f8891734ba",
+   "size": 195
+  },
+  "logs/output.log": {
+   "sha256": "5b342ecdf196bccc5676c1d875c41559a16c479d1f25eada01e7a79b3cc209ab",
+   "size": 36445
+  },
+  "results/summary.txt": {
+   "sha256": "5b1d98c3b1d455b73984e148b8d9871c8f3ec6eeefed035b248a43cce6059a88",
+   "size": 248
+  }
+ },
+ "previous": {
+  "manifest_sha256": "75a4b4278d615437733d80b477b94cc54c6afb62119c11fad9a1ffccd3691511",
+  "run_id": "2026-12-26_185231Z_runtime_31256c5"
+ },
+ "run": {
+  "area": "share",
+  "branch_or_pr": "claude/project-thread-1v2ag8",
+  "collected_utc": "",
+  "commit": "31256c534757e9abb85c2a880d133bd9191f7761",
+  "count_unit": "tests",
+  "date_utc": "2026-12-26T18:59:44Z",
+  "dirty": false,
+  "duration_s": 70.1,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-26_185944Z_share_31256c5",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 464,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "community-hub",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Hub, pack, benchmark and distillation crates after the merge with #606",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

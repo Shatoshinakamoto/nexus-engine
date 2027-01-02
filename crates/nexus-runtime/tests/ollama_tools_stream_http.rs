@@ -66,6 +66,7 @@ async fn chat(base: &str, body: &Value) -> Vec<Value> {
 fn request(called: &str) -> Value {
     json!({
         "model": "tiny",
+        "stream": false,
         "messages": [{"role": "user", "content": "hello there"}],
         "options": {"num_predict": 120, "temperature": 0.0},
         "tools": [{"type": "function", "function": {"name": "read_file", "description": "Read a file",

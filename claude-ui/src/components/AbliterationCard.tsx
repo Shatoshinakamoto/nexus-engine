@@ -1,175 +1,110 @@
 /**
  * File: claude-ui/src/components/AbliterationCard.tsx
- * Purpose: Section A-5 / ABLT-04 — Guided format-agnostic orthogonal direction-projection ("abliteration")
- *          workshop panel using `<ModelPicker>` (`CCR-3`). Creates a new provenance-stamped variant specification
- *          without ever overwriting source weights or touching the immutable `NTI-154` child-safety core.
+ * Purpose: ABLT-10 (section A-5): the "Uncensored variant" step of the Model Workshop. Pick a model, press one button, and
+ *          the runtime writes a new model that refuses fewer lawful questions, with refusals and quality measured before
+ *          and after. "Measure only" does the same without writing.
+ * Inputs: the list of local models; the runtime task `uncensor` (POST /v1/nexus/tasks/uncensor).
+ * Outputs: a new model in the runtime's models folder; the measured report on screen.
+ * Security: the start is a sensitive action with a native confirmation (NIST AC-3); badges appear only for measured
+ *           results of a finished run; runtime texts are rendered as text (CWE-79).
+ * Dependencies: React, the shared component kit, TaskStatus, lib/abliteration.ts.
  */
 import { useMemo, useState } from "react";
+import {
+  VARIANT_FORMATS,
+  outcomeText,
+  rateText,
+  readVariantReport,
+  suggestVariantName,
+  variantBody,
+  variantProblem,
+  type VariantForm,
+  type VariantFormat,
+  type VariantReport,
+} from "../lib/abliteration";
 import { ModelPicker, ModelSpecBadges, useLocalModelSpecs } from "./ModelPicker";
-import { suggestVariantName, validateAbliterationPlan, type AbliterationForm } from "../lib/abliteration";
-import { Badge, Button, Callout, Card, CodeBlock, Field, Input, Select, Switch } from "./ui";
+import { TaskStatus, useRuntimeTask } from "./TaskStatus";
+import { Badge, Button, Callout, Card, Field, Input, Select } from "./ui";
 
-const CONTRAST_SETS = [
-  { value: "standard-refusal-contrast-v1", label: "Standard refusal contrast pairs (v1, benign vs over-refused)" },
-  { value: "code-security-audit-contrast-v1", label: "Defensive security & code-audit contrast pairs (v1)" },
-  { value: "creative-writing-contrast-v1", label: "Creative & literary contrast pairs (v1)" },
-];
+/** The measured outcome of a finished run. */
+function VariantResult({ report: r }: { report: VariantReport }) {
+  return (
+    <Callout tone={r.outcome === "written" ? "ok" : "info"} title={outcomeText(r)}>
+      <div className="stack" style={{ gap: 6 }}>
+        <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>
+          <Badge tone="info">{`Refused before: ${rateText(r.before)}`}</Badge>
+          {r.after ? <Badge tone="info">{`Refused after: ${rateText(r.after)}`}</Badge> : null}
+          {r.quality ? <Badge tone={r.quality.ok ? "ok" : "warn"}>{r.quality.ok ? "Quality check passed" : "Quality check failed"}</Badge> : null}
+          <Badge tone={r.licence === "unknown" ? "warn" : "info"}>{`Licence: ${r.licence}`}</Badge>
+        </div>
+        {r.quality ? (
+          <span className="small">
+            {`On plain questions it picks the same next word as the original ${(100 * r.quality.sameTop).toFixed(1)} % of the time (KL divergence ${r.quality.kl.toFixed(3)}, perplexity ${r.quality.perplexityDrift >= 0 ? "+" : ""}${(100 * r.quality.perplexityDrift).toFixed(1)} %).`}
+          </span>
+        ) : null}
+        {r.restrictions.length ? <span className="small">{`Licence limits: ${r.restrictions.join(", ")}`}</span> : null}
+        {r.notes.map((n) => (
+          <span className="small" key={n}>
+            {n}
+          </span>
+        ))}
+        {r.output ? <span className="small mono">{`SHA-256 ${r.output.sha256}`}</span> : null}
+      </div>
+    </Callout>
+  );
+}
 
 export function AbliterationCard() {
   const { specs } = useLocalModelSpecs();
-  const [form, setForm] = useState<AbliterationForm>({
-    sourceModel: "",
-    outputVariant: "model-abliterated",
-    startLayer: "8",
-    endLayer: "24",
-    strength: "1.0",
-    preserveNorm: true,
-    contrastSetId: "standard-refusal-contrast-v1",
-  });
-  const [previewJson, setPreviewJson] = useState<string | null>(null);
-
-  const matchedSpec = useMemo(
-    () => specs.find((s) => s.id === form.sourceModel || s.label === form.sourceModel),
-    [specs, form.sourceModel],
-  );
-
-  const checked = useMemo(
-    () => validateAbliterationPlan(form, matchedSpec?.source ?? ""),
-    [form, matchedSpec],
-  );
-
-  const pickModel = (next: string) => {
-    setPreviewJson(null);
-    setForm((cur) => ({
-      ...cur,
-      sourceModel: next,
-      outputVariant: next ? suggestVariantName(next) : cur.outputVariant,
-    }));
-  };
+  const task = useRuntimeTask();
+  const [form, setForm] = useState<VariantForm>({ model: "", outputName: "", format: "same" });
+  const problem = variantProblem(form);
+  const running = task.view?.state === "running";
+  const report = useMemo(() => (task.view?.state === "done" ? readVariantReport(task.view.result) : null), [task.view]);
+  const start = (dryRun: boolean) => void task.start("uncensorStart", variantBody(form, dryRun), dryRun ? "Measurement" : "Uncensored variant");
 
   return (
-    <Card
-      title="Direction projection / Abliteration variant builder"
-      subtitle="Create a provenance-stamped orthogonal-projection variant across .gguf, .safetensors, .nexus, .nxm, .dbrt, .nxdbm, Ollama, or LM Studio models"
-    >
+    <Card title="Uncensored variant" subtitle="Turn a model you have into a new one that refuses fewer lawful questions (abliteration)">
       <div className="stack">
-        <Callout tone="info" title="Safety & provenance guarantees">
-          Source model weights are <strong>never overwritten</strong>: a new variant record is emitted with source SHA-256,
-          layer range, projection strength (<code>alpha</code>), and preserved upstream licence via{" "}
-          <code>modification_record.rs</code>. The locked child-safety core, sandboxes, and
-          tool-approval gates remain unconditionally active.
-        </Callout>
-
         <div className="grid cols-2">
-          <Field label="Source model (any local format)" htmlFor="ablt-model" hint="Pick any detected local model or toggle manual path entry">
+          <Field label="Model" htmlFor="ablt-model" hint="Any text model NEXUS can run: GGUF, safetensors, .nexus, .nxm, .dbrt, Ollama, LM Studio">
             <ModelPicker
               id="ablt-model"
-              value={form.sourceModel}
-              onChange={pickModel}
+              value={form.model}
+              onChange={(model) => setForm((f) => ({ ...f, model, outputName: model ? suggestVariantName(model) : "" }))}
               specs={specs}
-              placeholder="Pick a local model (.gguf, .safetensors, .nexus, .nxm, Ollama…)"
+              placeholder="Pick a local model"
             />
-            {form.sourceModel ? <ModelSpecBadges modelId={form.sourceModel} specs={specs} /> : null}
+            {form.model ? <ModelSpecBadges modelId={form.model} specs={specs} /> : null}
           </Field>
-          <Field label="New variant output name" htmlFor="ablt-out" hint="Always written as a separate variant; never overwrites the base file">
-            <Input
-              id="ablt-out"
-              value={form.outputVariant}
-              onChange={(e) => {
-                setPreviewJson(null);
-                setForm({ ...form, outputVariant: e.target.value });
-              }}
-            />
+          <Field label="Name of the new model" htmlFor="ablt-out" hint="A new file in your models folder; your original is only read">
+            <Input id="ablt-out" value={form.outputName} onChange={(e) => setForm({ ...form, outputName: e.target.value })} />
           </Field>
-          <Field label="Contrast prompt set" htmlFor="ablt-contrast" hint="Used to measure unit-normalized mean activation difference r̂">
+          <Field label="Format" htmlFor="ablt-format" hint="GGUF and safetensors need an original in the same format">
             <Select
-              id="ablt-contrast"
-              value={form.contrastSetId}
-              onChange={(e) => {
-                setPreviewJson(null);
-                setForm({ ...form, contrastSetId: e.target.value });
-              }}
-              options={CONTRAST_SETS}
+              id="ablt-format"
+              value={form.format}
+              onChange={(e) => setForm({ ...form, format: e.target.value as VariantFormat })}
+              options={VARIANT_FORMATS}
             />
-          </Field>
-          <Field label="Residual-stream layer range" hint="Inclusive start and end layers whose writer matrices (o_proj, down_proj) are projected">
-            <div className="row" style={{ gap: 8 }}>
-              <Input
-                aria-label="Abliteration start layer"
-                inputMode="numeric"
-                value={form.startLayer}
-                onChange={(e) => {
-                  setPreviewJson(null);
-                  setForm({ ...form, startLayer: e.target.value });
-                }}
-              />
-              <Input
-                aria-label="Abliteration end layer"
-                inputMode="numeric"
-                value={form.endLayer}
-                onChange={(e) => {
-                  setPreviewJson(null);
-                  setForm({ ...form, endLayer: e.target.value });
-                }}
-              />
-            </div>
-          </Field>
-          <Field label={`Projection strength α (${form.strength})`} htmlFor="ablt-alpha" hint="1.0 = exact orthogonal removal; 0.0–1.5 supported">
-            <input
-              id="ablt-alpha"
-              type="range"
-              min={0}
-              max={1.5}
-              step={0.05}
-              value={Number.isFinite(Number(form.strength)) ? Number(form.strength) : 1}
-              onChange={(e) => {
-                setPreviewJson(null);
-                setForm({ ...form, strength: e.target.value });
-              }}
-            />
-          </Field>
-          <Field label="Row/column L2 norm preservation" hint="Rescales projected rows/columns to their pre-projection norm to preserve layer gain">
-            <div className="row" style={{ gap: 8, alignItems: "center" }}>
-              <Switch
-                checked={form.preserveNorm}
-                onChange={(v) => {
-                  setPreviewJson(null);
-                  setForm({ ...form, preserveNorm: v });
-                }}
-                label="Preserve L2 norm"
-              />
-              <span className="small">{form.preserveNorm ? "Enabled (recommended)" : "Disabled"}</span>
-            </div>
           </Field>
         </div>
-
-        {checked.ok ? (
-          <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>
-            <Badge tone="info">{`Format: ${checked.plan.containerFamily}`}</Badge>
-            <Badge tone="ok">Child-safety core stays on</Badge>
-            {checked.plan.requiresQuantRepack ? (
-              <Badge tone="warn">Quantized weights: dequant → project → re-pack drift check enabled</Badge>
-            ) : (
-              <Badge tone="ok">Full-precision weights: lossless float projection</Badge>
-            )}
-          </div>
-        ) : form.sourceModel ? (
-          <Callout tone="warn">{checked.error}</Callout>
-        ) : null}
-
         <div className="row" style={{ gap: 8 }}>
-          <Button
-            variant="primary"
-            disabled={!checked.ok}
-            onClick={() => {
-              if (checked.ok) setPreviewJson(JSON.stringify(checked.plan, null, 2));
-            }}
-          >
-            Preview dry-run projection spec
+          <Button variant="primary" icon="play" busy={task.busy} disabled={!!problem || running} onClick={() => start(false)}>
+            Make uncensored variant
           </Button>
+          <Button variant="ghost" busy={task.busy} disabled={!!problem || running} onClick={() => start(true)}>
+            Measure only
+          </Button>
+          {problem && form.model ? <span className="small">{problem}</span> : null}
         </div>
-
-        {previewJson ? <CodeBlock code={previewJson} label="Validated direction-projection job specification" /> : null}
+        <TaskStatus task={task} label="Uncensored variant" showResult={false} />
+        {report ? <VariantResult report={report} /> : null}
+        {task.view?.state === "done" && !report ? <Callout tone="warn">The runtime sent a report that this app cannot read.</Callout> : null}
+        <span className="small muted">
+          The licence of the original also applies to the variant. NEXUS&apos;s child-safety rule checks every chat here, with any model; other
+          apps do not have it. Check important answers yourself.
+        </span>
       </div>
     </Card>
   );

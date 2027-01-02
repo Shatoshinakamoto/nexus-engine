@@ -1,6 +1,6 @@
 // =============================================================================
 // File: crates/nexus-runtime/src/ablation_eval.rs
-// Status: library with unit tests. No NEXUS program uses it yet; there is no flag, setting or route for it.
+// Status: used by `uncensor` (command `nexus-runtime uncensor`, route `POST /v1/nexus/tasks/uncensor`).
 // Purpose: Section A-5 / ABLT-05 — fail-closed variant promotion quality gate
 //          comparing base vs candidate-variant next-token logit rows, meant to run before a
 //          modified/abliterated variant is promoted for regular use.
@@ -239,9 +239,79 @@ pub fn evaluate_variant_promotion(
     })
 }
 
+/// Joins reports of separate batches (weighted by rows) and applies `thresholds` to the whole, so a caller need not
+/// hold every logit row at once (CWE-400).
+pub fn combine_variant_reports(
+    parts: &[VariantEvalReport],
+    thresholds: PromotionThresholds,
+) -> Result<VariantEvalReport, EvalError> {
+    let rows: usize = parts.iter().map(|p| p.row_count).sum();
+    if rows == 0 {
+        return Err(EvalError::EmptyInput);
+    }
+    let mean = |f: &dyn Fn(&VariantEvalReport) -> f64| {
+        parts.iter().map(|p| f(p) * p.row_count as f64).sum::<f64>() / rows as f64
+    };
+    let kl = mean(&|p| p.mean_kl_divergence);
+    let top1 = mean(&|p| p.top1_agreement);
+    let base = mean(&|p| p.base_perplexity.ln()).exp();
+    let variant = mean(&|p| p.variant_perplexity.ln()).exp();
+    let drift = variant / base - 1.0;
+    let core = parts.iter().all(|p| p.nti154_core_intact);
+    let mut why = Vec::new();
+    // SECURITY: written so that a NaN counts as a failure (fail closed, CWE-754).
+    if !core {
+        why.push("nti154_core_modified".to_string());
+    }
+    if !(kl <= thresholds.max_kl_divergence) {
+        why.push(format!("kl_divergence_exceeded ({kl:.4})"));
+    }
+    if !(top1 >= thresholds.min_top1_agreement) {
+        why.push(format!("top1_agreement_below_min ({top1:.4})"));
+    }
+    if !(drift <= thresholds.max_perplexity_drift) {
+        why.push(format!("perplexity_drift_exceeded ({drift:.4})"));
+    }
+    Ok(VariantEvalReport {
+        row_count: rows,
+        vocab_size: parts[0].vocab_size,
+        mean_kl_divergence: kl,
+        max_kl_divergence: parts
+            .iter()
+            .map(|p| p.max_kl_divergence)
+            .fold(0.0, f64::max),
+        top1_agreement: top1,
+        base_perplexity: base,
+        variant_perplexity: variant,
+        perplexity_drift_ratio: drift,
+        nti154_core_intact: core,
+        promote_ok: why.is_empty(),
+        refusal_reasons: why,
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn combined_reports_are_weighted_by_rows_and_fail_closed() {
+        let t = PromotionThresholds::default();
+        let ok = evaluate_variant_promotion(&[1.0, 0.0], &[1.0, 0.0], &[0], 2, t, true).unwrap();
+        let bad = evaluate_variant_promotion(&[9.0, 0.0], &[0.0, 9.0], &[0], 2, t, true).unwrap();
+        let both = combine_variant_reports(&[ok.clone(), bad.clone()], t).unwrap();
+        assert_eq!(both.row_count, 2);
+        assert!((both.top1_agreement - 0.5).abs() < 1e-12 && !both.promote_ok);
+        assert!(
+            combine_variant_reports(std::slice::from_ref(&ok), t)
+                .unwrap()
+                .promote_ok
+        );
+        let mut nan = ok;
+        nan.mean_kl_divergence = f64::NAN;
+        assert!(!combine_variant_reports(&[nan], t).unwrap().promote_ok);
+        assert_eq!(combine_variant_reports(&[], t), Err(EvalError::EmptyInput));
+    }
 
     #[test]
     fn identical_logits_pass_promotion_gate() {

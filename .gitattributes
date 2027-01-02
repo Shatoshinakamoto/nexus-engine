@@ -13,6 +13,10 @@ registry/mcp-toolkits.json text eol=lf
 registry/community-quorums.json text eol=lf
 registry/REGISTRY_MANIFEST.json text eol=lf
 
+# Prompt set of `nexus-runtime uncensor` (compiled in): every variant's record holds its SHA-256, so it must be the same
+# on every system.
+crates/nexus-runtime/data/uncensor_prompts.json text eol=lf
+
 # Test history archive: manifest.json holds the SHA-256 of every archived file, so git must never change their
 # line endings (`history_test.py verify` would fail on a Windows checkout otherwise).
 HistoryTest/** -text
