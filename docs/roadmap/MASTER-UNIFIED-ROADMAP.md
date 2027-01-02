@@ -8,6 +8,8 @@ docs job) fails the build if a file is missing from this index, a link is broken
 feature id appears, or a link points into `HistoryTest/` (whose historical content is deliberately
 not part of this roadmap).*
 
+**Building the open goals:** [BUILD-GUIDE.md](BUILD-GUIDE.md) has step-by-step instructions and how each goal is checked; [BUILD-GUIDE-ROWS.md](BUILD-GUIDE-ROWS.md) lists every open table row.
+
 **How to read this page.** The engineering register and the documentation handbook say what is true
 today. The universal-NXM roadmap says what should be true next, with task ids. The superseded root
 specs and the Track 2 frontier pages are inputs and history — honest about their status, never

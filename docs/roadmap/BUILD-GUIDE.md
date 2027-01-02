@@ -210,6 +210,43 @@ Background: `docs/qa/fourth-mode-reach-audit-2026-12-26.md`.
 `docs/RELEASE-VALIDATION.md` have the release checks. Run test work on the A: drive, one heavy build at a time. Archive each
 run. Never mark a check as passed without its output.
 
+### L. Video reference rows (`VID-3`, `VID-4`, `VID-12`)
+
+The rows are in section 13 of `NATIVE-TOOLS-INTEGRATION-PLAN.md`, added by draft pull request 639 (branch
+`claude/project-thread-h4f9j9`). Until it merges, read that section there. `VID-1` (the cards that show state the app does
+not have) is being built by another Claude thread, so leave `KvUmfsConsentCard.tsx` and the other cards to it.
+
+**`VID-3`, call things what they are.** In roadmaps and feature pages, name the `batch630` to `batch633` and wave N10
+modules "validator" or "helper" until a person can use the feature.
+
+1. Start with `docs/features/batch633-umfs-heretic-hwtier.md`, `batch634-octopus-model-yaml-ui.md`,
+   `docs/features/nexus-runtime.md` and the wave N10 rows that pull request 638 brings.
+2. For each row find a caller outside its own route: `grep -rn '<function>' crates claude-ui/src claude-rust`.
+3. Write which of the two it is: "validator or helper, reached only by its route", or "in use", naming the caller.
+
+Check: every such row says which it is, and no page says a feature protects or changes something without a caller that a
+test goes through. Run `master-roadmap-inventory.py` after editing.
+
+**`VID-4`, stop recommending an archived tool.** The `p-e-w/heretic` repository was archived by its owner on 2026-11-28
+(as the row records; confirm on its page before you edit). It is AGPL-3.0.
+
+1. Find every mention: `grep -rniI heretic claude-ui/src crates docs`.
+2. Remove any wording that makes it the first or recommended choice, in screens, route answers and docs. Build on the
+   native abliteration of pull request 607.
+3. Keep the licence rule: never link it, download it or copy from it. If the adapter (`heretic_adapter.rs`) then has no
+   use, propose removing it.
+4. The card text is in `KvUmfsConsentCard.tsx`: send that change to the `VID-1` builder instead of editing it.
+
+Check: a `claude-ui` test reads the rendered screens and finds no install recommendation, and a Rust test on the route
+answer finds none.
+
+**`VID-12`, Dory 2.0 loop pools: wait.** This is a study row. Do not build anything now.
+
+1. From time to time, look whether `llama.cpp` has merged support for it, and write the date and the pull request found.
+2. Only after that, measure against it on the owner's PC: speed, accuracy and memory, off and on.
+
+Check: the row holds the dated finding. It is not complete until the measurement exists.
+
 ## 3. Decisions only the owner can make
 
 Publishing or releasing, licence and NOTICE changes, signing, anything in the locked safety core, `ALR-*`, `MDC-5`, and
