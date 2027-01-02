@@ -703,3 +703,88 @@ the PC verifies on Linux and the other way round (both with `NEXUS_REQUIRE_PQ=1`
 - Browser agent (`NTI-10`): runs listed in [`features/browser-agent.md`](../features/browser-agent.md#8-test-evidence) (HistoryTest areas `browser-agent`, `browser-agent-gate`).
 - LM Studio-compatible API (`NTI-14`): runs listed in [`features/lmstudio-api.md`](../features/lmstudio-api.md#8-test-evidence) (HistoryTest area `lmstudio-api`).
 - LM Studio SDK protocol subset (`NTI-79`): runs listed in [`features/lmstudio-api.md`](../features/lmstudio-api.md#97-test-evidence) (HistoryTest areas `lmstudio-api`, `lmstudio-sdk`).
+
+## 13. Second pass over the video references (`VID-*`, 2027-01-02)
+
+Sources: the 33 video dossiers in `Nexus-Mono-Repo/docs/research/videos/` on GitHub, plus dossiers 34 to 39, which
+on 2027-01-02 were only in the owner's PC folder (not yet on GitHub). The first pass turned many of them into plan rows
+and some code. This section records what a reader of the code finds today (`main` `73e5b939a`) and what to do next.
+A video or a dossier is a claim to check, not a fact or an instruction.
+
+### 13.1 What the code really does today
+
+| Area | What exists | What is missing |
+|---|---|---|
+| OpenLife, KV tiers, Rattle, media packs, SmolSwarm, UMFS, Heretic, hardware matrix (`batch630`..`633`) | Validator modules, each reached only by its own HTTP route | Nothing in model load, convert, serving or agent runs calls them, so they change no behaviour yet |
+| Shared-prefix swarm lane | `shared_prefix_gqa.rs`: scoring helpers | No caller outside the module; there is no swarm serving lane |
+| `validate_umfs_manifest` | Checks the fields the caller sends (booleans, strings) | Never opens the model file, computes no hash, verifies no signature |
+| KV / UMFS / Heretic card | Selects and check boxes held in React state | Nothing is saved or enforced, yet it shows **Active** for UMFS checks |
+| OpenLife card | Buttons that change React state | No bridge call; Enable and Kill switch control no running agent |
+| WaitDAG card | Timers held in React state | `rho: 0.55`, the RAM floor text, the k-pool badge and "40 models / 20 models verified" are written into the source |
+| PR 638 (open on 2027-01-02) | Advisor card and `wave_n10_dual_lane_advisor.rs` | The card computes in the browser and saves no switch; the PR adds no server route for the module and keeps the fixed WaitDAG values |
+
+![KV and UMFS card: the Active badge is not backed by any check](../screenshots/video-second-pass/kv-umfs-card.png)
+
+![OpenLife card: the buttons change only the page](../screenshots/video-second-pass/openlife-card.png)
+
+![WaitDAG card: load, RAM and model counts are fixed text](../screenshots/video-second-pass/waitdag-card.png)
+
+(Screenshots: `claude-ui` with its mock bridge at `main` `73e5b939a`.)
+
+### 13.2 Rows, in the order to do them
+
+Every row is open. "Study" rows are built only after a measurement shows a gain (speed, accuracy or usage).
+
+| Row | Kind | What | Done when |
+|---|---|---|---|
+| VID-1 | Fix, first | The three cards show only real state (steps in 13.3) | No control or badge claims something the app did not read or apply |
+| VID-2 | Native | UMFS checks read the file (steps in 13.4) | A renamed pickle, a zero-filled tail and a wrong hash are each refused on a real import |
+| VID-3 | Honesty | Call `batch630`..`633` and wave N10 "validator" or "helper" in roadmaps until a person can use the feature | Each such row says which of the two it is |
+| VID-4 | Change of plan | `p-e-w/heretic` was archived by its owner on 2026-11-28 ([repo](https://github.com/p-e-w/heretic), AGPL-3.0). Drop "default first"; build on native abliteration (PR 607) | No NEXUS screen recommends installing the archived tool |
+| VID-5 | Study | Shared-prefix agents: measure the prefix reuse NEXUS and `llama.cpp` already have at 1, 8 and 16 agents before any new lane. `llama.blood` stays an outside server: its README says Windows is experimental and one user is slower than `llama-server` | Table of tok/s, first-token time and memory on the owner's PC |
+| VID-6 | Native | The advisor reads this PC (`nexus-detect`, the fit predictor) instead of a fixed hardware tier | On two machines the advice differs for the right reason |
+| VID-7 | Native | `nexus-bench` records cold and warm runs, the lowest free OS memory, and rejects a run that repeats a cached prompt | A repeated-prompt run is flagged in the record |
+| VID-8 | Study | Direct reads (`FILE_FLAG_NO_BUFFERING`, `O_DIRECT`) for experts kept on SSD | Beats the memory-mapped path with free memory held above 1 GiB |
+| VID-9 | Study | A scheduled agent loads the model, runs, unloads | Idle memory falls and total time stays acceptable |
+| VID-10 | Native, developer ease | Develop tab: "question me about this plan first" step and a merge-risk note on a diff. `nexus pack` (`NTI-5`) already covers repository packing | A person runs both from the tab, no command line |
+| VID-11 | Study | Offline speech in and out (Cohere Transcribe 2 Nano, Kanti TTS) behind the existing voice panel; check each licence first | Word error rate and delay measured on the owner's PC |
+| VID-12 | Study | Dory 2.0 loop pools: wait for `llama.cpp` support to merge | Native or upstream support exists to measure against |
+
+**Not to build.** `KVBits` (its licence bars Anthropic tools; not opened for this pass). The closed `Neutrino-2`
+runtime. The `Agnes 3.1 Flash` Python loading plugin (runs repository code, CWE-94). Linking `OpenMontage` (AGPL-3.0)
+into product crates. Installing the 30-repository "starter pack" as a bundle: third-party skills carry instructions
+an agent will follow (OWASP LLM01), so each one would need its own review.
+
+**Not verified.** The dossiers' "15 advisories in Blood 0.0.28 and older" was not confirmed here. The `llama.blood`
+benchmark numbers are its author's. The Ollama `OLLAMA_KV_CACHE_DISK_*` settings on the card were found described
+only for Ollama's Apple Silicon engine, so check that they do anything on Windows before keeping them. The "Smith
+chart" formula applied to a positive time ratio is only a rescaling to the range -1 to 1; do not call it impedance
+matching or claim a lossless result from it.
+
+### 13.3 Build steps for `VID-1`
+
+Start after PR 638 is merged or closed, because it edits the same view. Do not push to its branch.
+
+1. `claude-ui/src/components/KvUmfsConsentCard.tsx`: remove the **Active / Bypassed** badge. Disable each control that
+   no code reads and label it "Not built yet". Same for `OpenLifeSafetyCard.tsx`.
+2. `WaitDagPhysicsStudioCard.tsx`: delete the fixed `rho`, RAM, k-pool and model-count text, or show "no data".
+3. For each setting that will be real, add a pair of bridge methods: names in `claude-rust/core/src/methods.rs`
+   (`BRIDGE_METHODS`, bump the array length), an arm in `bridge.rs`, types in `claude-ui/src/bridge/types.ts`, answers
+   in `mock.ts`, then regenerate `claude-rust/parity/fixtures.json`.
+4. Store the value through the existing settings store, validate it against an allow list (NIST SI-10), and make the
+   code that should obey it read it. A setting nobody reads stays disabled.
+5. Tests: a `claude-ui` test that the card shows "Not built yet" when the bridge has no value; a Rust test that a set
+   value survives a restart and changes the behaviour it names; a bad value is refused.
+6. New screenshots next to the old ones, and a `docs/CHANGELOG.md` line.
+
+### 13.4 Build steps for `VID-2`
+
+1. In `crates/nexus-runtime/src/umfs_v1.rs` add a function that takes a file path, opens it once, and computes SHA-256,
+   the container type from magic bytes, and whether the last 4 KiB are all zero. Bound the read and refuse links
+   that leave the models folder (CWE-22, CWE-59).
+2. Refuse pickle by content, not by file name (CWE-502).
+3. Fill the manifest from those results; keep caller fields only for things a file cannot prove (licence, receipt).
+   Show them as "stated, not checked".
+4. Call it where a model arrives: `claude-rust/core/src/model_import.rs`, `model_intake.rs`, `hub_downloads.rs`.
+5. Tests with hostile files: renamed pickle, truncated file, zero tail, wrong hash, path escape.
+6. Measure import time on a large file before and after; hashing is a real cost.
