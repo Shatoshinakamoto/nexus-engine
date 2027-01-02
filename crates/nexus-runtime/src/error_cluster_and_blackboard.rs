@@ -1,4 +1,5 @@
 //! **Not connected (PRC-78):** no program, route or page uses this module yet; only its tests or examples do.
+// Security: CWE-400 (bounded buckets and rounds), CWE-532 (paths and ids scrubbed); details below.
 // =============================================================================
 // File: crates/nexus-runtime/src/error_cluster_and_blackboard.rs
 // @security: error text, buckets and rounds are bounded (CWE-400); hints never merge anything.

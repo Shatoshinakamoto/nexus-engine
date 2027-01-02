@@ -1,4 +1,5 @@
 //! **Not connected (PRC-78):** no program, route or page uses this module yet; only its tests or examples do.
+// Security: CWE-400 (hard caps), CWE-20 (fail closed on bad numbers), CWE-117 (control characters); details below.
 // =============================================================================
 // File: crates/nexus-runtime/src/raptor_and_adaptive_rag.rs
 // @security: pure planning helpers, every list and token budget is bounded (CWE-400).

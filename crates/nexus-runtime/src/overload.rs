@@ -1,4 +1,5 @@
 //! **Not connected (PRC-78):** no program, route or page uses this module yet; only its tests or examples do.
+// Security: CWE-400 (bounded input) and CWE-835 (acyclic task graph); details below.
 // =============================================================================
 // File: crates/nexus-runtime/src/overload.rs
 // @security: request size and ask count are bounded (CWE-400); the task graph is acyclic (CWE-835).

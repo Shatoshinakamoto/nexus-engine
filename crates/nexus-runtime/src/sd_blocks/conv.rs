@@ -36,6 +36,11 @@ use super::fast::{gemm_f32, mul, wide, with_f32};
 const WHOLE_BUDGET: usize = 16 << 20;
 /// Unfolded input one `banded` task holds, in floats (2 MiB: a second-level cache).
 const TASK_BUDGET: usize = 512 << 10;
+/// Fewest output pixels one product of `banded` has; a shorter piece is filled up with zero columns.
+/// gemm 0.19 splits the depth differently when both sides of a product are at most 64 (and takes a matrix-vector
+/// path for one column), so such a product adds in another order and rounds differently. The height of a band
+/// depends on the thread count, so without this the same picture got other last bits on another computer.
+const MIN_PRODUCT: usize = 65;
 /// Unfolded inputs up to this size (16 MiB) stay with `whole`: they fit the caches of all cores together.
 const WHOLE_UP_TO: usize = 4 << 20;
 /// Smallest plane, in pixels, for which `winograd` pays for transforming the kernel (measured: even at 32 x 32,
@@ -299,8 +304,8 @@ impl Conv {
             .for_each_init(
                 || {
                     (
-                        vec![0f32; k * rows * piece],
-                        vec![0f32; self.c_out * rows * piece],
+                        vec![0f32; k * (rows * piece).max(MIN_PRODUCT)],
+                        vec![0f32; self.c_out * (rows * piece).max(MIN_PRODUCT)],
                     )
                 },
                 |(cols, part), (band, mut planes)| {
@@ -310,7 +315,11 @@ impl Conv {
                     while x0 < w {
                         let bw = piece.min(w - x0);
                         let n = bh * bw;
-                        for (r, dst) in cols[..k * n].chunks_mut(n).enumerate() {
+                        // `m` is the width of the product: `n` pixels, then zero columns nobody reads.
+                        let m = n.max(MIN_PRODUCT);
+                        for (r, dst) in cols[..k * m].chunks_mut(m).enumerate() {
+                            let (dst, fill) = dst.split_at_mut(n);
+                            fill.fill(0.0);
                             let (tap, ch) = self.row(r, by_tap);
                             unfold(
                                 &x[ch * hw..(ch + 1) * hw],
@@ -321,24 +330,24 @@ impl Conv {
                                 tap,
                             );
                         }
-                        let part = &mut part[..self.c_out * n];
-                        for (row, &b) in part.chunks_mut(n).zip(&self.bias) {
+                        let part = &mut part[..self.c_out * m];
+                        for (row, &b) in part.chunks_mut(m).zip(&self.bias) {
                             row.fill(b);
                         }
                         gemm_f32(
-                            (self.c_out, n, k),
+                            (self.c_out, m, k),
                             part,
-                            (0, n),
+                            (0, m),
                             true,
                             kernel,
                             (0, k, 1),
                             cols,
-                            (0, n, 1),
+                            (0, m, 1),
                             1.0,
                             false,
                         );
-                        for (plane, part) in planes.iter_mut().zip(part.chunks(n)) {
-                            for (to, from) in plane.chunks_mut(w).zip(part.chunks(bw)) {
+                        for (plane, part) in planes.iter_mut().zip(part.chunks(m)) {
+                            for (to, from) in plane.chunks_mut(w).zip(part[..n].chunks(bw)) {
                                 to[x0..x0 + bw].copy_from_slice(from);
                             }
                         }
@@ -785,6 +794,7 @@ mod tests {
     }
 
     /// The cache-sized bands change the speed, not one bit of the result (SDXL's pictures stay as they were).
+    /// The bands' height follows the thread count, so few and many threads are tried on every computer.
     #[test]
     fn bands_give_the_same_bits_as_one_product() {
         let shapes = [(70, 33, 129, 64), (300, 64, 40, 40), (3, 5, 70, 9000)];
@@ -797,12 +807,17 @@ mod tests {
             let x = with_f32(&x, |s| s.to_vec()).unwrap();
             let (mut one, mut many) = (vec![0f32; co * h * w], vec![0f32; co * h * w]);
             conv.whole(kernel, true, &x, &mut one, (h, w));
-            conv.banded(kernel, true, &x, &mut many, (h, w), None);
-            let same = one
-                .iter()
-                .zip(&many)
-                .all(|(a, b)| a.to_bits() == b.to_bits());
-            assert!(same, "{:?} {side}x{side}", (c, co, h, w));
+            for threads in [1, 4, 24, 64, 256] {
+                let pool = rayon::ThreadPoolBuilder::new().num_threads(threads).build();
+                many.fill(0.0);
+                pool.unwrap()
+                    .install(|| conv.banded(kernel, true, &x, &mut many, (h, w), None));
+                let same = one
+                    .iter()
+                    .zip(&many)
+                    .all(|(a, b)| a.to_bits() == b.to_bits());
+                assert!(same, "{:?} {side}x{side}, {threads} threads", (c, co, h, w));
+            }
         }
     }
 
