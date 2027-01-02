@@ -1,0 +1,11 @@
+id: 2027-01-02_135921Z_runtime_bca45c9
+verdict: partial
+verdict_reason: One expected generated-file failure and some CI jobs not run.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: bca45c9df477fa7065441ff42e74b6dc3c5c7ec7
+machine: cloud
