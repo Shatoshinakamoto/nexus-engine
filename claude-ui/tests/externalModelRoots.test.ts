@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { validateExternalModelRoots } from "../src/shared/externalModelRoots.ts";
+import {
+  summarizeDirectModelCounts,
+  validateExternalModelRoots,
+} from "../src/shared/externalModelRoots.ts";
 
 test("accepts valid local cross-drive roots and warns on Ollama/LM Studio overlap", () => {
   const res = validateExternalModelRoots(
@@ -12,13 +15,13 @@ test("accepts valid local cross-drive roots and warns on Ollama/LM Studio overla
       lmstudio: true,
       extraDirs: [
         "A:\\OllamaModels",
-        "c:\\users\\john1\\.lmstudio\\models\\",
+        "e:\\lmstudio\\models\\",
         "D:\\Models\\GGUF",
       ],
     },
     {
       ollamaDir: "A:\\OllamaModels",
-      lmstudioDir: "C:\\Users\\john1\\.lmstudio\\models",
+      lmstudioDir: "E:\\LMStudio\\models",
     },
   );
   assert.equal(res.ok, true);
@@ -76,4 +79,30 @@ test("rejects UNC, device paths, traversal, relative paths, NUL bytes, bad polic
     extraDirs: [],
   });
   assert.equal(badPolicy.ok, false);
+});
+
+test("summarizeDirectModelCounts groups sources and counts dir-- entries", () => {
+  assert.deepEqual(summarizeDirectModelCounts([]), {
+    total: 0,
+    ollama: 0,
+    lmstudio: 0,
+    localFiles: 0,
+    dirPrefix: 0,
+  });
+  assert.deepEqual(
+    summarizeDirectModelCounts([
+      { name: "ollama--qwen2.5--0.5b", source: "ollama" },
+      { name: "lmstudio--gemma--2b", source: "lmstudio" },
+      { name: "SmolLM2-135M-Instruct", source: "safetensors" },
+      { name: "dir--blobs__sha256-deadbeef", source: "gguf" },
+      { name: "dir--extra-model", source: "gguf" },
+    ]),
+    {
+      total: 5,
+      ollama: 1,
+      lmstudio: 1,
+      localFiles: 3,
+      dirPrefix: 2,
+    },
+  );
 });
