@@ -1,0 +1,70 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "3203ea4931c427bca36f915c2c370529ccc7837b1f0678ec30792375df39bd2d",
+   "size": 1584
+  },
+  "artifacts/rerun3.sh": {
+   "sha256": "31257756fa2aa69e3fb351ed36097029fe19f5ef319ed1c5f7f5575074c45aff",
+   "size": 597
+  },
+  "command.txt": {
+   "sha256": "09e09dadb55cddff99d23698c9018158c066b560deee918875d0c1d5e920a20f",
+   "size": 108
+  },
+  "environment.md": {
+   "sha256": "24753d044f067cbea20c99d5f4a844046afc2ac4285e6002f0ece25df5cdbf43",
+   "size": 192
+  },
+  "logs/output.log": {
+   "sha256": "18e5919699edd7fd26cc0a953432b346a1443aa32d71cd2043533907316f865f",
+   "size": 307165
+  },
+  "results/summary.nxs": {
+   "sha256": "88d89ceb9d0fe766dc97b0a22dd019c15710d0095eec35fa84c637e958b7a249",
+   "size": 418
+  },
+  "results/summary.txt": {
+   "sha256": "1a3ead7f7b9d9d97fd2efe739dd5cc2febbd978530c1bcae8bfeef654b695cc5",
+   "size": 251
+  }
+ },
+ "previous": {
+  "manifest_sha256": "e2671ca3aae80babe8720fdfbd72e803a2f62ca11d1ba66a45f47759d5bed76c",
+  "run_id": "2027-01-02_123236Z_ci_d44712a"
+ },
+ "run": {
+  "area": "ci",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "efe9d0cc885c3291bda72d8b7e6a243ccb4bbe81",
+  "count_unit": "tests",
+  "date_utc": "2027-01-02T13:09:15Z",
+  "dirty": false,
+  "duration_s": 295.3,
+  "exit_code": 101,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2027-01-02_130915Z_ci_efe9d0c",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 1043,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "secret": 1
+   }
+  },
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 3,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Failed replay steps again after the joint-branch repair",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 101."
+ },
+ "schema": 1
+}

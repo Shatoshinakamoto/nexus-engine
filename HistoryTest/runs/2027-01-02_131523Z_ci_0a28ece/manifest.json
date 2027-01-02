@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "52200feb9630984ec929bbeb822bbdf6636151e51c7df3f86c22d9a342d54a1e",
+   "size": 1449
+  },
+  "artifacts/rerun4.sh": {
+   "sha256": "27a60b931a29929e6fd6fc6d8f8449f4ae64a31050307d5778a8150b331d924a",
+   "size": 430
+  },
+  "command.txt": {
+   "sha256": "eb4f9110430be0ac907105eda915f6eb77e807780b74d839651dd86aecf66e3e",
+   "size": 108
+  },
+  "environment.md": {
+   "sha256": "e8510a42067d662a211809be2603365dd5511328e9042751de88b4492f920796",
+   "size": 192
+  },
+  "logs/output.log": {
+   "sha256": "bcd81238fcc373a48007be35a3d88f3cc3321b75f6733e7b96d6194d422192fd",
+   "size": 52418
+  },
+  "results/summary.nxs": {
+   "sha256": "5c096c2c83e536e75d211c3bf84d514988c2c07cb0a7619667b03a85b380baef",
+   "size": 396
+  },
+  "results/summary.txt": {
+   "sha256": "ba102258d736b7e070b48e0f0687292d6e06becacc467d5e3a7423f9789eadfc",
+   "size": 243
+  }
+ },
+ "previous": {
+  "manifest_sha256": "151f5524f8329c50294c2644fcf4f817bfdc6aa0762295006e8d65e6973d826f",
+  "run_id": "2027-01-02_130915Z_ci_efe9d0c"
+ },
+ "run": {
+  "area": "ci",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "0a28ece9b7ad3f82ecb77c30dfd50df84fe366e5",
+  "count_unit": "tests",
+  "date_utc": "2027-01-02T13:15:23Z",
+  "dirty": false,
+  "duration_s": 28.3,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2027-01-02_131523Z_ci_0a28ece",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 1,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "The failed core test and core clippy",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

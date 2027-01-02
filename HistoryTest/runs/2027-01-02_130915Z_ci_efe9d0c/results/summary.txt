@@ -1,0 +1,11 @@
+id: 2027-01-02_130915Z_ci_efe9d0c
+verdict: fail
+verdict_reason: The command ended with exit code 101.
+passed: 1043
+failed: 0
+skipped: 3
+count_unit: tests
+exit_code: 101
+duration_s: 295.3
+commit: efe9d0cc885c3291bda72d8b7e6a243ccb4bbe81
+machine: cloud

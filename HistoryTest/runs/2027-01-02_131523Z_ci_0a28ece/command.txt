@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash /tmp/shp-eng/rerun4.sh /tmp/wt/eng2-git

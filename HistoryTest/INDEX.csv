@@ -3023,3 +3023,5 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-27_012002Z_ci_44c03e7,2026-12-27T01:20:02Z,ci,44c03e7,,cloud container,fail,355,1,6,Workflow replay: Sheprd engine batch on the joint merge 905be3f345db
 2027-01-01_142530Z_fourth-mode-wave2-caps_3e777d5,2027-01-01T14:25:30Z,fourth-mode-wave2-caps,3e777d5,,user PC (Windows),pass,4,0,0,Wave 2 77 Fourth Mode CAP contract tests
 2027-01-02_123236Z_ci_d44712a,2027-01-02T12:32:36Z,ci,d44712a,,cloud container,fail,356,1,5,Sheprd batch on the second joint merge with main: workflow replay
+2027-01-02_130915Z_ci_efe9d0c,2027-01-02T13:09:15Z,ci,efe9d0c,,cloud container,fail,1043,0,3,Failed replay steps again after the joint-branch repair
+2027-01-02_131523Z_ci_0a28ece,2027-01-02T13:15:23Z,ci,0a28ece,,cloud container,pass,1,0,0,The failed core test and core clippy

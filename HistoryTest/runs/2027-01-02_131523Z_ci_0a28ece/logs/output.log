@@ -1,0 +1,1134 @@
+    Finished `test` profile [unoptimized] target(s) in 0.21s
+     Running unittests src/lib.rs (target/debug/build/claude-rust-core/e5746ff941ea1c76/out/claude_rust_core-e5746ff941ea1c76)
+
+running 1 test
+test automations::tests::pause_stops_a_run_on_its_way ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1086 filtered out; finished in 0.70s
+
+warning: the MSRV in `clippy.toml` and `Cargo.toml` differ; using `1.95.0` from `clippy.toml`
+
+warning: `claude-rust-core` (build script) generated 1 warning
+   Compiling claude-rust-core v0.1.0 (/tmp/wt/eng2-git/claude-rust/core)
+warning: doc list item without indentation
+  --> core/src/loaded_models.rs:14:5
+   |
+14 | //! Dependencies: serde_json (already used by the shell).
+   |     ^
+   |
+   = help: if this is supposed to be its own paragraph, add a blank line
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#doc_lazy_continuation
+   = note: `#[warn(clippy::doc_lazy_continuation)]` on by default
+help: indent this line
+   |
+14 | //!    Dependencies: serde_json (already used by the shell).
+   |     +++
+
+warning: called `map(f)` on an `Option` value where `f` is a closure that returns the unit type `()`
+   --> core/src/settings_bundle.rs:573:13
+    |
+573 | /             bundle["notes"].as_array_mut().map(|a| {
+574 | |                 a.push(json!(format!(
+575 | |                     "{n} secret-looking string(s) are in ordinary text; use the redacted profile to remove them"
+576 | |                 )))
+577 | |             });
+    | |______________^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#option_map_unit_fn
+    = note: `#[warn(clippy::option_map_unit_fn)]` on by default
+help: use `if let` instead
+    |
+573 ~             if let Some(a) = bundle["notes"].as_array_mut() { a.push(json!(format!(
+574 +                     "{n} secret-looking string(s) are in ordinary text; use the redacted profile to remove them"
+575 +                 ))) }
+    |
+
+warning: doc list item without indentation
+  --> core/src/cli_worker_bridge.rs:14:5
+   |
+14 | //! Pure parts (presets, copy, change list, relay) are in crate::cli_worker.
+   |     ^
+   |
+   = help: if this is supposed to be its own paragraph, add a blank line
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#doc_lazy_continuation
+help: indent this line
+   |
+14 | //!   Pure parts (presets, copy, change list, relay) are in crate::cli_worker.
+   |     ++
+
+warning: doc list item without indentation
+  --> core/src/usage_run_bridge.rs:10:5
+   |
+10 | //! Inputs: window payloads (untrusted); session files and the prices file (local, size-capped); code from a model
+   |     ^
+   |
+   = help: if this is supposed to be its own paragraph, add a blank line
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#doc_lazy_continuation
+help: indent this line
+   |
+10 | //!   Inputs: window payloads (untrusted); session files and the prices file (local, size-capped); code from a model
+   |     ++
+
+warning: doc list item without indentation
+  --> core/src/usage_run_bridge.rs:11:5
+   |
+11 | //! answer (UNTRUSTED). Outputs: `{ok, ...}` envelopes.
+   |     ^
+   |
+   = help: if this is supposed to be its own paragraph, add a blank line
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#doc_lazy_continuation
+help: indent this line
+   |
+11 | //!   answer (UNTRUSTED). Outputs: `{ok, ...}` envelopes.
+   |     ++
+
+warning: doc list item without indentation
+  --> core/src/audit_bridge.rs:11:5
+   |
+11 | //! Dependencies: crate::audit_kit, crate::workspace.
+   |     ^
+   |
+   = help: if this is supposed to be its own paragraph, add a blank line
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#doc_lazy_continuation
+help: indent this line
+   |
+11 | //!    Dependencies: crate::audit_kit, crate::workspace.
+   |     +++
+
+warning: doc list item without indentation
+  --> core/src/mcp_bridge.rs:11:5
+   |
+11 | //! Inputs: window payloads (untrusted); server answers, metadata and the browser redirect (untrusted).
+   |     ^
+   |
+   = help: if this is supposed to be its own paragraph, add a blank line
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#doc_lazy_continuation
+help: indent this line
+   |
+11 | //!   Inputs: window payloads (untrusted); server answers, metadata and the browser redirect (untrusted).
+   |     ++
+
+warning: doc list item without indentation
+  --> core/src/mcp_bridge.rs:12:5
+   |
+12 | //! Outputs: checked tool lists and tool results as text; never a token.
+   |     ^
+   |
+   = help: if this is supposed to be its own paragraph, add a blank line
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#doc_lazy_continuation
+help: indent this line
+   |
+12 | //!   Outputs: checked tool lists and tool results as text; never a token.
+   |     ++
+
+warning: doc list item without indentation
+  --> core/src/gateway_approvals_bridge.rs:11:5
+   |
+11 | //! NTI-103: `nexus-proxy` holds calls of its own while its approval gate is on (`NEXUS_MCP_NX_EXEC=1`, off in a proxy
+   |     ^
+   |
+   = help: if this is supposed to be its own paragraph, add a blank line
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#doc_lazy_continuation
+help: indent this line
+   |
+11 | //!   NTI-103: `nexus-proxy` holds calls of its own while its approval gate is on (`NEXUS_MCP_NX_EXEC=1`, off in a proxy
+   |     ++
+
+warning: doc list item without indentation
+  --> core/src/gateway_approvals_bridge.rs:12:5
+   |
+12 | //! that NEXUS Desktop starts). They come from `/v1/nexus/mcp/approvals` with the proxy's own approver token and are
+   |     ^
+   |
+   = help: if this is supposed to be its own paragraph, add a blank line
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#doc_lazy_continuation
+help: indent this line
+   |
+12 | //!   that NEXUS Desktop starts). They come from `/v1/nexus/mcp/approvals` with the proxy's own approver token and are
+   |     ++
+
+warning: doc list item without indentation
+  --> core/src/gateway_approvals_bridge.rs:13:5
+   |
+13 | //! listed and answered the same way. Each list is read by itself: when one cannot be read, the calls of the other are
+   |     ^
+   |
+   = help: if this is supposed to be its own paragraph, add a blank line
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#doc_lazy_continuation
+help: indent this line
+   |
+13 | //!   listed and answered the same way. Each list is read by itself: when one cannot be read, the calls of the other are
+   |     ++
+
+warning: doc list item without indentation
+  --> core/src/gateway_approvals_bridge.rs:14:5
+   |
+14 | //! still shown, together with what is missing.
+   |     ^
+   |
+   = help: if this is supposed to be its own paragraph, add a blank line
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#doc_lazy_continuation
+help: indent this line
+   |
+14 | //!   still shown, together with what is missing.
+   |     ++
+
+warning: doc list item without indentation
+  --> core/src/gateway_approvals_bridge.rs:15:5
+   |
+15 | //! It also finishes the calls that the person starts from this window (`answer_held`, used by `proxy.call` for
+   |     ^
+   |
+   = help: if this is supposed to be its own paragraph, add a blank line
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#doc_lazy_continuation
+help: indent this line
+   |
+15 | //!   It also finishes the calls that the person starts from this window (`answer_held`, used by `proxy.call` for
+   |     ++
+
+warning: doc list item without indentation
+  --> core/src/gateway_approvals_bridge.rs:16:5
+   |
+16 | //! `toolsExecute` and `workflowsExecute`). Such a call is held like any other, but nobody would send it again, so the
+   |     ^
+   |
+   = help: if this is supposed to be its own paragraph, add a blank line
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#doc_lazy_continuation
+help: indent this line
+   |
+16 | //!   `toolsExecute` and `workflowsExecute`). Such a call is held like any other, but nobody would send it again, so the
+   |     ++
+
+warning: doc list item without indentation
+  --> core/src/gateway_approvals_bridge.rs:17:5
+   |
+17 | //! shell answers the gateway and sends it again itself:
+   |     ^
+   |
+   = help: if this is supposed to be its own paragraph, add a blank line
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#doc_lazy_continuation
+help: indent this line
+   |
+17 | //!   shell answers the gateway and sends it again itself:
+   |     ++
+
+warning: doc list item without indentation
+  --> core/src/gateway_approvals_bridge.rs:22:5
+   |
+22 | //! Inputs: window payloads (untrusted: an id and a decision word); the gateway's answers (local, still checked).
+   |     ^
+   |
+   = help: if this is supposed to be its own paragraph, add a blank line
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#doc_lazy_continuation
+help: indent this line
+   |
+22 | //!   Inputs: window payloads (untrusted: an id and a decision word); the gateway's answers (local, still checked).
+   |     ++
+
+warning: doc list item without indentation
+  --> core/src/gateway_approvals_bridge.rs:23:5
+   |
+23 | //! Outputs: checked held-call lists; decisions. Never the approver token.
+   |     ^
+   |
+   = help: if this is supposed to be its own paragraph, add a blank line
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#doc_lazy_continuation
+help: indent this line
+   |
+23 | //!   Outputs: checked held-call lists; decisions. Never the approver token.
+   |     ++
+
+warning: redundant closure
+   --> core/src/settings_bridge.rs:229:57
+    |
+229 |             blocking(move || sp::pack(&compact).map_err(|e| BridgeError::bad_request(e))).await?;
+    |                                                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ help: replace the closure with the associated function itself: `BridgeError::bad_request`
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#redundant_closure
+    = note: `#[warn(clippy::redundant_closure)]` on by default
+
+warning: doc list item without indentation
+  --> core/src/ide_bridge.rs:16:5
+   |
+16 | //! Dependencies: crate::ide_choice, crate::ide_program, crate::external_ide, crate::approvals.
+   |     ^
+   |
+   = help: if this is supposed to be its own paragraph, add a blank line
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#doc_lazy_continuation
+help: indent this line
+   |
+16 | //!    Dependencies: crate::ide_choice, crate::ide_program, crate::external_ide, crate::approvals.
+   |     +++
+
+warning: doc list item without indentation
+  --> core/src/ide_bridge.rs:17:5
+   |
+17 | //! Origin: our own code.
+   |     ^
+   |
+   = help: if this is supposed to be its own paragraph, add a blank line
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#doc_lazy_continuation
+help: indent this line
+   |
+17 | //!    Origin: our own code.
+   |     +++
+
+warning: manual implementation of `.is_multiple_of()`
+   --> core/src/chat.rs:279:26
+    |
+279 |     if b64.is_empty() || b64.len() % 4 != 0 {
+    |                          ^^^^^^^^^^^^^^^^^^ help: replace with: `!b64.len().is_multiple_of(4)`
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#manual_is_multiple_of
+    = note: `#[warn(clippy::manual_is_multiple_of)]` on by default
+
+warning: this `if` statement can be collapsed
+   --> core/src/coord_runner.rs:334:9
+    |
+334 | /         if !note.is_empty() && rep.applied.iter().all(|a| a != "send") {
+335 | |             if cstore
+336 | |                 .act(&me, "send", &json!({"to": "coordinator", "text": note}))
+337 | |                 .is_ok()
+...   |
+341 | |         }
+    | |_________^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#collapsible_if
+    = note: `#[warn(clippy::collapsible_if)]` on by default
+help: collapse nested if block
+    |
+334 ~         if !note.is_empty() && rep.applied.iter().all(|a| a != "send")
+335 ~             && cstore
+336 |                 .act(&me, "send", &json!({"to": "coordinator", "text": note}))
+...
+339 |                 rep.noted = true;
+340 ~             }
+    |
+
+warning: doc list item without indentation
+   --> core/src/agent_cli.rs:501:5
+    |
+501 | /// Security: NIST SC-39 (process isolation), AC-6, SC-7 (no network by default), CWE-552, CWE-693.
+    |     ^
+    |
+    = help: if this is supposed to be its own paragraph, add a blank line
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#doc_lazy_continuation
+help: indent this line
+    |
+501 | ///   Security: NIST SC-39 (process isolation), AC-6, SC-7 (no network by default), CWE-552, CWE-693.
+    |     ++
+
+warning: consider using `sort_by_key`
+    --> core/src/agent_cli.rs:2046:9
+     |
+2046 |         out.sort_by(|a, b| b.0.updated.cmp(&a.0.updated));
+     |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#unnecessary_sort_by
+     = note: `#[warn(clippy::unnecessary_sort_by)]` on by default
+help: try
+     |
+2046 -         out.sort_by(|a, b| b.0.updated.cmp(&a.0.updated));
+2046 +         out.sort_by_key(|a| std::cmp::Reverse(a.0.updated));
+     |
+
+warning: doc list item without indentation
+  --> core/src/agent_media.rs:10:5
+   |
+10 | //! The runtime runs its own gates (prompt and output content gate, locked child-safety rule, consent) and writes the
+   |     ^
+   |
+   = help: if this is supposed to be its own paragraph, add a blank line
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#doc_lazy_continuation
+help: indent this line
+   |
+10 | //!   The runtime runs its own gates (prompt and output content gate, locked child-safety rule, consent) and writes the
+   |     ++
+
+warning: doc list item without indentation
+  --> core/src/agent_media.rs:11:5
+   |
+11 | //! EU AI Act Art. 50 "AI-generated" mark into the PNG/WAV/GIF, signed with the installation key (media_provenance.rs).
+   |     ^
+   |
+   = help: if this is supposed to be its own paragraph, add a blank line
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#doc_lazy_continuation
+help: indent this line
+   |
+11 | //!   EU AI Act Art. 50 "AI-generated" mark into the PNG/WAV/GIF, signed with the installation key (media_provenance.rs).
+   |     ++
+
+warning: doc list item without indentation
+  --> core/src/agent_media.rs:12:5
+   |
+12 | //! This client then asks `POST /v1/nexus/production/verify-file` to verify the mark and signature of the exact bytes
+   |     ^
+   |
+   = help: if this is supposed to be its own paragraph, add a blank line
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#doc_lazy_continuation
+help: indent this line
+   |
+12 | //!   This client then asks `POST /v1/nexus/production/verify-file` to verify the mark and signature of the exact bytes
+   |     ++
+
+warning: doc list item without indentation
+  --> core/src/agent_media.rs:13:5
+   |
+13 | //! it received, and writes `<file>.provenance.json` next to the file with the output record and that verdict.
+   |     ^
+   |
+   = help: if this is supposed to be its own paragraph, add a blank line
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#doc_lazy_continuation
+help: indent this line
+   |
+13 | //!   it received, and writes `<file>.provenance.json` next to the file with the output record and that verdict.
+   |     ++
+
+warning: manual implementation of `.is_multiple_of()`
+   --> core/src/agent_media.rs:102:50
+    |
+102 |     let ok = |v: u32| (64..=768).contains(&v) && v % 64 == 0;
+    |                                                  ^^^^^^^^^^^ help: replace with: `v.is_multiple_of(64)`
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#manual_is_multiple_of
+
+warning: doc list item without indentation
+ --> core/src/agent_stream.rs:9:5
+  |
+9 | //! It uses the Ollama-shaped `POST /api/chat` with `"stream": true, "nexus_inject": true`, which nexus-runtime serves
+  |     ^
+  |
+  = help: if this is supposed to be its own paragraph, add a blank line
+  = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#doc_lazy_continuation
+help: indent this line
+  |
+9 | //!   It uses the Ollama-shaped `POST /api/chat` with `"stream": true, "nexus_inject": true`, which nexus-runtime serves
+  |     ++
+
+warning: doc list item without indentation
+  --> core/src/agent_stream.rs:10:5
+   |
+10 | //! natively and the NEXUS proxy serves for every model (natively, or by labelled cancel-and-resume for Ollama).
+   |     ^
+   |
+   = help: if this is supposed to be its own paragraph, add a blank line
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#doc_lazy_continuation
+help: indent this line
+   |
+10 | //!   natively and the NEXUS proxy serves for every model (natively, or by labelled cancel-and-resume for Ollama).
+   |     ++
+
+warning: manual implementation of `ok`
+  --> core/src/agent_stream.rs:71:9
+   |
+71 | /         match self.rx.lock().ok()?.try_recv() {
+72 | |             Ok(l) => Some(l),
+73 | |             Err(TryRecvError::Empty | TryRecvError::Disconnected) => None,
+74 | |         }
+   | |_________^ help: replace with: `self.rx.lock().ok()?.try_recv().ok()`
+   |
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#manual_ok_err
+   = note: `#[warn(clippy::manual_ok_err)]` on by default
+
+warning: doc list item without indentation
+  --> core/src/cli_worker.rs:16:5
+   |
+16 | //! The bridge side (dialogs, spawn, checks, board record) is in crate::bridge's cli_worker_bridge.rs.
+   |     ^
+   |
+   = help: if this is supposed to be its own paragraph, add a blank line
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#doc_lazy_continuation
+help: indent this line
+   |
+16 | //!   The bridge side (dialogs, spawn, checks, board record) is in crate::bridge's cli_worker_bridge.rs.
+   |     ++
+
+warning: this expression creates a reference which is immediately dereferenced by the compiler
+   --> core/src/overlap.rs:164:27
+    |
+164 |                 lock_path(&format!("{}/{}", self.below, lock_path(p)?).trim_start_matches('/'))
+    |                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ help: change this to: `format!("{}/{}", self.below, lock_path(p)?).trim_start_matches('/')`
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#needless_borrow
+    = note: `#[warn(clippy::needless_borrow)]` on by default
+
+warning: using `chunks_exact` with a constant chunk size
+   --> core/src/git_index.rs:962:10
+    |
+962 |         .chunks_exact(4)
+    |          ^^^^^^^^^^^^^^^ help: consider using `as_chunks` instead: `as_chunks::<4>().0.iter()`
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#chunks_exact_to_as_chunks
+    = note: `#[warn(clippy::chunks_exact_to_as_chunks)]` on by default
+
+warning: found call to `str::trim` before `str::split_whitespace`
+   --> core/src/code_runner.rs:147:26
+    |
+147 |                           .trim()
+    |  __________________________^
+148 | |                         .split_whitespace()
+    | |_________________________^ help: remove `trim()`
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#trim_split_whitespace
+    = note: `#[warn(clippy::trim_split_whitespace)]` on by default
+
+warning: consider using `sort_by_key`
+    --> core/src/docs_kit.rs:1167:5
+     |
+1167 |     v.sort_by(|a, b| (b.1 .0 + b.1 .1 + b.1 .2).cmp(&(a.1 .0 + a.1 .1 + a.1 .2)));
+     |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#unnecessary_sort_by
+help: try
+     |
+1167 -     v.sort_by(|a, b| (b.1 .0 + b.1 .1 + b.1 .2).cmp(&(a.1 .0 + a.1 .1 + a.1 .2)));
+1167 +     v.sort_by_key(|a| std::cmp::Reverse(a.1 .0 + a.1 .1 + a.1 .2));
+     |
+
+warning: redundant closure
+   --> core/src/hub.rs:168:14
+    |
+168 |         .map(|s| percent_decode(s))
+    |              ^^^^^^^^^^^^^^^^^^^^^ help: replace the closure with the function itself: `percent_decode`
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#redundant_closure
+
+warning: doc list item without indentation
+  --> core/src/external_ide.rs:16:5
+   |
+16 | //! Dependencies: serde_json (already used here).
+   |     ^
+   |
+   = help: if this is supposed to be its own paragraph, add a blank line
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#doc_lazy_continuation
+help: indent this line
+   |
+16 | //!    Dependencies: serde_json (already used here).
+   |     +++
+
+warning: doc list item without indentation
+  --> core/src/external_ide.rs:17:5
+   |
+17 | //! Origin: written from the contract page of this repository. No Kairos code was used.
+   |     ^
+   |
+   = help: if this is supposed to be its own paragraph, add a blank line
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#doc_lazy_continuation
+help: indent this line
+   |
+17 | //!    Origin: written from the contract page of this repository. No Kairos code was used.
+   |     +++
+
+warning: doc list item without indentation
+  --> core/src/ide_choice.rs:16:5
+   |
+16 | //! Dependencies: serde, serde_json; crate::fsutil for private files; crate::ide_program for the file checks.
+   |     ^
+   |
+   = help: if this is supposed to be its own paragraph, add a blank line
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#doc_lazy_continuation
+help: indent this line
+   |
+16 | //!    Dependencies: serde, serde_json; crate::fsutil for private files; crate::ide_program for the file checks.
+   |     +++
+
+warning: doc list item without indentation
+  --> core/src/ide_choice.rs:17:5
+   |
+17 | //! Origin: our own code, written from our plan.
+   |     ^
+   |
+   = help: if this is supposed to be its own paragraph, add a blank line
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#doc_lazy_continuation
+help: indent this line
+   |
+17 | //!    Origin: our own code, written from our plan.
+   |     +++
+
+warning: doc list item without indentation
+  --> core/src/ide_program.rs:20:5
+   |
+20 | //! Dependencies: sha2 (already used here); libc and windows-sys for owner, rights and environment calls.
+   |     ^
+   |
+   = help: if this is supposed to be its own paragraph, add a blank line
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#doc_lazy_continuation
+help: indent this line
+   |
+20 | //!    Dependencies: sha2 (already used here); libc and windows-sys for owner, rights and environment calls.
+   |     +++
+
+warning: doc list item without indentation
+  --> core/src/ide_program.rs:21:5
+   |
+21 | //! Origin: our own code. The launch rules come from our plan; no code of another IDE was used.
+   |     ^
+   |
+   = help: if this is supposed to be its own paragraph, add a blank line
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#doc_lazy_continuation
+help: indent this line
+   |
+21 | //!    Origin: our own code. The launch rules come from our plan; no code of another IDE was used.
+   |     +++
+
+warning: doc list item without indentation
+  --> core/src/model_intake.rs:24:5
+   |
+24 | //! Dependencies: std, serde_json, crate::models (walker, format allow-list, Ollama naming).
+   |     ^
+   |
+   = help: if this is supposed to be its own paragraph, add a blank line
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#doc_lazy_continuation
+help: indent this line
+   |
+24 | //!    Dependencies: std, serde_json, crate::models (walker, format allow-list, Ollama naming).
+   |     +++
+
+warning: redundant reference in `format!` argument
+   --> core/src/roster.rs:202:9
+    |
+202 |         &p.sha256.get(..12).unwrap_or(""),
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ help: remove the redundant `&`: `p.sha256.get(..12).unwrap_or("")`
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#useless_borrows_in_formatting
+    = note: `#[warn(clippy::useless_borrows_in_formatting)]` on by default
+
+warning: `claude-rust-core` (lib) generated 47 warnings (1 duplicate) (run `cargo clippy --fix --lib -p claude-rust-core -- ` to apply 11 suggestions)
+warning: `claude-rust-core` (test "settings_version") generated 1 warning (1 duplicate)
+warning: called `ok().expect()` on a `Result` value
+  --> core/tests/nti97_header_fit.rs:21:17
+   |
+21 |     let mut o = src.open(url, 0).await.ok().expect("open");
+   |                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#ok_expect
+   = note: `#[warn(clippy::ok_expect)]` on by default
+help: call `expect()` directly on the `Result`
+   |
+21 -     let mut o = src.open(url, 0).await.ok().expect("open");
+21 +     let mut o = src.open(url, 0).await.expect("open");
+   |
+
+warning: `claude-rust-core` (test "nti97_header_fit") generated 2 warnings (1 duplicate) (run `cargo clippy --fix --test "nti97_header_fit" -p claude-rust-core -- ` to apply 1 suggestion)
+warning: `claude-rust-core` (test "shp17_person_first") generated 1 warning (1 duplicate)
+warning: `claude-rust-core` (test "shp21_ui_mods") generated 1 warning (1 duplicate)
+warning: doc list item without indentation
+  --> core/examples/headless_bridge.rs:17:5
+   |
+17 | //! Dependencies: tokio (workspace), serde_json (workspace); no new crates.
+   |     ^
+   |
+   = help: if this is supposed to be its own paragraph, add a blank line
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#doc_lazy_continuation
+   = note: `#[warn(clippy::doc_lazy_continuation)]` on by default
+help: indent this line
+   |
+17 | //!    Dependencies: tokio (workspace), serde_json (workspace); no new crates.
+   |     +++
+
+warning: `claude-rust-core` (example "headless_bridge") generated 2 warnings (1 duplicate)
+warning: unnecessary use of `get("--model").is_none()`
+    --> core/src/bin/nexus.rs:1677:21
+     |
+1677 |     if auto && opts.get("--model").is_none() {
+     |                -----^^^^^^^^^^^^^^^^^^^^^^^^
+     |                |
+     |                help: replace it with: `!opts.contains_key("--model")`
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#unnecessary_get_then_check
+     = note: `#[warn(clippy::unnecessary_get_then_check)]` on by default
+
+warning: unnecessary use of `to_string`
+    --> core/src/bin/nexus.rs:1948:43
+     |
+1948 |                     Err(e) => return fail(&e.to_string()),
+     |                                           ^^^^^^^^^^^^^^ help: use: `e`
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#unnecessary_to_owned
+     = note: `#[warn(clippy::unnecessary_to_owned)]` on by default
+
+warning: `claude-rust-core` (bin "nexus") generated 3 warnings (1 duplicate) (run `cargo clippy --fix --bin "nexus" -p claude-rust-core -- ` to apply 1 suggestion)
+warning: `claude-rust-core` (bin "nexus-develop" test) generated 1 warning (1 duplicate)
+warning: `claude-rust-core` (test "events_cli") generated 1 warning (1 duplicate)
+warning: `claude-rust-core` (test "a2a_client_e2e") generated 1 warning (1 duplicate)
+warning: `claude-rust-core` (test "mind_cli") generated 1 warning (1 duplicate)
+warning: `claude-rust-core` (test "guard_rails_cli") generated 1 warning (1 duplicate)
+warning: doc list item without indentation
+ --> core/tests/nti120_real_ollama.rs:8:5
+  |
+8 | //!   ollama.com is never contacted (no search; its terms bar automated access).
+  |     ^^
+  |
+  = help: if this is supposed to be its own paragraph, add a blank line
+  = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#doc_lazy_continuation
+  = note: `#[warn(clippy::doc_lazy_continuation)]` on by default
+help: indent this line
+  |
+8 | //!      ollama.com is never contacted (no search; its terms bar automated access).
+  |       +++
+
+warning: doc list item without indentation
+ --> core/tests/nti120_real_ollama.rs:9:5
+  |
+9 | //! Run: `cargo test -p claude-rust-core --test nti120_real_ollama -- --ignored --nocapture`
+  |     ^
+  |
+  = help: if this is supposed to be its own paragraph, add a blank line
+  = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#doc_lazy_continuation
+help: indent this line
+  |
+9 | //!      Run: `cargo test -p claude-rust-core --test nti120_real_ollama -- --ignored --nocapture`
+  |     +++++
+
+warning: doc list item without indentation
+  --> core/tests/nti120_real_ollama.rs:10:5
+   |
+10 | //! Security: production ReqwestSource (https only, manual redirects limited to the registry and its bucket);
+   |     ^
+   |
+   = help: if this is supposed to be its own paragraph, add a blank line
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#doc_lazy_continuation
+help: indent this line
+   |
+10 | //!      Security: production ReqwestSource (https only, manual redirects limited to the registry and its bucket);
+   |     +++++
+
+warning: doc list item overindented
+  --> core/tests/nti120_real_ollama.rs:11:5
+   |
+11 | //!           writes only below a fresh temp folder; nothing downloaded is executed.
+   |     ^^^^^^^^^^ help: try using `     ` (5 spaces)
+   |
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#doc_overindented_list_items
+   = note: `#[warn(clippy::doc_overindented_list_items)]` on by default
+
+warning: doc list item without indentation
+  --> core/tests/nti120_real_ollama.rs:12:5
+   |
+12 | //! Dependencies: claude-rust-core (hub_downloads, model_sources, source_ollama), reqwest, sha2, tokio.
+   |     ^
+   |
+   = help: if this is supposed to be its own paragraph, add a blank line
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#doc_lazy_continuation
+help: indent this line
+   |
+12 | //!      Dependencies: claude-rust-core (hub_downloads, model_sources, source_ollama), reqwest, sha2, tokio.
+   |     +++++
+
+warning: `claude-rust-core` (test "nti120_real_ollama") generated 6 warnings (1 duplicate)
+warning: doc list item without indentation
+  --> core/tests/nti124_real_collection.rs:10:5
+   |
+10 | //! Run: `cargo test -p claude-rust-core --test nti124_real_collection -- --ignored --nocapture`
+   |     ^
+   |
+   = help: if this is supposed to be its own paragraph, add a blank line
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#doc_lazy_continuation
+   = note: `#[warn(clippy::doc_lazy_continuation)]` on by default
+help: indent this line
+   |
+10 | //!      Run: `cargo test -p claude-rust-core --test nti124_real_collection -- --ignored --nocapture`
+   |     +++++
+
+warning: doc list item without indentation
+  --> core/tests/nti124_real_collection.rs:11:5
+   |
+11 | //! Security: production ReqwestSource (https only, Hub hosts only); writes only below a fresh temp folder;
+   |     ^
+   |
+   = help: if this is supposed to be its own paragraph, add a blank line
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#doc_lazy_continuation
+help: indent this line
+   |
+11 | //!      Security: production ReqwestSource (https only, Hub hosts only); writes only below a fresh temp folder;
+   |     +++++
+
+warning: doc list item overindented
+  --> core/tests/nti124_real_collection.rs:12:5
+   |
+12 | //!           nothing downloaded is executed.
+   |     ^^^^^^^^^^ help: try using `     ` (5 spaces)
+   |
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#doc_overindented_list_items
+   = note: `#[warn(clippy::doc_overindented_list_items)]` on by default
+
+warning: doc list item without indentation
+  --> core/tests/nti124_real_collection.rs:13:5
+   |
+13 | //! Dependencies: claude-rust-core (collections, hub, hub_downloads, model_sources), reqwest, sha2, tokio.
+   |     ^
+   |
+   = help: if this is supposed to be its own paragraph, add a blank line
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#doc_lazy_continuation
+help: indent this line
+   |
+13 | //!      Dependencies: claude-rust-core (collections, hub, hub_downloads, model_sources), reqwest, sha2, tokio.
+   |     +++++
+
+warning: `claude-rust-core` (test "nti124_real_collection") generated 5 warnings (1 duplicate)
+warning: `claude-rust-core` (test "nti128_real_import") generated 1 warning (1 duplicate)
+warning: `claude-rust-core` (test "nti90_post_quantum_tls") generated 1 warning (1 duplicate)
+warning: `claude-rust-core` (test "nti74_pack_window") generated 1 warning (1 duplicate)
+warning: `claude-rust-core` (test "shp11_durable_turns") generated 1 warning (1 duplicate)
+warning: `claude-rust-core` (test "shp19_needs_you") generated 1 warning (1 duplicate)
+warning: `claude-rust-core` (test "parity") generated 1 warning (1 duplicate)
+warning: `claude-rust-core` (test "shp8_rail") generated 1 warning (1 duplicate)
+warning: `claude-rust-core` (bin "nexus-settings") generated 1 warning (1 duplicate)
+warning: `claude-rust-core` (bin "nexus" test) generated 3 warnings (3 duplicates)
+warning: `claude-rust-core` (test "fqk_external_ide") generated 1 warning (1 duplicate)
+warning: `claude-rust-core` (test "command_catalog_cli") generated 1 warning (1 duplicate)
+warning: `claude-rust-core` (test "nti116_real_filters") generated 1 warning (1 duplicate)
+warning: `claude-rust-core` (test "local_only") generated 1 warning (1 duplicate)
+warning: doc list item without indentation
+ --> core/tests/nti121_real_dockerhub.rs:8:5
+  |
+8 | //! Run: `cargo test -p claude-rust-core --test nti121_real_dockerhub -- --ignored --nocapture`
+  |     ^
+  |
+  = help: if this is supposed to be its own paragraph, add a blank line
+  = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#doc_lazy_continuation
+  = note: `#[warn(clippy::doc_lazy_continuation)]` on by default
+help: indent this line
+  |
+8 | //!      Run: `cargo test -p claude-rust-core --test nti121_real_dockerhub -- --ignored --nocapture`
+  |     +++++
+
+warning: doc list item without indentation
+ --> core/tests/nti121_real_dockerhub.rs:9:5
+  |
+9 | //! Note: Docker Hub limits anonymous registry pulls per network (100 an hour); on a shared cloud address the
+  |     ^
+  |
+  = help: if this is supposed to be its own paragraph, add a blank line
+  = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#doc_lazy_continuation
+help: indent this line
+  |
+9 | //!      Note: Docker Hub limits anonymous registry pulls per network (100 an hour); on a shared cloud address the
+  |     +++++
+
+warning: doc list item overindented
+  --> core/tests/nti121_real_dockerhub.rs:10:5
+   |
+10 | //!       manifest step can answer "pull limit reached". The test then fails with that message; record the run as
+   |     ^^^^^^ help: try using `     ` (5 spaces)
+   |
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#doc_overindented_list_items
+   = note: `#[warn(clippy::doc_overindented_list_items)]` on by default
+
+warning: doc list item overindented
+  --> core/tests/nti121_real_dockerhub.rs:11:5
+   |
+11 | //!       blocked, not passed.
+   |     ^^^^^^ help: try using `     ` (5 spaces)
+   |
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#doc_overindented_list_items
+
+warning: doc list item without indentation
+  --> core/tests/nti121_real_dockerhub.rs:12:5
+   |
+12 | //! Security: production ReqwestSource (https only, manual redirects limited to Docker's hosts, token sent only to
+   |     ^
+   |
+   = help: if this is supposed to be its own paragraph, add a blank line
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#doc_lazy_continuation
+help: indent this line
+   |
+12 | //!      Security: production ReqwestSource (https only, manual redirects limited to Docker's hosts, token sent only to
+   |     +++++
+
+warning: doc list item overindented
+  --> core/tests/nti121_real_dockerhub.rs:13:5
+   |
+13 | //!           the registry); writes only below a fresh temp folder; nothing downloaded is executed.
+   |     ^^^^^^^^^^ help: try using `     ` (5 spaces)
+   |
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#doc_overindented_list_items
+
+warning: doc list item without indentation
+  --> core/tests/nti121_real_dockerhub.rs:14:5
+   |
+14 | //! Dependencies: claude-rust-core (hub, hub_downloads, model_sources, source_docker), reqwest, sha2, tokio.
+   |     ^
+   |
+   = help: if this is supposed to be its own paragraph, add a blank line
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#doc_lazy_continuation
+help: indent this line
+   |
+14 | //!      Dependencies: claude-rust-core (hub, hub_downloads, model_sources, source_docker), reqwest, sha2, tokio.
+   |     +++++
+
+warning: `claude-rust-core` (test "nti125_real_openrouter") generated 1 warning (1 duplicate)
+warning: `claude-rust-core` (test "nti121_real_dockerhub") generated 8 warnings (1 duplicate)
+warning: `claude-rust-core` (test "nti81_command_risk_gate") generated 1 warning (1 duplicate)
+warning: doc list item without indentation
+ --> core/tests/nti32_real_hub.rs:9:5
+  |
+9 | //! Run: `cargo test -p claude-rust-core --test nti32_real_hub -- --ignored --nocapture`
+  |     ^
+  |
+  = help: if this is supposed to be its own paragraph, add a blank line
+  = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#doc_lazy_continuation
+  = note: `#[warn(clippy::doc_lazy_continuation)]` on by default
+help: indent this line
+  |
+9 | //!      Run: `cargo test -p claude-rust-core --test nti32_real_hub -- --ignored --nocapture`
+  |     +++++
+
+warning: doc list item without indentation
+  --> core/tests/nti32_real_hub.rs:10:5
+   |
+10 | //! Inputs: the pinned NEXUS shelf entry nomic-ai/nomic-embed-text-v1.5-GGUF (Apache-2.0) at commit 0188c9bf.
+   |     ^
+   |
+   = help: if this is supposed to be its own paragraph, add a blank line
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#doc_lazy_continuation
+help: indent this line
+   |
+10 | //!      Inputs: the pinned NEXUS shelf entry nomic-ai/nomic-embed-text-v1.5-GGUF (Apache-2.0) at commit 0188c9bf.
+   |     +++++
+
+warning: doc list item without indentation
+  --> core/tests/nti32_real_hub.rs:11:5
+   |
+11 | //! Security: uses the production ReqwestSource (https only, redirects only to huggingface.co / hf.co hosts,
+   |     ^
+   |
+   = help: if this is supposed to be its own paragraph, add a blank line
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#doc_lazy_continuation
+help: indent this line
+   |
+11 | //!      Security: uses the production ReqwestSource (https only, redirects only to huggingface.co / hf.co hosts,
+   |     +++++
+
+warning: doc list item overindented
+  --> core/tests/nti32_real_hub.rs:12:5
+   |
+12 | //!           CWE-918) and writes only below a fresh temp folder; nothing is executed from the download.
+   |     ^^^^^^^^^^ help: try using `     ` (5 spaces)
+   |
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#doc_overindented_list_items
+   = note: `#[warn(clippy::doc_overindented_list_items)]` on by default
+
+warning: doc list item without indentation
+  --> core/tests/nti32_real_hub.rs:13:5
+   |
+13 | //! Dependencies: claude-rust-core (hub, hub_downloads), tokio.
+   |     ^
+   |
+   = help: if this is supposed to be its own paragraph, add a blank line
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#doc_lazy_continuation
+help: indent this line
+   |
+13 | //!      Dependencies: claude-rust-core (hub, hub_downloads), tokio.
+   |     +++++
+
+warning: `claude-rust-core` (test "nti32_real_hub") generated 6 warnings (1 duplicate)
+warning: `claude-rust-core` (test "program_version") generated 1 warning (1 duplicate)
+warning: `claude-rust-core` (test "nti95_clean_tree") generated 1 warning (1 duplicate)
+warning: `claude-rust-core` (test "shp15_usage_limit") generated 1 warning (1 duplicate)
+warning: `claude-rust-core` (test "shp20_automations") generated 1 warning (1 duplicate)
+warning: `claude-rust-core` (test "trees_cli") generated 1 warning (1 duplicate)
+warning: `claude-rust-core` (bin "nexus-settings" test) generated 1 warning (1 duplicate)
+warning: `claude-rust-core` (bin "nexus-develop") generated 1 warning (1 duplicate)
+warning: `claude-rust-core` (test "fqk_ide_start") generated 1 warning (1 duplicate)
+warning: `claude-rust-core` (test "merge_queue_cli") generated 1 warning (1 duplicate)
+warning: `claude-rust-core` (test "develop_channel_cli") generated 1 warning (1 duplicate)
+warning: doc list item without indentation
+  --> core/tests/nti122_real_civitai.rs:11:5
+   |
+11 | //! Run: `cargo test -p claude-rust-core --test nti122_real_civitai -- --ignored --nocapture`
+   |     ^
+   |
+   = help: if this is supposed to be its own paragraph, add a blank line
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#doc_lazy_continuation
+   = note: `#[warn(clippy::doc_lazy_continuation)]` on by default
+help: indent this line
+   |
+11 | //!      Run: `cargo test -p claude-rust-core --test nti122_real_civitai -- --ignored --nocapture`
+   |     +++++
+
+warning: doc list item without indentation
+  --> core/tests/nti122_real_civitai.rs:12:5
+   |
+12 | //! Security: production ReqwestSource (https only, manual redirects limited to civitai.com and its bucket); no
+   |     ^
+   |
+   = help: if this is supposed to be its own paragraph, add a blank line
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#doc_lazy_continuation
+help: indent this line
+   |
+12 | //!      Security: production ReqwestSource (https only, manual redirects limited to civitai.com and its bucket); no
+   |     +++++
+
+warning: doc list item overindented
+  --> core/tests/nti122_real_civitai.rs:13:5
+   |
+13 | //!           API key is used; writes only below a fresh temp folder; nothing downloaded is executed.
+   |     ^^^^^^^^^^ help: try using `     ` (5 spaces)
+   |
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#doc_overindented_list_items
+   = note: `#[warn(clippy::doc_overindented_list_items)]` on by default
+
+warning: doc list item without indentation
+  --> core/tests/nti122_real_civitai.rs:14:5
+   |
+14 | //! Dependencies: claude-rust-core (hub_downloads, model_sources, source_civitai, hub), reqwest, sha2, tokio.
+   |     ^
+   |
+   = help: if this is supposed to be its own paragraph, add a blank line
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#doc_lazy_continuation
+help: indent this line
+   |
+14 | //!      Dependencies: claude-rust-core (hub_downloads, model_sources, source_civitai, hub), reqwest, sha2, tokio.
+   |     +++++
+
+warning: doc list item without indentation
+  --> core/tests/nti119_real_modelscope.rs:10:5
+   |
+10 | //! Run: `cargo test -p claude-rust-core --test nti119_real_modelscope -- --ignored --nocapture`
+   |     ^
+   |
+   = help: if this is supposed to be its own paragraph, add a blank line
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#doc_lazy_continuation
+   = note: `#[warn(clippy::doc_lazy_continuation)]` on by default
+help: indent this line
+   |
+10 | //!      Run: `cargo test -p claude-rust-core --test nti119_real_modelscope -- --ignored --nocapture`
+   |     +++++
+
+warning: doc list item without indentation
+  --> core/tests/nti119_real_modelscope.rs:11:5
+   |
+11 | //! Security: uses the production ReqwestSource (https only, manual redirects limited to modelscope.cn hosts,
+   |     ^
+   |
+   = help: if this is supposed to be its own paragraph, add a blank line
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#doc_lazy_continuation
+help: indent this line
+   |
+11 | //!      Security: uses the production ReqwestSource (https only, manual redirects limited to modelscope.cn hosts,
+   |     +++++
+
+warning: doc list item overindented
+  --> core/tests/nti119_real_modelscope.rs:12:5
+   |
+12 | //!           CWE-918/CWE-601) and writes only below a fresh temp folder; nothing from the download is executed.
+   |     ^^^^^^^^^^ help: try using `     ` (5 spaces)
+   |
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#doc_overindented_list_items
+   = note: `#[warn(clippy::doc_overindented_list_items)]` on by default
+
+warning: doc list item without indentation
+  --> core/tests/nti119_real_modelscope.rs:13:5
+   |
+13 | //! Dependencies: claude-rust-core (hub, hub_downloads, model_sources, source_modelscope), reqwest, tokio.
+   |     ^
+   |
+   = help: if this is supposed to be its own paragraph, add a blank line
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#doc_lazy_continuation
+help: indent this line
+   |
+13 | //!      Dependencies: claude-rust-core (hub, hub_downloads, model_sources, source_modelscope), reqwest, tokio.
+   |     +++++
+
+warning: `claude-rust-core` (test "nti122_real_civitai") generated 5 warnings (1 duplicate)
+warning: `claude-rust-core` (test "nti119_real_modelscope") generated 5 warnings (1 duplicate)
+warning: doc list item without indentation
+  --> core/tests/nti55_runbook.rs:12:5
+   |
+12 | //! Results are printed as one JSON line (captured in the HistoryTest run) and the measured floors are asserted.
+   |     ^
+   |
+   = help: if this is supposed to be its own paragraph, add a blank line
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#doc_lazy_continuation
+   = note: `#[warn(clippy::doc_lazy_continuation)]` on by default
+help: indent this line
+   |
+12 | //!      Results are printed as one JSON line (captured in the HistoryTest run) and the measured floors are asserted.
+   |     +++++
+
+warning: doc list item without indentation
+  --> core/tests/nti55_runbook.rs:13:5
+   |
+13 | //! Security: reads vendored text only; nothing runs.
+   |     ^
+   |
+   = help: if this is supposed to be its own paragraph, add a blank line
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#doc_lazy_continuation
+help: indent this line
+   |
+13 | //!      Security: reads vendored text only; nothing runs.
+   |     +++++
+
+warning: doc list item without indentation
+  --> core/tests/nti55_runbook.rs:14:5
+   |
+14 | //! Dependencies: claude_rust_core::{runbook, roster}.
+   |     ^
+   |
+   = help: if this is supposed to be its own paragraph, add a blank line
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#doc_lazy_continuation
+help: indent this line
+   |
+14 | //!      Dependencies: claude_rust_core::{runbook, roster}.
+   |     +++++
+
+warning: `claude-rust-core` (test "nti55_runbook") generated 4 warnings (1 duplicate)
+warning: `claude-rust-core` (test "nti127_real_filters") generated 1 warning (1 duplicate)
+warning: `claude-rust-core` (test "nti82_converge") generated 1 warning (1 duplicate)
+warning: called `Iterator::last` on a `DoubleEndedIterator`; this will needlessly iterate the entire iterator
+   --> core/src/launch.rs:590:20
+    |
+590 |         assert_eq!(c.to_value().as_object().unwrap().keys().last().unwrap(), "modelLibraryDir");
+    |                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#double_ended_iterator_last
+    = note: `#[warn(clippy::double_ended_iterator_last)]` on by default
+help: try
+    |
+590 -         assert_eq!(c.to_value().as_object().unwrap().keys().last().unwrap(), "modelLibraryDir");
+590 +         assert_eq!(c.to_value().as_object().unwrap().keys().next_back().unwrap(), "modelLibraryDir");
+    |
+
+warning: you seem to be trying to use `match` for destructuring a single pattern. Consider using `if let`
+   --> core/src/settings_pack.rs:890:13
+    |
+890 | /             match unpack(&bad) {
+891 | |                 Ok(p) => assert_eq!(p, sample()),
+892 | |                 Err(_) => {}
+893 | |             }
+    | |_____________^ help: try: `if let Ok(p) = unpack(&bad) { assert_eq!(p, sample()) }`
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#single_match
+    = note: `#[warn(clippy::single_match)]` on by default
+
+warning: spawned process is never `wait()`ed on
+    --> core/src/bridge.rs:5249:24
+     |
+5249 |           let mut mock = std::process::Command::new("python3")
+     |  ________________________^
+5250 | |             .arg("-I")
+5251 | |             .arg(repo.join("scripts/research/scripted_reference_model.py"))
+5252 | |             .arg(ex.join("reference/lib.rs"))
+...    |
+5255 | |             .spawn()
+5256 | |             .unwrap();
+     | |_____________________^
+     |
+     = help: consider calling `.wait()`
+     = note: not doing so might leave behind zombie processes
+     = note: see https://doc.rust-lang.org/stable/std/process/struct.Child.html#warning
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#zombie_processes
+     = note: `#[warn(clippy::zombie_processes)]` on by default
+
+warning: unnecessary use of `clone` to create a slice from a reference
+   --> core/src/model_intake.rs:271:30
+    |
+271 |         let r = intake_paths(&[models.clone()], dir.path(), limits());
+    |                              ^^^^^^^^^^^^^^^^^ help: try: `std::slice::from_ref(&models)`
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#cloned_ref_to_slice_refs
+    = note: `#[warn(clippy::cloned_ref_to_slice_refs)]` on by default
+
+warning: `claude-rust-core` (lib test) generated 51 warnings (47 duplicates) (run `cargo clippy --fix --lib -p claude-rust-core --tests -- ` to apply 3 suggestions)
+    Finished `dev` profile [unoptimized] target(s) in 27.13s
