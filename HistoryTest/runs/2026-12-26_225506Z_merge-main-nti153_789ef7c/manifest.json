@@ -1,0 +1,74 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "284f6930c561b869010a4a77298063715001d24f3a60f8897a4ef6d54116ce41",
+   "size": 1946
+  },
+  "command.txt": {
+   "sha256": "87c36aed5bf9742108f41c8031bcf564125681cac208d8a90ff9a3b899a12a4d",
+   "size": 100
+  },
+  "environment.md": {
+   "sha256": "6aa5a574cdbb3cc3ebe6c56def545819be6b44111f3972de52fcc23a0355796c",
+   "size": 136
+  },
+  "logs/clippy3.log": {
+   "sha256": "ee2cdb9a7e916a1ce5b9502a6f1115e9955ec195b9883afb5ca0595679100dd9",
+   "size": 4570
+  },
+  "logs/fm3.log": {
+   "sha256": "2289b599f4c2c332532ccaf0b56d18fa01a2e963b5347f63b8a4cf0c13ec74ab",
+   "size": 144861
+  },
+  "logs/t1.log": {
+   "sha256": "56276763043a7ec5070e9ccbb43c9185db38108548250da2318a5a3f8f7ab903",
+   "size": 11770
+  },
+  "logs/t2.log": {
+   "sha256": "86f19b27b6b3e07d4ccafcc9fd0d7f28410bde45c7a337adc38ec82dbc374c1c",
+   "size": 11900
+  },
+  "results/summary.txt": {
+   "sha256": "ba4ab2de7c02b2354fab72a43e75a3dcd11cd396add250eacf025e27757aa922",
+   "size": 288
+  }
+ },
+ "previous": {
+  "manifest_sha256": "9c50ce95e5168ba743bd226dd365d47e14edadd30292f34d96d4bb1f8946d27c",
+  "run_id": "2026-12-26_223943Z_sheets_783b6b2"
+ },
+ "run": {
+  "area": "merge-main-nti153",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-26T22:55:07Z",
+  "commit": "789ef7cfe86c6af3d9f37a42683c04900eacb675",
+  "count_unit": "",
+  "date_utc": "2026-12-26T22:55:06Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-26_225506Z_merge-main-nti153_789ef7c",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 2013,
+  "record": "imported",
+  "redactions": {
+   "logs/fm3.log": {
+    "secret": 54
+   }
+  },
+  "requested_by": "NTI-153",
+  "shortened_logs": [],
+  "skipped": 10,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Main (37 commits) merged into the NTI-153 branch before the push",
+  "verdict": "pass",
+  "verdict_reason": "All checks pass on the merged code."
+ },
+ "schema": 1
+}

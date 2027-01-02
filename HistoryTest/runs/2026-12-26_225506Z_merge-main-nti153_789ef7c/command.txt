@@ -1,0 +1,1 @@
+cargo test -p nexus-runtime --features docconv --lib; python3 tests/e2e/run_e2e.py --tier 1 (and 2)

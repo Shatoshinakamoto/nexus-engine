@@ -174,7 +174,11 @@ def cmd_all(a) -> int:
     # --resume finishes a run that was stopped: a document that already has an answer keeps it and is not asked again.
     work.mkdir(exist_ok=a.resume)
     profile = Path(tempfile.mkdtemp(prefix="lo-profile-"))
-    if a.set == "7":
+    if a.set == "8":
+        # NTI-153 gate set: written blind by a separate writer, committed (316f6fc4) before any NTI-153 rule.
+        items = list(_load(ROOT / "tests/fixtures/nti105/heldout8.py", "nti105_set8").DOCS)
+        truth_files = []
+    elif a.set == "7":
         # NTI-152 gate set: written without access to the rules or earlier sets, committed before any NTI-152 change.
         items = list(_load(ROOT / "tests/fixtures/nti105/heldout7.py", "nti105_set7").DOCS)
         truth_files = []
@@ -268,9 +272,9 @@ def cmd_all(a) -> int:
         "loopback_refusals": refusals,
         "gate": {"a_accuracy_ge_90": acc >= 0.9 and n >= 40, "b_zero_ungrounded": not ungrounded,
                  # NTI-151 raised the authors target to 90 percent; NTI-152 added organisation at 85 percent.
-                 ("d_authors_ge_90" if a.set in ("6", "7") else "d_authors_ge_85"):
-                     per["authors"] / n >= (0.90 if a.set in ("6", "7") else 0.85),
-                 **({"e_organization_ge_85": per["organization"] / n >= 0.85} if a.set == "7" else {}),
+                 ("d_authors_ge_90" if a.set in ("6", "7", "8") else "d_authors_ge_85"):
+                     per["authors"] / n >= (0.90 if a.set in ("6", "7", "8") else 0.85),
+                 **({"e_organization_ge_85": per["organization"] / n >= 0.85} if a.set in ("7", "8") else {}),
                  "c_loopback_only": refused_ok},
         "authors_accuracy": round(per["authors"] / n, 3), "misses": misses, "rows": rows,
     }
@@ -294,9 +298,9 @@ def main() -> int:
     p.add_argument("--docconv", required=True)
     p.add_argument("--model", required=True)
     p.add_argument("--endpoint", default="http://127.0.0.1:11436")
-    p.add_argument("--set", choices=["1", "2", "3", "4", "5", "6", "7"], default="7",
-                   help="which document set: 7 = the newest held-out set (default); 2 to 6 = older held-out sets that were already used "
-                        "for a gate, so they count as development data now; 1 = the first development set")
+    p.add_argument("--set", choices=["1", "2", "3", "4", "5", "6", "7", "8"], default="8",
+                   help="which document set: 8 = the newest held-out set (default); 2 to 8 have all been used for a gate, "
+                        "so they count as development data now; 1 = the first development set")
     p.add_argument("--runtime-pid", type=int, help="record this runtime process's CPU time and peak memory")
     p.add_argument("--work", required=True)
     p.add_argument("--resume", action="store_true",

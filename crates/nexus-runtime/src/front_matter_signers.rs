@@ -779,18 +779,27 @@ const ADDRESSED: &[&str] = &[
     "a",
     "aan",
     "per",
-    "customer",
+    // NTI-153: the customer of an invoice, an offer or a report is addressed too ("Cliente: Hotel ...").
     "client",
+    "customer",
+    "kunde",
+    "kundin",
+    "auftraggeber",
+    "cliente",
+    "comitente",
+    "committente",
+    "klant",
+    "opdrachtgever",
+    "commanditaire",
+    "destinataire",
+    "empfänger",
+    "destinatario",
+    "destinatário",
+    "recipient",
     "buyer",
     "bill",
     "billed",
-    "recipient",
-    "kunde",
-    "cliente",
     "clienta",
-    "empfänger",
-    "destinatario",
-    "klant",
 ];
 
 /// Drops people who are named only after a "To:" or "Cc:" label, while another name remains.
@@ -829,6 +838,88 @@ pub fn drop_addressed(names: Vec<String>, markdown: &str) -> Vec<String> {
     } else {
         kept
     }
+}
+
+/// Words for pictures in a credit, in seven languages ("drawings by", "Fotos von", "illustrations de").
+const PICTURE_WORDS: &[&str] = &[
+    "drawings",
+    "illustrations",
+    "illustrated",
+    "photos",
+    "photographs",
+    "photography",
+    "pictures",
+    "zeichnungen",
+    "illustrationen",
+    "fotos",
+    "dessins",
+    "illustré",
+    "photographies",
+    "dibujos",
+    "ilustraciones",
+    "ilustrado",
+    "fotografías",
+    "disegni",
+    "illustrazioni",
+    "illustrato",
+    "fotografie",
+    "desenhos",
+    "ilustrações",
+    "fotografias",
+    "tekeningen",
+    "illustraties",
+    "foto's",
+];
+
+/// NTI-153: drops people whose name always follows a picture credit ("with drawings by ..."), while another name
+/// remains. The credit is a picture word with exactly one word ("by", "von", "de") between it and the name.
+pub fn drop_illustrators(names: Vec<String>, markdown: &str) -> Vec<String> {
+    let parts = window(markdown);
+    let toks: Vec<Vec<Tok<'_>>> = parts.iter().map(|p| tokens(p)).collect();
+    let credited = |name: &str| {
+        let words: Vec<String> = name.split_whitespace().map(lower).collect();
+        let mut seen = false;
+        for t in &toks {
+            for i in 0..t.len().saturating_sub(words.len().saturating_sub(1)) {
+                if words.iter().zip(&t[i..]).all(|(w, k)| lower(k.word) == *w) {
+                    seen = true;
+                    if i < 2 || !PICTURE_WORDS.contains(&lower(t[i - 2].word).as_str()) {
+                        return false;
+                    }
+                }
+            }
+        }
+        seen
+    };
+    let kept: Vec<String> = names.iter().filter(|n| !credited(n)).cloned().collect();
+    if kept.is_empty() {
+        names
+    } else {
+        kept
+    }
+}
+
+/// NTI-153: the names on the last lines of the document when each of them is "Label: Personal Name" and nothing more
+/// ("Il presidente: ...", "Il segretario: ..."), in document order. Empty when the last line has another form.
+///
+/// Security: reads only the tail of [`window`], at most [`MAX_NAMES`] lines (CWE-400); every name is a document span.
+pub fn closing_signers(markdown: &str) -> Vec<String> {
+    let parts = window(markdown);
+    let tail = parts.last().copied().unwrap_or_default();
+    let mut out: Vec<String> = tail
+        .lines()
+        .rev()
+        .filter(|l| !l.trim().is_empty())
+        .take(MAX_NAMES)
+        .map_while(|line| {
+            let t = tokens(line);
+            let colon = t.iter().take(5).position(|k| k.colon)?;
+            let (name, next) = read_name(&t, colon + 1)?;
+            (next == t.len() && !ADDRESSED.contains(&lower(t[0].word).as_str())).then_some(name)
+        })
+        .collect();
+    out.reverse();
+    out
 }
 
 /// The person on the last line of the form "Label: Personal Name" (a short label, a colon, then one name), or None.
@@ -920,6 +1011,29 @@ mod tests {
 
     fn s(md: &str) -> Vec<String> {
         signers(md, None)
+    }
+
+    #[test]
+    fn nti153_picture_credits_and_closing_lines() {
+        let two = || vec!["Ann Boyle".to_string(), "Leo Brandt".to_string()];
+        let t = "Written by Ann Boyle with drawings by Leo Brandt";
+        assert_eq!(drop_illustrators(two(), t), ["Ann Boyle"]);
+        // Named again as a writer, or the only name: the person stays.
+        let again = format!("{t}\n\nLeo Brandt, editor");
+        assert_eq!(drop_illustrators(two(), &again), two());
+        assert_eq!(
+            drop_illustrators(vec!["Leo Brandt".into()], t),
+            ["Leo Brandt"]
+        );
+        // Only whole "Label: Name" lines at the very end count, and never the addressed people.
+        assert_eq!(
+            closing_signers(
+                "Intro: Jo Park\n\nText here.\n\nChair: Ann Boyle\n\nSecretary: Leo Brandt\n"
+            ),
+            ["Ann Boyle", "Leo Brandt"]
+        );
+        assert!(closing_signers("Chair: Ann Boyle\n\nThe meeting closed at nine.").is_empty());
+        assert!(closing_signers("Cc: Ann Boyle").is_empty());
     }
 
     #[test]

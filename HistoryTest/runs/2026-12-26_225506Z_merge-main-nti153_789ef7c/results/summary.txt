@@ -1,0 +1,11 @@
+id: 2026-12-26_225506Z_merge-main-nti153_789ef7c
+verdict: pass
+verdict_reason: All checks pass on the merged code.
+passed: 2013
+failed: 0
+skipped: 10
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 789ef7cfe86c6af3d9f37a42683c04900eacb675
+machine: cloud

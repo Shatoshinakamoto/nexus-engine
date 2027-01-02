@@ -1,0 +1,11 @@
+id: 2026-12-26_135500Z_runtime-nti153-local-ci_29a44ae
+verdict: pass
+verdict_reason: All parts passed.
+passed: 3670
+failed: 0
+skipped: 121
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 29a44ae9135a0355cfd41e3c5f772ca6d0f98881
+machine: cloud

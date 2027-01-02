@@ -1,0 +1,11 @@
+id: 2026-12-26_162013Z_ci-fix-nti153_c01a1ff
+verdict: pass
+verdict_reason: The new test and the merged code pass.
+passed: 1760
+failed: 0
+skipped: 10
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: c01a1ffbc1eb09d01b417cc2f43a863279ffe3ed
+machine: cloud

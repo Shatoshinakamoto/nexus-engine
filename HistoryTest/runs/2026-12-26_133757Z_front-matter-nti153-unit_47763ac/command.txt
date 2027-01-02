@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+cargo test -p nexus-runtime --features docconv --lib --test front_matter_stays_local -- front_matter stay local loopback proxy redirect

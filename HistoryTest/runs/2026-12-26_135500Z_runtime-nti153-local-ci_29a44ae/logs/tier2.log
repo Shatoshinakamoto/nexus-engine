@@ -1,0 +1,103 @@
+Starting NEXUS Engine E2E Test Run (100 test(s), run_id=run_1798292548499_16385)...
+[PASS] T2-F01-01 (235.2ms) - Verify zero .agents/, target/, node_modules/, .venv/, or .db/.env files are tracked in git ls-files
+[PASS] T2-F01-02 (70.1ms) - Verify acyclic dependency graph (DAG) and valid Rust edition across all workspace crates
+[PASS] T2-F01-03 (634.7ms) - Verify cross-OS path portability with zero hardcoded D:\NexusEngine or C:\Users\ paths in source
+[PASS] T2-F01-04 (0.9ms) - Verify Cargo.lock and package-lock.json structure and lockfileVersion >= 2
+[PASS] T2-F01-05 (40.9ms) - Verify unknown CLI flag rejection across nexus-proxy, nexus-ir, and nexus-ternary without panic
+[PASS] T2-F02-01 (604.6ms) - Verify baseline-runner rejects invalid --mode flag with non-zero exit code
+[PASS] T2-F02-02 (426.6ms) - Verify baseline-runner --mode live handles unreachable Ollama server gracefully without hang
+[PASS] T2-F02-03 (401.2ms) - Verify baseline-runner rejects a directory path passed to --output
+[PASS] T2-F02-04 (830.6ms) - Verify deterministic token and reduction metrics across repeated mock benchmark runs
+[PASS] T2-F02-05 (347.8ms) - Verify baseline-runner rejects unknown CLI flag or zero task count boundary
+[PASS] T2-F03-01 (1189.3ms) - Verify SQL injection immunity across memory.recall, capability.find, task.update, and tools route (CWE-89)
+[PASS] T2-F03-02 (60.5ms) - Verify episodic_memories CHECK constraints on entry_type and confidence [0.0, 1.0] boundaries
+[PASS] T2-F03-03 (87.1ms) - Verify task_nodes, task_edges, and tool_cards SQLite CHECK constraints reject invalid enums
+[PASS] T2-F03-04 (64.7ms) - Verify SQLite PRAGMA foreign_keys = ON rejects dangling references in task_edges and episodic_memories
+[PASS] T2-F03-05 (74.8ms) - Verify artifact TTL expiration boundary (expired vs valid future TTL vs NULL persistent)
+[PASS] T2-F04-01 (55.3ms) - Verify malformed JSON request bodies fail closed with HTTP 400/422 and zero stack traces
+[PASS] T2-F04-02 (68.7ms) - Verify unreachable upstream Ollama returns HTTP 502/503 fail-closed while proxy remains healthy
+[PASS] T2-F04-03 (60.5ms) - Verify empty messages array or missing required fields returns HTTP 400/422
+[PASS] T2-F04-04 (61.2ms) - Verify unknown route returns HTTP 404 and unsupported HTTP method returns 405
+[PASS] T2-F04-05 (552.8ms) - Verify custom localhost upstream forwarding (--ollama-url) receives packed prompt sections
+[PASS] T2-F05-01 (104.3ms) - Verify exact token threshold boundary (<= threshold pass-through vs > threshold intercepted)
+[PASS] T2-F05-02 (57.5ms) - Verify 0-byte empty string tool output passes through with 0 artifacts created
+[PASS] T2-F05-03 (72.3ms) - Verify > 250-token truncated/malformed JSON payload is archived losslessly with text outline fallback
+[PASS] T2-F05-04 (80.8ms) - Verify > 250-token payload with control characters and replacement sequences archives safely
+[PASS] T2-F05-05 (85.6ms) - Verify massive 5,000-line log payload achieves > 98% token reduction and records line_count = 5000
+[PASS] T2-F06-01 (68.4ms) - Verify ultra-tight token budget (--token-budget 128) truncates working memory safely without panic
+[PASS] T2-F06-02 (80.4ms) - Verify prefix_hash updates deterministically when Stable Task Graph Slice changes and then stabilizes
+[PASS] T2-F06-03 (56.3ms) - Verify single unbroken 10,000-character token string is truncated safely without budget overflow
+[PASS] T2-F06-04 (58.5ms) - Verify multibyte UTF-8 and emoji codepoint boundary safety during Context Packer slicing
+[PASS] T2-F06-05 (76.9ms) - Verify strict session isolation of [STABLE_TASK_GRAPH_SLICE] across concurrent sessions
+[PASS] T2-F07-01 (184.6ms) - Verify zero-overlap query in capability.find does not dump all 20 full JSON schemas
+[PASS] T2-F07-02 (59.9ms) - Verify capability.find rejects empty or whitespace-only description argument
+[PASS] T2-F07-03 (58.1ms) - Verify capability.find handles empty tool_cards table (0 tools registered) cleanly
+[PASS] T2-F07-04 (74.7ms) - Verify capability.find sanitizes FTS5 syntax metacharacters without SQLite error
+[PASS] T2-F07-05 (290.4ms) - Verify capability.find over 100 registered tools completes in < 500ms and bounds top-k
+[PASS] T2-F08-01 (56.0ms) - Verify artifact.query returns NotFound error on non-existent artifact_id
+[PASS] T2-F08-02 (1790.5ms) - Verify artifact.query rejects expired artifact (ttl < now_ms) with Expired error
+[PASS] T2-F08-03 (68.7ms) - Verify artifact.query rejects invalid regex syntax and resists ReDoS on (a+)+b
+[PASS] T2-F08-04 (137.3ms) - Verify artifact.query rejects inverted (lines:20-5), zero (lines:0-5), and non-numeric line ranges
+[PASS] T2-F08-05 (72.0ms) - Verify JSONPath query against a plain-text (non-JSON) artifact fails gracefully without crash
+[PASS] T2-F09-01 (71.8ms) - Verify memory.recall returns empty result cleanly when no memories match query
+[PASS] T2-F09-02 (67.9ms) - Verify memory.recall with budget_tokens: 0 returns 0 memories without leaking content
+[PASS] T2-F09-03 (69.1ms) - Verify memory.recall sanitizes FTS5 injection and malformed boolean operators
+[PASS] T2-F09-04 (66.5ms) - Verify memory.recall handles episodic_memories row with embedding = NULL via BM25 fallback
+[PASS] T2-F09-05 (59.4ms) - Verify memory.recall rejects missing query field or negative budget_tokens
+[PASS] T2-F10-01 (76.6ms) - Verify task.update(status='completed') rejects missing or empty provenance_id
+[PASS] T2-F10-02 (63.9ms) - Verify Verifier rejects forged/non-existent provenance_id on task.update completion
+[PASS] T2-F10-03 (72.6ms) - Verify task.update rejects invalid status enum value ('cancelled_invalid')
+[PASS] T2-F10-04 (83.4ms) - Verify task.update rejects empty subgoal_id or whitespace-only distilled_summary
+[PASS] T2-F10-05 (102.1ms) - Verify idempotent re-completion of an already completed subgoal succeeds without SQLite PK error
+[PASS] T2-F11-01 (491.0ms) - Verify one_line_purpose exact word-count boundary (15 words preserved vs 16 words truncated to <= 15)
+[PASS] T2-F11-02 (480.8ms) - Verify invalid side_effect_level enum ('root_admin') or missing tool_name is rejected
+[PASS] T2-F11-03 (405.1ms) - Verify unauthorized MCP server is blocked when server allow-list is enforced
+[PASS] T2-F11-04 (362.1ms) - Verify MCP Gateway rate-limit boundary enforcement when max_requests is exceeded
+[PASS] T2-F11-05 (310.4ms) - Verify SQL injection in MCP tool name, capability_tags, and description is safely parameterized (CWE-89)
+[PASS] T2-F12-01 (702.0ms) - Verify top_k boundary values (top_k = 1 and top_k = 10 > total_tools = 3)
+[PASS] T2-F12-02 (488.4ms) - Verify routing against empty tool_cards table (0 registered tools) succeeds cleanly
+[PASS] T2-F12-03 (575.8ms) - Verify zero-keyword-overlap query ('zxqv plugh klaatu barada') does not dump all 20 schemas
+[PASS] T2-F12-04 (622.9ms) - Verify FTS5 match syntax injection and unbalanced quotes are sanitized in tools route and /api/chat
+[PASS] T2-F12-05 (1198.8ms) - Verify high-cardinality tool registry (200 tools) routes top-5 cleanly within latency bounds
+[PASS] T2-F13-01 (649.4ms) - Verify readonly tool cache TTL expiration boundary (hit before TTL, miss after TTL)
+[PASS] T2-F13-02 (87.5ms) - Verify destructive tool is never served from readonly cache (cache_hit: false on repeated calls)
+[PASS] T2-F13-03 (101.3ms) - Verify Failure Memory recovery when arguments change (distinct args_hash bypasses block)
+[PASS] T2-F13-04 (186.0ms) - Verify exact readonly caching within an active subgoal respects session, args and TTL
+[PASS] T2-F13-05 (57.6ms) - Verify malformed or empty JSON body to POST /nexus/tools/execute fails closed
+[PASS] T2-F14-01 (86.9ms) - Verify Verifier rejects tool calls missing required arguments or violating JSON Schema types
+[PASS] T2-F14-02 (72.8ms) - Verify Verifier rejects summarized Fact lacking valid provenance_id (EC-05)
+[PASS] T2-F14-03 (80.7ms) - Verify Verifier blocks unapproved destructive tool execution
+[PASS] T2-F14-04 (256.3ms) - Verify SQLite Foreign Key and CHECK constraints on task_edges and task_nodes
+[PASS] T2-F14-05 (17.4ms) - Verify contradictory Fact node links via contradicts edge without deleting prior Fact (EC-05)
+[PASS] T2-F15-01 (88.2ms) - Verify declarative workflow pauses immediately at unapproved destructive/write step boundary
+[PASS] T2-F15-02 (85.7ms) - Verify workflow halts immediately when mid-workflow step fails JSON Schema validation
+[PASS] T2-F15-03 (169.6ms) - Verify workflow pauses immediately when a step is marked ambiguous or contains <AMBIGUOUS>
+[PASS] T2-F15-04 (114.2ms) - Verify empty workflow (steps: []) and oversized 100-step workflow boundary handling
+[PASS] T2-F15-05 (97.5ms) - Verify workflow halts immediately when a step hits Failure Memory
+[PASS] T2-F16-01 (443.5ms) - Verify nexus-cli rejects unknown subcommand and invalid flag with non-zero exit code
+[PASS] T2-F16-02 (759.1ms) - Verify nexus-cli tools register rejects missing input file and path traversal attempts
+[PASS] T2-F16-03 (804.9ms) - Verify nexus-cli airlock query rejects non-existent artifact_id and inverted line range
+[PASS] T2-F16-04 (1114.7ms) - Verify nexus-cli tools route rejects invalid --top-k values (0, -3, 'abc')
+[PASS] T2-F16-05 (453.4ms) - Verify nexus-cli redacts embedded secrets in terminal output
+[PASS] T2-F17-01 (16.4ms) - Verify nexus-ir inspect rejects 0-byte empty and 4-byte truncated files without panicking (EC-09)
+[PASS] T2-F17-02 (12.0ms) - Verify nexus-ir inspect rejects invalid GGUF magic bytes and unsupported GGUF version 99
+[PASS] T2-F17-03 (5.9ms) - Verify nexus-ir inspect rejects .safetensors with out-of-bounds header length (N > file_size)
+[PASS] T2-F17-04 (12.2ms) - Verify nexus-ir inspect rejects .safetensors with out-of-bounds or inverted tensor data_offsets
+[PASS] T2-F17-05 (14.0ms) - Verify nexus-ir route rejects invalid --domain enum ('astrophysics') and corrupt manifest JSON
+[PASS] T2-F18-01 (984.5ms) - Verify all-zero weight matrix boundary (W_ij = 0 -> alpha = 0) succeeds without ZeroDivisionError or NaN
+[PASS] T2-F18-02 (684.5ms) - Verify extreme outlier weight matrix clips ternary values to [-1, +1] and flags low cosine similarity
+[PASS] T2-F18-03 (693.3ms) - Verify non-multiple-of-4 element count ([3, 3] = 9 elements) packs into ceil(9/4) = 3 bytes
+[PASS] T2-F18-04 (671.9ms) - Verify NaN or Inf weight values in .safetensors are rejected cleanly with non-zero exit code
+[PASS] T2-F18-05 (998.9ms) - Verify compile_weights.py rejects non-existent --input file and corrupt binary input cleanly
+[PASS] T2-F19-01 (8.7ms) - Verify all-zero matrix boundary (alpha = 0) in nexus-ternary quantize and matmul produces 0.0 without NaN
+[PASS] T2-F19-02 (8.5ms) - Verify nexus-ternary matmul rejects dimension mismatch between --rows/--cols, weights, and input vector
+[PASS] T2-F19-03 (15.4ms) - Verify non-SIMD-aligned prime dimensions (rows=7, cols=13) match across cpu, simd, and wgpu
+[PASS] T2-F19-04 (8.7ms) - Verify reserved 2-bit code 0b11 (byte 0xFF) in packed weight input is handled safely without crash
+[PASS] T2-F19-05 (10.2ms) - Verify nexus-ternary rejects zero dimensions (--rows 0) and unknown --backend flag
+[PASS] T2-F20-01 (2631.2ms) - Verify static source scan finds 0 instances of string-interpolated dynamic SQL queries (CWE-89)
+[PASS] T2-F20-02 (14815.3ms) - Verify static scan finds 0 instances of weak crypto (MD5, SHA-1) or unsafe eval/pickle.loads
+[PASS] T2-F20-03 (4140.3ms) - Verify static scan finds 0 hardcoded private keys or live API tokens across repository (CWE-798)
+[PASS] T2-F20-04 (320.3ms) - Verify zero broken relative markdown links and zero unindexed orphan pages in docs/ (F-20, F-28)
+[PASS] T2-F20-05 (333.4ms) - Verify fail-closed error responses across HTTP and CLI never leak internal stack traces
+------------------------------------------------------------------------------
+E2E Run Complete: total=100, passed=100, failed=0, duration=50309.2ms

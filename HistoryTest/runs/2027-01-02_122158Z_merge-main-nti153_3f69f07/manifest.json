@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "54a29303a381a5117490fb44ac8f68ad580286ffd3ba94d271329963bbaa6d9c",
+   "size": 1748
+  },
+  "command.txt": {
+   "sha256": "80bc9e4225c6ab30f5279272ee5e4533052750a5b54f0a48e57d87196a99bdbb",
+   "size": 168
+  },
+  "environment.md": {
+   "sha256": "f8f7c0fdec052df5c0b1d7d2efa0c8318b7bd6920f8500767a8cafe5892e5b0f",
+   "size": 136
+  },
+  "logs/clippy5.log": {
+   "sha256": "49e879e39aad71e9190521ed41b894640f0b0e8a1cb30f597b137f42f40eef9b",
+   "size": 18877
+  },
+  "logs/fm5.log": {
+   "sha256": "cdb65aeb700d69c5517e5c5ec270d124cdeed02dde08283b69f8a7c79412e41c",
+   "size": 176121
+  },
+  "results/summary.txt": {
+   "sha256": "a5563841bfeb1dbdd9722adab3163bb775dbb8c759397ba1e4d64ef64c96eecf",
+   "size": 278
+  }
+ },
+ "previous": {
+  "manifest_sha256": "0e282257d20088bb25d54e0a8dd93b3cc5cc12cb05e08b47712e9c0430059c54",
+  "run_id": "2027-01-01_142530Z_fourth-mode-wave2-caps_3e777d5"
+ },
+ "run": {
+  "area": "merge-main-nti153",
+  "branch_or_pr": "",
+  "collected_utc": "2027-01-02T12:21:58Z",
+  "commit": "3f69f07cde9e6f2c6cfb216f960c0235c9923a79",
+  "count_unit": "",
+  "date_utc": "2027-01-02T12:21:58Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2027-01-02_122158Z_merge-main-nti153_3f69f07",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 2032,
+  "record": "imported",
+  "redactions": {
+   "logs/fm5.log": {
+    "secret": 54
+   }
+  },
+  "requested_by": "NTI-153",
+  "shortened_logs": [],
+  "skipped": 10,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Newest main merged into the NTI-153 branch (2027-01-02)",
+  "verdict": "pass",
+  "verdict_reason": "All checks run here pass."
+ },
+ "schema": 1
+}

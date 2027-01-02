@@ -1,0 +1,1 @@
+cargo test -p nexus-runtime --features docconv --no-fail-fast

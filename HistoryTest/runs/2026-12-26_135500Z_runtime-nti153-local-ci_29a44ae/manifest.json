@@ -1,0 +1,86 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "7820a325289a0640802a7d696010291732bae364e98bbef6a0a8cf879a66981d",
+   "size": 2373
+  },
+  "command.txt": {
+   "sha256": "79682c6d867f92f653f5a46e51bbc3dba01f60f3cda75dee689ad54801deae24",
+   "size": 62
+  },
+  "environment.md": {
+   "sha256": "8f2c7731edd796db30abc5f3b8dcb6367032febe7d9face27d326ff54439585c",
+   "size": 142
+  },
+  "logs/pytests.log": {
+   "sha256": "e12e9237cdb83948b6d3c68b755d217eeec4361709661058cc8450af1bd09862",
+   "size": 932
+  },
+  "logs/real.log": {
+   "sha256": "d587fd5bc9412c1b68f17dbb92d8b752410934ba87e6169474c90ef8cec920e7",
+   "size": 4375
+  },
+  "logs/rttests.log": {
+   "sha256": "433d39b30446c298b465579decfe4bfeb70b5c1acf0c636aed251e81dc01ba96",
+   "size": 303085
+  },
+  "logs/tier1.log": {
+   "sha256": "3c5e1fc7cc713f4d668b305c6e6feed58e843317e05453993ff8adf36e9d8ea2",
+   "size": 11770
+  },
+  "logs/tier2.log": {
+   "sha256": "79fd94dc75423ae761f7851163cbdf2a0026ce65360237256900002ba658cac3",
+   "size": 11910
+  },
+  "logs/tier3.log": {
+   "sha256": "a4a945d95e5c30d683c5ccf87f4388a63ff1bc2e1652a0f12d7848483f3981ba",
+   "size": 3120
+  },
+  "logs/tier4.log": {
+   "sha256": "94616f2a202323bd5263806c002feab504288369422c4d8d8e928f09f8d8a401",
+   "size": 1838
+  },
+  "results/summary.txt": {
+   "sha256": "5b446d09784520d17a8df145b8cb4aa45f33571686726d175878cc4213e1288c",
+   "size": 277
+  }
+ },
+ "previous": {
+  "manifest_sha256": "35ac30ee13a4cc53e3a35902dc439b8a72897e3b40ea645f13cfd725b6212af6",
+  "run_id": "2026-12-26_133757Z_front-matter-nti153-unit_47763ac"
+ },
+ "run": {
+  "area": "runtime-nti153-local-ci",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-26T14:15:17Z",
+  "commit": "29a44ae9135a0355cfd41e3c5f772ca6d0f98881",
+  "count_unit": "",
+  "date_utc": "2026-12-26T13:55:00Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-26_135500Z_runtime-nti153-local-ci_29a44ae",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 3670,
+  "record": "imported",
+  "redactions": {
+   "logs/rttests.log": {
+    "secret": 54
+   }
+  },
+  "requested_by": "NTI-153",
+  "shortened_logs": [],
+  "skipped": 121,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "All nexus-runtime tests and the local replay of the Actions checks before the NTI-153 pull request",
+  "verdict": "pass",
+  "verdict_reason": "All parts passed."
+ },
+ "schema": 1
+}
