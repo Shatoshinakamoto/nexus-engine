@@ -27,6 +27,31 @@ export interface ValidationResult {
   warnings: string[];
 }
 
+export interface DirectModelCounts {
+  total: number;
+  ollama: number;
+  lmstudio: number;
+  localFiles: number;
+  dirPrefix: number;
+}
+
+/** Summarizes discovered direct-load models by source and counts `dir--` prefixed entries. */
+export function summarizeDirectModelCounts(
+  models: ReadonlyArray<{ name: string; source: string }>,
+): DirectModelCounts {
+  let ollama = 0;
+  let lmstudio = 0;
+  let localFiles = 0;
+  let dirPrefix = 0;
+  for (const m of models) {
+    if (m.source === "ollama") ollama += 1;
+    else if (m.source === "lmstudio") lmstudio += 1;
+    else localFiles += 1;
+    if (m.name.startsWith("dir--")) dirPrefix += 1;
+  }
+  return { total: models.length, ollama, lmstudio, localFiles, dirPrefix };
+}
+
 /** True when `raw` starts with two slashes or backslashes (UNC or Windows device path). */
 export function isNetworkOrDevicePath(raw: string): boolean {
   const trimmed = raw.trimStart();

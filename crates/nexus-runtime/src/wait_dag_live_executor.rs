@@ -43,6 +43,15 @@ pub struct LiveDispatchOutcome {
     pub stalls_llm_generation: bool,
 }
 
+/// Versioned on-disk DTO for a single [`WaitDagLiveExecutor`] session (`NXH-W7-03`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct WaitDagExecutorDiskV1 {
+    pub session_id: String,
+    pub timers: Vec<WaitTimerSpec>,
+    pub subtasks: Vec<ParallelSubtask>,
+}
+
 /// Stateful, non-interrupting multi-timer `WaitDAG` execution coordinator (`WAIT-06..10`).
 #[derive(Debug, Clone)]
 pub struct WaitDagLiveExecutor {
@@ -261,6 +270,51 @@ impl WaitDagLiveExecutor {
             ready_subtask_ids,
             station_wip_bound: station_wip_bound.max(1),
         }
+    }
+
+    /// Exports this session's full state for atomic disk checkpointing (`NXH-W7-03`).
+    #[must_use]
+    pub fn to_disk_entry(&self) -> WaitDagExecutorDiskV1 {
+        WaitDagExecutorDiskV1 {
+            session_id: self.session_id.clone(),
+            timers: self.timers.values().cloned().collect(),
+            subtasks: self.subtasks.values().cloned().collect(),
+        }
+    }
+
+    /// Restores a session from disk, re-validating every ID, timer bound, and subtask cap (`CWE-20`, `CWE-400`).
+    pub fn from_disk_entry(entry: WaitDagExecutorDiskV1) -> Result<Self, String> {
+        let mut exec = Self::new(entry.session_id)?;
+        if entry.timers.len() > MAX_SUBTASKS_PER_PLAN {
+            return Err("timer_history_limit_exceeded_128".to_string());
+        }
+        if entry.subtasks.len() > MAX_SUBTASKS_PER_PLAN {
+            return Err("subtask_limit_exceeded_128".to_string());
+        }
+        let mut seen_timers = BTreeSet::new();
+        for timer in entry.timers {
+            if !seen_timers.insert(timer.timer_id.clone()) {
+                return Err("duplicate_timer_id".to_string());
+            }
+            if !timer.wake_on.iter().all(|ev| valid_id(ev)) {
+                return Err("invalid_wake_event_id".to_string());
+            }
+            exec.add_timer(timer)?;
+        }
+        let mut seen_subtasks = BTreeSet::new();
+        for subtask in entry.subtasks {
+            if !seen_subtasks.insert(subtask.subtask_id.clone()) {
+                return Err("duplicate_subtask_id".to_string());
+            }
+            if !subtask.depends_on.iter().all(|dep| valid_id(dep)) {
+                return Err("invalid_dependency_id".to_string());
+            }
+            if !subtask.blocked_by_timers.iter().all(|tid| valid_id(tid)) {
+                return Err("invalid_blocker_timer_id".to_string());
+            }
+            exec.add_subtask(subtask)?;
+        }
+        Ok(exec)
     }
 }
 

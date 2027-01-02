@@ -45,7 +45,7 @@ use crate::spec_to_project::{
 };
 use crate::wait_board::{WaitError, WaitGatedTask, WaitRequest};
 use crate::wait_board_mcp::{dispatch_wait_mcp_tool, wait_board_mcp_tools, WaitMcpDispatchError};
-use crate::wait_dag_mcp::{dispatch_wait_dag_mcp_tool_for_session, wait_dag_mcp_tools};
+use crate::wait_dag_mcp::{dispatch_wait_dag_mcp_tool_for_session_persisted, wait_dag_mcp_tools};
 
 const MAX_SPEC_BYTES: usize = 262_144;
 const MAX_READY_TASKS: usize = 256;
@@ -63,6 +63,14 @@ fn wait_board_persist_path(state: &RuntimeAppState) -> Option<std::path::PathBuf
         .as_ref()
         .and_then(|p| p.parent())
         .map(|dir| dir.join("wait-board.json"))
+}
+
+fn wait_dag_persist_path(state: &RuntimeAppState) -> Option<std::path::PathBuf> {
+    state
+        .state_file
+        .as_ref()
+        .and_then(|p| p.parent())
+        .map(|dir| dir.join("wait-dag-sessions.json"))
 }
 
 fn wait_error_response(err: WaitError) -> Response {
@@ -438,7 +446,13 @@ pub async fn handle_waits_mcp_call(
         body.arguments
     };
     if body.tool.starts_with("nexus_wait_dag_") {
-        return match dispatch_wait_dag_mcp_tool_for_session(&body.session_id, &body.tool, args) {
+        let persist_path = wait_dag_persist_path(&state);
+        return match dispatch_wait_dag_mcp_tool_for_session_persisted(
+            &body.session_id,
+            &body.tool,
+            args,
+            persist_path.as_deref(),
+        ) {
             Ok(val) => Json(val).into_response(),
             Err(err) => (
                 StatusCode::BAD_REQUEST,
