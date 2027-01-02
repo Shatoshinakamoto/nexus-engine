@@ -477,8 +477,11 @@ fn pause_stops_a_run_on_its_way() {
     let id = f.ready(json!([agent("go"), agent("more")]), json!({}));
     std::thread::scope(|s| {
         let run = s.spawn(|| {
+            // Two answers in turn: the agent loop ends a run by itself after the same answer three times in a
+            // row, which would be over before the pause arrives.
+            let turns: Vec<&str> = ["LIST: .", "SEARCH: nothing-here"].repeat(30);
             f.all
-                .run(&id, Trigger::Person, &mut script(&["LIST: ."; 60], 1, 100))
+                .run(&id, Trigger::Person, &mut script(&turns, 1, 100))
                 .unwrap()
         });
         std::thread::sleep(Duration::from_millis(400));
