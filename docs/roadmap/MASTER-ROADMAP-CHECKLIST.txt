@@ -2622,7 +2622,7 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
 [x] NBS-26 | engine
     source=docs/roadmap/NETWORK-BENCHMARK-SCORING-PLAN.md:627 | source-claims-done | independently-verified=no | status=Done 2026-12-22
 [ ] NBS-27 | P2P-AI
-    source=docs/roadmap/NETWORK-BENCHMARK-SCORING-PLAN.md:628 | source-partial | independently-verified=no | status=Partial 2026-12-22
+    source=docs/roadmap/NETWORK-BENCHMARK-SCORING-PLAN.md:628 | source-unmarked | independently-verified=no | status=none
 [x] NBS-28 | engine
     source=docs/roadmap/NETWORK-BENCHMARK-SCORING-PLAN.md:629 | source-claims-done | independently-verified=no | status=Done 2026-12-22
 [x] NBS-29 | IDE
@@ -2638,17 +2638,17 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
 [x] NBS-34 | engine
     source=docs/roadmap/NETWORK-BENCHMARK-SCORING-PLAN.md:635 | source-claims-done | independently-verified=no | status=Done 2026-12-22
 [ ] NBS-35 | P2P-AI
-    source=docs/roadmap/NETWORK-BENCHMARK-SCORING-PLAN.md:636 | source-partial | independently-verified=no | status=Partial 2026-12-22
+    source=docs/roadmap/NETWORK-BENCHMARK-SCORING-PLAN.md:636 | source-unmarked | independently-verified=no | status=none
 [ ] NBS-36 | P2P-AI
-    source=docs/roadmap/NETWORK-BENCHMARK-SCORING-PLAN.md:637 | source-partial | independently-verified=no | status=Partial 2026-12-22
+    source=docs/roadmap/NETWORK-BENCHMARK-SCORING-PLAN.md:637 | source-unmarked | independently-verified=no | status=none
 [ ] NBS-37 | engine, Private
     source=docs/roadmap/NETWORK-BENCHMARK-SCORING-PLAN.md:638 | source-partial | independently-verified=no | status=Partial 2026-12-22
 [ ] NBS-39 | P2P-AI
-    source=docs/roadmap/NETWORK-BENCHMARK-SCORING-PLAN.md:639 | source-partial | independently-verified=no | status=Partial 2026-12-22
+    source=docs/roadmap/NETWORK-BENCHMARK-SCORING-PLAN.md:639 | source-unmarked | independently-verified=no | status=none
 [ ] NBS-40 | engine, P2P-AI
-    source=docs/roadmap/NETWORK-BENCHMARK-SCORING-PLAN.md:640 | source-partial | independently-verified=no | status=Partial 2026-12-22
+    source=docs/roadmap/NETWORK-BENCHMARK-SCORING-PLAN.md:640 | source-unmarked | independently-verified=no | status=none
 [ ] NBS-41 | engine, P2P-AI
-    source=docs/roadmap/NETWORK-BENCHMARK-SCORING-PLAN.md:641 | source-partial | independently-verified=no | status=Partial 2026-12-22
+    source=docs/roadmap/NETWORK-BENCHMARK-SCORING-PLAN.md:641 | source-unmarked | independently-verified=no | status=none
 [ ] NBS-42 | P2P-AI, engine
     source=docs/roadmap/NETWORK-BENCHMARK-SCORING-PLAN.md:642 | source-unmarked | independently-verified=no | status=none
 [x] NBS-43 | engine
