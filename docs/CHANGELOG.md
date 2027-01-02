@@ -23,6 +23,17 @@
 - `nexus-distil claims` with a folder that does not exist names the folder, and `run --adapter` with a missing file says so and not `malformed`.
 - Documentation: the port in [`distil-auto`](commands/distil-auto.md) (11436), the program that runs benchmarks with `--model-cid`, a complete [`job-spec.json`](files/distil-record-formats.md), the systems whose power state is read, and two entries under "Files that move with it".
 
+## 2027-01-02 - Repairs found by the full run of the joint engine merge
+
+### Fixed
+- **Picture convolutions give the same bits whatever the number of processor threads.** The height of a band of rows
+  follows the thread count. A band so small that both sides of its matrix product were 64 or less was rounded differently
+  (by up to about 2e-4 on values near 219), so one picture setting could give other last bits on another computer.
+  Such a band is now filled up with zero columns. The test runs with 1, 4, 24, 64 and 256 threads.
+- **NEXUS Desktop (Rust) compiles again.** Two versions of the "suggested engine folder" (PRC-77) had been merged together.
+  The one that searches the folder only after the person agrees is kept, which is the one the setup page uses.
+- Two imports of the model hub tests, and the security reference in the first lines of four files.
+
 ## 2026-12-26 - Media recipes, a media queue for the assistant, a recipe gallery in Studio, licence checks for media models, and room for a picture before it is refused (LTX-D1, E6, E7, E12 to E15, E26, E34)
 
 ### Added
@@ -272,6 +283,11 @@ Run: [`2026-12-26_142346Z_catdb_5e71a77`](../HistoryTest/runs/2026-12-26_142346Z
   it could not measure its own memory. It reads it now. On macOS the proxy still refuses the clause.
 - Three tests failed on Windows although the code was right (the output form of newer Node, and a helper that exists on
   Unix only).
+
+## 2027-01-02 - Letter to the Kairos author corrected before sending (`FQK-2`)
+
+### Changed
+- `docs/roadmap/FOCUSQUEUE-KAIROS-CONCEPTS-PLAN.md` 9.3: the fork's main branch, the author's new Windows installer and the limits of the separation between the two sides are now stated as they are. Documentation only; nothing was sent.
 
 ## 2026-12-30 - Shared-prefix GQA (`LAT-10`, `RTM-10`, `SWP-R6`) and adaptive-depth helpers (`SWP-W1/W2/W3/W5`)
 
