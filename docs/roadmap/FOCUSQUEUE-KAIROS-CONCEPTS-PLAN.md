@@ -718,8 +718,8 @@ Check on the day it is sent:
 * This version of the plan is on the public main branch of nexus-engine and on the project website. Versions before
   the owner's decision said that we have no plan to change Kairos.
 * No public repository of ours still marks FocusQueue as MIT, as a port or as verified work (FQK-1 part b).
-* The letter still fits the fork: no build, release or download is published, and program changes are only on a branch
-  with a draft pull request there. If the work there has gone further, change the letter first.
+* The letter still fits the fork: no build, release or download is published, and what the letter says about the fork's
+  main branch and its change notices is still true. If the work there has gone further, change the letter first.
 * The contract page (4.7) is on the public main branch of nexus-engine, both links in the letter open without signing
   in, and the page and the letter say the same about where the page came from.
 * You agree with the paragraphs about the two sides and about 2026-12-23 (8.2 item 13). If not, take them out before you
@@ -731,71 +731,76 @@ Check on the day it is sent:
 >
 > Hello,
 >
-> I maintain NEXUS Engine (MIT or Apache-2.0) and P2P-AI-IDE (Apache-2.0). A third project, TandemForge, is private
-> for now. Your FocusQueue and Kairos-IDE have shaped several of our plans. I want to tell you what we have done, show
-> how we credit you, and hear your view on our next steps. Some work goes on while I wait: ideas built in our own
-> code, and work in an AGPL fork. If you object to showing Kairos in NEXUS, we keep it out of our public releases.
+> I maintain NEXUS Engine (MIT or Apache-2.0) and P2P-AI-IDE (Apache-2.0). A third project, TandemForge, is private for
+> now. Your FocusQueue and Kairos-IDE have shaped several of our plans. I want to tell you what we have done, show how
+> we credit you, and hear your view on our next steps. Some work goes on while I wait: ideas built in our own code, and
+> work in an AGPL fork. If you object to showing Kairos in NEXUS, we keep it out of our public releases.
 >
 > **What we have done so far**
 >
-> - We ship a "Today's focus" list. `CREDITS.md` and the source files credit FocusQueue for the idea. Two short
->   section names in our app match yours ("Today's focus" and "Rest of queue"), and so does the focus size of five.
->   Our IDE also uses the name "Today's focus". The desktop app of our nexus-p2p-network project has editable boards
->   based on the same idea, credited in its `CREDITS.md`. Tell me if you would like any of these changed.
+> - We ship a "Today's focus" list. `CREDITS.md` and the source files credit FocusQueue for the idea. Two short section
+>   names in our app match yours ("Today's focus" and "Rest of queue"), and so does the focus size of five. Our IDE also
+>   uses the name "Today's focus". The desktop app of our nexus-p2p-network project has editable boards based on the
+>   same idea, credited in its `CREDITS.md`. Tell me if you would like any of these changed.
 > - AI agents working for me read your public documents and parts of your public source, to understand how things
->   behave, and wrote a plan of ideas from that. The plan holds some facts learned from source files, and its section
->   1 gives examples. As far as I know, our own projects hold no code, prompts or test data from your repositories. If
->   you see anything that looks copied, tell me and we will remove it.
+>   behave, and wrote a plan of ideas from that. The plan holds some facts learned from source files, and its section 1
+>   gives examples. As far as I know, our own projects hold no code, prompts or test data from your repositories. If you
+>   see anything that looks copied, tell me and we will remove it.
 > - One mistake was ours. A registry entry, two of our site credits pages and generated planning tables in four public
->   repositories listed FocusQueue as MIT, as a port, or as verified work. FocusQueue has no licence, and we ported
->   none of it. We corrected these on 2026-12-22. The generated tables still have a column with words such as
->   "NativePort" in the FocusQueue rows, but each of these rows is now marked as ideas only, with no licence.
-> - I made a public fork of Kairos-IDE: `https://github.com/Shatoshinakamoto/Kairos-IDE`. It started as an exact copy
->   of your main branch at commit `70c2dd9b`.
+>   repositories listed FocusQueue as MIT, as a port, or as verified work. FocusQueue has no licence, and we ported none
+>   of it. We corrected these on 2026-12-22. The generated tables still have a column with words such as "NativePort" in
+>   the FocusQueue rows, but each of these rows is now marked as ideas only, with no licence.
+> - I made a public fork of Kairos-IDE: `https://github.com/Shatoshinakamoto/Kairos-IDE`. It started as an exact copy of
+>   your main branch at commit `70c2dd9b`.
 >
 > **What I would like to do next**
 >
-> - **Build more ideas in our own code, with credit.** Examples are short scoped facts with a start budget, honest
->   agent status, and a review tied to one commit before a push. The AI agents that write this code will work from our
->   plan and from pages made from your public documents.
-> - **Use the fork for an unofficial, changed version of Kairos under AGPL-3.0.** It is a whole program of its own,
->   not a plug-in. The first step is a Windows desktop build. We wrote a plan for it, and work on a first test build
->   has started. The plan and the changes are public, on a branch with a draft pull request in the fork. The main
->   branch there still equals yours at the commit above. Nothing has been released. The fork keeps your licence and
->   copyright notices, marks our changes with dated notices, and says that it is not affiliated with you. The test
->   build gets a working name of its own, so that nobody takes it for yours. The fork is never built into our MIT and
->   Apache programs. Problems with it belong on the fork's own issue page, not on yours. Before any build is
->   published, we will check that its failure reports cannot reach your repository.
-> - **List Kairos as an optional second IDE in NEXUS.** The person installs it. NEXUS would find it, ask for its
->   version and status, and open it. The tile shows a warning box (alpha, no sandbox of its own, login services, not
+> - **Build more ideas in our own code, with credit.** Examples are short scoped facts with a start budget, honest agent
+>   status, and a review tied to one commit before a push. The AI agents that write this code will work from our plan
+>   and from pages made from your public documents.
+> - **Use the fork for an unofficial, changed version of Kairos under AGPL-3.0.** It is a whole program of its own, not
+>   a plug-in. The first step is a Windows desktop build. We wrote a plan for it, and work on a first test build has
+>   started. The plan and the changes are public in the fork. Its main branch no longer equals yours: it now holds newer
+>   changes of yours, and also changes made on my side that we are still reviewing. Nothing has been released. The fork
+>   keeps your licence. In the work for the Windows build we mark our changes with dated notices and say that the fork
+>   is not affiliated with you. The other changes on the main branch may not have those notices yet. The test build gets
+>   a working name of its own, so that nobody takes it for yours. The fork is never built into our MIT and Apache
+>   programs. Problems with it belong on the fork's own issue page, not on yours. Before any build is published, we will
+>   check that its failure reports cannot reach your repository.
+> - **List Kairos as an optional second IDE in NEXUS.** The person installs it. NEXUS would find it, ask for its version
+>   and status, and open it. The tile shows a warning box (alpha, no sandbox of its own, login services, not
 >   affiliated). On Windows it could later open the unofficial build from the fork, clearly labelled as ours and not
 >   yours.
 >
-> This much is built today, besides the test work in the fork. NEXUS has a page where the person chooses the IDE. In
-> our public builds it shows only our own IDE. The Kairos tile exists only in builds that we make for testing, and it
-> cannot open Kairos. On Windows it only looks whether your command files are in the default place that your public
-> install guide names. NEXUS and our IDE can also hand a project to another program as a folder, in an open format of
-> our own. The plan holds two later ideas. One is a helper that downloads your source at a fixed commit so that the
-> person can build it. The other hands a task to Kairos through its command line.
+> This much is built today, besides the test work in the fork. NEXUS has a page where the person chooses the IDE. In our
+> public builds it shows only our own IDE. The Kairos tile exists only in builds that we make for testing, and it cannot
+> open Kairos. On Windows it only looks whether your command files are in the default place that your public install
+> guide names. NEXUS and our IDE can also hand a project to another program as a folder, in an open format of our own.
+> The plan holds two later ideas. One is a helper that downloads your source at a fixed commit so that the person can
+> build it. The other hands a task to Kairos through its command line.
 >
-> I direct both sides myself. My rule from now on is this. The AI agents that work on the fork change nothing in our
-> other repositories. The AI agents that write code for our other projects open neither your repositories nor the
-> fork. Only the agents that prepare the pages mentioned above read your public documents, and they do not open your
-> source code. This is a written instruction and not a technical lock.
+> I direct both sides myself. My rule is this. The AI agents that work on the fork change nothing in our other
+> repositories. The AI agents that write code for our other projects open neither your repositories nor the fork. Only
+> the agents that prepare the pages mentioned above read your public documents, and they do not open your source code.
+> This is a written instruction and not a technical lock.
 >
-> It was broken once. On 2026-12-23 another AI coding tool wrote a first version of these parts on my computer, where a
+> It has been broken. On 2026-12-23 another AI coding tool wrote a first version of these parts on my computer, where a
 > copy of your project lay. Its log shows that it opened four of your public documents and listed the file names of one
 > folder. We saw no source file being opened, but we read only one step of that log in detail. So the agent that works
 > on the fork compared every changed file with your whole project at the commit above. It found only common forms, such
 > as imports and standard patterns. The page to choose the IDE was then written again from our plan, by the agent that
 > had also made the plan and so had seen parts of your source before.
 >
+> Later, changes were added to the fork's main branch under my name, not by the agent that works on the fork. I cannot
+> show which tool wrote them. The other AI coding tool also writes code for our other projects, so I cannot promise that
+> the rule held. We have not compared what has been written for our other projects since then with your code.
+>
 > The two sides exchange plain messages about one thing: how NEXUS finds and opens a Windows build of the fork. The
-> agent that works on the fork reads your source code. It proposed three commands, a time option, a one-line answer
-> and an exit code for each result, and later some points that the fork needs. It says that its messages are in its
-> own words and hold none of your source. It also says that the option name and the exit code numbers in its first
-> message came from your public command guide, so we chose our own. On 2026-12-26 it compared the page with your
-> project and found nothing in common, but we do not call it a clean-room page. It is public:
+> agent that works on the fork reads your source code. It proposed three commands, a time option, a one-line answer and
+> an exit code for each result, and later some points that the fork needs. It says that its messages are in its own
+> words and hold none of your source. It also says that the option name and the exit code numbers in its first message
+> came from your public command guide, so we chose our own. On 2026-12-26 it compared the page with your project and
+> found nothing in common, but we do not call it a clean-room page. It is public:
 > <https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/files/external-ide-contract.md>. If anything there
 > looks taken from Kairos, tell me and we will change it.
 >
@@ -805,8 +810,8 @@ Check on the day it is sent:
 >    Kairos tile in NEXUS. Is there anything we should use or avoid in the fork's final name? A no to (c) keeps Kairos
 >    out of our public releases. As I understand the AGPL, (a) and (b) do not need your permission, but I want to know
 >    your view before we publish any build. If I hear nothing, we may go on, always marked as not affiliated with you.
-> 2. Are you or your contributors already making a Windows desktop package? If so, please tell me, so that we do not
->    do the same work twice.
+> 2. I see that you now have a Windows installer of your own. Is there anything our build should take from yours, or
+>    leave to yours, so that we do not do the same work twice?
 > 3. Will FocusQueue get a licence? A short written permission for its task file format alone would already help.
 > 4. Would you consider a written permission to use named parts of Kairos-IDE in our MIT and Apache projects, under
 >    Apache-2.0 or MIT? I would send a short list of files at a fixed commit, and you could say yes or no to each one.
@@ -915,3 +920,8 @@ from the author must say, and whether outside contributors to Kairos limit it.
   an outside agent's thread title also stays out of prompts. The thread that works on the fork then compared the 53 new
   or changed files of this part with Kairos too, partly by eye and partly by script, and found nothing that was taken
   over. The tests of this part also passed on a Windows PC. Nothing was sent to the author.
+* 2027-01-02: the letter in 9.3 corrected before it was sent. The fork's main branch no longer equals the original: it
+  holds newer changes of the original and changes made on the owner's side that the fork's thread is still reviewing. The
+  author's project now has its own Windows installer, so question 2 asks what to take from it. The paragraph about the
+  separation of the two sides now says that it cannot be promised for those later changes, and that our other projects
+  have not been compared with Kairos since. Nothing was sent to the author.
