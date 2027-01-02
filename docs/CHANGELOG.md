@@ -1,3 +1,8 @@
+## 2027-01-02 - Letter to the Kairos author corrected before sending (`FQK-2`)
+
+### Changed
+- `docs/roadmap/FOCUSQUEUE-KAIROS-CONCEPTS-PLAN.md` 9.3: the fork's main branch, the author's new Windows installer and the limits of the separation between the two sides are now stated as they are. Documentation only; nothing was sent.
+
 ## 2026-12-30 - Shared-prefix GQA (`LAT-10`, `RTM-10`, `SWP-R6`) and adaptive-depth helpers (`SWP-W1/W2/W3/W5`)
 
 ### Added
