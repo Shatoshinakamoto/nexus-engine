@@ -1,0 +1,11 @@
+id: 2027-01-02_134739Z_studio-media_6fe90be
+verdict: fail
+verdict_reason: The command ended with exit code 1.
+passed: 960
+failed: 0
+skipped: 2
+count_unit: tests
+exit_code: 1
+duration_s: 150.4
+commit: 6fe90be6c91c2d4cf7c8f12c5497fdd04fe40baa
+machine: cloud

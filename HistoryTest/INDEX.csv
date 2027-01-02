@@ -3021,3 +3021,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2027-01-02_131418Z_media-joint2_6108d04,2027-01-02T13:14:18Z,media-joint2,6108d04,claude/project-thread-teq3go,cloud container,fail,34,0,0,E2E tiers and UI tests on the second joint base
 2027-01-02_131548Z_media-joint2_6108d04,2027-01-02T13:15:48Z,media-joint2,6108d04,claude/project-thread-teq3go,cloud container,fail,,,,E2E tier 1 again after adding a file header
 2027-01-02_131635Z_media-joint2_6108d04,2027-01-02T13:16:35Z,media-joint2,6108d04,claude/project-thread-teq3go,cloud container,pass,,,,E2E tier 1 with the three missing headers added
+2027-01-02_134739Z_studio-media_6fe90be,2027-01-02T13:47:39Z,studio-media,6fe90be,studio-media-tools,cloud container,fail,960,0,2,Studio media tools card

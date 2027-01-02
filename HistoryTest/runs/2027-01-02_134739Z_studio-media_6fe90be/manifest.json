@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "186525f6c0e62f6411e24f9c23f2642a9a9da62a793544abf7fbc328a0f5101b",
+   "size": 1892
+  },
+  "command.txt": {
+   "sha256": "9a7e9f20512d3c4c8852667ef20e0d51736c211dfa8ad5180c979b9e15f268d2",
+   "size": 96
+  },
+  "environment.md": {
+   "sha256": "f6e679a781069862e2a6b94bf2703f51d7eb3f4bdf90d30bce6db8e79e951cc2",
+   "size": 202
+  },
+  "logs/output.log": {
+   "sha256": "2e672673f38db6382bdc09a4b9bf076c81927c5db001d222d9cfa3727f1e0c99",
+   "size": 292109
+  },
+  "results/summary.nxs": {
+   "sha256": "dfb24e2c2c5d08aa1b2db682d0f322f9d16804116dc69cd3158f995f340b013e",
+   "size": 384
+  },
+  "results/summary.txt": {
+   "sha256": "07bb8f1c28706ae8edb4d01db1280b86e69d55e374f77283078725f49ff253c5",
+   "size": 256
+  }
+ },
+ "previous": {
+  "manifest_sha256": "310bb54cfa6b8e426a32fa7b32e65f02b6bd2f6838419244b78b601fc9408bc2",
+  "run_id": "2027-01-02_131635Z_media-joint2_6108d04"
+ },
+ "run": {
+  "area": "studio-media",
+  "branch_or_pr": "studio-media-tools",
+  "collected_utc": "",
+  "commit": "6fe90be6c91c2d4cf7c8f12c5497fdd04fe40baa",
+  "count_unit": "tests",
+  "date_utc": "2027-01-02T13:47:39Z",
+  "dirty": true,
+  "duration_s": 150.4,
+  "exit_code": 1,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2027-01-02_134739Z_studio-media_6fe90be",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 960,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "secret": 1
+   }
+  },
+  "requested_by": "claude",
+  "shortened_logs": [],
+  "skipped": 2,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Studio media tools card",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 1."
+ },
+ "schema": 1
+}

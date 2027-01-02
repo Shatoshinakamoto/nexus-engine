@@ -48,7 +48,7 @@ explicitly PLANNED scopes need docs and are labeled as not yet tested.
 | F-37 | Merge, Fuse & Quantize Conversion Tooling (`crates/nexus-runtime`, `research/`) | UNX-P0..P9 (code merged; real-run verification PLANNED) | `docs/qa/real-run/README.md` | `planned; no test yet` | 5 |
 | F-38 | UNX Desktop Hand-over Surfaces (`claude-ui`, `claude-rust`) | UNX-P0..P9 (code merged; real-run verification PLANNED) | `docs/project-memory/memory/w8-roadmap-verification.md` | `planned; no test yet` | 12 |
 
-**Features tracked:** 38 · **HTTP routes:** 665 (`86` proxy + `579` runtime) · **CLI commands:** 13
+**Features tracked:** 38 · **HTTP routes:** 674 (`86` proxy + `588` runtime) · **CLI commands:** 13
 
 ## HTTP surface (`crates/nexus-proxy/src/server.rs`)
 
@@ -268,6 +268,15 @@ explicitly PLANNED scopes need docs and are labeled as not yet tested.
 | `GET /v1/nexus/media/consent` | yes |
 | `POST /v1/nexus/media/consent` | yes |
 | `POST /v1/nexus/media/consent/revoke` | yes |
+| `POST /v1/nexus/media/consent/spoken/start` | yes |
+| `POST /v1/nexus/media/consent/spoken/finish` | yes |
+| `POST /v1/nexus/media/consent/export` | yes |
+| `POST /v1/nexus/media/consent/import` | yes |
+| `GET /v1/nexus/media/tools` | yes |
+| `POST /v1/nexus/media/flow/check` | yes |
+| `POST /v1/nexus/media/flow/run` | yes |
+| `GET /v1/nexus/media/flow/jobs/:id` | yes |
+| `POST /v1/nexus/media/flow/cancel` | yes |
 | `POST /v1/nexus/media/job-check` | yes |
 | `POST /v1/nexus/production/consent-check` | yes |
 | `POST /v1/nexus/production/consent/quarantine` | yes |
@@ -745,4 +754,4 @@ explicitly PLANNED scopes need docs and are labeled as not yet tested.
 
 ## Result
 
-**Every scope documented** — 38 features; implemented scopes have test references, planned scopes are labeled, 665 routes and 13 CLI commands documented.
+**Every scope documented** — 38 features; implemented scopes have test references, planned scopes are labeled, 674 routes and 13 CLI commands documented.
