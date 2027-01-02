@@ -1,3 +1,4 @@
+//! **Not connected (PRC-78):** no program, route or page uses this module yet; only its tests or examples do.
 // =============================================================================
 // File: crates/nexus-runtime/src/error_cluster_and_blackboard.rs
 // Purpose: Complementary pure-Rust, bounded modules extending

@@ -1,0 +1,98 @@
+warning: unused workspace dependency `nexus-ir`
+  --> Cargo.toml:96:1
+   |
+96 | nexus-ir = { path = "crates/nexus-ir" }
+   | ^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_dependencies` is set to `warn` by default
+help: consider removing the workspace dependency `nexus-ir`
+warning: unused workspace dependency `nexus-proxy`
+  --> Cargo.toml:95:1
+   |
+95 | nexus-proxy = { path = "crates/nexus-proxy" }
+   | ^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `nexus-proxy`
+warning: unused field `authors` in `workspace.package`
+  --> Cargo.toml:88:1
+   |
+88 | authors = ["NEXUS Engine Contributors"]
+   | ^^^^^^^
+   |
+   = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
+help: consider removing the field `workspace.package.authors`
+warning: workspace (manifest) generated 3 warnings
+   Compiling nexus-embodb v0.1.0 (/home/user/nexus-engine/crates/nexus-embodb)
+   Compiling nexus-store v0.1.0 (/home/user/nexus-engine/crates/nexus-store)
+   Compiling nexus-airlock v0.1.0 (/home/user/nexus-engine/crates/nexus-airlock)
+   Compiling nexus-share v0.1.0 (/home/user/nexus-engine/crates/nexus-share)
+   Compiling nexus-bench v0.1.0 (/home/user/nexus-engine/crates/nexus-bench)
+   Compiling nexus-p2p-profile v0.1.0 (/home/user/nexus-engine/crates/nexus-p2p-profile)
+   Compiling nexus-catdb v0.1.0 (/home/user/nexus-engine/crates/nexus-catdb)
+   Compiling nexus-detect v0.1.0 (/home/user/nexus-engine/crates/nexus-detect)
+   Compiling nexus-ollama v0.1.0 (/home/user/nexus-engine/crates/nexus-ollama)
+   Compiling nexus-sitelearn v0.1.0 (/home/user/nexus-engine/crates/nexus-sitelearn)
+   Compiling nexus-mesh v0.1.0 (/home/user/nexus-engine/crates/nexus-mesh)
+   Compiling nexus-router9 v0.1.0 (/home/user/nexus-engine/crates/nexus-router9)
+   Compiling nexus-distil v0.1.0 (/home/user/nexus-engine/crates/nexus-distil)
+   Compiling nexus-swarm v0.1.0 (/home/user/nexus-engine/crates/nexus-swarm)
+   Compiling nexus-packer v0.1.0 (/home/user/nexus-engine/crates/nexus-packer)
+   Compiling nexus-runtime v0.1.0 (/home/user/nexus-engine/crates/nexus-runtime)
+    Finished `test` profile [unoptimized] target(s) in 5m 17s
+     Running unittests src/lib.rs (/dev/shm/tgt/debug/build/nexus-runtime/3e3d7e9652e8dd0b/out/nexus_runtime-3e3d7e9652e8dd0b)
+
+running 50 tests
+test backend_protocol::tests::sandboxed_chat_template_renders_and_blocks_dunder_escapes ... ok
+test dataset_ledger_export::fmt19_tests::fmt19_refuses_unknown_export_licence ... ok
+test dataset_ledger_export::fmt19_tests::fmt19_refuses_row_without_known_licence ... ok
+test dataset_ledger_export::fmt19_tests::fmt19_export_qualifies_known_licence_and_trust ... ok
+test ecosystem_interop_and_mesh::tests::an_entry_without_a_licence_is_ideas_only_and_the_other_way_round ... ok
+test embodb_nxdb::tests::answers_are_checked ... ok
+test grow_nxm::licence_tests::compound_expressions_are_parenthesised ... ok
+test grow_nxm::licence_tests::nc_donor_is_not_laundered ... ok
+test grow_nxm::licence_tests::rail_keeps_commercial_but_not_permissive ... ok
+test grow_nxm::licence_tests::same_licence_everywhere_is_kept ... ok
+test grow_nxm::licence_tests::unknown_donor_makes_the_whole_unknown ... ok
+test grow_nxm::licence_tests::missing_file_source_is_unknown ... ok
+test licence_gate::tests::card_licence_accepted_denied_and_unknown ... ok
+test licence_gate::tests::a_model_named_on_the_command_line_follows_the_rule ... ok
+test licence_gate::tests::ollama_layer_text_decides_ollama_models ... ok
+test licence_gate::tests::invalid_lists_fail_closed ... ok
+test licence_gate::tests::unset_means_gate_off ... ok
+test licence_gate::tests::describe_reports_registry_id_and_source_without_paths ... ok
+test licence_gate::tests::valid_list_is_normalised ... ok
+test lmstudio_api::tests::think_tags_split_even_across_pieces ... ok
+test polyglot_p2p_and_dreaming::tests::polyglot_transports_and_tandemforge_dream_autopilot_enforce_sandbox_and_uacl ... ok
+test production_consent::tests::the_sensitive_tags_follow_the_dataset ... ok
+test sandbox_profile::tests::every_run_has_its_own_name ... ok
+test sandbox_profile::tests::names_of_other_programs_are_never_ours ... ok
+test produced_component::cmp12_tests::cmp12_conflicting_licences_block_export ... ok
+test sandboxed_converter::real_escape_tests::child_hardening_seccomp_filter_blocks_exec_write_unlink_and_network ... ok
+test produced_component::cmp12_tests::cmp12_unknown_dataset_licence_blocks_export ... ok
+test licence_gate::tests::pool_exclude_only_optional_composite_parts ... ok
+test sandboxed_converter::real_escape_tests::real_converter_garbage_output_is_not_accepted ... ok
+test sandboxed_converter::real_escape_tests::real_converter_cannot_exhaust_memory_or_file_size_quietly ... ok
+test sandboxed_converter::real_escape_tests::real_converter_good_output_is_accepted ... ok
+test sandboxed_converter::tests::allowlist_validation_refuses_bad_converters ... ok
+test sandboxed_converter::tests::argv_and_env_are_fixed_and_display_safe ... ok
+test sandboxed_converter::tests::display_safe_reason_keeps_the_cause_and_drops_paths ... ok
+test sandboxed_converter::tests::output_verification_accepts_only_safe_formats ... ok
+test sandboxed_converter::tests::refusal_classes_hold_before_any_spawn ... ok
+test sandboxed_converter::tests::seccomp_program_denies_the_named_calls_and_lets_the_converter_start ... ok
+test sandboxed_converter::tests::stderr_sanitisation_drops_paths_and_control_bytes ... ok
+test sandboxed_converter::tests::the_profile_label_says_what_this_build_applies ... ok
+test sandboxed_converter::real_escape_tests::real_converter_cannot_open_a_network_socket ... ok
+test speech_production_backend::run30_tests::the_sandbox_converts_a_published_ckpt_to_safetensors ... ok
+test syscall_policy::tests::a_stricter_sandbox_refuses_everything_that_a_looser_one_refuses ... ok
+test syscall_policy::tests::every_sandbox_refuses_the_network_queues_other_processes_and_kernel_controls ... ok
+test syscall_policy::tests::filters::reading_sandboxes_open_for_reading_only ... ok
+test tags::tests::error_messages_carry_no_detail ... ok
+test tags::tests::relative_paths_are_allow_listed ... ok
+test tags::tests::taxonomy_lists_are_non_empty_and_user_labels_filter_unknown_ids ... ok
+test sandboxed_converter::tests::the_real_spawn_holds_the_fds_and_the_profile_and_refuses_the_stub_output ... ok
+test sandboxed_converter::real_escape_tests::real_converter_denied_other_processes_namespaces_and_queued_io ... ok
+test sandboxed_converter::real_escape_tests::real_converter_that_hangs_or_floods_stderr_is_cut_off ... ok
+
+test result: ok. 50 passed; 0 failed; 0 ignored; 0 measured; 1745 filtered out; finished in 15.29s
+
+done

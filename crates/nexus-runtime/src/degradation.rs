@@ -1,3 +1,4 @@
+//! **Not connected (PRC-78):** no program, route or page uses this module yet; only its tests or examples do.
 // =============================================================================
 // File: crates/nexus-runtime/src/degradation.rs
 // Purpose: The runtime's view of the degradation ladder (fourth mode CAP-440). The ladder itself

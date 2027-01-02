@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "fd2d6f887a7f93366620e463cfd90d161e44ef25ad150addd36138ae0e431b1b",
+   "size": 1330
+  },
+  "command.txt": {
+   "sha256": "4607edfaf61432e7ac64c6f663c55d23f9b9b2f4c324a6dc794ac08555dd9185",
+   "size": 158
+  },
+  "environment.md": {
+   "sha256": "86a39de08f608d1db4626705f33163d947b0bb025847f33c3c437797d8841b17",
+   "size": 195
+  },
+  "logs/output.log": {
+   "sha256": "b8ac897cf355fa01664f2140561c01c8528534bc9160ed6a9be39b2cfa0151f1",
+   "size": 2870
+  },
+  "results/summary.txt": {
+   "sha256": "135e7e26763b4e1b60850ac63e31c761e8fe2dc0403f704256189cd32c781093",
+   "size": 249
+  }
+ },
+ "previous": {
+  "manifest_sha256": "5736fc05e552e4d37840e1ae84a91eaad3f1007db12a84cdf46153ca44bfa5ad",
+  "run_id": "2026-12-26_161440Z_runtime_576df40"
+ },
+ "run": {
+  "area": "share",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "576df40696ad3ffc4cff3e58c9861dca5e4db937",
+  "count_unit": "packages",
+  "date_utc": "2026-12-26T16:15:28Z",
+  "dirty": false,
+  "duration_s": 8.1,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-26_161528Z_share_576df40",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 92,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Hub gate with keeping items (CSH-51, CSH-52)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

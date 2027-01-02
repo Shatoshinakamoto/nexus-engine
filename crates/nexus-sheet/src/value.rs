@@ -166,12 +166,20 @@ pub fn mul(a: &Num, b: &Num, div: bool) -> Result<Num, String> {
     } else {
         a.dim.times(b.dim)
     };
+    if !dim.in_range() {
+        return Err("unit power too large".into());
+    }
+    // Absolute form of the same first-order rule: the relative form divides by the value and fails at 0 ± u.
     let unc = match (a.unc, b.unc) {
         (None, None) => None,
         (ua, ub) => {
-            let ra = ua.map(|u| u / a.f().abs()).unwrap_or(0.0);
-            let rb = ub.map(|u| u / b.f().abs()).unwrap_or(0.0);
-            Some(v.to_f64().unwrap_or(f64::NAN).abs() * (ra * ra + rb * rb).sqrt())
+            let (x, y) = (a.f().abs(), b.f().abs());
+            let (ua, ub) = (ua.unwrap_or(0.0), ub.unwrap_or(0.0));
+            Some(if div {
+                (ua / y).hypot(x * ub / (y * y))
+            } else {
+                (ua * y).hypot(x * ub)
+            })
         }
     };
     let hint = hint_for(dim, &a.hint, &b.hint, if div { "/" } else { "*" });
@@ -205,12 +213,14 @@ pub fn pow(a: &Num, e: &Num) -> Result<Num, String> {
             dim.per(a.dim)
         };
     }
-    if dim.0.iter().any(|x| x.abs() > 8) {
+    if !dim.in_range() {
         return Err("unit power too large".into());
     }
-    let unc = a
-        .unc
-        .map(|u| (n as f64).abs() * v.to_f64().unwrap_or(f64::NAN).abs() * u / a.f().abs());
+    // |n| * |a|^(n-1) * u: also defined at a = 0 for whole powers above 0.
+    let unc = a.unc.map(|u| match n {
+        0 => 0.0,
+        n => f64::from(n.abs()) * a.f().abs().powi(n - 1) * u,
+    });
     Num {
         v,
         unc,

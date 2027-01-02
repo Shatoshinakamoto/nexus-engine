@@ -534,6 +534,37 @@ fn estimate_memory_tokens(text: &str) -> usize {
     estimated.max(1)
 }
 
+/// Share of a request's content words a tool card must contain to be a confident hit without a matching tag or name.
+const MIN_WORD_COVERAGE: f64 = 0.4;
+
+/// Words that say nothing about what a request is for.
+const FILLER_WORDS: &[&str] = &[
+    "a", "all", "an", "and", "any", "are", "as", "at", "be", "by", "can", "do", "for", "from",
+    "get", "how", "i", "in", "into", "is", "it", "its", "me", "my", "need", "of", "on", "or",
+    "our", "please", "some", "that", "the", "this", "to", "use", "using", "want", "what", "with",
+    "you", "your",
+];
+
+/// The different words of `text` that carry meaning, lower-cased, without a plural `s`; at most 64 (CWE-400).
+fn content_words(text: &str) -> BTreeSet<String> {
+    text.split(|c: char| !c.is_alphanumeric())
+        .map(str::to_lowercase)
+        .filter(|w| !w.is_empty() && !FILLER_WORDS.contains(&w.as_str()))
+        .map(|w| match w.strip_suffix('s') {
+            Some(stem) if stem.chars().count() >= 3 && !stem.ends_with('s') => stem.to_string(),
+            _ => w,
+        })
+        .take(64)
+        .collect()
+}
+
+/// Share (0 to 1) of `words` that `text` contains; 0 for no words.
+fn word_coverage(words: &BTreeSet<String>, text: &str) -> f64 {
+    let have = content_words(text);
+    let hits = words.iter().filter(|w| have.contains(*w)).count();
+    hits as f64 / words.len().max(1) as f64
+}
+
 /// Sanitizes an arbitrary user or LLM search string into a safe FTS5 `MATCH`
 /// disjunction expression (`"token1" OR "token2"`).
 ///
@@ -1827,7 +1858,8 @@ impl NexusStore {
     ///
     /// # Security
     /// - Sanitizes FTS5 queries via [`sanitize_fts5_query`] and binds parameters (`CWE-89`).
-    /// - Marks `low_confidence: true` when fused score `< LOW_ROUTING_CONFIDENCE_THRESHOLD` (`EC-02`).
+    /// - Marks `low_confidence: true` when fused score `< LOW_ROUTING_CONFIDENCE_THRESHOLD` (`EC-02`), and when the
+    ///   card shares neither a tag, nor its name, nor [`MIN_WORD_COVERAGE`] of the request's words.
     pub fn route_tools(
         &self,
         query: &str,
@@ -1879,6 +1911,7 @@ impl NexusStore {
             .collect::<Result<Vec<_>, _>>()?;
 
         let query_lower = query.to_lowercase();
+        let query_words = content_words(query);
         let mut scored: Vec<ScoredToolCard> = Vec::with_capacity(candidates.len());
 
         for card in candidates {
@@ -1916,7 +1949,12 @@ impl NexusStore {
             let tag_boost = ((tag_hits as f64) * 0.5).min(1.0);
 
             let fused_score = 0.50 * bm25_norm + 0.35 * vec_sim + 0.15 * tag_boost;
-            let low_confidence = fused_score < LOW_ROUTING_CONFIDENCE_THRESHOLD;
+            // The word score is relative to the best hit, so the best card always gets 0.5 however little it has in
+            // common with the request. Confidence therefore also needs a named tag or tool, or a fair share of the
+            // request's own words.
+            let covered = word_coverage(&query_words, &combined_text);
+            let low_confidence = fused_score < LOW_ROUTING_CONFIDENCE_THRESHOLD
+                || (tag_hits == 0 && covered < MIN_WORD_COVERAGE);
 
             scored.push(ScoredToolCard {
                 card,
@@ -2763,6 +2801,20 @@ mod tests {
         assert_eq!(routed.len(), 3);
         assert_eq!(routed[0].card.id, "db:execute_sql");
         assert!(!routed[0].low_confidence);
+
+        // One filler word in common ("with", "a") is not a match, whatever the ranking says.
+        for off_topic in ["bake a cake with the oven", "a", "book me a table to eat"] {
+            let r = store.route_tools(off_topic, None, 3).expect("route_tools");
+            assert!(r.iter().all(|c| c.low_confidence), "{off_topic}: {r:?}");
+        }
+        for on_topic in [
+            "read a file from disk",
+            "show the git status",
+            "list running containers",
+        ] {
+            let r = store.route_tools(on_topic, None, 3).expect("route_tools");
+            assert!(!r[0].low_confidence, "{on_topic}: {r:?}");
+        }
     }
 
     #[test]

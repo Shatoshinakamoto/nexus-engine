@@ -1,3 +1,4 @@
+//! **Not connected (PRC-78):** no program, route or page uses this module yet; only its tests or examples do.
 // =============================================================================
 // File: crates/nexus-runtime/src/spatial_eval.rs
 // Purpose: SPATIAL-07 (U39) — deterministic evaluation comparator for base vs.

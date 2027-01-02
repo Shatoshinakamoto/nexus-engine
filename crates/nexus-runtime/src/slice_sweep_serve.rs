@@ -1,3 +1,4 @@
+//! **Not connected (PRC-78):** no program, route or page uses this module yet; only its tests or examples do.
 // =============================================================================
 // File: crates/nexus-runtime/src/slice_sweep_serve.rs
 // Purpose: RCR-7 — slice-swept serving planner for models larger than RAM so

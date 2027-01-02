@@ -1,3 +1,4 @@
+//! **Not connected (PRC-78):** no program, route or page uses this module yet; only its tests or examples do.
 // =============================================================================
 // File: crates/nexus-runtime/src/opensandbox_contract.rs
 // Purpose: Section A-2 / A-6 / ECO-REF-04 — clean-room, Apache-2.0-aligned

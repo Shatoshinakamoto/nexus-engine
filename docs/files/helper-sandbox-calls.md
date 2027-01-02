@@ -24,9 +24,13 @@ whichever call asks for it.
 | Helper | Linux on x86_64 | Windows | macOS and other processors |
 |---|---|---|---|
 | PyTorch converter, document converter (`nexus-docconv`) | sandbox on this page | AppContainer and Job Object (`sandbox_windows.rs`) | not started |
-| `nxdb` when it changes a store or an embodied memory | sandbox on this page and Landlock; not started without Landlock | AppContainer and Job Object, may change only its store | not started |
+| `nxdb` when it changes a store or an embodied memory | sandbox on this page and Landlock; not started without Landlock | AppContainer and Job Object, may change only its store, and only during this run | not started |
 | Tesseract, dream verifier, Piper, voice cloning, services with an isolation profile | sandbox on this page | not started | not started |
 | **`nxdb` when it reads a store or an embodied memory** | sandbox on this page | **started without a sandbox** | **started without a sandbox** |
+
+On Windows every run gets an AppContainer of its own (`RunProfile`). When the run ends, its right on the store or memory
+folder is taken back and the container is deleted. A container that a killed runtime left behind is removed when the next
+runtime starts its first helper.
 
 The last row is an accepted risk ([SECURITY-LOG.md](../SECURITY-LOG.md), 2026-12-13): a store is a file that this
 computer wrote or that the person chose. The helper still gets a fixed command line, an empty environment, a
@@ -173,9 +177,13 @@ needs an assessment.
 
 ## Known limits
 
-- **Signals and priorities.** `ReadOnly`, `StoreWriter`, `GpuHelper` and `ConverterStart` leave `STEERING` open. A
-  helper that was taken over could stop other programs of the same person. It cannot read or change them. From Linux
-  6.12 on, Landlock (its version 6) can keep signals inside a sandbox; that would be the next step.
+- **Signals on older kernels.** `ReadOnly`, `StoreWriter`, `GpuHelper` and `ConverterStart` leave `STEERING` open, because
+  a helper must be able to end a program that it started. Since 2026-12-26 Landlock keeps the signals inside: a helper can
+  signal only itself and the programs it started, and a signal to another program answers `EPERM`. This needs Linux 6.12
+  (Landlock version 6, [kernel documentation](https://docs.kernel.org/userspace-api/landlock.html)). On an older kernel a
+  helper that was taken over could still stop other programs of the same person. `GET /v1/nexus/isolation` says which it is:
+  `signals_stay_inside` is `true` or `false`.
+- **Priorities.** Those four can still ask for and lower the priority of other programs of the same person.
 - **Reading files.** `ReadOnly`, `GpuHelper` and the converter can read the files that the person can read. They have
   no network to send them to. The store writer is held to its folders by Landlock.
 - **What a path names.** A filter sees numbers, not paths. Where the path matters, a second layer is needed (Landlock),

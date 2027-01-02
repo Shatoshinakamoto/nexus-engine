@@ -1,0 +1,11 @@
+id: 2026-12-26_210402Z_detect_2ac1911
+verdict: partial
+verdict_reason: One test set was not run here
+passed: 1038
+failed: 0
+skipped: 11
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 2ac19118af5c72b557e2194586d7b76993b26190
+machine: cloud
