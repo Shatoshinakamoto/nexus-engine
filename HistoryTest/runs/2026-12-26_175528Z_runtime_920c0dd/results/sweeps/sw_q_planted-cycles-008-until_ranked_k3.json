@@ -1,0 +1,16 @@
+[
+ {
+  "answer": "1887",
+  "cycle": 0,
+  "generated_tokens": 64,
+  "ms": 27149.977041,
+  "outcome": "grounded",
+  "prompt_tokens": 284,
+  "raw": "ANSWER: 1887\nEVIDENCE: \"The bridge over the Elm river was built in 1887 by the engineer Tomas Brel.\"\n\nNOTE: The bridge over the Elm river was built in 1887, as stated in Section 10 of the given excerpts.",
+  "slice_ids": [
+   "s10",
+   "s04",
+   "s08"
+  ]
+ }
+]

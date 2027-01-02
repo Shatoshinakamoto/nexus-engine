@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "e0cc64a2bb442af3148a8e8755f7f613fd57c0e6229a3f6a3d86979096635c38",
+   "size": 2018
+  },
+  "artifacts/desktop-checks.sh": {
+   "sha256": "3a332c5b3c7bc84ae0c4d2216dd7c1de8c94db4447fa8f5fc2f8e744e41e2ab9",
+   "size": 622
+  },
+  "command.txt": {
+   "sha256": "1e48f1deaa037f97140f0e4b899d90ef541ade11778b57e46590f612fa5618df",
+   "size": 103
+  },
+  "environment.md": {
+   "sha256": "550c60b6f394f8bb9d815ec5102d8342d1803896cf29071dd24d691e40dc720a",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "9f03836b24778f6064d8dc443f1e6f2f69667aade50dc760a3dc908427745ba9",
+   "size": 177406
+  },
+  "results/summary.txt": {
+   "sha256": "bd64f12505e20a43f454b1af8015ce2cb30eab2dd053a44ecc8f9f2674d5551a",
+   "size": 250
+  }
+ },
+ "previous": {
+  "manifest_sha256": "f657c36d86c17bf35835093f3b76b07b64787cd0ab02455db8e10e94333d3ca9",
+  "run_id": "2026-12-22_190406Z_runtime-nxdb49-heal-real-pc_0bc2a85"
+ },
+ "run": {
+  "area": "desktop",
+  "branch_or_pr": "main",
+  "collected_utc": "",
+  "commit": "5231bc4f6e2bd2c4554a82cc3466526f9d3eea45",
+  "count_unit": "tests",
+  "date_utc": "2026-12-26T14:19:10Z",
+  "dirty": false,
+  "duration_s": 30.0,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-26_141910Z_desktop_5231bc4",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 789,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Plan decentralized community sharing hub",
+  "shortened_logs": [],
+  "skipped": 2,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Desktop page with My community items: types, build, texts, unit tests (CSH-46, CSH-48)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

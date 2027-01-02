@@ -76,7 +76,8 @@ impl Norm {
 
 struct MoeMlp {
     router: Linear,
-    gate_exps: Tensor,
+    /// `None`: the experts are plain GELU layers (nomic-embed-text v2); else SwiGLU.
+    gate_exps: Option<Tensor>,
     up_exps: Tensor,
     down_exps: Tensor,
     top_k: usize,
@@ -246,7 +247,7 @@ impl BertEncoder {
                     attn_norm: Some(norm(&p("attn_output_norm"), h)?),
                     ffn: BlockFfn::Moe(MoeMlp {
                         router: lin(&p("ffn_gate_inp"), ne, h)?,
-                        gate_exps: need(&p("ffn_gate_exps.weight"), &[ne, ef, h])?,
+                        gate_exps: get(&p("ffn_gate_exps.weight"), &[ne, ef, h])?,
                         up_exps: need(&p("ffn_up_exps.weight"), &[ne, ef, h])?,
                         down_exps: need(&p("ffn_down_exps.weight"), &[ne, h, ef])?,
                         top_k: spec.expert_used_count,
@@ -260,7 +261,12 @@ impl BertEncoder {
                     attn_norm: Some(norm(&p("attn_output_norm"), h)?),
                     ffn: BlockFfn::Dense {
                         up: lin(&p("ffn_up"), f, h)?,
-                        gate: if spec.is_nomic() || spec.is_jina() {
+                        // A `nomic-bert-moe` file without gates has plain GELU layers; every other family that has
+                        // gates must carry them.
+                        gate: if (spec.is_nomic() || spec.is_jina())
+                            && !(spec.family == "nomic-bert-moe"
+                                && file.tensor_entry(&p("ffn_gate.weight")).is_none())
+                        {
                             Some(lin(&p("ffn_gate"), f, h)?)
                         } else {
                             None
@@ -527,18 +533,18 @@ impl BertEncoder {
                         let x_t = x.narrow(0, t, 1).map_err(ce)?;
                         let mut acc = Tensor::zeros((1, h), x.dtype(), &self.device).map_err(ce)?;
                         for &(e, w) in indexed.iter().take(moe.top_k) {
-                            let g_w = moe.gate_exps.get(e).map_err(ce)?;
                             let u_w = moe.up_exps.get(e).map_err(ce)?;
                             let d_w = moe.down_exps.get(e).map_err(ce)?;
-                            let g = candle_nn::ops::silu(
-                                &x_t.matmul(&g_w.t().map_err(ce)?).map_err(ce)?,
-                            )
-                            .map_err(ce)?;
                             let u = x_t.matmul(&u_w.t().map_err(ce)?).map_err(ce)?;
-                            let o_e = (g * u)
-                                .map_err(ce)?
-                                .matmul(&d_w.t().map_err(ce)?)
-                                .map_err(ce)?;
+                            let act = match &moe.gate_exps {
+                                Some(gates) => {
+                                    let g_w = gates.get(e).map_err(ce)?;
+                                    let g = x_t.matmul(&g_w.t().map_err(ce)?).map_err(ce)?;
+                                    (candle_nn::ops::silu(&g).map_err(ce)? * u).map_err(ce)?
+                                }
+                                None => u.gelu_erf().map_err(ce)?,
+                            };
+                            let o_e = act.matmul(&d_w.t().map_err(ce)?).map_err(ce)?;
                             acc = (acc + (o_e * (w as f64)).map_err(ce)?).map_err(ce)?;
                         }
                         tok_outs.push(acc);
@@ -783,8 +789,9 @@ mod tests {
                             w: w(ne, h, 0.25),
                             b: None,
                         },
-                        gate_exps: Tensor::from_vec(vec![0.1f32; ne * ef * h], (ne, ef, h), &d)
-                            .unwrap(),
+                        gate_exps: Some(
+                            Tensor::from_vec(vec![0.1f32; ne * ef * h], (ne, ef, h), &d).unwrap(),
+                        ),
                         up_exps: Tensor::from_vec(vec![0.1f32; ne * ef * h], (ne, ef, h), &d)
                             .unwrap(),
                         down_exps: Tensor::from_vec(vec![0.1f32; ne * h * ef], (ne, h, ef), &d)

@@ -1,0 +1,11 @@
+id: 2026-12-26_184005Z_claude-rust_c61ca41
+verdict: pass
+verdict_reason: not recorded
+passed: 1260
+failed: 0
+skipped: 20
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: c61ca415a2ebe04d42c842e9dc245b14eb5783de
+machine: cloud

@@ -1,0 +1,16 @@
+[
+ {
+  "answer": "Mara Lind",
+  "cycle": 0,
+  "generated_tokens": 53,
+  "ms": 20461.19178,
+  "outcome": "grounded",
+  "prompt_tokens": 304,
+  "raw": "ANSWER: Mara Lind\nEVIDENCE: \"The lighthouse keeper, Mara Lind, was born in the village of Kestrel Bay.\"\n\nNOTE: The lighthouse keeper's name is mentioned in the third excerpt, which provides the answer to the question.",
+  "slice_ids": [
+   "s00",
+   "s01",
+   "s02"
+  ]
+ }
+]

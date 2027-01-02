@@ -1,0 +1,600 @@
+warning: unused workspace dependency `nexus-ir`
+  --> Cargo.toml:96:1
+   |
+96 | nexus-ir = { path = "crates/nexus-ir" }
+   | ^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_dependencies` is set to `warn` by default
+help: consider removing the workspace dependency `nexus-ir`
+warning: unused workspace dependency `nexus-proxy`
+  --> Cargo.toml:95:1
+   |
+95 | nexus-proxy = { path = "crates/nexus-proxy" }
+   | ^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `nexus-proxy`
+warning: unused field `authors` in `workspace.package`
+  --> Cargo.toml:88:1
+   |
+88 | authors = ["NEXUS Engine Contributors"]
+   | ^^^^^^^
+   |
+   = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
+help: consider removing the field `workspace.package.authors`
+warning: workspace (manifest) generated 3 warnings
+   Compiling proc-macro2 v1.0.107
+   Compiling quote v1.0.47
+   Compiling unicode-ident v1.0.27
+   Compiling libc v0.2.191
+   Compiling cfg-if v1.0.5
+   Compiling find-msvc-tools v0.1.15
+   Compiling shlex v2.0.1
+   Compiling bitflags v2.13.2
+   Compiling typenum v1.20.1
+   Compiling smallvec v1.16.6
+   Compiling syn v3.0.10
+   Compiling syn v2.0.119
+   Compiling version_check v0.9.5
+   Compiling jobserver v0.1.35
+   Compiling log v0.4.35
+   Compiling cc v1.11.2
+   Compiling serde_core v1.0.230
+   Compiling pkg-config v0.3.34
+   Compiling once_cell v1.21.4
+   Compiling libm v0.2.16
+   Compiling autocfg v1.5.1
+   Compiling num-traits v0.2.19
+   Compiling memchr v2.8.3
+   Compiling itoa v1.0.19
+   Compiling serde v1.0.230
+   Compiling subtle v2.6.1
+   Compiling generic-array v0.14.7
+   Compiling zerocopy v0.8.66
+   Compiling zerocopy-derive v0.8.66
+   Compiling bytemuck_derive v1.12.1
+   Compiling serde_derive v1.0.230
+   Compiling equivalent v1.0.3
+   Compiling foldhash v0.2.0
+   Compiling allocator-api2 v0.2.22
+   Compiling crypto-common v0.1.7
+   Compiling getrandom v0.2.17
+   Compiling zeroize_derive v1.5.0
+   Compiling bytemuck v1.25.2
+   Compiling zmij v1.0.23
+   Compiling zeroize v1.9.2
+   Compiling hashbrown v0.17.1
+   Compiling serde_json v1.0.157
+   Compiling block-buffer v0.10.4
+   Compiling parking_lot_core v0.9.12
+   Compiling getrandom v0.3.4
+   Compiling digest v0.10.7
+   Compiling ring v0.17.14
+   Compiling cpufeatures v0.2.17
+   Compiling scopeguard v1.2.0
+   Compiling lock_api v0.4.14
+   Compiling cmake v0.1.58
+   Compiling stable_deref_trait v1.2.1
+   Compiling dunce v1.0.5
+   Compiling parking_lot v0.12.5
+   Compiling aws-lc-sys v0.48.0
+   Compiling rand_core v0.9.5
+   Compiling bytes v1.12.2
+   Compiling hybrid-array v0.4.15
+   Compiling ppv-lite86 v0.2.21
+   Compiling untrusted v0.9.0
+   Compiling synstructure v0.14.0
+   Compiling rand_chacha v0.9.0
+   Compiling rand v0.9.5
+   Compiling aws-lc-rs v1.20.0
+   Compiling thiserror v2.0.21
+   Compiling thiserror-impl v2.0.21
+   Compiling cfg_aliases v0.2.2
+   Compiling pin-project-lite v0.2.19
+   Compiling strsim v0.11.1
+   Compiling rand_distr v0.5.1
+   Compiling zerofrom-derive v0.1.8
+   Compiling crypto-common v0.2.2
+   Compiling sha2 v0.10.9
+   Compiling num-complex v0.4.6
+   Compiling half v2.7.1
+   Compiling yoke-derive v0.8.4
+   Compiling zerofrom v0.1.8
+   Compiling rustls-pki-types v1.16.0
+   Compiling http v1.5.0
+   Compiling displaydoc v0.2.7
+   Compiling yoke v0.8.4
+   Compiling aho-corasick v1.1.5
+   Compiling regex-syntax v0.8.12
+   Compiling rand_core v0.10.1
+   Compiling futures-core v0.3.34
+   Compiling rustls v0.23.46
+   Compiling block-buffer v0.12.2
+   Compiling socket2 v0.6.5
+   Compiling errno v0.3.15
+   Compiling httparse v1.10.1
+   Compiling crossbeam-utils v0.8.23
+   Compiling signal-hook-registry v1.4.8
+   Compiling tokio-macros v2.7.2
+   Compiling zerovec-derive v0.11.7
+   Compiling regex-automata v0.4.19
+   Compiling tracing-attributes v0.1.31
+   Compiling tracing-core v0.1.36
+   Compiling mio v1.2.5
+   Compiling rustversion v1.0.23
+   Compiling vcpkg v0.2.15
+   Compiling getrandom v0.4.3
+   Compiling thiserror v1.0.69
+   Compiling crossbeam-epoch v0.9.21
+   Compiling cpufeatures v0.3.1
+   Compiling libsqlite3-sys v0.40.0
+   Compiling tracing v0.1.44
+   Compiling tokio v1.54.1
+   Compiling zerovec v0.11.9
+   Compiling regex v1.13.2
+   Compiling thiserror-impl v1.0.69
+   Compiling slab v0.4.12
+   Compiling crossbeam-deque v0.8.8
+   Compiling utf8parse v0.2.2
+   Compiling percent-encoding v2.3.2
+   Compiling anstyle-parse v1.0.0
+   Compiling indexmap v2.14.2
+   Compiling is_terminal_polyfill v1.70.2
+   Compiling anstyle v1.0.14
+   Compiling rayon-core v1.13.0
+   Compiling anstyle-query v1.1.5
+   Compiling colorchoice v1.0.5
+   Compiling hex v0.4.3
+   Compiling futures-sink v0.3.34
+   Compiling base64 v0.23.1
+   Compiling anstream v1.0.0
+   Compiling inout v0.2.6
+   Compiling hashlink v0.12.2
+   Compiling futures-macro v0.3.34
+   Compiling paste v1.0.15
+   Compiling heck v0.5.0
+   Compiling clap_lex v1.1.2
+   Compiling fallible-iterator v0.3.0
+   Compiling static_assertions v1.1.0
+   Compiling fallible-streaming-iterator v0.1.9
+   Compiling cmov v0.5.4
+   Compiling futures-task v0.3.34
+   Compiling either v1.19.0
+   Compiling ctutils v0.4.9
+   Compiling futures-util v0.3.34
+   Compiling clap_builder v4.6.7
+   Compiling clap_derive v4.6.8
+   Compiling rusqlite v0.43.0
+   Compiling tinystr v0.8.5
+   Compiling http-body v1.1.0
+   Compiling utf_types v1.0.0
+   Compiling litemap v0.8.3
+   Compiling writeable v0.6.4
+   Compiling ryu v1.0.23
+   Compiling lazy_static v1.5.1
+   Compiling clap v4.6.8
+   Compiling utf8_iter v1.1.0
+   Compiling icu_locale_core v2.4.0
+   Compiling rayon v1.12.0
+   Compiling cipher v0.5.2
+   Compiling potential_utf v0.1.6
+   Compiling zerotrie v0.2.5
+   Compiling hashbrown v0.16.1
+   Compiling zstd-sys v2.2.0+zstd.1.6.0
+   Compiling pulp v0.22.3
+   Compiling icu_normalizer_data v2.4.0
+   Compiling unicode-width v0.2.3
+   Compiling tower-service v0.3.3
+   Compiling icu_properties_data v2.4.0
+   Compiling icu_provider v2.4.0
+   Compiling icu_collections v2.4.0
+   Compiling symphonia-core v0.6.1
+   Compiling raw-cpuid v11.6.0
+   Compiling rustc-hash v1.1.0
+   Compiling minimal-lexical v0.2.1
+   Compiling pulp-wasm-simd-flag v0.1.1
+   Compiling reborrow v0.5.5
+   Compiling dyn-stack-macros v0.1.3
+   Compiling try-lock v0.2.5
+   Compiling want v0.3.2
+   Compiling dyn-stack v0.13.2
+   Compiling nom v7.1.3
+   Compiling naga-types v30.0.2
+   Compiling form_urlencoded v1.2.3
+   Compiling sync_wrapper v1.0.2
+   Compiling naga v30.0.2
+   Compiling bit-vec v0.9.1
+   Compiling ident_case v1.0.1
+   Compiling httpdate v1.0.3
+   Compiling arrayvec v0.7.8
+   Compiling fnv v1.0.7
+   Compiling ash v0.38.0+1.3.281
+   Compiling seq-macro v0.3.6
+   Compiling tower-layer v0.3.3
+   Compiling zstd-safe v8.4.0
+   Compiling atomic-waker v1.1.2
+   Compiling hyper v1.12.0
+   Compiling darling_core v0.20.11
+   Compiling bit-set v0.10.0
+   Compiling icu_normalizer v2.4.0
+   Compiling icu_properties v2.4.0
+   Compiling codespan-reporting v0.13.1
+   Compiling futures-channel v0.3.34
+   Compiling webpki-roots v1.0.12
+   Compiling memmap2 v0.9.12
+   Compiling gemm-common v0.19.0
+   Compiling spirv v0.4.0+sdk-1.4.341.0
+   Compiling libloading v0.8.9
+   Compiling raw-window-handle v0.6.2
+   Compiling regex-lite v0.1.9
+   Compiling byteorder v1.5.0
+   Compiling ipnet v2.12.2
+   Compiling hyper-util v0.1.21
+   Compiling rustls-webpki v0.103.17
+   Compiling nexus-pq-sign v0.1.0 (/home/user/nexus-engine/crates/nexus-pq-sign)
+   Compiling symphonia-metadata v0.6.1
+   Compiling wgpu-types v30.0.2
+   Compiling idna_adapter v1.2.2
+   Compiling darling_macro v0.20.11
+   Compiling tower v0.5.3
+   Compiling chacha20 v0.10.2
+   Compiling http-body-util v0.1.5
+   Compiling wgpu-hal v30.0.2
+   Compiling base64 v0.22.1
+   Compiling semver v1.0.28
+   Compiling num-conv v0.2.2
+   Compiling presser v0.3.1
+   Compiling time-core v0.1.9
+   Compiling time-macros v0.2.32
+   Compiling rustc_version v0.4.1
+   Compiling zstd v0.14.5
+   Compiling darling v0.20.11
+   Compiling idna v1.1.0
+   Compiling serde_urlencoded v0.7.1
+   Compiling universal-hash v0.6.1
+   Compiling constant_time_eq v0.6.2
+   Compiling nexus-codescan v0.1.0 (/home/user/nexus-engine/crates/nexus-codescan)
+   Compiling rand_core v0.6.4
+   Compiling ordered-float v5.5.1
+   Compiling onig_sys v69.9.3
+   Compiling deranged v0.5.9
+   Compiling wgpu-naga-bridge v30.0.2
+   Compiling rustix v1.1.6
+   Compiling profiling v1.0.18
+   Compiling renderdoc-sys v1.1.0
+   Compiling bit-vec v0.8.0
+   Compiling crc32fast v1.5.6
+   Compiling powerfmt v0.2.1
+   Compiling time v0.3.55
+   Compiling bit-set v0.8.0
+   Compiling rand_chacha v0.3.1
+   Compiling url v2.5.9
+   Compiling derive_builder_core v0.20.2
+   Compiling nxdb v0.1.0 (/home/user/nexus-database/crates/nxdb)
+   Compiling tokio-rustls v0.26.6
+   Compiling symphonia-common v0.6.1
+   Compiling digest v0.11.3
+   Compiling wgpu-core v30.0.2
+   Compiling ahash v0.8.15
+   Compiling linux-raw-sys v0.12.1
+   Compiling cpubits v0.1.1
+   Compiling data-encoding v2.11.1
+   Compiling esaxx-rs v0.1.10
+   Compiling litrs v1.0.1
+   Compiling gpu-allocator v0.28.0
+   Compiling document-features v0.2.12
+   Compiling derive_builder_macro v0.20.2
+   Compiling hyper-rustls v0.27.10
+   Compiling tower-http v0.6.11
+   Compiling rand v0.8.8
+   Compiling rand v0.10.4
+   Compiling gemm-f32 v0.19.0
+   Compiling wgpu-core-deps-windows-linux-android v30.0.2
+   Compiling itertools v0.14.0
+   Compiling tokio-util v0.7.20
+   Compiling castaway v0.2.4
+   Compiling nexus-redact v0.1.0 (/home/user/nexus-engine/crates/nexus-redact)
+   Compiling wgpu v30.0.2
+   Compiling sha1 v0.10.7
+   Compiling monostate-impl v0.1.18
+   Compiling synstructure v0.13.2
+   Compiling unicode-segmentation v1.13.3
+   Compiling pastey v0.2.3
+   Compiling macro_rules_attribute-proc_macro v0.2.3
+   Compiling fastrand v2.5.0
+   Compiling base64 v0.13.1
+   Compiling utf-8 v0.7.6
+   Compiling macro_rules_attribute v0.2.3
+   Compiling tungstenite v0.24.0
+   Compiling tempfile v3.27.0
+   Compiling spm_precompiled v0.1.4
+   Compiling asn1-rs-derive v0.6.0
+   Compiling monostate v0.1.18
+   Compiling compact_str v0.9.1
+   Compiling rayon-cond v0.4.0
+   Compiling reqwest v0.12.28
+   Compiling gemm-f16 v0.19.0
+   Compiling onig v6.5.3
+   Compiling derive_builder v0.20.2
+   Compiling polyval v0.7.3
+   Compiling blake2 v0.11.0
+   Compiling fancy-regex v0.17.0
+   Compiling curve25519-dalek v5.1.0
+   Compiling gemm-c64 v0.19.0
+   Compiling gemm-f64 v0.19.0
+   Compiling gemm-c32 v0.19.0
+   Compiling rusticata-macros v4.1.0
+   Compiling aead v0.6.1
+   Compiling ureq-proto v0.7.1
+   Compiling quinn-udp v0.5.16
+   Compiling dary_heap v0.3.9
+   Compiling async-trait v0.1.92
+   Compiling asn1-rs-impl v0.2.0
+   Compiling unicode-normalization-alignments v0.1.12
+   Compiling typed-path v0.13.0
+   Compiling daachorse v3.0.3
+   Compiling utf8-zero v0.8.1
+   Compiling unicode_categories v0.1.1
+   Compiling mime v0.3.18
+   Compiling axum-core v0.4.5
+   Compiling zip v9.9.0
+   Compiling tokenizers v0.23.2
+   Compiling ureq v3.5.2
+   Compiling asn1-rs v0.7.2
+   Compiling gemm v0.19.0
+   Compiling ghash v0.6.0
+   Compiling nexus-tls v0.1.0 (/home/user/nexus-engine/crates/nexus-tls)
+   Compiling tokio-tungstenite v0.24.0
+   Compiling safetensors v0.8.0
+   Compiling aes v0.9.4
+   Compiling nexus-embodb v0.1.0 (/home/user/nexus-engine/crates/nexus-embodb)
+   Compiling poly1305 v0.9.1
+   Compiling snow v0.10.3
+   Compiling ctr v0.10.1
+   Compiling nexus-store v0.1.0 (/home/user/nexus-engine/crates/nexus-store)
+   Compiling rand_pcg v0.10.3
+   Compiling float8 v0.7.0
+   Compiling quinn v0.11.12
+   Compiling inout v0.1.4
+   Compiling num-integer v0.1.47
+   Compiling curve25519-dalek-derive v0.1.1
+   Compiling serde_path_to_error v0.1.20
+   Compiling num_cpus v1.17.0
+   Compiling wasmparser v0.228.0
+   Compiling winnow v1.0.5
+   Compiling io-uring v0.7.17
+   Compiling tinyvec v1.13.3
+   Compiling lru-slab v0.1.3
+   Compiling oid-registry v0.8.1
+   Compiling matchit v0.7.3
+   Compiling pollster v0.3.0
+   Compiling wasmi_ir v2.0.6
+   Compiling rustc-hash v2.1.3
+   Compiling quinn-proto v0.11.19
+   Compiling axum v0.7.9
+   Compiling nexus-ternary-kernels v0.1.0 (/home/user/nexus-engine/crates/nexus-ternary-kernels)
+   Compiling toml_parser v1.1.7+spec-1.1.0
+   Compiling candle-core v0.11.1
+   Compiling nexus-nxdb v0.1.0 (/home/user/nexus-engine/crates/nexus-nxdb)
+   Compiling nexus-share v0.1.0 (/home/user/nexus-engine/crates/nexus-share)
+   Compiling num-bigint v0.4.8
+   Compiling cipher v0.4.4
+   Compiling nexus-airlock v0.1.0 (/home/user/nexus-engine/crates/nexus-airlock)
+   Compiling aes-gcm v0.11.1
+   Compiling chacha20poly1305 v0.11.0
+   Compiling sha2 v0.11.3
+   Compiling wasmi_core v2.0.6
+   Compiling toml_datetime v1.1.3+spec-1.1.0
+   Compiling serde_spanned v1.1.3
+   Compiling blake3 v1.8.9
+   Compiling wasmi v2.0.6
+   Compiling adler2 v2.0.1
+   Compiling toml_writer v1.2.0+spec-1.1.0
+   Compiling extended v0.1.0
+   Compiling ciborium-io v0.2.2
+   Compiling toml v1.2.3+spec-1.1.0
+   Compiling ciborium-ll v0.2.2
+   Compiling symphonia-format-riff v0.6.1
+   Compiling miniz_oxide v0.9.1
+   Compiling candle-nn v0.11.1
+   Compiling nexus-bench v0.1.0 (/home/user/nexus-engine/crates/nexus-bench)
+   Compiling der-parser v10.0.0
+   Compiling nexus-p2p-profile v0.1.0 (/home/user/nexus-engine/crates/nexus-p2p-profile)
+   Compiling nexus-catdb v0.1.0 (/home/user/nexus-engine/crates/nexus-catdb)
+   Compiling blahaj v0.7.0
+   Compiling symphonia-codec-vorbis v0.6.1
+   Compiling symphonia-format-ogg v0.6.1
+   Compiling symphonia-bundle-flac v0.6.1
+   Compiling symphonia-codec-aac v0.6.1
+   Compiling symphonia-format-isomp4 v0.6.1
+   Compiling fancy-regex v0.19.2
+   Compiling nexus-codeingest v0.1.0 (/home/user/nexus-engine/crates/nexus-codeingest)
+   Compiling symphonia-bundle-mp3 v0.6.1
+   Compiling symphonia-codec-pcm v0.6.1
+   Compiling nexus-detect v0.1.0 (/home/user/nexus-engine/crates/nexus-detect)
+   Compiling serde_plain v1.0.2
+   Compiling nexus-runtime v0.1.0 (/home/user/nexus-engine/crates/nexus-runtime)
+   Compiling weezl v0.1.12
+   Compiling spin v0.9.9
+   Compiling zune-core v0.5.4
+   Compiling wasmi_collections v2.0.6
+   Compiling zune-jpeg v0.5.15
+   Compiling gif v0.14.2
+   Compiling candle-transformers v0.11.1
+   Compiling symphonia v0.6.1
+   Compiling nexus-sitelearn v0.1.0 (/home/user/nexus-engine/crates/nexus-sitelearn)
+   Compiling nexus-ollama v0.1.0 (/home/user/nexus-engine/crates/nexus-ollama)
+   Compiling nexus-mesh v0.1.0 (/home/user/nexus-engine/crates/nexus-mesh)
+   Compiling x509-parser v0.18.1
+   Compiling nexus-fm-sys v0.1.0 (/home/user/nexus-engine/crates/nexus-fm-sys)
+   Compiling nexus-distil v0.1.0 (/home/user/nexus-engine/crates/nexus-distil)
+   Compiling nexus-router9 v0.1.0 (/home/user/nexus-engine/crates/nexus-router9)
+   Compiling nexus-swarm v0.1.0 (/home/user/nexus-engine/crates/nexus-swarm)
+   Compiling ciborium v0.2.2
+   Compiling nexus-packer v0.1.0 (/home/user/nexus-engine/crates/nexus-packer)
+   Compiling aes v0.8.4
+   Compiling xts-mode v0.5.1
+   Compiling nexus-gpu-backends v0.1.0 (/home/user/nexus-engine/crates/nexus-gpu-backends)
+   Compiling nexus-p2p-core v0.1.0 (/home/user/nexus-engine/crates/nexus-p2p-core)
+   Compiling nexus-p2pg v0.1.0 (/home/user/nexus-engine/crates/nexus-p2pg)
+   Compiling minijinja v3.1.0
+   Compiling hmac v0.12.1
+   Compiling leb128fmt v0.1.0
+   Compiling wasm-encoder v0.264.0
+   Compiling bumpalo v3.20.4
+   Compiling wast v264.0.0
+   Compiling yasna v0.6.0
+   Compiling pem v4.0.0
+   Compiling rcgen v0.14.12
+   Compiling wat v1.264.0
+    Finished `test` profile [unoptimized] target(s) in 4m 58s
+     Running tests/desktop_routes.rs (/tmp/claude-0/-home-user/466dc1d0-3f3e-5ef1-abc7-a79bb43149a5/scratchpad/etarget/debug/build/nexus-runtime/599164710102260c/out/desktop_routes-599164710102260c)
+
+running 4 tests
+test update_aggregate_on_the_command_line_accepts_a_nexus_base ... ok
+test grow_scan_lists_a_model_and_a_grow_job_publishes_a_deeper_one ... ok
+test updates_verify_against_a_model_and_an_aggregate_job_combines_them ... ok
+test lora_job_trains_inspects_and_installs_an_adapter_over_http ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.21s
+
+     Running tests/desktop_tasks_server.rs (/tmp/claude-0/-home-user/466dc1d0-3f3e-5ef1-abc7-a79bb43149a5/scratchpad/etarget/debug/build/nexus-runtime/6de9ff45878a6f7d/out/desktop_tasks_server-6de9ff45878a6f7d)
+
+running 1 test
+test desktop_tasks_cover_slices_gpu_updates_and_media ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.53s
+
+     Running tests/fuse_native.rs (/tmp/claude-0/-home-user/466dc1d0-3f3e-5ef1-abc7-a79bb43149a5/scratchpad/etarget/debug/build/nexus-runtime/136a143caa2647d9/out/fuse_native-136a143caa2647d9)
+
+running 5 tests
+test bad_fuse_requests_are_refused ... ok
+test three_way_linear_fuse_is_the_weighted_mean_and_is_published ... ok
+test gguf_models_fuse_to_a_gguf_that_converts_to_nxm ... ok
+test the_growth_limits_bind_a_merge_before_anything_is_written ... ok
+test two_way_fuse_equals_the_two_model_merger ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.51s
+
+     Running tests/lora_native.rs (/tmp/claude-0/-home-user/466dc1d0-3f3e-5ef1-abc7-a79bb43149a5/scratchpad/etarget/debug/build/nexus-runtime/c50ec1e8afd2a062/out/lora_native-c50ec1e8afd2a062)
+
+running 10 tests
+test real_model_trainer_matches_engine ... ok
+test hebbian_write_is_bounded_and_clears_exactly ... ok
+test trainer_forward_equals_engine_forward ... ok
+test set_adapter_tensors_round_trips_and_refuses_bad_input ... ok
+test unsupported_models_and_settings_are_refused ... ok
+test gradients_match_finite_differences ... ok
+test update_verify_cli_accepts_a_nexus_base ... ok
+test training_lowers_loss_and_engine_runs_the_adapter ... ok
+test swept_training_equals_resident_training ... ok
+test update_replay_accepts_only_the_same_training ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.25s
+
+     Running tests/native_backends.rs (/tmp/claude-0/-home-user/466dc1d0-3f3e-5ef1-abc7-a79bb43149a5/scratchpad/etarget/debug/build/nexus-runtime/03e028ce240aa4e0/out/native_backends-03e028ce240aa4e0)
+
+running 18 tests
+test connector_inputs_are_checked ... ok
+test caller_can_only_tighten_the_gate ... ok
+test good_merge_passes_with_measured_scores_and_a_record ... ok
+test bad_datasets_and_bounds_are_refused ... ok
+test hostile_and_mismatched_inputs_are_refused ... ok
+test cancel_removes_the_job_folder ... ok
+test merge_endpoints_equal_the_parents ... ok
+test merge_route_with_the_native_backend_and_mergekit_still_refuses ... ok
+test lora_merge_equals_the_exact_result_and_rejects_bad_adapters ... ok
+test real_smollm2_merge_and_quantise_match_the_references ... ok
+test repeat_merge_is_byte_identical ... ok
+test connector_training_is_real_measured_and_gated ... ok
+test revoking_a_consent_quarantines_what_was_trained_under_it ... ok
+test revoking_a_consent_stops_a_running_training_job ... ok
+test quantise_policies_are_measured_gated_and_recorded ... ok
+test unrelated_models_fail_the_merge_gate ... ok
+test train_finetune_and_lora_merge_work_end_to_end ... ok
+test merge_is_byte_identical_to_the_numpy_reference ... ok
+
+test result: ok. 18 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.76s
+
+     Running tests/passive_server.rs (/tmp/claude-0/-home-user/466dc1d0-3f3e-5ef1-abc7-a79bb43149a5/scratchpad/etarget/debug/build/nexus-runtime/e9be99a0433ed70c/out/passive_server-e9be99a0433ed70c)
+
+running 1 test
+test the_server_loop_trains_an_enabled_model_when_idle_and_routes_are_guarded has been running for over 60 seconds
+test the_server_loop_trains_an_enabled_model_when_idle_and_routes_are_guarded ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 60.38s
+
+     Running tests/runtime_integration.rs (/tmp/claude-0/-home-user/466dc1d0-3f3e-5ef1-abc7-a79bb43149a5/scratchpad/etarget/debug/build/nexus-runtime/0fe70de2e30d6b17/out/runtime_integration-0fe70de2e30d6b17)
+
+running 69 tests
+test adapter_fit_and_draft_vocabulary_validation_routes ... ok
+test av_plan_binds_encoders_and_names_the_refusals ... ok
+test audio_routes_accept_the_openai_shapes_and_refuse_honestly ... ok
+test backend_distribution_catalog_plan_and_installed_routes ... ok
+test backends_route_reports_health_what_unlocks_and_policy_blocks ... ok
+test conformance_route_declares_the_first_backend_contract ... ok
+test contract_texts_carry_no_plan_numbers ... ok
+test capability_router_routes_plans_and_applies_bookkeeping ... ok
+test benchmark_reports_actual_cpu_backend_and_termination ... ok
+test api_surface_streamed_media_upload_fetch_and_route_limits ... ok
+test documents_ingest_search_cite_and_recall ... ok
+test dialect_adapters_are_off_by_default_and_translate_when_enabled ... ok
+test experimental_q8_gpu_forward_matches_cpu_over_multiple_tokens ... ignored, requires a real WGPU hardware adapter
+test download_job_reports_progress_from_the_store_feed ... ok
+test f16_embedding_rows_match_decoded_tensor ... ok
+test embedded_model_stop_is_applied_to_generation_and_stream ... ok
+test generation_record_format_and_marking_decision ... ok
+test fit_estimate_vs_measured_load_error_is_recorded ... ok
+test gpu_diagnostic_real_adapter_when_explicitly_requested ... ignored, requires a real WGPU hardware adapter
+test experimental_sharded_matvec_matches_existing_kernels_and_plan_cli ... ok
+test embeddings_rerank_and_chat_image_parts_additive_surface ... ok
+test gpu_offload_rejects_invalid_configuration_before_enumerating_adapters ... ok
+test helper_lifetime_registry_route_and_orphan_sweep ... ok
+test handoff_plan_route_records_the_per_platform_decision ... ok
+test generation_schema_route_and_openai_subset_refusals ... ok
+test isolation_self_probe ... ok
+test hub_lookup_route_refuses_without_explicit_consent_and_allowlist ... ok
+test isolation_route_reports_profiles ... ok
+test load_plan_route_reports_shards_mmproj_and_refusals ... ok
+test media_safeguards_locked_core_and_consent_records ... ok
+test memory_arbiter_refuses_or_evicts_and_tells_why ... ok
+test management_guard_refuses_cross_origin_and_unauthorized_calls ... ok
+test q8_model_tensor_runs_on_two_selected_adapters ... ignored, requires two distinct real WGPU devices; verify names before running
+test packed_gguf_moe_runs_sparse_experts_after_q8_conversion ... ok
+test sandboxed_converter_route_refuses_and_gates_unverified_output ... ok
+test selected_ffn_all_shards_match_existing_synthetic_model_block ... ok
+test nxm_v2_universal_loader_and_http_inference_parity ... ok
+test serving_batching::oversized_prompt_is_refused_and_cancel_works ... ok
+test prompt_id_diagnostics_are_opt_in_and_match_raw_and_chat_generation ... ok
+test serving_session::compressed_kv_pages_shrink_memory_and_keep_generating ... ok
+test serving_session::forward_batch_is_bit_identical_to_forward_token ... ok
+test serving_batching::batched_requests_equal_serial_runs ... ok
+test serving_session::kv_pages_are_claimed_per_page_and_released_on_truncate ... ok
+test serving_session::interleaved_chunked_sessions_match_serial_runs ... ok
+test serving_session::late_prefix_lookup_attaches_pages_filled_after_session_creation ... ok
+test serving_session::prefix_flight_counters_see_cold_duplicate_fills ... ok
+test serving_session::prefix_flight_follower_waits_then_reuses_pages ... ok
+test serving_session::speculation_is_disabled_for_sampling_and_penalties ... ok
+test serving_session::speculative_greedy_output_equals_plain_and_rolls_back_kv ... ok
+test serving_session::prefix_sharing_reuses_pages_and_equals_cold_runs ... ok
+test serving_batching::global_prefill_budget_keeps_outputs ... ok
+test serving_supervisor::isolation_profile_is_applied_to_the_real_helper_process ... ok
+test serving_supervisor::orphan_sweep_kills_a_previous_runs_helper_but_never_a_reused_pid ... ok
+test serving_supervisor::supervisor_routes_start_an_isolated_helper_and_sweep ... ok
+test serving_supervisor::unsafe_programs_and_disabled_supervisor_are_refused ... ok
+test speech_contract_serves_tasks_dialect_and_metrics ... ok
+test speech_protocol_publishes_sets_and_enforces_record_shape ... ok
+test supervised_spec_with_isolation_spawns_hardened ... ok
+test serving_supervisor::crashed_helper_is_restarted_with_a_new_pid_then_budget_stops_it ... ok
+test test_hybrid_attention_plus_ssm_and_all_quant_policies_and_tier_demotion ... ok
+test test_live_axum_http_sse_ndjson_endpoints_and_security_controls ... ok
+test test_mamba_ssm_has_zero_kv_cache_and_constant_o1_state_across_sequence_lengths ... ok
+test test_all_four_architectures_genuine_forward_pass_and_generation ... ok
+test test_sparse_moe_skips_inactive_experts_and_reduces_active_param_ratio ... ok
+test vision_contract_serves_the_flip_rule_and_zero_shot_ranks ... ok
+test threaded_row_sharded_matvec_is_bit_identical_to_serial ... ok
+test voice_cascade_plans_stages_and_gates_cloning ... ok
+test serving_batching::tight_kv_budget_preempts_and_still_matches_serial ... ok
+test serving_supervisor::health_probe_keeps_a_healthy_helper_and_restarts_a_silent_one ... ok
+
+test result: ok. 66 passed; 0 failed; 3 ignored; 0 measured; 0 filtered out; finished in 3.96s
+

@@ -1,0 +1,11 @@
+id: 2026-12-26_172514Z_share_acf54d7
+verdict: fail
+verdict_reason: The command ended with exit code 101.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 101
+duration_s: 48.7
+commit: acf54d76ff893257d4a69b0559a55fddac168bac
+machine: cloud

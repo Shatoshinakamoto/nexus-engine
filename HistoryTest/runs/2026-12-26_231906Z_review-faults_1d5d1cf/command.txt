@@ -1,0 +1,1 @@
+cargo clippy --workspace --all-targets -- -D warnings; cargo test --locked --no-fail-fast (parts); cargo test -p claude-rust-core; run_e2e.py --tier 1..4; cargo test --release --test fourth_mode_ix_x_real; cargo test --release --test search_models_real

@@ -219,6 +219,7 @@ profile = "minimal"
 | `error: toolchain '1.100.1-...' is not installed` | Automatic install is switched off (`RUSTUP_AUTO_INSTALL=0`) or this is a `rustup` command in a newer rustup. Run `rustup toolchain install` inside the checkout. |
 | `error: could not download file from 'https://static.rust-lang.org/...'` | No network, or a proxy blocks the host. Fix the network; do not switch to another compiler to get past it. |
 | `info: syncing channel updates for 1.100.1-...` on the first `cargo` call | Normal: rustup downloads the pinned release once. |
+| `failed to install component: ... detected conflict: 'bin/cargo-clippy'` | Two programs made the first `cargo` call at the same moment and both installed the release. Run `cargo --version` once in the checkout, alone, and start again. The end-to-end jobs in `ci.yml` have a step for this since 2026-12-26. |
 | Everything compiles again after a pull | The pin changed. This happens once per raise. |
 | `rust_toolchain.py check` says `rustc in this checkout is X, not the pinned Y` | `RUSTUP_TOOLCHAIN` is set, a folder override exists (`rustup override list`), or Rust was installed without rustup. Remove the override or install rustup. |
 | `ERROR ... a file named rust-toolchain lies next to rust-toolchain.toml` | Delete the file `rust-toolchain`; rustup would use it instead of the pin. |

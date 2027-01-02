@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "341c3f670c1b393e5c4ffb3e664533556b1df50df178bb155f9b86390844f218",
+   "size": 1422
+  },
+  "command.txt": {
+   "sha256": "1f9a60b4bcba77e2f56fdeaca6231173c3911cf0ad4859b531f0936d6c568f35",
+   "size": 157
+  },
+  "environment.md": {
+   "sha256": "c31f64ac8bfb3dbf3546491b988d523076584a8406bf67c6363c413c32448538",
+   "size": 287
+  },
+  "logs/output.log": {
+   "sha256": "f02a0f5a8570d2569c5b49cc3130207f1525a574e3647af0915e7b53b5a91177",
+   "size": 147038
+  },
+  "results/summary.txt": {
+   "sha256": "138736fcfb44a27cd920dfe4f880186544959985fb3c042be80c3139a1a5cd4c",
+   "size": 256
+  }
+ },
+ "previous": {
+  "manifest_sha256": "e62e199478230e3ca5618feae6134330189b6d8bff821f474be47a4d9648962b",
+  "run_id": "2026-12-26_161943Z_desktop_f607789"
+ },
+ "run": {
+  "area": "runtime",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "f607789c506d8b22b23902450da8911d6e505402",
+  "count_unit": "tests",
+  "date_utc": "2026-12-26T16:22:42Z",
+  "dirty": false,
+  "duration_s": 52.6,
+  "exit_code": 101,
+  "failed": 1,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-26_162242Z_runtime_f607789",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 1889,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "secret": 54
+   }
+  },
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 10,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Runtime library, nexus-share and nexus-redact after merging #599",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 101."
+ },
+ "schema": 1
+}

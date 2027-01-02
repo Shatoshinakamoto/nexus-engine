@@ -5,9 +5,11 @@
  *          view in light and dark themes, drives the main flows (chat, runtime tabs, audit check, help links,
  *          settings draft) and the first-run setup wizard (finish with a NEXUS Studio import, skip, and close a
  *          wizard opened again without saving), the Develop chat `@` palette and chat delete (NTI-38), the board's
- *          "Explain the changes" card (NTI-108), Models > Loaded (Eject on every row, Eject all), Develop › Teams with an
- *          answer that ends while its chat is closed, the installed community items (CSH-46/48: use, stop, remove,
- *          attach a skill in Develop), and fails on console errors, page errors,
+ *          "Explain the changes" card (NTI-108), read-only mission runs (PRC-67: what the card says against what
+ *          happens to a run, also with a proxy that does not confirm it), Models > Loaded (Eject on every row, Eject all),
+ *          Develop › Teams with an answer that ends while its chat is closed, the installed community items (CSH-46/48:
+ *          use, stop, remove, attach a skill in Develop; CSH-28: the signed test records of an item), and fails on console
+ *          errors, page errors,
  *          Content-Security-Policy violations or serious/critical axe-core accessibility findings (WCAG 2.2 A/AA
  *          rule tags).
  * Usage:   npm run build && node tests/ui-smoke.mjs [--out <dir>] [--shots]
@@ -17,7 +19,9 @@
  * Outputs: report.json; exit code 0 when every check passed, 1 otherwise.
  * Security: the preview server binds to 127.0.0.1 only; the page runs with its real strict CSP (no bypass), so
  *           a CSP regression fails this test. axe-core is evaluated through the DevTools protocol, which the page
- *           CSP does not apply to, so no policy has to be relaxed for testing.
+ *           CSP does not apply to, so no policy has to be relaxed for testing. The read-only-runs checks fail when
+ *           the page calls a run sandboxed that the (demo) proxy did not confine, or shows the switch on when it is
+ *           off (CWE-451, user interface misrepresentation of critical information).
  * Dependencies: playwright (pre-installed, resolved with require), axe-core 4.14.1 (devDependency).
  */
 
@@ -103,6 +107,29 @@ async function openView(page, name) {
 const shows = (locator, timeout = 4000) => locator.waitFor({ timeout }).then(() => true, () => false);
 /** Resolves true once the locator is gone, false after `timeout` ms. */
 const hides = (locator, timeout = 4000) => locator.first().waitFor({ state: "hidden", timeout }).then(() => true, () => false);
+
+/**
+ * The "Read-only runs" card on Workflows › Missions (PRC-67).
+ * @param page the Playwright page, with the Missions tab open.
+ * @returns `sw`, the switch "Run missions with read-only tools only"; `alert`, the card's warning, which is only there after a
+ *          run the proxy did not confirm as sandboxed; and `says(checked, word)`, which resolves true once the
+ *          switch is `checked` (true or false) and the card's badge says `word` and no other state word ("Off",
+ *          "On" or "Not confirmed"), false after 4 s.
+ * Security: both the switch state and the text a person reads are checked together, so a card whose switch and
+ *           badge disagree fails (CWE-451).
+ */
+function sandboxCard(page) {
+  const card = page.locator("section.card").filter({ has: page.getByRole("heading", { level: 3, name: "Read-only runs", exact: true }) });
+  const name = "Run missions with read-only tools only";
+  return {
+    sw: card.getByRole("switch", { name }),
+    alert: card.getByRole("alert"),
+    says: async (checked, word) =>
+      (await shows(card.getByRole("switch", { name, checked }))) &&
+      (await shows(card.getByText(word, { exact: true }))) &&
+      (await card.getByText(/^(Off|On|Not confirmed)$/).count()) === 1,
+  };
+}
 
 /**
  * Opens a page in its own browser context that records console errors, page errors and CSP violations.
@@ -243,8 +270,14 @@ async function run(theme) {
   await page.getByRole("button", { name: "Save mission" }).click();
   await page.getByRole("button", { name: "Run and check" }).first().click();
   check(`[${theme}] mission run shows a verdict`, await page.getByText(/^(Passed|Not passed) /).first().waitFor({ timeout: 6000 }).then(() => true, () => false));
-  // The switch works since the proxy refuses writing steps for such a run; it must be off until the person turns it on.
-  check(`[${theme}] sandboxed runs are off by default`, !(await page.getByRole("switch", { name: "Run missions in a sandbox" }).isChecked()));
+  // Read-only runs (PRC-67, commit 101113474): the switch can be used since 2026-12-16 (before that it was a
+  // disabled placeholder, which this check used to assert). With fresh demo data nothing has turned it on, so the
+  // card must show exactly that state: a usable switch that is not checked, the word "Off", and no warning. What
+  // "On" does to a run is checked in sandboxedRuns() below.
+  {
+    const sandbox = sandboxCard(page);
+    check(`[${theme}] read-only runs are shown off`, (await sandbox.says(false, "Off")) && (await sandbox.sw.isEnabled()) && (await sandbox.alert.count()) === 0);
+  }
   await axe(page, `[${theme}] Workflows › Missions`);
 
   // Connections: add a P2P-AI gateway, switch Connections on, test it; the node helper checks the proxy.
@@ -329,6 +362,11 @@ async function run(theme) {
     `[${theme}] community: "More filters" shows the fit switch, the sort list and the size cap`,
     (await shows(page.getByRole("switch", { name: "Only adapters that fit my models" }))) && (await shows(page.getByLabel("Sort", { exact: true }))) && (await shows(page.getByLabel("Largest size", { exact: true }))),
   );
+  // CSH-36: packs by what their skills do.
+  await page.getByLabel("What a pack can do", { exact: true }).selectOption({ label: "Print" });
+  await page.getByRole("button", { name: "Search", exact: true }).click();
+  check(`[${theme}] community: "What a pack can do" leaves the pack, with its skills in words`, (await hides(page.getByRole("heading", { name: "SQL adapter", exact: true }))) && (await shows(page.getByText("Create a file, Print", { exact: true }))));
+  await page.getByLabel("What a pack can do", { exact: true }).selectOption({ label: "Anything" });
   await page.getByRole("switch", { name: "Only adapters that fit my models" }).click();
   await page.getByRole("button", { name: "Search", exact: true }).click();
   check(`[${theme}] community: "fits my models" leaves only the adapter and counts as one set filter`, (await hides(page.getByText("Invoice app screen atlas"))) && (await shows(page.getByRole("heading", { name: "SQL adapter", exact: true }))));
@@ -342,11 +380,86 @@ async function run(theme) {
   await page.getByRole("button", { name: /^Check for an exact match/ }).first().click();
   check(`[${theme}] community: reading the model file once turns the grade into "Made for this model"`, await shows(page.getByText("Made for this model", { exact: true })));
   if (shots) await page.screenshot({ path: join(out, `${theme}-community-fit.png`), fullPage: true });
+  // CSH-49: the listed model for this adapter, and the adapters for one of the person's models.
+  await page.getByRole("button", { name: "Models for it: SQL adapter", exact: true }).first().click();
+  check(
+    `[${theme}] community: an adapter names the listed model it was made for, with its quant (CSH-34)`,
+    (await shows(page.getByText("The adapter names this file as the one it was made for.").first())) && (await shows(page.getByText("v1.0.0 · model · Q4_K_M", { exact: false }).first())),
+  );
+  await page.getByRole("button", { name: "Adapters for one of my models", exact: true }).click();
+  await page.getByRole("button", { name: "Find adapters", exact: true }).click();
+  check(`[${theme}] community: one of my models finds its adapter`, await shows(page.getByText("1 listed adapter goes with this model, the best fit first.")));
+  // CSH-55: the report form; nothing is sent before the reason is chosen.
+  await page.getByRole("button", { name: "Report: SQL adapter", exact: true }).first().click();
+  check(`[${theme}] community: the report form says who gets the report`, await shows(page.getByRole("combobox", { name: /reason/i }).first()));
+  await axe(page, `[${theme}] Swarm › Works with, and the report form`);
+  if (shots) await page.screenshot({ path: join(out, `${theme}-community-related.png`), fullPage: true });
   // Back to every listing for the steps below.
   await page.getByRole("button", { name: "More filters (1 set)", exact: true }).click();
   await page.getByRole("switch", { name: "Only adapters that fit my models" }).click();
+  // CSH-53: a collection shows its items and what of them is here.
+  await page.getByLabel("Kind", { exact: true }).first().selectOption("collection");
+  await page.getByRole("button", { name: "Search", exact: true }).click();
+  await page.getByRole("button", { name: "What is in it: SQL starter kit", exact: true }).click();
+  check(
+    `[${theme}] community: a collection shows its items, what is here and what is not listed`,
+    (await shows(page.getByText("4 items, 2 of them on this computer.", { exact: false }))) &&
+      (await shows(page.getByRole("button", { name: "Get this: Demo small 0.5B", exact: true }))) &&
+      (await shows(page.getByText("Not listed on this computer. Ask your hub for news."))),
+  );
+  await axe(page, `[${theme}] Swarm › What is in a collection`);
+  if (shots) await page.screenshot({ path: join(out, `${theme}-community-collection.png`), fullPage: true });
+  // CSH-31: scores by kind of computer, the one like this computer first.
+  await page.getByLabel("Kind", { exact: true }).first().selectOption("model");
+  await page.getByRole("button", { name: "Search", exact: true }).click();
+  await page.getByRole("button", { name: "On hardware like yours: Demo small 0.5B", exact: true }).click();
+  check(
+    `[${theme}] community: scores by hardware name how few computers stand behind them`,
+    (await shows(page.getByText("Like yours", { exact: true }))) && (await shows(page.getByText("GSM8K: 34.7 % (2 computers, provisional)"))) && (await shows(page.getByText("GSM8K: 35.2 % (5 computers)"))),
+  );
+  await axe(page, `[${theme}] Swarm › On hardware like yours`);
+  if (shots) await page.screenshot({ path: join(out, `${theme}-community-hardware.png`), fullPage: true });
+  await page.getByLabel("Kind", { exact: true }).first().selectOption("");
+  // CSH-28: the filter for signed test records, and what they say. Every number names the key that signed it.
+  await page.getByRole("switch", { name: "Only items with signed test records" }).click();
+  await page.getByRole("button", { name: "Search", exact: true }).click();
+  check(`[${theme}] community: "only items with signed test records" leaves only the adapter, with their number`, (await hides(page.getByText("Invoice app screen atlas"))) && (await shows(page.getByText("Has 5 signed test records").first())));
+  await page.getByRole("button", { name: "What was measured: SQL adapter", exact: true }).first().click();
+  check(
+    `[${theme}] community: a listing shows what was measured and whose key signed it`,
+    (await shows(page.getByText("41.2 percent (range 38.6 to 43.9) on 1,319 questions", { exact: false }).first())) &&
+      (await shows(page.getByText("Signed with key 3434343434343434…, which is not on your list.").first())) &&
+      (await shows(page.getByText("NEXUS checked the signature, not the measurement.", { exact: false }).first())),
+  );
+  await axe(page, `[${theme}] Swarm › What was measured`);
+  if (shots) await page.screenshot({ path: join(out, `${theme}-community-proof.png`), fullPage: true });
+  await page.getByRole("button", { name: "Hide what was measured: SQL adapter", exact: true }).first().click();
+  check(`[${theme}] community: the records close again`, await hides(page.getByText("41.2 percent", { exact: false })));
+  await page.getByRole("switch", { name: "Only items with signed test records" }).click();
   await page.getByRole("button", { name: "Search", exact: true }).click();
   await shows(page.getByText("Invoice app screen atlas"));
+  // CSH-54/57: who signed an item, trusting that key, and the notice about what is new from a trusted key.
+  const trusted = page.locator("section.card").filter({ has: page.getByRole("heading", { name: "Publishers you trust" }) });
+  check(`[${theme}] publishers: a new item of a trusted publisher is announced`, (await shows(trusted.getByText("Release tools team"))) && (await shows(trusted.getByText("1 new", { exact: true }))) && (await shows(trusted.getByText("Release review quorum v2.1.0"))));
+  await page.getByRole("button", { name: "About the publisher: Invoice app screen atlas", exact: true }).click();
+  check(
+    `[${theme}] publishers: the page of a key shows the whole key and what was signed twice`,
+    (await shows(page.getByText("cd".repeat(32), { exact: true }))) && (await shows(page.getByText("Signed twice with different contents"))) && (await shows(page.getByText("The key is what identifies a publisher.", { exact: false }))),
+  );
+  await axe(page, `[${theme}] Swarm › About the publisher`);
+  if (shots) await page.screenshot({ path: join(out, `${theme}-community-publisher.png`), fullPage: true });
+  await page.getByLabel("Your label for the publisher of Invoice app screen atlas").fill("Atlas makers");
+  await page.getByRole("button", { name: "Trust this publisher", exact: true }).click();
+  check(`[${theme}] publishers: a trusted key shows in the card under the person's own label`, await shows(trusted.getByText("Atlas makers", { exact: true })));
+  await page.getByRole("switch", { name: "Only publishers I trust" }).click();
+  await page.getByRole("button", { name: "Search", exact: true }).click();
+  check(`[${theme}] publishers: "only publishers I trust" leaves out the others`, (await hides(page.getByRole("heading", { name: "SQL adapter", exact: true }))) && (await shows(page.getByRole("heading", { name: "Invoice app screen atlas", exact: true }))));
+  await page.getByRole("switch", { name: "Only publishers I trust" }).click();
+  await page.getByRole("button", { name: "Search", exact: true }).click();
+  await shows(page.getByRole("heading", { name: "SQL adapter", exact: true }));
+  await trusted.getByRole("button", { name: "Mark as seen: Release tools team" }).click();
+  check(`[${theme}] publishers: a seen item is not new any more`, await hides(trusted.getByText("1 new", { exact: true })));
+  await axe(page, `[${theme}] Swarm › Publishers you trust`);
   await page.getByRole("button", { name: "Get this" }).first().click();
   await shows(page.getByLabel("Signed manifest"));
   // No button on the page is an empty box, and each one's text stands out from its background (WCAG 1.4.3, 4.5:1).
@@ -469,6 +582,12 @@ async function setupFinish(browser, theme) {
   await page.getByRole("button", { name: "Use these settings" }).click();
 
   await step("Find the NEXUS programs", "Find NEXUS");
+  // PRC-77: the engine that was built beside the app is offered; its programs are listed only after the click.
+  check(`${name("Find NEXUS")}: the checkout is only suggested`, (await shows(page.getByText("This app was built in a NEXUS checkout."))) && !(await page.getByText("nexus-engine/target/release/nexus-runtime").count()));
+  await axe(page, name("Find NEXUS with a suggestion"));
+  await page.getByRole("button", { name: "Look there" }).click();
+  check(`${name("Find NEXUS")}: after the click its programs are listed`, await shows(page.getByText("nexus-engine/target/release/nexus-runtime").first()));
+  check(`${name("Find NEXUS")}: a folder can be chosen in a dialog`, await shows(page.getByRole("button", { name: "Choose folder…" })));
   await page.getByRole("button", { name: "Check and use" }).first().click();
   check(`${name("Find NEXUS")}: a checked program is chosen`, await shows(page.getByText("Chosen").first()));
   await next();
@@ -737,6 +856,19 @@ async function communityItems(browser, theme) {
   await axe(page, `[${theme}] Swarm › My community items`);
   if (shots) await card.screenshot({ path: join(out, `${theme}-items.png`) });
 
+  // CSH-28: the records of an installed adapter: the training, a second measurement, and one that does not count.
+  await button("What was measured: SQL adapter").click();
+  const adapter = item("SQL adapter");
+  check(
+    `[${theme}] items: the training of an adapter shows with who measured it again`,
+    (await shows(adapter.getByText("Right answers: 71 of 200 before, 118 of 200 after (clearly better).", { exact: false }))) &&
+      (await shows(adapter.getByText("Measured again with 1 other key: 1 agrees (1 of them on your list)."))),
+  );
+  check(`[${theme}] items: a record that does not count is shown with the reason`, (await shows(adapter.getByText("evidence/own-check.json"))) && (await shows(adapter.getByText("so it is no second opinion.", { exact: false }))));
+  await axe(page, `[${theme}] Swarm › My community items, what was measured`);
+  if (shots) await card.screenshot({ path: join(out, `${theme}-items-proof.png`) });
+  await button("Hide what was measured: SQL adapter").click();
+
   // An adapter: stop it, then use it again with the only model that was shown to fit.
   await button("Stop using SQL adapter (demo-small-0.5b-q4.gguf)").click();
   check(`[${theme}] items: a stopped adapter is not in use any more`, await hides(item("SQL adapter").getByText("In use", { exact: true })));
@@ -763,6 +895,69 @@ async function communityItems(browser, theme) {
   await axe(page, `[${theme}] Swarm › My community items, in use`);
   if (shots) await card.screenshot({ path: join(out, `${theme}-items-used.png`) });
 
+  // CSH-47: a newer version is announced, got, compared and used, each only on a click.
+  const council = item("Release review quorum");
+  check(`[${theme}] update: the item says that a newer version is out and that nothing changes by itself`, (await shows(council.getByText("Version 2.1.0 is out", { exact: true }))) && (await shows(council.getByText("Nothing changes until you choose it.", { exact: false }))));
+  await button("What changes: Release review quorum").click();
+  check(`[${theme}] update: before the download the lines are not known, and the page says so`, await shows(council.getByText("Getting it replaces nothing.", { exact: false })));
+  await axe(page, `[${theme}] Swarm › My community items, a newer version that is only listed`);
+  await page.getByRole("button", { name: "Set up a hub" }).click();
+  await page.locator("#hub-url").fill("https://hub.example.org");
+  await page.getByRole("button", { name: "Save hub" }).click();
+  await button("Get version 2.1.0: Release review quorum").click();
+  await page.getByRole("button", { name: "Get from the hub", exact: true }).click();
+  // Both versions are here now, so their names carry the version.
+  const useNewer = button(/^Use version 2\.1\.0 instead: Release review quorum/);
+  check(`[${theme}] update: once it is here, the changed lines are shown and the older one is still in use`, (await shows(useNewer, 12000)) && (await council.count()) === 2 && (await shows(card.getByRole("group", { name: /^From line / }).first())) && (await council.getByText("In your quorums", { exact: true }).count()) === 1);
+  check(`[${theme}] update: characters that nobody can see are named`, await shows(card.getByText("This file has characters that you normally cannot see.")));
+  await axe(page, `[${theme}] Swarm › My community items, what a newer version changes`);
+  if (shots) await card.screenshot({ path: join(out, `${theme}-items-update.png`) });
+  await useNewer.click();
+  check(`[${theme}] update: the newer version takes the place of the older one`, (await shows(card.getByText("You use version 2.1.0 now. You can remove this older one.", { exact: false }), 9000)) && (await council.getByText("In your quorums", { exact: true }).count()) === 1);
+
+  // CSH-50: what others voted, and the person's own vote after a use. A hub is set by now.
+  await button("Does it work? SQL adapter").click();
+  check(`[${theme}] votes: nothing is asked before a click`, await shows(adapter.getByText("You have not asked your hub for votes about this item yet.")));
+  await button("Ask my hub for votes: SQL adapter").click();
+  check(
+    `[${theme}] votes: the counts name the model of this computer and call votes a hint`,
+    (await shows(adapter.getByText("demo-small-0.5b-q4.gguf: 11 of 12 keys say it works."))) && (await shows(adapter.getByText("a vote is a hint, not a proof", { exact: false }))),
+  );
+  check(`[${theme}] votes: what becomes public is said beside the buttons`, await shows(adapter.getByText("the fingerprint of the model file (not its name)", { exact: false })));
+  await axe(page, `[${theme}] Swarm › My community items, votes`);
+  if (shots) await card.screenshot({ path: join(out, `${theme}-items-votes.png`) });
+  await button("It works here: SQL adapter").click();
+  check(`[${theme}] votes: the own vote is counted and shown`, (await shows(adapter.getByText("12 of 13 keys say it works.", { exact: false }))) && (await shows(adapter.getByText("You voted: it works", { exact: false }))));
+  await button("Does it work? Careful reviewer").click();
+  check(`[${theme}] votes: an item that was not used here takes no vote`, await shows(item("Careful reviewer").getByText("You can vote after you have used this item on this computer.")));
+
+  // CSH-51/52: keeping an item available, who else does, and the space for shared items.
+  await button("Keep available: SQL adapter").click();
+  check(`[${theme}] keep: nothing is promised by itself`, await shows(adapter.getByText("This computer has not promised to keep this item.")));
+  await button("Who else keeps it? SQL adapter").click();
+  check(`[${theme}] keep: the others are counted`, await shows(adapter.getByText("2 keys have promised to keep this item", { exact: false })));
+  await button("Keep it available: SQL adapter").click();
+  check(`[${theme}] keep: the promise is shown with its end`, await shows(adapter.getByText(/Others can get this item from this computer until \d{4}-\d\d-\d\d\. Your hub knows it\./)));
+  await card.getByRole("button", { name: "Space for sharing", exact: true }).click();
+  await card.getByRole("textbox", { name: "Most space for shared items, 1 to 2000 GB" }).fill("5");
+  await button("Save the space for sharing").click();
+  check(`[${theme}] keep: the space is saved`, await shows(card.getByText("of 5 GB. You keep 1 item available.", { exact: false })));
+  await axe(page, `[${theme}] Swarm › My community items, keeping an item`);
+  await button("Items that need you").click();
+  await button("Ask my hub which ones").click();
+  const needs = card.getByRole("list", { name: "Items that need you" });
+  check(`[${theme}] needed: an item nobody keeps is listed, a kept one is not`, (await shows(needs.getByText("Careful reviewer"))) && (await needs.getByText("SQL adapter").count()) === 0);
+  await axe(page, `[${theme}] Swarm › My community items, items that need you`);
+  if (shots) await card.screenshot({ path: join(out, `${theme}-items-needed.png`) });
+  await button("Keep it for 14 days: Careful reviewer").click();
+  check(`[${theme}] needed: a kept item leaves the list`, await hides(needs.getByText("Careful reviewer")));
+  const alone = await card.getByRole("switch", { name: "Keep such items by itself", checked: false }).count();
+  await card.getByRole("switch", { name: "Keep such items by itself" }).click();
+  check(`[${theme}] needed: help is off until it is switched on`, alone === 1 && await shows(card.getByRole("switch", { name: "Keep such items by itself", checked: true })));
+  if (shots) await card.screenshot({ path: join(out, `${theme}-items-keep.png`) });
+  await button("Stop keeping: SQL adapter").click();
+  check(`[${theme}] keep: it can be stopped`, await shows(adapter.getByText("This computer has not promised to keep this item.")));
+
   await openView(page, "Runtime");
   await page.getByRole("tab", { name: "Quorums", exact: true }).click();
   check(`[${theme}] items: the quorum is in Runtime › Quorums`, await shows(page.getByText("Release review quorum").first()));
@@ -779,6 +974,111 @@ async function communityItems(browser, theme) {
   await page.context().close();
 }
 
+/**
+ * Read-only mission runs (PRC-67), on Workflows › Missions: what the card says must be what happens to a run. The
+ * mission's workflow has a read-only step and then a step that writes (the built-in virtual:task.update), which the
+ * proxy runs unless the sandbox is on.
+ *  1. Fresh demo data, switch off: both steps run, and the run is not called read-only.
+ *  2. Switch on: the card says On; the proxy's read-only run policy stops the same mission at the write step; the run's
+ *     record says Read-only; after leaving the view the state read back from the bridge is still On.
+ *  3. `?old-proxy` (the demo proxy does not know the `sandboxed` field, like a nexus-proxy built before PRC-67):
+ *     the write step runs although the switch is on, and the page says so: the mission does not pass, the card
+ *     says "Not confirmed" with a warning instead of "On", and the run's record says "Not read-only".
+ * Security: fails when the page claims a confinement the proxy did not apply or confirm (CWE-451), which is what the
+ *           page did before this check existed: it took "On" from the switch alone.
+ */
+async function sandboxedRuns(browser, theme) {
+  /** Opens a fresh demo page, saves the read-then-write workflow and a mission on it; ends on the Missions tab. */
+  const missionThatWrites = async (query) => {
+    const page = await newPage(browser, theme);
+    await page.goto(`${URL_BASE}${query}`);
+    await page.getByText("Demo data").first().waitFor();
+    await openView(page, "Workflows");
+    await page.getByRole("button", { name: "Add step" }).click();
+    await page.getByLabel("Tool for step 2").selectOption("virtual:task.update");
+    await page.getByLabel("Workflow name").fill("Read, then write");
+    await page.getByRole("button", { name: "Save", exact: true }).click();
+    await page.getByRole("tab", { name: /Missions/ }).click();
+    await page.getByLabel("Goal").fill("Both steps run");
+    await page.getByRole("button", { name: "Save mission" }).click();
+    return page;
+  };
+  const runMission = (page) => page.getByRole("button", { name: "Run and check" }).first().click();
+  /** Opens History and the newest (`nth` 0) or an older run of the workflow. */
+  const openRun = async (page, nth) => {
+    await page.getByRole("tab", { name: /History/ }).click();
+    await page.getByRole("button", { name: /Read, then write/ }).nth(nth).click();
+  };
+  const sandboxWords = (page) => page.getByText(/^(Read-only|Not read-only)$/);
+
+  // 1. Off: nothing is confined, and nothing says it is.
+  const page = await missionThatWrites("");
+  const card = sandboxCard(page);
+  check(`[${theme}] Read-only runs › a fresh page shows the switch off`, (await card.says(false, "Off")) && (await card.sw.isEnabled()));
+  await runMission(page);
+  check(`[${theme}] Read-only runs › off: the mission's write step runs`, await shows(page.getByText(/^Passed /).first(), 6000));
+
+  // 2. On: the card says so, and the proxy holds the write step back.
+  await card.sw.click();
+  check(`[${theme}] Read-only runs › turned on: the switch is checked and the card says On`, (await card.says(true, "On")) && (await card.alert.count()) === 0);
+  await runMission(page);
+  check(`[${theme}] Read-only runs › on: the mission stops at the write step`, (await shows(page.getByText(/^Not passed /).first(), 6000)) && (await card.says(true, "On")));
+  await page.waitForTimeout(300); // let the result toast finish fading in before the contrast scan
+  await axe(page, `[${theme}] Workflows › Missions with read-only runs on`);
+  await openRun(page, 0);
+  check(
+    `[${theme}] Read-only runs › on: the run's record says Read-only and names the read-only run policy`,
+    (await shows(page.getByText("Read-only", { exact: true }))) &&
+      (await shows(page.getByText(/Workflow paused: read-only run policy has not granted write execution for virtual:task\.update/))) &&
+      (await shows(page.getByText("Not run", { exact: true }))) &&
+      (await page.getByText("Not read-only", { exact: true }).count()) === 0,
+  );
+  if (shots) await page.screenshot({ path: join(out, `${theme}-read-only-run.png`), fullPage: true });
+  await axe(page, `[${theme}] Workflows › History of a read-only run`);
+  await openRun(page, 1);
+  check(`[${theme}] Read-only runs › off: that run's record is not called read-only`, (await shows(page.getByText("2 of 2 steps", { exact: false }).first())) && (await sandboxWords(page).count()) === 0);
+  // The switch's state is saved through the bridge: leaving the view and coming back reads it again.
+  await openView(page, "Memory");
+  await openView(page, "Workflows");
+  await page.getByRole("tab", { name: /Missions/ }).click();
+  check(`[${theme}] Read-only runs › the saved state comes back from the bridge as On`, await card.says(true, "On"));
+  await card.sw.click();
+  check(`[${theme}] Read-only runs › turned off again: the card says Off`, await card.says(false, "Off"));
+  await collectCsp(page, theme);
+  await page.context().close();
+
+  // 3. A proxy that does not confirm the sandbox: the page must not go on saying "On".
+  const old = await missionThatWrites("?old-proxy");
+  const oldCard = sandboxCard(old);
+  await oldCard.sw.click();
+  check(`[${theme}] Read-only runs › old proxy: On is shown until a run says otherwise`, await oldCard.says(true, "On"));
+  await runMission(old);
+  check(`[${theme}] Read-only runs › old proxy: the person is told at once that the run was not read-only`, await shows(old.getByRole("alert").filter({ hasText: "This run was not limited to read-only tools" }).first(), 6000));
+  check(
+    `[${theme}] Read-only runs › old proxy: the mission does not pass and says why`,
+    (await shows(old.getByText(/^Not passed /).first())) && (await shows(old.getByText("The proxy confirmed read-only tools for this run", { exact: true }))) && (await old.getByText(/^Passed /).count()) === 0,
+  );
+  check(
+    `[${theme}] Read-only runs › old proxy: the card says Not confirmed and warns, not On`,
+    (await oldCard.says(true, "Not confirmed")) && (await shows(oldCard.alert.filter({ hasText: "The last read-only run was not limited to read-only tools." }))),
+  );
+  await old.waitForTimeout(300); // let the toast finish fading in before the contrast scan
+  if (shots) await old.screenshot({ path: join(out, `${theme}-read-only-not-confirmed.png`), fullPage: true });
+  await axe(old, `[${theme}] Workflows › Missions, sandbox not confirmed`);
+  await openRun(old, 0);
+  check(
+    `[${theme}] Read-only runs › old proxy: the run's record says Not read-only, with the write step done`,
+    (await shows(old.getByText("Not read-only", { exact: true }))) && (await shows(old.getByText("This run was not limited to read-only tools.", { exact: false }).first())) && (await old.getByText("Success", { exact: true }).count()) === 2 && (await old.getByText("Read-only", { exact: true }).count()) === 0,
+  );
+  await axe(old, `[${theme}] Workflows › History of a run that was not read-only`);
+  // Turning the switch off ends the claim, so the warning about it goes too.
+  await old.getByRole("tab", { name: /Missions/ }).click();
+  await oldCard.sw.click();
+  check(`[${theme}] Read-only runs › old proxy: off is shown as Off, without the warning`, (await oldCard.says(false, "Off")) && (await oldCard.alert.count()) === 0);
+  await collectCsp(old, theme);
+  await old.context().close();
+}
+
 async function setupFlows(theme) {
   const browser = await chromium.launch();
   try {
@@ -789,6 +1089,7 @@ async function setupFlows(theme) {
     await developPalette(browser, theme);
     await developTeams(browser, theme);
     await communityItems(browser, theme);
+    await sandboxedRuns(browser, theme);
   } finally {
     await browser.close();
   }

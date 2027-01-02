@@ -44,6 +44,7 @@ and these efficiency options, each usable with every mode:
 | `schedule` | `fixed` (default), `doubling` | `doubling` shows 1, 2, 4 … slices (up to `slices_per_cycle`): cheap first look, wider later |
 | `confirm` | off (default) / on | before accepting, re-ask with only the quoted slice and require the same answer |
 | `carry_notes` | on (default) / off | carry `NOTE:` lines between cycles so facts from different cycles can be combined |
+| `carry_state` | off (default) / on | `SWP-R5`: instead of notes, each cycle sees the slices of the cycles before it. The model's state after them is kept, so only new slices are read; works for attention, Mamba and hybrid models. When the window no longer fits it starts again at the current slices |
 
 Retrieval options are **configurable at three levels** (owner 2026-11-30), merged field by field:
 
@@ -93,7 +94,8 @@ only removes text, so check (2) is as strict as before.
 every mode. With the default window (4 slices of 1,500 characters) 256 cycles read at most about 1.5 million characters.
 A longer text is not read to its end, also not with `full`. The report then holds `stopped_early`, one sentence with the
 number of slices that were and were not read, next to `slices_visited`, `slices_total` and `coverage`. The desktop shows
-it. `stopped_early` is also set when `until_answered` or `incremental` used up `max_cycles` (default 32) without an
+it. Mode `cycles` says the same when the number of cycles you asked for left slices unread (since 2026-12-26).
+`stopped_early` is also set when `until_answered` or `incremental` used up `max_cycles` (default 32) without an
 answer. A finished sweep cannot be continued past 256 cycles. To read more text in one sweep, use larger slices
 (`slice_chars`) or more slices per cycle (`slices_per_cycle`, up to 64), as far as the model's context allows, or send the
 text in parts.
@@ -385,6 +387,23 @@ so none becomes a default (owner rule 2026-12-06). Follow-ups: SWP-R10 (answer-r
 2026-12-10 and measured on the 2-question bench) and PC check P-SWP-1 with a larger model and the
 `gate1_k3` config added to the list (the gate changes no outcome on the 1.5B cloud bench; a larger model
 decides whether it should default on).
+
+### Results: carried state against notes (EXP-SWP-05, cloud, 2026-12-26)
+
+Qwen2.5-Coder-1.5B Q8_0, `tests/real/runtime/sweep_bench.py`, 4 planted and 2 two-hop questions, 3 slices per cycle
+([run](../../HistoryTest/runs/2026-12-26_175528Z_runtime_920c0dd/RUN.md)):
+
+| Order | Memory between cycles | Right | Wrong stops | Prompt tokens read |
+|---|---|---|---|---|
+| ranked | notes | 5 of 6 | 0 | 2,909 |
+| ranked | carried state | 5 of 6 | 0 | 3,143 |
+| in order | notes | 3 of 6 | 1 | 4,746 |
+| in order | carried state | 3 of 6 | 3 | 2,897 |
+
+Carried state helps when slices are read in order: 39% fewer tokens for the same number of right answers. It stopped on
+a wrong answer more often, so it stays off by default; use it together with `confirm`. With ranked order most questions
+end in the first cycle and there is nothing to save. The Mamba hybrid Granite 4.0 H 1B read 681 tokens instead of 1,155
+for one question, but that small model did not keep the answer format in either mode.
 
 ## 9. 2026-12-07 additions: extras, sources, streaming, model defaults, chat
 
