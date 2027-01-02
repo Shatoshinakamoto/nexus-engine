@@ -1,2 +1,0 @@
-# run in repository folder `claude-rust`, as an argument list (no shell)
-cargo test -j 2 --locked -p claude-rust-core --test parity

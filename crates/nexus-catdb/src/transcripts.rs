@@ -534,15 +534,6 @@ pub fn list_files(source: Source, root: &Path) -> Vec<PathBuf> {
     out
 }
 
-/// The document name that a session's passages are taught under (its parts are `name#part-N`). A session is replaced or
-/// forgotten only by passages with this name.
-///
-/// * `session_sha`: SHA-256 (hex) of the session id; a shorter value from a damaged file is used as it is.
-fn document_name(source: Source, session_sha: &str) -> String {
-    let short = session_sha.get(..12).unwrap_or(session_sha);
-    format!("{} session {short}", source.name())
-}
-
 /// Renders a session as Markdown (before redaction).
 fn render(source: Source, short: &str, s: &Session) -> String {
     let mut md = format!(
@@ -754,18 +745,17 @@ impl CatDb {
             rep.sessions_skipped += 1;
             return Ok(());
         }
-        let name = document_name(source, &session_sha);
-        // Replace the old passages of a grown session (secure delete through `forget_from`).
+        // Replace the old passages of a grown session (secure delete through `forget`).
         let old_events = prev.as_ref().map(|p| p.2).unwrap_or(0).max(0) as usize;
         if let Some((_, ids, _)) = &prev {
             for id in serde_json::from_str::<Vec<i64>>(ids).unwrap_or_default() {
-                // SECURITY: only passages of this session, never what a noted number may mean today (CWE-639).
-                let _ = self.forget_from(id, &name);
+                let _ = self.forget(id);
             }
         }
         let (md, n) = redact_text(&render(source, short, s));
         rep.redactions += n;
         let category = format!("transcripts/{}/{}", source.name(), s.project);
+        let name = format!("{} session {}", source.name(), short);
         let taught = crate::docs::teach_markdown(self, &category, &name, &md, 4_000)?;
         rep.passages += taught.passage_ids.len();
         if lessons {
@@ -886,8 +876,7 @@ impl CatDb {
         let mut n = 0;
         for (sha, ids) in rows {
             for id in serde_json::from_str::<Vec<i64>>(&ids).unwrap_or_default() {
-                // SECURITY: only passages of this session are forgotten and counted (CWE-639).
-                if self.forget_from(id, &document_name(source, &sha)).is_ok() {
+                if self.forget(id).is_ok() {
                     n += 1;
                 }
             }

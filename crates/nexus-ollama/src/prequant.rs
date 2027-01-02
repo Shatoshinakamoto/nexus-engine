@@ -70,8 +70,6 @@ pub enum DequantPlan {
         scale: SafetensorsTensorInfo,
         block: Option<(usize, usize)>,
     },
-    /// NFL-7: a full-precision matrix that an ONNX export stored as `[in, out]`; not a quantised format.
-    Transposed { stored: SafetensorsTensorInfo },
 }
 
 impl DequantPlan {
@@ -82,7 +80,6 @@ impl DequantPlan {
             Self::Awq { .. } => "awq",
             Self::Mlx { .. } => "mlx",
             Self::Fp8 { .. } => "fp8",
-            Self::Transposed { .. } => "onnx",
         }
     }
 }
@@ -454,11 +451,6 @@ pub fn f8_e5m2_to_f32(b: u8) -> f32 {
 /// A component whose bytes do not match its validated shape, or an out-of-range `g_idx` entry.
 pub fn dequantize(st: &SafetensorsModel, plan: &DequantPlan) -> Result<Vec<f32>> {
     match plan {
-        DequantPlan::Transposed { stored } => crate::onnx_weights::transpose(
-            &st.read_tensor_f32_by_info(stored)?,
-            stored.shape[0],
-            stored.shape[1],
-        ),
         DequantPlan::Gptq {
             qweight,
             qzeros,

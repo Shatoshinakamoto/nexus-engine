@@ -196,13 +196,7 @@ pub fn build_entry(
     opts: &CompileOptions,
     job_id: Option<String>,
 ) -> std::result::Result<ConversionLineageEntry, String> {
-    // A model folder is recorded by the file that names its weights; a folder itself cannot be hashed.
-    let digest_of = ["model.safetensors.index.json", "model.safetensors"]
-        .iter()
-        .map(|n| source_path.join(n))
-        .find(|p| source_path.is_dir() && p.is_file())
-        .unwrap_or_else(|| source_path.to_path_buf());
-    let (in_sha, in_len) = file_sha256_and_len(&digest_of)?;
+    let (in_sha, in_len) = file_sha256_and_len(source_path)?;
     let (out_sha, out_len) = file_sha256_and_len(output_path)?;
     let seq = LINEAGE_SEQ.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
     let micros = std::time::SystemTime::now()

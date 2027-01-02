@@ -97,8 +97,7 @@
         "use-restrictions",
         "attribution",
         "output-naming"
-      ],
-      "notice": "Companies whose products had more than 700 million monthly active users on the model's release date need a separate licence from Meta."
+      ]
     },
     {
       "id": "gemma",
@@ -151,8 +150,7 @@
         "use-restrictions",
         "attribution",
         "output-naming"
-      ],
-      "notice": "Companies whose products had more than 700 million monthly active users on the model's release date need a separate licence from Meta."
+      ]
     },
     {
       "id": "llama3.3",
@@ -161,8 +159,7 @@
         "use-restrictions",
         "attribution",
         "output-naming"
-      ],
-      "notice": "Companies whose products had more than 700 million monthly active users on the model's release date need a separate licence from Meta."
+      ]
     },
     {
       "id": "llama4",
@@ -171,8 +168,7 @@
         "use-restrictions",
         "attribution",
         "output-naming"
-      ],
-      "notice": "Companies whose products had more than 700 million monthly active users on the model's release date need a separate licence from Meta."
+      ]
     },
     {
       "id": "qwen",
@@ -181,8 +177,7 @@
         "use-restrictions",
         "attribution",
         "output-naming"
-      ],
-      "notice": "Commercial products or services with more than 100 million monthly active users need a separate licence from the Qwen team."
+      ]
     },
     {
       "id": "qwen-research",
@@ -197,14 +192,10 @@
     {
       "id": "stabilityai-ai-community",
       "spdx": "LicenseRef-Stability-AI-Community",
-      "aliases": [
-        "stabilityai-community"
-      ],
       "flags": [
         "use-restrictions",
         "attribution"
-      ],
-      "notice": "Free for organisations below USD 1,000,000 annual revenue. Commercial use must be registered with Stability AI; above that amount a paid licence is needed."
+      ]
     },
     {
       "id": "deepseek",
@@ -231,38 +222,6 @@
         "non-commercial",
         "no-host"
       ]
-    },
-    {
-      "id": "ltx-2-community",
-      "spdx": "LicenseRef-LTX-2-Community",
-      "aliases": [
-        "ltx-2-community-license-agreement"
-      ],
-      "flags": [
-        "use-restrictions",
-        "rail",
-        "attribution",
-        "share-alike",
-        "host-is-distribution",
-        "distill-derivative"
-      ],
-      "notice": "Free for organisations below USD 10,000,000 annual revenue; above that Lightricks asks for a paid licence. Fine-tunes, adapters and other derivatives may be passed on only under the same licence and its use restrictions."
-    },
-    {
-      "id": "ltx-2x-community",
-      "spdx": "LicenseRef-LTX-2.x-Community",
-      "aliases": [
-        "ltx-2.x-community-license-agreement"
-      ],
-      "flags": [
-        "use-restrictions",
-        "rail",
-        "attribution",
-        "share-alike",
-        "host-is-distribution",
-        "distill-derivative"
-      ],
-      "notice": "Free for organisations below USD 10,000,000 annual revenue; above that Lightricks asks for a paid licence, except for non-commercial purposes. Fine-tunes, adapters and models trained on its outputs may be passed on only under the same licence and its use restrictions."
     },
     {
       "id": "unknown",

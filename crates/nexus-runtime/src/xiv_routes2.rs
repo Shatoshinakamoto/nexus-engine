@@ -209,36 +209,6 @@ pub struct WorkspaceKv {
     pub from_workspace: Option<String>,
 }
 
-impl Workspace {
-    /// The key a namespaced vault key has in the workspace database. Settings keys allow 1..=64 characters of
-    /// `[a-z0-9._-]`: `t:<64 hex>` is stored as `t.<first 62 hex>` (62 hex = 248 bits of the keyed hash, still
-    /// collision-resistant).
-    fn db_key(namespaced: &str) -> String {
-        let mut k = namespaced.replace(':', ".");
-        k.truncate(nexus_store::NexusStore::MAX_SETTING_KEY);
-        k
-    }
-
-    /// The sealed bytes of `key` (as this workspace names it): from memory, or from `state.db` when the entry was
-    /// written before the runtime was last started.
-    ///
-    /// Security: only sealed bytes leave this function. The database is a file somebody may have edited, so the
-    /// caller opens them with the scope's key, which refuses anything changed or moved (CWE-345, CWE-639).
-    fn sealed(&self, key: &str) -> crate::Result<Option<Vec<u8>>> {
-        let nk = self.keys.namespaced(key)?;
-        if let Some(raw) = self.vault.raw(&nk) {
-            return Ok(Some(raw.to_vec()));
-        }
-        let damaged =
-            || crate::RuntimeError::Security("the workspace database holds a damaged entry".into());
-        self.store
-            .get_setting(&Self::db_key(&nk))
-            .map_err(|_| damaged())?
-            .map(|h| hex::decode(h).map_err(|_| damaged()))
-            .transpose()
-    }
-}
-
 /// `POST /v1/nexus/workspaces/put`: seals a value into the workspace vault and records it in the
 /// workspace database (namespaced key, sealed bytes only).
 pub async fn handle_workspace_put(Json(req): Json<WorkspaceKv>) -> Response {
@@ -262,10 +232,13 @@ pub async fn handle_workspace_put(Json(req): Json<WorkspaceKv>) -> Response {
     let (Ok(nk), Ok(sealed)) = (keys.namespaced(&req.key), keys.seal(value.as_bytes())) else {
         return refuse(StatusCode::INTERNAL_SERVER_ERROR, "seal failed");
     };
-    let db_key = Workspace::db_key(&nk);
+    // Settings keys allow 1..=64 chars of [a-z0-9._-]: the namespaced `t:<64 hex>` is stored as
+    // `t.<first 62 hex>` (62 hex = 248 bits of the keyed hash, still collision-resistant).
+    let flat = nk.replace(':', ".");
+    let db_key = &flat[..flat.len().min(nexus_store::NexusStore::MAX_SETTING_KEY)];
     if hex::encode(&sealed).len() > nexus_store::NexusStore::MAX_SETTING_VALUE
         || w.store
-            .put_setting(&db_key, &hex::encode(&sealed), 0)
+            .put_setting(db_key, &hex::encode(&sealed), 0)
             .is_err()
     {
         return refuse(
@@ -287,20 +260,18 @@ pub async fn handle_workspace_get(Json(req): Json<WorkspaceKv>) -> Response {
         let Some(owner) = ws.get(&(ft.clone(), fw.clone())) else {
             return refuse(StatusCode::NOT_FOUND, "no such source workspace");
         };
-        let raw = match owner.sealed(&req.key) {
-            Ok(Some(raw)) => raw,
-            Ok(None) => return refuse(StatusCode::NOT_FOUND, "no such key"),
-            Err(e) => return crate::server::api_error_response(e),
+        let Ok(nk) = owner.keys.namespaced(&req.key) else {
+            return refuse(StatusCode::BAD_REQUEST, "bad key");
         };
-        return match reader.keys.open(&raw) {
+        let Some(raw) = owner.vault.raw(&nk) else {
+            return refuse(StatusCode::NOT_FOUND, "no such key");
+        };
+        return match reader.keys.open(raw) {
             Ok(_) => refuse(StatusCode::INTERNAL_SERVER_ERROR, "isolation failure"),
             Err(_) => refuse(StatusCode::FORBIDDEN, "value belongs to another workspace"),
         };
     }
-    let value = reader
-        .sealed(&req.key)
-        .and_then(|raw| raw.map(|b| reader.keys.open(&b)).transpose());
-    match value {
+    match reader.vault.get(&reader.keys, &req.key) {
         Ok(Some(v)) => Json(json!({"value": String::from_utf8_lossy(&v)})).into_response(),
         Ok(None) => refuse(StatusCode::NOT_FOUND, "no such key"),
         Err(e) => crate::server::api_error_response(e),
@@ -714,84 +685,4 @@ pub async fn handle_pipe_execute(Json(req): Json<PipeExecute>) -> Response {
         "transport": crate::latent_bus::LATENT_MIME,
     }))
     .into_response()
-}
-
-#[cfg(test)]
-mod workspace_tests {
-    use super::*;
-
-    async fn answer(r: Response) -> (StatusCode, serde_json::Value) {
-        let status = r.status();
-        let b = axum::body::to_bytes(r.into_body(), 1 << 20).await.unwrap();
-        (
-            status,
-            serde_json::from_slice(&b).unwrap_or(serde_json::Value::Null),
-        )
-    }
-
-    fn kv(value: Option<&str>) -> Json<WorkspaceKv> {
-        Json(WorkspaceKv {
-            tenant_id: "restart-test".into(),
-            workspace: "w1".into(),
-            key: "notes".into(),
-            value: value.map(str::to_string),
-            from_tenant: None,
-            from_workspace: None,
-        })
-    }
-
-    /// A value put before a restart is still there afterwards, and one that was changed in the database is refused.
-    #[tokio::test]
-    async fn a_workspace_value_survives_a_restart_and_a_changed_one_is_refused() {
-        let dir = std::env::temp_dir().join(format!("nexus-ws-restart-{}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&dir);
-        std::fs::create_dir_all(&dir).unwrap();
-        let state = Arc::new(RuntimeAppState::new(&dir, Some(512)));
-        let id = ("restart-test".to_string(), "w1".to_string());
-        // What a restart does to the in-memory list, for this test's workspace only.
-        let forget = || {
-            workspaces()
-                .lock()
-                .unwrap_or_else(|p| p.into_inner())
-                .remove(&id)
-        };
-        let create = || {
-            handle_workspace_create(
-                State(Arc::clone(&state)),
-                Json(WorkspaceCreate {
-                    tenant_id: "restart-test".into(),
-                    workspace: "w1".into(),
-                    base_model: None,
-                }),
-            )
-        };
-        assert_eq!(answer(create().await).await.0, StatusCode::OK);
-        assert_eq!(
-            answer(handle_workspace_put(kv(Some("kept"))).await).await.0,
-            StatusCode::OK
-        );
-        assert!(forget().is_some());
-        assert_eq!(answer(create().await).await.0, StatusCode::OK);
-        let (s, v) = answer(handle_workspace_get(kv(None)).await).await;
-        assert_eq!((s, v["value"].as_str()), (StatusCode::OK, Some("kept")));
-
-        // One changed byte in the stored entry: the seal does not open, and nothing of it is shown.
-        {
-            let all = workspaces().lock().unwrap_or_else(|p| p.into_inner());
-            let w = &all[&id];
-            let k = Workspace::db_key(&w.keys.namespaced("notes").unwrap());
-            let mut raw = hex::decode(w.store.get_setting(&k).unwrap().unwrap()).unwrap();
-            *raw.last_mut().unwrap() ^= 1;
-            w.store.put_setting(&k, &hex::encode(raw), 0).unwrap();
-        }
-        forget();
-        create().await;
-        let (s, v) = answer(handle_workspace_get(kv(None)).await).await;
-        assert!(
-            !s.is_success() && !v.to_string().contains("kept"),
-            "{s} {v}"
-        );
-        forget();
-        let _ = std::fs::remove_dir_all(&dir);
-    }
 }

@@ -273,13 +273,6 @@ pub struct HubModelSummary {
     /// Number of listed files (`siblings`) when present.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub files: Option<usize>,
-    /// The repository's tags, each with what NEXUS does with it (`UNX-TAX-08`). Declared by the uploader, never
-    /// verified. Empty in a cache entry written before this field existed.
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub tags: Vec<nexus_detect::hub_tags::DeclaredHubTag>,
-    /// True when the uploader says that the repository runs its own code. NEXUS then treats it as class S2.
-    #[serde(default)]
-    pub runs_own_code: bool,
 }
 
 /// One lookup answer (`UNX-DET-10`).
@@ -516,18 +509,7 @@ pub fn run_lookup(
             }
             let v: serde_json::Value = serde_json::from_slice(&body)
                 .map_err(|_| "hub answer is not valid JSON".to_string())?;
-            let tags = nexus_detect::hub_tags::read_hub_answer(&v, |id| {
-                nexus_detect::record::Vocabulary::builtin()
-                    .lists()
-                    .tasks
-                    .iter()
-                    .any(|t| t == id)
-            });
             let summary = HubModelSummary {
-                runs_own_code: tags
-                    .iter()
-                    .any(|t| t.decision.action == nexus_detect::hub_tags::TagAction::SafetyClassS2),
-                tags,
                 hub_id: v
                     .get("id")
                     .and_then(|x| x.as_str())

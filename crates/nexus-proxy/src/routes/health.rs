@@ -24,7 +24,7 @@ pub fn health_body() -> Value {
         "service": "nexus-proxy",
         "version": env!("CARGO_PKG_VERSION"),
         "api_version": API_VERSION,
-        "build": env!("NEXUS_BUILD_ID"),
+        "build": option_env!("NEXUS_BUILD_COMMIT").unwrap_or("unknown"),
     })
 }
 

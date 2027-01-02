@@ -1,5 +1,3 @@
-//! **Not connected (PRC-78):** no program, route or page uses this module yet; only its tests or examples do.
-//!
 //! File: crates/nexus-runtime/src/heal_distil.rs
 //!
 //! Purpose: MBT-7 (**Heal** job: short post-Grow/Merge LoRA healing run with

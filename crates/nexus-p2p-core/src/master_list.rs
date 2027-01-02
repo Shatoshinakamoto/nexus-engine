@@ -1,5 +1,3 @@
-//! **Not connected (PRC-78):** no program, route or page uses this module yet; only its tests or examples do.
-//!
 //! master_list -- the P2P-AI-Stuns list signed by the master gateway (ADR-032 phase 5,
 //! docs/features/p2p-ai-stuns.md): fetch `GET /v1/stuns` from the master registry, verify it under the pinned root key,
 //! and hand the Connectivity and Setup pages the servers it lists.

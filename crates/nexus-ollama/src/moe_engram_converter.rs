@@ -1,5 +1,3 @@
-//! **Not connected (PRC-78):** no program, route or page uses this module yet; only its tests or examples do.
-//!
 //! Dense-to-MoE + 3-Tier Colibri/Engram Model Converter (`26oVpZpUFmg`).
 //!
 //! Converts existing Dense or MoE checkpoints (GGUF / SafeTensors / `.nexus` / `.nxm`)

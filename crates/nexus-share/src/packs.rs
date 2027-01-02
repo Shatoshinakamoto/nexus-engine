@@ -79,38 +79,6 @@ impl PackCompat {
     }
 }
 
-/// The search tag of a word of the skill menu: `can-create-file` for `create_file` (CSH-36).
-pub fn can_tag(word: &str) -> String {
-    format!("can-{}", word.replace('_', "-"))
-}
-
-/// True for a tag that says what the skills of a pack do, right or wrong. Another tag that begins with `can-` is the
-/// publisher's own word.
-pub fn is_can_tag(tag: &str) -> bool {
-    nexus_embodb::skills::SKILL_INTENTS
-        .iter()
-        .any(|w| can_tag(w) == tag)
-}
-
-/// The tags for what the skills of a pack do. Call it only for a file that [`check_embodied`] or [`check_nxdb`]
-/// accepted: both formats are the same file, and only then the segment is covered by the pack's signature.
-///
-/// # Errors
-/// `pack_bad_pack` and the other codes of the reader.
-pub fn can_tags(path: &Path) -> Result<Vec<String>, String> {
-    let p = nexus_embodb::pack::read_file(path).map_err(|e| format!("pack_{}", e.0))?;
-    let Some(skills) = p.segments.get("skills") else {
-        return Ok(Vec::new());
-    };
-    #[derive(Deserialize)]
-    struct Head {
-        apps: Vec<String>,
-    }
-    let head: Head = serde_json::from_str(&p.head).map_err(|_| "pack_bad_pack")?;
-    let words = nexus_embodb::skills::segment_intents(skills, &head.apps);
-    Ok(words.into_iter().map(can_tag).collect())
-}
-
 /// File extensions a pack file may have inside a package.
 pub const PACK_EXT: &[&str] = &["nxemb", "json"];
 
@@ -218,33 +186,6 @@ mod tests {
             assert_eq!(c["pack_post_quantum"], which == "hybrid");
             assert!(check_embodied(&p).is_ok(), "{which}");
         }
-    }
-
-    /// CSH-36: the shared vector of the skill word (written by nexus-database) gives its tag; a skill whose word was
-    /// changed, or which is for an app the head does not name, gives none.
-    #[test]
-    fn the_words_of_a_pack_come_from_its_checked_skills() {
-        let v: Value = serde_json::from_str(include_str!(
-            "../../../../nexus-database/crates/nxdb/tests/data/enw29-intent-pack-vectors.json"
-        ))
-        .unwrap();
-        let p = write("tagged.nxemb", &v["pack"].to_string());
-        check_embodied(&p).unwrap();
-        assert_eq!(can_tags(&p).unwrap(), ["can-create-file"]);
-        assert!(can_tags(&write("none.nxemb", EMB_V2)).unwrap().is_empty());
-        let seg = v["pack"]["segments"]["skills"].as_str().unwrap();
-        let words =
-            |seg: &str, app: &str| nexus_embodb::skills::segment_intents(seg, &[app.to_string()]);
-        assert_eq!(words(seg, "ed"), ["create_file"]);
-        assert!(words(seg, "other").is_empty());
-        assert!(words(&seg.replace("create_file", "print"), "ed").is_empty());
-        assert!(words("[]", "ed").is_empty() && words("", "ed").is_empty());
-        // Every word makes a tag that a manifest accepts.
-        for w in nexus_embodb::skills::SKILL_INTENTS {
-            let t = can_tag(w);
-            assert!(is_can_tag(&t) && crate::manifest::slug_ok(&t, 32), "{t}");
-        }
-        assert!(!is_can_tag("can-opener") && !is_can_tag("print"));
     }
 
     #[test]

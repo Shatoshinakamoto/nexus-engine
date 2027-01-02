@@ -432,25 +432,6 @@ pub fn reply_data(reply: &HttpReply) -> Result<Value, BridgeError> {
     Ok(Value::String(reply.text.clone()))
 }
 
-/// File kinds a stored output may have (what `GET /v1/nexus/production/outputs/:id` sends).
-const FILE_TYPES: [&str; 4] = ["image/png", "image/gif", "audio/wav", "text/plain"];
-
-/// A 2xx reply to a request with `binary_reply` as `{media_type, base64}` for the window (LTX-D2).
-///
-/// # Errors
-/// `E_UPSTREAM` for a file kind that is not on the list.
-///
-/// # Security
-/// The kind comes from a fixed list, never from the service's own words, so a reply that calls itself HTML or SVG
-/// cannot reach the window as a file (CWE-79). The window checks the first bytes again.
-pub fn reply_file(reply: &HttpReply) -> Result<Value, BridgeError> {
-    let sent = reply.content_type.split(';').next().unwrap_or("").trim().to_ascii_lowercase();
-    match FILE_TYPES.iter().find(|t| **t == sent) {
-        Some(kind) => Ok(serde_json::json!({ "media_type": kind, "base64": reply.text })),
-        None => Err(BridgeError::new(ErrorCode::Upstream, "The service sent a kind of file this window does not show.")),
-    }
-}
-
 /// Result of a health probe.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Probe {

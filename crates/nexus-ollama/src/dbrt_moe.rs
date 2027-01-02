@@ -1,4 +1,3 @@
-//! **Not connected (PRC-78):** no program, route or page uses this module yet; only its tests or examples do.
 // =============================================================================
 // File: crates/nexus-ollama/src/dbrt_moe.rs
 // Purpose: DBA-7 (docs/roadmap/DBRT-ARCHITECTURE-PLAN.md): `dbrt-moe-v1` container & SwiGLU

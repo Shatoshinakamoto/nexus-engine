@@ -894,37 +894,11 @@ fn run(cli: Cli) -> Result<Value, EmbError> {
             };
             pack::write_file(&out, &p)?;
             let h: Value = serde_json::from_str(&p.head).unwrap_or(Value::Null);
-            // A pack that holds less than the person made says so.
-            let stay = match &l {
-                Some(l) => pack::skills_left_out(a.as_ref(), l, &apps)?,
-                None => Vec::new(),
-            };
-            let names = match &a {
-                Some(a) if include_labels => a.labels_not_own(&apps)?,
-                _ => 0,
-            };
-            if !stay.is_empty() {
-                eprintln!(
-                    "nexus-embodb: {} skill(s) stay here: {}. Each has a step that sends, pays or deletes, touches a \
-                     screen of an app that this pack is not for (name that app with --app too, if you want to share \
-                     both), or opens an app while --atlas is missing",
-                    stay.len(),
-                    stay.join(", ")
-                );
-            }
-            if names > 0 {
-                eprintln!(
-                    "nexus-embodb: {names} screen name(s) stay here: they came from other machines, or it is not known who \
-                     gave them. Name a screen again (tool atlas_label) to share your own name"
-                );
-            }
             json!({
                 "public_key": p.public_key,
                 "pq_key_id": p.pq_public_key.as_deref().map(nexus_pq_sign::mldsa::key_id_hex),
                 "merkle_root": h["merkle_root"],
                 "segments": h["segments"],
-                "skills_left_out": stay,
-                "names_left_out": names,
             })
         }
         Cmd::PackVerify {

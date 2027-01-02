@@ -1,4 +1,3 @@
-//! **Not connected (PRC-78):** no program, route or page uses this module yet; only its tests or examples do.
 // =============================================================================
 // File: crates/nexus-runtime/src/cognitive_scheduler.rs
 // Purpose: Pluggable custom cognitive scheduler policies (fourth mode CAP-428, Domain XI,

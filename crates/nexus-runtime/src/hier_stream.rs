@@ -1,4 +1,3 @@
-//! **Not connected (PRC-78):** no program, route or page uses this module yet; only its tests or examples do.
 // =============================================================================
 // File: crates/nexus-runtime/src/hier_stream.rs
 // Purpose: Hierarchical interruptible streaming output (fourth mode CAP-433, Domain XI,

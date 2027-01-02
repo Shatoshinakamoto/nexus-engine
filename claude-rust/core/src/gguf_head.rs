@@ -2,8 +2,7 @@
 //! Purpose: header-only GGUF facts for the Discover fit badge (plan NTI-97, follow-up of NTI-31). The shell reads
 //!          only the first bytes of a GGUF file on the Hub (header + tensor table, never tensor data) and derives
 //!          the same numbers as `nexus-fit` on the NEXUS runtime layout: resident bytes (F32/F16/Q4_0/Q8_0 stay as
-//!          stored; so do the low-bit and K-quant types of a Q2_K file on a processor with AVX2; every other type is
-//!          transcoded to Q8_0 at load) and KV-cache bytes per token of context (f32,
+//!          stored, every other type is transcoded to Q8_0 at load) and KV-cache bytes per token of context (f32,
 //!          K and V of every attention layer; fused QKV minus the query width). The verdict then uses the shared
 //!          `hub::fit_verdict` formula with the chosen context, so a long context can turn "fits" into "tight".
 //!          This is a port of `crates/nexus-runtime/src/fit_facts.rs::gguf_facts` (the desktop is a separate
@@ -367,34 +366,6 @@ pub struct HeaderFacts {
 /// `fit_facts::gguf_facts(path, RuntimeLayout::Nexus)` line by line: next-token-prediction layers are counted in
 /// the file but not resident; unknown types are sized from the gap to the next tensor offset.
 pub fn facts(h: &Header) -> HeaderFacts {
-    #[cfg(target_arch = "x86_64")]
-    let fast_cpu = std::arch::is_x86_feature_detected!("avx2");
-    #[cfg(not(target_arch = "x86_64"))]
-    let fast_cpu = false;
-    facts_on(h, fast_cpu)
-}
-
-/// True for the types the runtime runs from the file when a whole Q2_K file stays in place (`NativeWeights` in
-/// `crates/nexus-ollama/src/native_weights.rs`): Q2_K to Q6_K, the IQ types and BF16.
-fn runs_in_place(ggml_type: u32) -> bool {
-    matches!(ggml_type, 10..=14 | 16..=19 | 21..=23 | 29 | 30)
-}
-
-/// True when more weights of the file are Q2_K than any other type, the runtime's rule for keeping a file in place.
-fn mainly_q2_k(h: &Header) -> bool {
-    let mut by_type: BTreeMap<u32, u64> = BTreeMap::new();
-    for t in &h.tensors {
-        let n = by_type.entry(t.ggml_type).or_default();
-        // SECURITY: saturating, the header is untrusted (CWE-190).
-        *n = n.saturating_add(elems(t));
-    }
-    let q2 = by_type.remove(&10).unwrap_or(0);
-    q2 > 0 && by_type.values().all(|n| *n < q2)
-}
-
-/// [`facts`] with the processor as an input: `fast_cpu` is true when it has AVX2.
-fn facts_on(h: &Header, fast_cpu: bool) -> HeaderFacts {
-    let in_place = fast_cpu && mainly_q2_k(h);
     let arch = h.meta_str("general.architecture").unwrap_or("unknown").to_string();
     let blocks = h.meta_u64(&format!("{arch}.block_count")).unwrap_or(0);
     let nextn = h.meta_u64(&format!("{arch}.nextn_predict_layers")).unwrap_or(0);
@@ -432,7 +403,6 @@ fn facts_on(h: &Header, fast_cpu: bool) -> HeaderFacts {
             });
         let res = match t.ggml_type {
             0 | 1 | 2 | 8 => stored,
-            t if in_place && runs_in_place(t) => stored,
             _ => elems(t).div_ceil(32).saturating_mul(34),
         };
         params = params.saturating_add(elems(t));
@@ -592,27 +562,6 @@ pub(crate) mod tests {
                 ("output_norm.weight", vec![512], 0),
             ],
         )
-    }
-
-    /// A Q2_K file runs from the file on a processor with AVX2, so it needs its stored size, not the Q8_0 size.
-    #[test]
-    fn a_q2_k_file_counts_as_stored_where_the_runtime_keeps_it() {
-        let file = |main: u32| {
-            build(
-                &[("general.architecture", Err("llama")), ("llama.block_count", Ok(1))],
-                &[("token_embd.weight", vec![256, 4], 12), ("blk.0.ffn_up.weight", vec![256, 8], main), ("output_norm.weight", vec![256], 0)],
-            )
-        };
-        let resident = |b: &[u8], fast: bool| {
-            let Parse::Ok(h) = parse(b, 1 << 30) else { panic!("parses") };
-            facts_on(&h, fast).resident_bytes
-        };
-        let q8 = |elems: u64| elems.div_ceil(32) * 34;
-        // Slow processor, and a file of another main type: everything becomes Q8_0.
-        assert_eq!(resident(&file(10), false), q8(1024) + q8(2048) + 1024);
-        assert_eq!(resident(&file(12), true), q8(1024) + q8(2048) + 1024);
-        // Q2_K with AVX2: smaller than the Q8_0 copy.
-        assert!(resident(&file(10), true) < resident(&file(10), false));
     }
 
     #[test]

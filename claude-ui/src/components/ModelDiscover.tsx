@@ -437,14 +437,10 @@ export function ModelDiscover({ allowSearch }: { allowSearch: boolean }) {
               {licenceList.map((l) => (
                 <label key={l.id} className="row" style={{ gap: 4 }} title={l.flags.join(", ")}>
                   <input type="checkbox" checked={accepted.includes(l.id)} onChange={() => toggleAccepted(l.id)} /> {l.spdx || l.id}
-                  {l.commercial ? null : <span className="muted">{l.notice ? "(conditions, see below)" : "(no commercial)"}</span>}
+                  {l.commercial ? null : <span className="muted">(no commercial)</span>}
                 </label>
               ))}
             </div>
-            {/* LTX-E26: a revenue or user limit is spelled out the moment its licence is ticked. */}
-            {licenceList.filter((l) => l.notice && accepted.includes(l.id)).map((l) => (
-              <div key={l.id} style={{ marginTop: 8 }}><Callout tone="warn"><b>{l.spdx || l.id}:</b> {l.notice}</Callout></div>
-            ))}
           </details>
         ) : null}
         {saved.length ? (
@@ -573,7 +569,6 @@ export function ModelDiscover({ allowSearch }: { allowSearch: boolean }) {
                     {detail.repo.updatedAt ? ` · last updated ${fmtRelative(Date.parse(detail.repo.updatedAt))}` : ""}
                     {dev && detail.repo.commit ? ` · commit ${detail.repo.commit.slice(0, 12)}` : ""}
                   </div>
-                  {detail.repo.licenceNotice ? <div style={{ marginTop: 8 }}><Callout tone="warn">{detail.repo.licenceNotice}</Callout></div> : null}
                   {detail.note ? <div style={{ marginTop: 8 }}><Callout tone="warn">{detail.note}</Callout></div> : null}
                 </Card>
                 <Card

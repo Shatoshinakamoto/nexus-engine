@@ -1,4 +1,4 @@
-# Media job planner: will this picture run here, and how long will it take? (experimental, `LTX-E1`..`LTX-E4`, `LTX-E28`..`LTX-E30`, `LTX-E32`, `LTX-E33`; `LTX-E6`)
+# Media job planner: will this picture run here, and how long will it take? (experimental, `LTX-E1`..`LTX-E4`, `LTX-E28`..`LTX-E30`, `LTX-E32`)
 
 ## 1. Overview
 
@@ -25,14 +25,12 @@ The planner is **experimental and opt-in**, in two separate switches:
 
 * **Ask only:** `NEXUS_MEDIA_PLAN_ROUTE=1` opens a route that answers "would this run?". It starts and stops nothing.
 * **Plan real jobs (`LTX-E30`):** `NEXUS_MEDIA_PLAN_HOOK=1` puts the planner around every SD-Turbo text-to-image
-  request, and around every [Sana-Sprint](native-sana.md) picture (`LTX-E33`, section 2l). It picks the decoder where there
-  is a choice, refuses a job that would not fit before anything is loaded, and learns from every finished job (section 2i).
-
-A job that is refused only because idle engines hold the memory gets a second chance first (`LTX-E6`, section 2m).
+  request. It picks the decoder, refuses a job that would not fit before anything is loaded, and learns from every
+  finished job (section 2i).
 
 With both switches off, which is the default, no planner code runs and a picture request takes the path it always
 took. The code lives in `crates/nexus-runtime/src/media_plan.rs` (the logic), `media_plan_route.rs` (the route) and
-`media_plan_hook.rs` (the hook, called from two branches in `image_produce.rs`), and `media_room.rs` (section 2m).
+`media_plan_hook.rs` (the hook, called from one branch in `image_produce.rs`).
 
 This page also covers the three engine changes the measurements led to. They work with or without the planner:
 
@@ -69,7 +67,6 @@ refused before any arithmetic. The limits are copied from the engines:
 | Engine | Sides | Frames | Steps | Decoders | Law |
 |---|---|---|---|---|---|
 | SD-Turbo on the CPU (`sd-turbo`) | 64 to 768, multiples of 64 | 1 | 1 to 8 | `banded` (default), `full`, `tiny` | measured, below |
-| Sana-Sprint on the CPU (`sana-sprint`) | 256 to 1,024, multiples of 64 | 1 | 1 to 4 | one, no choice | measured, section 2l |
 | Zero-shot video on the CPU (`video-zero`) | 64 to 512, multiples of 64 | 2 to 16 | 1 to 100 | none | none yet: answers `unmeasured` |
 
 ### 2b. Memory law
@@ -231,7 +228,7 @@ picture gate, the mark and the record after it are the same as always.
 2. Ask for the **full** decoder: the same pixels, faster up to 640 pixels and about equal at 768. The planner falls back to banded
    when full does not fit. A decoder named with `NEXUS_SD_DECODE` is respected, and a preview request asks for the
    tiny decoder.
-3. Not admitted: drop what is idle and ask again (section 2m). Still not admitted: answer **503** with `media-plan-refused:<verdict>` and, when a smaller square would fit,
+3. Not admitted: answer **503** with `media-plan-refused:<verdict>` and, when a smaller square would fit,
    `:fits-<side>`. Nothing was loaded.
 4. Admitted: open an attempt in the state file, load the engine without a decoder if it is not loaded, load the one
    chosen decoder, make the picture.
@@ -335,82 +332,6 @@ more. The hook (section 2i) makes that choice by itself.
 **Tried and left out.** F(4x4, 3x3) would save about another quarter of the decoder's convolution time, with roughly twenty
 times the rounding error (8e-5 against 4e-6 of a layer's size). It was measured in isolation and not built.
 
-### 2l. The law for Sana-Sprint (`LTX-E33`)
-
-Fitted on 2026-12-26 in the cloud container (4 cores, 15 GiB of memory) to seven square pictures of two steps, one process
-per picture; three other pictures were held back to check it.
-
-The loaded engine holds **5.79 GiB**, and loading never needs more than that, because every part is read tensor by tensor.
-The decoder sets the peak at every size. Margin: 5 %.
-
-| Side (square) | Denoiser | Decoder | One step | Decode time | Need for a cold start, with margin | Free memory at which Cautious starts it |
-|---|---|---|---|---|---|---|
-| 256 | 0.04 GiB | 0.15 GiB | 0.5 s | 1.2 s | 6.2 GiB | 8.9 GiB |
-| 512 | 0.07 GiB | 0.44 GiB | 1.4 s | 4.1 s | 6.5 GiB | 9.4 GiB |
-| 768 | 0.10 GiB | 0.94 GiB | 2.8 s | 8.9 s | 7.1 GiB | 10.1 GiB |
-| 1024 | 0.16 GiB | 1.64 GiB | 4.8 s | 15.6 s | 7.8 GiB | 11.2 GiB |
-
-Reading the prompt takes 0.7 s and loading about 30 s with the files in the disk cache. An engine that is already loaded needs 1.7 GiB
-for a 1,024-pixel picture.
-
-| Held-out picture | Peak memory: measured, law | Time without loading: measured, law |
-|---|---|---|
-| 512 x 1,024, 1 step | 6.64, 6.63 GiB (-0.2 %) | 11.2, 11.2 s (-0.4 %) |
-| 320 x 704, 2 steps | 6.18, 6.18 GiB (0.0 %) | 6.8, 6.7 s (-1.4 %) |
-| 1,024 x 768, 4 steps | 7.01, 7.03 GiB (+0.3 %) | 23.9, 27.0 s (+13.0 %) |
-
-The hook treats a Sana-Sprint request like an SD-Turbo one (section 2i) with less to choose: one decoder, one attention
-kernel. So a job fits or it does not, and a refusal can name the largest square that would fit. The engine loads all its
-parts together.
-
-### 2m. Make room once before refusing (`LTX-E6`)
-
-The runtime keeps every engine and chat model loaded after use, because the next request is then much faster. The price
-is that a picture can be refused although most of the memory is held by something nobody is using. So, before a
-refusal counts, the hook does this:
-
-```mermaid
-flowchart LR
-  P[planner] -->|admitted| G[make the picture]
-  P -->|refused| E[drop idle picture, music and speech engines]
-  E --> P2[planner again]
-  P2 -->|admitted| G
-  P2 -->|refused, and allowed by the operator| M[unload idle chat models, least recently used first]
-  M --> P3[planner again]
-  P3 -->|admitted| G
-  P3 -->|refused| R[503 with the last verdict]
-```
-
-* **Each step runs once per request.** A job that does not fit cannot make the server load and drop in a circle.
-* **Nothing that works is touched.** An engine is dropped only when its own lock is free. A chat model is unloaded only
-  when no request holds it and it is not named in `NEXUS_RESIDENCY_PIN`.
-* **Chat models stay by default**, because loading one again can take a minute. `NEXUS_MEDIA_PLAN_FREE_MODELS=1` allows
-  it, for a machine that has to do both with little memory. They go one by one, only as many as needed, and none goes
-  when even all of them together would not be enough.
-* **What was dropped loads again** when it is asked for; the server's log names it.
-
-LTX Desktop's rule is "on an allocation failure free the residents and try once more". A program in Rust is ended by the
-system when memory runs out and cannot catch that, so here the planner's refusal, before anything is loaded, is the
-moment to act.
-
-The plan route says when this may help: `may_make_room` in its answer is true when the hook is on and something idle is
-loaded. NEXUS Desktop then lets a person start a size that does not fit beside what is loaded; the runtime makes room or
-refuses. It is a hint only, because nobody knows beforehand how much an engine gives back.
-
-**Measured** (4-core cloud machine with 15.7 GiB, engine before and after this change, hook on, real models, one run each):
-
-| What was used just before | Free memory | The next request: Sana-Sprint, 1,024 x 1,024, 2 steps | Before | Now |
-|---|---|---|---|---|
-| a picture with SD-Turbo | 9.7 GiB | needs about 7.8 GiB, over the hard wall of 8.9 GiB with its margin | **503**, also the second time | **made in 64 s** with loading; the next one in 27 s |
-| a chat with Gemma 2 2B, and other programs hold 2 GiB | 8.9 and 9.1 GiB | the same | (not run) | **503** by default; with `NEXUS_MEDIA_PLAN_FREE_MODELS=1` **made in 57 s**, the next one in 29 s |
-
-The memory in use after the picture was 6.5 to 6.6 GiB, so the machine never held both. The cost: the dropped engine or chat model
-loads again at its next request (the first SD-Turbo picture here took 35 s with loading, the first chat 12 to 22 s).
-
-**Found on the way and fixed:** the release of idle engines (`OGEC-7`, on by default) never covered two engines, SDXL
-and InstructPix2Pix. Once used, they stayed in memory until the runtime was restarted. Both now follow
-`NEXUS_GEN_IDLE_SECS` and `NEXUS_GEN_FREE_FLOOR_MB` like the others, with or without the planner.
-
 ## 3. How it is secure
 
 Trust boundary: the job description comes from a client and is untrusted. The memory reading and the state file
@@ -424,8 +345,6 @@ come from this machine.
 | The request is echoed back in an error | A body that does not parse gets the fixed text `invalid request body`; range errors name the limit, never the request text | CWE-209, CWE-116 |
 | The route is an unexpected attack surface | Off unless `NEXUS_MEDIA_PLAN_ROUTE=1` (404); read-only | NIST CM-7 |
 | A web page on another origin calls the route through the user's browser | The path is under the runtime's management guard (`/v1/nexus/media/`): a foreign `Origin` gets 403, a foreign `Host` is refused when no token is set, and the management token is required when one is configured | CWE-352, CWE-346, CWE-306, NIST AC-3 |
-| Requests that do not fit make the server load and drop models without end | Each step of section 2m runs at most once per request, and chat models go only when that is enough for the job | CWE-400, CWE-770, NIST SP 800-53 SC-6 |
-| An engine or chat model is dropped while a request uses it | Engines are taken only while their own lock is held and free (never waited for); chat models are counted and removed under the write lock every request has to pass | CWE-362 |
 | A changed picture is produced without consent | The tiny decoder is used only with `allow_preview: true`, sliced attention only with `allow_sliced: true` (hook: `NEXUS_MEDIA_PLAN_ALLOW_SLICED`); `exact` and `closeness` report it | fail closed |
 | A planned job quietly runs another way than planned | The engine refuses a decoder or kernel it cannot serve (`tiny-decoder-missing`, `sliced-attention-unavailable`) and never substitutes one | fail closed, NIST SC-24 |
 | The hook weakens the picture gates | It replaces only the generation call; the prompt gate runs before it and the picture gate, the mark and the record after it, unchanged. The end-to-end test checks this on a real picture | NIST AC-3, OWASP ASVS V1 |
@@ -464,7 +383,7 @@ Request fields:
 
 | Field | Type | Default | Meaning |
 |---|---|---|---|
-| `job.engine` | text | required | `sd-turbo`, `sana-sprint` or `video-zero` |
+| `job.engine` | text | required | `sd-turbo` or `video-zero` |
 | `job.width`, `job.height` | number | required | pixels, inside the engine's limits |
 | `job.frames` | number | 1 | frames (video engines) |
 | `job.steps` | number | required | denoising steps |
@@ -494,7 +413,6 @@ A real answer for the request above with 15 GiB free (shortened: numbers rounded
 ```json
 {
   "verdict": "fits", "basis": "law", "mode": "cautious", "admit": true, "exact": true, "closeness": "identical",
-  "may_make_room": false,
   "job": {"engine": "sd-turbo", "width": 512, "height": 512, "frames": 1, "steps": 2, "decode": "banded"},
   "cells": 4096, "need_bytes": 6241370040, "available_bytes": 16059715584,
   "cautious_budget_bytes": 11241800908, "hard_wall_bytes": 14774938337,
@@ -532,7 +450,7 @@ Configuration:
 | Name | Where | Default | Effect | Security note |
 |---|---|---|---|---|
 | `NEXUS_MEDIA_PLAN_ROUTE` | environment | off | `1`, `true` or `on` mounts the answers of `POST /v1/nexus/media/plan`; anything else gives 404 | keep off where the route is not used (NIST CM-7) |
-| `NEXUS_MEDIA_PLAN_HOOK` | environment | off | SD-Turbo and Sana-Sprint requests are planned. `1`, `true`, `on` or `cautious`: Cautious; `brave`: Brave with the operator's standing yes; anything else: off | Brave still never passes the hard wall or a known failure (CWE-400) |
+| `NEXUS_MEDIA_PLAN_HOOK` | environment | off | `1`, `true`, `on` or `cautious`: Cautious; `brave`: Brave with the operator's standing yes; anything else: off | Brave still never passes the hard wall or a known failure (CWE-400) |
 | `NEXUS_MEDIA_PLAN_ALLOW_SLICED` | environment | off | `1`, `true` or `on`: the hook may use sliced attention | pictures may then differ by float rounding |
 | `NEXUS_SD_LOAD` | environment, read at load | `streamed` | `buffered`: the old whole-file loader, about 2.7 GiB more memory while loading, no sliced attention | keep the default (CWE-400) |
 | `NEXUS_SD_ATTENTION` | environment, read at load | `whole` | `sliced`: sliced attention for every picture | pictures may differ by float rounding |
@@ -548,18 +466,17 @@ or changed.
 
 ## 6. Limitations and known risks
 
-* **The hook covers two engines.** SD-Turbo text-to-image and previews, and Sana-Sprint pictures. Image-to-image, the
-  multi-step SD 2, SDXL and the video engine run unplanned.
+* **The hook covers one kind of job.** SD-Turbo text-to-image and previews. Image-to-image, the multi-step SD 2, SDXL
+  and the video engine run unplanned.
 * **A full decoder stays loaded.** Once the hook has loaded the full decoder it is kept beside a banded one that was
   loaded earlier (about 0.2 to 0.3 GiB each) until the idle release drops the engine.
 * **The estimate does not count loading a second decoder** into a loaded engine (under a second here).
 * **The SD 2.1 multi-step engine still loads the old way.** Only SD-Turbo was changed.
-* **The Sana-Sprint law comes from one machine** (cloud, 4 cores). Windows is check `LTX-PC-5`.
-* **One engine, two machines.** The older law is for SD-Turbo on the CPU, measured on one 4-core cloud machine and checked on
+* **One engine, two machines.** The law is for SD-Turbo on the CPU, measured on one 4-core cloud machine and checked on
   one 12-core Windows PC. Memory carried over within a few percent; **time does not** and needs the stage factors
   (section 2f). With them the worst held-out picture on the PC was still 31 % off.
-* **The fast kernels were measured on two processors only**, one with AVX-512 and one with AVX2. The code picks AVX2 or plain instructions where
-  AVX-512 is missing. The owner's PC (no AVX-512) ran 1.4 to 2.5 times as fast as the default on 2026-12-26 (`LTX-PC-4`, below).
+* **The fast kernels were measured on one processor type only**, with AVX-512. The code picks AVX2 or plain instructions where
+  AVX-512 is missing; the speed there is not measured yet (`LTX-PC-4` in the plan).
 * **The fast kernels are for SD-Turbo.** SDXL keeps its own set, now with cache-sized bands and unchanged bits. SD 2.1 multi-step
   and image-to-image encoding keep the tensor library's convolutions.
 * **Video is unmeasured.** `video-zero` has limits but no law, so it answers `unmeasured`.
@@ -569,9 +486,6 @@ or changed.
   memory was never more than 0.4 % off.
 * **The estimate assumes a quiet machine.** In the first grid, three cells measured while another build was running were up to 40 %
   slower in single stages and were measured again.
-* **A media request can unload chat models** when the operator allows it (section 2m). The next chat then waits for the
-  load. On a server for several people leave the switch off or pin the models that must stay.
-* **Room is only made for planned pictures** (the hook's two engines), not for SDXL, music or clips.
 * **Brave can still fail.** That is its meaning. A failure is recorded and the same job is then refused.
 
 ## 7. Troubleshooting
@@ -581,8 +495,8 @@ or changed.
 | 404 from the route | the switch is off | start the runtime with `NEXUS_MEDIA_PLAN_ROUTE=1` |
 | 400 `invalid request body` | unknown field, wrong type, or the job is not inside `"job": {...}` | send exactly the fields of section 4 |
 | 400 naming a limit | size, frames or steps outside the engine's limits | use a multiple of 64 inside the table in 2a |
-| `wont_fit` on a cold start although the picture is small | loading the engine alone needs about 5.01 GiB (SD-Turbo) or 5.79 GiB (Sana-Sprint) | free memory, or keep the engine loaded and ask with `resident: true` |
-| 503 `media-plan-refused:wont_fit` (or `over_budget`) from a picture request | the hook is on and the job does not fit in the memory that is free now, not even after idle engines were dropped | free memory, let idle chat models go with `NEXUS_MEDIA_PLAN_FREE_MODELS=1`, ask for the size after `fits-`, set `NEXUS_MEDIA_PLAN_ALLOW_SLICED=1`, or switch the hook off |
+| `wont_fit` on a cold start although the picture is small | loading the engine alone needs about 5.01 GiB | free memory, or keep the engine loaded and ask with `resident: true` |
+| 503 `media-plan-refused:wont_fit` (or `over_budget`) from a picture request | the hook is on and the job does not fit in the memory that is free now | free memory, ask for the size after `fits-`, set `NEXUS_MEDIA_PLAN_ALLOW_SLICED=1`, or switch the hook off |
 | `sliced-attention-unavailable` | sliced attention was asked for while `NEXUS_SD_LOAD=buffered` is set | unset `NEXUS_SD_LOAD` |
 | `unmeasured` | the engine has no law | Brave with `confirmed: true`, or measure it with the cells script |
 | A job is refused with `failed_here` that should work now | an old failure with as much free memory as now | run it once in Brave mode; a success removes the failure. Or delete the state file |
@@ -599,8 +513,4 @@ or changed.
 * [`2026-12-22_182555Z_runtime-media-plan_66a80cc`](../../HistoryTest/runs/2026-12-22_182555Z_runtime-media-plan_66a80cc/RUN.md): the fast kernels (`LTX-E32`): 19 measured pictures with and without the switch, the picture comparisons of section 2k and the tests. Pass.
 * [`2026-12-22_160500Z_runtime-media-plan_e31bc61`](../../HistoryTest/runs/2026-12-22_160500Z_runtime-media-plan_e31bc61/RUN.md): the owner's Windows PC (`LTX-PC-2`): 25 pictures against the cloud's law, the time factors of section 2f, the two loaders, and the attention and hook comparisons. Pass.
 
-* [`2026-12-26_125700Z_runtime-ltx-sana_1c78f1d`](../../HistoryTest/runs/2026-12-26_125700Z_runtime-ltx-sana_1c78f1d/RUN.md): Sana-Sprint: the ten measured pictures behind section 2l, the unit tests of planner and hook, and the real server with the hook on. Pass.
-
-* [`2026-12-26_133200Z_runtime-media-plan_fcc3447`](../../HistoryTest/runs/2026-12-26_133200Z_runtime-media-plan_fcc3447/RUN.md): the fast kernels on the owner's Windows PC (`LTX-PC-4`): 24 pictures, ten comparisons and the kernels' tests. Pass.
-
-Not run: Sana-Sprint on Windows (`LTX-PC-5`), and the test suites of crates this work did not touch.
+Not run: the fast kernels on Windows (`LTX-PC-4` in the plan), and the test suites of crates this work did not touch.

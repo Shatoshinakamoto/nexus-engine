@@ -51,7 +51,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::config::SiteLearnConfig;
 use crate::ledger::{Ledger, PageRow};
-use crate::scope::{check_url, link_is_secret, without_secret, SiteScope};
+use crate::scope::{check_url, SiteScope};
 use crate::scrub::scrub;
 use crate::{now_ms, SiteLearnError};
 
@@ -205,14 +205,7 @@ pub fn load_or_create_pq_key(dir: &Path) -> Result<PqSigningKey, SiteLearnError>
 
 /// Builds and signs a bundle for one learned site.
 ///
-/// Left out: a page whose link lets its holder in (an older version could learn one), and a passage that did not come
-/// from the page, whatever number the ledger noted for it.
-///
-/// Errors: `not_found`, `not_learned` (site never finished a crawl), `link_secret` (the site itself was learned under
-/// such a link), `catdb`, `io`, `bad_key`.
-///
-/// Security: a bundle is made for other people, and a signature vouches for it. So it holds no access link of the person
-/// (CWE-522, CWE-598), and none of their own notes (CWE-200, CWE-639).
+/// Errors: `not_found`, `not_learned` (site never finished a crawl), `catdb`, `io`, `bad_key`.
 pub fn export(
     ledger: &Ledger,
     catdb_dir: &Path,
@@ -222,16 +215,10 @@ pub fn export(
     let learned_at = site
         .last_completed_at
         .ok_or(SiteLearnError("not_learned"))?;
-    if link_is_secret(&site.seed_url) {
-        return Err(SiteLearnError("link_secret"));
-    }
     let (_, _, _, _, whole_host) = ledger.site_scope(site_id)?;
     let db = CatDb::open(catdb_dir.join(format!("{}.catdb", site.catdb)))?;
     let mut pages = Vec::new();
     for p in ledger.pages(site_id, 20_000)? {
-        if link_is_secret(&p.url) {
-            continue;
-        }
         let mut ids = p.passage_ids.clone();
         if ids.is_empty() {
             ids.extend(p.passage_id);
@@ -239,10 +226,7 @@ pub fn export(
         let mut chunks = Vec::new();
         for id in ids {
             match db.passage_text(id) {
-                Ok((_, source, text)) if nexus_catdb::db::is_from(&source, &p.url) => {
-                    chunks.push(text)
-                }
-                Ok(_) => {}
+                Ok((_, _, text)) => chunks.push(text),
                 Err(e) if e.0 == "not_found" => {}
                 Err(e) => return Err(e.into()),
             }
@@ -251,8 +235,8 @@ pub fn export(
             continue;
         }
         pages.push(BundlePage {
-            final_url: without_secret(&p.final_url),
             url: p.url,
+            final_url: p.final_url,
             title: p.title,
             fetched_at: p.fetched_at,
             content_sha256: p.content_sha256,
@@ -342,12 +326,8 @@ pub fn verify_with(
 
 /// Imports a verified bundle into `catdb` (category: `category` or the bundle's).
 ///
-/// A page whose link lets its holder in is skipped and the others are stored; the final address of a page is stored
-/// without such a part (CWE-522, CWE-598).
-///
 /// Errors: as [`verify`], plus `bad_bundle` for any page outside the scope, future times, or caps
-/// exceeded; `link_secret` when the site's own start link is such a link; `bad_category`; `too_many_sites`;
-/// `catdb`/`store`.
+/// exceeded; `bad_category`; `too_many_sites`; `catdb`/`store`.
 pub fn import(
     ledger: &mut Ledger,
     cfg: &SiteLearnConfig,
@@ -363,9 +343,6 @@ pub fn import(
     let now = now_ms();
     // --- validate everything before storing anything ---
     let seed = check_url(&body.seed_url, cfg)?;
-    if link_is_secret(seed.as_str()) {
-        return Err(SiteLearnError("link_secret"));
-    }
     let scope = SiteScope::from_seed(&seed, body.whole_host)?;
     if scope.key() != body.scope
         || body.learned_at > now + SKEW_MS
@@ -443,10 +420,6 @@ pub fn import(
     let mut stored_pages = 0usize;
     for p in &body.pages {
         let norm = normalize_url(&p.url)?;
-        // SECURITY: somebody's personal access is not stored here, and one such page does not cost the others.
-        if link_is_secret(&norm) {
-            continue;
-        }
         let key = nexus_catdb::research::url_key(&norm);
         let prev = ledger.page(site_id, &key)?;
         let (title, red_t) = scrub(&p.title);
@@ -472,8 +445,7 @@ pub fn import(
             old.extend(pr.passage_id);
             for id in old {
                 if !ids.contains(&id) {
-                    // SECURITY: only this page's own passages (CWE-639).
-                    let _ = db.forget_from(id, &pr.url);
+                    let _ = db.forget(id);
                 }
             }
         }
@@ -490,7 +462,7 @@ pub fn import(
             &key,
             &PageRow {
                 url: norm.clone(),
-                final_url: without_secret(&p.final_url.chars().take(2048).collect::<String>()),
+                final_url: p.final_url.chars().take(2048).collect(),
                 title: title.clone(),
                 fetched_at: p.fetched_at,
                 // 0 = imported from a bundle (not fetched by this node).

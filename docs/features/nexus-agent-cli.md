@@ -39,10 +39,8 @@ flowchart LR
   - the rule that keeps the check's files as written (`protected_files`).
 - Leniency for small models: an `EDIT:` with no SEARCH/REPLACE markers is taken as a whole-file write, and text after
   the path is ignored. A rewrite that changes nothing is reported as such. A code block with no `FILE:`/`EDIT:`
-  line gets a hint. A `READ:` or `LIST:` that names a listed tool, or a file that does not exist while tools are
-  listed, is refused with the `TOOL:` line to write next; it is only a sentence, and the call still needs the person's
-  yes. Repeating the previous answer gets a note. `TODO` is offered in plan mode only, because small models otherwise
-  note the task instead of doing it.
+  line gets a hint. Repeating the previous answer gets a note. `TODO` is offered in plan mode only, because small
+  models otherwise note the task instead of doing it.
 
 ## How it is secure
 

@@ -101,9 +101,7 @@ flowchart LR
 - `OGEC-7` release: `ogec_lazy::UseClock` records when each generator slot was last used (`touch_guard` at the start
   and end of every request); `run_loop` every 10 s calls `release_pass`, which `try_lock`s each slot and empties it
   when `ReleasePolicy::should_release(idle, available memory)` says so, then trims the heap. The next request loads
-  the engine again. Since 2026-12-26 SDXL and InstructPix2Pix are slots too (`image-sdxl`, `image-instruct-pix2pix`);
-  before, they stayed loaded until the runtime stopped. The job planner uses the same pass to make room for a picture
-  (`LTX-E6`, [planner](media-job-planner.md), section 2m).
+  the engine again.
 - `OGEC-9` video loop: `ogec_video::run_loop(source, spec, refine)` refines frame 0 whole, then per frame
   estimates block motion on the source (`estimate_motion`, zero-motion bias), warps the previous output (`warp`),
   marks changed patches (`changed_patches`: warp error or content from outside the frame), refines only the aligned

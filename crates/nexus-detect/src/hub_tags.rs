@@ -44,7 +44,7 @@
 
 //! Hub tag category mapping (`UNX-TAX-08`).
 
-use serde::{Deserialize, Serialize};
+use serde::Serialize;
 
 /// Largest Hub tag type string accepted (`CWE-400`).
 pub const MAX_TAG_TYPE_CHARS: usize = 32;
@@ -52,7 +52,7 @@ pub const MAX_TAG_TYPE_CHARS: usize = 32;
 pub const MAX_TAG_VALUE_CHARS: usize = 256;
 
 /// What happens to one Hub tag.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum TagAction {
     /// Becomes a Layer 2 task id (already validated against the registry).
@@ -73,7 +73,7 @@ pub enum TagAction {
 }
 
 /// One decision: what NEXUS does with a Hub tag of a given type and value.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct HubTagDecision {
     pub action: TagAction,
     /// The derived tag when `action` is [`TagAction::Task`] or
@@ -202,78 +202,6 @@ pub fn map_hub_tag(
     }
 }
 
-/// Most tags of one repository that are kept (`CWE-400`).
-pub const MAX_HUB_TAGS: usize = 64;
-
-/// One tag of a repository together with the decision for it.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-pub struct DeclaredHubTag {
-    /// Hub tag type (`library`, `license`, ...).
-    pub kind: String,
-    /// The tag as the Hub gave it, display-safe and capped.
-    pub value: String,
-    /// What NEXUS does with it.
-    #[serde(flatten)]
-    pub decision: HubTagDecision,
-}
-
-/// Reads the tags of a Hub model answer (`GET /api/models/<id>`).
-///
-/// The answer has one flat `tags` list, in which licences, data sets, regions
-/// and services carry their type as a prefix (`license:mit`). The library
-/// stands in `library_name` and the task in `pipeline_tag`; both are repeated
-/// in the flat list without a type, so those copies are skipped. Everything
-/// else has the type `other`: nothing is guessed from the look of a word, so a
-/// language code without a type stays a source tag.
-///
-/// # Security
-/// The answer is untrusted. Text is made display-safe and capped, the number
-/// of tags is capped, and no tag can lower a safety class (`CWE-20`, `CWE-400`).
-pub fn read_hub_answer(
-    answer: &serde_json::Value,
-    task_in_registry: impl Fn(&str) -> bool,
-) -> Vec<DeclaredHubTag> {
-    let text = |key: &str| answer.get(key).and_then(|v| v.as_str());
-    let library = text("library_name");
-    let task = text("pipeline_tag");
-    let mut found: Vec<(&str, &str)> = Vec::new();
-    found.extend(task.map(|v| ("pipeline_tag", v)));
-    found.extend(library.map(|v| ("library", v)));
-    for tag in answer
-        .get("tags")
-        .and_then(|v| v.as_array())
-        .into_iter()
-        .flatten()
-        .filter_map(|v| v.as_str())
-    {
-        if Some(tag) == library || Some(tag) == task {
-            continue;
-        }
-        found.push(match tag.split_once(':') {
-            Some((kind @ ("license" | "dataset" | "region" | "deploy" | "bucket"), value)) => {
-                (kind, value)
-            }
-            _ => ("other", tag),
-        });
-    }
-    // The one tag that says "this repository runs its own code" must survive the cap.
-    found.sort_by_key(|(_, v)| !v.eq_ignore_ascii_case("custom_code"));
-    found
-        .into_iter()
-        .take(MAX_HUB_TAGS)
-        .filter_map(|(kind, raw)| {
-            let cut: String = raw.chars().take(MAX_TAG_VALUE_CHARS).collect();
-            let (value, _) = crate::text::display_safe(&cut);
-            let decision = map_hub_tag(kind, &value, &task_in_registry);
-            (decision.action != TagAction::Ignore).then(|| DeclaredHubTag {
-                kind: kind.to_string(),
-                value,
-                decision,
-            })
-        })
-        .collect()
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -283,38 +211,6 @@ mod tests {
             id,
             "text-generation" | "text-to-image" | "image-feature-extraction"
         )
-    }
-
-    #[test]
-    fn a_hub_answer_is_read_without_guessing() {
-        let answer = serde_json::json!({
-            "pipeline_tag": "text-generation", "library_name": "transformers",
-            "tags": ["transformers", "text-generation", "license:mit", "dataset:org/ds", "en", "bucket:x", 5, "custom_code"],
-        });
-        let tags = read_hub_answer(&answer, pinned);
-        let seen: Vec<(&str, &str)> = tags
-            .iter()
-            .map(|t| (t.kind.as_str(), t.value.as_str()))
-            .collect();
-        assert_eq!(
-            seen,
-            [
-                ("other", "custom_code"),
-                ("pipeline_tag", "text-generation"),
-                ("library", "transformers"),
-                ("license", "mit"),
-                ("dataset", "org/ds"),
-                ("other", "en"),
-            ]
-        );
-        assert_eq!(tags[0].decision.action, TagAction::SafetyClassS2);
-        // A flood of tags cannot push the warning out, and junk is no tags.
-        let mut many: Vec<String> = (0..5_000).map(|i| format!("t{i}")).collect();
-        many.push("custom_code".into());
-        let tags = read_hub_answer(&serde_json::json!({ "tags": many }), pinned);
-        assert_eq!(tags.len(), MAX_HUB_TAGS);
-        assert_eq!(tags[0].decision.action, TagAction::SafetyClassS2);
-        assert!(read_hub_answer(&serde_json::json!({ "tags": "x" }), pinned).is_empty());
     }
 
     #[test]

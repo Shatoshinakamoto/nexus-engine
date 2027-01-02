@@ -22,7 +22,6 @@ use num_rational::BigRational;
 use num_traits::{Signed, ToPrimitive, Zero};
 use std::cmp::Ordering;
 use std::collections::HashMap;
-use std::sync::Arc;
 
 /// Largest file accepted (bytes). SECURITY: CWE-400.
 pub const MAX_FILE: usize = 4 * 1024 * 1024;
@@ -99,12 +98,7 @@ pub struct Book {
     pub sheets: Vec<Sheet>,
     /// Syntax and declaration errors found while reading.
     pub diags: Vec<Diag>,
-    /// Calculated columns. Shared, not copied, so a formula that reads a column costs one look-up per row.
-    done: HashMap<Key, Arc<Vec<Result<Value, String>>>>,
-    /// The rows calculated so far of the columns being worked on, read by `prev()`.
-    partial: HashMap<Key, Vec<Result<Value, String>>>,
-    /// Finished aggregates (`Col.sum()`): the same answer for every row that asks (CWE-407).
-    aggregates: HashMap<(Key, String), Result<Value, String>>,
+    done: HashMap<Key, Vec<Result<Value, String>>>,
     busy: Vec<Key>,
     const_done: HashMap<usize, Result<Value, String>>,
 }
@@ -211,8 +205,6 @@ impl Book {
             sheets: vec![],
             diags: vec![],
             done: HashMap::new(),
-            partial: HashMap::new(),
-            aggregates: HashMap::new(),
             busy: vec![],
             const_done: HashMap::new(),
         };
@@ -249,18 +241,7 @@ impl Book {
                     formula: None,
                 })
                 .collect();
-            let mut declared: Vec<String> = vec![];
             for (cname, ty, unit, line) in decls {
-                if declared.contains(&cname) {
-                    b.diags.push(d(
-                        line,
-                        1,
-                        format!("the type of column `{cname}` is given twice"),
-                        None,
-                    ));
-                    continue;
-                }
-                declared.push(cname.clone());
                 match cols.iter_mut().find(|c| c.name == cname) {
                     Some(c) => {
                         c.ty = ty;
@@ -424,15 +405,6 @@ impl Book {
                         .push(d(ln, 7, format!("`{n}` is not a constant name"), None));
                     continue;
                 }
-                if b.consts.iter().any(|c| c.0 == n) {
-                    b.diags.push(d(
-                        ln,
-                        7,
-                        format!("constant `{n}` is defined twice"),
-                        Some("the first one would be used; remove or rename one of them"),
-                    ));
-                    continue;
-                }
                 let off = raw.find('=').map(|i| i + 1).unwrap_or(0);
                 match expr::parse(e) {
                     Ok(x) => b.consts.push((n.to_string(), x, ln, off)),
@@ -461,15 +433,7 @@ impl Book {
                         b.diags
                             .push(d(ln, 1, format!("more than {MAX_COLS} columns"), None));
                     }
-                    for (i, c) in cells.iter().enumerate() {
-                        if cells[..i].contains(c) {
-                            b.diags.push(d(
-                                ln,
-                                1,
-                                format!("column `{c}` is in the header twice"),
-                                Some("rename one of them"),
-                            ));
-                        }
+                    for c in &cells {
                         if !valid_name(c) {
                             b.diags.push(d(
                                 ln,
@@ -644,37 +608,57 @@ impl Book {
     }
 
     /// All values of one column, calculating it (and what it reads) first if needed.
-    pub fn column(&mut self, si: usize, ci: usize) -> Arc<Vec<Result<Value, String>>> {
+    pub fn column(&mut self, si: usize, ci: usize) -> Vec<Result<Value, String>> {
         let key = Key::Col(si, ci);
         if let Some(v) = self.done.get(&key) {
-            return Arc::clone(v);
+            return v.clone();
         }
         if let Err(e) = self.enter(key) {
             let n = self.sheets[si].rows.len();
-            return Arc::new(vec![Err(e); n]);
+            return vec![Err(e); n];
         }
         let n = self.sheets[si].rows.len();
-        // The rows done so far are visible to `prev()` while the column is being calculated.
-        self.partial.insert(key, Vec::with_capacity(n));
-        let formula = self.sheets[si].cols[ci].formula.clone();
+        let mut vals: Vec<Result<Value, String>> = Vec::with_capacity(n);
+        // Partial results are visible to `prev()` while the column is being calculated (see `with_partial`).
         for ri in 0..n {
-            let r = match self.sheets[si].rows[ri].0[ci].clone() {
+            let cell = self.sheets[si].rows[ri].0[ci].clone();
+            let formula = self.sheets[si].cols[ci].formula.clone();
+            let r = match cell {
                 Cell::Lit(v) => Ok(v),
-                Cell::Formula(x, _, _) => self.eval(&x, Some((si, ri))),
-                Cell::Calc => match &formula {
-                    Some((x, _, _)) => self.eval(x, Some((si, ri))),
+                Cell::Formula(x, _, _) => {
+                    self.with_partial(si, ci, &vals, |b| b.eval(&x, Some((si, ri))))
+                }
+                Cell::Calc => match formula {
+                    Some((x, _, _)) => {
+                        self.with_partial(si, ci, &vals, |b| b.eval(&x, Some((si, ri))))
+                    }
                     None => Ok(Value::Empty),
                 },
             };
             let r = r.and_then(|v| self.conform(si, ci, v));
-            if let Some(p) = self.partial.get_mut(&key) {
-                p.push(r);
-            }
+            vals.push(r);
         }
-        let vals = Arc::new(self.partial.remove(&key).unwrap_or_default());
         self.busy.pop();
-        self.done.insert(key, Arc::clone(&vals));
+        self.done.insert(key, vals.clone());
         vals
+    }
+
+    fn with_partial<F>(
+        &mut self,
+        si: usize,
+        ci: usize,
+        vals: &[Result<Value, String>],
+        f: F,
+    ) -> Result<Value, String>
+    where
+        F: FnOnce(&mut Book) -> Result<Value, String>,
+    {
+        // Partial column values under a private key, read only by `prev()` for (si, ci).
+        let pk = Key::Col(usize::MAX - 1 - si, ci);
+        self.done.insert(pk, vals.to_vec());
+        let r = f(self);
+        self.done.remove(&pk);
+        r
     }
 
     /// Checks a calculated value against the column's declared type and unit, and applies the display unit.
@@ -706,52 +690,43 @@ impl Book {
         self.sheets.iter().position(|s| s.name == name)
     }
 
-    /// Finds the column an aggregate or an index names: `Col` (current sheet) or `Sheet.Col`. `None` when the
-    /// expression is not a column.
-    fn column_of(
-        &self,
+    /// Resolves a whole column for an aggregate: `Col` (current sheet) or `Sheet.Col`.
+    fn whole(
+        &mut self,
         x: &Expr,
         row: Option<(usize, usize)>,
-    ) -> Result<Option<(usize, usize)>, String> {
+    ) -> Result<Option<Vec<Value>>, String> {
         let (si, cname) = match x {
             Expr::Name(n, _) => match row {
-                Some((si, _)) if self.sheets[si].cols.iter().any(|c| &c.name == n) => (si, n),
+                Some((si, _)) if self.sheets[si].cols.iter().any(|c| &c.name == n) => {
+                    (si, n.clone())
+                }
                 _ => return Ok(None),
             },
             Expr::Field(s, c, _) => (
                 self.sheet_index(s)
                     .ok_or_else(|| format!("no sheet `{s}`"))?,
-                c,
+                c.clone(),
             ),
             _ => return Ok(None),
         };
         let ci = self.sheets[si]
             .cols
             .iter()
-            .position(|c| &c.name == cname)
+            .position(|c| c.name == cname)
             .ok_or_else(|| format!("sheet `{}` has no column `{cname}`", self.sheets[si].name))?;
-        Ok(Some((si, ci)))
-    }
-
-    /// An aggregate over a whole column, calculated once however many rows ask for it.
-    fn aggregate_of(&mut self, si: usize, ci: usize, m: &str) -> Result<Value, String> {
-        let key = (Key::Col(si, ci), m.to_string());
-        if let Some(v) = self.aggregates.get(&key) {
-            return v.clone();
-        }
         let vals = self.column(si, ci);
-        let r = match vals.iter().find_map(|v| v.as_ref().err()) {
-            Some(e) => Err(copied(e)),
-            None => {
-                let ok: Vec<Value> = vals.iter().filter_map(|v| v.clone().ok()).collect();
-                aggregate(m, &ok)
-            }
-        };
-        // A column that is still being calculated answers with "circular": that answer is not the final one.
-        if self.done.contains_key(&key.0) {
-            self.aggregates.insert(key, r.clone());
+        let mut out = Vec::with_capacity(vals.len());
+        for v in vals {
+            out.push(v.map_err(|e| {
+                if e.starts_with("circular") {
+                    e
+                } else {
+                    format!("\u{1}{e}")
+                }
+            })?);
         }
-        r
+        Ok(Some(out))
     }
 
     /// Evaluates a formula; `row` is `(sheet, row)` for column formulas and `None` for constants and `eval`.
@@ -764,7 +739,7 @@ impl Book {
                 if let Some((si, ri)) = row {
                     if let Some(ci) = self.sheets[si].cols.iter().position(|c| &c.name == n) {
                         let vals = self.column(si, ci);
-                        return vals[ri].clone().map_err(|e| copied(&e));
+                        return vals[ri].clone().map_err(|e| if e.starts_with("circular") { e } else { format!("\u{1}{e}") });
                     }
                 }
                 if let Some(i) = self.consts.iter().position(|c| &c.0 == n) {
@@ -774,20 +749,16 @@ impl Book {
             }
             Expr::Field(s, c, _) => Err(format!("`{s}.{c}` is a whole column: use an aggregate such as `.sum()` or a row such as `[0]`")),
             Expr::Index(col, i, _) => {
-                let (si, ci) = self.column_of(col, row)?.ok_or("only a column can be indexed")?;
-                let vals = self.column(si, ci);
-                if let Some(e) = vals.iter().find_map(|v| v.as_ref().err()) {
-                    return Err(copied(e));
-                }
+                let vals = self.whole(col, row)?.ok_or("only a column can be indexed")?;
                 let i = self.eval(i, row)?;
                 let Value::Num(n) = i else { return Err("an index must be a number".into()) };
                 let k = n.v.to_integer().to_i64().filter(|_| n.v.is_integer() && n.dim == Dim::NONE).ok_or("an index must be a whole plain number")?;
                 let idx = if k < 0 { vals.len() as i64 + k } else { k };
-                vals.get(usize::try_from(idx).map_err(|_| "index out of range")?).cloned().ok_or_else(|| format!("index {k} out of range ({} rows)", vals.len()))?
+                vals.get(usize::try_from(idx).map_err(|_| "index out of range")?).cloned().ok_or_else(|| format!("index {k} out of range ({} rows)", vals.len()))
             }
             Expr::Method(on, m, args, _) => {
-                if let Some((si, ci)) = self.column_of(on, row)? {
-                    return self.aggregate_of(si, ci, m);
+                if let Some(vals) = self.whole(on, row)? {
+                    return aggregate(m, &vals);
                 }
                 let mut all = vec![(**on).clone()];
                 all.extend(args.iter().cloned());
@@ -855,14 +826,10 @@ impl Book {
                         None => Ok(Value::Empty),
                     };
                 }
-                let key = Key::Col(si, ci);
-                let own = match self.busy.last() {
-                    Some(k) if *k == key => self.partial.get(&key).and_then(|p| p.get(ri - 1)),
-                    _ => None,
-                };
-                let v = match own {
-                    Some(v) => v.clone(),
-                    None => self.column(si, ci)[ri - 1].clone(),
+                let partial = self.done.get(&Key::Col(usize::MAX - 1 - si, ci)).cloned();
+                let v = match partial {
+                    Some(p) if self.busy.last() == Some(&Key::Col(si, ci)) => p[ri - 1].clone(),
+                    _ => self.column(si, ci)[ri - 1].clone(),
                 };
                 v.map_err(|e| format!("\u{1}{e}"))
             }
@@ -939,16 +906,6 @@ impl Book {
             }
             _ => Err(format!("unknown function `{f}`")),
         }
-    }
-}
-
-/// Marks an error taken over from another cell, which is reported there and not again. A circular reference keeps its
-/// own text.
-fn copied(e: &str) -> String {
-    if e.starts_with("circular") {
-        e.to_string()
-    } else {
-        format!("\u{1}{e}")
     }
 }
 
@@ -1154,7 +1111,7 @@ pub fn print(book: &mut Book, style: Style) -> String {
 pub fn print_table(book: &mut Book, si: usize, style: Style) -> String {
     let mut out = String::new();
     {
-        let cols: Vec<Arc<Vec<Result<Value, String>>>> = (0..book.sheets[si].cols.len())
+        let cols: Vec<Vec<Result<Value, String>>> = (0..book.sheets[si].cols.len())
             .map(|ci| book.column(si, ci))
             .collect();
         let s = &book.sheets[si];
@@ -1192,69 +1149,4 @@ pub fn print_table(book: &mut Book, si: usize, style: Style) -> String {
         }
     }
     out
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    /// Faults found in the 2026-12-26 review: overflow of unit exponents, `0 ± u`, names defined twice, slow columns.
-    #[test]
-    fn long_unit_products_are_refused_not_wrapped() {
-        let chain = vec!["x"; 200].join(" * ");
-        let mut b = Book::parse(&format!("const x = 2s\nconst y = {chain}\n"));
-        let e = b.calculate();
-        assert!(
-            e.iter().any(|d| d.msg.contains("unit power too large")),
-            "{e:?}"
-        );
-    }
-
-    #[test]
-    fn zero_with_an_uncertainty_can_be_multiplied() {
-        let mut b =
-            Book::parse("const z = 0 ± 2\nconst y = z * 3\nconst q = z / 4\nconst p = z ^ 2\n");
-        assert_eq!(b.calculate(), vec![]);
-        for (i, want) in [(1, 6.0), (2, 0.5), (3, 0.0)] {
-            let Ok(Value::Num(n)) = b.constant(i) else {
-                panic!()
-            };
-            assert!(n.v.is_zero());
-            assert_eq!(n.unc, Some(want));
-        }
-    }
-
-    #[test]
-    fn a_name_defined_twice_is_said() {
-        let b = Book::parse(
-            "const a = 1\nconst a = 2\nsheet S\nx : Number\nx : Text\n| x | x |\n|---|---|\n| 1 | 2 |\n",
-        );
-        let m: Vec<&str> = b.diags.iter().map(|d| d.msg.as_str()).collect();
-        assert!(m.contains(&"constant `a` is defined twice"), "{m:?}");
-        assert!(m.contains(&"column `x` is in the header twice"), "{m:?}");
-        assert!(
-            m.contains(&"the type of column `x` is given twice"),
-            "{m:?}"
-        );
-    }
-
-    /// 20,000 rows that read another column, a whole-column sum and the row above. Copying the columns for every row
-    /// took 400 million value copies per column; now each row costs three look-ups.
-    #[test]
-    fn work_grows_with_the_rows_not_their_square() {
-        let n = 20_000;
-        let mut src = String::from("sheet S\n| a | share | run |\n|---|---|---|\n");
-        for _ in 0..n {
-            src.push_str("| 1 | * | * |\n");
-        }
-        src.push_str("share := a / a.sum()\nrun := prev(run, 0) + a\n");
-        let mut b = Book::parse(&src);
-        let t = std::time::Instant::now();
-        assert_eq!(b.calculate(), vec![]);
-        assert!(t.elapsed().as_secs() < 20, "{:?}", t.elapsed());
-        let run = b.column(0, 2);
-        assert!(
-            matches!(&run[n - 1], Ok(Value::Num(x)) if x.v == BigRational::from_integer(BigInt::from(n)))
-        );
-    }
 }

@@ -1,2 +1,0 @@
-# run in repository folder `claude-rust`, as an argument list (no shell)
-cargo clippy --locked --target-dir /home/user/wt-csh-desk/target -p claude-rust-core --all-targets -- -D warnings

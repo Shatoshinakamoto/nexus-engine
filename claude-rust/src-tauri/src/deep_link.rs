@@ -1,13 +1,12 @@
 //! File: claude-rust/src-tauri/src/deep_link.rs
-//! Purpose: NTI-96: clicked "Add to NEXUS" links, and links to a Studio recipe (LTX-D1). The `nexus://` scheme is registered with the operating system
+//! Purpose: NTI-96: clicked "Add to NEXUS" links. The `nexus://` scheme is registered with the operating system
 //!          (installer from `plugins.deep-link` in tauri.conf.json; on Windows and Linux also at start when it is
 //!          missing, so portable and development builds work), and each link the OS opens the app with is checked
 //!          and sent to the window as `{type:"link", kind:"addMcp", link}`. The window shows it in the Local
 //!          connectors review card, which only reads it (`localMcp.fromLink`); Save still asks in a native dialog.
-//!          `nexus://studio/<recipe>` is sent as `kind:"studio"`; the window picks that recipe and starts nothing.
 //! Inputs: URLs from the OS (untrusted: any web page or command line can produce one).
 //! Outputs: window events; log lines without the link text.
-//! Security: only `nexus://add_mcp` and `nexus://studio/<recipe>` pass (`claude_rust_core::mcp_link::os_link_event`: scheme, host, no
+//! Security: only `nexus://add_mcp` links pass (`claude_rust_core::mcp_link::os_link_event`: scheme, host, no
 //!           credentials/port/fragment, 16 KiB cap; CWE-20, CWE-400); nothing is saved or run from a link (the
 //!           NTI-37 gate); the link text is never logged (CWE-532); the window's capability grants no deep-link
 //!           permission, so the page cannot register or read schemes itself (NIST CM-7).
@@ -25,16 +24,16 @@ use crate::{window, EVENT_NAME};
 /// A cold start's link waits this long so the window's event listener is in place.
 const COLD_START_DELAY: Duration = Duration::from_millis(2500);
 
-/// Sends one link to the window when it is an add-MCP or a studio link; shows the window.
+/// Sends one link to the window when it is an add-MCP link; shows the window.
 fn forward<R: Runtime>(handle: &AppHandle<R>, link: &str) {
     match os_link_event(link) {
         Some(event) => {
             window::reveal(handle);
             let _ = handle.emit_to(EventTarget::webview_window(window::MAIN), EVENT_NAME, event);
             // SECURITY: the link text is not logged (it may carry a configuration, CWE-532).
-            log_line("link", "Opened a nexus:// link in the window");
+            log_line("link", "Opened an Add to NEXUS link for review");
         }
-        None => log_line("link", "Ignored a link that is neither nexus://add_mcp nor nexus://studio/<recipe>"),
+        None => log_line("link", "Ignored a link that is not nexus://add_mcp"),
     }
 }
 

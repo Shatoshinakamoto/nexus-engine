@@ -375,18 +375,7 @@ impl Profile {
             .map(|t| t.lr)
             .fold(f64::INFINITY, f64::min);
         for lr in self.probe_grid() {
-            if lr >= failed_at * 0.999 {
-                break;
-            }
-            if lr > limit * 1.001 {
-                // The norm limit of this run length falls between two probe rates: try the highest rate it allows
-                // instead of repeating the run before.
-                if limit > self.space.lr_min * 1.02
-                    && limit < failed_at * 0.999
-                    && !self.tried(limit, r0)
-                {
-                    return self.choice(limit, r0, "probe");
-                }
+            if lr > limit * 1.001 || lr >= failed_at * 0.999 {
                 break;
             }
             if !self.tried(lr, r0) {
@@ -566,25 +555,6 @@ mod tests {
         assert!(
             l32 < 5e-4 && (l64 / (l32 / 2.0) - 1.0).abs() < 0.01,
             "{l32} {l64}"
-        );
-    }
-
-    #[test]
-    fn a_norm_limit_between_two_probe_rates_is_tried_instead_of_repeating_a_run() {
-        let mut p = Profile::new(ModelKind::LlmLora, 16.0, "ff");
-        let k = 0.06 / (1e-3 * 16.0);
-        let seen = simulate(&mut p, 4e-4, k, 1.0, 64, 0.05, 6);
-        // Before: the probe stopped below the limit and the same rate ran again and again.
-        for (i, c) in seen.iter().enumerate().skip(1) {
-            assert!(
-                !(c.lr == seen[i - 1].lr && c.rank == seen[i - 1].rank && c.phase == "probe"),
-                "run {i} repeats the one before: {seen:?}"
-            );
-        }
-        let limit = p.lr_limit(Some(64), 0.05);
-        assert!(
-            seen.iter().any(|c| (c.lr / limit - 1.0).abs() < 0.05),
-            "the highest allowed rate {limit} was never tried: {seen:?}"
         );
     }
 

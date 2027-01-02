@@ -130,15 +130,11 @@ impl CatDb {
                 (None, true) => false,
             };
             if wrong {
-                // SECURITY: only a copy that a vote taught. It may be gone already, and the voted text may be a person's
-                // own passage, which the vote only found (CWE-639).
-                let gone = self.forget_from(pid, FEEDBACK_SOURCE).is_ok();
+                let _ = self.forget(pid); // may already be gone (forgotten by hand)
                 self.conn()
                     .execute("UPDATE feedback SET undone = 1 WHERE id = ?1", params![fid])
                     .map_err(sq)?;
-                if gone {
-                    forgotten.push(pid);
-                }
+                forgotten.push(pid);
             }
         }
         let mut passage_id = None;
@@ -199,8 +195,7 @@ impl CatDb {
                 )
                 .map_err(sq)?;
             if shared == 0 {
-                // SECURITY: only a copy that a vote taught (CWE-639).
-                let _ = self.forget_from(p, FEEDBACK_SOURCE);
+                let _ = self.forget(p);
             }
         }
         self.conn()

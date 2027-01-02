@@ -379,7 +379,7 @@ pub async fn reconcile(models_dir: PathBuf) {
         if settings.share_community {
             let dir = swarm_dir.clone();
             match tokio::task::spawn_blocking(move || {
-                crate::share_node::open_store(&dir, crate::share_keep::cap_bytes(&dir))
+                crate::share_node::open_store(&dir, crate::share_node::DEFAULT_STORE_BYTES)
             })
             .await
             .unwrap_or(Err("join".into()))

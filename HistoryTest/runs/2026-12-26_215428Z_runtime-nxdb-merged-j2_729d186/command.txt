@@ -1,2 +1,0 @@
-# run in repository folder `.`, as an argument list (no shell)
-bash -c cargo test --offline --locked --no-fail-fast -j 2 -p nexus-embodb && cargo test --offline --locked --no-fail-fast -j 2 -p nexus-runtime --lib  --test batched_mla_moe --test bsl17_prefix_media --test embodb_http_nxdb --test embodb_swarm_lab_nxdb --test lc40_prefix_cache_default --test mla_kv_compressed --test mla_native --test nxdb32_prefix_disk

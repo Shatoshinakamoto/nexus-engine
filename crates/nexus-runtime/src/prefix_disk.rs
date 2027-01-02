@@ -16,15 +16,8 @@
 //
 //          Layout: `<dir>/<model key, 32 hex>/<SHA-256(model key || tokens), 64 hex>.nxkv`, file format
 //          `nxkv-prefix-v1`: magic `NXKVPFX1`, u32 header length, header JSON, the prompt token ids (u32 LE), then
-//          per attention layer the key side and the value side, then a SHA-256 of everything before it.
-//
-//          A side (NXDB-81, 2026-12-26) holds the KV pages' own values, never decoded and quantized again: first
-//          page 0's rows as exact f32, for the formats that keep that page exact (`int8c`, `k8v5`), then the columns
-//          of the layer's `kv_store::RowForm`, each with a fixed number of bytes per token. For an `f32` layer that
-//          is simply every row as f32 LE, the layout this format always had. A latent (MLA) layer has one row per
-//          token and therefore one side. Before that date `f16` halves went out as f32 (twice the bytes), a latent
-//          row was written twice, and an `int8c` or `k8v5` cache was never written at all. Files written then still
-//          load; older runtimes skip the new ones, because their headers refuse unknown keys.
+//          per attention layer the key rows and value rows of every token (f32 LE), then a SHA-256 of everything
+//          before it.
 //
 // Inputs:  token ids and KV rows from the runtime's own sessions (trusted, in-process); files in the operator's
 //          prefix folder (untrusted at rest: size-capped, hash-checked, header validated, and the first page of KV
@@ -53,14 +46,10 @@
 // Attribution: chaining and the free-space floor follow Basalt's conversation store (`include/basalt/core/
 //          conversation_store.hpp`, `docs/running.md`; https://github.com/jesdga95/basalt, MIT, (c) 2026 Jesús
 //          Gulfo). No code copied: Basalt stores per-block K/V files; NEXUS chains per-turn files.
-//   - Quantized rows (NXDB-81; CWE-20, CWE-345): the header alone fixes the exact file length, scales that are not
-//     finite numbers are refused, and a SHA-256 of page 0's exact rows (`page0`) ties a chained file to the page its
-//     codes were centred on, so rows quantized around another page 0 are never joined.
 // Dependencies: sha2 and serde_json (already in the workspace); std only otherwise.
 // =============================================================================
 
 use crate::engine::KV_PAGE_TOKENS;
-use crate::kv_store::RowForm;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::io::{Read, Write};
@@ -159,81 +148,8 @@ impl DiskCfg {
 pub struct LayerHead {
     /// Values per token (`num_kv_heads * head_dim`).
     pub stride: usize,
-    /// KV page format the rows were taken from (`f32`, `f16`, `int8c` or `k8v5`; must equal the session's).
+    /// KV page format the rows were taken from (`f32` or `f16`; must equal the session's).
     pub store: String,
-    /// NXDB-81: values per int8 scale (`int8c`) or the head size (`k8v5`); 0 and absent where rows hold no scales.
-    #[serde(default, skip_serializing_if = "is_zero")]
-    pub group: usize,
-    /// NXDB-81: a multi-head latent (MLA) layer, whose one row per token is both key and value: the file holds one
-    /// side. Absent in files written before 2026-12-26, which hold that row twice.
-    #[serde(default, skip_serializing_if = "is_false")]
-    pub latent: bool,
-    /// NXDB-81: the rows are the IEEE halves the cache holds (two bytes a value) instead of `f32`.
-    #[serde(default, skip_serializing_if = "is_false")]
-    pub half: bool,
-}
-
-/// NXDB-81: how a layer's rows are laid out in its file.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) struct Forms {
-    pub key: RowForm,
-    pub value: RowForm,
-    /// Page 0 is stored as exact `f32` rows in front of the columns: later pages were quantized around its mean key.
-    pub page0_exact: bool,
-}
-
-impl LayerHead {
-    /// The layout these header fields stand for.
-    ///
-    /// Returns `None` for any combination this build does not write, so a format name or flag it does not know is
-    /// refused before a byte of the rows is looked at (allow-list, CWE-20).
-    pub(crate) fn forms(&self) -> Option<Forms> {
-        let (key, value, page0_exact) = match (self.store.as_str(), self.group, self.half) {
-            // An `f16` layer without `half` is a file from before 2026-12-26, or has a page that was widened.
-            ("f32" | "f16", 0, false) => (RowForm::F32, RowForm::F32, false),
-            ("f16", 0, true) => (RowForm::Half, RowForm::Half, false),
-            ("int8c", 1.., false) => (RowForm::Int8, RowForm::Int8, true),
-            ("k8v5", 1.., false) if !self.latent => (RowForm::K8, RowForm::V5, true),
-            // A head size `k8v5` cannot rotate: the cache keeps `f16` pages after its exact page 0.
-            ("k8v5", 0, true) if !self.latent => (RowForm::Half, RowForm::Half, true),
-            _ => return None,
-        };
-        Some(Forms {
-            key,
-            value,
-            page0_exact,
-        })
-    }
-
-    /// Bytes of each part of one side (page 0's exact rows, then each column) for `page0` tokens inside page 0 and
-    /// `rest` tokens past it. `None`: refused layout or overflow (CWE-190).
-    fn part_lens(&self, value: bool, page0: usize, rest: usize) -> Option<Vec<usize>> {
-        if self.stride == 0 || self.stride > MAX_STRIDE {
-            return None;
-        }
-        let f = self.forms()?;
-        let form = if value { f.value } else { f.key };
-        // Without an exact page 0 the columns hold every token.
-        let (exact, cols) = if f.page0_exact {
-            (page0, rest)
-        } else {
-            (0, page0.checked_add(rest)?)
-        };
-        let mut out = vec![exact.checked_mul(self.stride)?.checked_mul(4)?];
-        for w in form.widths(self.stride, self.group)? {
-            out.push(w.checked_mul(cols)?);
-        }
-        Some(out)
-    }
-
-    /// How many sides the file holds: a latent layer's single row per token is stored once.
-    fn sides(&self) -> usize {
-        if self.latent {
-            1
-        } else {
-            2
-        }
-    }
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -255,48 +171,16 @@ struct Header {
     /// BSL-14b: files between this one and its root (root = 0).
     #[serde(default, skip_serializing_if = "is_zero")]
     depth: usize,
-    /// NXDB-81: SHA-256 (hex) over page 0's exact rows of every layer that stores them ([`page0_digest`]); absent
-    /// when no layer does. The later rows were quantized around that page's mean key, so a file may only extend one
-    /// with the same value.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    page0: Option<String>,
 }
 
 fn is_zero(n: &usize) -> bool {
     *n == 0
 }
 
-fn is_false(b: &bool) -> bool {
-    !*b
-}
-
 impl Header {
     /// Rows this file holds: all tokens for a root file, the tokens past the parent for a chained one.
     fn own_tokens(&self) -> usize {
         self.tokens.saturating_sub(self.parent_tokens)
-    }
-
-    /// NXDB-81: this file's own tokens as (inside page 0, past page 0).
-    fn split(&self) -> (usize, usize) {
-        let own = self.own_tokens();
-        let page0 = own.min(KV_PAGE_TOKENS.saturating_sub(self.parent_tokens));
-        (page0, own - page0)
-    }
-
-    /// SECURITY: `page0` is present exactly when a layer stores an exact page 0, and is a SHA-256 in lowercase hex
-    /// (CWE-20), so a file whose rows need that page can never pass as one that does not.
-    fn page0_ok(&self) -> bool {
-        let needed = self
-            .layers
-            .iter()
-            .flatten()
-            .any(|l| l.forms().is_some_and(|f| f.page0_exact));
-        self.page0.as_deref().map_or(!needed, |d| {
-            needed
-                && d.len() == 64
-                && d.bytes()
-                    .all(|c| c.is_ascii_hexdigit() && !c.is_ascii_uppercase())
-        })
     }
 
     /// SECURITY: the chain fields must agree with the format label (CWE-20): a root has none, a chained file has a
@@ -315,139 +199,17 @@ impl Header {
     }
 }
 
-/// One side (the keys, or the values) of a layer, as its file holds it (little endian).
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
-pub struct Side {
-    /// Page 0's rows as exact `f32`, for a format that keeps that page exact; empty otherwise.
-    pub exact: Vec<u8>,
-    /// The other rows: the columns of the layer's [`RowForm`], each a fixed number of bytes per token.
-    pub cols: Vec<Vec<u8>>,
-}
-
-impl Side {
-    /// The parts in file order.
-    fn parts(&self) -> impl Iterator<Item = &Vec<u8>> {
-        std::iter::once(&self.exact).chain(&self.cols)
-    }
-
-    /// Appends the rows of `next`, which hold the tokens right after this side's; `false` when the column counts
-    /// differ (never for two sides of the same layer head).
-    fn join(&mut self, next: &Side) -> bool {
-        if self.cols.len() != next.cols.len() {
-            return false;
-        }
-        self.exact.extend_from_slice(&next.exact);
-        for (a, b) in self.cols.iter_mut().zip(&next.cols) {
-            a.extend_from_slice(b);
-        }
-        true
-    }
-}
-
-/// One layer's rows, to write or as loaded.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct LayerRows {
-    pub head: LayerHead,
-    /// Key rows; for a latent layer the one row per token.
-    pub k: Side,
-    /// Value rows; `None` exactly for a latent layer.
-    pub v: Option<Side>,
-}
-
-impl LayerRows {
-    fn sides(&self) -> impl Iterator<Item = &Side> {
-        std::iter::once(&self.k).chain(self.v.as_ref())
-    }
-
-    /// The byte runs of this layer for tokens `skip..tokens`, in file order.
-    ///
-    /// Returns `None` when the layer does not hold exactly `tokens` tokens in the layout its head names. The file
-    /// length is computed from the header alone, so a mismatch must stop the write (fail closed, NIST SI-7).
-    fn runs(&self, tokens: usize, skip: usize) -> Option<Vec<&[u8]>> {
-        if self.v.is_some() == self.head.latent {
-            return None;
-        }
-        let split = |t: usize| (t.min(KV_PAGE_TOKENS), t.saturating_sub(KV_PAGE_TOKENS));
-        let ((p0, rest), (sp0, srest)) = (split(tokens), split(skip));
-        let mut out = Vec::new();
-        for (i, side) in self.sides().enumerate() {
-            let want = self.head.part_lens(i == 1, p0, rest)?;
-            let from = self.head.part_lens(i == 1, sp0, srest)?;
-            if side.cols.len() + 1 != want.len() {
-                return None;
-            }
-            for ((part, w), f) in side.parts().zip(want).zip(from) {
-                if part.len() != w {
-                    return None;
-                }
-                out.push(part.get(f..)?);
-            }
-        }
-        Some(out)
-    }
-
-    /// Takes one layer's rows off the front of `b` (`page0` tokens inside page 0, `rest` past it).
-    ///
-    /// Returns `None` for a layout this build does not know or when `b` is too short. SECURITY: every length is
-    /// computed with checked arithmetic and every slice is checked, whatever the header claims (CWE-125, CWE-190).
-    fn read(head: LayerHead, page0: usize, rest: usize, b: &mut &[u8]) -> Option<Self> {
-        let mut side = |value: bool| -> Option<Side> {
-            let mut parts = Vec::new();
-            for n in head.part_lens(value, page0, rest)? {
-                let (part, tail) = b.split_at_checked(n)?;
-                parts.push(part.to_vec());
-                *b = tail;
-            }
-            let cols = parts.split_off(1);
-            Some(Side {
-                exact: parts.pop()?,
-                cols,
-            })
-        };
-        let k = side(false)?;
-        let v = if head.latent { None } else { Some(side(true)?) };
-        Some(Self { head, k, v })
-    }
-
-    /// Appends the rows of `next` (the tokens right after this layer's); `false` when the layouts differ.
-    fn join(&mut self, next: &Self) -> bool {
-        self.head == next.head
-            && self.k.join(&next.k)
-            && match (&mut self.v, &next.v) {
-                (Some(a), Some(b)) => a.join(b),
-                (None, None) => true,
-                _ => false,
-            }
-    }
-}
-
-/// NXDB-81: SHA-256 (hex) over page 0's exact rows of every layer that keeps them; `None` when none does.
-///
-/// Later rows of those formats were quantized after subtracting the mean key of this page, and the reader derives the
-/// mean from it again, so rows centred on another page 0 would decode to other values without any error. Each side is
-/// hashed with its layer number and length, so rows cannot change place unseen.
-fn page0_digest(layers: &[Option<LayerRows>]) -> Option<String> {
-    let mut h = Sha256::new();
-    let mut any = false;
-    for (i, l) in layers.iter().enumerate() {
-        let Some(l) = l else { continue };
-        if !l.head.forms().is_some_and(|f| f.page0_exact) {
-            continue;
-        }
-        any = true;
-        for side in l.sides() {
-            h.update((i as u64).to_le_bytes());
-            h.update((side.exact.len() as u64).to_le_bytes());
-            h.update(&side.exact);
-        }
-    }
-    any.then(|| hex(&h.finalize()))
-}
-
-/// A loaded prefix: token ids and, per layer, the rows of all of them.
+/// A loaded prefix: token ids and, per layer, `(key rows, value rows)` (`tokens * stride` values each).
 pub struct Loaded {
     pub tokens: Vec<u32>,
-    pub layers: Vec<Option<LayerRows>>,
+    pub layers: Vec<Option<(LayerHead, Vec<f32>, Vec<f32>)>>,
+}
+
+/// Rows of one layer to write.
+pub struct LayerRows {
+    pub head: LayerHead,
+    pub k: Vec<f32>,
+    pub v: Vec<f32>,
 }
 
 /// Counters (all since the engine attached the store).
@@ -482,8 +244,6 @@ struct Entry {
     depth: usize,
     /// Layer heads, so a child is only chained onto a parent with the same KV layout.
     heads: Arc<Vec<Option<LayerHead>>>,
-    /// NXDB-81: the page 0 its quantized rows are centred on (`Header::page0`), for the same check.
-    page0: Option<String>,
 }
 
 /// A model's prefix folder.
@@ -598,19 +358,20 @@ fn read_head(path: &Path) -> Result<(Header, Vec<u32>, u64), String> {
     Ok((h, toks, m.len()))
 }
 
-/// Expected total file length for a header, with checked arithmetic (CWE-190); `None` also for a layer layout this
-/// build does not know.
+/// Expected total file length for a header, with checked arithmetic (CWE-190).
 fn expected_len(h: &Header, header_len: usize) -> Option<u64> {
     let mut n: u64 = 12u64
         .checked_add(header_len as u64)?
         .checked_add((h.tokens as u64).checked_mul(4)?)?;
-    let (page0, rest) = h.split();
     for l in h.layers.iter().flatten() {
-        for side in 0..l.sides() {
-            for part in l.part_lens(side == 1, page0, rest)? {
-                n = n.checked_add(part as u64)?;
-            }
+        if l.stride == 0 || l.stride > MAX_STRIDE || !matches!(l.store.as_str(), "f32" | "f16") {
+            return None;
         }
+        n = n.checked_add(
+            (h.own_tokens() as u64)
+                .checked_mul(l.stride as u64)?
+                .checked_mul(8)?,
+        )?;
     }
     n.checked_add(32)
 }
@@ -681,11 +442,7 @@ impl PrefixDisk {
                     continue;
                 }
                 if let Ok((h, toks, bytes)) = read_head(&root.join(&name)) {
-                    if h.chain_ok()
-                        && h.page0_ok()
-                        && h.model_key == model_key
-                        && h.page_tokens == KV_PAGE_TOKENS
-                    {
+                    if h.chain_ok() && h.model_key == model_key && h.page_tokens == KV_PAGE_TOKENS {
                         entries.push(Entry {
                             tokens: Arc::new(toks),
                             name,
@@ -693,7 +450,6 @@ impl PrefixDisk {
                             parent: h.parent.clone(),
                             depth: h.depth,
                             heads: Arc::new(h.layers.clone()),
-                            page0: h.page0.clone(),
                         });
                     }
                 }
@@ -768,32 +524,28 @@ impl PrefixDisk {
             chain.push((h, part));
         }
         let (root_h, mut acc) = chain.pop().expect("at least one file");
+        let mut heads = root_h.layers;
         while let Some((h, part)) = chain.pop() {
-            // SECURITY: the child must extend exactly the tokens already joined, with the same layer layout and
-            // (NXDB-81) rows quantized around the same page 0 (CWE-345).
+            // SECURITY: the child must extend exactly the tokens already joined, with the same layer layout (CWE-345).
             if part.tokens.len() != h.tokens
                 || !part.tokens.starts_with(&acc.tokens)
-                || h.page0 != root_h.page0
+                || h.layers != heads
                 || part.layers.len() != acc.layers.len()
             {
                 return Err(err("prefix chain does not fit"));
             }
-            for pair in acc.layers.iter_mut().zip(&part.layers) {
-                let joined = match pair {
-                    (Some(a), Some(b)) => a.join(b),
-                    (None, None) => true,
-                    _ => false,
-                };
-                if !joined {
-                    return Err(err("prefix chain does not fit"));
+            for (a, b) in acc.layers.iter_mut().zip(part.layers) {
+                match (a, b) {
+                    (Some((_, ak, av)), Some((_, bk, bv))) => {
+                        ak.extend_from_slice(&bk);
+                        av.extend_from_slice(&bv);
+                    }
+                    (None, None) => {}
+                    _ => return Err(err("prefix chain does not fit")),
                 }
             }
             acc.tokens = part.tokens;
-        }
-        // SECURITY: the header names page 0 so that files can be compared without reading rows; the rows decide
-        // (NIST SI-7).
-        if page0_digest(&acc.layers) != root_h.page0 {
-            return Err(err("prefix page 0 does not match its header"));
+            heads = h.layers;
         }
         Ok(acc)
     }
@@ -828,7 +580,6 @@ impl PrefixDisk {
         let h: Header =
             serde_json::from_slice(&body[12..12 + hl]).map_err(|_| err("bad header"))?;
         if !h.chain_ok()
-            || !h.page0_ok()
             || h.model_key != self.model_key
             || h.page_tokens != KV_PAGE_TOKENS
             || h.tokens == 0
@@ -848,17 +599,26 @@ impl PrefixDisk {
             .collect();
         pos += h.tokens * 4;
         let mut layers = Vec::with_capacity(h.layers.len());
-        let (page0, rest) = h.split();
-        let mut b = &body[pos..];
+        let floats = |s: &[u8]| -> Vec<f32> {
+            s.as_chunks::<4>()
+                .0
+                .iter()
+                .map(|c| f32::from_le_bytes(*c))
+                .collect()
+        };
+        let own = h.own_tokens();
         for l in h.layers {
-            layers.push(match l {
-                None => None,
-                // `expected_len` proved the exact length already; `read` checks every slice again.
-                Some(l) => Some(
-                    LayerRows::read(l, page0, rest, &mut b)
-                        .ok_or_else(|| err("prefix file header does not fit"))?,
-                ),
-            });
+            match l {
+                None => layers.push(None),
+                Some(l) => {
+                    // Lengths were checked by expected_len (exact file size), so these slices are in bounds.
+                    let n = own * l.stride * 4;
+                    let k = floats(&body[pos..pos + n]);
+                    let v = floats(&body[pos + n..pos + 2 * n]);
+                    pos += 2 * n;
+                    layers.push(Some((l, k, v)));
+                }
+            }
         }
         Ok((hcopy, Loaded { tokens, layers }))
     }
@@ -993,7 +753,6 @@ impl PrefixDisk {
             .iter()
             .map(|l| l.as_ref().map(|l| l.head.clone()))
             .collect();
-        let page0 = page0_digest(&layers);
         // BSL-14b (after Basalt's conversation store, MIT): a prefix that extends one already on disk stores only
         // its new rows and names the shorter file as its parent, so a growing conversation writes each token's K/V
         // once instead of once per turn. The longest such file with the same layer layout is used; a chain at
@@ -1005,8 +764,6 @@ impl PrefixDisk {
                     e.tokens.len() < tokens.len()
                         && e.depth < MAX_CHAIN
                         && *e.heads == heads
-                        // NXDB-81: quantized rows may only extend rows centred on the same page 0.
-                        && e.page0 == page0
                         && tokens.starts_with(&e.tokens)
                 })
                 .max_by_key(|e| e.tokens.len())
@@ -1030,19 +787,20 @@ impl PrefixDisk {
             parent: parent.as_ref().map(|p| p.0.clone()),
             parent_tokens: skip,
             depth: parent.as_ref().map_or(0, |p| p.2),
-            page0: page0.clone(),
         };
         let Ok(hb) = serde_json::to_vec(&header) else {
             return;
         };
-        // Every layer must hold exactly these tokens in the layout its head names (the export guarantees it; checked
-        // anyway). Only the rows past the parent's tokens are written (all rows for a root file).
-        let runs: Option<Vec<Vec<&[u8]>>> = layers
+        // Every layer's rows must be exactly tokens x stride values (the export guarantees it; checked anyway).
+        if layers
             .iter()
             .flatten()
-            .map(|l| l.runs(tokens.len(), skip))
-            .collect();
-        let (Some(runs), Some(total)) = (runs, expected_len(&header, hb.len())) else {
+            .any(|l| l.k.len() != tokens.len() * l.head.stride || l.v.len() != l.k.len())
+        {
+            self.write_errors.fetch_add(1, Ordering::Relaxed);
+            return;
+        }
+        let Some(total) = expected_len(&header, hb.len()) else {
             self.write_errors.fetch_add(1, Ordering::Relaxed);
             return;
         };
@@ -1084,8 +842,17 @@ impl PrefixDisk {
             put(&mut w, &hb)?;
             let tb: Vec<u8> = tokens.iter().flat_map(|t| t.to_le_bytes()).collect();
             put(&mut w, &tb)?;
-            for run in runs.iter().flatten() {
-                put(&mut w, run)?;
+            let mut buf = Vec::with_capacity(1 << 20);
+            for l in layers.iter().flatten() {
+                // Only the rows past the parent's tokens (all rows for a root file).
+                let from = skip * l.head.stride;
+                for part in [&l.k[from..], &l.v[from..]] {
+                    for chunk in part.chunks(1 << 18) {
+                        buf.clear();
+                        buf.extend(chunk.iter().flat_map(|x| x.to_le_bytes()));
+                        put(&mut w, &buf)?;
+                    }
+                }
             }
             let digest = h.finalize();
             w.write_all(&digest)?;
@@ -1113,7 +880,6 @@ impl PrefixDisk {
             parent: header.parent.clone(),
             depth: header.depth,
             heads: Arc::new(heads),
-            page0,
         });
         self.touch_chain(&idx, &name);
         // Bounded by bytes and entries: evict the least recently used files (modification time; hits refresh it).
@@ -1164,61 +930,15 @@ mod tests {
         d
     }
 
-    fn head(store: &str, stride: usize, group: usize, latent: bool, half: bool) -> LayerHead {
-        LayerHead {
-            stride,
-            store: store.into(),
-            group,
-            latent,
-            half,
-        }
-    }
-
-    /// `n` tokens of a layer in the layout of `head`. A byte depends only on its place in its column, so the rows of
-    /// a shorter prefix are the first rows of a longer one, as in a real cache.
-    fn coded(head: LayerHead, n: usize, seed: u8) -> LayerRows {
-        let page0 = n.min(KV_PAGE_TOKENS);
-        let side = |value: bool| {
-            let lens = head.part_lens(value, page0, n - page0).unwrap();
-            let mut parts: Vec<Vec<u8>> = (lens.iter().zip(1u8..))
-                .map(|(&len, p)| {
-                    let add = seed.wrapping_mul(p).wrapping_add(u8::from(value));
-                    (0..len)
-                        .map(|i| (i % 251) as u8 ^ (i >> 8) as u8 ^ add)
-                        .collect()
-                })
-                .collect();
-            Side {
-                cols: parts.split_off(1),
-                exact: parts.remove(0),
-            }
-        };
-        let v = (!head.latent).then(|| side(true));
+    fn rows(n: usize, stride: usize, seed: f32) -> LayerRows {
         LayerRows {
-            k: side(false),
-            v,
-            head,
+            head: LayerHead {
+                stride,
+                store: "f32".into(),
+            },
+            k: (0..n * stride).map(|i| i as f32 * 0.5 + seed).collect(),
+            v: (0..n * stride).map(|i| -(i as f32) + seed).collect(),
         }
-    }
-
-    /// `n` tokens of an ordinary `f32` layer.
-    fn rows(n: usize, stride: usize, seed: u8) -> LayerRows {
-        coded(head("f32", stride, 0, false, false), n, seed)
-    }
-
-    /// Every layout a file can hold.
-    fn heads() -> Vec<LayerHead> {
-        vec![
-            head("f32", 24, 0, false, false),
-            head("f32", 24, 0, true, false),
-            head("f16", 24, 0, false, false),
-            head("f16", 24, 0, false, true),
-            head("f16", 24, 0, true, true),
-            head("int8c", 24, 8, false, false),
-            head("int8c", 24, 24, true, false),
-            head("k8v5", 128, 64, false, false),
-            head("k8v5", 24, 0, false, true),
-        ]
     }
 
     #[test]
@@ -1228,11 +948,11 @@ mod tests {
         let disk = PrefixDisk::open(cfg(&d), &key).unwrap();
         let toks: Vec<u32> = (0..48).collect();
         // Too short (min 32 tokens) is not written; 48 tokens is.
-        disk.write(&toks[..16], vec![Some(rows(16, 8, 1))]);
+        disk.write(&toks[..16], vec![Some(rows(16, 8, 1.0))]);
         assert_eq!(disk.stats().writes, 0);
         disk.write(
             &toks,
-            vec![None, Some(rows(48, 8, 1)), Some(rows(48, 4, 2))],
+            vec![None, Some(rows(48, 8, 1.0)), Some(rows(48, 4, 2.0))],
         );
         let s = disk.stats();
         assert_eq!((s.writes, s.entries), (1, 1));
@@ -1245,8 +965,9 @@ mod tests {
         let l = disk.load(&name).unwrap();
         assert_eq!(l.tokens, toks);
         assert!(l.layers[0].is_none());
-        assert_eq!(l.layers[1], Some(rows(48, 8, 1)));
-        assert_eq!(l.layers[2], Some(rows(48, 4, 2)));
+        let (h, k1, v1) = l.layers[1].as_ref().unwrap();
+        assert_eq!((h.stride, k1.len(), v1.len()), (8, 48 * 8, 48 * 8));
+        assert_eq!(k1[..], rows(48, 8, 1.0).k[..]);
         // A reopened store indexes the same file (survives a restart).
         let again = PrefixDisk::open(cfg(&d), &key).unwrap();
         assert_eq!(again.stats().entries, 1);
@@ -1279,7 +1000,7 @@ mod tests {
         c.free_floor = u64::MAX / 2;
         let disk = PrefixDisk::open(c, &"ab".repeat(32)).unwrap();
         let toks: Vec<u32> = (0..64).collect();
-        disk.write(&toks, vec![Some(rows(64, 8, 1))]);
+        disk.write(&toks, vec![Some(rows(64, 8, 1.0))]);
         let s = disk.stats();
         if nexus_ollama::write_guard::free_disk_bytes(&d).is_some() {
             assert_eq!((s.writes, s.skipped_floor, s.entries), (0, 1, 0));
@@ -1297,8 +1018,8 @@ mod tests {
         let disk = PrefixDisk::open(c.clone(), &key).unwrap();
         let a: Vec<u32> = (0..64).collect();
         let b: Vec<u32> = (100..164).collect();
-        disk.write(&a, vec![Some(rows(64, 1024, 0))]);
-        disk.write(&b, vec![Some(rows(64, 1024, 0))]);
+        disk.write(&a, vec![Some(rows(64, 1024, 0.0))]);
+        disk.write(&b, vec![Some(rows(64, 1024, 0.0))]);
         let s = disk.stats();
         assert_eq!((s.writes, s.entries, s.evicted), (2, 1, 1));
         // Daily budget: a fresh folder with a 1 MiB budget takes one such file (~513 KiB), then skips.
@@ -1308,7 +1029,7 @@ mod tests {
         let disk2 = PrefixDisk::open(c2, &key).unwrap();
         for i in 0..3u32 {
             let t: Vec<u32> = (i * 1000..i * 1000 + 64).collect();
-            disk2.write(&t, vec![Some(rows(64, 1024, 0))]);
+            disk2.write(&t, vec![Some(rows(64, 1024, 0.0))]);
         }
         let s2 = disk2.stats();
         assert_eq!((s2.writes, s2.skipped_budget), (1, 2));
@@ -1322,7 +1043,7 @@ mod tests {
         let key = "aa".repeat(32);
         let disk = PrefixDisk::open(cfg(&d), &key).unwrap();
         let full: Vec<u32> = (0..160).collect();
-        let lay = |n: usize| vec![None, Some(rows(n, 256, 1)), Some(rows(n, 128, 2))];
+        let lay = |n: usize| vec![None, Some(rows(n, 256, 1.0)), Some(rows(n, 128, 2.0))];
         // Three turns of one conversation: 64, 112, 160 tokens.
         disk.write(&full[..64], lay(64));
         disk.write(&full[..112], lay(112));
@@ -1342,14 +1063,22 @@ mod tests {
         assert_eq!(k, 160);
         let l = disk.load(&tip).unwrap();
         assert_eq!(l.tokens, full);
-        assert_eq!(l.layers, lay(160));
+        assert!(l.layers[0].is_none());
+        let (h, k1, v1) = l.layers[1].as_ref().unwrap();
+        assert_eq!(h.stride, 256);
+        assert_eq!(k1[..], rows(160, 256, 1.0).k[..]);
+        assert_eq!(v1[..], rows(160, 256, 1.0).v[..]);
+        assert_eq!(
+            l.layers[2].as_ref().unwrap().1[..],
+            rows(160, 128, 2.0).k[..]
+        );
         // A restart indexes the chain again.
         let again = PrefixDisk::open(cfg(&d), &key).unwrap();
         assert_eq!(again.stats().entries, 3);
         assert_eq!(again.load(&tip).unwrap().tokens.len(), 160);
         // Another layout is never chained onto these files.
         let other: Vec<u32> = (0..200).collect();
-        again.write(&other, vec![Some(rows(200, 8, 0))]);
+        again.write(&other, vec![Some(rows(200, 8, 0.0))]);
         let root_only = again.stats().write_bytes;
         assert!(root_only >= row_bytes(0) + 200 * 8 * 2 * 4);
         // Rejecting the root drops the files that extend it (they can never load).
@@ -1374,8 +1103,8 @@ mod tests {
         let key = "bb".repeat(32);
         let disk = PrefixDisk::open(cfg(&d), &key).unwrap();
         let full: Vec<u32> = (0..128).collect();
-        disk.write(&full[..64], vec![Some(rows(64, 8, 1))]);
-        disk.write(&full, vec![Some(rows(128, 8, 1))]);
+        disk.write(&full[..64], vec![Some(rows(64, 8, 1.0))]);
+        disk.write(&full, vec![Some(rows(128, 8, 1.0))]);
         let (_, tip) = disk.best(&full, 128).unwrap();
         let root = disk
             .index
@@ -1406,11 +1135,11 @@ mod tests {
         c.max_bytes = 800 << 10;
         let disk = PrefixDisk::open(c, &key).unwrap();
         let a: Vec<u32> = (0..128).collect();
-        disk.write(&a[..64], vec![Some(rows(64, 1024, 0))]);
-        disk.write(&a, vec![Some(rows(128, 1024, 0))]);
+        disk.write(&a[..64], vec![Some(rows(64, 1024, 0.0))]);
+        disk.write(&a, vec![Some(rows(128, 1024, 0.0))]);
         // A second conversation pushes the store over its cap.
         let b: Vec<u32> = (1000..1064).collect();
-        disk.write(&b, vec![Some(rows(64, 1024, 0))]);
+        disk.write(&b, vec![Some(rows(64, 1024, 0.0))]);
         let s = disk.stats();
         assert!(s.evicted >= 1);
         // Every kept chained file still loads (its parent was not evicted).
@@ -1419,211 +1148,6 @@ mod tests {
             assert!(disk.load(&e.name).is_ok(), "kept file must load");
         }
         std::fs::remove_dir_all(&d).unwrap();
-    }
-
-    /// A file's bytes with its header replaced by what `f` makes of it, and a right SHA-256 trailer again: what
-    /// someone who can write into the folder could plant.
-    fn with_header(b: &[u8], f: impl Fn(&mut serde_json::Value)) -> Vec<u8> {
-        let hl = u32::from_le_bytes(b[8..12].try_into().unwrap()) as usize;
-        let mut h: serde_json::Value = serde_json::from_slice(&b[12..12 + hl]).unwrap();
-        f(&mut h);
-        let hb = serde_json::to_vec(&h).unwrap();
-        let mut out = MAGIC.to_vec();
-        out.extend((hb.len() as u32).to_le_bytes());
-        out.extend(&hb);
-        out.extend(&b[12 + hl..b.len() - 32]);
-        let digest = Sha256::digest(&out);
-        out.extend(digest.as_slice());
-        out
-    }
-
-    /// NXDB-81: every layout is written, chained turn by turn, indexed again after a restart and joined to exactly
-    /// the rows that went in; a chained file holds only its own tokens' columns.
-    #[test]
-    fn every_layout_is_chained_and_loads_whole() {
-        for (i, h) in heads().into_iter().enumerate() {
-            let d = tmp(&format!("layout{i}"));
-            let key = "dd".repeat(32);
-            let disk = PrefixDisk::open(cfg(&d), &key).unwrap();
-            let full: Vec<u32> = (0..160).collect();
-            let lay = |n: usize| vec![Some(coded(h.clone(), n, 3)), None];
-            for n in [64, 112, 160] {
-                disk.write(&full[..n], lay(n));
-            }
-            let again = PrefixDisk::open(cfg(&d), &key).unwrap();
-            assert_eq!(
-                (disk.stats().writes, again.stats().entries),
-                (3, 3),
-                "{h:?}"
-            );
-            let (k, tip) = again.best(&full, 160).unwrap();
-            let l = again.load(&tip).unwrap();
-            assert_eq!((k, &l.tokens, &l.layers), (160, &full, &lay(160)), "{h:?}");
-            // Rows on disk: 160 tokens once (page 0 exact where the format keeps it so), not 64 + 112 + 160.
-            let once = |s: usize| h.part_lens(s == 1, 16, 144).unwrap().iter().sum::<usize>();
-            let rows: usize = (0..h.sides()).map(once).sum();
-            let ids = (64 + 112 + 160) * 4;
-            let written = disk.stats().write_bytes as usize;
-            assert!(
-                (rows + ids..rows + ids + 3 * 700).contains(&written),
-                "{h:?}: {written}"
-            );
-            std::fs::remove_dir_all(&d).unwrap();
-        }
-    }
-
-    /// NXDB-81: rows quantized around one page 0 are never joined to a file with another: the writer starts a new
-    /// root, and a file whose header claims a page 0 its rows do not have is refused (CWE-345, NIST SI-7).
-    #[test]
-    fn a_chain_needs_the_same_page_0() {
-        let d = tmp("page0");
-        let key = "ee".repeat(32);
-        let disk = PrefixDisk::open(cfg(&d), &key).unwrap();
-        let full: Vec<u32> = (0..160).collect();
-        let lay =
-            |n: usize, seed: u8| vec![Some(coded(head("int8c", 24, 8, false, false), n, seed))];
-        disk.write(&full[..64], lay(64, 1));
-        disk.write(&full[..112], lay(112, 2));
-        disk.write(&full[..160], lay(160, 1));
-        let by_len = |n: usize| {
-            let idx = disk.index.lock().unwrap();
-            idx.iter().find(|e| e.tokens.len() == n).unwrap().clone()
-        };
-        let (root, other, tip) = (by_len(64), by_len(112), by_len(160));
-        assert!(root.page0.is_some() && root.page0 == tip.page0 && root.page0 != other.page0);
-        assert_eq!(other.parent, None, "another page 0 starts a new root");
-        assert_eq!(tip.parent.as_ref(), Some(&root.name));
-        assert_eq!(disk.load(&other.name).unwrap().layers, lay(112, 2));
-        assert_eq!(disk.load(&tip.name).unwrap().layers, lay(160, 1));
-        // The same files with a page 0 value that is not theirs: in the root, in the child, in both.
-        let at = |e: &Entry| d.join(&key[..32]).join(&e.name);
-        let (rb, tb) = (
-            std::fs::read(at(&root)).unwrap(),
-            std::fs::read(at(&tip)).unwrap(),
-        );
-        let lie = |b: &[u8]| with_header(b, |h| h["page0"] = other.page0.clone().into());
-        for (r, t) in [
-            (lie(&rb), tb.clone()),
-            (rb.clone(), lie(&tb)),
-            (lie(&rb), lie(&tb)),
-        ] {
-            std::fs::write(at(&root), r).unwrap();
-            std::fs::write(at(&tip), t).unwrap();
-            assert!(disk.load(&tip.name).is_err());
-        }
-        std::fs::write(at(&root), with_header(&rb, |_| ())).unwrap();
-        std::fs::write(at(&tip), with_header(&tb, |_| ())).unwrap();
-        assert!(
-            disk.load(&tip.name).is_ok(),
-            "the edit itself changes nothing"
-        );
-        std::fs::remove_dir_all(&d).unwrap();
-    }
-
-    /// NXDB-81: header fields this build never writes together are refused, whatever the hash says, and sizes that
-    /// would overflow give no length instead of a small one (CWE-20, CWE-190).
-    #[test]
-    fn hostile_layer_heads_are_refused() {
-        let d = tmp("hostile");
-        let key = "0f".repeat(32);
-        let disk = PrefixDisk::open(cfg(&d), &key).unwrap();
-        let toks: Vec<u32> = (0..48).collect();
-        for h in heads() {
-            disk.write(&toks, vec![Some(coded(h.clone(), 48, 5))]);
-            let e = disk.index.lock().unwrap()[0].clone();
-            let path = d.join(&key[..32]).join(&e.name);
-            let b = std::fs::read(&path).unwrap();
-            let refused = |f: &dyn Fn(&mut serde_json::Value)| {
-                let bad = with_header(&b, f);
-                assert_ne!(bad, b);
-                std::fs::write(&path, &bad).unwrap();
-                assert!(
-                    disk.load(&e.name).is_err(),
-                    "{h:?}: {:?}",
-                    String::from_utf8_lossy(&bad[12..400])
-                );
-            };
-            for (field, value) in [
-                ("store", serde_json::json!("int9")),
-                ("store", "F16 ".into()),
-                ("group", 7.into()),
-                ("group", u64::MAX.into()),
-                ("stride", 0.into()),
-                ("stride", (MAX_STRIDE + 1).into()),
-                ("stride", u64::MAX.into()),
-                ("latent", (!h.latent).into()),
-                ("half", (!h.half).into()),
-                ("extra", 1.into()),
-            ] {
-                refused(&|j| j["layers"][0][field] = value.clone());
-            }
-            // The page 0 value is there exactly when a layer needs it, and nothing but a hash.
-            let needs = h.forms().unwrap().page0_exact;
-            assert_eq!(e.page0.is_some(), needs, "{h:?}");
-            refused(&|j| {
-                if needs {
-                    j.as_object_mut().unwrap().remove("page0");
-                } else {
-                    j["page0"] = "ab".repeat(32).into();
-                }
-            });
-            for v in ["", "zz", &"AB".repeat(32), &"0".repeat(63)] {
-                refused(&|j| j["page0"] = v.into());
-            }
-            disk.reject(&e.name);
-        }
-        // No layout gives a length for sizes that do not fit.
-        for h in heads() {
-            assert_eq!(h.part_lens(false, 16, usize::MAX), None, "{h:?}");
-            let mut wide = h.clone();
-            wide.stride = MAX_STRIDE + 1;
-            assert_eq!(wide.part_lens(false, 16, 16), None, "{h:?}");
-        }
-        std::fs::remove_dir_all(&d).unwrap();
-    }
-
-    /// NXDB-81: rows that do not match their head (a missing or extra side, a short column) are not written.
-    #[test]
-    fn rows_that_do_not_fit_their_head_are_not_written() {
-        let d = tmp("misfit");
-        let disk = PrefixDisk::open(cfg(&d), &"1a".repeat(32)).unwrap();
-        let toks: Vec<u32> = (0..48).collect();
-        let mut bad = 0;
-        for h in heads() {
-            let good = coded(h.clone(), 48, 1);
-            let mut variants = vec![good.clone(), good.clone(), good.clone(), good.clone()];
-            variants[0].v = if h.latent { Some(good.k.clone()) } else { None };
-            variants[1].k.cols[0].pop();
-            variants[2].k.cols.push(Vec::new());
-            variants[3].k.exact.push(0);
-            for l in variants {
-                disk.write(&toks, vec![Some(l)]);
-                bad += 1;
-            }
-        }
-        let s = disk.stats();
-        assert_eq!((s.writes, s.write_errors, s.entries), (0, bad, 0));
-        std::fs::remove_dir_all(&d).unwrap();
-    }
-
-    /// NXDB-81: an ordinary `f32` file has not changed by a byte, so older runtimes still read it; the new keys
-    /// appear only where they are needed, which is what makes older runtimes skip those files.
-    #[test]
-    fn f32_files_keep_their_old_header() {
-        let json = |h: &LayerHead| serde_json::to_string(h).unwrap();
-        assert_eq!(
-            json(&head("f32", 24, 0, false, false)),
-            r#"{"stride":24,"store":"f32"}"#
-        );
-        assert_eq!(
-            json(&head("int8c", 24, 8, true, false)),
-            r#"{"stride":24,"store":"int8c","group":8,"latent":true}"#
-        );
-        let old: LayerHead = serde_json::from_str(r#"{"stride":24,"store":"f16"}"#).unwrap();
-        assert_eq!(old, head("f16", 24, 0, false, false));
-        // 48 tokens of 24 values, keys then values, all `f32`: the length this format always had.
-        assert_eq!(old.part_lens(false, 16, 32), Some(vec![0, 48 * 24 * 4]));
-        assert_eq!(old.sides(), 2);
     }
 
     #[test]

@@ -1,5 +1,3 @@
-//! **Not connected (PRC-78):** no program, route or page uses this module yet; only its tests or examples do.
-//!
 //! Curated Open-Source Ecosystem Interoperability Registry (150+ Reference Tools)
 //! and Bidirectional Decentralized <-> Centralized Auto-Discovery & Failsafe Mesh.
 //!

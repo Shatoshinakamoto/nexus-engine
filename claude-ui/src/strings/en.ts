@@ -28,10 +28,6 @@ export const EN_STRINGS = {
   "models.helpClassify.noteLabel": "What is this model for?",
   "models.helpClassify.save": "Save local label",
   // UNX-DET-09: "Why this tag" panel on the Model Card (evidence from the Tag Record).
-  "models.header.title": "What the file says",
-  "models.partNeeds.title": "One part of a model",
-  "models.partNeeds.body": "This file does not run on its own. It can be used for:",
-  "models.partNeeds.needs": "also needs",
   "models.why.title": "Why these tags",
   "models.why.confidence": "confidence",
   "models.why.saw": "saw:",

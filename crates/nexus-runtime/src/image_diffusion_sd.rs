@@ -284,10 +284,6 @@ impl SdPipeline {
                 &device,
             )
             .map_err(|_| format!("adapter-invalid:{}", a.name))?;
-            // LTX-E15: known before the base model is read, so a refusal takes a moment instead of a full load.
-            if let Some(what) = crate::image_lora::unsupported_layers(&t) {
-                return Err(format!("adapter-layers-unsupported:{}:{what}", a.name));
-            }
             if !crate::image_lora::has_lora_keys(&t) {
                 return Err(format!("part-does-not-fit-base:{}", a.name));
             }

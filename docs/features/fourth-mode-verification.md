@@ -1,24 +1,14 @@
 # Fourth mode capability verification (FM-V)
 
-Status 2026-12-26: **2,236 done, 14,383 partial, 241 open of 16,860** fourth mode capabilities (CAP ids).
-
-| Mark | Meaning | What it needs |
-|---|---|---|
-| `[x]` done | A person can use it | a passing archived test, and an entry under `reached` in the reach file |
-| `[~]` partial | The code exists and passes its test, but only tests run it, or only a part of the promise is reached | a passing archived test |
-| `[ ]` open | Not verified | - |
-
-Until 2026-12-26 every capability with a passing test was ticked as done (16,619). The
-[reach audit](../qa/fourth-mode-reach-audit-2026-12-26.md) showed that 14,360 of them are used by nothing a person can open
-or call, and 23 only in part. The owner decided on 2026-12-26: these are partial, the total stays 16,860, and finishing
-means connecting the repeat copies too. Older pages that say "N ids ticked" count test evidence, not done capabilities.
+Status 2026-12-12: **16,577 of 16,860** fourth mode capabilities (CAP ids) are verified at contract level. All other
+CAP ids stay catalogued but unverified. This page explains how a CAP id gets its tick and why the count is small.
 
 ## 1. Overview
 
 The fourth mode encyclopedia
 ([`docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md`](../track2/fourth-mode-500-plus-capabilities-encyclopedia.md))
 lists 16,860 planned capabilities. The 2026-11-29 mock audit (MA-01) reset every earlier tick because none was backed
-by a real run. FM-V gives a CAP id evidence only when a named Rust test checks what that capability's title promises,
+by a real run. FM-V ticks a CAP id again only when a named Rust test checks what that capability's title promises,
 and an archived `HistoryTest` run shows that test passing.
 
 ## 2. How it works
@@ -29,11 +19,9 @@ flowchart LR
   R --> S[scripts/fourth_mode_cap_evidence.py]
   T --> S
   S --> J[docs/track2/fourth-mode-cap-evidence.json]
-  H[docs/track2/fourth-mode-cap-reach.json<br/>edited by hand] --> S
-  S --> E[encyclopedia .md/.txt marks]
-  J --> V[scripts/verify-fourth-mode-checklist.py<br/>fails on any wrong mark or total]
-  H --> RT
-  J --> RT[runtime: include_str! both files<br/>receipts + checklist route]
+  S --> E[encyclopedia .md/.txt ticks]
+  J --> V[scripts/verify-fourth-mode-checklist.py<br/>fails on any unbacked tick]
+  J --> RT[runtime: include_str! evidence<br/>receipts + checklist route]
 ```
 
 - **Contract tests:** `crates/nexus-ollama/tests/fourth_mode_cap_contracts.rs` (13 tests: SafeTensors-NX, Cell-Major,
@@ -47,22 +35,16 @@ flowchart LR
   go on a `/// (Related, NOT verified by this test: ...)` line and are never ticked. A test may verify no id.
 - **Evidence script:** `python3 -I scripts/fourth_mode_cap_evidence.py --run HistoryTest/runs/<run>` reads the
   test files, requires `## Verdict: pass` in the run's `RUN.md` and an `ok` line for each test in its logs, then
-  writes the evidence JSON and the marks. `--marks` instead of `--run` only writes the marks again. `--check` only
-  reports drift.
-- **Reach file:** [`fourth-mode-cap-reach.json`](../track2/fourth-mode-cap-reach.json), edited by hand. `reached` maps an id,
-  or a range `CAP-521..CAP-560`, to one sentence that says what a person uses and which test goes that way. `partly` does
-  the same for ids where only a part is reached; it changes no mark, it says what is missing. A route that only runs one
-  grid cell on demand does not count. An id in a range without evidence stays open.
+  writes the evidence JSON and the ticks. `--check` only reports drift.
 - **Runtime:** `fourth_mode_domains::contract_verified_capabilities()` embeds the evidence JSON at build time.
   Every `CapabilityExecutionReceipt` carries `contract_verified` and `evidence_run`, and
-  `in_use` says whether a shipped program reaches it. `GET /v1/nexus/capabilities/checklist` reports `done`, `done_ids` and
-  `partial`, and for the test evidence `individually_verified`, `individually_verified_ids` and the status
+  `GET /v1/nexus/capabilities/checklist` reports `individually_verified`, `individually_verified_ids` and the status
   `CATALOGED_SOME_CONTRACT_VERIFIED`.
 
 ## 3. How it is secure
 
-- **No false claims (NIST SSDF PW.8, SA-11):** a mark needs a passing archived run; `verify-fourth-mode-checklist.py` (in CI)
-  fails on any mark that the evidence and reach files do not allow, and when a page quotes other totals.
+- **No false claims (NIST SSDF PW.8, SA-11):** a tick needs a passing archived run; `verify-fourth-mode-checklist.py`
+  fails on any tick missing from the evidence file.
 - **Fail closed:** if the embedded JSON does not parse, the runtime reports zero verified capabilities.
 - **Defects found and fixed by the tests** (see [`SECURITY-LOG.md`](../SECURITY-LOG.md), 2026-12-07 entry):
   `.nxm` v2 global Merkle root never checked (CWE-345), bitemporal row MAC field-boundary collision (CWE-345),
@@ -82,9 +64,7 @@ python3 -I scripts/verify-fourth-mode-checklist.py
 ```
 
 To add a capability: write a test whose first doc line names the CAP id, make it check the whole promise of that
-CAP's title, commit, archive a run at that commit, then run the evidence script. The capability is then partial. To make it
-done, connect it to something a person can use, let a test go through that way, add the id to the reach file, and run
-`python3 -I scripts/fourth_mode_cap_evidence.py --marks` and `python3 -I scripts/master-roadmap-inventory.py`.
+CAP's title, commit, archive a run at that commit, then run the evidence script.
 
 ## 5. Dependencies
 
@@ -101,8 +81,7 @@ No new crates. The runtime uses the existing `serde_json`; the script uses only 
 
 ## 7. Troubleshooting
 
-- `verify-fourth-mode-checklist.py` fails: a mark does not fit the two files, or a page quotes an old total. The message
-  names the command or the page.
+- `verify-fourth-mode-checklist.py` fails: a tick has no evidence entry. Re-run the evidence script or remove the tick.
 - The evidence script refuses a run: the run's verdict is not `pass`, or a test named in the files has no `ok` line.
 
 ## 8. Test evidence

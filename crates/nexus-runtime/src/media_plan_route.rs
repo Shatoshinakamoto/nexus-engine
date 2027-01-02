@@ -33,12 +33,10 @@ use axum::extract::State;
 use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
 use axum::Json;
-use serde::{Deserialize, Serialize};
+use serde::Deserialize;
 
 use crate::image_diffusion_candle::Kernels;
 use crate::media_plan::{self, MediaJob, Mode, Options};
-use crate::media_room::ServerRoom;
-use crate::ogec_lazy::Kind;
 use crate::server::RuntimeAppState;
 
 static FORCED_ON: AtomicBool = AtomicBool::new(false);
@@ -115,16 +113,6 @@ pub struct PlanRequest {
     pub decoders_loaded: Option<[bool; 3]>,
 }
 
-/// The plan, and whether a refusal may still change (LTX-E6).
-#[derive(Serialize)]
-struct PlanAnswer {
-    #[serde(flatten)]
-    plan: media_plan::Plan,
-    /// The hook is on and something idle is loaded: a picture request would drop it and ask the planner again, so a
-    /// job that does not fit now may be admitted. Nothing is dropped by this route.
-    may_make_room: bool,
-}
-
 fn err(code: StatusCode, msg: &str) -> Response {
     (code, Json(serde_json::json!({ "error": msg }))).into_response()
 }
@@ -159,18 +147,7 @@ pub async fn handle_media_plan_post(
             allow_sliced: req.allow_sliced,
             decoders_loaded: req.decoders_loaded,
         };
-        let plan = media_plan::plan(&req.job, opts, available_now(), &st)?;
-        let own = match req.job.engine.as_str() {
-            "sd-turbo" => Some(Kind::ImageTurbo),
-            "sana-sprint" => Some(Kind::ImageSana),
-            _ => None,
-        };
-        let may_make_room =
-            crate::media_plan_hook::switch().is_some() && ServerRoom::new(&state).has_idle(own);
-        Ok(PlanAnswer {
-            plan,
-            may_make_room,
-        })
+        media_plan::plan(&req.job, opts, available_now(), &st)
     })
     .await;
     match work {

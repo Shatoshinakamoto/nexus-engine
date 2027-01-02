@@ -1265,8 +1265,6 @@ fn with_kernels<T>(kernels: Kernels, build: impl FnOnce() -> T) -> T {
 fn load_tiny(sd_dir: &Path, kernels: Kernels) -> Result<crate::ogec_decode::TinyDecoder, String> {
     // SECURITY: the path comes from the models folder layout, not from a request.
     let path = find_tiny_decoder(sd_dir)?;
-    // LTX-E34: another project's weights with a licence of their own (TAESD).
-    crate::licence_gate::enforce_media("preview-decoder", &path, &[])?;
     with_kernels(kernels, || crate::ogec_decode::TinyDecoder::load(&path))
 }
 

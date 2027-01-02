@@ -173,15 +173,6 @@ mod memsys {
             .unwrap_or(0)
     }
     pub fn sample() -> super::MemSample {
-        if cfg!(target_os = "macos") {
-            // macOS has no /proc: without this the paging guard saw 0 bytes installed and never held a load back.
-            let (total_phys, avail_phys) = crate::mac_memory::probe().unwrap_or_default();
-            return super::MemSample {
-                total_phys,
-                avail_phys,
-                ..Default::default()
-            };
-        }
         let mi = std::fs::read_to_string("/proc/meminfo").unwrap_or_default();
         let st = std::fs::read_to_string("/proc/self/status").unwrap_or_default();
         super::MemSample {

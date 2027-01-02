@@ -25,7 +25,7 @@ use nexus_proxy::{run_server, ProxyConfig};
 #[command(
     name = "nexus-proxy",
     about = "NEXUS High-Speed HTTP/SSE Reverse Proxy & Middleware Pipeline",
-    version = concat!(env!("CARGO_PKG_VERSION"), " (", env!("NEXUS_BUILD_ID"), ")")
+    version
 )]
 pub struct CliArgs {
     /// Host or IP address to bind (default: 127.0.0.1)

@@ -2615,11 +2615,6 @@ async fn isolation_route_reports_profiles() {
         }
     }
     assert_eq!(body["first_unreviewed_syscall"], 463);
-    // PRC-75: says whether this kernel keeps the signals of a helper inside its sandbox.
-    assert_eq!(
-        body["signals_stay_inside"],
-        nexus_runtime::isolation::signals_stay_inside()
-    );
     // The answer says for each helper what it really gets here, not only what the two profiles declare.
     let helpers = body["helpers"].as_array().unwrap();
     let state = |name: &str| {
@@ -3812,7 +3807,7 @@ async fn hub_lookup_route_refuses_without_explicit_consent_and_allowlist() {
             );
             self.0.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
             Ok(
-                br#"{"id":"owner-a/model-x","pipeline_tag":"text-generation","tags":["custom_code","license:mit"],"siblings":[{},{}]}"#
+                br#"{"id":"owner-a/model-x","pipeline_tag":"text-generation","siblings":[{},{}]}"#
                     .to_vec(),
             )
         }
@@ -3831,9 +3826,6 @@ async fn hub_lookup_route_refuses_without_explicit_consent_and_allowlist() {
         assert_eq!(body["outcome"], expected, "{body}");
         assert_eq!(body["summary"]["pipeline_tag"], "text-generation");
         assert_eq!(body["summary"]["files"], 2);
-        // The uploader's tags come with NEXUS's decision, from the network and from the cache alike.
-        assert_eq!(body["summary"]["runs_own_code"], true, "{body}");
-        assert_eq!(body["summary"]["tags"][2]["tag"], "license:mit", "{body}");
     }
     assert_eq!(
         counting.0.load(std::sync::atomic::Ordering::SeqCst),

@@ -135,23 +135,24 @@ Freeze a manifest with exact source and converted file SHA-256, binary and depen
 
 ## 9. Delivery milestones and exit gates
 
-> **Reviewed 2026-12-26.** This page is an old design (November 2026). `[x]` means that the step is built, or that newer rows
-> carry it; the note names them, and what is still open there is counted there and only there. `[ ]` means that it is open here.
-
 Suggested sequence and owners; no calendar promises. Each phase is blocked until its prerequisites and exit evidence exist.
 
-| Phase | Suggested owner | Deliverables | Exit criteria | Status |
-|---|---|---|---|---|
-| 0. Truth baseline | Release/evaluation | Clean reproducible four-model run, honest gate labels, artifact retention/permission policy | hashes, 156 checks, evidence and explicit unsupported cases; no unqualified claims | [ ] Partial: every run is archived with hashes (`scripts/history_test.py`); the run over four models with source, Q8 and ternary is missing (row 9 of the [backlog](../reports/20261120-remediation-brainstorm-and-build-plan.md)) |
-| 1. Tool foundation | Agent/security | canonical calls, deterministic calculator, authenticated scoped policy, versioned logs | AST abuse and tool-call parser tests, no tool execution without grant; arithmetic evaluation | [x] Built: calculator, tool gateway with rights and [held calls](../features/held-tool-calls.md), logs |
-| 2. Durable projects | Storage/platform | workspace selection, transactional sessions, read/search/diff, export/delete | restart/recovery, concurrent edits, cross-workspace isolation, symlink/junction and deletion tests | [x] Built: work folders, sessions and changes in the [Develop tab](../features/develop-tab.md) and the [NEXUS agent](../features/nexus-agent-cli.md) |
-| 3. Safe execution | Platform/security | isolated test/build worker, resource/network controls, approval UI | escape-focused tests appropriate to threat model; no host Docker socket; user-visible audit and teardown | [x] Built: [run code](../features/nexus-run-code.md) in a sandbox without a Docker socket, with approval; the Windows check is PRC-79 |
-| 4. Browser + MCP | Integrations/security | isolated browser broker, registered MCP, explicit action approval and citations | SSRF/redirect/prompt injection tests, verified stdio/SSE cases, client-version interoperability matrix | [x] Built: [browser agent](../features/browser-agent.md) and [tool gateway](../features/mcp-gateway.md); open points in the [NTI rows](../roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md) |
-| 5. Fidelity and v2 packaging | Compiler/runtime | architecture contracts, exact tokenizer/graph, three explicit executors with versioned package | per-family real-checkpoint logits/tasks, corruption/auth tests, interoperability, non-inferiority gates per mode | [x] Carried by the [UNX rows](../roadmap/universal-nxm/09-roadmap-goals-and-tasks.md) (file format, loss limits) and the [NRT rows](../roadmap/NATIVE-RUNTIME-PLAN.md) (model families) |
-| 6. GPU and capacity | Runtime/performance | enforceable resource manager, single-device inference then explicit multi-device planner | real adapter CPU-reference parity and repeatable matched quality/performance/memory results; no unsupported claims | [x] Carried by the [MDC rows](../roadmap/MULTI-DEVICE-COMPUTE-PLAN.md) (parked by the owner, needs the PC); one device: row 7 of the [backlog](../reports/20261120-remediation-brainstorm-and-build-plan.md) |
-| 7. Knowledge and research | Retrieval/evaluation | authorized corpus ingestion, SQLite baseline, alternative DB harness, model-expert comparison | provenance, ACL, deletion, retrieval and end-task metrics, held-out analysis; clear no-training baseline | [x] Built: [catdb](../features/catdb-context.md), [site learning](../features/site-learning.md) and the nexus-database project, compared with SQLite there; answers with and without: LRN-PC-1 |
+| Phase | Suggested owner | Deliverables | Exit criteria |
+|---|---|---|---|
+| 0. Truth baseline | Release/evaluation | Clean reproducible four-model run, honest gate labels, artifact retention/permission policy | hashes, 156 checks, evidence and explicit unsupported cases; no unqualified claims |
+| 1. Tool foundation | Agent/security | canonical calls, deterministic calculator, authenticated scoped policy, versioned logs | AST abuse and tool-call parser tests, no tool execution without grant; arithmetic evaluation |
+| 2. Durable projects | Storage/platform | workspace selection, transactional sessions, read/search/diff, export/delete | restart/recovery, concurrent edits, cross-workspace isolation, symlink/junction and deletion tests |
+| 3. Safe execution | Platform/security | isolated test/build worker, resource/network controls, approval UI | escape-focused tests appropriate to threat model; no host Docker socket; user-visible audit and teardown |
+| 4. Browser + MCP | Integrations/security | isolated browser broker, registered MCP, explicit action approval and citations | SSRF/redirect/prompt injection tests, verified stdio/SSE cases, client-version interoperability matrix |
+| 5. Fidelity and v2 packaging | Compiler/runtime | architecture contracts, exact tokenizer/graph, three explicit executors with versioned package | per-family real-checkpoint logits/tasks, corruption/auth tests, interoperability, non-inferiority gates per mode |
+| 6. GPU and capacity | Runtime/performance | enforceable resource manager, single-device inference then explicit multi-device planner | real adapter CPU-reference parity and repeatable matched quality/performance/memory results; no unsupported claims |
+| 7. Knowledge and research | Retrieval/evaluation | authorized corpus ingestion, SQLite baseline, alternative DB harness, model-expert comparison | provenance, ACL, deletion, retrieval and end-task metrics, held-out analysis; clear no-training baseline |
 
 Go/no-go: if quality regresses beyond agreed limits, authorization is bypassed, identity/provenance is uncertain, metrics show no benefit, or capability cannot be tested, ship the safe fallback or keep the feature experimental. Phase ordering can overlap only when isolation and evidence boundaries are maintained. None of the above authorizes accessing a user's files, network or tools without their approval.
+
+### Implementation status (Engine Wave 4 audit, 2027-01-01)
+
+Pure-code offline building blocks present today (no phase exit gate is closed without its full empirical/hardware/security evidence): Phase 0 (`crates/nexus-runtime/src/evidence_gate.rs`, `anti_goodhart.rs`), Phase 1 (`task_contract.rs`, `approval_surface_audit.rs`, `native_mcp_core.rs`, `rattle_contract.rs`), Phase 2 (`crates/nexus-store`, `claude-rust/core` workspace sessions), Phase 3 (`opensandbox_contract.rs`, `claude-rust/core/src/win_sandbox.rs`, `agent_cli::jail_untrusted`), Phase 4 (`crates/nexus-proxy/src/mcp_nx/browser*.rs`, `routes/mcp_nx.rs`, `browser_agent_loop_guards.rs`), Phase 5 (`capability_graph.rs`, `engine_conformance.rs`, `fidelity_gate.rs`, `umfs_v1.rs`, `engine_wave4_track2_contracts.rs::ModelCapabilityManifestV1`), Phase 6 (`square_gate.rs`, `hw_tier_matrix.rs`, `os_ram_probe.rs`), Phase 7 (`crates/nexus-catdb`, `crates/nexus-embodb`, `crates/nexus-nxdb`, `notebook_retrieval_bm25.rs`). Real-checkpoint logits, physical multi-GPU execution, independent security reviews, and held-out benchmark gates remain pending `(PC)/(HW)`.
 
 ## 10. Research references
 

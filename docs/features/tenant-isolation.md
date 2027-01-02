@@ -52,8 +52,8 @@ vault.put(&keys, "fast-weights/layer3", &bytes)?;
   their own runtime.
 - The header's name scope lasts until the runtime stops, because its secret is new at every start. After a restart the
   same tenant name gives another scope and another model folder.
-- Workspace values survive a restart: `workspaces/get` reads the sealed value from the workspace's `state.db` when it is
-  not in memory. A value that was changed in the database is refused (CWE-345).
+- Workspace values do not survive a restart. `workspaces/put` also writes the sealed value to the workspace's
+  `state.db`, but `workspaces/get` reads only the copy in memory, which starts empty.
 - A key file that an older version made on Windows has the permissions it got from its folder. If they let another
   account in, the key is refused since 2026-12-26 and nothing is opened with it.
 

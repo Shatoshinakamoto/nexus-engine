@@ -1,5 +1,3 @@
-//! **Not connected (PRC-78):** no program, route or page uses this module yet; only its tests or examples do.
-//!
 //! Fourth mode Domains IX-X deep-expansion engines (CAP-9861..CAP-11860) on the shared harness.
 //!
 //! Security references in this file: CWE-20, CWE-400, CWE-94, CWE-209 (cited in the comments below).

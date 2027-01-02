@@ -21,7 +21,7 @@
 
 use crate::error::{fmt_err, Error, Result};
 use crate::nexus_format::NexusTokenizer;
-use crate::quant::GgmlType;
+use crate::quant::{bf16_to_f32, f16_to_f32};
 use memmap2::Mmap;
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet, HashMap};
@@ -111,28 +111,6 @@ impl SafetensorsModel {
         let mut tensor_index = HashMap::new();
         let mut shards = Vec::with_capacity(shard_paths.len());
         let mut total_file_bytes = 0u64;
-
-        // NFL-7: an ONNX export of a known model gives the same tensors from another container.
-        if shard_paths.first().is_some_and(|p| is_onnx(p)) {
-            let (tensors, shards, dequant) = open_onnx(&shard_paths)?;
-            return Ok(Self {
-                root_path: p.to_path_buf(),
-                metadata,
-                config_json,
-                tokenizer_json,
-                tokenizer_config_json,
-                tokenizer_model,
-                tensor_index: tensors
-                    .iter()
-                    .enumerate()
-                    .map(|(i, t)| (t.name.clone(), i))
-                    .collect(),
-                total_file_bytes: shards.iter().map(|m| m.len() as u64).sum(),
-                tensors,
-                shards,
-                dequant,
-            });
-        }
 
         for (shard_idx, shard_path) in shard_paths.iter().enumerate() {
             let file = File::open(shard_path)?;
@@ -319,9 +297,8 @@ impl SafetensorsModel {
     pub fn prequant_method(&self) -> Option<&'static str> {
         self.dequant
             .values()
+            .next()
             .map(crate::prequant::DequantPlan::method)
-            // An ONNX export is full precision; only its matrices are stored transposed.
-            .find(|&m| m != "onnx")
     }
 
     /// Looks up a tensor descriptor by exact name.
@@ -382,19 +359,24 @@ impl SafetensorsModel {
         }
         let raw = self.tensor_bytes(info)?;
         let n = info.num_elements;
-        // The float types are the bulk of every model: all cores, with the length checked (CWE-125).
-        let float = match info.dtype.as_str() {
-            "F32" => Some(GgmlType::F32),
-            "F16" => Some(GgmlType::F16),
-            "BF16" => Some(GgmlType::BF16),
-            _ => None,
-        };
-        if let Some(float) = float {
-            return crate::par_encode::unpack(float, raw, n);
-        }
         let mut out = vec![0.0f32; n];
 
         match info.dtype.as_str() {
+            "F32" => {
+                for i in 0..n {
+                    out[i] = f32::from_le_bytes(raw[i * 4..i * 4 + 4].try_into().unwrap());
+                }
+            }
+            "F16" => {
+                for i in 0..n {
+                    out[i] = f16_to_f32(u16::from_le_bytes([raw[i * 2], raw[i * 2 + 1]]));
+                }
+            }
+            "BF16" => {
+                for i in 0..n {
+                    out[i] = bf16_to_f32(u16::from_le_bytes([raw[i * 2], raw[i * 2 + 1]]));
+                }
+            }
             "I8" => {
                 for i in 0..n {
                     out[i] = raw[i] as i8 as f32;
@@ -537,16 +519,6 @@ impl SafetensorsModel {
             .and_then(|v| v.as_u64())
             .map(|v| v as u32);
 
-        // A SentencePiece word list saved as tokenizer.json is not a GPT-2 one, although both say "BPE" (LTX-E31).
-        let sentencepiece = sentencepiece_prefix(tok_json);
-        let (kind, merges, scores) = match sentencepiece {
-            Some(_) => match piece_scores(&vocab, &merges) {
-                Some(scores) => ("llama".to_string(), Vec::new(), scores),
-                None => ("llama".to_string(), merges, Vec::new()),
-            },
-            None => (kind, merges, Vec::new()),
-        };
-
         // Recognise the Qwen2 pre-tokenizer from its regex (single-digit split + optional-prefix letters).
         let pre_tokenizer = {
             let text = tok_json
@@ -556,21 +528,20 @@ impl SafetensorsModel {
             (text.contains("p{N}|") && text.contains("[^\\\\r\\\\n\\\\p{L}\\\\p{N}]?\\\\p{L}+"))
                 .then(|| "qwen2".to_string())
         };
-        // `add_bos_token` in tokenizer_config.json decides whether the tokenizer prepends BOS; absent means no, but
-        // yes for a SentencePiece list (the default of Hugging Face's Llama and Gemma classes, as in `spm.rs`).
+        // `add_bos_token` in tokenizer_config.json decides whether the tokenizer prepends BOS; absent means no.
         let add_bos = self.tokenizer_config_json.as_ref().map(|c| {
             c.get("add_bos_token")
                 .and_then(|v| v.as_bool())
-                .unwrap_or(sentencepiece.is_some())
+                .unwrap_or(false)
         });
 
         Some(NexusTokenizer {
             kind,
             pre_tokenizer,
             add_bos,
-            add_space_prefix: sentencepiece,
+            add_space_prefix: None,
             vocab,
-            scores,
+            scores: Vec::new(),
             merges,
             bos_token_id,
             eos_token_id,
@@ -586,113 +557,8 @@ impl SafetensorsModel {
                 .filter(|t| t.len() <= 64 * 1024)
                 .map(str::to_owned),
             system_prompt: None,
-            charsmap_hex: None,
         })
     }
-}
-
-/// The mark that stands for a space in SentencePiece word lists.
-const SPACE_MARK: &str = "\u{2581}";
-/// Longest piece whose splits are looked at (`CWE-400`); the runtime merges no longer ones either.
-const MAX_PIECE_BYTES: usize = 256;
-
-/// Whether `tokenizer.json` holds a SentencePiece word list (Llama 2, Mistral, Phi-3, Gemma), and then whether a
-/// text gets a space in front.
-///
-/// The file says so itself: it turns spaces into U+2581 in its normalizer or with a `Metaspace` step, where a GPT-2
-/// list has a `ByteLevel` step. The words alone can't tell: Gemma's and Llama 2's lists contain the letter U+0120,
-/// which stands for a space in a GPT-2 list, so a guess from the words splits every prompt wrongly.
-///
-/// # Security
-/// Reads parsed JSON only; an unknown layout gives `None`, and the caller keeps its former reading (`CWE-20`).
-fn sentencepiece_prefix(tok_json: &serde_json::Value) -> Option<bool> {
-    /// The steps of a normalizer or pre-tokenizer: the entries of a `Sequence`, or the one step itself.
-    fn steps<'a>(part: Option<&'a serde_json::Value>, list: &str) -> Vec<&'a serde_json::Value> {
-        match part {
-            Some(p) => match p.get(list).and_then(|v| v.as_array()) {
-                Some(steps) => steps.iter().collect(),
-                None => vec![p],
-            },
-            None => Vec::new(),
-        }
-    }
-    let is = |step: &serde_json::Value, kind: &str| {
-        step.get("type").and_then(serde_json::Value::as_str) == Some(kind)
-    };
-    if tok_json.pointer("/model/type").and_then(|v| v.as_str()) != Some("BPE") {
-        return None;
-    }
-    let normal = steps(tok_json.get("normalizer"), "normalizers");
-    let split = steps(tok_json.get("pre_tokenizer"), "pretokenizers");
-    if split.iter().any(|s| is(s, "ByteLevel")) {
-        return None;
-    }
-    if let Some(step) = split.iter().find(|s| is(s, "Metaspace")) {
-        let marked = step
-            .get("replacement")
-            .is_none_or(|r| r.as_str() == Some(SPACE_MARK));
-        let front = match step.get("prepend_scheme").and_then(|v| v.as_str()) {
-            Some(scheme) => scheme != "never",
-            None => step
-                .get("add_prefix_space")
-                .is_none_or(|v| v.as_bool() == Some(true)),
-        };
-        return marked.then_some(front);
-    }
-    let replaced = normal.iter().any(|s| {
-        is(s, "Replace")
-            && s.pointer("/pattern/String").and_then(|v| v.as_str()) == Some(" ")
-            && s.get("content").and_then(|v| v.as_str()) == Some(SPACE_MARK)
-    });
-    let front = normal
-        .iter()
-        .any(|s| is(s, "Prepend") && s.get("prepend").and_then(|v| v.as_str()) == Some(SPACE_MARK));
-    replaced.then_some(front)
-}
-
-/// The piece scores behind the merge list of a SentencePiece word list: the earlier a piece is merged, the higher
-/// its score. The runtime's SentencePiece path needs them, and it stays fast for long texts.
-///
-/// `None` when the list leaves out a way to build one of its pieces. Then it was not made from SentencePiece scores,
-/// and only the list itself says what may be merged.
-///
-/// # Security
-/// Work is linear in the size-capped file times [`MAX_PIECE_BYTES`] (`CWE-400`).
-fn piece_scores(vocab: &[String], merges: &[String]) -> Option<Vec<f32>> {
-    let pairs: HashMap<(&str, &str), usize> = merges
-        .iter()
-        .enumerate()
-        .filter_map(|(rank, m)| Some((m.split_once(' ')?, rank)))
-        .collect();
-    let words: std::collections::HashSet<&str> = vocab.iter().map(String::as_str).collect();
-    if merges.is_empty() {
-        return None;
-    }
-    // Pieces that nothing merges to (single characters, bytes, control words) come last.
-    let last = -(merges.len() as f32);
-    vocab
-        .iter()
-        .map(|word| {
-            if word.len() > MAX_PIECE_BYTES {
-                return Some(last);
-            }
-            let mut best: Option<usize> = None;
-            let mut left_out = false;
-            for (at, _) in word.char_indices().skip(1) {
-                let (a, b) = word.split_at(at);
-                match pairs.get(&(a, b)) {
-                    Some(&rank) => best = Some(best.map_or(rank, |r| r.min(rank))),
-                    None => left_out |= words.contains(a) && words.contains(b),
-                }
-            }
-            // A control word such as `<s>` is never merged, so none of its splits is listed: that is fine.
-            match best {
-                Some(_) if left_out => None,
-                Some(rank) => Some(-(rank as f32)),
-                None => Some(last),
-            }
-        })
-        .collect()
 }
 
 fn safetensors_dtype_bytes(dtype: &str) -> Result<usize> {
@@ -775,109 +641,6 @@ fn parse_sharded_index(index_path: &Path, base_dir: &Path) -> Result<Vec<PathBuf
     Ok(paths)
 }
 
-/// True for a `.onnx` file name (any case).
-pub(crate) fn is_onnx(path: &Path) -> bool {
-    path.extension()
-        .is_some_and(|e| e.eq_ignore_ascii_case("onnx"))
-}
-
-/// The full-precision export of a model folder: `model.onnx`, or `onnx/model.onnx` as Hugging Face repositories keep it.
-pub(crate) fn onnx_in_folder(dir: &Path) -> Option<PathBuf> {
-    [dir.join("model.onnx"), dir.join("onnx/model.onnx")]
-        .into_iter()
-        .find(|p| p.is_file())
-}
-
-fn map_readonly(path: &Path) -> Result<Mmap> {
-    let file = File::open(path)?;
-    // SAFETY: Read-only memory map of an immutable weight file.
-    Ok(unsafe { Mmap::map(&file)? })
-}
-
-/// NFL-7: the `.onnx` file and the external data files it names, in shard order.
-fn onnx_files(path: &Path) -> Result<Vec<PathBuf>> {
-    let tensors = crate::onnx_weights::read_onnx(&map_readonly(path)?)?;
-    let dir = path.parent().unwrap_or(Path::new("."));
-    let mut files = vec![path.to_path_buf()];
-    for name in crate::onnx_weights::external_files(&tensors) {
-        let p = dir.join(&name);
-        // SECURITY: a link could lead out of the model's folder (CWE-59). Hugging Face caches link every file of a
-        // snapshot, the `.onnx` file included, so a link is only accepted beside a linked `.onnx` file.
-        let linked = |p: &Path| fs::symlink_metadata(p).is_ok_and(|m| m.file_type().is_symlink());
-        if !p.is_file() || (linked(&p) && !linked(path)) {
-            return Err(Error::NotFound(format!(
-                "the ONNX model needs its data file '{name}' beside it"
-            )));
-        }
-        files.push(p);
-    }
-    Ok(files)
-}
-
-type OnnxParts = (
-    Vec<SafetensorsTensorInfo>,
-    Vec<Mmap>,
-    HashMap<String, crate::prequant::DequantPlan>,
-);
-
-/// NFL-7: maps `files` ([`onnx_files`] order) and describes their weights like safetensors tensors. Matrices the
-/// exporter transposed become logical tensors that are turned back when they are read.
-///
-/// # Security
-/// Every range is checked against its mapped file before a descriptor is made (CWE-125, CWE-190).
-fn open_onnx(files: &[PathBuf]) -> Result<OnnxParts> {
-    use crate::onnx_weights::Bytes;
-    let shards = files
-        .iter()
-        .map(|p| map_readonly(p))
-        .collect::<Result<Vec<_>>>()?;
-    let mut plans = HashMap::new();
-    let mut infos = Vec::new();
-    for t in crate::onnx_weights::read_onnx(&shards[0])? {
-        let num_elements: usize = t.shape.iter().product();
-        let byte_len = num_elements * safetensors_dtype_bytes(t.dtype)?;
-        let (shard_idx, abs_offset) = match t.bytes {
-            Bytes::Inside(r) => (0, r.start),
-            Bytes::External(name, offset, _) => {
-                let i = files
-                    .iter()
-                    .position(|p| p.file_name().is_some_and(|f| f == name.as_str()))
-                    .ok_or_else(|| Error::Format("ONNX data file is not mapped".into()))?;
-                (i, offset)
-            }
-        };
-        if abs_offset
-            .checked_add(byte_len)
-            .is_none_or(|end| end > shards[shard_idx].len())
-        {
-            return fmt_err(format!("ONNX tensor '{}' lies outside its file", t.name));
-        }
-        let stored = SafetensorsTensorInfo {
-            name: t.name,
-            dtype: t.dtype.to_string(),
-            shape: t.shape,
-            shard_idx,
-            abs_offset,
-            byte_len,
-            num_elements,
-        };
-        if t.transposed {
-            infos.push(SafetensorsTensorInfo {
-                dtype: crate::prequant::DEQUANT_DTYPE.to_string(),
-                shape: vec![stored.shape[1], stored.shape[0]],
-                ..stored.clone()
-            });
-            plans.insert(
-                stored.name.clone(),
-                crate::prequant::DequantPlan::Transposed { stored },
-            );
-        } else {
-            infos.push(stored);
-        }
-    }
-    Ok((infos, shards, plans))
-}
-
 fn resolve_shard_paths(path: &Path) -> Result<(PathBuf, Vec<PathBuf>)> {
     if path.is_file() {
         let base_dir = path
@@ -891,17 +654,6 @@ fn resolve_shard_paths(path: &Path) -> Result<(PathBuf, Vec<PathBuf>)> {
         if fname.ends_with(".index.json") {
             let shards = parse_sharded_index(path, &base_dir)?;
             Ok((base_dir, shards))
-        } else if is_onnx(path) {
-            // Many repositories keep the export in `onnx/` and the config files one folder up.
-            let beside = base_dir.join("config.json").is_file();
-            let up = base_dir
-                .parent()
-                .filter(|p| p.join("config.json").is_file());
-            let config_dir = match up {
-                Some(p) if !beside && base_dir.ends_with("onnx") => p.to_path_buf(),
-                _ => base_dir,
-            };
-            Ok((config_dir, onnx_files(path)?))
         } else {
             Ok((base_dir, vec![path.to_path_buf()]))
         }
@@ -925,11 +677,6 @@ fn resolve_shard_paths(path: &Path) -> Result<(PathBuf, Vec<PathBuf>)> {
             }
         }
         found.sort();
-        if found.is_empty() {
-            if let Some(onnx) = onnx_in_folder(path) {
-                return Ok((path.to_path_buf(), onnx_files(&onnx)?));
-            }
-        }
         if found.is_empty() {
             return Err(Error::NotFound(format!(
                 "no .safetensors files found in '{}'",

@@ -1,4 +1,3 @@
-//! **Not connected (PRC-78):** no program, route or page uses this module yet; only its tests or examples do.
 // =============================================================================
 // File: crates/nexus-bench/src/hyperbolic_recall.rs
 // Purpose: Section A-4 / MATH-3D-03 — reproducible deterministic benchmark

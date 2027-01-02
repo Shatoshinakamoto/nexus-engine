@@ -1,4 +1,3 @@
-//! **Not connected (PRC-78):** no program, route or page uses this module yet; only its tests or examples do.
 // =============================================================================
 // File: crates/nexus-runtime/src/fourth_mode_world_docs.rs
 // @security NIST SP 800-53 SI-7 / SI-10 / AU-10 / AC-3 / SC-13, NIST SSDF PW.5,

@@ -169,12 +169,6 @@ pub struct SweepOptions {
     /// Carry `NOTE:` lines from earlier cycles into later prompts.
     #[serde(default = "default_true")]
     pub carry_notes: bool,
-    /// SWP-R5: keep the model's own memory of the slices it has read (its recurrent state and KV) from cycle to cycle
-    /// instead of only the notes: every cycle still sees the earlier slices, and only the new ones are read. The
-    /// answer is the one the model gives to the whole text read so far. When that text no longer fits the prompt
-    /// budget, the memory starts again from the current window.
-    #[serde(default)]
-    pub carry_state: bool,
     /// Optional cap on prompt tokens per cycle (below the model's own context); 256..=1_048_576.
     #[serde(default)]
     pub max_prompt_tokens: Option<usize>,
@@ -212,7 +206,6 @@ impl SweepOptions {
             max_new_tokens: default_max_new_tokens(),
             confirm: false,
             carry_notes: true,
-            carry_state: false,
             max_prompt_tokens: None,
         }
     }
@@ -376,9 +369,6 @@ pub struct SweepState {
     pub cycles_done: usize,
     /// Carried notes.
     pub notes: Vec<String>,
-    /// SWP-R5: position in `order` where the carried memory begins (`carry_state`; at most `next`).
-    #[serde(default)]
-    pub carried_from: usize,
     /// Status after the last call.
     pub status: SweepStatus,
     /// Accepted answer, once found.
@@ -405,7 +395,7 @@ pub struct SweepReport {
     pub slices_visited: usize,
     /// `slices_visited / slices_total`.
     pub coverage: f64,
-    /// Set when the sweep used up its cycles (also the number asked for with `cycles`) and slices were left unread: says after how many cycles it stopped and
+    /// Set when the sweep used up its cycles and slices were left unread: says after how many cycles it stopped and
     /// how many slices nobody read. Left out otherwise.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub stopped_early: Option<String>,
@@ -508,32 +498,6 @@ pub trait CycleModel {
     fn context_tokens(&self) -> usize;
     /// Generates a reply deterministically (greedy).
     fn generate(&mut self, system: &str, user: &str, max_new_tokens: usize) -> Result<CycleOutput>;
-    /// SWP-R5: like [`Self::generate`] for a prompt whose user text grows from call to call: its first `stable_len`
-    /// bytes will also start the next call's text, so a model that can keep its state may read only what is new.
-    /// The reply is the same as [`Self::generate`]'s; the default simply calls it.
-    fn generate_growing(
-        &mut self,
-        system: &str,
-        user: &str,
-        _stable_len: usize,
-        max_new_tokens: usize,
-    ) -> Result<CycleOutput> {
-        self.generate(system, user, max_new_tokens)
-    }
-    /// SWP-R7 / RTM-13: one sampled reply per seed to the same prompt. The default runs them one after another.
-    fn generate_votes(
-        &mut self,
-        system: &str,
-        user: &str,
-        max_new_tokens: usize,
-        temperature: f32,
-        seeds: &[u64],
-    ) -> Result<Vec<CycleOutput>> {
-        seeds
-            .iter()
-            .map(|&s| self.generate_sampled(system, user, max_new_tokens, temperature, s))
-            .collect()
-    }
     /// SWP-R7: generates with sampling (`temperature` > 0, seeded). The default falls back to greedy
     /// [`Self::generate`], so a model without sampling still works (every vote is then the same reply).
     fn generate_sampled(
@@ -601,67 +565,6 @@ impl CycleModel for EngineCycleModel<'_> {
             generated_tokens: r.generated_tokens,
             confidence: r.confidence.map(|c| c.mean_top1),
         })
-    }
-
-    fn generate_growing(
-        &mut self,
-        system: &str,
-        user: &str,
-        stable_len: usize,
-        max_new_tokens: usize,
-    ) -> Result<CycleOutput> {
-        let ids = self
-            .engine
-            .chat_prompt_token_ids(&Self::messages(system, user))?;
-        // Where the two prompts stop being equal is where the next cycle's text will differ from this one. The probe
-        // continues the stable text the way the next excerpt does.
-        let probe = format!("{}[", user.get(..stable_len).unwrap_or_default());
-        let next = self
-            .engine
-            .chat_prompt_token_ids(&Self::messages(system, &probe))?;
-        let stable = ids.iter().zip(&next).take_while(|(a, b)| a == b).count();
-        let params = GenParams {
-            max_tokens: max_new_tokens,
-            temperature: 0.0,
-            ..GenParams::default()
-        };
-        let r = self.engine.generate_with_snapshot(ids, stable, &params)?;
-        Ok(CycleOutput {
-            text: r.text,
-            // Tokens really read in this cycle: the carried ones cost nothing.
-            prompt_tokens: r.prompt_tokens.saturating_sub(r.cached_prompt_tokens),
-            generated_tokens: r.generated_tokens,
-            confidence: r.confidence.map(|c| c.mean_top1),
-        })
-    }
-
-    fn generate_votes(
-        &mut self,
-        system: &str,
-        user: &str,
-        max_new_tokens: usize,
-        temperature: f32,
-        seeds: &[u64],
-    ) -> Result<Vec<CycleOutput>> {
-        // SECURITY: temperature clamped to a sane range (CWE-20); the seeds make each vote reproducible.
-        let params = GenParams {
-            max_tokens: max_new_tokens,
-            temperature: temperature.clamp(0.0, 2.0),
-            ..GenParams::default()
-        };
-        let ids = self
-            .engine
-            .chat_prompt_token_ids(&Self::messages(system, user))?;
-        let a = crate::superposed_drafts::run_alternatives(self.engine, ids, &params, seeds)?;
-        Ok(a.results
-            .into_iter()
-            .map(|r| CycleOutput {
-                text: r.text,
-                prompt_tokens: r.prompt_tokens,
-                generated_tokens: r.generated_tokens,
-                confidence: r.confidence.map(|c| c.mean_top1),
-            })
-            .collect())
     }
 
     fn generate_sampled(
@@ -1042,7 +945,6 @@ pub fn initial_state(question: &str, slices: &[SweepSlice], order: Vec<u32>) -> 
         next: 0,
         cycles_done: 0,
         notes: Vec::new(),
-        carried_from: 0,
         status: SweepStatus::InProgress,
         answer: None,
     };
@@ -1244,9 +1146,6 @@ If they do not contain the answer, reply with exactly: NOT FOUND\n\
 After either reply you may add at most two lines that start with NOTE: and record facts from these excerpts \
 that could help answer the question later.";
 
-/// Starts the last line of a cycle prompt; everything before it is stable when slices are appended (SWP-R5).
-const QUESTION_AGAIN: &str = "Question again: ";
-
 fn build_user(question: &str, notes: &[String], window: &[&SweepSlice]) -> String {
     let mut u = format!("Question: {question}\n\n");
     if !notes.is_empty() {
@@ -1262,7 +1161,7 @@ fn build_user(question: &str, notes: &[String], window: &[&SweepSlice]) -> Strin
     for (i, s) in window.iter().enumerate() {
         u.push_str(&format!("[{}] ({})\n{}\n\n", i + 1, s.id, s.text.trim()));
     }
-    u.push_str(&format!("{QUESTION_AGAIN}{question}\n"));
+    u.push_str(&format!("Question again: {question}\n"));
     u
 }
 
@@ -1304,8 +1203,7 @@ fn check_state(state: &SweepState, question: &str, slices: &[SweepSlice]) -> Res
             "sweep state order is not a permutation of the slices".into()
         ));
     }
-    // SECURITY: `carried_from` indexes `order`, so it is bounded like `next` (CWE-129).
-    if state.next > n || state.cycles_done > MAX_CYCLES || state.carried_from > state.next {
+    if state.next > n || state.cycles_done > MAX_CYCLES {
         return Err(bad("sweep state position is out of range".into()));
     }
     if state.notes.len() > 64
@@ -1398,7 +1296,6 @@ pub fn run_sweep_observed<M: CycleModel>(
             next: 0,
             cycles_done: 0,
             notes: Vec::new(),
-            carried_from: 0,
             status: SweepStatus::InProgress,
             answer: None,
         },
@@ -1450,22 +1347,10 @@ pub fn run_sweep_observed<M: CycleModel>(
                     .min(opts.slices_per_cycle),
             };
             let mut take = want.min(n - state.next);
-            // SWP-R5: notes stand before the excerpts, so new ones would change the text the carried state has read.
-            let notes = if opts.carry_notes && !opts.carry_state {
-                state.notes.clone()
-            } else {
-                Vec::new()
-            };
-            let notes = notes.as_slice();
-            // Shrink the window until the prompt fits the cycle budget. SWP-R5: with a carried state the window also
-            // holds the slices read before, as long as they fit.
+            let notes: &[String] = if opts.carry_notes { &state.notes } else { &[] };
+            // Shrink the window until the prompt fits the cycle budget.
             let (user, window) = loop {
-                let from = if opts.carry_state {
-                    state.carried_from
-                } else {
-                    state.next
-                };
-                let window: Vec<&SweepSlice> = state.order[from..state.next + take]
+                let window: Vec<&SweepSlice> = state.order[state.next..state.next + take]
                     .iter()
                     .map(|&i| &slices[i as usize])
                     .collect();
@@ -1473,10 +1358,6 @@ pub fn run_sweep_observed<M: CycleModel>(
                 let t = model.count_tokens(SYSTEM_PROMPT, &user)?;
                 if t <= prompt_budget {
                     break (user, window);
-                }
-                if opts.carry_state && state.carried_from < state.next {
-                    state.carried_from = state.next;
-                    continue;
                 }
                 if take == 1 {
                     return Err(bad(format!(
@@ -1488,13 +1369,7 @@ pub fn run_sweep_observed<M: CycleModel>(
                 take -= 1;
             };
             let t0 = Instant::now();
-            let out = if opts.carry_state {
-                // Everything before the repeated question starts the next cycle's prompt too.
-                let stable = user.rfind(QUESTION_AGAIN).unwrap_or(0);
-                model.generate_growing(SYSTEM_PROMPT, &user, stable, opts.max_new_tokens)?
-            } else {
-                model.generate(SYSTEM_PROMPT, &user, opts.max_new_tokens)?
-            };
+            let out = model.generate(SYSTEM_PROMPT, &user, opts.max_new_tokens)?;
             let mut prompt_tokens = out.prompt_tokens;
             let mut generated_tokens = out.generated_tokens;
             let parsed = parse_reply(&out.text);
@@ -1541,9 +1416,7 @@ pub fn run_sweep_observed<M: CycleModel>(
                         // cited slice alone is only the bridge (measured 0.45 entail for the pair
                         // vs 0.002 for the bridge alone).
                         let mut pair_texts: Vec<String> = vec![slice.text.to_string()];
-                        // SECURITY: a carried window (SWP-R5) can hold far more slices than one cycle; the pair
-                        // checks stay bounded by the per-cycle limit (CWE-400).
-                        for other in window.iter().rev().take(MAX_SLICES_PER_CYCLE) {
+                        for other in window.iter() {
                             if other.id != slice.id {
                                 pair_texts.push(format!("{}\n{}", slice.text, other.text));
                             }
@@ -1677,11 +1550,7 @@ pub fn run_sweep_observed<M: CycleModel>(
             push_notes(&mut state.notes, parsed.notes.clone());
             records.push(CycleRecord {
                 cycle,
-                // Only the slices this cycle added; a carried window also holds the earlier ones.
-                slice_ids: window[window.len() - take..]
-                    .iter()
-                    .map(|s| s.id.clone())
-                    .collect(),
+                slice_ids: window.iter().map(|s| s.id.clone()).collect(),
                 outcome,
                 answer: parsed.answer.as_deref().map(|a| clean(a, 512)),
                 prompt_tokens,
@@ -1744,12 +1613,7 @@ pub fn run_sweep_observed<M: CycleModel>(
     let stopped_early = if opts.mode.stops_early() && state.answer.is_some() {
         None
     } else {
-        // `cycles` runs the number that was asked for; the parts behind it are unread all the same.
-        let cap = match opts.mode {
-            SweepMode::Cycles if !stopped => cycle_cap.min(ran),
-            _ => cycle_cap,
-        };
-        stopped_early_note(&state, n, cap)
+        stopped_early_note(&state, n, cycle_cap)
     };
     Ok(SweepReport {
         options: opts.clone(),
@@ -1803,7 +1667,6 @@ mod tests {
             next: 2,
             cycles_done: 1,
             notes: vec!["NOTE-1".into(), "NOTE-2".into()],
-            carried_from: 0,
             status: SweepStatus::Answered,
             answer: Some(answer(1)),
         };
@@ -2034,7 +1897,7 @@ mod tests {
         }
     }
 
-    /// The other modes: an answer is not an early stop; the cycle limit and a chosen number of cycles with parts left are.
+    /// The other modes: an answer or a chosen number of cycles is not an early stop, the cycle limit is.
     #[test]
     fn stopped_early_is_only_the_cycle_limit() {
         let mut o = SweepOptions::new(SweepMode::UntilAnswered);
@@ -2052,15 +1915,7 @@ mod tests {
         o.mode = SweepMode::Cycles;
         o.cycles = Some(2);
         let asked = run_sweep(&mut model(false), Q, &corpus(10, 8), &o, None).unwrap();
-        assert_eq!(asked.status, SweepStatus::CycleLimit);
-        let note = asked.stopped_early.unwrap();
-        assert!(
-            note.contains("limit of 2 cycles") && note.contains("8 slices were not read"),
-            "{note}"
-        );
-        o.cycles = Some(10);
-        let all = run_sweep(&mut model(false), Q, &corpus(10, 8), &o, None).unwrap();
-        assert_eq!(all.stopped_early, None, "every slice was read");
+        assert_eq!(asked.stopped_early, None, "two cycles were asked for");
     }
 
     /// 8 MiB of text must fit the slice count when the caller names no slice size, wherever the cuts fall.
@@ -2112,37 +1967,6 @@ mod tests {
         let other = corpus(10, 6);
         assert!(run_sweep(&mut m, Q, &other, &o, Some(r1.state.clone())).is_err());
         assert!(run_sweep(&mut m, "another question?", &c, &o, Some(r1.state)).is_err());
-    }
-
-    /// SWP-R5: the window grows by each cycle's slices, starts again when it no longer fits, and finds the same answer.
-    #[test]
-    fn a_carried_window_grows_restarts_and_keeps_the_answer() {
-        let mut o = SweepOptions::new(SweepMode::UntilAnswered);
-        o.order = SliceOrder::Sequential;
-        o.slices_per_cycle = 2;
-        let plain = run_sweep(&mut model(false), Q, &corpus(20, 13), &o, None).unwrap();
-        o.carry_state = true;
-        let mut m = model(false);
-        let wide = run_sweep(&mut m, Q, &corpus(20, 13), &o, None).unwrap();
-        assert_eq!(wide.state.carried_from, 0, "everything fits");
-        assert!(wide
-            .cycles
-            .windows(2)
-            .all(|c| c[1].prompt_tokens > c[0].prompt_tokens));
-        // Room for the prompts of two cycles only, so the window must start again.
-        o.max_prompt_tokens =
-            Some(wide.cycles[1].prompt_tokens + SYSTEM_PROMPT.len() / 4 + o.max_new_tokens + 10);
-        let narrow = run_sweep(&mut m, Q, &corpus(20, 13), &o, None).unwrap();
-        assert!(narrow.state.carried_from > 0);
-        for r in [&wide, &narrow] {
-            assert_eq!(r.status, SweepStatus::Answered);
-            assert_eq!(r.cycles.len(), plain.cycles.len());
-            assert_eq!(r.answer.as_ref().unwrap().slice_id, "s13");
-        }
-        // SECURITY: a window that starts behind the reading position is refused (CWE-129).
-        let mut bad = narrow.state.clone();
-        bad.carried_from = bad.next + 1;
-        assert!(run_sweep(&mut m, Q, &corpus(20, 13), &o, Some(bad)).is_err());
     }
 
     #[test]

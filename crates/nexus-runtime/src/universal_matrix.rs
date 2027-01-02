@@ -1,4 +1,3 @@
-//! **Not connected (PRC-78):** no program, route or page uses this module yet; only its tests or examples do.
 // =============================================================================
 // File: crates/nexus-runtime/src/universal_matrix.rs
 // Purpose: Catalog-cardinality + representative-contract check over the

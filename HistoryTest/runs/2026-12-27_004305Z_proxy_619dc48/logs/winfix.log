@@ -1,1 +1,0 @@
-nexus-proxy fourth_mode_xiv_proxy_layer 25 passed; fourth_mode_mcp_nx_more_caps 16 passed; nexus-render bin 1 passed; clippy -p nexus-proxy clean; fmt clean; cargo check for x86_64-pc-windows-gnu of nexus-proxy (all targets) and nexus-runtime (lib) finished; coverage audit OK; inventory PASS

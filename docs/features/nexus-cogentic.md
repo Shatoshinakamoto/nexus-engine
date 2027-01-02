@@ -68,7 +68,7 @@ The **Research** view walks the same loop with badges for session state, round, 
 - The kernel orchestrates; it does **not** prove anything. The quality of a run is entirely the quality of the operator's prover/verifier agents, exactly as the paper's results depended on its base models.
 - Sessions are in-memory: restarting the runtime drops them (the ledger is session-scoped by design; cross-restart persistence is future work).
 - Fragment "isolation verification" is whatever the operator's verifier returns for a fragment verdict — the kernel enforces the *process* (promote only isolated-verified, deduplicated, receipted claims), not the truth of mathematics.
-- When there are too many sessions, the one created first is removed, however recently it was used.
+- The eviction policy for the session cap is deterministic by session id, not least-recently-used.
 - The paper's consolidation stage (formatting and auditing a final manuscript) is out of scope here; an accepted draft is surfaced as `draft_accepted` for the operator to consolidate.
 
 ## Troubleshooting

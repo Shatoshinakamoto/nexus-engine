@@ -13,16 +13,13 @@
  *    from a preview (CWE-94).
  *  - Images were turned into plain links by prepareReadme, so opening a preview fetches nothing (CSH-D10).
  *  - "Contains scripts", mature and pointer-only labels are always shown so the person knows before installing.
- *  - "Has N signed test records" only counts files that the signed list names; it says nothing about their content and
- *    is therefore never shown as a quality mark (neutral tone, CWE-451).
- * Dependencies: React, ./ui, ../lib/markdown, ../lib/sharePreview, ../lib/shareProof.
+ * Dependencies: React, ./ui, ../lib/markdown, ../lib/sharePreview.
  */
 
 import { useState } from "react";
 import { Badge, Button, Card, KeyValues } from "./ui";
 import { Markdown } from "../lib/markdown";
-import { commonsBadges, formatBytes, gradeLabel, packSkills, quantOf, scoreBadges, type Listing } from "../lib/sharePreview";
-import { proofBadge } from "../lib/shareProof";
+import { commonsBadges, formatBytes, gradeLabel, scoreBadges, type Listing } from "../lib/sharePreview";
 
 export interface SharePreviewProps {
   listing: Listing;
@@ -39,9 +36,6 @@ export interface SharePreviewProps {
 export function SharePreview({ listing, grade, reason, readme, onShowReadme, onLink }: SharePreviewProps) {
   const [open, setOpen] = useState(false);
   const g = grade ? gradeLabel(grade) : null;
-  const records = proofBadge(listing.proofs);
-  const quant = quantOf(listing);
-  const skills = packSkills(listing).join(", ");
   const toggle = () => {
     if (!open) onShowReadme?.();
     setOpen(!open);
@@ -67,8 +61,6 @@ export function SharePreview({ listing, grade, reason, readme, onShowReadme, onL
         {commonsBadges(listing.commons).map((b) => (
           <Badge key={b.text} tone={b.tone}>{b.text}</Badge>
         ))}
-        {/* CSH-28: how many records of measurements travel with the package. */}
-        {records ? <Badge tone="neutral">{records}</Badge> : null}
         {listing.pq ? <Badge tone="info">Post-quantum signed</Badge> : null}
         {listing.containsScripts ? <Badge tone="warn">Contains scripts (never run on install)</Badge> : null}
         {listing.mature ? <Badge tone="warn">Mature (18+)</Badge> : null}
@@ -81,10 +73,6 @@ export function SharePreview({ listing, grade, reason, readme, onShowReadme, onL
       <KeyValues
         items={[
           ["Size", formatBytes(listing.bytes)],
-          // CSH-34: known before the download, because the package was tagged after its file was read.
-          ...(quant ? ([["Stored as", quant]] as [string, string][]) : []),
-          // CSH-36: the words of the pack's signed skills.
-          ...(skills ? ([["Skills", skills]] as [string, string][]) : []),
           ["Family", listing.family ?? "Not stated"],
           ["Categories", listing.categories.join(", ") || "None"],
           ["Publisher key", `${listing.publisher.slice(0, 16)}…`],

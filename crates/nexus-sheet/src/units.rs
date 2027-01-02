@@ -29,18 +29,12 @@ impl Dim {
 
     /// Dimension of a product.
     pub fn times(self, o: Dim) -> Dim {
-        // SECURITY: saturating, so a long product ends at the limit and is refused by `in_range` (CWE-190).
-        Dim(std::array::from_fn(|i| self.0[i].saturating_add(o.0[i])))
+        Dim([self.0[0] + o.0[0], self.0[1] + o.0[1], self.0[2] + o.0[2]])
     }
 
     /// Dimension of a quotient.
     pub fn per(self, o: Dim) -> Dim {
-        Dim(std::array::from_fn(|i| self.0[i].saturating_sub(o.0[i])))
-    }
-
-    /// True while every exponent is one the calculator accepts for a result (-8..=8).
-    pub fn in_range(self) -> bool {
-        self.0.iter().all(|e| (-8..=8).contains(e))
+        Dim([self.0[0] - o.0[0], self.0[1] - o.0[1], self.0[2] - o.0[2]])
     }
 
     /// A readable name, used in error messages ("Time", "Data/Time", "Tokens/Time").

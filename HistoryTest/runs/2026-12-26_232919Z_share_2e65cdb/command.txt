@@ -1,1 +1,0 @@
-cargo test -p ...; desktop-checks.sh; browser-check.sh; cargo clippy --workspace --all-targets -- -D warnings; local-checks.sh

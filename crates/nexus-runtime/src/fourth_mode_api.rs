@@ -563,8 +563,7 @@ pub(crate) async fn handle_sweep_heatmap(
         let mut sent = 0usize;
         // SECURITY: hard wall-clock bound so an idle stream cannot hold a task forever (CWE-400).
         let deadline = tokio::time::Instant::now() + std::time::Duration::from_secs(600);
-        // A client that went away (or a cancelled call) ends the task at the next tick, not at the deadline.
-        while sent < max_events && tokio::time::Instant::now() < deadline && !tx.is_closed() {
+        while sent < max_events && tokio::time::Instant::now() < deadline {
             let snap = {
                 let sweeps = state.active_sweeps.read().await;
                 sweeps.get(&id).map(heatmap_frame)

@@ -406,9 +406,6 @@ pub struct CogenticSession {
     pending_verdicts: Vec<CogenticVerdict>,
     /// Cross-draft verdict for the current round, when submitted.
     cross_verdict: Option<CogenticCrossDraftVerdict>,
-    /// Order of creation in this process; the server drops the lowest one when it holds too many sessions.
-    #[serde(skip)]
-    created_seq: u64,
 }
 
 /// Validates a caller-supplied id: bounded, and restricted to the characters
@@ -455,15 +452,7 @@ fn normalize_statement(s: &str) -> String {
         .join(" ")
 }
 
-/// The next [`CogenticSession::created_seq`]; starts at 1, so a session read back from a file (0) counts as oldest.
-static NEXT_SEQ: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1);
-
 impl CogenticSession {
-    /// Order of creation in this process: a lower number is an older session.
-    pub fn created_seq(&self) -> u64 {
-        self.created_seq
-    }
-
     /// Creates a session (`CG-01`). Fails closed on invalid ids, bounds or
     /// direction tables (duplicate ids, empty claims, too many directions).
     pub fn new(
@@ -512,7 +501,6 @@ impl CogenticSession {
             pending_attempts: Vec::new(),
             pending_verdicts: Vec::new(),
             cross_verdict: None,
-            created_seq: NEXT_SEQ.fetch_add(1, std::sync::atomic::Ordering::Relaxed),
         })
     }
 

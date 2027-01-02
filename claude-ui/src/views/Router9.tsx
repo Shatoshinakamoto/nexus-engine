@@ -437,8 +437,6 @@ interface Found {
   up: boolean;
   models: string[];
   configured: boolean;
-  /** Most output tokens the server accepts, when it has a known limit (the NEXUS runtime: 4096). */
-  max_output_tokens?: number | null;
 }
 
 function Providers({ cfg, catalog, keysSet, edit, fetchModels }: { cfg: Config; catalog: CatalogEntry[]; keysSet: Record<string, boolean>; edit: (f: (c: Config) => Config) => void; fetchModels: (id: string) => Promise<string> }) {
@@ -477,7 +475,7 @@ function Providers({ cfg, catalog, keysSet, edit, fetchModels }: { cfg: Config; 
                   <td className="small">{f.up ? `${f.models.length}: ${f.models.slice(0, 4).join(", ")}${f.models.length > 4 ? "…" : ""}` : "—"}</td>
                   <td>
                     {f.configured ? <Badge tone="ok">added</Badge> : (
-                      <Button size="sm" variant="ghost" disabled={!f.up || cfg.providers.some((p) => p.id === f.id)} onClick={() => edit((x) => ({ ...x, providers: [...x.providers, { id: f.id, format: f.format, base_url: f.base_url, key_env: null, enabled: true, ...(f.max_output_tokens ? { max_output_tokens: f.max_output_tokens } : {}) }] }))}>Add</Button>
+                      <Button size="sm" variant="ghost" disabled={!f.up || cfg.providers.some((p) => p.id === f.id)} onClick={() => edit((x) => ({ ...x, providers: [...x.providers, { id: f.id, format: f.format, base_url: f.base_url, key_env: null, enabled: true }] }))}>Add</Button>
                     )}
                   </td>
                 </tr>

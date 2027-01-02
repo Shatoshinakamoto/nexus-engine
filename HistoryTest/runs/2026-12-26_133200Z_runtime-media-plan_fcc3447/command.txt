@@ -1,1 +1,0 @@
-Exact script: pc-pass/ltx-pc-4-steps.md (project files). cargo build --release --locked -p nexus-runtime --example media_plan_probe --example sd_turbo_paths; both examples with NEXUS_SD_DECODE=full or banded and NEXUS_SD_KERNELS=candle or fast; cargo test --release --locked -p nexus-runtime --lib sd_blocks

@@ -82,26 +82,6 @@ python3 tests/e2e/run_e2e.py --feature F-05 --tier 1
   environment variables.
 - **Logs**: never log raw payloads, tokens, or API keys.
 
-### Where tests may fake, and where errors are logged
-
-These two rules keep tests honest and logs readable. They apply to new code; older code follows when it is touched.
-
-1. **Fake only at the side-effect boundary.** A boundary is where the program leaves its own code: the network, the
-   clock, the file system of someone else's folder, a dialog, a model that is too large for a test, another process.
-   Give that boundary one small interface (a Rust trait, a TypeScript type, a Python protocol) and pass a fake for it.
-   Everything on our side of the boundary runs for real. Do not replace one of our own functions to make a test
-   pass: the test then checks the replacement. Examples: `UpdatePort` and `HttpPort` in `claude-rust/core/src/`,
-   `Store` in `claude-ui/src/lib/updateWatch.ts`.
-2. **Use a temporary folder and a real file** instead of a fake file system, and a loopback server instead of a fake
-   HTTP client where the wire format matters.
-3. **Say what was faked.** A test with a fake model shows that the plumbing works, not that a model does. Results that
-   are reported as measurements come from real models.
-4. **One place logs the full error.** Code in the middle adds what it knows and returns the error (`?`, `throw`,
-   `raise ... from`). Only the outermost handler of a request, job or command writes it to the log, once, with the
-   request or job id. No "log and return": it makes three entries of one failure.
-5. **The person sees a short message, the log the detail.** The answer says what happened and what to do next; file
-   paths, stack traces and library texts stay out of it (CWE-209), and secrets stay out of both (CWE-532).
-
 ## 6. Commit messages
 
 Conventional commits, imperative mood:
@@ -118,13 +98,13 @@ ci: run E2E tiers in a matrix
 
 Use the PR template. A PR is ready when:
 
-- `cargo test --workspace` passes
-- `npm test` passes
-- `python3 tests/e2e/run_e2e.py --validate-suite` passes
-- affected E2E tiers pass
-- docs updated (feature + command + changelog when behaviour changes)
-- no secrets, no generated artifacts, no `antigravity` paths
-- CI is green
+- [ ] `cargo test --workspace` passes
+- [ ] `npm test` passes
+- [ ] `python3 tests/e2e/run_e2e.py --validate-suite` passes
+- [ ] affected E2E tiers pass
+- [ ] docs updated (feature + command + changelog when behaviour changes)
+- [ ] no secrets, no generated artifacts, no `antigravity` paths
+- [ ] CI is green
 
 ## 8. Security issues
 

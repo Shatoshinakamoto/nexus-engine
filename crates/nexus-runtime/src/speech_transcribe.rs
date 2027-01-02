@@ -61,11 +61,7 @@ pub fn find_whisper_dir(models_dir: &Path, requested: &str) -> Option<PathBuf> {
         .ok()?
         .flatten()
         .filter_map(|e| e.file_name().into_string().ok())
-        // `ggml-*.bin` is what whisper.cpp calls its files; only a real one passes `is_whisper_folder` below.
-        .filter(|n| {
-            (n.starts_with("whisper") || (n.starts_with("ggml-") && n.ends_with(".bin")))
-                && is_safe_model_name(n)
-        })
+        .filter(|n| n.starts_with("whisper") && is_safe_model_name(n))
         .collect();
     names.sort();
     names
@@ -74,34 +70,22 @@ pub fn find_whisper_dir(models_dir: &Path, requested: &str) -> Option<PathBuf> {
         .find(|d| is_whisper_folder(d))
 }
 
-/// The answer when a speech model folder is there but cannot be read (no detail, CWE-209).
-const ASR_NOT_LOADED: &str = "the speech model could not be loaded";
-
 /// Loads the Whisper model in `dir` once and returns the shared engine (also used by the realtime
 /// voice channel, UNX-RUN-11, 2026-12-08). `key` is the folder name the engine is cached under.
 ///
 /// # Security
 /// The folder comes from [`find_whisper_dir`] (allow-listed, below the models folder, CWE-22); loading runs on a
 /// blocking worker; a failure is reported without the path (CWE-209).
-///
-/// # Errors
-/// A sentence for the caller: [`ASR_NOT_LOADED`], or the licence gate's refusal (LTX-E34).
 pub(crate) async fn load_asr(
     state: &Arc<RuntimeAppState>,
     dir: &Path,
     key: &str,
-) -> Result<Arc<std::sync::Mutex<WhisperAsr>>, String> {
+) -> Result<Arc<std::sync::Mutex<WhisperAsr>>, ()> {
     if let Some(e) = state.asr_engines.read().await.get(key).cloned() {
         return Ok(e);
     }
     let d = dir.to_path_buf();
-    let loaded = tokio::task::spawn_blocking(move || {
-        // LTX-E34: the operator's licence list comes before any weight (NIST AC-3).
-        crate::licence_gate::enforce_media("transcription-model", &d, &[])?;
-        WhisperAsr::load(&d).map_err(|_| ASR_NOT_LOADED.to_string())
-    })
-    .await;
-    match loaded {
+    match tokio::task::spawn_blocking(move || WhisperAsr::load(&d)).await {
         Ok(Ok(e)) => {
             let arc = Arc::new(std::sync::Mutex::new(e));
             state
@@ -111,8 +95,7 @@ pub(crate) async fn load_asr(
                 .insert(key.to_string(), Arc::clone(&arc));
             Ok(arc)
         }
-        Ok(Err(e)) => Err(e),
-        Err(_) => Err(ASR_NOT_LOADED.to_string()),
+        _ => Err(()),
     }
 }
 
@@ -188,11 +171,12 @@ pub async fn transcribe_upload(
     // 2. Load the model once and reuse it.
     let engine = match load_asr(state, &dir, &key).await {
         Ok(e) => e,
-        Err(e) => {
-            return Some(match crate::licence_gate::media_answer(&e) {
-                Some((status, refusal)) => err(status, &refusal, "licence-gate-refused"),
-                None => err(StatusCode::INTERNAL_SERVER_ERROR, &e, "backend-unavailable"),
-            })
+        Err(()) => {
+            return Some(err(
+                StatusCode::INTERNAL_SERVER_ERROR,
+                "the speech model could not be loaded",
+                "backend-unavailable",
+            ))
         }
     };
     // 3. Transcribe.

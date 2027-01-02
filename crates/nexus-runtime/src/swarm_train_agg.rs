@@ -1,4 +1,3 @@
-//! **Not connected (PRC-78):** no program, route or page uses this module yet; only its tests or examples do.
 // =============================================================================
 // File: crates/nexus-runtime/src/swarm_train_agg.rs
 // Purpose: Robust per-target aggregation of several swarm trainers of the same layer slice (`SWM-19`, closure item

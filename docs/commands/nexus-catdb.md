@@ -36,13 +36,13 @@ nexus-catdb --db <FILE> <COMMAND> [ARGS]
 | `forget <ID>` | `ID`: passage id (integer) | Forgets the passage exactly (counts and text removed) |
 | `passages` | `--category PATH` (optional subtree), `--limit N` (default 50, 1..=500) | Lists passages, newest first, with a 200-character preview |
 | `classify <PROMPT>` | `--beam N` (default 3, 1..=8) | Routes the prompt; prints paths with log-probabilities |
-| `context <PROMPT>` | `--k N` (default 4, 1..=50), `--max-chars N` (default 4,000, 200..=32,000), `--beam N` (default 2) | Routing + chosen passages + the ready context block. Ranks the whole store with the routed category as a hint ([measurements](../research/infinity-and-icm-video-study.md)). Other rules: `routing_mode` of the [HTTP operation](../features/catdb-context.md) |
+| `context <PROMPT>` | `--k N` (default 4, 1..=50), `--max-chars N` (default 4,000, 200..=32,000), `--beam N` (default 2) | Routing + chosen passages + the ready context block |
 | `research-lookup <URL>` | `URL`: `http`/`https` only | `fresh` (with text), `stale` or `missing` |
 | `research-remember <URL>` | `--category PATH` (required), `--file FILE` (required; `-` = stdin), `--title TEXT` (default empty, cut to 300), `--ttl-days N` (default 0 = never stale, ≤ 3,650) | Stores what was read from the link and learns it; a changed page replaces its old passage |
 | `bind [MODEL]` | `MODEL`: model name (≤ 256 chars); `--clear` removes the binding | Sets which model's chats get this database with `auto_bound` |
 | `export-dbrt` | `--out FILE` (required; must not exist), `--category PATH` (optional sub-tree, becomes the root), `--f32` (32-bit weights) | Compiles the tree into an arena `.dbrt` model (kind `dbrt-from-catdb-v1`, SL-9; see docs/features/site-learning.md 2.2). Created 0600 via a temp file + rename; never overwrites or follows a link. Errors `exists`, `unknown_category`, `nothing_learned`, `export_too_large`, `hash_collision` |
 | `lessons fail` | `--tool LABEL` (`[A-Za-z0-9_.:/-]{1,64}`), `--file FILE` (error text; `-` = stdin), `--context TEXT` (default empty) | Records a failure; prints signature, status, count, known fix ([experience memory](../features/experience-memory.md)) |
-| `lessons fix <SIG>` | `--file FILE` (fix text), `--source person\|agent\|test` (default `person`) | Records the fix; lesson becomes `learned`. A fix over 4,096 bytes is refused (`too_long`), not cut |
+| `lessons fix <SIG>` | `--file FILE` (fix text), `--source person\|agent\|test` (default `person`) | Records the fix; lesson becomes `learned` |
 | `lessons verify <SIG>` | none | Marks it verified, writes the summary, teaches it to `lessons/<tool>`, **deletes the raw errors** |
 | `lessons lookup` | `--tool LABEL`, `--file FILE` | The lesson for this error shape, without recording |
 | `lessons list` | `--tool`, `--status open\|learned\|verified\|regressed\|unresolved`, `--limit N` (default 50, ≤ 500) | Lessons, newest first |

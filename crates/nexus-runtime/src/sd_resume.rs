@@ -1,4 +1,3 @@
-//! **Not connected (PRC-78):** no program, route or page uses this module yet; only its tests or examples do.
 // =============================================================================
 // File: crates/nexus-runtime/src/sd_resume.rs
 // Purpose: NXDB-41 latent-cache resume for the SD 2.x multi-step pipeline. A run stores the latent it reached

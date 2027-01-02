@@ -600,11 +600,6 @@ impl Pulls {
         self.active.lock().unwrap_or_else(|e| e.into_inner())
     }
 
-    /// Number of downloads going on now.
-    pub fn open(&self) -> usize {
-        self.active().len()
-    }
-
     /// Checks a reference before asking the person (the bridge confirms in between).
     pub fn check(model: Option<&Value>) -> Result<String, BridgeError> {
         match model {

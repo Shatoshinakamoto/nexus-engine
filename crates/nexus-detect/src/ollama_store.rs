@@ -303,7 +303,6 @@ fn inspect_single_ollama_manifest(
     let sniff = sniff_file(&mut primary_cf, reg, limits)?;
 
     let mut gguf_hdr = None;
-    let mut gguf_tensors = Vec::new();
     let mut st_hdr = None;
     let mut primary_width: Option<u64> = None;
 
@@ -320,7 +319,6 @@ fn inspect_single_ollama_manifest(
             }
             let f = facts_from_gguf(&h, &tensors, Some("gguf"));
             gguf_hdr = Some(h);
-            gguf_tensors = tensors;
             f
         }
         Some("safetensors") | Some("safetensors-nx") => {
@@ -357,7 +355,6 @@ fn inspect_single_ollama_manifest(
             display_name: display,
             sniff: &sniff,
             gguf: gguf_hdr.as_ref(),
-            gguf_tensors: &gguf_tensors,
             safetensors: st_hdr.as_ref(),
             rules: Some(&tagged.outcome),
             integrity: Integrity::DigestPending,

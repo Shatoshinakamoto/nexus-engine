@@ -1971,8 +1971,6 @@ fn cap292_desktop_graphical_tool_cards() {
             "--import",
             "./tests/support/register.mjs",
             "--test",
-            // The check below reads TAP ("# fail 0"); newer Node writes another form unless asked.
-            "--test-reporter=tap",
             "tests/tool-cards.test.ts",
         ])
         .current_dir(&ui)
@@ -2297,8 +2295,6 @@ fn cap320_workflow_recorder_parameterized_macro_replay() {
             "--import",
             "./tests/support/register.mjs",
             "--test",
-            // The check below reads TAP ("# fail 0"); newer Node writes another form unless asked.
-            "--test-reporter=tap",
             "tests/macros.test.ts",
         ])
         .current_dir(&ui)

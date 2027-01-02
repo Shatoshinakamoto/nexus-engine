@@ -26,12 +26,12 @@ describe("search filters", () => {
   });
 
   it("builds every filter and counts them", () => {
-    const form = f({ words: "sql", kind: "lora", fitsMine: true, licence: " MIT OR Apache-2.0 ", maxBytes: 4 * (1 << 30), minScore: "700", sort: "smallest", pqOnly: true, withProof: true, olderVersions: true });
+    const form = f({ words: "sql", kind: "lora", fitsMine: true, licence: " MIT OR Apache-2.0 ", maxBytes: 4 * (1 << 30), minScore: "700", sort: "smallest", pqOnly: true, olderVersions: true });
     assert.deepEqual(searchArgs(form), {
       ok: true,
-      args: { q: "sql", fits: "mine", kind: "lora", licence: "MIT OR Apache-2.0", max_bytes: 4294967296, min_score: 700, sort: "smallest", pq: true, with_proof: true, latest: false },
+      args: { q: "sql", fits: "mine", kind: "lora", licence: "MIT OR Apache-2.0", max_bytes: 4294967296, min_score: 700, sort: "smallest", pq: true, latest: false },
     });
-    assert.equal(activeFilterCount(form), 8);
+    assert.equal(activeFilterCount(form), 7);
   });
 
   it("explains a bad form instead of sending it", () => {
@@ -50,10 +50,6 @@ describe("search filters", () => {
     }
     // "Fits my models" with no kind is fine: the runtime sets the kind to lora.
     assert.equal(searchArgs(f({ fitsMine: true })).ok, true);
-    // CSH-36: a skill of the menu, for packs only.
-    assert.deepEqual(searchArgs(f({ skill: "can-print", kind: "nxdb-pack" })), { ok: true, args: { q: "", kind: "nxdb-pack", tag: "can-print" } });
-    assert.equal(activeFilterCount(f({ skill: "can-print" })), 1);
-    for (const bad of [f({ skill: "can-pay" }), f({ skill: "can-print", kind: "lora" })]) assert.equal(searchArgs(bad).ok, false);
     // Words are capped, never refused.
     const long = searchArgs(f({ words: "w".repeat(500) }));
     assert.equal(long.ok && String(long.args.q).length, 200);

@@ -506,12 +506,11 @@ pub fn normalize_search(answer: &Value) -> Vec<Value> {
 /// Normalises repository details.
 pub fn normalize_info(repo: &RepoId, info: &Value) -> Value {
     let card = info.get("cardData");
-    let field = |key: &str| card.and_then(|c| c.get(key)).and_then(Value::as_str).unwrap_or("");
-    // LTX-E26: a card with its own terms says `license: other` and names them in `license_name`.
-    let license = match (field("license"), field("license_name")) {
-        ("other", name) if !name.is_empty() => name,
-        (l, _) => l,
-    };
+    let license = card
+        .and_then(|c| c.get("license"))
+        .and_then(Value::as_str)
+        .map(str::to_string)
+        .unwrap_or_default();
     json!({
         "id": repo.id(),
         "likes": count(info.get("likes")),

@@ -1385,8 +1385,6 @@ pub struct CapabilityExecutionReceipt {
     /// FM-V 2026-12-07: true only when this exact CAP id has archived contract-test evidence
     /// in `docs/track2/fourth-mode-cap-evidence.json` (embedded at build time).
     pub contract_verified: bool,
-    /// True only when a shipped program also reaches the capability; see [`capabilities_in_use`].
-    pub in_use: bool,
     /// The HistoryTest run folder that holds that evidence, when there is one.
     pub evidence_run: Option<String>,
     pub receipt_hash: String,
@@ -1420,41 +1418,6 @@ pub fn contract_verified_capabilities() -> &'static BTreeMap<u32, String> {
                 }
             }
         }
-        out
-    })
-}
-
-/// Which verified capabilities a person can really use (owner decision 2026-12-26). Edited by hand together with
-/// `scripts/fourth_mode_cap_evidence.py --marks`.
-const FOURTH_MODE_CAP_REACH_JSON: &str =
-    include_str!("../../../docs/track2/fourth-mode-cap-reach.json");
-
-/// Ids with archived evidence that a shipped program also reaches through a route, command, page or background job.
-/// The other ids of [`contract_verified_capabilities`] are partial: only tests run their code, or only a part of the
-/// promise is reached.
-///
-/// # Security
-/// A build-time constant, never request data. A key of another shape is skipped and a malformed file yields an empty
-/// set, so an error can only lower the number reported (fail closed, CWE-1059).
-pub fn capabilities_in_use() -> &'static BTreeSet<u32> {
-    static SET: std::sync::OnceLock<BTreeSet<u32>> = std::sync::OnceLock::new();
-    SET.get_or_init(|| {
-        let id = |s: &str| s.strip_prefix("CAP-").and_then(|n| n.parse::<u32>().ok());
-        let file: serde_json::Value =
-            serde_json::from_str(FOURTH_MODE_CAP_REACH_JSON).unwrap_or_default();
-        let mut out = BTreeSet::new();
-        for key in file["reached"]
-            .as_object()
-            .into_iter()
-            .flat_map(|m| m.keys())
-        {
-            // One id, or `first..last`.
-            let (a, b) = key.split_once("..").unwrap_or((key, key));
-            if let (Some(a), Some(b)) = (id(a), id(b)) {
-                out.extend(a.max(1)..=b.min(TOTAL_FOURTH_MODE_CAPABILITIES));
-            }
-        }
-        out.retain(|c| contract_verified_capabilities().contains_key(c));
         out
     })
 }
@@ -1709,7 +1672,6 @@ pub fn verify_and_execute_capability(cap_id: u32) -> Result<CapabilityExecutionR
         status: if domain_ok { "DOMAIN_SELF_TEST_PASSED" } else { "FAILED" },
         scope: "domain-wide self-test shared by every capability of this domain; not specific to this capability",
         contract_verified: contract_verified_capabilities().contains_key(&cap_id),
-        in_use: capabilities_in_use().contains(&cap_id),
         evidence_run: contract_verified_capabilities().get(&cap_id).cloned(),
         receipt_hash,
     })

@@ -1,4 +1,3 @@
-//! **Not connected (PRC-78):** no program, route or page uses this module yet; only its tests or examples do.
 // =============================================================================
 // File: crates/nexus-runtime/src/guard_override_ttl.rs
 // @security NIST SP 800-53 AC-3 / AU-2 / SI-10, OWASP ASVS L2 V8.3, CWE-613 / CWE-284 / CWE-400 / CWE-20

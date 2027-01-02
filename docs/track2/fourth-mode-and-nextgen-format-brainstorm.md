@@ -609,18 +609,15 @@ To double-check that every required capability from our architectural vision is 
 
 ## 9. Pre-Coding Architecture Roadmap for the Fourth Model Mode
 
-> **Reviewed 2026-12-26.** This page is an old design (November 2026). `[x]` means that the step is built, or that newer rows
-> carry it; the note names them, and what is still open there is counted there and only there. `[ ]` means that it is open here.
-
 Per project direction, **no Fourth Model Mode source code is being written until the architecture specification is locked**. The planned pre-coding design milestones are:
 
-1. [x] **Phase 4A — Lock the `SafeTensors-NX` Cell-Major & `.nxm` v2 Binary Specification**: *(2026-12-26: the code was written since; nothing waits for a locked design any more.)*
-   - [x] Finalize the exact binary layout for 4096-byte page-aligned `Cell-Major` Dual-Transposed `Micro-Cells` (`[Gate_row || Up_row || Down_col^T || Scales || Centroid]`), the Horizon-$K$ Lookahead Router header, per-tile SHA-256 Merkle trees, and the append-only `.nxdelta` Cell Allocation Table (`CAT`). *(2026-12-26: built as `.nxm` version 2 and SafeTensors-NX; rest in the [UNX rows](../roadmap/universal-nxm/09-roadmap-goals-and-tasks.md).)*
-   - [x] Specify the configurable `$M \times #B$` slicer and the two progressive 600B cycling policies (`incremental_turns` and `exhaustive_sweep`). *(2026-12-26: built as [sweep modes](../features/sweep-modes.md); rest in the [SWP rows](../roadmap/SWEEP-MODES-ROADMAP.md).)*
-2. [x] **Phase 4B — Lock the Companion Fork Contracts (`Tokenizer-NX`, `MCP-NX`, `Ollama-Blob-NX`, `Ternary-ISA`) & Developer API Schemas**: *(2026-12-26: carried by the CAP rows of the fourth-mode catalog.)*
-   - [x] Specify the partitioned 32-bit `Tokenizer-NX` opcode space (`<COPY_SPAN>`, `<COMPUTE_TRAP>`, `<STATE_PATCH>`, Dynamic Concept Slots), the tensor ABIs for `H_epistemic`, `H_compute_trap`, `H_state_delta`, `H_halt`, and the OpenAPI/JSON-Schema contracts for the 8 `/v1/nexus/*` Developer API service families. *(2026-12-26: carried by the CAP rows of the fourth-mode catalog (domains VIII, XI and XIV).)*
-3. [x] **Phase 4C — Lock the Self-Growing `.nxdataset` Ledger, Teacher Harvesting & `nexus-mesh.toml` Private Network Protocol**: *(2026-12-26: carried by the CAP rows of the fourth-mode catalog.)*
-   - [x] Define the deterministic verification gate that governs when a teacher model response or multi-step execution trace is promoted into the model's `.nxdataset` ledger or compiled into a new Mitosis `Micro-Cell`. *(2026-12-26: carried by the CAP rows of the fourth-mode catalog (growth and data ledger).)*
-   - [x] Specify the cryptographic envelope (`Ed25519` provenance signatures + `X25519`/`ChaCha20-Poly1305` private network encryption + Merkle-CRDT delta sync + mandatory Airlock secret scrubbing and quarantine regression gates) for sharing `.nxskill` capsules and datasets across public commons and private team networks. *(2026-12-26: built as the [knowledge mesh](../features/knowledge-mesh.md); rest in the CAP rows of the fourth-mode catalog.)*
+1. **Phase 4A — Lock the `SafeTensors-NX` Cell-Major & `.nxm` v2 Binary Specification**:
+   - Finalize the exact binary layout for 4096-byte page-aligned `Cell-Major` Dual-Transposed `Micro-Cells` (`[Gate_row || Up_row || Down_col^T || Scales || Centroid]`), the Horizon-$K$ Lookahead Router header, per-tile SHA-256 Merkle trees, and the append-only `.nxdelta` Cell Allocation Table (`CAT`).
+   - Specify the configurable `$M \times #B$` slicer and the two progressive 600B cycling policies (`incremental_turns` and `exhaustive_sweep`).
+2. **Phase 4B — Lock the Companion Fork Contracts (`Tokenizer-NX`, `MCP-NX`, `Ollama-Blob-NX`, `Ternary-ISA`) & Developer API Schemas**:
+   - Specify the partitioned 32-bit `Tokenizer-NX` opcode space (`<COPY_SPAN>`, `<COMPUTE_TRAP>`, `<STATE_PATCH>`, Dynamic Concept Slots), the tensor ABIs for `H_epistemic`, `H_compute_trap`, `H_state_delta`, `H_halt`, and the OpenAPI/JSON-Schema contracts for the 8 `/v1/nexus/*` Developer API service families.
+3. **Phase 4C — Lock the Self-Growing `.nxdataset` Ledger, Teacher Harvesting & `nexus-mesh.toml` Private Network Protocol**:
+   - Define the deterministic verification gate that governs when a teacher model response or multi-step execution trace is promoted into the model's `.nxdataset` ledger or compiled into a new Mitosis `Micro-Cell`.
+   - Specify the cryptographic envelope (`Ed25519` provenance signatures + `X25519`/`ChaCha20-Poly1305` private network encryption + Merkle-CRDT delta sync + mandatory Airlock secret scrubbing and quarantine regression gates) for sharing `.nxskill` capsules and datasets across public commons and private team networks.
 
 

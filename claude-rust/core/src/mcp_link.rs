@@ -174,25 +174,16 @@ fn slug(name: &str) -> String {
 }
 
 /// NTI-96: the window event for a link the operating system opened NEXUS Desktop with, or None when the link is
-/// neither `nexus://add_mcp?...` nor `nexus://studio/<recipe>` (other links, or the `lmstudio://` scheme, which NEXUS
-/// does not register, are dropped). The event carries only the link text. The window shows an add-MCP link in the
-/// review card, which reads it with [`read_link`] (never saves), and Save still asks natively. A studio link opens
-/// Studio with that recipe picked (LTX-D1) and starts nothing.
+/// not an `nexus://add_mcp` link (other links, or the `lmstudio://` scheme, which NEXUS does not register, are
+/// dropped). The event carries only the link text; the window shows it in the review card, which reads it with
+/// [`read_link`] (never saves), and Save still asks natively.
 ///
 /// # Security
 /// Scheme and host allow-listed, size capped before parsing (CWE-20, CWE-400); a link with credentials, a port or a
-/// fragment is dropped (CWE-601-like confusion avoided). A studio link is compared as a whole: a recipe id of lower-case
-/// letters, digits and hyphens and nothing else, so a web page can't hand over a prompt or start work (CWE-352).
+/// fragment is dropped (CWE-601-like confusion avoided).
 pub fn os_link_event(link: &str) -> Option<Value> {
     if link.len() > MAX_LINK_BYTES {
         return None;
-    }
-    if let Some(recipe) = link.trim().strip_prefix("nexus://studio/") {
-        let id = recipe.strip_suffix('/').unwrap_or(recipe);
-        let ok = (1..=64).contains(&id.len())
-            && !id.starts_with('-')
-            && id.bytes().all(|b| b.is_ascii_digit() || b.is_ascii_lowercase() || b == b'-');
-        return ok.then(|| serde_json::json!({ "type": "link", "kind": "studio", "link": link.trim() }));
     }
     let u = url::Url::parse(link.trim()).ok()?;
     let ok = u.scheme() == "nexus"
@@ -341,32 +332,5 @@ mod tests {
         }
         let long = format!("nexus://add_mcp?name=x&config={}", "A".repeat(MAX_LINK_BYTES));
         assert!(os_link_event(&long).is_none());
-    }
-
-    #[test]
-    fn ltx_d1_a_studio_link_names_a_recipe_and_nothing_else() {
-        for ok in ["nexus://studio/quick-picture", "nexus://studio/my-recipe-2/"] {
-            let e = os_link_event(ok).expect("accepted");
-            assert_eq!((&e["kind"], &e["link"]), (&json!("studio"), &json!(ok)));
-        }
-        for bad in [
-            "nexus://studio",
-            "nexus://studio/",
-            "nexus://studio//",
-            "nexus://studio/-x",
-            "nexus://studio/Quick",
-            "nexus://studio/a/b",
-            "nexus://studio/..",
-            "nexus://studio/a?prompt=x",
-            "nexus://studio/a#x",
-            "nexus://studio/a%2Fb",
-            "nexus://studio:1/a",
-            "nexus://user@studio/a",
-            "NEXUS://studio/a",
-            "https://studio/a",
-        ] {
-            assert!(os_link_event(bad).is_none(), "{bad}");
-        }
-        assert!(os_link_event(&format!("nexus://studio/{}", "a".repeat(65))).is_none());
     }
 }

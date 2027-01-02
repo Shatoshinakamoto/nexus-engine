@@ -1,4 +1,3 @@
-//! **Not connected (PRC-78):** no program, route or page uses this module yet; only its tests or examples do.
 // =============================================================================
 // File: crates/nexus-runtime/src/swarm_profile.rs
 // Purpose: Receiving side of `.nxn` profile sharing over the peer swarm (peer swarm plan SWM-17). The swarm moves

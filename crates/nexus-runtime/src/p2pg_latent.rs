@@ -1,4 +1,3 @@
-//! **Not connected (PRC-78):** no program, route or page uses this module yet; only its tests or examples do.
 // =============================================================================
 // File: crates/nexus-runtime/src/p2pg_latent.rs
 // Purpose: Send and receive fourth-mode `LatentThoughtPacket`s between two NEXUS peers over the P2PG mutual-TLS

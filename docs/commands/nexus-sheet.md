@@ -35,9 +35,6 @@ Exit codes: `0` clean, `1` the sheet, formula or report has errors or `--check` 
 error. Output: stdout tables, one value, JSON or a report; stderr `file:line:col: error: message` lines with optional
 `  help: ...` lines and a final `N error(s)`.
 
-Since 2026-12-26: unit exponents outside -8 to 8 are refused instead of wrapping around, `0 ± u` can be multiplied, a name
-defined twice is reported, and the work grows with the number of rows, not with its square.
-
 ## Examples
 
 ```sh

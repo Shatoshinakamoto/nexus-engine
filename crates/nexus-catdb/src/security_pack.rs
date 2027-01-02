@@ -1,5 +1,3 @@
-//! **Not connected (PRC-78):** no program, route or page uses this module yet; only its tests or examples do.
-//!
 //! File: crates/nexus-catdb/src/security_pack.rs
 //!
 //! Purpose: NTI-142 — NXDB + CatDB security knowledge pack.

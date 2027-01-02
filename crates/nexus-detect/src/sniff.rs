@@ -496,7 +496,7 @@ pub fn sniff_reader<R: Read + Seek>(
         matches!(
             c.method,
             Method::ExtensionOnlyOpaque | Method::ProtobufBounded | Method::XmlRoot
-        ) && (c.id != "onnx" || crate::onnx::could_be_onnx(&head, len))
+        )
     }) {
         findings.push(Finding {
             code: "not-byte-verified".into(),
@@ -892,17 +892,6 @@ mod tests {
         assert_eq!(r.trust, Some(Trust::Guessed));
         assert!(has(&r, "not-byte-verified"));
         assert!(sniff(b"", "empty.bin").format.is_none());
-        // Bytes that cannot be an ONNX model are not called one because of their name.
-        for bytes in [
-            &[0x41u8; 5000][..],
-            &[0u8; 64],
-            b"\x3a\xff\xff\xff\xff\x0fxx",
-            b"",
-        ] {
-            let r = sniff(bytes, "m.onnx");
-            assert_eq!(r.format, None, "{:?}", &bytes[..bytes.len().min(8)]);
-            assert!(r.extension_mismatch && has(&r, "unknown"));
-        }
     }
 
     #[test]

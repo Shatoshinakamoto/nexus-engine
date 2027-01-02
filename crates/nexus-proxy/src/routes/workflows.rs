@@ -1322,7 +1322,7 @@ async fn execute_gateway_workflow(req: WorkflowRequest, state: &AppState) -> Wor
                 results,
                 error: Some(format!(
                     "Workflow paused: {} policy has not granted {} execution for {}",
-                    if sandboxed { "read-only run" } else { "server" },
+                    if sandboxed { "sandbox" } else { "server" },
                     side_effect_level,
                     policy_name
                 )),

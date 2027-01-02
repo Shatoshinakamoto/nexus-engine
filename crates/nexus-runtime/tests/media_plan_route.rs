@@ -66,8 +66,6 @@ async fn media_plan_route_is_off_by_default_then_plans_and_refuses() {
     assert!(v["need_bytes"].as_u64().unwrap() > 0);
     assert!(v["eta"]["total_s"].as_f64().unwrap() > 0.0);
     assert_eq!(v["eta"]["calibrated"], false);
-    // LTX-E6: the hook is off and nothing is loaded, so a refusal would be final.
-    assert_eq!(v["may_make_room"], false);
     assert!(v["reasons"].as_array().is_some_and(|a| !a.is_empty()));
     assert!(
         !media_plan_route::state_path(&dir).exists(),

@@ -19,8 +19,7 @@
 //!   notations such as `http://2130706433/` become `127.0.0.1`), so tricks cannot bypass the lists.
 //! - CWE-400: link length capped; paths that explode into endless pages are excluded.
 //!
-//! Dependencies: url (WHATWG URL parser), nexus-catdb (`normalize_url` shared cache key), nexus-nxdb (its check for links
-//! that let their holder in).
+//! Dependencies: url (WHATWG URL parser), nexus-catdb (`normalize_url` shared cache key).
 
 use url::{Host, Url};
 
@@ -215,43 +214,6 @@ pub fn check_url(raw: &str, cfg: &SiteLearnConfig) -> Result<Url, SiteLearnError
     }
     u.set_fragment(None);
     Ok(u)
-}
-
-/// What stands in a stored link for the part that was left out because it lets its holder in.
-pub const REMOVED: &str = "?[removed]";
-
-/// Whether a link lets its holder in: it carries a user name with a password, a token, a key, a session or a signature.
-/// Also true for the stored form of such a link ([`without_secret`]), which leads nowhere.
-///
-/// Security: CWE-522 / CWE-598. The check is the one of the stores themselves (`nexus_nxdb::store::link_secret`), so a
-/// link that a store refuses is never fetched first. Best effort: a secret in the path is not seen.
-pub fn link_is_secret(link: &str) -> bool {
-    link.ends_with(REMOVED) || nexus_nxdb::store::link_secret(link).is_some()
-}
-
-/// The form in which a link is written down (queue, audit row, final address of a page): an ordinary link as it is, and
-/// a link that lets its holder in without its parameters, with [`REMOVED`] in their place.
-///
-/// All links of one page that differ only in their secret get one form, so a site that gives out a new token with
-/// every answer adds one row to the queue and not one per visit (CWE-770).
-///
-/// Security: nothing derived from the secret is kept, not even a digest that could be tried out (CWE-532, CWE-312).
-pub fn without_secret(link: &str) -> String {
-    if !link_is_secret(link) {
-        return link.to_string();
-    }
-    let page = link.split(['?', '&', ';', '#']).next().unwrap_or("");
-    if nexus_nxdb::store::link_secret(page).is_none() {
-        return format!("{page}{REMOVED}");
-    }
-    // A user name and password in the path (a link inside a link): only the host is left.
-    let host_end = page
-        .find("://")
-        .and_then(|a| page[a + 3..].find('/').map(|b| a + 3 + b + 1));
-    match host_end.map(|e| &page[..e]) {
-        Some(host) if nexus_nxdb::store::link_secret(host).is_none() => format!("{host}{REMOVED}"),
-        _ => REMOVED.to_string(),
-    }
 }
 
 /// The URL's host as a lowercase string (IPv6 in brackets).
@@ -456,51 +418,6 @@ mod tests {
 
     fn cfg() -> SiteLearnConfig {
         SiteLearnConfig::default()
-    }
-
-    #[test]
-    fn a_link_that_lets_its_holder_in_is_written_down_without_its_secret() {
-        let t = format!("{}7", "t".repeat(31));
-        for (link, shown) in [
-            (
-                format!("https://a.example/v?access_token={t}"),
-                "https://a.example/v?[removed]",
-            ),
-            (
-                format!("https://a.example/v?page=2&sig={t}"),
-                "https://a.example/v?[removed]",
-            ),
-            (
-                format!("https://a.example/v;jsessionid={t}?page=2"),
-                "https://a.example/v?[removed]",
-            ),
-            (
-                format!("https://a.example/v#token={t}"),
-                "https://a.example/v?[removed]",
-            ),
-            // A link inside a link: the first one is already the end of what may stay.
-            (
-                format!("https://a.example/go/https://u:{t}@b.example/x"),
-                "https://a.example/?[removed]",
-            ),
-            (format!("https://u:{t}@b.example/x"), "?[removed]"),
-        ] {
-            assert!(link_is_secret(&link), "{link}");
-            let got = without_secret(&link);
-            assert_eq!(got, shown);
-            // The written form says the same thing again and does not change any more.
-            assert!(link_is_secret(&got));
-            assert_eq!(without_secret(&got), got);
-        }
-        for plain in [
-            "https://a.example/v?page=2",
-            "https://a.example/token/",
-            "https://a.example/\u{e9}?q=\u{fc}",
-            "",
-        ] {
-            assert!(!link_is_secret(plain), "{plain}");
-            assert_eq!(without_secret(plain), plain);
-        }
     }
 
     #[test]

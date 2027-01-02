@@ -1,4 +1,3 @@
-//! **Not connected (PRC-78):** no program, route or page uses this module yet; only its tests or examples do.
 // =============================================================================
 // File: crates/nexus-ollama/src/nfl_formats.rs
 // Purpose: Universal Native Format Loading (NFL-1..NFL-15) artifact classifier,

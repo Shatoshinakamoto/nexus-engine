@@ -1425,7 +1425,6 @@ pub(super) async fn handle_task_image(
         preview,
         instruct: None,
         adapters: Vec::new(),
-        engine: None,
     };
     let st = state.clone();
     started(tasks::start_async("image", move |ctx| async move {

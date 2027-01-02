@@ -22,20 +22,17 @@
 //!   dropped; typed text is never stored (only that the target was typed into); no pixels are stored.
 //! - Bounded input (CWE-400, CWE-770): tree depth <= 64, nodes <= 20,000, frame <= 16 MiB, selector <= 256
 //!   bytes, label <= 128 bytes, app id allow-listed characters <= 64.
-//! - A step that sends, pays, publishes, deletes or touches credentials (ENW-12, [`crate::irreversible`]) and that only a
-//!   peer has shown is not imported, planned or listed, and own ones are not shared (OWASP LLM06, CWE-345).
 //! - Allow-listed action kinds (CWE-20). Every SQL value bound (CWE-89).
 //!
 //! Dependencies: rusqlite, serde, sha2/hex (via crate::store).
 
 use std::cmp::Ordering;
-use std::collections::{BinaryHeap, HashMap, HashSet};
+use std::collections::{BinaryHeap, HashMap};
 use std::path::Path;
 
 use rusqlite::{params, Connection, OptionalExtension};
 use serde::{Deserialize, Serialize};
 
-use crate::irreversible::key_irreversible;
 use crate::store::{now_ms, open_db, open_memory, printable, sha256_hex, sq, EmbError};
 
 /// `meta.kind` of an atlas file.
@@ -83,15 +80,6 @@ CREATE TABLE edges(
 const PEER_SCHEMA: &str =
     "CREATE TABLE IF NOT EXISTS peer_edges(from_id TEXT NOT NULL, action TEXT NOT NULL,
   to_id TEXT NOT NULL, PRIMARY KEY(from_id, action, to_id));";
-
-/// Screens whose name came from a peer pack. Such a name is another person's word and is never shared under this machine's
-/// key (CWE-359). A file of an older version does not say who gave a name, and an import could leave no other trace than
-/// the name itself, so every name there counts as a peer's until the person gives it again; nothing is deleted. One
-/// transaction, so a program that is stopped here leaves either the old file or the marked one.
-const PEER_LABELS_SCHEMA: &str = "BEGIN IMMEDIATE;
-CREATE TABLE IF NOT EXISTS peer_labels(id TEXT PRIMARY KEY);
-INSERT OR IGNORE INTO peer_labels(id) SELECT id FROM states WHERE label IS NOT NULL;
-COMMIT;";
 
 /// One node of an accessibility tree, as an agent sends it.
 #[derive(Debug, Clone, Deserialize, Serialize, Default)]
@@ -173,17 +161,6 @@ pub struct Route {
     pub steps: Vec<Step>,
     /// Product of the step reliabilities: the estimated chance the whole route works.
     pub probability: f64,
-}
-
-/// Text that was typed on a screen and opened another one, from which steps led back ([`Atlas::local_typing_detours`]).
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct TypingDetour {
-    /// The `type` step.
-    pub action: Action,
-    /// The screen that it opened.
-    pub to: String,
-    /// One step led back from there; otherwise the way back has more steps.
-    pub straight_back: bool,
 }
 
 /// Counts for a status display.
@@ -381,8 +358,6 @@ pub struct AtlasImport {
     pub edges_added: usize,
     /// Edges this machine already knew: local evidence wins, the peer's counts are ignored.
     pub edges_kept_local: usize,
-    /// Edges that name a step which sends, pays, publishes, deletes or touches credentials (ENW-12): not taken over.
-    pub edges_refused: usize,
     pub labels_added: usize,
 }
 
@@ -407,17 +382,9 @@ impl Atlas {
         })
     }
 
-    /// Adds the EMB-15 tables `peer_edges` and `peer_labels` (what came from a peer pack) to new and older files alike.
+    /// Adds the EMB-15 `peer_edges` table (edges that came from a peer pack) to new and older files alike.
     fn with_peer_table(a: Atlas) -> Result<Self, EmbError> {
         a.con.execute_batch(PEER_SCHEMA).map_err(sq)?;
-        let marked = a
-            .con
-            .prepare("SELECT 1 FROM sqlite_schema WHERE type='table' AND name='peer_labels'")
-            .and_then(|mut st| st.exists([]))
-            .map_err(sq)?;
-        if !marked {
-            a.con.execute_batch(PEER_LABELS_SCHEMA).map_err(sq)?;
-        }
         Ok(a)
     }
 
@@ -582,10 +549,6 @@ impl Atlas {
         self.con
             .execute("UPDATE states SET label=?2 WHERE id=?1", params![id, label])
             .map_err(sq)?;
-        // Given here, so it is this person's own name. Last on purpose: stopped before it, the name is not shared.
-        self.con
-            .execute("DELETE FROM peer_labels WHERE id=?1", [id])
-            .map_err(sq)?;
         Ok(())
     }
 
@@ -602,20 +565,10 @@ impl Atlas {
     }
 
     /// Actions known from state `id`, with their reliability, most reliable first.
-    ///
-    /// # Security
-    /// A step that sends, pays, publishes, deletes or touches credentials is listed only when this machine has tried it
-    /// itself: a peer's word is not enough for it (ENW-12, OWASP LLM06, CWE-345). [`Atlas::plan`] walks this list, so no
-    /// route passes such a step either. This also covers files in which an older version stored one; nothing is deleted.
     pub fn affordances(&self, id: &str) -> Result<Vec<Step>, EmbError> {
         let mut st = self
             .con
-            .prepare(
-                "SELECT e.action, e.to_id, e.ok, e.fail,
-                        EXISTS(SELECT 1 FROM peer_edges p
-                               WHERE p.from_id=e.from_id AND p.action=e.action AND p.to_id=e.to_id)
-                 FROM edges e WHERE e.from_id=?1",
-            )
+            .prepare("SELECT action, to_id, ok, fail FROM edges WHERE from_id=?1")
             .map_err(sq)?;
         let rows = st
             .query_map([id], |r| {
@@ -624,17 +577,12 @@ impl Atlas {
                     r.get::<_, String>(1)?,
                     r.get::<_, i64>(2)?,
                     r.get::<_, i64>(3)?,
-                    r.get::<_, bool>(4)?,
                 ))
             })
             .map_err(sq)?;
         let mut v = Vec::new();
         for row in rows {
-            let (a, to, ok, fail, peer) = row.map_err(sq)?;
-            // SECURITY: see above. The words are read only for a peer's edge, so own maps cost nothing more.
-            if peer && key_irreversible(&a) {
-                continue;
-            }
+            let (a, to, ok, fail) = row.map_err(sq)?;
             v.push(Step {
                 from: id.to_string(),
                 action: Action::from_key(&a),
@@ -758,139 +706,6 @@ impl Atlas {
             .unwrap_or((0, 0)))
     }
 
-    /// True when the atlas knows the step `from` --action--> `to` only from a peer and the step cannot be taken back
-    /// (ENW-12, [`crate::irreversible`]). False for a step it does not know.
-    ///
-    /// Errors: `bad_action`, `store`.
-    pub fn step_blocked(&self, from: &str, action: &Action, to: &str) -> Result<bool, EmbError> {
-        let key = action.key()?;
-        if !key_irreversible(&key) {
-            return Ok(false);
-        }
-        self.con
-            .query_row(
-                "SELECT EXISTS(SELECT 1 FROM peer_edges WHERE from_id=?1 AND action=?2 AND to_id=?3)",
-                params![from, key, to],
-                |r| r.get(0),
-            )
-            .map_err(sq)
-    }
-
-    /// Steps that THIS machine has carried out on screen `from` with success and that left the screen as it was (text
-    /// typed into a field, a box that was ticked), each with its success and failure counts, in the order in which they
-    /// were first recorded; a step that a pack brought first keeps the place it got there. A route never holds such a
-    /// step ([`Atlas::plan`] looks for the shortest way between two screens), so whoever makes a skill of a route must
-    /// ask for them. Empty for an unknown screen.
-    ///
-    /// Security: what only a peer has shown is not listed (EMB-15, CWE-345).
-    pub fn local_loops(&self, from: &str) -> Result<Vec<(Action, i64, i64)>, EmbError> {
-        let mut st = self
-            .con
-            .prepare(
-                "SELECT e.action, e.ok, e.fail FROM edges e
-                 WHERE e.from_id=?1 AND e.to_id=?1 AND e.ok>0
-                   AND NOT EXISTS(SELECT 1 FROM peer_edges p
-                                  WHERE p.from_id=e.from_id AND p.action=e.action AND p.to_id=e.to_id)
-                 ORDER BY e.rowid",
-            )
-            .map_err(sq)?;
-        let rows = st
-            .query_map([from], |r| {
-                Ok((
-                    Action::from_key(&r.get::<_, String>(0)?),
-                    r.get(1)?,
-                    r.get(2)?,
-                ))
-            })
-            .map_err(sq)?;
-        rows.collect::<Result<Vec<_>, _>>().map_err(sq)
-    }
-
-    /// Texts that THIS machine typed on screen `from` with success and that opened another screen, from which steps of
-    /// this machine led back (a list of suggestions under a field), each action once, in the order of
-    /// [`Atlas::local_loops`]. A route passes over them in the same way, because it reaches its goal without them. Text
-    /// that nothing led back from is not listed: it is another way, not a part of one that goes on from `from`.
-    ///
-    /// Security: what only a peer has shown is not listed, neither the text nor the way back (EMB-15, CWE-345).
-    pub fn local_typing_detours(&self, from: &str) -> Result<Vec<TypingDetour>, EmbError> {
-        let mut st = self
-            .con
-            .prepare(
-                "SELECT e.action, e.to_id,
-                        EXISTS(SELECT 1 FROM edges b WHERE b.from_id=e.to_id AND b.to_id=?1 AND b.ok>0
-                               AND NOT EXISTS(SELECT 1 FROM peer_edges q
-                                              WHERE q.from_id=b.from_id AND q.action=b.action AND q.to_id=b.to_id))
-                 FROM edges e
-                 WHERE e.from_id=?1 AND e.to_id<>?1 AND e.ok>0 AND e.action LIKE 'type|%'
-                   AND NOT EXISTS(SELECT 1 FROM peer_edges p
-                                  WHERE p.from_id=e.from_id AND p.action=e.action AND p.to_id=e.to_id)
-                 ORDER BY e.rowid",
-            )
-            .map_err(sq)?;
-        let rows = st
-            .query_map([from], |r| {
-                Ok(TypingDetour {
-                    action: Action::from_key(&r.get::<_, String>(0)?),
-                    to: r.get(1)?,
-                    straight_back: r.get(2)?,
-                })
-            })
-            .map_err(sq)?;
-        let mut found: Vec<TypingDetour> = Vec::new();
-        // The screens that have a way back of any length: looked up once, and only when a text needs it.
-        let mut with_way_back: Option<HashSet<String>> = None;
-        for row in rows {
-            let one = row.map_err(sq)?;
-            if !one.straight_back {
-                if with_way_back.is_none() {
-                    with_way_back = Some(self.local_ways_to(from)?);
-                }
-                if !with_way_back.as_ref().is_some_and(|w| w.contains(&one.to)) {
-                    continue;
-                }
-            }
-            // The same field can open several screens: the one with the short way back says the most.
-            match found.iter_mut().find(|d| d.action == one.action) {
-                None => found.push(one),
-                Some(d) if one.straight_back && !d.straight_back => *d = one,
-                Some(_) => {}
-            }
-        }
-        Ok(found)
-    }
-
-    /// The screens from which steps of this machine that worked lead to screen `goal`, over any number of steps. Every
-    /// edge is read once and every screen is entered once, so a circle ends.
-    ///
-    /// Security: a peer's claim is no way back (EMB-15, CWE-345).
-    fn local_ways_to(&self, goal: &str) -> Result<HashSet<String>, EmbError> {
-        let mut st = self
-            .con
-            .prepare(
-                "SELECT DISTINCT e.to_id, e.from_id FROM edges e WHERE e.ok>0
-                   AND NOT EXISTS(SELECT 1 FROM peer_edges p
-                                  WHERE p.from_id=e.from_id AND p.action=e.action AND p.to_id=e.to_id)",
-            )
-            .map_err(sq)?;
-        let rows = st
-            .query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?)))
-            .map_err(sq)?;
-        let mut into: HashMap<String, Vec<String>> = HashMap::new();
-        for row in rows {
-            let (to, from) = row.map_err(sq)?;
-            into.entry(to).or_default().push(from);
-        }
-        let (mut seen, mut next) = (HashSet::new(), vec![goal.to_string()]);
-        while let Some(at) = next.pop() {
-            for from in into.remove(&at).unwrap_or_default() {
-                if seen.insert(from.clone()) {
-                    next.push(from);
-                }
-            }
-        }
-        Ok(seen)
-    }
-
     /// The app of a state, `None` when unknown.
     pub fn app_of(&self, id: &str) -> Result<Option<String>, EmbError> {
         self.state_app(id)
@@ -926,14 +741,10 @@ impl Atlas {
 
     /// Exports the states and edges of `apps` that THIS machine observed for a peer pack (EMB-14). States that
     /// arrived from a peer and were never seen here, and edges whose counts came from a peer, are left out, so a
-    /// node never re-publishes a peer's knowledge under its own key. This machine's own steps that send, pay, publish,
-    /// delete or touch credentials are left out too (ENW-12): an importer refuses them, but one of another version or
-    /// program may not (OWASP LLM06). A step into a screen of an app that is not in `apps` is left out as well: a pack
-    /// holds both ends of every step, or every import refuses it as a whole.
+    /// node never re-publishes a peer's knowledge under its own key.
     ///
     /// Security: ids, picture hashes, node counts and action selectors only (screen text is never stored, CWE-359).
-    /// Labels are the person's own words, so they go only when `include_labels` is set, and never one that came from a
-    /// peer or whose origin an older file does not say ([`Atlas::labels_not_own`]). Typed text is never in
+    /// Labels are the person's own words, so they go only when `include_labels` is set. Typed text is never in
     /// the atlas (a `type` action names only the field), so none can leave (CWE-200).
     ///
     /// Errors: `bad_app`, `too_large`, `store`.
@@ -948,10 +759,7 @@ impl Atlas {
             let mut st = self
                 .con
                 .prepare(
-                    // SECURITY: another person's word is left out here, whatever the caller asks for (CWE-359).
-                    "SELECT id, source, dhash, nodes,
-                            CASE WHEN id IN (SELECT id FROM peer_labels) THEN NULL ELSE label END
-                     FROM states WHERE app=?1 AND seen>0 ORDER BY id",
+                    "SELECT id, source, dhash, nodes, label FROM states WHERE app=?1 AND seen>0 ORDER BY id",
                 )
                 .map_err(sq)?;
             let rows = st
@@ -996,39 +804,13 @@ impl Atlas {
                 })
                 .map_err(sq)?;
             for row in rows {
-                let e: PackEdge = row.map_err(sq)?;
-                // SECURITY: a step that cannot be taken back is not handed to other machines (OWASP LLM06).
-                if !key_irreversible(&e.action) {
-                    seg.edges.push(e);
-                }
+                seg.edges.push(row.map_err(sq)?);
             }
         }
-        let packed: HashSet<&str> = seg.states.iter().map(|s| s.id.as_str()).collect();
-        seg.edges.retain(|e| packed.contains(e.to.as_str()));
         if seg.states.len() > MAX_PACK_STATES || seg.edges.len() > MAX_PACK_EDGES {
             return Err(EmbError("too_large"));
         }
         Ok(seg)
-    }
-
-    /// How many names of screens [`Atlas::export_peer`] leaves out for `apps` although labels are shared, because they came
-    /// from other machines or the file does not say who gave them. Naming a screen again makes the name this person's own.
-    ///
-    /// Errors: `store`.
-    pub fn labels_not_own(&self, apps: &[String]) -> Result<usize, EmbError> {
-        let mut st = self
-            .con
-            .prepare(
-                "SELECT COUNT(*) FROM states WHERE app=?1 AND seen>0 AND label IS NOT NULL
-                   AND id IN (SELECT id FROM peer_labels)",
-            )
-            .map_err(sq)?;
-        let apps: HashSet<&String> = apps.iter().collect();
-        let mut n = 0i64;
-        for app in apps {
-            n += st.query_row([app], |r| r.get::<_, i64>(0)).map_err(sq)?;
-        }
-        Ok(usize::try_from(n).unwrap_or(0))
     }
 
     /// Merges a verified peer atlas segment (EMB-14/15). Everything is checked before anything is written, and
@@ -1036,9 +818,7 @@ impl Atlas {
     ///
     /// Trust rules: a peer's edge counts are capped at `peer_cap` each, so peer evidence alone can never look as
     /// reliable as this machine's own experience; an edge this machine already knows keeps its local counts; a
-    /// label is added only where the state has none and the name is free in that app. An edge that sends, pays,
-    /// publishes, deletes or touches credentials is not taken over (ENW-12, OWASP LLM06) and is counted in
-    /// [`AtlasImport::edges_refused`]; the rest of the map stays useful.
+    /// label is added only where the state has none and the name is free in that app.
     ///
     /// Errors: `bad_pack` (any malformed row, a state outside `apps`, an edge to an unknown state or across apps),
     /// `too_large`, `store`.
@@ -1118,20 +898,10 @@ impl Atlas {
                         params![s.id, l, s.app],
                     )
                     .map_err(sq)?;
-                if n == 1 {
-                    // SECURITY: never shared again under this machine's key (CWE-359).
-                    tx.execute("INSERT OR IGNORE INTO peer_labels(id) VALUES(?1)", [&s.id])
-                        .map_err(sq)?;
-                }
                 out.labels_added += n;
             }
         }
         for e in &seg.edges {
-            // SECURITY: a peer's word is never enough for a step that cannot be taken back (OWASP LLM06, CWE-345).
-            if key_irreversible(&e.action) {
-                out.edges_refused += 1;
-                continue;
-            }
             let n = tx
                 .execute(
                     "INSERT OR IGNORE INTO edges(from_id, action, to_id, ok, fail, last_ms) VALUES(?1,?2,?3,?4,?5,?6)",

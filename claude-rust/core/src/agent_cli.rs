@@ -1726,17 +1726,7 @@ pub fn run_state_tools(
             }
             None if !results.is_empty() => Ok("(no action line; the changes above were handled)".into()),
             None if answer.contains("```") => Err("a code block without a `FILE: <path>` or `EDIT: <path>` line right before it changes nothing; put that line before the block, then an action line".into()),
-            None if toolbox.as_ref().is_some_and(|tb| !tb.cards.is_empty()) => Err("no action line found; answer with one of READ, LIST, SEARCH, RUN, TOOL or DONE: <what you did>".into()),
             None => Err("no action line found; answer with one of READ, LIST, SEARCH, RUN or DONE".into()),
-        };
-        // They also READ the name of a tool.
-        let misread = match (&r, &toolbox, &action) {
-            (Err(_), Some(tb), Some(Action::Read { path, .. } | Action::List { path })) => crate::agent_tools::misread_hint(&tb.cards, path),
-            _ => None,
-        };
-        let r = match (r, misread) {
-            (Err(e), Some(hint)) => Err(format!("{e}. {hint}")),
-            (r, _) => r,
         };
         // CLI-6: small models try READ/LIST on paths outside the folder that only a tool can reach; say so.
         let r = match (r, &toolbox, &action) {

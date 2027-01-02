@@ -17,7 +17,7 @@ built. P2P-AI's side is `P2P-AI/docs/features/licence-routing.md`; its design is
 
 | Piece | What it does | Where |
 |---|---|---|
-| Format-wide detection (LIC-1) | One licence id from `registry/unx-license-flags.json` (28 licences) or `unknown`, from every evidence NEXUS can read | `crates/nexus-detect/src/licence_detect.rs` |
+| Format-wide detection (LIC-1) | One licence id from `registry/unx-license-flags.json` (25 licences) or `unknown`, from every evidence NEXUS can read | `crates/nexus-detect/src/licence_detect.rs` |
 | Project detection (LIC-2) | The licence of a user's software project (LICENSE, package.json, Cargo.toml, pyproject.toml) | same module, `detect_project_licence` |
 | Grow inheritance (LIC-3) | A grown `.nxm` component carries the licences of **every** source model | `crates/nexus-runtime/src/grow_nxm.rs` |
 | Merge / train inheritance (LIC-5) | Produced-model records fill missing parent licences by detection | `crates/nexus-runtime/src/native_work.rs` |
@@ -48,9 +48,7 @@ flowchart LR
 
 Strongest first: `.nxm` component record → weight header (GGUF `general.license`, safetensors
 `modelspec.license`, ONNX `license`/`licence`/`license_name`) → model card (`license:` in README front matter) →
-Ollama licence layer → licence text file → package manifest (projects only) → fetch record. The fetch record
-(`.verified.json`, written by `scripts/real/fetch_models.py` beside the files it checked) is the weakest source: it only
-counts when nothing else in the folder speaks, and one that disagrees gives `unknown` (`LTX-E34`, 2026-12-26).
+Ollama licence layer → licence text file → package manifest (projects only).
 
 Every declared string goes through the registry and the SPDX aggregator (`resolve_declared`): a single id or
 SPDX id maps directly; `other`, empty, an unknown id, an unparsable or over-long string, or an expression of
@@ -60,11 +58,6 @@ P2P-AI resolver evaluates it part by part.
 Licence texts are identified by stable phrases (`identify_licence_text`; every registry licence has a
 fingerprint, and a unit test fails when one is missing). AGPL/LGPL are checked before GPL, the NC/SA Creative Commons variants before plain CC-BY. GPL v2 and any
 licence outside the registry are not guessed. A file with two unrelated licence texts is `unknown`.
-
-**A plain licence with limits of its own is not the plain licence** (`LTX-E26`, 2026-12-26). "Community" and "modified"
-licences quote MIT or Apache and add a revenue limit, a user limit or forbidden uses. A text with such a phrase
-(`LIMIT_PHRASES`) is never read as `mit`, `apache-2.0`, `bsd-3-clause`, `cc0-1.0`, `cc-by-4.0` or `cc-by-sa-4.0`; without an entry of
-its own it is `unknown`. Before, the LTX-2.x licence was read as Apache-2.0 and the modified MIT licence of Kimi K2 as MIT.
 
 ### 2.2 The resolution rule (`resolve_evidence`)
 
@@ -129,12 +122,6 @@ and distillation jobs, model growth, and the model parts that the swarm runs.
 | `.nxm` v2.1 composite | Component records through the licence pool (2.4): `routed` and `routed_partial` load, `licence_pool_denied` refuses |
 | `.nexus`, compiled `.nxm`, GGUF, safetensors, ONNX, LM Studio | `detect_model_licence` (weight header, model card, LICENSE next to it) |
 | Ollama (direct load) | Its licence layer (`application/vnd.ollama.image.license`) through the same fingerprints |
-| Media models since 2026-12-26 (`LTX-E34`): picture, clip, music, speech, transcription, vision, text recognition, evidence check, LoRA adapters, the tiny preview decoder | `detect_model_licence` of the folder or file. A part with a licence of its own is required too: Sana needs `apache-2.0` **and** `gemma` |
-
-A refused media model answers HTTP 403 with `licence-gate-refused:<outcome>:<licence ids>`. An adapter's own licence is
-checked apart from the base model's. **Not covered, on purpose:** the safety models of the content gate, because refusing
-one of them would weaken a safety check. Also not covered: programs outside the runtime that a person set up as a worker
-(for example Piper); the runtime does not load their models.
 
 `unknown` and conflicting licences are refused unless `NEXUS_LICENCE_ALLOW_UNKNOWN=1`. A list that names a
 non-registry id (or `unknown`) refuses **every** load (`invalid_policy`) instead of silently widening. The
@@ -142,7 +129,7 @@ variables are read once, at the first load.
 
 ### 2.6 Licence report in `/api/show` (LIC-7)
 
-`POST /api/show` now carries `nexus_licence`: `{id, source, conflict, notice, components}` (registry ids and evidence
+`POST /api/show` now carries `nexus_licence`: `{id, source, conflict, components}` (registry ids and evidence
 class only; for a composite `id` is `composite` and `components` lists `{component, licence, scope}`). A P2P-AI
 node passes it on as `licence_hint` and the gateway shows it as `licence_advisory` with `routes: false`; the
 gateway's catalogue stays the routing authority.
@@ -164,18 +151,6 @@ user-count or revenue threshold is **not** marked `commercial-allowed` (same rul
 | `mrl` | `LicenseRef-Mistral-Research-License` | non-commercial, use-restrictions | "mistral ai research license" | `license_name: mrl` |
 
 Cards that say `license: other` are now read through `license_name`; an unrecognised name stays `unknown`.
-
-**Added 2026-12-26 (`LTX-E26`), texts read the same day in the `Lightricks/LTX-2` repository:**
-
-| Id | SPDX | Flags | Fingerprint phrase | Hugging Face card |
-|---|---|---|---|---|
-| `ltx-2-community` | `LicenseRef-LTX-2-Community` | use-restrictions, rail, attribution, share-alike, host-is-distribution, distill-derivative | "ltx-2 community license agreement" | `license_name: ltx-2-community-license-agreement` |
-| `ltx-2x-community` | `LicenseRef-LTX-2.x-Community` | use-restrictions, rail, attribution, share-alike, host-is-distribution, distill-derivative | "ltx-2.x community license agreement" | `license_name: ltx-2.x-community-license-agreement` |
-
-Two new optional keys of a registry entry came with them. `aliases` are other names for the same licence on model cards; an
-alias that already means another licence stops the program at start. `notice` is one sentence about a limit that the flags do
-not show, a revenue or user threshold. Eight entries have one: four Llama licences, Qwen, Stability AI and both LTX licences. It is shown in NEXUS Desktop when the licence is ticked and before a download, in `/api/show` and in the
-reason of a refusal, so nobody accepts such a licence without having seen the limit.
 
 ### 2.8 Licence pools over the network (LIC-10b)
 
@@ -208,8 +183,6 @@ flowchart LR
 | Threat | Control | Reference |
 |---|---|---|
 | Licence laundering (an NC/unknown part merged into a permissive-looking container) | SPDX `AND` of every part, `unknown` poisons the whole, required component failure denies the pool | CWE-863, NIST AC-3, UNX-SR-22 |
-| A licence that adds limits passes as MIT or Apache | A text with a limit phrase is never a plain licence; revenue and user limits are shown before accepting | CWE-863 |
-| A picture, sound or helper model gets around the accepted list | The media loaders ask the same gate before any weight is read; refusals are security events | CWE-863, NIST AC-3, AU-2 |
 | Guessing a licence from weak or hostile metadata | Registry-only ids, fail-closed `unknown`, conflicts refused | CWE-20, CWE-116, NIST CM-7 |
 | Path tricks while reading licence files | Fixed file names only; `symlink_metadata` refuses links; handle re-checked after open | CWE-22, CWE-59, CWE-367 |
 | Resource exhaustion | 256 KiB per text file, 32 evidence items, 512-byte expressions, 256 components, 64 policy entries | CWE-400, CWE-770 |

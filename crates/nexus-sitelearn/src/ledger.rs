@@ -502,7 +502,7 @@ impl Ledger {
     }
 
     /// Removes a site from the ledger (frontier and provenance rows go with it).
-    pub fn delete_site(&self, id: i64) -> Result<Vec<(i64, String)>, SiteLearnError> {
+    pub fn delete_site(&self, id: i64) -> Result<Vec<i64>, SiteLearnError> {
         let ids = self.all_passages(id)?;
         let n = self
             .con
@@ -786,30 +786,25 @@ impl Ledger {
             .map_err(sq)
     }
 
-    /// Every passage number that a site's pages noted (all chunks of all pages), each with the page's link: a passage is
-    /// the page's own only when it also came from that link ([`crate::sink::PageSink::forget`], CWE-639).
-    pub fn all_passages(&self, site: i64) -> Result<Vec<(i64, String)>, SiteLearnError> {
+    /// Every catdb passage id taught by a site (all chunks of all pages).
+    pub fn all_passages(&self, site: i64) -> Result<Vec<i64>, SiteLearnError> {
         let mut st = self
             .con
-            .prepare("SELECT passage_id, passage_ids, url FROM page WHERE site=?1")
+            .prepare("SELECT passage_id, passage_ids FROM page WHERE site=?1")
             .map_err(sq)?;
         let rows = st
             .query_map(params![site], |r| {
-                Ok((
-                    r.get::<_, Option<i64>>(0)?,
-                    r.get::<_, Option<String>>(1)?,
-                    r.get::<_, String>(2)?,
-                ))
+                Ok((r.get::<_, Option<i64>>(0)?, r.get::<_, Option<String>>(1)?))
             })
             .map_err(sq)?;
         let mut out = Vec::new();
         for row in rows {
-            let (first, all, link) = row.map_err(sq)?;
+            let (first, all) = row.map_err(sq)?;
             let mut ids = parse_ids(all);
             if ids.is_empty() {
                 ids.extend(first);
             }
-            out.extend(ids.into_iter().map(|id| (id, link.clone())));
+            out.extend(ids);
         }
         out.sort_unstable();
         out.dedup();

@@ -399,44 +399,6 @@ pub struct EmbeddingSpec {
     pub add_eos: bool,
     /// Prepend the beginning-of-sequence token (GGUF `tokenizer.ggml.add_bos_token`).
     pub add_bos: bool,
-    /// The prompt of a decoder reranker (Qwen3-Reranker, pooling `"rank"`), with `{query}` and `{document}`.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub rank_template: Option<String>,
-}
-
-/// Tensor that turns the last hidden state of a decoder reranker into its two label scores.
-pub const DECODER_RANK_HEAD: &str = "cls.output.weight";
-/// Longest reranker prompt template accepted, in bytes.
-const MAX_RANK_TEMPLATE: usize = 16 * 1024;
-
-/// Reads the prompt template of a decoder reranker (Qwen3-Reranker as llama.cpp's converter writes it: pooling type
-/// 4, labels `yes` / `no`, head [`DECODER_RANK_HEAD`] of shape `[2, hidden]`, `tokenizer.chat_template.rerank`).
-///
-/// # Errors
-/// Anything else that declares rank pooling is refused: a head read with the wrong labels would rank backwards
-/// (CWE-754). The template is bounded and must hold each placeholder once (CWE-20, CWE-400).
-fn decoder_rank_template(gguf: &GgufFile, family: &str, hidden: usize) -> Result<String> {
-    let labels = gguf
-        .get_meta(&format!("{family}.classifier.output_labels"))
-        .and_then(|v| v.as_string_array())
-        .unwrap_or_default();
-    let head_ok = gguf
-        .tensor_info(DECODER_RANK_HEAD)
-        .is_some_and(|t| t.row_major_shape == [2, hidden]);
-    if labels != ["yes", "no"] || !head_ok {
-        return fmt_err(format!(
-            "'{family}' reranker: only a yes/no head ('{DECODER_RANK_HEAD}' with the labels yes, no) is supported"
-        ));
-    }
-    gguf.get_meta("tokenizer.chat_template.rerank")
-        .and_then(|v| v.as_str())
-        .filter(|t| {
-            t.len() <= MAX_RANK_TEMPLATE
-                && t.matches("{query}").count() == 1
-                && t.matches("{document}").count() == 1
-        })
-        .map(str::to_owned)
-        .ok_or_else(|| Error::Format("reranker file has no usable rerank prompt template".into()))
 }
 
 /// Families whose embedding variant runs on the native decoder graph (the layers are ordinary attention layers).
@@ -465,18 +427,12 @@ pub fn gguf_embedding_spec(
         1 => "mean",
         2 => "cls",
         3 => "last",
-        4 if family == "qwen3" => "rank",
         0 => return fmt_err("embedding model declares no pooling type"),
         other => {
             return fmt_err(format!(
-                "embedding pooling type {other} is not supported (mean, cls, last are, and the yes/no head of a \
-                 Qwen3 reranker)"
+                "embedding pooling type {other} is not supported (mean, cls, last are)"
             ))
         }
-    };
-    let rank_template = match pooling {
-        "rank" => Some(decoder_rank_template(gguf, family, hidden)?),
-        _ => None,
     };
     // sentence-transformers Dense modules: `dense.0.weight`, `dense.1.weight`, ... chained from the model width.
     let mut dense = Vec::new();
@@ -513,7 +469,6 @@ pub fn gguf_embedding_spec(
         max_tokens,
         add_eos: flag("tokenizer.ggml.add_eos_token").unwrap_or(false),
         add_bos: flag("tokenizer.ggml.add_bos_token").unwrap_or(true),
-        rank_template,
     }))
 }
 
@@ -901,96 +856,6 @@ pub fn is_multimodal_tower_tensor(raw: &str) -> bool {
         "vision_model.",
     ];
     PREFIXES.iter().any(|p| raw.starts_with(p))
-}
-
-/// The model family a safetensors folder names (`config.json` `model_type`, else the file's own metadata), in
-/// lower case. Hugging Face's `gemma2` is the only family whose tensors need [`gemma2_safetensors_name`].
-pub(crate) fn safetensors_family(st: &SafetensorsModel) -> Option<String> {
-    st.config_json
-        .as_ref()
-        .and_then(|c| c.get("model_type"))
-        .and_then(|v| v.as_str())
-        .or_else(|| st.metadata.get("architecture").map(String::as_str))
-        .map(str::to_lowercase)
-}
-
-/// The GGUF name of a Gemma 2 tensor from a Hugging Face checkpoint (LTX-E31, closes MA-23 for Gemma 2).
-///
-/// Gemma 2 has four norms per layer, and `post_attention_layernorm` is the one AFTER attention, while in every other
-/// family that name means the norm before the feed-forward part. A checkpoint of the bare text model (without the
-/// chat head) also has no `model.` prefix. Names this function does not know are returned as they are, so the
-/// unmapped-tensor check still refuses them (CWE-754).
-pub(crate) fn gemma2_safetensors_name(raw: &str) -> String {
-    let name = raw.strip_prefix("model.").unwrap_or(raw);
-    match name {
-        "embed_tokens.weight" => return "token_embd.weight".into(),
-        "norm.weight" => return "output_norm.weight".into(),
-        _ => {}
-    }
-    let layer = name
-        .strip_prefix("layers.")
-        .and_then(|rest| rest.split_once('.'))
-        .filter(|(i, _)| i.parse::<usize>().is_ok());
-    let tail = match layer.map(|(_, tail)| tail) {
-        Some("post_attention_layernorm.weight") => "post_attention_norm.weight",
-        Some("pre_feedforward_layernorm.weight") => "ffn_norm.weight",
-        Some("post_feedforward_layernorm.weight") => "post_ffw_norm.weight",
-        Some(_) => return name.into(),
-        None => return raw.into(),
-    };
-    let index = layer.map_or("", |(i, _)| i);
-    format!("blk.{index}.{tail}")
-}
-
-/// What a Gemma 2 checkpoint needs beyond the shared geometry; the values of [`gguf_variant`] for `gemma2`, read
-/// from `config.json`.
-///
-/// # Security
-/// CWE-20 / CWE-754: another activation than the one the native graph has, or a scale that is not a positive
-/// number, is refused instead of being replaced by a default.
-fn gemma2_safetensors_variant(
-    cfg: &serde_json::Value,
-    hidden: usize,
-    head_dim: usize,
-    ctx: usize,
-) -> Result<ArchVariant> {
-    let activation = cfg
-        .get("hidden_activation")
-        .or_else(|| cfg.get("hidden_act"))
-        .and_then(|v| v.as_str());
-    if !matches!(activation, Some("gelu_pytorch_tanh")) {
-        return fmt_err("gemma2 config.json: hidden_activation must be gelu_pytorch_tanh");
-    }
-    // A cap may be absent or null (none), but a number must be usable.
-    let positive = |key: &str| -> Result<Option<f32>> {
-        match cfg.get(key) {
-            None | Some(serde_json::Value::Null) => Ok(None),
-            Some(v) => match v.as_f64() {
-                Some(x) if x.is_finite() && x > 0.0 => Ok(Some(x as f32)),
-                _ => fmt_err(format!(
-                    "gemma2 config.json: {key} must be a positive number"
-                )),
-            },
-        }
-    };
-    let window = cfg
-        .get("sliding_window")
-        .and_then(|v| v.as_u64())
-        .and_then(|w| usize::try_from(w).ok())
-        .filter(|&w| w > 0 && w < ctx);
-    Ok(ArchVariant {
-        embed_scale: Some((hidden as f32).sqrt()),
-        ffn_activation: Some("gelu_tanh".into()),
-        attn_softcap: positive("attn_logit_softcapping")?,
-        final_softcap: positive("final_logit_softcapping")?,
-        sliding_window: window,
-        sliding_window_pattern: window.map(|_| 2),
-        // Only the 27B model divides by another number than the head size.
-        attn_scale: positive("query_pre_attn_scalar")?
-            .filter(|q| *q != head_dim as f32)
-            .map(|q| 1.0 / q.sqrt()),
-        ..ArchVariant::default()
-    })
 }
 
 /// Checks the tensors of a source file for unmapped layer tensors. Refuses (fail closed) unless
@@ -2661,7 +2526,7 @@ fn refused_family_reason(gguf: &GgufFile, family: &str) -> Option<String> {
             )
         }
         // `bert`, `nomic-bert`, `nomic-bert-moe`, `jina-bert-v2`, `modern-bert` run on the native encoder graph.
-        "jina-bert-v3" | "neo-bert" | "t5encoder" => {
+        "jina-bert-v3" | "neo-bert" | "t5encoder" | "gemma-embedding" => {
             return Some(format!(
                 "'{family}' is an embedding model: it turns text into vectors and cannot generate text, so it is not \
                  converted into a chat model"
@@ -3051,14 +2916,8 @@ pub fn classify_safetensors(
     let mut inferred_ssm_d_state = None;
     let mut inferred_ssm_dt_rank = None;
 
-    let declared_family = safetensors_family(st);
-    let gemma2 = declared_family.as_deref() == Some("gemma2");
     for t in &st.tensors {
-        let (canon, layer_role) = if gemma2 {
-            canonicalize_tensor_name(&gemma2_safetensors_name(&t.name))
-        } else {
-            canonicalize_tensor_name(&t.name)
-        };
+        let (canon, layer_role) = canonicalize_tensor_name(&t.name);
         if canon == "token_embd.weight" && t.shape.len() == 2 {
             inferred_vocab = t.shape[0];
             inferred_hidden = t.shape[1];
@@ -3108,25 +2967,21 @@ pub fn classify_safetensors(
         false,
     );
 
-    let family = declared_family.unwrap_or_else(|| match kind {
-        ModelArchitectureKind::DenseTransformer => "llama".to_string(),
-        ModelArchitectureKind::SparseMoe => "mixtral".to_string(),
-        ModelArchitectureKind::MambaSsm => "mamba".to_string(),
-        ModelArchitectureKind::HybridAttentionSsm => "jamba".to_string(),
-    });
+    let family = cfg
+        .and_then(|c| c.get("model_type"))
+        .and_then(|v| v.as_str())
+        .map(|s| s.to_lowercase())
+        .or_else(|| st.metadata.get("architecture").map(|s| s.to_lowercase()))
+        .unwrap_or_else(|| match kind {
+            ModelArchitectureKind::DenseTransformer => "llama".to_string(),
+            ModelArchitectureKind::SparseMoe => "mixtral".to_string(),
+            ModelArchitectureKind::MambaSsm => "mamba".to_string(),
+            ModelArchitectureKind::HybridAttentionSsm => "jamba".to_string(),
+        });
     // SECURITY: fail closed (CWE-754, mock audit MA-23). Hugging Face Gemma checkpoints store RMSNorm weights as `w`
-    // (the model computes `1 + w`), scale the embedding and use GeGLU. Gemma 2 is handled (names above, variant below,
-    // `1 + w` in the compiler); the other generations would compile to a model that writes nonsense.
-    // SECURITY: fail closed (CWE-754): a BERT-type folder has no decoder layers, so it would load and answer nothing.
-    if matches!(
-        family.as_str(),
-        "bert" | "roberta" | "xlm-roberta" | "distilbert" | "modernbert" | "nomic_bert"
-    ) {
-        return Err(Error::Unsupported(format!(
-            "'{family}' encoders load from GGUF only; use the GGUF build of this model"
-        )));
-    }
-    if family.starts_with("gemma") && !gemma2 {
+    // (the model computes `1 + w`), scale the embedding and use GeGLU; the GGUF converter folds the `+ 1` in, the
+    // safetensors path does not yet, so a Gemma safetensors model would compile to a model that writes nonsense.
+    if family.starts_with("gemma") {
         return Err(Error::Unsupported(format!(
             "architecture '{family}' from safetensors is not supported yet (its norms and embedding need Gemma \
              semantics the safetensors path does not apply); convert the GGUF build of the model instead"
@@ -3182,11 +3037,6 @@ pub fn classify_safetensors(
         .and_then(|c| c.get("tie_word_embeddings"))
         .and_then(|v| v.as_bool())
         .unwrap_or(!has_output_weight);
-    let variant = match cfg {
-        Some(cfg) if gemma2 => gemma2_safetensors_variant(cfg, hidden_size, head_dim, max_seq_len)?,
-        _ if gemma2 => return fmt_err("a gemma2 safetensors model needs its config.json"),
-        _ => ArchVariant::default(),
-    };
 
     let config = ArchitectureConfig {
         kind,
@@ -3209,7 +3059,7 @@ pub fn classify_safetensors(
         ssm_d_conv,
         ssm_d_state,
         ssm_dt_rank,
-        variant,
+        variant: ArchVariant::default(),
     };
 
     Ok((config, layers))

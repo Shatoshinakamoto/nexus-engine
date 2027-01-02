@@ -163,7 +163,7 @@ pub fn plan(f: &AutoFacts, k: Knobs) -> Result<Vec<AutoSetting>, &'static str> {
                 "NEXUS_SPECULATIVE",
                 Some("prompt-lookup".into()),
                 format!(
-                    "memory-bound machine (eta {:.2}): drafting measured 1.0x to 1.42x and never slower; same output; it drafts only for answers at temperature 0",
+                    "memory-bound machine (eta {:.2}): drafting measured 1.0x to 1.42x and never slower; same output",
                     f.eta.unwrap_or(0.0)
                 ),
             ));
@@ -177,7 +177,7 @@ pub fn plan(f: &AutoFacts, k: Knobs) -> Result<Vec<AutoSetting>, &'static str> {
         (true, None) => out.push(set(
             "NEXUS_SPECULATIVE",
             None,
-            "decode speed not known yet (the runtime measures it from three answers of a model of 256 MiB or more; nexus-fit uses measured cards): drafting off until it is known to pay".into(),
+            "decode efficiency not measured (give measured fit cards): drafting off until it is known to pay".into(),
         )),
         (false, _) => out.push(set("NEXUS_SPECULATIVE", None, "speed below 0.5: no drafting".into())),
     }

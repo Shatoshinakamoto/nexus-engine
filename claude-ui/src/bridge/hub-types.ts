@@ -105,8 +105,6 @@ export interface HubRepoInfo {
   task: string;
   gated: boolean;
   license: string;
-  /** LTX-E26: the registry's sentence about a revenue or user limit of this licence; empty when there is none. */
-  licenceNotice?: string;
   baseModel: string | null;
   commit: string | null;
   url: string;
@@ -223,8 +221,6 @@ export interface HubLicence {
   spdx: string;
   flags: string[];
   commercial: boolean;
-  /** LTX-E26: one sentence to read before accepting it (a revenue or user limit); empty when there is none. */
-  notice?: string;
 }
 
 /** NTI-117: what NEXUS read from a model.yaml file (claude-rust/core/src/model_yaml.rs). */

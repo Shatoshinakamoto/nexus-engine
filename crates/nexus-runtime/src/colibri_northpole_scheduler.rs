@@ -1,5 +1,3 @@
-//! **Not connected (PRC-78):** no program, route or page uses this module yet; only its tests or examples do.
-//!
 //! Native Rust Port of Colibri (`JustVugg/colibri`, Apache-2.0) Hierarchical MoE Engine
 //! combined with IBM NorthPole Memory-Bandwidth Wall Physics & Static Pre-Scheduling.
 //!

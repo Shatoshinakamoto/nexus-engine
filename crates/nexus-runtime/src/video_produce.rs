@@ -330,8 +330,6 @@ pub async fn produce_video(
                 .lock()
                 .map_err(|_| "engine-lock-poisoned".to_string())?;
             if slot.is_none() {
-                // LTX-E34: the operator's licence list comes before any weight (NIST AC-3).
-                crate::licence_gate::enforce_media("video-model", &dir, &[])?;
                 *slot = Some(SdPipeline::load(&dir)?);
             }
             let engine = slot.as_ref().ok_or("engine-missing")?;
@@ -359,12 +357,10 @@ pub async fn produce_video(
         )
     })?
     .map_err(|e| {
-        crate::licence_gate::media_answer(&e).unwrap_or_else(|| {
-            (
-                StatusCode::INTERNAL_SERVER_ERROR,
-                format!("generation-failed:{e}"),
-            )
-        })
+        (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            format!("generation-failed:{e}"),
+        )
     })?;
     let (px_frames, report, model_sha) = rendered;
     // 4. Every frame passes the pixel gate (the prompt gives the child-safety context).

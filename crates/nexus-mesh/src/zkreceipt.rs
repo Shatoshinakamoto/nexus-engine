@@ -1,4 +1,3 @@
-//! **Not connected (PRC-78):** no program, route or page uses this module yet; only its tests or examples do.
 // =============================================================================
 // Security references in this file: NIST SC-13, CWE-345, CWE-20, CWE-400 (cited in the comments below).
 //

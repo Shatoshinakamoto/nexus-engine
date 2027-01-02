@@ -40,41 +40,6 @@ fn scratch(label: &str) -> Scratch {
 
 /// Writes a minimal, valid safetensors file with a Llama-style tensor table, so the
 /// `text.decoder.transformers` fingerprint matches. Data bytes are zeros.
-/// Writes a safetensors file with the tensor table of a pinned real file (`tests/fixtures/unx-headers/<id>.json`) and
-/// zeros for the weights. The file is sparse where the disk allows it.
-fn write_header_fixture(id: &str, path: &Path) {
-    let source = Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../../tests/fixtures/unx-headers")
-        .join(format!("{id}.json"));
-    let v: serde_json::Value = serde_json::from_slice(&fs::read(source).unwrap()).unwrap();
-    let mut header = serde_json::Map::new();
-    let mut offset = 0u64;
-    for (name, t) in v["tensors"].as_object().unwrap() {
-        assert_eq!(t[0], "F32", "this helper writes F32 files only");
-        let elements: u64 = t[1]
-            .as_array()
-            .unwrap()
-            .iter()
-            .map(|d| d.as_u64().unwrap())
-            .product();
-        let end = offset + elements * 4;
-        header.insert(
-            name.clone(),
-            serde_json::json!({ "dtype": "F32", "shape": t[1], "data_offsets": [offset, end] }),
-        );
-        offset = end;
-    }
-    let mut h = serde_json::to_vec(&serde_json::Value::Object(header)).unwrap();
-    while !h.len().is_multiple_of(8) {
-        h.push(b' ');
-    }
-    let mut out = (h.len() as u64).to_le_bytes().to_vec();
-    out.extend_from_slice(&h);
-    fs::write(path, &out).unwrap();
-    let file = fs::OpenOptions::new().write(true).open(path).unwrap();
-    file.set_len(out.len() as u64 + offset).unwrap();
-}
-
 fn write_llama_safetensors(path: &Path) {
     let vocab = 16u64;
     let hidden = 8u64;
@@ -227,53 +192,6 @@ async fn tag_routes_are_additive_confined_and_path_free() {
     let (st, ex, text) = get(&c, format!("{base}/nexus/models/explain?file=source.gguf")).await;
     assert_eq!(st, 200, "{text}");
     assert_eq!(ex["record"]["format"]["container"], "gguf");
-
-    // UNX-FMT-10: a whisper.cpp file is named from its header. The bytes are the magic and the eleven sizes of
-    // `ggml-tiny.bin`; the 16 bytes after them stand for the rest of the file.
-    let mut whisper = b"lmgg".to_vec();
-    for size in [51_865u32, 1500, 384, 6, 4, 448, 384, 6, 4, 80, 1] {
-        whisper.extend_from_slice(&size.to_le_bytes());
-    }
-    whisper.extend_from_slice(&[0; 16]);
-    fs::write(models.join("ggml-tiny.bin"), whisper).unwrap();
-    let (st, ex, text) = get(
-        &c,
-        format!("{base}/nexus/models/explain?file=ggml-tiny.bin"),
-    )
-    .await;
-    assert_eq!(st, 200, "{text}");
-    assert_eq!(ex["sniff"]["format"], "ggml-legacy", "{text}");
-    assert_eq!(ex["record"]["roles"][0]["role"], "asr", "{text}");
-    assert!(
-        ex["header"]["headline"]
-            .as_str()
-            .unwrap()
-            .contains("Whisper speech recogniser (tiny)"),
-        "{text}"
-    );
-    // The same magic with a cut header: the format stands, no summary is made up.
-    fs::write(models.join("cut.bin"), b"lmgg\x01\0\0\0").unwrap();
-    let (st, ex, text) = get(&c, format!("{base}/nexus/models/explain?file=cut.bin")).await;
-    assert_eq!(st, 200, "{text}");
-    assert!(ex["header"].is_null(), "{text}");
-    // UNX-TAX-11: one part of a model says what else is needed. The header is that of a real vocoder; the weights are
-    // zeros.
-    write_header_fixture("vocoder-bigvgan-ups", &models.join("vocoder.safetensors"));
-    let (st, ex, text) = get(
-        &c,
-        format!("{base}/nexus/models/explain?file=vocoder.safetensors"),
-    )
-    .await;
-    assert_eq!(st, 200, "{text}");
-    let needs = ex["part_needs"].as_array().unwrap();
-    assert!(
-        needs.iter().any(|n| n["capability"] == "text-to-speech"
-            && n["missing"].to_string().contains("tts-acoustic")),
-        "{text}"
-    );
-    // A complete text model has no list of missing parts.
-    let (_, ex, text) = get(&c, format!("{base}/nexus/models/explain?file=source.gguf")).await;
-    assert!(ex["part_needs"].is_null(), "{text}");
 
     // Mock audit MA-19: our own `.nexus` v1 and `.nxm` v2 containers are read
     // from their verified manifest, so a converted model is a language model

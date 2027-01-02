@@ -1,2 +1,0 @@
-# run in repository folder `.`, as an argument list (no shell)
-cargo test --locked --no-fail-fast -p nexus-embodb -p nexus-catdb -p nexus-sitelearn -p nexus-share -p nexus-p2p-profile -p nexus-distil -p nexus-bench

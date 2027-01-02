@@ -1,5 +1,3 @@
-//! **Not connected (PRC-78):** no program, route or page uses this module yet; only its tests or examples do.
-//!
 //! OGEC-9: video frame loop that re-generates only the parts of a frame that
 //! changed (video-to-video on CPU).
 //!

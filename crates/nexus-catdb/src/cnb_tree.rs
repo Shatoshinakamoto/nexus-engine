@@ -1,5 +1,3 @@
-//! **Not connected (PRC-78):** no program, route or page uses this module yet; only its tests or examples do.
-//!
 //! File: crates/nexus-catdb/src/cnb_tree.rs
 //!
 //! Purpose: DBA-6 (docs/roadmap/DBRT-ARCHITECTURE-PLAN.md): zero-copy Rust executor for

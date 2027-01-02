@@ -539,9 +539,7 @@ impl Inbox {
     pub fn open(models_dir: &Path, model: &str) -> Result<Self, String> {
         let clean = crate::server::validate_model_name(model).map_err(|e| e.to_string())?;
         if clean != model {
-            return Err(format!(
-                "give the model name as `list` shows it: '{clean}' (no spaces around it, no .nexus/.nxm/.dbrt ending)"
-            ));
+            return Err("give the model name without surrounding spaces".into());
         }
         let root = models_dir.join(STORE_DIR);
         no_link(&root)?;

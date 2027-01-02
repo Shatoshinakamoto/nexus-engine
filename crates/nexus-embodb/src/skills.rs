@@ -16,15 +16,11 @@
 //!   never written to the skill file; skills store `{param}` slots instead.
 //! - Only proven routes become skills (no skill from a single lucky try), and every step is checked against
 //!   the expected screen before the next one is handed out: a skill cannot "keep clicking" on the wrong screen.
-//! - Text that was typed on a screen of the route is never left out without a word ([`Typing`]): a skill that presses the
-//!   button without the text would do something else than what was shown (OWASP LLM06).
-//! - A peer's skill with a step that sends, pays, publishes, deletes or touches credentials (ENW-12,
-//!   [`crate::irreversible`]) is neither imported nor handed out (OWASP LLM06).
 //! - Bounds (CWE-400, CWE-770): name 1..64 allow-listed characters, <= 64 steps, <= 16 parameters, argument
 //!   <= 4 KiB, <= 10,000 skills, <= 256 open runs per library.
 //! - Every SQL value bound (CWE-89). Export digest is SHA-256 over canonical JSON; import refuses a mismatch.
 //!
-//! Dependencies: rusqlite, serde, serde_json, crate::{atlas, irreversible, store}.
+//! Dependencies: rusqlite, serde, serde_json, crate::{atlas, store}.
 
 use std::collections::HashMap;
 use std::path::Path;
@@ -32,8 +28,7 @@ use std::path::Path;
 use rusqlite::{params, Connection, OptionalExtension};
 use serde::{Deserialize, Serialize};
 
-use crate::atlas::{Action, Atlas, TypingDetour};
-use crate::irreversible::target_irreversible;
+use crate::atlas::{Action, Atlas};
 use crate::store::{now_ms, open_db, open_memory, random_token, sha256_hex, sq, EmbError};
 
 /// `meta.kind` of a skill library file (`.nxskill` database).
@@ -123,72 +118,6 @@ fn parse_skill_body(body: &serde_json::Value) -> Result<SkillExportBody, EmbErro
     serde_json::from_value(body.clone()).map_err(|_| EmbError("bad_export"))
 }
 
-/// Reads an exported skill and checks everything that needs no atlas: digest, kind, name, intent word and sizes.
-///
-/// Errors: `bad_export`, `digest_mismatch`, `bad_name`, `bad_intent`, `too_long`.
-fn checked_body(v: &serde_json::Value) -> Result<SkillExportBody, EmbError> {
-    let body = v.get("skill").ok_or(EmbError("bad_export"))?;
-    let want = v
-        .get("sha256")
-        .and_then(|d| d.as_str())
-        .ok_or(EmbError("bad_export"))?;
-    // Re-serialise through a typed struct so key order and fields are canonical before hashing.
-    let b = parse_skill_body(body)?;
-    let mut canon = serde_json::json!({"kind": b.kind, "name": b.name, "app": b.app, "start_state": b.start_state,
-        "goal_state": b.goal_state, "steps": b.steps, "params": b.params});
-    // SECURITY: the tag is covered by the digest when present (CWE-345).
-    if let Some(i) = &b.intent {
-        canon["intent"] = serde_json::Value::from(i.as_str());
-    }
-    if sha256_hex(canon.to_string().as_bytes()) != want {
-        return Err(EmbError("digest_mismatch"));
-    }
-    if b.kind != EXPORT_KIND || b.steps.is_empty() {
-        return Err(EmbError("bad_export"));
-    }
-    check_name(&b.name)?;
-    check_intent(b.intent.as_deref())?;
-    if b.steps.len() > MAX_STEPS || b.params.len() > MAX_PARAMS {
-        return Err(EmbError("too_long"));
-    }
-    Ok(b)
-}
-
-/// The words of [`SKILL_INTENTS`] that the skills of a pack's `skills` segment carry, in the order of the menu.
-///
-/// `segment` is the text of the segment, already checked against the signed head; `apps` are the apps the head names.
-/// A skill without a word, with a wrong digest, with a broken chain of steps, or for another app does not count: an
-/// importer would refuse or skip it too. A segment that is not readable gives no words.
-pub fn segment_intents(segment: &str, apps: &[String]) -> Vec<&'static str> {
-    #[derive(Deserialize)]
-    struct Segment {
-        skills: Vec<serde_json::Value>,
-    }
-    let Ok(s) = serde_json::from_str::<Segment>(segment) else {
-        return Vec::new();
-    };
-    let mut found = std::collections::BTreeSet::new();
-    // SECURITY: the count is capped like an import (CWE-400).
-    for v in s.skills.iter().take(crate::pack::MAX_PACK_SKILLS) {
-        let Ok(b) = checked_body(v) else { continue };
-        let linked = b
-            .steps
-            .windows(2)
-            .all(|w| w[0].expect_to == w[1].expect_from)
-            && b.steps.first().map(|s| &s.expect_from) == Some(&b.start_state)
-            && b.steps.last().map(|s| &s.expect_to) == Some(&b.goal_state)
-            && b.steps.iter().all(|s| s.action.key().is_ok());
-        if let (true, true, Some(i)) = (linked, apps.contains(&b.app), b.intent) {
-            found.insert(i);
-        }
-    }
-    SKILL_INTENTS
-        .iter()
-        .copied()
-        .filter(|w| found.contains(*w))
-        .collect()
-}
-
 /// A compiled skill.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct Skill {
@@ -205,76 +134,6 @@ pub struct Skill {
     /// ENW-29 intent tag, if any (absent in older libraries and exports).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub intent: Option<String>,
-}
-
-/// What a compile does with text that was typed on a screen of the route without changing the screen. Whether such a
-/// step belongs to the skill cannot be read from the atlas, and a skill that presses "Send" without the address is worse
-/// than none, so nothing is decided silently.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
-pub enum Typing {
-    /// Refuse with `typing_left_out`: the person decides.
-    #[default]
-    Ask,
-    /// Put it into the skill, on its screen, in the order in which it was first recorded (a step that a pack brought
-    /// first keeps the place it got there); each gets a parameter. Text that opened another screen, from which steps
-    /// led back (a list of suggestions), cannot be put in: it is named in [`Compiled::left_out`].
-    Include,
-    /// Leave it out and name it in [`Compiled::left_out`].
-    Skip,
-}
-
-impl Typing {
-    /// The choice named `word`: `include` or `skip`; none = [`Typing::Ask`].
-    ///
-    /// Errors: `bad_typing` for any other word (CWE-20).
-    pub fn parse(word: Option<&str>) -> Result<Self, EmbError> {
-        match word {
-            None => Ok(Typing::Ask),
-            Some("include") => Ok(Typing::Include),
-            Some("skip") => Ok(Typing::Skip),
-            Some(_) => Err(EmbError("bad_typing")),
-        }
-    }
-}
-
-/// A step that worked on a screen of the route and is not in the skill: one that left the screen as it was, or typed text
-/// that opened a screen beside the route.
-#[derive(Debug, Clone, Serialize, PartialEq, Eq)]
-pub struct LeftOut {
-    pub state: String,
-    pub action: Action,
-    /// The screen that the text opened, for example a list of suggestions; absent when the screen stayed as it was.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub to: Option<String>,
-}
-
-/// A skill that was just compiled, and what it does not do.
-#[derive(Debug, Clone, Serialize, PartialEq)]
-pub struct Compiled {
-    #[serde(flatten)]
-    pub skill: Skill,
-    /// The first [`MAX_STEPS`] steps that were left out, typed text first; absent when there were none. Text that was typed
-    /// on the last screen is among them: it comes after the skill.
-    #[serde(skip_serializing_if = "Vec::is_empty")]
-    pub left_out: Vec<LeftOut>,
-    /// How many more there are than `left_out` has room for; absent when it names them all.
-    #[serde(skip_serializing_if = "is_zero")]
-    pub left_out_more: usize,
-}
-
-fn is_zero(n: &usize) -> bool {
-    *n == 0
-}
-
-/// One step of a route: `(from, action, to)`.
-pub(crate) type WayStep = (String, Action, String);
-
-/// What a skill over a given way holds, before anything is stored: see [`SkillLibrary::lay_out`].
-pub(crate) struct Layout {
-    steps: Vec<SkillStep>,
-    params: Vec<String>,
-    left_out: Vec<LeftOut>,
-    left_out_more: usize,
 }
 
 /// What the agent must do next in a run.
@@ -319,25 +178,7 @@ pub struct SkillLibrary {
     runs: HashMap<String, Run>,
 }
 
-/// What this machine did with success on screen `from` beside a route's own steps there (`own`): the steps that left the
-/// screen as it was, with their counts ([`Atlas::local_loops`]), and the texts that opened another screen for a moment
-/// ([`Atlas::local_typing_detours`]). An action of the route itself, or one that stayed on the screen at another time, is
-/// not named twice.
-#[allow(clippy::type_complexity)]
-fn beside(
-    atlas: &Atlas,
-    from: &str,
-    own: &[&Action],
-) -> Result<(Vec<(Action, i64, i64)>, Vec<TypingDetour>), EmbError> {
-    let mut loops = atlas.local_loops(from)?;
-    loops.retain(|(a, ..)| !own.contains(&a));
-    let mut detours = atlas.local_typing_detours(from)?;
-    detours.retain(|d| !own.contains(&&d.action) && !loops.iter().any(|(l, ..)| *l == d.action));
-    Ok((loops, detours))
-}
-
-/// Skill names: 1..64 of `A-Z a-z 0-9 . _ -`. Errors: `bad_name`.
-pub(crate) fn check_name(n: &str) -> Result<(), EmbError> {
+fn check_name(n: &str) -> Result<(), EmbError> {
     let ok = !n.is_empty()
         && n.len() <= 64
         && n.chars()
@@ -372,18 +213,8 @@ impl SkillLibrary {
 
     /// Imports a skill from a peer pack and remembers that it came from a peer, so it is never re-shared.
     ///
-    /// Errors: as [`SkillLibrary::import`]; `irreversible_step` when a step sends, pays, publishes, deletes or touches
-    /// credentials (ENW-12): it would be replayed here without the person ever having done it (OWASP LLM06).
+    /// Errors: as [`SkillLibrary::import`].
     pub fn import_peer(&self, atlas: &Atlas, v: &serde_json::Value) -> Result<String, EmbError> {
-        // SECURITY: read before anything is stored, so a refused skill leaves nothing behind.
-        let body = parse_skill_body(v.get("skill").ok_or(EmbError("bad_export"))?)?;
-        let mut targets = body.steps.iter().map(|s| s.action.target.as_str());
-        if targets.any(target_irreversible) {
-            return Err(EmbError("irreversible_step"));
-        }
-        // SECURITY: the skill and its mark together or not at all: without the mark it would later be shared under this
-        // machine's key (CWE-345). An early return drops the transaction, which takes both back.
-        let tx = self.con.unchecked_transaction().map_err(sq)?;
         let name = self.import(atlas, v)?;
         self.con
             .execute(
@@ -391,7 +222,6 @@ impl SkillLibrary {
                 [&name],
             )
             .map_err(sq)?;
-        tx.commit().map_err(sq)?;
         Ok(name)
     }
 
@@ -419,11 +249,10 @@ impl SkillLibrary {
     /// Compiles the most reliable proven route `from` -> `goal` in `atlas` into skill `name`.
     ///
     /// Every edge of the route must have at least `min_successes` (1..=1000) successes and reliability >= 0.5.
-    /// `type` steps get parameters `text_1`, `text_2`, ... in order. Text that was typed beside the route is asked about
-    /// ([`Typing::Ask`]); [`SkillLibrary::compile_with`] takes the answer.
+    /// `type` steps get parameters `text_1`, `text_2`, ... in order.
     ///
     /// Errors: `bad_name`, `skill_exists`, `no_route`, `not_proven` (an edge is below the bar), `too_long`,
-    /// `already_there`, `too_many_skills`, `bad_min`, `typing_left_out`.
+    /// `already_there`, `too_many_skills`, `bad_min`.
     pub fn compile(
         &self,
         atlas: &Atlas,
@@ -446,59 +275,12 @@ impl SkillLibrary {
         min_successes: i64,
         intent: Option<&str>,
     ) -> Result<Skill, EmbError> {
-        self.compile_with(atlas, name, from, goal, min_successes, intent, Typing::Ask)
-            .map(|c| c.skill)
-    }
-
-    /// [`SkillLibrary::compile_tagged`] with the person's choice for text that was typed on a screen of the route and
-    /// that the route itself does not hold ([`Typing`]). The answer names what the skill leaves out.
-    ///
-    /// # Security
-    /// Only successes this machine measured itself count as proof ([`Atlas::local_edge_counts`]), for typed text as for
-    /// every other step, so a skill that is exported under this machine's key never rests on a peer's claim (EMB-15,
-    /// CWE-345).
-    ///
-    /// Errors: as `compile_tagged`; `typing_left_out` only with [`Typing::Ask`]; `not_proven` also for typed text that
-    /// is to be put in and was not done often enough or failed more often than it worked.
-    #[allow(clippy::too_many_arguments)]
-    pub fn compile_with(
-        &self,
-        atlas: &Atlas,
-        name: &str,
-        from: &str,
-        goal: &str,
-        min_successes: i64,
-        intent: Option<&str>,
-        typing: Typing,
-    ) -> Result<Compiled, EmbError> {
         check_name(name)?;
         // SECURITY: allow-listed intent words only (CWE-20).
         check_intent(intent)?;
         if !(1..=1000).contains(&min_successes) {
             return Err(EmbError("bad_min"));
         }
-        self.check_new(name)?;
-        let route = atlas.plan(from, goal, 0.5)?.ok_or(EmbError("no_route"))?;
-        if route.steps.is_empty() {
-            return Err(EmbError("already_there"));
-        }
-        if route.steps.len() > MAX_STEPS {
-            return Err(EmbError("too_long"));
-        }
-        let way: Vec<WayStep> = route
-            .steps
-            .into_iter()
-            .map(|s| (s.from, s.action, s.to))
-            .collect();
-        let laid = Self::lay_out(atlas, &way, min_successes, typing, false)?;
-        self.store_way(atlas, name, &way, laid, intent)
-    }
-
-    /// The checks of a compile that need no route: the name, that it is free, and room in the library.
-    ///
-    /// Errors: `bad_name`, `skill_exists`, `too_many_skills`.
-    pub(crate) fn check_new(&self, name: &str) -> Result<(), EmbError> {
-        check_name(name)?;
         if self.get(name)?.is_some() {
             return Err(EmbError("skill_exists"));
         }
@@ -509,91 +291,22 @@ impl SkillLibrary {
         if n >= MAX_SKILLS {
             return Err(EmbError("too_many_skills"));
         }
-        Ok(())
-    }
-
-    /// Works out the skill over exactly the steps of `way`, with the typed text beside it treated as `typing` says. Nothing
-    /// is stored.
-    ///
-    /// * `shown`: the person has just shown these very steps (a demonstration), so they need no earlier proof. Text that is
-    ///   put in from beside the way needs `min_successes` in any case.
-    ///
-    /// Errors: `typing_left_out`, `not_proven`, `too_long`, `already_there`.
-    pub(crate) fn lay_out(
-        atlas: &Atlas,
-        way: &[WayStep],
-        min_successes: i64,
-        typing: Typing,
-        shown: bool,
-    ) -> Result<Layout, EmbError> {
-        let goal = match (way.first(), way.last()) {
-            (Some((from, ..)), Some((_, _, goal))) if from != goal => goal,
-            _ => return Err(EmbError("already_there")),
-        };
-        // The way with the typed text that belongs before its steps: (from, action, to, needs a proof).
-        let (mut all, mut typed, mut other) = (Vec::new(), Vec::new(), Vec::new());
-        let mut looked_at: Vec<&str> = Vec::new();
-        for (from, action, to) in way {
-            // A demonstration may come to a screen twice: what was done beside it is asked about and named once.
-            if !looked_at.contains(&from.as_str()) {
-                looked_at.push(from);
-                let own: Vec<&Action> = way.iter().filter(|w| w.0 == *from).map(|w| &w.1).collect();
-                let (loops, detours) = beside(atlas, from, &own)?;
-                // SECURITY: a skill that would go on without the text is never made without a word (OWASP LLM06). Text
-                // with a longer way back than one step does not count here: a search that opened its results, from which
-                // the agent came back later, looks the same, and nearly every screen has such a field. It is named.
-                if typing == Typing::Ask
-                    && (detours.iter().any(|d| d.straight_back)
-                        || loops.iter().any(|(a, ..)| a.kind == "type"))
-                {
-                    return Err(EmbError("typing_left_out"));
-                }
-                typed.extend(detours.into_iter().map(|d| LeftOut {
-                    state: from.clone(),
-                    action: d.action,
-                    to: Some(d.to),
-                }));
-                for (action, ok, fail) in loops {
-                    match (action.kind == "type", typing) {
-                        // The rule of the route itself: reliability of at least 0.5.
-                        (true, Typing::Include) if ok < fail => return Err(EmbError("not_proven")),
-                        (true, Typing::Include) => all.push((from, action, from, true)),
-                        (is_text, _) => {
-                            if is_text { &mut typed } else { &mut other }.push(LeftOut {
-                                state: from.clone(),
-                                action,
-                                to: None,
-                            })
-                        }
-                    }
-                }
-            }
-            all.push((from, action.clone(), to, !shown));
+        let route = atlas.plan(from, goal, 0.5)?.ok_or(EmbError("no_route"))?;
+        if route.steps.is_empty() {
+            return Err(EmbError("already_there"));
         }
-        // Text on the last screen comes after the skill, so it is no question; but the skill does not type it.
-        if !looked_at.contains(&goal.as_str()) {
-            let loops = atlas.local_loops(goal)?.into_iter();
-            typed.extend(
-                loops
-                    .filter(|(a, ..)| a.kind == "type")
-                    .map(|(action, ..)| LeftOut {
-                        state: goal.clone(),
-                        action,
-                        to: None,
-                    }),
-            );
-        }
-        if all.len() > MAX_STEPS {
+        if route.steps.len() > MAX_STEPS {
             return Err(EmbError("too_long"));
         }
         let mut steps = Vec::new();
         let mut params_v = Vec::new();
-        for (step_from, action, step_to, prove) in all {
+        for s in &route.steps {
             // SECURITY/quality: chunk only what has been seen to work locally on this machine (NXDB-101).
-            if prove && atlas.local_edge_counts(step_from, &action, step_to)?.0 < min_successes {
+            let (ok, _) = atlas.local_edge_counts(&s.from, &s.action, &s.to)?;
+            if ok < min_successes {
                 return Err(EmbError("not_proven"));
             }
-            let param = if action.kind == "type" {
+            let param = if s.action.kind == "type" {
                 if params_v.len() >= MAX_PARAMS {
                     return Err(EmbError("too_long"));
                 }
@@ -604,57 +317,27 @@ impl SkillLibrary {
                 None
             };
             steps.push(SkillStep {
-                expect_from: step_from.clone(),
-                action,
-                expect_to: step_to.clone(),
+                expect_from: s.from.clone(),
+                action: s.action.clone(),
+                expect_to: s.to.clone(),
                 param,
             });
         }
-        // Typed text first: it is what a person must hear about when the list is cut (CWE-223).
-        typed.append(&mut other);
-        let left_out_more = typed.len().saturating_sub(MAX_STEPS);
-        typed.truncate(MAX_STEPS);
-        Ok(Layout {
-            steps,
-            params: params_v,
-            left_out: typed,
-            left_out_more,
-        })
-    }
-
-    /// Stores the skill that [`SkillLibrary::lay_out`] worked out for `way`.
-    ///
-    /// Errors: `unknown_state`, `already_there`, `store`.
-    pub(crate) fn store_way(
-        &self,
-        atlas: &Atlas,
-        name: &str,
-        way: &[WayStep],
-        laid: Layout,
-        intent: Option<&str>,
-    ) -> Result<Compiled, EmbError> {
-        let (Some((from, ..)), Some((_, _, goal))) = (way.first(), way.last()) else {
-            return Err(EmbError("already_there"));
-        };
         let app = atlas.app_of(from)?.ok_or(EmbError("unknown_state"))?;
         let skill = Skill {
             name: name.to_string(),
             app,
             start_state: from.to_string(),
             goal_state: goal.to_string(),
-            steps: laid.steps,
-            params: laid.params,
+            steps,
+            params: params_v,
             ok: 0,
             fail: 0,
             reliability: 0.5,
             intent: intent.map(str::to_string),
         };
         self.insert(&skill)?;
-        Ok(Compiled {
-            skill,
-            left_out: laid.left_out,
-            left_out_more: laid.left_out_more,
-        })
+        Ok(skill)
     }
 
     fn insert(&self, s: &Skill) -> Result<(), EmbError> {
@@ -803,9 +486,7 @@ impl SkillLibrary {
     /// Starts a run of `name` from the screen `current`, with values for the skill's parameters.
     ///
     /// Errors: `unknown_skill`, `wrong_start` (precondition: the agent must be on the start screen),
-    /// `missing_argument`, `bad_argument` (unknown name, > 4 KiB, or a NUL byte), `too_many_runs`, `irreversible_step`
-    /// (a peer's skill with a step that sends, pays, publishes, deletes or touches credentials; see
-    /// [`SkillLibrary::begin_on`], which also looks at the screen map).
+    /// `missing_argument`, `bad_argument` (unknown name, > 4 KiB, or a NUL byte), `too_many_runs`.
     pub fn begin(
         &mut self,
         name: &str,
@@ -813,12 +494,6 @@ impl SkillLibrary {
         args: HashMap<String, String>,
     ) -> Result<NextStep, EmbError> {
         let skill = self.get(name)?.ok_or(EmbError("unknown_skill"))?;
-        // SECURITY: ENW-12 also for what an older version stored before imports refused it (OWASP LLM06). The skill
-        // stays in the library and can be read or forgotten, but is never handed out step by step.
-        let mut targets = skill.steps.iter().map(|s| s.action.target.as_str());
-        if targets.any(target_irreversible) && self.is_peer(name)? {
-            return Err(EmbError("irreversible_step"));
-        }
         if current != skill.start_state {
             return Err(EmbError("wrong_start"));
         }
@@ -842,26 +517,6 @@ impl SkillLibrary {
         let next = Self::step_of(&id, &run);
         self.runs.insert(id, run);
         Ok(next)
-    }
-
-    /// [`SkillLibrary::begin`] for a caller that has the screen map at hand: it also refuses a skill that was compiled
-    /// here (by an older version) over a step which only a peer has shown and which cannot be taken back.
-    ///
-    /// Errors: as `begin`; `irreversible_step` also for such a step ([`Atlas::step_blocked`]).
-    pub fn begin_on(
-        &mut self,
-        atlas: &Atlas,
-        name: &str,
-        current: &str,
-        args: HashMap<String, String>,
-    ) -> Result<NextStep, EmbError> {
-        for s in &self.get(name)?.ok_or(EmbError("unknown_skill"))?.steps {
-            // SECURITY: a peer's word is not this machine's experience (CWE-345, OWASP LLM06).
-            if atlas.step_blocked(&s.expect_from, &s.action, &s.expect_to)? {
-                return Err(EmbError("irreversible_step"));
-            }
-        }
-        self.begin(name, current, args)
     }
 
     fn step_of(id: &str, run: &Run) -> NextStep {
@@ -952,7 +607,30 @@ impl SkillLibrary {
     ///
     /// Errors: `bad_export`, `digest_mismatch`, `unknown_state`, `skill_exists`, `bad_name`, `too_long`.
     pub fn import(&self, atlas: &Atlas, v: &serde_json::Value) -> Result<String, EmbError> {
-        let b = checked_body(v)?;
+        let body = v.get("skill").ok_or(EmbError("bad_export"))?;
+        let want = v
+            .get("sha256")
+            .and_then(|d| d.as_str())
+            .ok_or(EmbError("bad_export"))?;
+        // Re-serialise through a typed struct so key order and fields are canonical before hashing.
+        let b = parse_skill_body(body)?;
+        let mut canon = serde_json::json!({"kind": b.kind, "name": b.name, "app": b.app, "start_state": b.start_state,
+            "goal_state": b.goal_state, "steps": b.steps, "params": b.params});
+        // SECURITY: the tag is covered by the digest when present (CWE-345).
+        if let Some(i) = &b.intent {
+            canon["intent"] = serde_json::Value::from(i.as_str());
+        }
+        if sha256_hex(canon.to_string().as_bytes()) != want {
+            return Err(EmbError("digest_mismatch"));
+        }
+        if b.kind != EXPORT_KIND || b.steps.is_empty() {
+            return Err(EmbError("bad_export"));
+        }
+        check_name(&b.name)?;
+        check_intent(b.intent.as_deref())?;
+        if b.steps.len() > MAX_STEPS || b.params.len() > MAX_PARAMS {
+            return Err(EmbError("too_long"));
+        }
         if self.get(&b.name)?.is_some() {
             return Err(EmbError("skill_exists"));
         }

@@ -28,8 +28,6 @@
 //     `unknown` (with `conflict: true` where sources disagree), never a
 //     permissive default. P2P-AI turns `unknown` into `licence_unknown` and a
 //     conflict into `licence_conflict`.
-//   - A text that quotes a plain licence and adds limits of its own is never
-//     read as the plain one (CWE-863, LTX-E26, `LIMIT_PHRASES`).
 //   - No raw metadata string is trusted as an id (CWE-116): every declaration
 //     goes through the registry and the SPDX aggregator.
 //   - Bounded reads (CWE-400/CWE-770): each text file is capped at
@@ -103,8 +101,6 @@ pub enum LicenceSource {
     LicenceFile,
     /// A project package manifest (package.json, Cargo.toml, pyproject.toml).
     PackageManifest,
-    /// The record NEXUS's own model fetcher leaves in a folder ([`FETCH_RECORD`], LTX-E34).
-    FetchRecord,
 }
 
 impl LicenceSource {
@@ -117,7 +113,6 @@ impl LicenceSource {
             Self::OllamaLayer => "ollama_layer",
             Self::LicenceFile => "licence_file",
             Self::PackageManifest => "package_manifest",
-            Self::FetchRecord => "fetch_record",
         }
     }
 }
@@ -208,9 +203,6 @@ const TEXT_FINGERPRINTS: &[(&str, &[&str])] = &[
     ("deepseek", &["deepseek license agreement"]),
     ("mrl", &["mistral ai research license"]),
     ("mnpl-0.1", &["mistral ai non-production license"]),
-    // LTX-E26 (2026-12-26): titles of LICENSE-2 and LICENSE-2_x in the Lightricks/LTX-2 repository.
-    ("ltx-2-community", &["ltx-2 community license agreement"]),
-    ("ltx-2x-community", &["ltx-2.x community license agreement"]),
     ("gemma", &["gemma terms of use"]),
     (
         "flux-1-dev-non-commercial-license",
@@ -231,39 +223,6 @@ const SUBSUMES: &[(&str, &[&str])] = &[
     ),
     ("cc-by-nc-4.0", &["cc-by-4.0"]),
     ("cc-by-sa-4.0", &["cc-by-4.0"]),
-    // The LTX-2.x agreement names the Apache licence of the CODE; the weights are not under it.
-    ("ltx-2x-community", &["apache-2.0"]),
-];
-
-/// Licences without limits on who may use a work or for what. A text is read as one of these only when it holds
-/// none of the [`LIMIT_PHRASES`].
-const PLAIN_LICENCES: &[&str] = &[
-    "apache-2.0",
-    "mit",
-    "bsd-3-clause",
-    "cc0-1.0",
-    "cc-by-4.0",
-    "cc-by-sa-4.0",
-];
-
-/// Phrases of licences that limit who may use a work or for what. None of the plain licences contains one.
-///
-/// # Security
-/// CWE-863: "community" and "modified" licences quote a plain licence and add limits. Before 2026-12-26 the
-/// LTX-2.x Community License was read as Apache-2.0 and the modified MIT licence of Kimi K2 as MIT, so an operator
-/// who accepted only the plain licence would have been served such a model.
-const LIMIT_PHRASES: &[&str] = &[
-    "acceptable use policy",
-    "annual revenue",
-    "community license agreement",
-    "materially modified",
-    "modified mit license",
-    "monthly active users",
-    "monthly revenue",
-    "non-commercial purpose",
-    "research purposes only",
-    "use-based restrictions",
-    "use restrictions",
 ];
 
 /// Lower-cases and collapses whitespace so line wrapping does not matter.
@@ -322,10 +281,6 @@ pub fn identify_licence_text(text: &str) -> Option<&'static str> {
         .collect();
     hits.retain(|h| !subsumed.contains(h));
     match hits.as_slice() {
-        // SECURITY: a plain licence plus limits of its own is another licence: no guess (CWE-863, CWE-20).
-        [one] if PLAIN_LICENCES.contains(one) && LIMIT_PHRASES.iter().any(|p| norm.contains(p)) => {
-            None
-        }
         [one] => Some(*one),
         _ => None,
     }
@@ -418,8 +373,6 @@ const SPDX_TABLE: &[(&str, &str)] = &[
     ("deepseek", "LicenseRef-DeepSeek-License"),
     ("mrl", "LicenseRef-Mistral-Research-License"),
     ("mnpl-0.1", "LicenseRef-MNPL-0.1"), // P2P-AI ADR-056 (2026-12-08)
-    ("ltx-2-community", "LicenseRef-LTX-2-Community"), // LTX-E26 (2026-12-26)
-    ("ltx-2x-community", "LicenseRef-LTX-2.x-Community"),
     ("unknown", "NOASSERTION"),
 ];
 
@@ -610,22 +563,7 @@ fn front_matter_key(text: &str, keys: &[&str]) -> Option<String> {
     None
 }
 
-/// File name of the record `scripts/real/fetch_models.py` writes beside the files it has checked.
-pub const FETCH_RECORD: &str = ".verified.json";
-
-/// The licence named by a fetch record: its top-level `licence` text, or `None`.
-///
-/// The fetcher leaves out READMEs, so for many picture and sound models this is the only statement in the folder.
-fn fetch_record_licence(bytes: &[u8]) -> Option<String> {
-    let v: serde_json::Value = serde_json::from_slice(bytes).ok()?;
-    Some(v.get("licence")?.as_str()?.to_string())
-}
-
-/// Collects folder-level evidence: model card front matter, licence files and the fetch record.
-///
-/// # Security
-/// The fetch record is a file like any other in the folder: it proves nothing, it only declares. It therefore counts
-/// as the weakest source, and one that disagrees with another gives `unknown` (CWE-345, CWE-20).
+/// Collects folder-level evidence: model card front matter and licence files.
 fn folder_evidence(
     vocab: &Vocabulary,
     dir: &Path,
@@ -659,16 +597,6 @@ fn folder_evidence(
                     format!("text matches {id}")
                 },
                 id: id.to_string(),
-            });
-        }
-    }
-    if let Some((name, bytes)) = open_small_child(dir, FETCH_RECORD, notes) {
-        if let Some(declared) = fetch_record_licence(&bytes) {
-            ev.push(LicenceEvidence {
-                source: LicenceSource::FetchRecord,
-                file: name,
-                id: resolve_declared(vocab, &declared),
-                declared: evidence_text(&declared),
             });
         }
     }
@@ -1282,91 +1210,6 @@ mod tests {
             assert!(vocab().licenses.contains_key(id), "{id} not in registry");
             assert!(registry_spdx(id).unwrap().starts_with("LicenseRef-"));
         }
-    }
-
-    /// LTX-E26: the two LTX model licences are recognised by their titles, and the second one is not taken for the
-    /// Apache licence of the code that it names.
-    #[test]
-    fn ltx_e26_the_ltx_licences_are_recognised() {
-        assert_eq!(
-            identify_licence_text(
-                "LTX-2 Community License Agreement\nLicense date: January 5, 2026"
-            ),
-            Some("ltx-2-community")
-        );
-        assert_eq!(
-            identify_licence_text(
-                "LTX-2.x Community License Agreement\nThe code is under the Apache License, Version 2.0."
-            ),
-            Some("ltx-2x-community")
-        );
-        for id in ["ltx-2-community", "ltx-2x-community"] {
-            let (_, flags) = registry_entry(vocab(), id);
-            for f in ["use-restrictions", "distill-derivative", "share-alike"] {
-                assert!(flags.iter().any(|x| x == f), "{id} {f}");
-            }
-            for f in ["permissive", "commercial-allowed"] {
-                assert!(!flags.iter().any(|x| x == f), "{id} {f}");
-            }
-            assert!(vocab().licence_notice(id).unwrap().contains("10,000,000"));
-        }
-        // The names used on model cards.
-        let card = "---\nlicense: other\nlicense_name: ltx-2-community-license-agreement\n---\n";
-        assert_eq!(
-            resolve_declared(vocab(), &front_matter_licence(card).unwrap()),
-            "ltx-2-community"
-        );
-        assert_eq!(
-            resolve_declared(vocab(), "stabilityai-community"),
-            "stabilityai-ai-community"
-        );
-        assert!(vocab().licence_notice("mit").is_none());
-    }
-
-    /// CWE-863: a plain licence with limits of its own is not the plain licence.
-    #[test]
-    fn a_plain_licence_with_added_limits_is_unknown() {
-        assert_eq!(identify_licence_text(MIT), Some("mit"));
-        assert_eq!(identify_licence_text(APACHE), Some("apache-2.0"));
-        for limit in LIMIT_PHRASES {
-            for plain in [MIT, APACHE] {
-                let text = format!("{plain}\nHowever: {limit}.").to_uppercase();
-                assert_eq!(identify_licence_text(&text), None, "{limit}");
-            }
-        }
-        // A licence that has its own entry keeps it: limits are what it is made of.
-        assert_eq!(
-            identify_licence_text(
-                "LLAMA 3.1 COMMUNITY LICENSE AGREEMENT\n700 million monthly active users"
-            ),
-            Some("llama3.1")
-        );
-    }
-
-    /// LTX-E34: a folder without a card gets its licence from the fetcher's record; a record never overrules.
-    #[test]
-    fn the_fetch_record_is_the_weakest_evidence() {
-        let d = tmpdir("fetched");
-        write(
-            &d,
-            FETCH_RECORD,
-            r#"{"id":"sd-turbo","licence":"stabilityai-community","files":[]}"#,
-        );
-        let r = detect_model_licence(vocab(), &d, &Limits::default());
-        assert_eq!(r.id, "stabilityai-ai-community");
-        assert_eq!(r.decided_by, Some(LicenceSource::FetchRecord));
-        assert_eq!(r.decided_by.unwrap().label(), "fetch_record");
-        // SECURITY: disagreeing sources give no answer.
-        write(&d, "README.md", "---\nlicense: mit\n---\n");
-        let r = detect_model_licence(vocab(), &d, &Limits::default());
-        assert_eq!((r.id.as_str(), r.conflict), ("unknown", true));
-        // A broken record, or one with an id nobody registered, says nothing.
-        for body in ["{", "[]", r#"{"licence":5}"#, r#"{"licence":"lfm1.0"}"#] {
-            write(&d, FETCH_RECORD, body);
-            let r = detect_model_licence(vocab(), &d, &Limits::default());
-            assert_eq!((r.id.as_str(), r.conflict), ("mit", false), "{body}");
-        }
-        fs::remove_dir_all(&d).ok();
     }
 
     /// LIC-11: `license: other` + `license_name: <id>` resolves through

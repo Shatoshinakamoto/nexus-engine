@@ -67,7 +67,7 @@ use crate::describe::{
 use crate::describe_direct_load::{describe as describe_direct_load, network_folder};
 use crate::endpoints::{resolve_endpoint, Table};
 use crate::errors::{clean_text, BridgeError, ErrorCode};
-use crate::http::{encode_body, reply_data, reply_error, reply_file, HttpReply, HttpRequest};
+use crate::http::{encode_body, reply_data, reply_error, HttpReply, HttpRequest};
 use crate::js::{grouped, to_js_json, utf16_prefix};
 use crate::limits::{
     method_payload_bytes, CALL_TIMEOUT_MS, LONG_CALL_TIMEOUT_MS, MAX_AUDIT_LIST, MAX_BODY_BYTES,
@@ -104,7 +104,7 @@ use crate::workspace::{is_workspace_id, Workspace, Workspaces};
 const PROXY_TOKEN_KEY: &str = "nexus_workflow_token";
 
 /// Proxy and runtime actions that may run longer than the normal 30 s (tool and workflow runs, file checks).
-const LONG_ACTIONS: [&str; 18] = [
+const LONG_ACTIONS: [&str; 11] = [
     // SWM-11: a split generation waits for peer stages (up to 256 tokens).
     "runtime.swarmGenerate",
     "proxy.toolsExecute",
@@ -120,15 +120,6 @@ const LONG_ACTIONS: [&str; 18] = [
     // runtime finishes the work also when the answer comes too late.
     "runtime.shareStopUse",
     "runtime.shareRemove",
-    // CSH-50: a slow hub gets 30 s for each request, and a vote is followed by reading the votes again.
-    "runtime.shareVote",
-    "runtime.shareVotesAsk",
-    // CSH-51/52: every file of the item is read and hashed again; the hub gets 30 s; clearing space deletes many files.
-    "runtime.shareKeep",
-    "runtime.shareKeepers",
-    "runtime.shareNeeded",
-    "runtime.shareSpace",
-    "runtime.shareReport",
     // A document sweep runs the model several times, which takes longer than 30 s on most computers.
     "runtime.sweepRun",
 ];
@@ -198,8 +189,6 @@ pub trait ChatPort: Send + Sync {
     fn inject(&self, stream_id: Option<Value>, content: Option<Value>, options: Option<Value>) -> BoxFuture<Value>;
     /// RCR-6 follow-up: takes back the last added message; `{ok: true, undo}` or `{ok: false, error}`.
     fn undo(&self, stream_id: Option<Value>) -> BoxFuture<Value>;
-    /// Replies being written now (an update waits for them, LTX-X6).
-    fn open(&self) -> usize;
 }
 
 impl ChatPort for Arc<ChatStreams> {
@@ -217,25 +206,17 @@ impl ChatPort for Arc<ChatStreams> {
         let me = Arc::clone(self);
         Box::pin(async move { ChatStreams::undo(&me, stream_id.as_ref()).await })
     }
-    fn open(&self) -> usize {
-        ChatStreams::open(self)
-    }
 }
 
 /// Model downloads (crate::models::Pulls in the app).
 pub trait PullPort: Send + Sync {
     /// Starts a checked, approved download and returns its id.
     fn start(&self, model: String) -> Result<String, BridgeError>;
-    /// Downloads going on now (an update waits for them, LTX-X6).
-    fn open(&self) -> usize;
 }
 
 impl PullPort for Arc<Pulls> {
     fn start(&self, model: String) -> Result<String, BridgeError> {
         Pulls::start(self, model)
-    }
-    fn open(&self) -> usize {
-        Pulls::open(self)
     }
 }
 
@@ -1138,8 +1119,6 @@ impl Bridge {
             self.add_proxy_token(&mut req).await;
         }
         req.body_max_bytes = body_cap;
-        // One stored file (LTX-D2) comes as its bytes, not as JSON.
-        req.binary_reply = table == Table::Runtime && action == "outputGet";
         req.timeout = Duration::from_millis(if LONG_ACTIONS.contains(&full.as_str()) {
             LONG_CALL_TIMEOUT_MS
         } else {
@@ -1187,7 +1166,6 @@ impl Bridge {
     /// @param full the action for the error log ("proxy.toolsExecute").
     /// @returns `{ok: true, data, headers}`, or the text for the activity log with the refusal for the window.
     async fn exchange(&self, full: &str, req: HttpRequest) -> Exchange {
-        let file = req.binary_reply;
         let reply = match self.deps.http.request(req).await {
             Ok(reply) => reply,
             Err(e) => {
@@ -1202,7 +1180,7 @@ impl Bridge {
             let answer = json!({ "ok": false, "error": e.message, "code": e.code.as_str(), "status": reply.status });
             return Err((e.message, answer));
         }
-        match if file { reply_file(&reply) } else { reply_data(&reply) } {
+        match reply_data(&reply) {
             Ok(data) => {
                 let headers = filter_nexus_headers(
                     reply.headers.iter().map(|(k, v)| (k.as_str(), v.as_str())),
@@ -1292,28 +1270,8 @@ impl Bridge {
         }
     }
 
-    /// What an install would cut off now: replies, downloads and the jobs of the runtime this app started. A runtime
-    /// that was started elsewhere keeps running through an update, so its jobs do not count.
-    async fn working(&self) -> crate::updates::Working {
-        let hub = self.hub.get().map_or(0, |h| {
-            h.list().iter().filter(|j| j["state"] == "running").count()
-        });
-        let runtime = self.service(ServiceId::Runtime);
-        let jobs = if matches!(runtime.state, crate::supervisor::ServiceState::Running | crate::supervisor::ServiceState::Unhealthy) {
-            let answer = self.runtime_post("/v1/nexus/jobs", Value::Null, 5_000).await;
-            crate::updates::open_jobs(&answer["data"])
-        } else {
-            Some(0)
-        };
-        crate::updates::Working {
-            replies: self.deps.chat.open(),
-            downloads: self.deps.pulls.open() + hub,
-            jobs,
-        }
-    }
-
-    /// Bridge `updates.install`: the offered version only, when nothing is running, after the person's confirmation;
-    /// the shell's updater checks the package's signature before it installs anything (plan section 10.4).
+    /// Bridge `updates.install`: the offered version only, after the person's confirmation; the shell's updater
+    /// checks the package's signature before it installs anything (plan section 10.4).
     async fn install_update(&self, version: Option<&Value>) -> Result<Value, BridgeError> {
         let d = &self.deps;
         let allowed = d.config.get().privacy.allow_update_checks;
@@ -1326,10 +1284,6 @@ impl Bridge {
             Ok(info) => info,
             Err(answer) => return Ok(answer),
         };
-        // An install closes the app and its services, so work in progress goes first (LTX-X6).
-        if let Some(why) = self.working().await.reason() {
-            return Ok(crate::updates::busy(&why));
-        }
         // SECURITY: a native confirmation naming the exact version, recorded in the activity log (CWE-494).
         let answer = d
             .approvals
@@ -1337,10 +1291,6 @@ impl Bridge {
             .await?;
         if answer.decision != Decision::Allowed {
             return Ok(declined(answer.decision, "Nothing was installed."));
-        }
-        // The question can wait for minutes, and a job may have started meanwhile (CWE-367).
-        if let Some(why) = self.working().await.reason() {
-            return Ok(crate::updates::busy(&why));
         }
         match d.updates.install(info.version.clone()).await {
             Ok(()) => Ok(json!({ "ok": true, "installed": info.version })),
@@ -2419,36 +2369,12 @@ mod tests {
         fn undo(&self, _stream_id: Option<Value>) -> BoxFuture<Value> {
             Box::pin(async { json!({"ok": false, "error": "This reply has already finished."}) })
         }
-        fn open(&self) -> usize {
-            0
-        }
     }
 
     struct FakePulls;
     impl PullPort for FakePulls {
         fn start(&self, _model: String) -> Result<String, BridgeError> {
             Ok("pull_00000000000000aa".into())
-        }
-        fn open(&self) -> usize {
-            0
-        }
-    }
-
-    /// An update feed that offers 9.9.9 and counts the installs.
-    #[derive(Default)]
-    struct FakeUpdates(Arc<AtomicUsize>);
-    impl crate::updates::UpdatePort for FakeUpdates {
-        fn configured(&self) -> bool {
-            true
-        }
-        fn check(&self) -> BoxFuture<Result<Option<crate::updates::UpdateInfo>, String>> {
-            Box::pin(async {
-                Ok(Some(crate::updates::UpdateInfo { version: "9.9.9".into(), current: String::new(), notes: String::new(), date: None }))
-            })
-        }
-        fn install(&self, _version: String) -> BoxFuture<Result<(), String>> {
-            self.0.fetch_add(1, Ordering::SeqCst);
-            Box::pin(async { Ok(()) })
         }
     }
 
@@ -2860,12 +2786,12 @@ mod tests {
                 windows: false,
                 path_value: String::new(),
                 bundled_dir: Some(format!("{d}/bin")),
+                same_repo_checkout: None,
                 home: d.clone(),
                 studio_settings: format!("{d}/studio/studio-settings.json"),
                 other_path: format!("{d}/other/claude-desktop.json"),
                 other_app: "NEXUS Desktop (Electron version)".into(),
                 uid: current_uid(),
-                app_file: None,
             },
             runner.clone(),
         ));
@@ -6034,74 +5960,6 @@ mod tests {
         assert!(log.contains("voice.speak") && !log.contains("Secret plan"), "{log}");
     }
 
-    /// An update waits for work in progress (LTX-X6): with a runtime job going nothing is asked and nothing installed;
-    /// with the runtime idle the person is asked, and a job that started while the question was open still stops it.
-    #[tokio::test]
-    async fn an_update_waits_for_running_work() {
-        let jobs = |state: &str| -> Reply {
-            (200, "application/json", Box::leak(json!({"jobs": [{"state": state}]}).to_string().into_boxed_str()), vec![])
-        };
-        let mut s = setup(
-            "bridge-update-waits",
-            vec![jobs("running"), jobs("completed"), jobs("queued"), jobs("completed"), jobs("completed"), (500, "application/json", "{}", vec![])],
-        );
-        let installs = Arc::new(AtomicUsize::new(0));
-        Arc::get_mut(&mut s.bridge).expect("the only holder").deps.updates = Arc::new(FakeUpdates(Arc::clone(&installs)));
-        s.answers(Some(true));
-        let mut next = s.config.get().to_value();
-        next["privacy"]["allowUpdateChecks"] = json!(true);
-        assert_eq!(s.ok("config.set", json!({"config": next})).await["ok"], true);
-        assert_eq!(s.ok("updates.check", json!({})).await["version"], "9.9.9");
-        let install = || s.ok("updates.install", json!({"version": "9.9.9"}));
-        let asked = s.asked();
-        let r = install().await;
-        assert_eq!((code(&r).to_string(), s.asked()), ("E_BUSY".to_string(), asked), "{r}");
-        assert!(r["error"].as_str().unwrap().contains("1 runtime job."), "{r}");
-        let r = install().await;
-        assert_eq!((code(&r).to_string(), s.asked()), ("E_BUSY".to_string(), asked + 1), "{r}");
-        assert_eq!(installs.load(Ordering::SeqCst), 0);
-        assert_eq!(install().await["installed"], "9.9.9");
-        assert_eq!(installs.load(Ordering::SeqCst), 1);
-        // A runtime that runs and cannot name its jobs counts as busy.
-        assert_eq!(code(&install().await), "E_BUSY");
-        assert_eq!(installs.load(Ordering::SeqCst), 1);
-    }
-
-    /// Studio's stored files (LTX-D2): one file comes as its bytes with a kind from a fixed list; a reply that calls
-    /// itself a web page never reaches the window, and an id that could leave the route is refused before any request.
-    #[tokio::test]
-    async fn a_stored_file_comes_as_checked_kind_and_base64() {
-        let s = setup(
-            "bridge-output-file",
-            vec![
-                (200, "image/png", "iVBORw0KGgo=", vec![]),
-                (200, "text/plain; charset=utf-8", "eyJhIjoxfQ==", vec![]),
-                (200, "text/html", "PGI+", vec![]),
-                (410, "application/json", "{\"error\":\"output-quarantined\"}", vec![]),
-                (200, "application/json", "{\"outputs\":[],\"quarantined\":[]}", vec![]),
-            ],
-        );
-        for bad in [json!({}), json!({"output": "../../x"}), json!({"output": "out_0123456789abcdef/c2pa"}), json!({"output": 7})] {
-            let r = s.ok("runtime.call", json!({"action": "outputGet", "body": bad})).await;
-            assert_eq!(code(&r), "E_BAD_REQUEST", "{r}");
-        }
-        assert!(s.http.sent.lock().unwrap().is_empty(), "refused before any request");
-        let get = json!({"action": "outputGet", "body": {"output": "out_0123456789abcdef"}});
-        let r = s.ok("runtime.call", get.clone()).await;
-        assert_eq!(r["data"], json!({"media_type": "image/png", "base64": "iVBORw0KGgo="}), "{r}");
-        let r = s.ok("runtime.call", get.clone()).await;
-        assert_eq!(r["data"]["media_type"], "text/plain", "{r}");
-        let r = s.ok("runtime.call", get.clone()).await;
-        assert_eq!((code(&r), r["data"].is_null()), ("E_UPSTREAM", true), "a page is not a file: {r}");
-        let r = s.ok("runtime.call", get).await;
-        assert_eq!((r["ok"].clone(), r["status"].clone()), (json!(false), json!(410)), "{r}");
-        let r = s.ok("runtime.call", json!({"action": "outputsList"})).await;
-        assert_eq!(r["data"]["outputs"], json!([]), "{r}");
-        let sent = s.http.sent.lock().unwrap();
-        assert_eq!((sent[0].method, sent[0].path.as_str(), sent[0].binary_reply), ("GET", "/v1/nexus/production/outputs/out_0123456789abcdef", true));
-        assert_eq!((sent[4].path.as_str(), sent[4].binary_reply), ("/v1/nexus/production/outputs", false), "only the file call is binary");
-    }
-
     /// Local connectors (DEV-36): only an allowed command line is saved, nothing starts while Connections are
     /// off, tools come from a real stdio program (inside bubblewrap when this computer has it), each call asks,
     /// remote connections cannot take a `stdio-` id, and the log keeps neither arguments nor keys.
@@ -6982,6 +6840,7 @@ mod tests {
     }
 
     /// NTI-78: the browse tests share one run slot and the process-wide NEXUS_BROWSE_BIN, so they run one at a time.
+    #[cfg(unix)]
     static BROWSE_LOCK: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
 
     /// Writes an executable stand-in for `nexus-browse` (a /bin/sh script that speaks the pipe protocol).

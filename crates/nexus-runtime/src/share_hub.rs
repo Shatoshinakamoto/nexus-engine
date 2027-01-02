@@ -98,7 +98,7 @@ fn set_last(v: Value) {
     *last().lock().unwrap_or_else(|p| p.into_inner()) = Some(v);
 }
 
-pub(crate) fn record(cause: &str) {
+fn record(cause: &str) {
     // SECURITY: fixed event text only; no address, CID or key in the audit line (CWE-117, CWE-532).
     crate::security_events::record(
         crate::security_events::EventKind::ExposureChange,
@@ -376,7 +376,7 @@ pub async fn check_revoked_fresh(
 }
 
 /// A request with the hub's access key, when there is one.
-pub(crate) fn with_key(r: reqwest::RequestBuilder, key: Option<&str>) -> reqwest::RequestBuilder {
+fn with_key(r: reqwest::RequestBuilder, key: Option<&str>) -> reqwest::RequestBuilder {
     match key {
         // SECURITY: sent as a Bearer header to the saved hub only (CWE-522).
         Some(k) => r.bearer_auth(k),
@@ -388,11 +388,7 @@ pub(crate) fn with_key(r: reqwest::RequestBuilder, key: Option<&str>) -> reqwest
 ///
 /// # Errors
 /// `hub_unreachable`, `hub_timeout`, `answer_too_large`, `hub_refused:<status>[:<code>]`.
-pub(crate) async fn call(
-    r: reqwest::RequestBuilder,
-    cap: usize,
-    limit: Duration,
-) -> Result<Vec<u8>, String> {
+async fn call(r: reqwest::RequestBuilder, cap: usize, limit: Duration) -> Result<Vec<u8>, String> {
     // SECURITY: one limit for the whole exchange, so a slow drip cannot hold the job (CWE-400).
     tokio::time::timeout(limit, async {
         let mut resp = r.send().await.map_err(|_| "hub_unreachable")?;
@@ -779,7 +775,7 @@ fn chosen_key(
 }
 
 /// What every transfer needs: the swarm folder, valid settings, the key, and Offline Mode off.
-pub(crate) async fn gate(
+async fn gate(
     state: &Arc<crate::server::RuntimeAppState>,
 ) -> Result<(PathBuf, HubSettings, Option<String>), Response> {
     let Some(sd) = crate::share_ipfs::swarm_dir() else {

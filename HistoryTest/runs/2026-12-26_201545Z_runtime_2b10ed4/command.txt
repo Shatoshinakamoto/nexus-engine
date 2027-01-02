@@ -1,1 +1,0 @@
-bash ws-tests.sh lib 1/4 2/4 3/4 0/4

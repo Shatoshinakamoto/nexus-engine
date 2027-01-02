@@ -287,7 +287,6 @@ Delivered: stage failover, slow-peer re-placement and shared stage peers built w
 Delivered: profile sharing, gated stages and per-state `profile=<id>` gates built; real Qwen3-0.6B split equals one profiled node. Source: `docs/roadmap/PEER-SWARM-PLAN.md:179`.
 
 - [x] PRC-35 (BUILD) ask only the peers a gate needs (needs expert-sharded MoE stages). Built 2026-12-12 (stage type 44, `ExpertOffload`, `swarm_experts`); run [`2026-12-12_130839Z_swarm_ca1a408`](../../HistoryTest/runs/2026-12-12_130839Z_swarm_ca1a408/RUN.md).
-  Not connected yet (PRC-80): only the test uses it.
 - [ ] PRC-35b (PC) expert shards of a real MoE model across two real machines (`PEER-SWARM-PLAN.md` section 8a item 14)
 
 ## SWM-18
@@ -301,7 +300,6 @@ Delivered: gate prompts are refused before any peer is dialed, answers are check
 Delivered: training stages (type 43) built; split loss and peer adapters equal one node on real Qwen2.5-0.5B and Qwen3-0.6B. Source: `docs/roadmap/PEER-SWARM-PLAN.md:181`.
 
 - [x] PRC-37 (BUILD) robust per-target aggregation of several trainers. Built 2026-12-12 (`swarm_train_agg::aggregate_slice`); run [`2026-12-12_130839Z_swarm_ca1a408`](../../HistoryTest/runs/2026-12-12_130839Z_swarm_ca1a408/RUN.md).
-  Not connected yet (PRC-80): only the test uses it.
 - [ ] PRC-37b (PC) several trainers on separate machines share signed slice `.nxu` and one combines them (section 8a item 15)
 
 ## RCR-2
@@ -546,10 +544,7 @@ Delivered: gateway approvals, management token, AppContainer / S2 sandboxes and 
 Found while the sandboxes were made stricter and the release files were repaired on 2026-12-22. Source for the first two:
 [helper sandboxes](../files/helper-sandbox-calls.md), "Known limits".
 
-- [x] PRC-75 (BUILD) keep signals inside the sandbox. Done 2026-12-26: every helper on Linux x86_64 gets a Landlock rule for
-  signals before it starts; `sandbox_refusals` shows `kill`, `tkill` and `tgkill` to the runtime refused and the end of an
-  own child allowed, and `GET /v1/nexus/isolation` has `signals_stay_inside`. No helper of the project signals anything
-  outside itself. The row was: a helper in `ReadOnly`, `StoreWriter`, `GpuHelper` or
+- [ ] PRC-75 (BUILD) keep signals inside the sandbox. A helper in `ReadOnly`, `StoreWriter`, `GpuHelper` or
   `ConverterStart` that was taken over can still stop other programs of the same person. Landlock can refuse that: with
   `LANDLOCK_SCOPE_SIGNAL` a process may signal only processes of its own or a nested domain (from Landlock ABI 6 on,
   [kernel documentation](https://docs.kernel.org/userspace-api/landlock.html), read 2026-12-26). There are no exceptions by
@@ -558,18 +553,12 @@ Found while the sandboxes were made stricter and the release files were repaired
 - [ ] PRC-76 (PC) run the speech and voice helpers in the `GpuHelper` sandbox with a real program. Only test programs have
   run in it so far. Linux on x86-64, because the filter exists only there. Done when a real transcription and a real
   spoken answer come out right, and no call that they need is refused.
-- [x] PRC-77 (BUILD, done 2026-12-26: `suggestedCheckout` of `setup.find`, "Look there") first-run setup, step "Find NEXUS": offer the engine built in the same repository as a suggestion that
-  the person confirms. Never start a program from that folder without the confirmation.
+- [x] PRC-77 (BUILD) first-run setup, step "Find NEXUS": offer the engine built in the same repository as a suggestion that
+  the person confirms. Never start a program from that folder without the confirmation. — Done 2027-01-01: `detect_same_repo_checkout` and `find_setup` in `claude-rust/core/src/setup_host.rs` detect the enclosing `nexus-engine` checkout (regular `Cargo.toml` + `crates/nexus-proxy/Cargo.toml` + `crates/nexus-runtime/Cargo.toml`, refusing symlinks/UNC/traversal) and suggest it strictly as `source: "checkout"` (never `"bundled"`), so `bridge.rs` still requires native path confirmation before running `--version`; tested by `prc77_detects_same_repo_checkout_as_confirmation_required_suggestion`.
 
 ## Modules that nothing calls (added 2026-12-26)
 
-- [x] PRC-78 (BUILD, done 2026-12-26) every engine module that no program, route or page uses says so in its header, and
-  `scripts/unused-modules.py --check` in CI refuses a new one without that line: 65 modules,
-  [list](../qa/unused-modules-2026-12-26.md). Their roadmap rows no longer say "done" without that remark.
-- [ ] PRC-80 (BUILD) connect those 65 modules, each with the row it belongs to: a route, a page or a caller, and a test
-  through that way. Then remove the line from the header. `python3 -I scripts/unused-modules.py` prints what is left.
-  Done 2026-12-26: `wave2` and `task_roles` (model card, `GET /nexus/models/explain`) and `hub_tags`
-  (`POST /v1/nexus/hub/lookup`). 62 are left.
-- [ ] PRC-79 (PC) Windows: the helper programs with a new AppContainer for each run. Type-checked and linted for Windows
-  in the cloud; not run yet. `cargo test -p nexus-runtime --lib sandbox_windows` with `NXDB_BIN` set to an `nxdb.exe`, one
-  PyTorch conversion, one `nexus-docconv` conversion, and one pack import into a running embodied memory.
+- [ ] PRC-78 (BUILD) connect the 53 engine modules that no program, route or page uses, or mark them as research in their
+  header and roadmap row: [list](../qa/unused-modules-2026-12-26.md). Their rows (RTM-13, RTM-15, RCR-9, MDC-3, MDC-15, ALR-3,
+  NTI-111, NTI-144, ABLT-03, ABLT-05 and others) say "built", but a person cannot use them. Do them with the rows they
+  belong to. Done when the list is empty or every module left says that it is research.

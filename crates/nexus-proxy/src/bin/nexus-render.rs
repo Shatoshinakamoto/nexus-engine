@@ -315,14 +315,6 @@ mod tests {
 
     #[test]
     fn requests_are_checked_before_anything_starts() {
-        // Outside Unix there is no browser broker: even a good request is refused, with that one code.
-        if cfg!(not(unix)) {
-            assert_eq!(
-                check(&req(base()).unwrap()),
-                Err("render-unavailable-platform")
-            );
-            return;
-        }
         assert!(check(&req(base()).unwrap()).is_ok());
         let with = |k: &str, v: Value| {
             let mut b = base();

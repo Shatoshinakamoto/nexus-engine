@@ -382,8 +382,6 @@ pub fn cached(dir: &Path) -> Result<std::sync::Arc<ClipBackend>, String> {
             return Ok(std::sync::Arc::clone(b));
         }
     }
-    // LTX-E34: the operator's licence list comes before any weight (NIST AC-3).
-    crate::licence_gate::enforce_media("picture-search-model", dir, &[])?;
     let b = std::sync::Arc::new(ClipBackend::load(dir)?);
     *g = Some((dir.to_path_buf(), std::sync::Arc::clone(&b)));
     Ok(b)

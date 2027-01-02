@@ -1,4 +1,3 @@
-//! **Not connected (PRC-78):** no program, route or page uses this module yet; only its tests or examples do.
 // =============================================================================
 // File: crates/nexus-runtime/src/goal_runner.rs
 // Purpose: Policy-driven autonomous overnight goal runner (fourth mode CAP-438, Domain XI,

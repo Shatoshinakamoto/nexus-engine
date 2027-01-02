@@ -128,78 +128,12 @@ async fn direct_models_show_and_load_unload_like_ollama() {
     let r = c
         .post(format!("{base}/api/generate"))
         .json(
-            &serde_json::json!({"model": "tiny", "prompt": "hello", "stream": false, "options": {"num_predict": 3}}),
+            &serde_json::json!({"model": "tiny", "prompt": "hello", "options": {"num_predict": 3}}),
         )
         .send()
         .await
         .unwrap();
     assert_eq!(r.status(), 200);
-
-    // What Ollama programs really send: -1 for "no limit" and "any seed", `stop` as one text, no `stream` field
-    // (Ollama streams then), and `content: null` beside tool calls.
-    let send = |path: &str, body: serde_json::Value| {
-        let r = c.post(format!("{base}{path}")).json(&body);
-        async move {
-            let r = r.send().await.unwrap();
-            let kind = r.headers()["content-type"].to_str().unwrap().to_string();
-            (r.status().as_u16(), kind, r.text().await.unwrap())
-        }
-    };
-    for (path, extra) in [
-        ("/api/generate", serde_json::json!({"prompt": "hello"})),
-        (
-            "/api/chat",
-            serde_json::json!({"messages": [
-                {"role": "user", "content": "hello"},
-                {"role": "assistant", "content": null, "tool_calls": [
-                    {"function": {"name": "f", "arguments": {}}}]},
-                {"role": "tool", "content": "ok"}]}),
-        ),
-    ] {
-        let mut body = serde_json::json!({"model": "tiny",
-            "options": {"num_predict": 3, "seed": -1, "stop": "never-in-the-answer"}});
-        body.as_object_mut()
-            .unwrap()
-            .extend(extra.as_object().unwrap().clone());
-        let (st, kind, text) = send(path, body.clone()).await;
-        assert_eq!(st, 200, "{path}: {text}");
-        assert!(kind.starts_with("application/x-ndjson"), "{path}: {kind}");
-        let last: serde_json::Value = serde_json::from_str(text.lines().last().unwrap()).unwrap();
-        assert_eq!(last["done"], true, "{path}: {text}");
-        // One object when the client says so, also with "no limit" (the test model stops by itself or at the cap).
-        body["stream"] = false.into();
-        let (st, _, text) = send(path, body).await;
-        assert_eq!(st, 200, "{path}: {text}");
-        assert_eq!(text.trim().lines().count(), 1, "{path}");
-    }
-
-    // The last chunk of an OpenAI stream carries the token counts (programs that bill or count read them there).
-    for (path, extra) in [
-        (
-            "/v1/chat/completions",
-            serde_json::json!({"messages": [{"role": "user", "content": "hello"}]}),
-        ),
-        ("/v1/completions", serde_json::json!({"prompt": "hello"})),
-    ] {
-        let mut body = serde_json::json!({"model": "tiny", "stream": true, "max_tokens": 3});
-        body.as_object_mut()
-            .unwrap()
-            .extend(extra.as_object().unwrap().clone());
-        let (st, _, text) = send(path, body).await;
-        assert_eq!(st, 200, "{path}: {text}");
-        let usage = text
-            .lines()
-            .filter_map(|l| l.strip_prefix("data: "))
-            .filter_map(|l| serde_json::from_str::<serde_json::Value>(l).ok())
-            .find_map(|v| v.get("usage").filter(|u| !u.is_null()).cloned())
-            .unwrap_or_else(|| panic!("{path} has no usage: {text}"));
-        let n = |k: &str| usage[k].as_u64().unwrap();
-        assert!(n("prompt_tokens") > 0 && n("completion_tokens") > 0);
-        assert_eq!(
-            n("prompt_tokens") + n("completion_tokens"),
-            n("total_tokens")
-        );
-    }
     server.abort();
     let _ = std::fs::remove_dir_all(&dir);
 }

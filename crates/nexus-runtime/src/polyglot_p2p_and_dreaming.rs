@@ -1,5 +1,3 @@
-//! **Not connected (PRC-78):** no program, route or page uses this module yet; only its tests or examples do.
-//!
 //! Polyglot Zero-Port-Forwarding Decentralized P2P Transport Stack (DBlockbuster-inspired
 //! multi-network + NEXUS P2P + LAN open-source dev mesh) and TandemForge-inspired
 //! GitHub Dreaming & Opt-In Unattended Auto-Autopilot Policy Evaluator.

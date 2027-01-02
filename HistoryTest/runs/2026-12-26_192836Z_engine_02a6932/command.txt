@@ -1,1 +1,0 @@
-cargo test -p CRATE --lib; cd claude-ui && npm test && npx vite build && node tests/ui-smoke.mjs --out OUT

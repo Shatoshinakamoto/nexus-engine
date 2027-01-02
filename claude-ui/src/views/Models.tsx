@@ -314,35 +314,6 @@ function UniversalInspectorCard({ targetName }: { targetName: string }) {
           </div>
         ) : null}
 
-        {/* UNX-FMT-10: the header of a file that NEXUS does not run. SECURITY: React text only (CWE-79); the adapter cut and
-            capped it (CWE-400). */}
-        {ex.header ? (
-          <div className="card flat" style={{ padding: 12 }} data-testid="file-header">
-            <strong>{t("models.header.title")}</strong>
-            <div className="small">{ex.header.headline}</div>
-            <ul className="small muted" style={{ margin: "6px 0 0 16px" }}>
-              {ex.header.facts.map((f) => (
-                <li key={f.label}>{`${f.label}: ${f.value}`}</li>
-              ))}
-            </ul>
-          </div>
-        ) : null}
-
-        {/* UNX-TAX-11: a part (an image decoder, a vocoder) says what else is needed before it does something. */}
-        {(ex.part_needs ?? []).length > 0 ? (
-          <Callout tone="info" title={t("models.partNeeds.title")}>
-            <div className="small">{t("models.partNeeds.body")}</div>
-            <ul className="small" style={{ margin: "4px 0 0 16px" }}>
-              {(ex.part_needs ?? []).map((n) => (
-                <li key={n.use}>
-                  <strong>{formatCapabilityChip(n.use)}</strong>
-                  {` · ${t("models.partNeeds.needs")} ${n.missing}`}
-                </li>
-              ))}
-            </ul>
-          </Callout>
-        ) : null}
-
         {/* UNX-DET-09 (desktop half): "Why this tag" shows the rule, the header key or tensor and what was seen, from
             the Tag Record's own evidence. SECURITY: rendered as React text only, never HTML (CWE-79); the adapter
             already cut each line to 256 characters and 16 lines per tag (CWE-400). */}
