@@ -247,6 +247,160 @@ answer finds none.
 
 Check: the row holds the dated finding. It is not complete until the measurement exists.
 
+### M. Interface goals: steps and pictures
+
+Every picture here is a **mock-up**, not the real app. Screen rules: choose from a list instead of typing, everything off
+until the person switches it on, looking changes nothing, works with a keyboard, WCAG 2.2 AA. Reuse the components in
+`claude-ui/src/components`. A new screen call goes through `bridge.runtime.call` with an entry in
+`claude-ui/src/bridge/types.ts`, and demo data so the browser preview works. Test each with `npm test` and
+`node tests/ui-smoke.mjs`, and test every new route with hostile input.
+
+#### `LTX-E7` Studio shows the plan before a job
+
+1. Use the existing `POST /v1/nexus/media/plan` (`crates/nexus-runtime/src/media_plan_route.rs`, off unless `NEXUS_MEDIA_PLAN_ROUTE=1`). Give the desktop a way to switch it on.
+2. In `claude-ui/src/views/Studio.tsx` (`ImageGenerator`), ask for a plan for each offered size and frame count. The call only reads.
+3. Grey out what does not fit and show the reason and the numbers from the answer. Add a memory meter.
+4. For a job that needs Brave mode, ask first; send `confirmed` only after the person agrees.
+
+Check: with a fake plan answer, a size that does not fit cannot be chosen and shows its numbers; a Brave job is not sent without the confirmation.
+
+![Mock-up, not the real app: sizes that do not fit are greyed out, with a memory meter](build-guide/mock-ltx-e7-studio-plan.png)
+
+*Mock-up. Not built. Values are invented.*
+
+#### `LTX-D1` Studio home becomes a tool gallery
+
+1. Make one list of recipes (id, name, what it needs). `LTX-E12` plans `registry/media-recipes.json`; if that row is not built, keep the list in one TypeScript file and say so.
+2. Show one card per recipe with a search box. A card without a model offers "Choose a model".
+3. Add the link `nexus://studio/<tool>`. Extend the allow list in `claude-rust/core/src/mcp_link.rs` and `claude-rust/src-tauri/src/deep_link.rs`, which pass only `nexus://add_mcp` today. The link only opens a screen; it never starts a job.
+
+Check: Rust tests refuse an unknown tool id, extra path parts and query text; a screen test finds one card per recipe.
+
+![Mock-up, not the real app: a Studio tool gallery](build-guide/mock-ltx-d1-gallery.png)
+
+*Mock-up. Not built. Values are invented.*
+
+#### `LTX-D2` Assets page
+
+1. Find where finished media jobs record their outputs (the job registry used in `crates/nexus-runtime/src/server.rs`). If no output record exists, add one first, with a size cap.
+2. Add a list route that returns ids, type, date and thumbnail, never a file path.
+3. Add the page: filter by type, sort, "Ask about this" (opens Chat with the asset attached), delete with a confirmation.
+
+Check: the route answer holds no path; an unknown id, `..` and another id form get "not found".
+
+![Mock-up, not the real app: an assets page](build-guide/mock-ltx-d2-assets.png)
+
+*Mock-up. Not built. Values are invented.*
+
+#### `LTX-D3` Remote page, and `LTX-T6` approvals on a paired phone
+
+1. **Blocked until `LTX-E16` (LAN Remote core) is built.** Build that first, exactly as its row says: single-use grant valid 5 minutes, revoke list, limit on failed exchanges, no cookies, separate listener with an allow list.
+2. Desktop page: a switch (off by default), a QR code from `qr_rows` in `claude-rust/core/src/settings_pack.rs`, the device list, Revoke.
+3. Phone page (`LTX-I5`, `T6`): show held runs and writes with the whole command before "Allow once" or "Decline". Reuse the held tool calls view (`docs/features/held-tool-calls.md`).
+
+Check: a used or old grant is refused; a revoked phone gets refused on its next request; the switch off means no port is open. Then a real phone (`LTX-PC-3`).
+
+![Mock-up, not the real app: a Remote page with a pairing code and device list](build-guide/mock-ltx-d3-remote.png)
+
+*Mock-up. Not built. Values are invented.*
+
+![Mock-up, not the real app: approvals on a phone](build-guide/mock-ltx-t6-phone.png)
+
+*Mock-up. Not built. Values are invented.*
+
+#### `CSH-31`, `CSH-50`, `CSH-55`: scores, votes and reports on a listing
+
+1. Screens live in `claude-ui/src/components/CommunityHub.tsx` and `CommunityItems.tsx`; the runtime routes are in `crates/nexus-runtime/src/share_hub.rs` (`/v1/nexus/swarm/share/hub/*`).
+2. `CSH-31`: show measured score and speed for this hardware class. Its status says it waits for host cards in the scores export (`NBS-43..45`). Check that first.
+3. `CSH-50`: offer "It worked" and "It did not" only after the item was used on this computer; sign with `crates/nexus-share/src/vote.rs`; say before sending that the vote is public.
+4. `CSH-55`: a reason picked from a list, sent to the moderation queue built in `CSH-19` (`hub_moderation.ts` in the private repository).
+
+Check: no vote button for an unused item; a second vote replaces the first; a report with text outside the list is refused.
+
+![Mock-up, not the real app: a listing with measured score, vote buttons and report](build-guide/mock-csh-listing.png)
+
+*Mock-up. Not built. Values are invented.*
+
+#### `CSH-51` keep available, `CSH-53` collections
+
+1. `CSH-51`: a button that signs a lease with `crates/nexus-share/src/lease.rs` for 14 days, with a stop button. Recruit picks (`recruit.rs`) run only while the switch is on.
+2. `CSH-53`: a new signed manifest kind listing items by content id. The Rust, Go and IDE readers change together, and an old reader must refuse it cleanly.
+3. Installing shows every item, its size and licence in one review.
+
+Check: an expired lease stops counting; a collection with one tampered item installs nothing.
+
+![Mock-up, not the real app: a collection with install and keep-available](build-guide/mock-csh-keep-collections.png)
+
+*Mock-up. Not built. Values are invented.*
+
+#### `CSH-57` publisher page
+
+1. Query the local index (`crates/nexus-share/src/index.rs`, which already filters by publisher keys).
+2. Show all items of one key, the verified badge, first seen and conflicting releases. Add the "tell me" switch only if `CSH-54` is built with it.
+
+Check: two different manifests for one name and version show as a conflict.
+
+![Mock-up, not the real app: a publisher page](build-guide/mock-csh-publisher.png)
+
+*Mock-up. Not built. Values are invented.*
+
+#### `SHP-7` annotate a page for the agent
+
+1. In the native browser (`NTI-10`, `claude-ui/src/components/BrowserAgent.tsx`) add "Select element" for local pages.
+2. Collect the selector path, text and a short HTML snippet, and a cropped picture. Cap the summary at 300 characters and the data at 8 KB.
+3. Show exactly what will be sent. Send only when the person presses Send.
+4. Treat page content as untrusted text, never as instructions.
+
+Check: nothing leaves without Send; oversized data is refused; a page script cannot press Send.
+
+![Mock-up, not the real app: annotating an element and reviewing what is sent](build-guide/mock-shp7-annotate.png)
+
+*Mock-up. Not built. Values are invented.*
+
+#### `SHP-19` needs-you overview (agree the record with `FQK-25` first)
+
+1. Define one record per situation (machine, task, state, question). A repeat updates the same record.
+2. Sources: CWF-4 decisions, the CWF-12 digest and held tool calls. Other machines come only over links the person already paired.
+3. List waiting first, then running, then done. Answer from the row; snooze until the agent asks a question. Notifications carry no task text by default.
+
+Check: the same question twice gives one row; an unpaired machine adds nothing; follow the measured gain that `FQK-25` states.
+
+![Mock-up, not the real app: agents waiting, running and done](build-guide/mock-shp19-needs-you.png)
+
+*Mock-up. Not built. Values are invented.*
+
+#### `SHP-21` declarative add-ons
+
+1. Define a JSON schema for status items, side panels and palette commands, sharing the panel shape with `SHP-8`.
+2. Load from one folder with size and count caps; refuse unknown fields. Draw with app components only. No scripts, no HTML, no remote addresses.
+3. Each add-on is off until switched on.
+
+Check: hostile files (huge, deeply nested, unknown field, markup in a label) are refused or shown as plain text.
+
+![Mock-up, not the real app: an add-ons list with preview](build-guide/mock-shp21-mods.png)
+
+*Mock-up. Not built. Values are invented.*
+
+#### `UIX-20` calibration data before a conversion is kept
+
+1. Wait for pull request 586 (section H), then add the step to its convert screen.
+2. Pick calibration text from a list (own folder, file or link) and show its licence.
+3. Score before and after. Under the limit, ask before keeping the result; discarding leaves the original untouched.
+
+Check: a result below the limit is not saved without a yes.
+
+![Mock-up, not the real app: calibration data and the quality check](build-guide/mock-uix20-calibration.png)
+
+*Mock-up. Not built. Values are invented.*
+
+Also with pictures above: `MDC-16` (section E), `DRV-14` and `RCR-13` (section F). The guards card `NXDB-9b` is in
+`nexus-database`'s guide.
+
+**Interface goals that have no picture here:** `LTX-I7` (same screens in the VS Code extension; no new design),
+`SHP-23` (demo mode; no new screen), `LTX-X4` (a measuring page for test runs), `CWM-10` (model workshop catalog),
+`UIX-16`, `UIX-17`, `UIX-23` (their screens are in pull request 586; see the screenshots in section H), and `UIX-27`
+(screen reader walk; nothing to draw).
+
 ## 3. Decisions only the owner can make
 
 Publishing or releasing, licence and NOTICE changes, signing, anything in the locked safety core, `ALR-*`, `MDC-5`, and
