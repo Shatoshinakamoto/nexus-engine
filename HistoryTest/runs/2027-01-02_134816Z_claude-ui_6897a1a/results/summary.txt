@@ -1,0 +1,11 @@
+id: 2027-01-02_134816Z_claude-ui_6897a1a
+verdict: fail
+verdict_reason: The command ended with exit code 1.
+passed: 0
+failed: 1
+skipped: 0
+count_unit: packages
+exit_code: 1
+duration_s: 80.3
+commit: 6897a1a64ccc02482ac8eca6cd6ee750b18c2346
+machine: cloud

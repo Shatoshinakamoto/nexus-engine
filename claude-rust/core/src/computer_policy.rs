@@ -255,6 +255,11 @@ const MANAGED: &[(&str, Area)] = &[
     ("runtime.shareHubSync", Area::Sharing),
     ("runtime.shareHubFetch", Area::Sharing),
     ("runtime.shareHubPublish", Area::Sharing),
+    // Votes, reports and promises to keep an item are public or serve others (AC-6).
+    ("runtime.shareVote", Area::Sharing),
+    ("runtime.shareKeep", Area::Sharing),
+    ("runtime.shareHelp", Area::Sharing),
+    ("runtime.shareReport", Area::Sharing),
     ("runtime.nxuSignStart", Area::Sharing),
     ("runtime.loraOrderNew", Area::Sharing),
     ("runtime.loraOrderRelease", Area::Sharing),

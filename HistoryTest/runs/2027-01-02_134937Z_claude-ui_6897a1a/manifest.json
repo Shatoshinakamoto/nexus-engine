@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "b7ff03fe7bb53cc18ff837eb78ba0be527a55ef10cc1036bd5d7d1e310146af0",
+   "size": 1491
+  },
+  "command.txt": {
+   "sha256": "e7d062866b359f313bb9335b7667a96160582f51203433d78a353a2bcf60e8d1",
+   "size": 118
+  },
+  "environment.md": {
+   "sha256": "5ebe0901d1e126e287c5bb9b9d86e1c0eb7259cfe11fa7ff2b6a364f75006a54",
+   "size": 199
+  },
+  "logs/output.log": {
+   "sha256": "fa4e48acbac6f080f18a43f4233a62c7730e99d1e0f77ae5ce5ee85370769a25",
+   "size": 69
+  },
+  "results/summary.nxs": {
+   "sha256": "3c8aa59521eca55218eda5577f3590478bac31cb86bd8a0d2df05e66519dbf15",
+   "size": 394
+  },
+  "results/summary.txt": {
+   "sha256": "4c77f4907b69293f5e9177d0d4036ac608cea64f3ac3b3114fd4059597891a4d",
+   "size": 291
+  }
+ },
+ "previous": {
+  "manifest_sha256": "83dcff99f88db0ca26149771583c24948e0fe2f21c9fcb6aaa13a6972ce7a118",
+  "run_id": "2027-01-02_134816Z_claude-ui_6897a1a"
+ },
+ "run": {
+  "area": "claude-ui",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "6897a1a64ccc02482ac8eca6cd6ee750b18c2346",
+  "count_unit": "",
+  "date_utc": "2027-01-02T13:49:37Z",
+  "dirty": false,
+  "duration_s": 101.8,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2027-01-02_134937Z_claude-ui_6897a1a",
+  "kind": "other",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "easy-use-ui",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Keyboard walk after waves 625-637",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

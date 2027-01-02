@@ -740,6 +740,7 @@ mod tests {
             steps: 1,
             unanswered: vec![],
             error: None,
+            summary: String::new(),
         };
         let mut nested = 0;
         let ran = one

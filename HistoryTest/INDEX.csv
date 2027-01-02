@@ -3094,3 +3094,8 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2027-01-02_125639Z_claude-ui_0b05f21,2027-01-02T12:56:39Z,claude-ui,0b05f21,,cloud container,pass,,,,Keyboard walk after waves 625-637
 2027-01-02_131848Z_runtime_0b05f21,2027-01-02T13:18:48Z,runtime,0b05f21,,cloud container,fail,768,0,15,"Clippy and changed-crate tests on the second joint base, second run"
 2027-01-02_131859Z_runtime_0b75477,2027-01-02T13:18:59Z,runtime,0b75477,,cloud container,fail,768,0,15,"Clippy and changed-crate tests on the second joint base, second run"
+2027-01-02_133715Z_runtime_6897a1a,2027-01-02T13:37:15Z,runtime,6897a1a,,cloud container,pass,2219,0,15,Runtime tests on the corrected joint base
+2027-01-02_134655Z_claude-rust_6897a1a,2027-01-02T13:46:55Z,claude-rust,6897a1a,,cloud container,fail,51,0,0,Desktop job on the corrected joint base
+2027-01-02_134736Z_claude-ui_6897a1a,2027-01-02T13:47:36Z,claude-ui,6897a1a,,cloud container,pass,1039,0,2,Interface tests after waves 625-637
+2027-01-02_134816Z_claude-ui_6897a1a,2027-01-02T13:48:16Z,claude-ui,6897a1a,,cloud container,fail,0,1,0,Browser test after waves 625-637
+2027-01-02_134937Z_claude-ui_6897a1a,2027-01-02T13:49:37Z,claude-ui,6897a1a,,cloud container,pass,,,,Keyboard walk after waves 625-637
