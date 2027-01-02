@@ -32,12 +32,12 @@
 <nav class="eco" aria-label="NEXUS projects"><div class="eco-in"><span class="eco-h">NEXUS projects</span><a class="eco-link is-here" aria-current="true" href="../../index.html">Engine</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Database</a><a class="eco-link" rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">P2P Network</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">IDE</a></div></nav>
 <div class="shell">
 <nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
-<a class="side-link" href="../../reference/features/index.html">Features (233)</a>
+<a class="side-link" href="../../reference/features/index.html">Features (255)</a>
 <details class="side-group" open><summary>Configuration <span class="count">28</span></summary><ul><li><a href="../../reference/configuration/index.html">Configuration: overview</a></li><li><a href="../../reference/configuration/cargo-config.html">.cargo/config.toml (workspace Cargo settings)</a></li><li><a href="../../reference/configuration/ci-workflow.html" aria-current="page">.github/workflows/ci.yml - continuous integration for the engin…</a></li><li><a href="../../reference/configuration/claude-desktop-workflow.html">.github/workflows/claude-desktop.yml - installer builds of the …</a></li><li><a href="../../reference/configuration/release-workflow.html">.github/workflows/release.yml</a></li><li><a href="../../reference/configuration/rust-pin-age-workflow.html">.github/workflows/rust-pin-age.yml</a></li><li><a href="../../reference/configuration/site-live-workflow.html">.github/workflows/site-live.yml</a></li><li><a href="../../reference/configuration/workflow-v1-smoke-workflow.html">.github/workflows/workflow-v1-smoke-once.yml</a></li><li><a href="../../reference/configuration/catdb-json.html">catdb.json (category database switch)</a></li><li><a href="../../reference/configuration/claude-desktop-json.html">claude-desktop.json: NEXUS Desktop (redesign) settings</a></li><li><a href="../../reference/configuration/mcp-servers.html">Configuration Reference</a></li><li><a href="../../reference/configuration/environment-variables.html">Configuration Reference: Environment Variables</a></li><li><a href="../../reference/configuration/direct-load-json.html">direct-load.json (direct model loading setting)</a></li><li><a href="../../reference/configuration/embodb-json.html">embodb.json — embodied databases runtime configuration</a></li><li><a href="../../reference/configuration/growth-limits.html">growth-limits.json</a></li><li><a href="../../reference/configuration/ide-choice-json.html">ide-choice.json: which IDE NEXUS opens</a></li><li><a href="../../reference/configuration/lora-provider-json.html">LoRA provider file</a></li><li><a href="../../reference/configuration/network-training.html">network-training.json: network training policy</a></li><li><a href="../../reference/configuration/nexus-mesh-toml.html">nexus-mesh.toml (private knowledge mesh)</a></li><li><a href="../../reference/configuration/nxdb-json.html">nxdb.json (NXDB store chat context)</a></li><li><a href="../../reference/configuration/passive-training.html">passive-training.json</a></li><li><a href="../../reference/configuration/retrieval-settings.html">retrieval-settings.json</a></li><li><a href="../../reference/configuration/router9-json.html">router9.json — 9router routing configuration</a></li><li><a href="../../reference/configuration/rust-toolchain.html">rust-toolchain.toml (the pinned Rust release)</a></li><li><a href="../../reference/configuration/site-vercel.html">site/vercel.json</a></li><li><a href="../../reference/configuration/sitelearn-json.html">sitelearn.json — site learning configuration</a></li><li><a href="../../reference/configuration/swarm-json.html">swarm.json</a></li><li><a href="../../reference/configuration/claude-rust-tauri-conf.html">tauri.conf.json: claude-rust window and security settings</a></li></ul></details>
-<a class="side-link" href="../../reference/commands/index.html">Commands (145)</a>
-<a class="side-link" href="../../reference/files/index.html">Files and formats (50)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (146)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (51)</a>
 <a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
-<a class="side-link" href="../../reference/specs/index.html">Specifications (10)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (11)</a>
 <a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (82)</a>
 <a class="side-link" href="../../reference/research/index.html">Research (70)</a>
 <a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
@@ -158,7 +158,7 @@ gets no automatic CI.</strong> Open a pull request (a draft is enough), or start
 <td><code>ubuntu-latest</code></td>
 <td>120 min</td>
 <td></td>
-<td>The lock check <code>cargo metadata --locked</code>, then <code>cargo fmt -- --check</code> and <code>cargo clippy --workspace --all-targets -- -D warnings</code> (both fail the job since 2026-12-19), <code>cargo build --release --workspace</code>, <code>cargo test --workspace</code>, the deprecated desktop crate tests (see below), then stages <code>nexus-proxy</code>, <code>nexus-runtime</code>, <code>nexus-ollama</code>, <code>nexus-ir</code> and <code>nexus-ternary</code> and uploads them as the <code>nexus-binaries</code> artifact (7 days).</td>
+<td>The lock check <code>cargo metadata --locked</code>, then <code>cargo fmt -- --check</code> and <code>cargo clippy --workspace --all-targets -- -D warnings</code> (both fail the job since 2026-12-19), <code>cargo build --release --workspace</code>, the <a href="../commands/cli-golden.html">golden outputs</a> of <code>nexus-sheet</code> and <code>nexus-bench</code> (2026-12-26), <code>cargo test --workspace</code>, the deprecated desktop crate tests (see below), then stages <code>nexus-proxy</code>, <code>nexus-runtime</code>, <code>nexus-ollama</code>, <code>nexus-ir</code> and <code>nexus-ternary</code> and uploads them as the <code>nexus-binaries</code> artifact (7 days).</td>
 </tr>
 <tr>
 <td><code>fuzz</code></td>
@@ -288,7 +288,7 @@ app crate itself, which needs the WebKitGTK packages, is built and tested in <co
 <tr>
 <td>Setup Node</td>
 <td><code>actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0</code>, <code>node-version: &quot;22&quot;</code></td>
-<td>SHA-pinned like the checkout. Node.js 22 meets both <code>engines</code> fields (22.5 for the root, 22.13 for <code>claude-rust/</code>). No npm cache is used, so no cache written by another run can feed the install.</td>
+<td>SHA-pinned like the checkout. The newest Node.js 22 meets every <code>engines</code> field (22.13 or newer for the root, <code>claude-ui/</code> and <code>claude-rust/</code>). No npm cache is used, so no cache written by another run can feed the install.</td>
 </tr>
 <tr>
 <td>Install npm dependencies from the lock files</td>
@@ -309,6 +309,11 @@ app crate itself, which needs the WebKitGTK packages, is built and tested in <co
 <td>Core crate tests and parity (claude-rust-core)</td>
 <td><code>working-directory: claude-rust</code>, <code>cargo test --locked -p claude-rust-core</code></td>
 <td><code>--locked</code> makes Cargo refuse to change <code>claude-rust/Cargo.lock</code>, so only the locked, checksum-checked crates are built (CWE-494). The parity test checks that the Rust core gives the same answers as the TypeScript rules. The core crate has no web view dependency, so it builds without WebKitGTK. Rust comes from the runner image's <code>rustup</code>, which follows the repository's <code>rust-toolchain.toml</code> (one exact release since 2026-12-22, see <a href="rust-toolchain.html"><code>rust-toolchain.md</code></a>).</td>
+</tr>
+<tr>
+<td>Golden outputs of the command line tools (nexus explain)</td>
+<td><code>python3 -I scripts/cli_golden.py --bins claude-rust/target/debug --only nexus</code></td>
+<td>Compares the report of <code>nexus explain</code> byte for byte with <a href="../commands/cli-golden.html"><code>tests/golden/cli</code></a>, using the program that the step above built. Fixed command table, no shell, no network (CWE-78).</td>
 </tr>
 </tbody>
 </table></div>

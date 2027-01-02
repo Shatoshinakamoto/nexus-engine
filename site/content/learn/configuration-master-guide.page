@@ -253,7 +253,7 @@ In PowerShell on Windows, write `$env:NEXUS_DB_PATH = ".\my-state.db"` first and
 | `--profile p2p-ai` with `--p2p-token-file` | Runtime or proxy may be reached from other computers that hold the token |
 | `POST /v1/nexus/offline` with `offline_mode` set to `false` | The runtime may search and download on the internet until it is restarted. At every start it may not. On the main branch since 26 December 2026, **Strict Offline Mode** (**Runtime › Safeguards**) refuses this change, also after a restart |
 | `NEXUS_ALLOWED_HOSTS` with a name | Web pages under that name may call runtime, proxy and router, as if they came from your own computer. Add only names that you control |
-| `NEXUS_ALLOW_REMOTE_OLLAMA=1` | The proxy may send your chats to another computer, as Ollama or as a registered program |
+| `NEXUS_ALLOW_REMOTE_OLLAMA=1` | The proxy may send your chats to another computer over https, as Ollama or as a registered program. With the value `plain-http` also without encryption: everybody on the way can read the chats (CWE-319). Before 26 December 2026, and in the public download, `1` allows both |
 | `NEXUS_ALLOW_WRITE_TOOLS`, `NEXUS_ALLOW_DESTRUCTIVE_TOOLS` | The named tools may change or delete things |
 | `NEXUS_MCP_ALLOW_REMOTE_SSE=true` | The gateway may use tool servers on the internet |
 | `NEXUS_ALLOW_UNMAPPED_TENSORS=1` | A model is converted although parts of it are not understood. Its answers can be wrong |

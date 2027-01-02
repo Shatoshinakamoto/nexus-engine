@@ -221,6 +221,15 @@ was corrected was compared with the code first.
 ### Security
 - `hono` 4.13.23 to 4.13.28 in `package-lock.json` (GHSA-fchq-xxfc-3c5m, low). See the [security log](SECURITY-LOG.md).
 
+## 2026-12-26 - Public site: pages follow the second pass of fixes
+
+### Changed
+- Site guides: remote model servers (`NEXUS_ALLOW_REMOTE_OLLAMA` with `plain-http`), the fact vault (`vault-rules`,
+  `rules_not_sealed`, exit code of `vault-scan`), the proof check `nexus-lean-check/2`, `NEXUS_REQUIRE_PQ` for training
+  updates, key files that others can read, the diagnostic report, the licence of models.dev and the catalogues that get
+  search words. The vault commands were tried with a program built from main and made-up facts.
+- The sheets guide names the readers of `.nxs` files in NEXUS Database and in the IDE.
+
 ## 2026-12-26 - Kept prompts are not reused across tenants
 
 ### Fixed

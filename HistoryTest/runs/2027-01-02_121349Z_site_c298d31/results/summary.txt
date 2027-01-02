@@ -1,0 +1,11 @@
+id: 2027-01-02_121349Z_site_c298d31
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 68
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 289.9
+commit: c298d315573f3d0b51b1a1ee22be95a7e12d7f53
+machine: cloud

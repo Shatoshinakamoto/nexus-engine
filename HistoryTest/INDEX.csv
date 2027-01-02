@@ -2891,3 +2891,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-26_224756Z_runtime-memory_bddefc7,2026-12-26T22:47:56Z,runtime-memory,bddefc7,589,cloud container,pass,7261,0,0,"PR 589 with main (601 and 612) in: Rust workspace, desktop core, release build, E2E tiers, real models"
 2026-12-27_001116Z_engine_58efc87,2026-12-27T00:11:16Z,engine,58efc87,claude/safety-repairs-1798325400,cloud container,pass,6493,0,,Workflow run on the merge of main (fa822c1b9) into two safety repairs
 2027-01-01_142530Z_fourth-mode-wave2-caps_3e777d5,2027-01-01T14:25:30Z,fourth-mode-wave2-caps,3e777d5,,user PC (Windows),pass,4,0,0,Wave 2 77 Fourth Mode CAP contract tests
+2027-01-02_121349Z_site_c298d31,2027-01-02T12:13:49Z,site,c298d31,,cloud container,pass,68,0,0,Whole engine site on main of 2027-01-02

@@ -36,7 +36,7 @@ Parts marked **new** are on the main branch since 26 December 2026 and not in th
 | Finding NEXUS computers in the home network | Off | Switch on the [peer swarm](peer-swarm.html) |
 | Finding them with mDNS (the way printers are found), and remembering their keys | **Library code only.** No program calls it | Not possible yet |
 | Two signatures on shared files | On when you make such a file with a command. Packs and lessons were tried on Linux and Windows | Nothing to do |
-| Refusing files with only the older signature | Off | `NEXUS_REQUIRE_PQ=1`. Training updates have their own switch, `require_pq` |
+| Refusing files with only the older signature | Off | `NEXUS_REQUIRE_PQ=1`. Since 26 December 2026 it counts for training updates too; before, they had only their own switch, `require_pq` |
 | Accepting only signers whose newer key you know (new) | Off, for training updates and swarm grants only | `nexus-runtime update verify --trusted-pq-key`, the list `trusted_pq_keys` for [network training](network-training.html), `nexus-runtime swarm grants add-pq` |
 | Signed note "made by an AI" in pictures, clips and sound | On | Off with the media rule `ms-synthetic-provenance-mark`, then without Content Credentials too |
 | Content Credentials (C2PA) in the same files | Off, not in normal builds. Tried on Linux only | Build with `-F c2pa` |
@@ -121,6 +121,8 @@ Both notes disappear when somebody takes a screenshot or saves the file in anoth
 - **No quiet replacement.** The engine's programs use one library for encrypted connections. If it is not ready, the
   connection fails (CWE-636).
 - **Removing one signature does not help.** A file made with two signatures is not accepted with one (CWE-757).
+- **A key that others can read is refused** (CWE-732). NEXUS does not lock the file again by itself, because the key may already be
+  copied. The error text names the key (main branch since 26 December 2026).
 - **Mistyped switch.** Any unknown value of `NEXUS_REQUIRE_PQ` counts as on.
 - **Known keys only.** With `--trusted-pq-key`, an update signed with any other newer key is refused with `peer_not_trusted`
   (CWE-347, new).

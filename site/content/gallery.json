@@ -26,7 +26,7 @@
  {
   "file": "nexus_desktop_05_runtime.png",
   "title": "NEXUS Desktop · Runtime",
-  "caption": "Live native runtime diagnostics reading real CPU/memory telemetry, current execution settings, and format self-tests.",
+  "caption": "Live native runtime diagnostics reading real CPU/memory telemetry, current execution settings, and format self-tests. The picture is older than the current program: the line GPU offload is gone, because no code used that setting.",
   "group": "nexus"
  },
  {

@@ -42,7 +42,7 @@
 <p class="crumbs"><a href="../tutorials/index.html">Tutorials</a><span class="sep">/</span><span>Advanced runtime</span><span class="sep">/</span><span>Fill in a form without showing the model your data</span></p>
 <article class="content prose">
 <h1 id="fill-in-a-form-without-showing-the-model-your-data">Fill in a form without showing the model your data</h1>
-<div class="page-meta"><p class="meta-status"><span class="status status-partial" title="Some of the done-when text is built; the rest is missing or blocked.">partial</span> <span class="meta-note">The request to the model ran on a Linux cloud computer. The program for the store is not in the download and was not built for this page. Its steps come from the source code and from archived tests on Linux and Windows.</span></p><p class="meta-links"><a class="pill pill-lab" href="../lab/embodied-databases.html">See it move: A step on loan: how two AI agents do not do the same work</a><a class="pill" href="../reference/features/embodied-databases.html">Full reference: Embodied intelligence databases</a><a class="pill" href="../reference/commands/nexus-embodb.html">Full reference: nexus-embodb</a><a class="pill" href="../reference/research/emb17-vault-study.html">Full reference: EMB-17 study: blind form filling from a fact vault</a></p></div>
+<div class="page-meta"><p class="meta-status"><span class="status status-partial" title="Some of the done-when text is built; the rest is missing or blocked.">partial</span> <span class="meta-note">The request to the model ran on a Linux cloud computer. The program for the store is not in the download. Storing, changing rules and looking for leaks were tried on Linux with a program built from main; the other steps come from the source code and from archived tests on Linux and Windows.</span></p><p class="meta-links"><a class="pill pill-lab" href="../lab/embodied-databases.html">See it move: A step on loan: how two AI agents do not do the same work</a><a class="pill" href="../reference/features/embodied-databases.html">Full reference: Embodied intelligence databases</a><a class="pill" href="../reference/commands/nexus-embodb.html">Full reference: nexus-embodb</a><a class="pill" href="../reference/research/emb17-vault-study.html">Full reference: EMB-17 study: blind form filling from a fact vault</a></p></div>
 
 <aside class="callout plain"><p class="callout-title">In plain English</p><div class="callout-body">
 <p>At the end a model has filled in a form for you without seeing your name or your address. Think of a helper who sorts
@@ -114,6 +114,11 @@ get into the history of your terminal. You do see it on the screen while you typ
 <li><code>--max-per-day</code> limits the uses in 24 hours. Without it the limit is 20.</li>
 </ul>
 <p><code>facts vault-list</code> shows the names and rules, never the values. <code>facts vault-forget --name name.last</code> deletes a fact.</p>
+<p>To change the rules later without typing the value again, state all of them anew:</p>
+<div class="code" data-lang="sh" data-title="sh"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">facts vault-rules --name contact.email --allow site:shop.example.com --allow site:post.example.com --ask-first</code></pre></div>
+<p>It prints the old and the new rules. If a fact should stop asking you, or may be used more often per day, add <code>--loosen</code>.</p>
+<p>Facts that you stored with a program from before 26 December 2026 are refused with <code>rules_not_sealed</code> until you do this once
+for each. The old rules could be changed in the file, so NEXUS does not take them over.</p>
 </div></section>
 <section class="step" id="step-4" data-step="4"><h3 class="step-title"><span class="step-num">4</span>Check, then put the values in<label class="step-done"><input type="checkbox" data-step-check> done</label></h3><div class="step-body">
 <div class="code" data-lang="sh" data-title="sh"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">facts vault-check --template form.txt --target site:shop.example.com
@@ -127,7 +132,8 @@ them into a chat.</p>
 <section class="step" id="step-5" data-step="5"><h3 class="step-title"><span class="step-num">5</span>Look for leaks<label class="step-done"><input type="checkbox" data-step-check> done</label></h3><div class="step-body">
 <div class="code" data-lang="sh" data-title="sh"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">facts vault-scan --file form.txt</code></pre></div>
 <p>It searches a text file of up to 64 KB for your stored values and names the fields it found, under <code>leaked_fields</code>. The list
-should be empty. It finds values as you wrote them, in capital or small letters. It does not find a value that somebody wrote
+should be empty. The program ends with code 1 when it found a value, or when it could not look for one. Such facts stand under
+<code>unchecked_fields</code>, and values that are too short under <code>too_short_fields</code>. It finds values as you wrote them, in capital or small letters. It does not find a value that somebody wrote
 differently, nor one shorter than four characters.</p>
 </div></section>
 <h2 id="for-your-own-agent">For your own agent</h2>
@@ -135,7 +141,8 @@ differently, nor one shorter than four characters.</p>
 <code>vault_list</code> and <code>vault_check</code>. There is no tool that returns a value. See <a href="../learn/tool-calls.html">how tool calls work</a>.</p>
 <aside class="callout secure"><p class="callout-title">What protects the store</p><div class="callout-body">
 <ul>
-<li>The values are encrypted with AES-256-GCM. A value that was changed, or moved to another name, is refused.
+<li>The values are encrypted with AES-256-GCM, and the rules are sealed with them. A value or a rule that was changed in the
+file, or a value moved to another name, is refused.
 The names of the facts are not encrypted.</li>
 <li>The key is a file of its own, <code>embodb-vault.key</code>. <strong>Whoever has both files has your data</strong>,
 so do not keep them in the same backup.</li>

@@ -105,7 +105,7 @@ which of these protections always work, which you must switch on, and which exis
 <tr>
 <td>Refusing files with only the older signature</td>
 <td>Off</td>
-<td><code>NEXUS_REQUIRE_PQ=1</code>. Training updates have their own switch, <code>require_pq</code></td>
+<td><code>NEXUS_REQUIRE_PQ=1</code>. Since 26 December 2026 it counts for training updates too; before, they had only their own switch, <code>require_pq</code></td>
 </tr>
 <tr>
 <td>Accepting only signers whose newer key you know (new)</td>
@@ -187,6 +187,8 @@ does not know the signer.</p>
 <li><strong>No quiet replacement.</strong> The engine's programs use one library for encrypted connections. If it is not ready, the
 connection fails (CWE-636).</li>
 <li><strong>Removing one signature does not help.</strong> A file made with two signatures is not accepted with one (CWE-757).</li>
+<li><strong>A key that others can read is refused</strong> (CWE-732). NEXUS does not lock the file again by itself, because the key may already be
+copied. The error text names the key (main branch since 26 December 2026).</li>
 <li><strong>Mistyped switch.</strong> Any unknown value of <code>NEXUS_REQUIRE_PQ</code> counts as on.</li>
 <li><strong>Known keys only.</strong> With <code>--trusted-pq-key</code>, an update signed with any other newer key is refused with <code>peer_not_trusted</code>
 (CWE-347, new).</li>

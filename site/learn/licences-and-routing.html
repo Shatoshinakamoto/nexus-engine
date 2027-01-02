@@ -208,7 +208,7 @@ app, under Settings, Services, &quot;External engines&quot;. The proxy goes by t
 then a listed program with exactly this name. All other names go to Ollama. <code>GET /v1/nexus/engines</code> shows the list, without
 passwords, and <code>GET /v1/models</code> names these models too (new).</p>
 <p>The chat goes on in the form in which it came, so the program must understand that form. Only addresses on this computer are
-accepted, unless you set <code>NEXUS_ALLOW_REMOTE_OLLAMA=1</code>. A list with a <code>token</code> belongs in the variable
+accepted, unless you set <code>NEXUS_ALLOW_REMOTE_OLLAMA</code>: <code>1</code> for other computers over https, <code>plain-http</code> also without encryption. A list with a <code>token</code> belongs in the variable
 <code>NEXUS_REGISTERED_ENGINES</code>: since 26 December the proxy does not start when the option holds one, because other users of the
 computer can read command lines (CWE-214). The licence check does not see these models, and the 9router tab does not
 list them. <a href="native-backends-and-backports.html">Native backends and backports</a> has an example.</p>

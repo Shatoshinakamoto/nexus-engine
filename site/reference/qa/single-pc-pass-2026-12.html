@@ -32,12 +32,12 @@
 <nav class="eco" aria-label="NEXUS projects"><div class="eco-in"><span class="eco-h">NEXUS projects</span><a class="eco-link is-here" aria-current="true" href="../../index.html">Engine</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Database</a><a class="eco-link" rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">P2P Network</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">IDE</a></div></nav>
 <div class="shell">
 <nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
-<a class="side-link" href="../../reference/features/index.html">Features (233)</a>
+<a class="side-link" href="../../reference/features/index.html">Features (255)</a>
 <a class="side-link" href="../../reference/configuration/index.html">Configuration (27)</a>
-<a class="side-link" href="../../reference/commands/index.html">Commands (145)</a>
-<a class="side-link" href="../../reference/files/index.html">Files and formats (50)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (146)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (51)</a>
 <a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
-<a class="side-link" href="../../reference/specs/index.html">Specifications (10)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (11)</a>
 <a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (82)</a>
 <a class="side-link" href="../../reference/research/index.html">Research (70)</a>
 <a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
@@ -205,7 +205,7 @@ while another program holds most of the RAM and confirm no out-of-memory crash.<
 <li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span>FM-PC-XI-8: CAP-411 wiring: once the desktop Stop button / CLI Ctrl+C call <code>interrupt::run_until_interrupt</code>,
 stop an answer mid-way, add a correction and check the answer continues without re-reading the prompt.</li>
 <li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span>FM-PC-XI-9: CAP-430 stagnation escape: run the desktop agent with <code>NEXUS_STAGNATION_ESCAPE=1</code> on a task that loops on one search; check the third repeat is refused and the agent changes tool (the agent loop must first read <code>pivot:*</code>).</li>
-<li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span>FM-PC-XI-10: power-budget scaling on Windows: <code>power_budget::read_headroom</code> reads nothing there yet (<code>measured: false</code>); build the Windows reading (GlobalMemoryStatusEx, battery via GetSystemPowerStatus) and check the factor drops on battery below 20 %.</li>
+<li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span>FM-PC-XI-10: power-budget scaling on Windows: the Windows reading is built (<code>power_budget::read_headroom</code>: RAM through GlobalMemoryStatusEx, battery through GetSystemPowerStatus; no temperature). Still to do on the PC: run the test <code>windows_live_headroom_measures_ram</code> and check that the factor drops to 0.50 on battery at 20 % or less.</li>
 <li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span>FM-PC-XI-11: tenant root key in hardware: seal <code>tenancy.key</code> with the TPM (Windows CNG Platform Crypto Provider) and check <code>ScopeKeys</code> derive the same keys after reboot; until then it is a 0600 file.</li>
 <li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span>FM-PC-XI-13: dream verifier on Windows: today the verifier refuses to spawn outside Linux x86_64 (no seccomp). Build/run a Job Object + restricted token verifier and check a dream cycle consolidates on the PC, and that the child cannot open files.</li>
 <li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span>FM-PC-XI-12: desktop telemetry view: open the desktop (Electron and Tauri), Runtime &gt; <strong>Live telemetry</strong> tab, run a cognitive git merge, a latent exchange and a mesh sync, and check the tab shows the events (topic filter, quick filters, coalesced counts, counters, Pause/Clear) without UI stutter; also run <code>nexus-runtime telemetry tail --topics mesh.sync --stats</code> in a terminal and <code>curl -N</code> against <code>/v1/nexus/telemetry/stream</code> with the management token (at most 60 events per second per id). Built 2026-12-08 by the knowledge mesh thread.</li>

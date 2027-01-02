@@ -146,7 +146,8 @@ had failed 16 of 22.
 
 :::honest What is not covered
 - On Linux the filter is no complete isolation: the helper could still read other files of your account.
-- It reads files made with `torch.save`. Keras, TensorFlow and ONNX files are not converted.
+- It reads files made with `torch.save`. Keras, TensorFlow and ONNX files are not converted, and TorchScript files
+  are refused with a reason.
 - A safe format does not make the answers right.
 - The PowerShell request ran in PowerShell 7 on Linux only.
 :::

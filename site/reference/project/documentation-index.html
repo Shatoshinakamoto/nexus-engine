@@ -32,12 +32,12 @@
 <nav class="eco" aria-label="NEXUS projects"><div class="eco-in"><span class="eco-h">NEXUS projects</span><a class="eco-link is-here" aria-current="true" href="../../index.html">Engine</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Database</a><a class="eco-link" rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">P2P Network</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">IDE</a></div></nav>
 <div class="shell">
 <nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
-<a class="side-link" href="../../reference/features/index.html">Features (233)</a>
+<a class="side-link" href="../../reference/features/index.html">Features (255)</a>
 <a class="side-link" href="../../reference/configuration/index.html">Configuration (27)</a>
-<a class="side-link" href="../../reference/commands/index.html">Commands (145)</a>
-<a class="side-link" href="../../reference/files/index.html">Files and formats (50)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (146)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (51)</a>
 <a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
-<a class="side-link" href="../../reference/specs/index.html">Specifications (10)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (11)</a>
 <a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (82)</a>
 <a class="side-link" href="../../reference/research/index.html">Research (70)</a>
 <a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
@@ -611,6 +611,90 @@
 <td>ARTEX as an isolated AGPL-3.0 dependency (<code>ARX-11</code>, 2026-12-19): pinned, licence-tracked, arm's-length — no ARTEX source vendored/linked/compiled, so NEXUS stays Apache-2.0 OR MIT; the honest AGPL §13 trade-off; checker <a href="../commands/artex-upstream.html"><code>commands/artex-upstream.md</code></a>.</td>
 </tr>
 <tr>
+<td><a href="../features/sam3d-generative-cad.html"><code>docs/features/sam3d-generative-cad.md</code></a></td>
+<td>Meta SAM 3D (Body/Objects), generative 3D (<code>TRELLIS.2</code>, <code>Hunyuan3D</code>), parametric CAD (<code>build123d</code>, <code>CadQuery</code>, <code>OpenSCAD</code> CLI-only), BIM (<code>IfcOpenShell</code>), and Blender interchange contract (<code>3DCAD-01..03</code>, U36).</td>
+</tr>
+<tr>
+<td><a href="../features/native-mcp-registry.html"><code>docs/features/native-mcp-registry.md</code></a></td>
+<td>Toggleable <code>nexus-native-mcp-tools</code> catalog, OS/license/sandbox gates, and deferred <code>mcp.search_tools</code> anti-token-bloat loader (<code>NMCP-02</code>, U37).</td>
+</tr>
+<tr>
+<td><a href="../features/spatial-core.html"><code>docs/features/spatial-core.md</code></a></td>
+<td><code>Nexus-Spatial-Core</code> hierarchical <code>SpatialDagV1</code> IR, deterministic 2D SVG/DXF blueprint emitter, and verifier-in-the-loop critic contract (<code>SPATIAL-01..03</code>, U39).</td>
+</tr>
+<tr>
+<td><a href="../features/mcp-benchmark-and-spatial-bridges.html"><code>docs/features/mcp-benchmark-and-spatial-bridges.md</code></a></td>
+<td>Cross-runtime MCP benchmark analyzer (<code>NMCP-03</code>), UE5/Unity/Godot/Blender preflight &amp; argv-only bridge planner (<code>SPATIAL-05</code>), and per-item license-gated spatial dataset filter (<code>SPATIAL-06</code>).</td>
+</tr>
+<tr>
+<td><a href="../features/native-mcp-core-and-os.html"><code>docs/features/native-mcp-core-and-os.md</code></a></td>
+<td>Core native Rust MCP tool pack (<code>NMCP-04</code>: fs, search, html→md, repo packer, SQL/SSRF guards) and cross-OS accessibility-first control contract (<code>NMCP-05</code>).</td>
+</tr>
+<tr>
+<td><a href="../features/native-mcp-creative-and-ecosystem.html"><code>docs/features/native-mcp-creative-and-ecosystem.md</code></a></td>
+<td>Creative/3D/CAD/GameDev (<code>NMCP-06</code>) and 9-category ecosystem (<code>NMCP-07</code>) MCP policy validators plus token-budgeted deferred schema loader (<code>NMCP-02</code>).</td>
+</tr>
+<tr>
+<td><a href="../features/native-mcp-unified-dispatch.html"><code>docs/features/native-mcp-unified-dispatch.md</code></a></td>
+<td>Unified fail-closed dispatch gate linking <code>native_mcp_registry</code>, deferred schema loader, and <code>NMCP-06/07</code> planners (<code>U37</code>).</td>
+</tr>
+<tr>
+<td><a href="../features/wait-rubrics-and-starter-packs.html"><code>docs/features/wait-rubrics-and-starter-packs.md</code></a></td>
+<td>Non-interrupting parallel <code>WaitBoard</code> (<code>U40</code>), calibrated rubric meta-metrics (<code>U41</code>), <code>lmstudio:</code>/<code>ollama:</code> allow-list aliases, starter packs, and <code>SPEC2PROJ</code> DAG validator (<code>U42</code>).</td>
+</tr>
+<tr>
+<td><a href="../features/wait-pack-http-routes.html"><code>docs/features/wait-pack-http-routes.md</code></a></td>
+<td>Live management-token-gated HTTP routes for <code>WaitBoard</code> atomic persistence (<code>U40</code>), 10-domain starter packs + verified 20-repo HF catalog (<code>PACK-02/03</code>), and <code>SPEC2PROJ</code> DAG planner (<code>PACK-04</code>).</td>
+</tr>
+<tr>
+<td><a href="../features/batch628-flow-state-ring-sweep.html"><code>docs/features/batch628-flow-state-ring-sweep.md</code></a></td>
+<td>Canonical direct-load path dedup, rectified-flow schedules (<code>OGEC-8</code>), hybrid SSM state carry (<code>SWP-R5</code>), audio decoder ring (<code>RCR-12</code>), slice-swept serving planner (<code>RCR-7</code>), and <code>nexus-bench meta-metrics</code> CLI (<code>U41</code>).</td>
+</tr>
+<tr>
+<td><a href="../features/batch629-waitmcp-dynpacks-spec2proj-distill.html"><code>docs/features/batch629-waitmcp-dynpacks-spec2proj-distill.md</code></a></td>
+<td>Dynamic custom domain pack loader (<code>U42</code>), native <code>WaitBoard</code> MCP tools (<code>U40</code>), <code>SPEC2PROJ</code> parallel waves &amp; dry-run scaffold manifest (<code>PACK-04</code>), calibrated rubric distillation gate (<code>RUBRIC-04</code>, <code>nexus-bench distill-gate</code>), and picker-first Desktop <code>WaitPackSpecCard</code> (<code>CCR-2</code>/<code>CCR-3</code>).</td>
+</tr>
+<tr>
+<td><a href="../features/batch630-security-blood-tee-normguard.html"><code>docs/features/batch630-security-blood-tee-normguard.md</code></a></td>
+<td>Zeroed <code>output_norm.weight</code> load-time corruption guard, <code>OWASP LLM06</code> MCP poisoning canary scanner, <code>ring</code> Ed25519 <code>k-of-n</code> MPA export gate, off-hours/holiday anomaly audit, <code>needs</code>/<code>fails</code>/<code>provide</code> pack contracts, offline <code>llms.txt</code>, content-addressed eval cache, affected-test DAG, and H100/B200 GPU TEE profile validator.</td>
+</tr>
+<tr>
+<td><a href="../features/batch631-toolchains-llms10-antigoodhart-rattle.html"><code>docs/features/batch631-toolchains-llms10-antigoodhart-rattle.md</code></a></td>
+<td>Full <code>10/10</code> offline <code>llms.txt</code> cheatsheets, opt-in Blood/FTLC toolchain catalog &amp; dual-compiler release gate, Anti-Goodhart shadow-parity promotion gate, Rattle <code>requires</code>/<code>ensures</code> contract validator, and Desktop <code>WaitPackSpecCard</code> toolchain picker (<code>CCR-2</code>/<code>CCR-3</code>).</td>
+</tr>
+<tr>
+<td><a href="../features/batch632-openlife-kv-smolswarm-media.html"><code>docs/features/batch632-openlife-kv-smolswarm-media.md</code></a></td>
+<td>Phase 1 OpenLife autonomous safety invariants (<code>arXiv:2606.31046</code>), honest 4-bucket HorizonKV accounting (<code>HKV/issues/1</code>), <code>StrideKV</code> <code>s=2</code> batch planner, <code>SmolSwarm</code> async board protocol validator, and opt-in light audio/TTS/video pack descriptors.</td>
+</tr>
+<tr>
+<td><a href="../features/batch633-umfs-heretic-hwtier.html"><code>docs/features/batch633-umfs-heretic-hwtier.md</code></a></td>
+<td><code>NEXUS-UMFS-v1</code> detached model-format sidecar validator, opt-in AGPL-3.0 <code>Heretic</code> CLI-only descriptor/argv builder, 3-axis 20-PU × DDR/HBM × HDD/SSD/NVMe placement (<code>Dory 2.0</code> <code>k</code>-pools, Möbius <code>Γ</code>, <code>BloodV2</code> metadata), and 2026-12-31 <code>CREDITS.md</code> update.</td>
+</tr>
+<tr>
+<td><a href="../features/batch634-octopus-model-yaml-ui.html"><code>docs/features/batch634-octopus-model-yaml-ui.md</code></a></td>
+<td>Clean-room <code>Octopus-SI-OS</code> recomputed grants &amp; offline storage audit, <code>NTI-117</code> <code>model.yaml</code> parser, <code>NTI-111</code>/<code>144</code> prompt framing, <code>ALR-1</code> Engine Protocol v1 schema, and <code>KvUmfsConsentCard</code> (<code>OLLAMA_KV_CACHE_DISK_*</code>, <code>Dory 2.0</code> <code>loop_k</code>, <code>NEXUS-UMFS-v1</code>, <code>Heretic</code> AGPL-3.0 opt-in consent).</td>
+</tr>
+<tr>
+<td><a href="../features/batch637-squaregate-conformance-approval-waitdag.html"><code>docs/features/batch637-squaregate-conformance-approval-waitdag.md</code></a></td>
+<td>Batches 637–638: 4-Corner Square Gate (<code>NBS-12</code>, <code>Black-Hole v7.1</code>, <code>FLM-05</code>, <code>ACC</code>), <code>ALR-1</code>/<code>4</code>/<code>8</code> Engine Protocol v1 info/conformance/tagging, <code>NTI-69</code> approval surface auditor, <code>NTI-53</code>/<code>108</code> diff-explain outline, <code>WAIT-03..06</code>/<code>RTM-15</code>/<code>SWP-17</code> WaitDAG planner &amp; <code>nexus.wait_state.v1</code>, <code>NFL-3</code>/<code>7</code> external model containment (<code>CWE-22</code>/<code>59</code>/<code>918</code>), <code>UNX-QA-12</code> fidelity gate, <code>NTI-99</code>/<code>125</code> Gemini &amp; OpenRouter helpers, and <code>NTI-150</code>/<code>151</code>/<code>154</code> broad-screen &amp; signer grounding helpers.</td>
+</tr>
+<tr>
+<td><a href="../features/batch639-live-waitdag-mcp-resilience.html"><code>docs/features/batch639-live-waitdag-mcp-resilience.md</code></a></td>
+<td>Batch 639 (Wave N4): live management-gated <code>WaitDAG</code> v2 MCP tools &amp; routes (<code>nexus_wait_dag_{plan,step,wake}</code>), redacted <code>.nxcapsule</code> builder, <code>&lt; 2</code>-probe canary demotion, OpenLife safety evaluator, and all-format external model containment integration test.</td>
+</tr>
+<tr>
+<td><a href="../features/shared-prefix-and-adaptive-depth.html"><code>docs/features/shared-prefix-and-adaptive-depth.md</code></a></td>
+<td>Opt-in GQA group scoring (<code>LAT-10</code>), Hydragen LSE merge (<code>RTM-10</code>), Quest KV page selection (<code>SWP-R6</code>), and adaptive-depth / MoE prefetch helpers (<code>SWP-W1/W2/W3/W5</code>).</td>
+</tr>
+<tr>
+<td><a href="../features/spatial-cad-and-emb-helpers.html"><code>docs/features/spatial-cad-and-emb-helpers.md</code></a></td>
+<td>Pure-Rust watertight STL/OBJ/URDF exporters &amp; sandboxed CAD CLI planner (<code>SPATIAL-04</code>), plus error clustering (<code>LRN-10</code>), blackboard (<code>EMB-9</code>), and cliché library (<code>EMB-12</code>).</td>
+</tr>
+<tr>
+<td><a href="../features/spatial-eval-gate.html"><code>docs/features/spatial-eval-gate.md</code></a></td>
+<td><code>Spatial-LoRA</code> vs. base model promotion gate and cold/warm latency scorer (<code>SPATIAL-07</code>).</td>
+</tr>
+<tr>
 <td><a href="../features/nxrepro-capsule.html"><code>docs/features/nxrepro-capsule.md</code></a></td>
 <td>Fourth mode <code>.nxrepro</code> replay capsule (CAP-426, 2026-12-07): record a generation step and replay it token-for-token.</td>
 </tr>
@@ -860,7 +944,7 @@
 </tr>
 <tr>
 <td><a href="../features/nxs-sheets.html"><code>docs/features/nxs-sheets.md</code></a></td>
-<td><code>.nxs</code> plain-text sheets (<code>crates/nexus-sheet</code>, OMS-E1): typed columns with units, column formulas, exact arithmetic, uncertainty, all errors at once.</td>
+<td><code>.nxs</code> plain-text sheets (<code>crates/nexus-sheet</code>, OMS-E1..E10) and the Sheets panel: typed columns with units, column formulas, exact arithmetic, uncertainty, all errors at once.</td>
 </tr>
 <tr>
 <td><a href="../files/nxs-sheet-format.html"><code>docs/files/nxs-sheet-format.md</code></a></td>
@@ -868,7 +952,23 @@
 </tr>
 <tr>
 <td><a href="../commands/nexus-sheet.html"><code>docs/commands/nexus-sheet.md</code></a></td>
-<td><code>nexus-sheet</code> CLI: lint, print, eval, <code>--exact</code>; the agent check loop.</td>
+<td><code>nexus-sheet</code> CLI: lint, print, eval, render reports, <code>--exact</code>, <code>--concise</code>, <code>--json</code>; the agent check loop.</td>
+</tr>
+<tr>
+<td><a href="../commands/cli-golden.html"><code>docs/commands/cli-golden.md</code></a></td>
+<td><code>scripts/cli_golden.py</code>: golden outputs of <code>nexus-sheet print</code>, <code>nexus-bench block</code> and <code>nexus explain</code>; compare, regenerate (OMS-E7).</td>
+</tr>
+<tr>
+<td><a href="../features/file-checkers.html"><code>docs/features/file-checkers.md</code></a></td>
+<td>Checkers for structured files: the <code>nexus</code> agent cannot finish while a file it wrote is broken; <code>nexus check</code> (OMS-E6).</td>
+</tr>
+<tr>
+<td><a href="../files/checker-results.html"><code>docs/files/checker-results.md</code></a></td>
+<td><code>nxs-checkers-v1</code>, the JSON of <code>nexus check --json</code>.</td>
+</tr>
+<tr>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/reports/fit-predictor-measured.md" rel="noopener noreferrer" class="src-link"><code>docs/reports/fit-predictor-measured.md</code></a></td>
+<td>Fit predictor against measured runs, calculated from <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/sheets/fit-predictor.nxs" rel="noopener noreferrer" class="src-link"><code>docs/sheets/fit-predictor.nxs</code></a> (OMS-E5).</td>
 </tr>
 <tr>
 <td><a href="../files/bench-record-formats.html"><code>docs/files/bench-record-formats.md</code></a></td>
@@ -1782,7 +1882,7 @@
 <li><a href="../features/cpu-topology-and-bandwidth.html"><code>features/cpu-topology-and-bandwidth.md</code></a> - CPU topology (sockets, cores, caches, NUMA) and measured memory bandwidth in <code>HardwareProfile</code>; used by Tune for my device (roadmap MDC-1, RTM-1).</li>
 <li><a href="../files/fit-cards.html"><code>files/fit-cards.md</code></a> - signed machine / model / measured fit cards (<code>nexus-fit-card-v1</code>, schema <code>files/fit-card-v1.schema.json</code>) for sharing fit evidence (roadmap RTM-4, arena AR-08).</li>
 <li><a href="../commands/tensor-dedup.html"><code>commands/tensor-dedup.md</code></a> - example tool measuring identical tensor bytes across GGUF files (roadmap RTM-12).</li>
-<li><a href="../features/model-residency-budget.html"><code>features/model-residency-budget.md</code></a> - one memory budget across all loaded models with least-recently-used idle unload (<code>NEXUS_RESIDENCY_BUDGET_MB</code>, roadmap RTM-9).</li>
+<li><a href="../features/model-residency-budget.html"><code>features/model-residency-budget.md</code></a> - one memory budget across all loaded models, idle unload and unload on low memory, all on by default (<code>NEXUS_RESIDENCY_BUDGET_MB</code>, <code>NEXUS_MODEL_IDLE_SECS</code>, <code>NEXUS_MODEL_FREE_FLOOR_MB</code>, roadmap RTM-9).</li>
 <li><a href="../features/latency-fast-paths.html"><code>features/latency-fast-paths.md</code></a> - latency audit fast paths (2026-12-06): spinning worker pool (<code>NEXUS_MATVEC_POOL</code>), attention split by head and exact AVX2 attention, top-k sampler without a full sort, BPE merge with cached ranks; all bit-identical</li>
 <li><a href="../features/suffix-drafter.html"><code>features/suffix-drafter.md</code></a> - BSL-1/2 (2026-12-13, opt-in): indexed suffix drafter (<code>NEXUS_SPECULATIVE=suffix</code>) and match-length draft policy (<code>NEXUS_SPEC_POLICY=bucket</code>) after Basalt's design; output unchanged</li>
 <li><a href="../features/epoch-claim-pool.html"><code>features/epoch-claim-pool.md</code></a> - BSL-5 (2026-12-13, opt-in): <code>NEXUS_MATVEC_POOL=epoch</code>, epoch-tagged job claims and spin-then-yield waits after Basalt's CPU pool; results unchanged</li>
@@ -1816,7 +1916,7 @@
 </tr>
 <tr>
 <td><a href="../commands/nexus-catalog.html"><code>docs/commands/nexus-catalog.md</code></a></td>
-<td><code>nexus-catalog</code>: <code>import-selfhosted</code>, <code>import-markdown</code>, <code>search</code>, <code>stats</code> for the tool catalog; refresh steps.</td>
+<td><code>nexus-catalog</code>: <code>import-selfhosted</code>, <code>import-markdown</code>, <code>search</code>, <code>stats</code>, <code>lists</code>, <code>update</code> for the tool catalog; refresh steps.</td>
 </tr>
 <tr>
 <td><a href="../commands/nexus-settings.html"><code>docs/commands/nexus-settings.md</code></a></td>

@@ -181,11 +181,14 @@ refused.</li>
 <p><a href="https://lean-lang.org" rel="noopener noreferrer" class="ext">Lean</a> is a program that checks mathematical proofs step by step. You write the statement, with the
 word <code>sorry</code> where the proof belongs. A model or a person writes the solution.</p>
 <div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">nexus lean check --challenge challenge.lean --solution solution.lean</code></pre></div>
-<p>NEXUS lets Lean compile both and compares your theorems with those of the solution. Then Lean's
-<strong>kernel</strong>, its small trusted core, checks everything again that the solution adds. Libraries such as Mathlib are trusted
+<p>NEXUS lets Lean compile both. It compares your theorems with those of the solution, and also everything your theorems
+speak of, such as definitions and types. Then Lean's <strong>kernel</strong>, its small trusted core, checks everything again that
+the solution adds. Libraries such as Mathlib are trusted
 as they are. Only Lean's three standard basic assumptions are allowed. A solution is refused if it still says <code>sorry</code>,
 adds an assumption or proves a theorem that differs from yours. The result is kept with fingerprints of both files. It
 says that a machine checked the proof, not that a person did.</p>
+<p><strong>Checked a proof before 26 December 2026?</strong> Check it again. The older rules did not compare every definition. The result
+says which rules were used: <code>nexus-lean-check/2</code> is the new version. The public download still has the old one.</p>
 <p><code>nexus lean mcp</code> offers the same check to other agents as a tool.</p>
 <aside class="callout secure"><p class="callout-title">How it is kept safe</p><div class="callout-body">
 <ul>
@@ -239,6 +242,8 @@ locks the file, but no archived run shows that on Windows yet. Keep the folder w
 <li><strong>Scheduled runs are plain.</strong> They use no roles, plan files, challenges or tools of other programs, and the desktop has no
 view for them.</li>
 <li><strong>Benefit not measured.</strong> No archived run shows that plan files or roles help a real model.</li>
+<li><strong>The proof check is strict.</strong> The solution must repeat your definitions word for word, and its own helpers come after
+them. An open <code>example</code> is refused, so give it a name. Lean 4.17 or newer is needed.</li>
 <li><strong>A check is as good as you write it.</strong> If your tests miss a fault, the challenge misses it too.</li>
 </ul>
 </div></aside>

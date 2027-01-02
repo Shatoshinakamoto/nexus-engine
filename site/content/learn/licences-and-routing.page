@@ -117,7 +117,7 @@ then a listed program with exactly this name. All other names go to Ollama. `GET
 passwords, and `GET /v1/models` names these models too (new).
 
 The chat goes on in the form in which it came, so the program must understand that form. Only addresses on this computer are
-accepted, unless you set `NEXUS_ALLOW_REMOTE_OLLAMA=1`. A list with a `token` belongs in the variable
+accepted, unless you set `NEXUS_ALLOW_REMOTE_OLLAMA`: `1` for other computers over https, `plain-http` also without encryption. A list with a `token` belongs in the variable
 `NEXUS_REGISTERED_ENGINES`: since 26 December the proxy does not start when the option holds one, because other users of the
 computer can read command lines (CWE-214). The licence check does not see these models, and the 9router tab does not
 list them. [Native backends and backports](native-backends-and-backports.html) has an example.

@@ -4,7 +4,7 @@ description: Sheets in .nxs files keep numbers together with their unit and thei
 group: Scores, sharing and licences
 order: 50
 status: partial
-status_note: The program passed its 13 automated tests in the Linux cloud, but it exists only in the source code, no other part of NEXUS reads .nxs files yet, and there is no archived run on Windows or a Mac.
+status_note: The program passed its 13 automated tests in the Linux cloud, but it exists only in the source code, no other part of the engine reads .nxs files yet, and there is no archived run on Windows or a Mac.
 ref: docs/features/nxs-sheets.md, docs/files/nxs-sheet-format.md, docs/commands/nexus-sheet.md
 ---
 # Plain text sheets for measured numbers
@@ -25,7 +25,9 @@ works like a strict bookkeeper: adding seconds to gigabytes is refused with a cl
 | Part | State | How to use it |
 |---|---|---|
 | The program `nexus-sheet` | Only in the source code, not in the public download | Build it, see below |
-| Other parts of NEXUS | None of them reads `.nxs` files yet | Not possible yet |
+| Other parts of the engine | None of them reads `.nxs` files yet | Not possible yet |
+| NEXUS Database | Its program `nxdb` has its own reader for this format, in the source code since 26 December 2026 | [Tables with formulas and units](https://nexus-database-docs.vercel.app/learn/tables.html) |
+| NEXUS P2P IDE | Shows a sheet as a grid | [Sheets and checkers](https://nexus-p2p-ide-docs.vercel.app/docs/sheets-and-checkers.html) |
 
 There is no switch. The program reads one file, prints a result and ends. It writes no files.
 
@@ -104,9 +106,10 @@ cargo build -p nexus-sheet
 The program ends with code 0 when all is well, 1 when the sheet has mistakes, and 2 when the command or the file name is wrong.
 
 :::honest What does not work yet
-- **It stands alone.** The benchmark pages, the desktop and the runtime do not use sheets.
+- **It stands alone.** The benchmark pages, the desktop and the runtime of the engine do not use sheets.
 - **No other units.** Money, length, weight or temperature are missing.
-- **No import.** It does not read CSV or Excel files. You type or paste the table.
+- **No import.** `nexus-sheet` does not read CSV or Excel files. You type or paste the table. For rows in a CSV or Parquet file,
+  use a view in [NEXUS Database](https://nexus-database-docs.vercel.app/learn/tables.html).
 - **Uncertainty is a simple rule.** It treats all values as independent of each other. If two values share the same
   error, the result is wrong. Comparisons such as `>=` ignore the uncertainty.
 - **`estimate` looks only at how the values scatter.** It ignores an uncertainty that the single cells carry.

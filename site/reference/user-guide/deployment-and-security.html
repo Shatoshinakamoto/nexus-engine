@@ -32,12 +32,12 @@
 <nav class="eco" aria-label="NEXUS projects"><div class="eco-in"><span class="eco-h">NEXUS projects</span><a class="eco-link is-here" aria-current="true" href="../../index.html">Engine</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Database</a><a class="eco-link" rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">P2P Network</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">IDE</a></div></nav>
 <div class="shell">
 <nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
-<a class="side-link" href="../../reference/features/index.html">Features (233)</a>
+<a class="side-link" href="../../reference/features/index.html">Features (255)</a>
 <a class="side-link" href="../../reference/configuration/index.html">Configuration (27)</a>
-<a class="side-link" href="../../reference/commands/index.html">Commands (145)</a>
-<a class="side-link" href="../../reference/files/index.html">Files and formats (50)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (146)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (51)</a>
 <a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
-<a class="side-link" href="../../reference/specs/index.html">Specifications (10)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (11)</a>
 <a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (82)</a>
 <a class="side-link" href="../../reference/research/index.html">Research (70)</a>
 <a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
@@ -77,6 +77,16 @@ curl --fail -H <span class="hljs-string">&quot;Authorization: Bearer <span class
 docker compose <span class="hljs-built_in">exec</span> ollama ollama pull llama3.2
 curl --fail -H <span class="hljs-string">&quot;Authorization: Bearer <span class="hljs-subst">$(cat secrets/nexus_p2p_token)</span>&quot;</span> http://127.0.0.1:11435/api/tags</code></pre></div>
 <p>The model download can be several gigabytes. Check available disk space first.</p>
+<p>The proxy sends chats beyond its own container only when <code>NEXUS_ALLOW_REMOTE_OLLAMA</code> allows it. As long as you do not set
+<code>NEXUS_OLLAMA_URL</code>, the Compose file sets it to <code>plain-http</code>, because the traffic to the <code>ollama</code> container stays inside
+the private container network of this computer. If you set <code>NEXUS_OLLAMA_URL</code> yourself, the proxy with
+<code>NEXUS_MOCK_OLLAMA=0</code> does not start until you choose. That also counts for <code>http://ollama:11434</code>, so leave the variable
+unset for that container:</p>
+<ul>
+<li>another computer: use an https address and <code>NEXUS_ALLOW_REMOTE_OLLAMA=1</code></li>
+<li>an Ollama on this computer outside the containers, or another network that nobody else can read:
+<code>NEXUS_ALLOW_REMOTE_OLLAMA=plain-http</code>; the chats are not encrypted on their way</li>
+</ul>
 <p>On PowerShell:</p>
 <div class="code" data-lang="powershell" data-title="powershell"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-variable">$env:NEXUS_MOCK_OLLAMA</span> = <span class="hljs-string">&quot;0&quot;</span>
 docker compose <span class="hljs-literal">--profile</span> ollama up <span class="hljs-literal">--build</span> <span class="hljs-literal">-d</span>
@@ -128,6 +138,11 @@ docker run --<span class="hljs-built_in">rm</span> \
 <td><code>NEXUS_OLLAMA_URL</code></td>
 <td>Upstream Ollama base URL</td>
 <td>Compose service <code>http://ollama:11434</code> when using the profile</td>
+</tr>
+<tr>
+<td><code>NEXUS_ALLOW_REMOTE_OLLAMA</code></td>
+<td>Which addresses beyond the proxy's own container may get your chats: <code>1</code> for https, <code>plain-http</code> for unencrypted HTTP too</td>
+<td>Leave it unset with the <code>ollama</code> container; <code>1</code> for another computer</td>
 </tr>
 <tr>
 <td><code>NEXUS_TOKEN_BUDGET</code></td>
