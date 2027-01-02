@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "ec7e08e1790efd937c4ab8b4c5d8b3c894ef3c399a3b9fd5ddb3535b47c4e7ba",
+   "size": 1458
+  },
+  "command.txt": {
+   "sha256": "187484ba1752d4ab73d07d3db98a773617a1d4d7c1c0983b406b179a44a8abe8",
+   "size": 91
+  },
+  "environment.md": {
+   "sha256": "717811936a1cc92af2a9123e4ad76123a927b45e39751ce1c7011b876ebd5249",
+   "size": 199
+  },
+  "logs/output.log": {
+   "sha256": "42df5797d57088b08b2717ad7916b82f62148b05f385ac4921254a93b2638d3d",
+   "size": 198122
+  },
+  "results/summary.nxs": {
+   "sha256": "33531eb005725070344bddd6b63bf331a81b5b561cb4dc3447cb6162b1ff6e41",
+   "size": 395
+  },
+  "results/summary.txt": {
+   "sha256": "1bf2339d722f16f57eb01a0769abe89a75f58573cd1e64c0fb2804d226da9948",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "0e282257d20088bb25d54e0a8dd93b3cc5cc12cb05e08b47712e9c0430059c54",
+  "run_id": "2027-01-01_142530Z_fourth-mode-wave2-caps_3e777d5"
+ },
+ "run": {
+  "area": "claude-ui",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "d59d1f6bf741979cd059a4cd676620dd90d41fdc",
+  "count_unit": "tests",
+  "date_utc": "2027-01-02T12:08:33Z",
+  "dirty": false,
+  "duration_s": 30.0,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2027-01-02_120833Z_claude-ui_d59d1f6",
+  "kind": "other",
+  "machine": "cloud",
+  "passed": 921,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "easy-use-ui",
+  "shortened_logs": [],
+  "skipped": 2,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Interface tests after waves 625-637",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

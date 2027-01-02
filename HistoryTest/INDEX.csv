@@ -2966,3 +2966,7 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-26_231730Z_e2e_46fad5e,2026-12-26T23:17:30Z,e2e,46fad5e,,cloud container,pass,,,,End-to-end tiers 1 and 2 with the Python libraries
 2026-12-27_001116Z_engine_58efc87,2026-12-27T00:11:16Z,engine,58efc87,claude/safety-repairs-1798325400,cloud container,pass,6493,0,,Workflow run on the merge of main (fa822c1b9) into two safety repairs
 2027-01-01_142530Z_fourth-mode-wave2-caps_3e777d5,2027-01-01T14:25:30Z,fourth-mode-wave2-caps,3e777d5,,user PC (Windows),pass,4,0,0,Wave 2 77 Fourth Mode CAP contract tests
+2027-01-02_120833Z_claude-ui_d59d1f6,2027-01-02T12:08:33Z,claude-ui,d59d1f6,,cloud container,pass,921,0,2,Interface tests after waves 625-637
+2027-01-02_120903Z_claude-ui_d59d1f6,2027-01-02T12:09:03Z,claude-ui,d59d1f6,,cloud container,pass,,,,Browser test after waves 625-637
+2027-01-02_121009Z_claude-ui_d59d1f6,2027-01-02T12:10:09Z,claude-ui,d59d1f6,,cloud container,pass,,,,Keyboard walk after waves 625-637
+2027-01-02_121156Z_claude-rust_d59d1f6,2027-01-02T12:11:56Z,claude-rust,d59d1f6,,cloud container,pass,51,0,0,Desktop job after waves 625-637
