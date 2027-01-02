@@ -1,0 +1,70 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "15be363dd82c6b6e72735819125e700b19b1c22efc96c949c972efca298389e4",
+   "size": 1617
+  },
+  "command.txt": {
+   "sha256": "aec0882717d82ab6946bdaf67b6c2d954969eaeabbd7345d2338fc0b00b95346",
+   "size": 88
+  },
+  "environment.md": {
+   "sha256": "f546a963bcfc9802e1f1fcbc3746b87aa869b8ba4f7ee2f4b9248130a607b753",
+   "size": 195
+  },
+  "logs/nbs617check.sh": {
+   "sha256": "b335fe0ebde8b136e24057af10fd8b77daf9d5b7d4389d627fe9ac34af7c2f70",
+   "size": 872
+  },
+  "logs/output.log": {
+   "sha256": "ed30e5ac8162c69c2c2439046a92d222dfe378e48190ee7de35e26cf57fca1ec",
+   "size": 200750
+  },
+  "results/summary.nxs": {
+   "sha256": "28f98c79578819e0bdd76e2f79b4105ebd9fb5b8c74563b2bf68f9b967ceafb3",
+   "size": 411
+  },
+  "results/summary.txt": {
+   "sha256": "5c90192233c8338c47f1f1c44d91708de0eae4a979fcb1255b11740df692f320",
+   "size": 249
+  }
+ },
+ "previous": {
+  "manifest_sha256": "0e282257d20088bb25d54e0a8dd93b3cc5cc12cb05e08b47712e9c0430059c54",
+  "run_id": "2027-01-01_142530Z_fourth-mode-wave2-caps_3e777d5"
+ },
+ "run": {
+  "area": "bench",
+  "branch_or_pr": "617",
+  "collected_utc": "",
+  "commit": "c235d701f2e5df5f9568eedea9eaddf210a9771d",
+  "count_unit": "tests",
+  "date_utc": "2027-01-02T12:49:14Z",
+  "dirty": false,
+  "duration_s": 681.2,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2027-01-02_124914Z_bench_c235d70",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 356,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "secret": 54
+   }
+  },
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 6,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Benchmark batch on the joint engine base f120f2e74",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
