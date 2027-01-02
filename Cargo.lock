@@ -5364,7 +5364,6 @@ dependencies = [
 name = "nexus-nxdb"
 version = "0.1.0"
 dependencies = [
- "memmap2",
  "nxdb",
  "serde",
  "serde_json",
@@ -5447,7 +5446,6 @@ dependencies = [
  "hex",
  "libc",
  "ring",
- "serde",
  "serde_json",
  "sha2 0.10.9",
  "windows-sys 0.61.2",

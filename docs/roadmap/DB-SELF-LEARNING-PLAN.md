@@ -150,7 +150,7 @@ Database architecture features developers would want
 | LRN-7 | Optional model-written summaries | done 2026-12-12 (opt-in `lessons summarize`, loopback model, grounding check); quality side-by-side is LRN-PC-6 | Side-by-side on 50 lessons (PC) |
 | LRN-8 | Answer feedback adjusts routing | done 2026-12-09 (person-only CLI; synthetic held-out 0.23 to 1.00; real check LRN-PC-3) | Routing accuracy gain on a held-out set |
 | LRN-9 | Signed lesson bundles over the swarm | done 2026-12-09 (bundles, two-DB test, and automatic swarm capability in LRN-9b) | Two-node lab like SL-7b |
-| LRN-10 | Near-duplicate error clustering | real-log check failed 2026-12-12 (precision 0.064, LRN-PC-2): Jaccard removed, hints off by default, shapes keep test/file names; re-measure pending | Precision/recall measured on real error logs |
+| LRN-10 | Near-duplicate error clustering | real-log check failed 2026-12-12 (precision 0.064, LRN-PC-2): Jaccard removed, hints off by default, shapes keep test/file names; re-measure pending; Progress 2027-01-01: pure-Rust normalized clustering & bounded fingerprint buckets in `blackboard_cliche.rs` and `error_cluster_and_blackboard.rs` (`hints_only: true`, `auto_merge_allowed: false`) | Precision/recall measured on real error logs |
 | LRN-11 | Time travel log + routing explanations + read-only SQL views | done 2026-12-09 | Replay equals snapshot; explanation sums equal scores |
 | LRN-PC-1 | Real agent with and without lessons (PC) | not started | Steps/tokens archived |
 | LRN-PC-2 | LRN-10 precision/recall on real error logs (PC) | not started | Numbers archived; threshold kept or changed |
