@@ -4,6 +4,11 @@
 - `crates/nexus-runtime/src/shared_prefix_gqa.rs`: opt-in `gqa_group_scores`, numerically stable `hydragen_lse_merge`, and `quest_select_pages` ([page](features/shared-prefix-and-adaptive-depth.md)).
 - `crates/nexus-runtime/src/adaptive_depth.rs`: opt-in `calm_should_exit`, `layerskip_verify`, `mod_select_tokens`, and RAM-bounded `moe_prefetch_plan`.
 
+## 2027-01-02 - Second pass over the video references (plan only)
+
+### Added
+- [Native tools plan section 13](roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md): what the video-derived code does today, rows `VID-1`..`VID-12`, build steps and three screenshots. No product code changed.
+
 ## 2026-12-30 - Parallel `WaitBoard` (`U40`), rubric meta-metrics (`U41`), external model aliases & starter packs (`U42`)
 
 ### Added
