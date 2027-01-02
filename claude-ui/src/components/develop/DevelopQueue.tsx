@@ -12,6 +12,7 @@
  *          a "Left: ..." triage item for each item not built yet (DevelopConverge.tsx).
  * Explain (NTI-108): a card below it shows the explain outline of the folder's changes or a commit range: each
  *          changed symbol checked / reached / assumed / unexplained, read only (DevelopExplain.tsx).
+ * Plan questions (NTI-165): an open card that is not done offers "Question this plan first" (PlanQuestions.tsx).
  * Inputs: board items, threads and checks. Outputs: develop actions (as the person).
  * Security: plain text rendering (CWE-79); state changes go through the shell's allow-listed actions.
  * Attribution: queue layout after FocusQueue (https://github.com/haelyra/FocusQueue); review-before-done after
@@ -25,6 +26,7 @@ import { Badge, Button, Card, Input, Select, TextArea } from "../ui";
 import DevelopConverge from "./DevelopConverge";
 import DevelopCliWorker from "./DevelopCliWorker";
 import DevelopExplain from "./DevelopExplain";
+import PlanQuestions from "./PlanQuestions";
 import type { DevPanelProps } from "../../views/Develop";
 
 const KINDS: { kind: ItemKind; label: string }[] = [
@@ -128,6 +130,7 @@ function ItemRow({ it, props, compact, edit }: { it: DevItem; props: DevPanelPro
               {it.detail}
             </p>
           ) : null}
+          {it.state !== "done" && it.state !== "cancelled" ? <PlanQuestions it={it} act={props.act} /> : null}
           {edit ? (
             <form
               className="stack"

@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "585ccbcfb8d4e2df00cffff383977dbe86f6eef9f14ea4c294fa509cf49acd90",
+   "size": 2325
+  },
+  "command.txt": {
+   "sha256": "cbd7837f17349dcccb7a5757c0e8ce3fa4badfc6d2a35fa4fb93036a12834b9f",
+   "size": 51
+  },
+  "environment.md": {
+   "sha256": "b57f7bb9d2df264bc9e6544a57f2f476fab45204a64c60d0461c1604de382a77",
+   "size": 136
+  },
+  "logs/new.log": {
+   "sha256": "e6c1aa748938c52e17bfbbb9be331bc3ecb99c20eb831be126728783fa1ece1c",
+   "size": 733
+  },
+  "results/new.json": {
+   "sha256": "625bd12d7721770f2598378fec5d7f66103933a97f407e7e7c06f7415c7e9c61",
+   "size": 339
+  },
+  "results/new.jsonl": {
+   "sha256": "5ac70c3dd8d7b5c3cc201cbba14cfd98b31020d5e569111132bc01456756c10f",
+   "size": 18432
+  },
+  "results/summary.txt": {
+   "sha256": "fdea34928f86fceafeff535db32fc2f32f1db561eecfbed996b16e318a0549de",
+   "size": 235
+  }
+ },
+ "previous": {
+  "manifest_sha256": "0e282257d20088bb25d54e0a8dd93b3cc5cc12cb05e08b47712e9c0430059c54",
+  "run_id": "2027-01-01_142530Z_fourth-mode-wave2-caps_3e777d5"
+ },
+ "run": {
+  "area": "agent-resume-gate",
+  "branch_or_pr": "",
+  "collected_utc": "2027-01-02T12:29:05Z",
+  "commit": "55e546504",
+  "count_unit": "",
+  "date_utc": "2027-01-02T12:29:05Z",
+  "dirty": false,
+  "duration_s": 5400.0,
+  "exit_code": null,
+  "failed": 5,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2027-01-02_122905Z_agent-resume-gate_55e5465",
+  "kind": "eval",
+  "machine": "cloud",
+  "passed": 7,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "Claude (NTI thread)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NTI-144: next step after a resumed session, 12 new sessions, 7B",
+  "verdict": "fail",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

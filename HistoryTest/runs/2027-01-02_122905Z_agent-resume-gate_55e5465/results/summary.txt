@@ -1,0 +1,11 @@
+id: 2027-01-02_122905Z_agent-resume-gate_55e5465
+verdict: fail
+verdict_reason: not recorded
+passed: 7
+failed: 5
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: 5400.0
+commit: 55e546504
+machine: cloud

@@ -215,6 +215,8 @@ export type DevelopAction =
   | "explainProve"
   // NTI-135: plain-English summaries of the change by a model the person picks (core/src/explain_summary.rs).
   | "explainSummarize"
+  // NTI-165: a model the person picks asks what one plan card leaves open (core/src/plan_questions.rs).
+  | "planQuestions"
   | "bypassSet"
   // NTI-41: the "Speed up this project" card (claude-rust core/src/fast_bridge.rs); the model may only read status.
   | "fastStatus"
@@ -458,6 +460,14 @@ export interface ExplainChanges {
   files_cut: number;
 }
 
+/** What makes a change risky to merge, worked out by fixed rules (NTI-165, nexus_codescan::merge_risk). */
+export type MergeRiskLevel = "low" | "medium" | "high";
+export interface MergeRisk {
+  level: MergeRiskLevel;
+  /** Highest level first. `places` are `path` or `path:line`; `more` counts the ones not listed. */
+  signals: { rule: string; level: MergeRiskLevel; why: string; places: string[]; more: number }[];
+}
+
 /** Plain-English summaries of a change (NTI-135, core/src/explain_summary.rs Summary). */
 export interface ExplainSummary {
   /** Who wrote the text, e.g. "model qwen2.5:7b". */
@@ -505,7 +515,7 @@ export interface ProveReport {
   checked_and_reached_caught_pct: number | null;
 }
 
-export type DevelopActResult = { ok: true; value?: unknown; rev?: number; run?: DevCheckRun; scan?: { findings: CreditFinding[]; truncated: boolean; filesRead: number }; compare?: CreditCompareResult; converge?: ConvergeReport; explain?: ExplainOutline; untrackedHint?: boolean; prove?: ProveReport; changes?: ExplainChanges; summary?: ExplainSummary } | DevelopFail;
+export type DevelopActResult = { ok: true; value?: unknown; rev?: number; run?: DevCheckRun; scan?: { findings: CreditFinding[]; truncated: boolean; filesRead: number }; compare?: CreditCompareResult; converge?: ConvergeReport; explain?: ExplainOutline; untrackedHint?: boolean; prove?: ProveReport; changes?: ExplainChanges; risk?: MergeRisk; summary?: ExplainSummary; questions?: string[] } | DevelopFail;
 
 /** NTI-112: one external CLI worker preset (cliWorkerPresets). */
 export interface CliWorkerPreset {

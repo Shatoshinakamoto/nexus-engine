@@ -24,6 +24,7 @@
 
 pub mod explain;
 pub mod explain_view;
+pub mod merge_risk;
 pub mod pentest_catalog;
 
 use serde::Serialize;

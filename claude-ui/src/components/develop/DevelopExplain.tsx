@@ -29,7 +29,7 @@
  */
 
 import { useState } from "react";
-import type { ExplainChanges, ExplainFileDiff, ExplainMark, ExplainOutline, ExplainSummary, ExplainSymbol, ProveReport } from "../../bridge/develop-types";
+import type { ExplainChanges, ExplainFileDiff, ExplainMark, ExplainOutline, ExplainSummary, ExplainSymbol, MergeRisk, MergeRiskLevel, ProveReport } from "../../bridge/develop-types";
 import { EXPLAIN_MARKS, EXPLAIN_SNIPPET_LINES, PROVE_MAX_PATHS, changeWord, diffLineKind, explainCounts, hunksIn, explainSummary, parseProvePaths, proveSummary, snippet, testLine, testRef } from "../../lib/develop";
 import { previewText } from "../../lib/mention";
 import { useBridge } from "../../lib/bridge-context";
@@ -57,6 +57,7 @@ export default function DevelopExplain(props: DevPanelProps) {
   const [shownRange, setShownRange] = useState("");
   const [changes, setChanges] = useState<ExplainChanges | null>(null);
   const [summary, setSummary] = useState<ExplainSummary | null>(null);
+  const [risk, setRisk] = useState<MergeRisk | null>(null);
   const wsId = ws || props.workspaces[0]?.id || "";
 
   /** Asks the shell for the outline once, as the person. */
@@ -72,6 +73,7 @@ export default function DevelopExplain(props: DevPanelProps) {
     }
     setOutline(r.explain ?? null);
     setChanges(r.changes ?? null);
+    setRisk(r.risk ?? null);
     setSummary(null);
     setShownRange(range.trim());
     setUntracked(r.untrackedHint === true);
@@ -96,10 +98,46 @@ export default function DevelopExplain(props: DevPanelProps) {
           </p>
         ) : null}
         {outline ? <SummarizeForm wsId={wsId} projectId={props.projectId} range={shownRange} onDone={setSummary} /> : null}
+        {outline && risk ? <MergeRiskNote risk={risk} /> : null}
         {outline ? <ExplainResult outline={outline} untracked={untracked} wsId={wsId} read={(w, p) => bridge.workspace.read(w, p)} changes={changes} summary={summary} /> : null}
         {outline ? <ProveForm wsId={wsId} projectId={props.projectId} range={shownRange} /> : null}
       </div>
     </Card>
+  );
+}
+
+/** Badge colour per risk level. "low" stays neutral: no rule matched, which is not the same as safe. */
+const RISK_TONE: Record<MergeRiskLevel, "neutral" | "warn" | "danger"> = { low: "neutral", medium: "warn", high: "danger" };
+
+/**
+ * NTI-165 (video row VID-10): what makes this change risky to merge, worked out by fixed rules in the shell
+ * (nexus_codescan::merge_risk), no model asked. Security: paths are plain React text with hidden characters shown
+ * (CWE-79, CWE-451); the note holds no line of the change (CWE-532).
+ */
+export function MergeRiskNote({ risk }: { risk: MergeRisk }) {
+  return (
+    <section className="stack" aria-label="Merge risk">
+      <div className="row small">
+        <strong>Merge risk</strong>
+        <Badge tone={RISK_TONE[risk.level]}>{risk.level}</Badge>
+        <span className="muted">Fixed rules, no model. It does not replace a review.</span>
+      </div>
+      {risk.signals.length ? (
+        <ul className="small">
+          {risk.signals.map((s) => (
+            <li key={s.rule}>
+              <Badge tone={RISK_TONE[s.level]}>{s.level}</Badge> {s.why}{" "}
+              {s.places.map((p, i) => (
+                <code key={`${i}\n${p}`}>{`${previewText(p).text} `}</code>
+              ))}
+              {s.more ? <span className="muted">{`and ${s.more} more`}</span> : null}
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="small muted">No rule matched. That is not a proof that the change is safe.</p>
+      )}
+    </section>
   );
 }
 

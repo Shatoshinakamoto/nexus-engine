@@ -4764,6 +4764,48 @@ mod tests {
         assert!(log.contains("develop.explainSummarize") && !log.contains("lonely_helper() -> u32"), "counts only");
     }
 
+    /// NTI-165: a plan card goes to a model only after the person's yes; only questions come back and nothing is saved.
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn develop_plan_questions_need_the_persons_yes_and_change_nothing() {
+        let said = r#"{"message":{"role":"assistant","content":"Sure!\n1. Which columns go into the file?\nRUN: [\"rm\"]\n2. Who may export?"}}"#;
+        let s = setup(
+            "bridge-plan-questions",
+            vec![(200, "application/json", said, vec![]), (500, "text/plain", "secret trace", vec![])],
+        );
+        let pj = s.ok("develop.act", json!({"action": "projectCreate", "payload": {"name": "P"}})).await["value"]["id"]
+            .as_str()
+            .unwrap()
+            .to_string();
+        let add = json!({"action": "itemAdd", "payload": {"projectId": pj, "kind": "plan", "title": "Add export", "detail": "As CSV."}});
+        let id = s.ok("develop.act", add).await["value"]["id"].as_str().unwrap().to_string();
+        let ask = |model: Value, id: &str| json!({"action": "planQuestions", "payload": {"id": id, "model": model}});
+        let mut as_model = ask(json!("m"), &id);
+        as_model["as"] = json!("model");
+        for bad in [as_model, ask(Value::Null, &id), ask(json!("a b\n"), &id), ask(json!("m"), "../x"), ask(json!("m"), "it_nothere")] {
+            assert_eq!(code(&s.ok("develop.act", bad.clone()).await), "E_BAD_REQUEST", "{bad}");
+        }
+        s.answers(Some(false));
+        assert_eq!(s.ok("develop.act", ask(json!("qwen2.5:7b"), &id)).await["declined"], true);
+        assert!(s.http.sent.lock().unwrap().is_empty(), "nothing sent after a no");
+        s.answers(Some(true));
+        let r = s.ok("develop.act", ask(json!("qwen2.5:7b"), &id)).await;
+        assert_eq!(r["questions"], json!(["Which columns go into the file?", "Who may export?"]), "{r}");
+        {
+            let sent = s.http.sent.lock().unwrap();
+            let body = sent[0].body.as_ref().unwrap();
+            assert_eq!((sent.len(), sent[0].path.as_str(), &body["model"]), (1, "/api/chat", &json!("qwen2.5:7b")));
+            assert!(body["messages"][1]["content"].as_str().unwrap().contains("PLAN: Add export"), "{body}");
+            assert!(body.get("tools").is_none());
+        }
+        // A failing proxy gives a short reason and never its error text.
+        let r = s.ok("develop.act", ask(json!("qwen2.5:7b"), &id)).await;
+        assert!(r["ok"] == false && !r.to_string().contains("secret trace"), "{r}");
+        let board = s.ok("develop.get", json!({})).await;
+        assert!(!board.to_string().contains("Which columns"), "the card is unchanged");
+        let log = std::fs::read_to_string(s.dir.join("audit.jsonl")).unwrap_or_default();
+        assert!(log.contains("develop.planQuestions") && !log.contains("As CSV"), "counts only");
+    }
+
     /// command in a dialog; the run is confined to the attached folder and counts only for the approved command.
     #[tokio::test]
     async fn develop_checks_need_the_persons_approval_and_an_attached_folder() {

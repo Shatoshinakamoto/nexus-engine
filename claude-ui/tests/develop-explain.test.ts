@@ -32,9 +32,10 @@ import {
   snippet,
   testLine,
   testRef,
+  withAnswers,
   withWindowContext,
 } from "../src/lib/develop";
-import { ExplainResult, ProveResult } from "../src/components/develop/DevelopExplain";
+import { ExplainResult, MergeRiskNote, ProveResult } from "../src/components/develop/DevelopExplain";
 
 function sym(name: string, mark: ExplainSymbol["mark"], extra: Partial<ExplainSymbol> = {}): ExplainSymbol {
   return { handle: `shop/src/lib.rs:${name}`, path: "shop/src/lib.rs", name, kind: "fn", start: 1, end: 3, lines: 2, mark, tests: [], uses: [], explained: false, ...extra };
@@ -223,5 +224,32 @@ describe("the change itself and plain-English summaries (NTI-135)", () => {
     if (!g.ok) throw new Error("board");
     const ex = mockDevelopAct("explain", { projectId: g.board.projects[0].id, workspaceId: "ws_1" }, "person");
     assert.ok(ex.ok && ex.changes?.files[0].text.startsWith("@@"), JSON.stringify(ex));
+  });
+});
+
+describe("merge risk and plan questions (NTI-165)", () => {
+  it("names the level, the reasons and the places as plain text", () => {
+    const html = renderToStaticMarkup(
+      createElement(MergeRiskNote, { risk: { level: "high", signals: [{ rule: "tests-removed", level: "high", why: "Tests were taken away.", places: ["tests/<b>x</b>\u202e.rs:4"], more: 2 }] } }),
+    );
+    assert.ok(html.includes("Tests were taken away.") && html.includes("and 2 more") && html.includes("high"));
+    assert.ok(html.includes("tests/&lt;b&gt;x") && !html.includes("<b>x") && !html.includes("\u202e"));
+  });
+  it("says that low is no proof", () => {
+    assert.ok(renderToStaticMarkup(createElement(MergeRiskNote, { risk: { level: "low", signals: [] } })).includes("not a proof"));
+  });
+  it("adds only answered questions to the plan", () => {
+    assert.equal(withAnswers("As CSV.\n", ["Who?", "When?"], ["Admins ", " "]), "As CSV.\n\nDecided before the work started:\nQ: Who?\nA: Admins");
+    assert.equal(withAnswers("", ["Who?"], ["Me"]), "Decided before the work started:\nQ: Who?\nA: Me");
+    assert.equal(withAnswers("As CSV.\n", ["Who?"], [""]), "As CSV.\n");
+  });
+  it("a model cannot question a plan; the preview checks the card and the model name", () => {
+    const g = mockDevelopGet();
+    if (!g.ok) throw new Error("board");
+    const item = g.board.items[0]!;
+    assert.equal((mockDevelopAct("planQuestions", { id: item.id, model: "m" }, "model")).ok, false);
+    assert.equal((mockDevelopAct("planQuestions", { id: "it_none", model: "m" })).ok, false);
+    assert.equal((mockDevelopAct("planQuestions", { id: item.id, model: "a b" })).ok, false);
+    assert.equal((mockDevelopAct("planQuestions", { id: item.id, model: "m" })).ok, true);
   });
 });

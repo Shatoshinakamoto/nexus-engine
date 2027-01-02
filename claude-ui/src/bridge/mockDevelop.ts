@@ -261,7 +261,7 @@ export function mockDevelopAct(action: DevelopAction, p: Record<string, unknown>
     x.rev += 1;
     return { ok: true, value, rev: x.rev };
   };
-  if (model && ["projectRemove", "routingSet", "activityClear", "checkRevoke", "bypassSet", "boardImport", "handoffPreview", "handoffExport", "handoffOpen", "handoffApply", "explainProve", "explainSummarize"].includes(action)) return fail("Only the person can do that.");
+  if (model && ["projectRemove", "routingSet", "activityClear", "checkRevoke", "bypassSet", "boardImport", "handoffPreview", "handoffExport", "handoffOpen", "handoffApply", "explainProve", "explainSummarize", "planQuestions"].includes(action)) return fail("Only the person can do that.");
   // The browser preview has no import (develop_import.rs does it in the app).
   if (action === "boardImport") return fail("Import works in the desktop app.");
   // Sharing a project as a folder (core/src/handoff.rs) needs the system's folder dialog; the preview only counts.
@@ -701,7 +701,20 @@ export function mockDevelopAct(action: DevelopAction, p: Record<string, unknown>
           ],
           files_cut: 0,
         },
+        risk: {
+          level: "medium",
+          signals: [
+            { rule: "no-test-changed", level: "medium", why: "Code changed and no test did.", places: ["src/main.py"], more: 0 },
+            { rule: "unexplained", level: "medium", why: "Changed functions that no test names and nothing explains. Read these first.", places: ["src/main.py:1"], more: 0 },
+          ],
+        },
       };
+    }
+    case "planQuestions": {
+      // NTI-165: the preview has no model; it checks the payload like the shell and shows two example questions.
+      if (!x.items.some((i) => i.id === p.id)) return fail("That card is not on the board.");
+      if (typeof p.model !== "string" || !/^[A-Za-z0-9._:/@-]{1,256}$/.test(p.model)) return fail("Choose a model to ask the questions.");
+      return { ok: true, rev: x.rev, questions: ["How will you check that this is done? (preview example)", "What should happen when it fails? (preview example)"] };
     }
     case "explainSummarize": {
       // NTI-135: the browser preview has no model; it checks the payload like the shell and shows a fixed example

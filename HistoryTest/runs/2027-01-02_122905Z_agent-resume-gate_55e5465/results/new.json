@@ -1,0 +1,27 @@
+{
+ "model": "qwen2.5-7b-instruct-q4_k_m",
+ "sessions_done": 12,
+ "sessions_planned": 12,
+ "seed": 2712,
+ "arms": {
+  "S": {
+   "next_ok": 7,
+   "n": 12,
+   "prompt_tokens_mean": 888.5,
+   "next_ok_by_kind": {
+    "remaining": [
+     4,
+     4
+    ],
+    "verify": [
+     2,
+     4
+    ],
+    "decided": [
+     1,
+     4
+    ]
+   }
+  }
+ }
+}

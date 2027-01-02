@@ -50,7 +50,7 @@ pub struct DiffView {
 }
 
 /// `@@ -a,b +c,d @@`: (old count, new start, new count). A missing count means 1 (unified diff rule).
-fn hunk_header(line: &str) -> Option<(usize, usize, usize)> {
+pub(crate) fn hunk_header(line: &str) -> Option<(usize, usize, usize)> {
     let rest = line.strip_prefix("@@ ")?;
     let mut parts = rest.split_whitespace();
     let old = parts.next()?.strip_prefix('-')?;

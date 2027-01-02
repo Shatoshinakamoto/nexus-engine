@@ -79,6 +79,30 @@ fn desktop_view(mut v: nexus_codescan::explain_view::DiffView) -> nexus_codescan
     v
 }
 
+/// One chat request without tools to the NEXUS proxy on `port`, the same route the desktop chat uses. At most `tokens`
+/// answer tokens, five minutes and 1 MiB (CWE-400).
+fn one_question(port: u16, model: &str, system: &str, user: &str, tokens: u32) -> HttpRequest {
+    let body = json!({
+        "model": model,
+        "stream": false,
+        "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}],
+        "options": {"temperature": 0.2, "num_predict": tokens},
+    });
+    let mut req = HttpRequest::new(port, "POST", "/api/chat", Some(body));
+    req.timeout = Duration::from_secs(300);
+    req.max_bytes = 1 << 20;
+    req
+}
+
+/// The text of the answer to [`one_question`], or a short reason. Security: an error body is not shown (CWE-209).
+fn one_answer(reply: Result<crate::http::HttpReply, BridgeError>) -> Result<String, String> {
+    let reply = reply.map_err(|e| e.message)?;
+    if !(200..300).contains(&reply.status) {
+        return Err(format!("The proxy said {}.", reply.status));
+    }
+    Ok(chat_reply_text(&reply.text))
+}
+
 /// The answer text of a proxy `/api/chat` reply: one JSON object (`stream: false`), or NDJSON lines whose
 /// `message.content` pieces are joined (a proxy that streams anyway). Anything else gives an empty text.
 fn chat_reply_text(body: &str) -> String {
@@ -148,6 +172,9 @@ impl Bridge {
             // after a dialog, never a model's (NIST AC-6, SC-7).
             "explainSummarize" if actor == Actor::Model => Ok(bad_request("Only the person can do that.")),
             "explainSummarize" => self.develop_explain_summarize(&payload).await,
+            // SECURITY: NTI-165 sends a board card to a model: the person's choice only, after a dialog (AC-6, SC-7).
+            "planQuestions" if actor == Actor::Model => Ok(bad_request("Only the person can do that.")),
+            "planQuestions" => self.develop_plan_questions(&payload).await,
             "checkApprove" | "checkRun" | "creditScan" | "importWorkflows" | "converge" | "explain"
                 if actor == Actor::Model =>
             {
@@ -671,7 +698,7 @@ impl Bridge {
 
     /// `explain {workspaceId, range?}` (NTI-108): the explain outline of the attached folder. Without `range`, the
     /// uncommitted changes (`git diff HEAD`); with `range` (`BASE..HEAD` or `BASE`), those commits, read from git's
-    /// objects. Returns `{ok, explain: Outline, untrackedHint}`.
+    /// objects. Returns `{ok, explain: Outline, untrackedHint, changes, risk}` (risk: nexus_codescan::merge_risk, NTI-165).
     /// Security: read only; the range is checked by explain_diff::parse_range (valid_rev, CWE-88); git starts only
     /// after the folder's `.git/config` passed the allow-list and with hardened fixed arguments (CWE-94, CWE-78);
     /// errors are explain_diff's fixed texts (no paths, CWE-209). A model reaches this only inside an open Bypass
@@ -699,8 +726,10 @@ impl Bridge {
         Ok(match r {
             Ok((outline, notes)) => {
                 // NTI-135: the change itself per file for the card's diff view, capped for the window.
+                // NTI-165: the merge-risk note comes from the whole view, before the window's own cap cuts it.
+                let risk = nexus_codescan::merge_risk::assess(&outline, &notes.view);
                 let changes = desktop_view(notes.view);
-                json!({ "ok": true, "explain": outline, "untrackedHint": notes.untracked_hint, "changes": changes })
+                json!({ "ok": true, "explain": outline, "untrackedHint": notes.untracked_hint, "changes": changes, "risk": risk })
             }
             Err(e) => bad_request(e),
         })
@@ -791,20 +820,8 @@ impl Bridge {
         let (port, m2) = (proxy.port, model.clone());
         let summary = blocking(move || {
             let mut chat = |system: &str, user: &str| -> Result<String, String> {
-                let body = json!({
-                    "model": m2,
-                    "stream": false,
-                    "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}],
-                    "options": {"temperature": 0.2, "num_predict": 1200},
-                });
-                let mut req = HttpRequest::new(port, "POST", "/api/chat", Some(body));
-                req.timeout = Duration::from_secs(300);
-                req.max_bytes = 1 << 20;
-                let reply = handle.block_on(http.request(req)).map_err(|e| e.message)?;
-                if !(200..300).contains(&reply.status) {
-                    return Err(format!("The proxy said {}.", reply.status));
-                }
-                Ok(chat_reply_text(&reply.text))
+                let reply = handle.block_on(http.request(one_question(port, &m2, system, user, 1200)));
+                one_answer(reply)
             };
             Ok(es::summarize(&outline, &notes.view, &format!("model {model}"), &mut chat))
         })
@@ -828,6 +845,83 @@ impl Bridge {
         })
         .await;
         Ok(json!({ "ok": true, "summary": summary }))
+    }
+
+    /// `planQuestions {id, model}` (NTI-165, video row VID-10): "Question this plan first". One board card goes to
+    /// `model` through the NEXUS proxy, which asks up to five questions about what the plan leaves open. Returns
+    /// `{ok, questions: [string]}`; an empty list means that the model found nothing open. Nothing is saved here: the
+    /// person's answers go into the card with the ordinary `itemUpdate`.
+    ///
+    /// Security: person only (checked by the caller); the card may go to a cloud model behind the proxy, so a native
+    /// dialog names the model and the size first (NIST AC-3, SC-7, OWASP LLM02). The card is data under a fixed
+    /// system line (OWASP LLM01) and only cleaned questions come back (crate::plan_questions, OWASP LLM05). One call
+    /// with a time limit (CWE-400); the audit line has counts only (AU-2, CWE-532).
+    async fn develop_plan_questions(&self, p: &Value) -> Result<Value, BridgeError> {
+        use crate::plan_questions as pq;
+        let Some(id) = field(p, "id").and_then(Value::as_str).filter(|s| develop::is_id(s)).map(str::to_string) else {
+            return Ok(bad_request("Name the card to question."));
+        };
+        let model = match field(p, "model").and_then(Value::as_str).map(str::trim) {
+            // SECURITY: the same model-name allow-list as the chat (CWE-20).
+            Some(m) if !m.is_empty() && regex::Regex::new(crate::limits::MODEL_NAME).is_ok_and(|r| r.is_match(m)) => {
+                m.to_string()
+            }
+            _ => return Ok(bad_request("Choose a model to ask the questions.")),
+        };
+        let store = self.develop_store();
+        let board = match blocking(move || Ok(store.load())).await? {
+            Ok(b) => b,
+            Err(e) => return Ok(bad_request(e)),
+        };
+        let Some(item) = board.items.iter().find(|i| i.id == id) else {
+            return Ok(bad_request("That card is not on the board."));
+        };
+        // SECURITY: only cards of the same project are named to the model (least data, NIST AC-4).
+        let waits_for: Vec<String> = board
+            .items
+            .iter()
+            .filter(|i| i.project_id == item.project_id && item.depends_on.contains(&i.id))
+            .map(|i| i.title.clone())
+            .collect();
+        let prompt = pq::prompt(item, &waits_for);
+        let proxy = self.service(ServiceId::Proxy);
+        if !proxy.state.is_up() {
+            let msg = "The proxy is not running. Start it on Home first.";
+            return Ok(json!({ "ok": false, "error": msg, "code": "E_UNAVAILABLE" }));
+        }
+        let req = ApprovalRequest {
+            action: "develop.planQuestions".into(),
+            target: id.clone(),
+            title: format!("Send this plan to {} to question it?", crate::describe::quote(&model, 120)),
+            detail: vec![
+                format!("Model: {} (through the NEXUS proxy, like the chat)", crate::describe::quote(&model, 256)),
+                format!("Plan: {}", crate::describe::quote(&item.title, 200)),
+                format!("Sends: the card's text and checklist, about {} characters, in one call", prompt.chars().count()),
+                "If the model is a cloud model, this text leaves this computer.".to_string(),
+            ],
+            body: json!({ "model": model, "id": id, "chars": prompt.chars().count() }),
+            allow_label: Some("Send and question".into()),
+        };
+        let answer = self.deps.approvals.request(&req).await?;
+        if answer.decision != Decision::Allowed {
+            return Ok(declined(answer.decision, "Nothing was sent."));
+        }
+        let reply = self.deps.http.request(one_question(proxy.port, &model, pq::SYSTEM, &prompt, 500)).await;
+        let result = one_answer(reply);
+        let questions = result.as_deref().map(pq::parse).unwrap_or_default();
+        // NIST AU-2: counts only, never the plan or the questions.
+        self.audit(NewAuditEntry {
+            action: "develop.planQuestions".into(),
+            target: id,
+            decision: "allowed".into(),
+            detail: if result.is_ok() { format!("{} question(s)", questions.len()) } else { "the model did not answer".into() },
+            digest: answer.digest.clone(),
+        })
+        .await;
+        Ok(match result {
+            Ok(_) => json!({ "ok": true, "questions": questions }),
+            Err(e) => json!({ "ok": false, "error": e, "code": "E_UNAVAILABLE" }),
+        })
     }
 
     /// `explainProve {workspaceId, range, test, paths?, sample?}` (NTI-108): "prove the marks" on the Develop card.

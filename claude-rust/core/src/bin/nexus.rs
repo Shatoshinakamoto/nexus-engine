@@ -283,6 +283,8 @@ fn explain_usage() -> &'static str {
      \n\
      Marks: checked = a test names it; reached = a checked symbol uses it; assumed = only explained (doc comment,\n\
      commit message, docs); unexplained = neither, review these first. Files come after the code they use.\n\
+     Merge risk (high, medium, low): fixed rules name what needs care (tests taken away, build workflows, locks,\n\
+     migrations, sign-in and key code, switched-off checks, size) with the lines; low is no proof of safety.\n\
      git runs only in a plain repository: if .git/config sets a key that can start a program (fsmonitor, textconv,\n\
      filters, includes, ...), nexus explain refuses and you make the patch yourself and use --diff.\n\
      Exit: 0 ok, 1 write failed, 2 usage error or refused.\n"
@@ -484,6 +486,8 @@ fn explain_cmd(rest: &[String]) -> ExitCode {
         }
         _ => None,
     };
+    // NTI-165: the merge-risk note, worked out by fixed rules from the same diff (no model).
+    let risk = nexus_codescan::merge_risk::assess(&outline, &notes.view);
     let mut text = if json {
         let v = serde_json::to_value(&outline).map(|mut v| {
             if let Some(p) = &proof {
@@ -494,6 +498,7 @@ fn explain_cmd(rest: &[String]) -> ExitCode {
             }
             // NTI-135: the change itself per file (hunks with context).
             v["changes"] = serde_json::to_value(&notes.view).unwrap_or_default();
+            v["risk"] = serde_json::to_value(&risk).unwrap_or_default();
             v
         });
         match v.and_then(|v| serde_json::to_string_pretty(&v)) {
@@ -508,6 +513,7 @@ fn explain_cmd(rest: &[String]) -> ExitCode {
             t.push('\n');
         }
         t.push_str(&outline.to_markdown());
+        t.push_str(&risk.to_markdown());
         if let Some(p) = &proof {
             t.push_str(&prove_markdown(p));
         }

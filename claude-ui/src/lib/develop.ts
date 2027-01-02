@@ -1147,3 +1147,19 @@ export function repoHostLabel(repo: string): string {
   if (!first.includes(".")) return "GitHub";
   return KNOWN_CODE_HOSTS.find((h) => h.host === first)?.name ?? first;
 }
+
+/** Most characters of a board card's text (claude-rust core/src/develop.rs MAX_DETAIL). */
+export const MAX_ITEM_DETAIL = 16_384;
+
+/**
+ * NTI-165: a card's text with the person's answers to the model's questions added at the end. Unanswered questions
+ * are left out; with no answer the text stays as it is.
+ */
+export function withAnswers(detail: string, questions: string[], answers: string[]): string {
+  const said = questions.flatMap((q, i) => {
+    const a = (answers[i] ?? "").trim();
+    return a ? [`Q: ${q}\nA: ${a}`] : [];
+  });
+  if (!said.length) return detail;
+  return `${detail.trimEnd()}${detail.trim() ? "\n\n" : ""}Decided before the work started:\n${said.join("\n")}`;
+}
