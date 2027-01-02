@@ -3025,3 +3025,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2027-01-02_125930Z_lint_666c0cf,2027-01-02T12:59:30Z,lint,666c0cf,,cloud container,pass,,,,Format and clippy for the whole workspace
 2027-01-02_130331Z_desktop_666c0cf,2027-01-02T13:03:31Z,desktop,666c0cf,,cloud container,fail,51,0,0,"NEXUS Desktop: strings, parity and Rust core (the steps after the window tests)"
 2027-01-02_130500Z_distil_2ba04ca,2027-01-02T13:05:00Z,distil,2ba04ca,,cloud container,pass,1,0,,A real lesson killed three times ends with the same adapter as one that ran through (DST-17)
+2027-01-02_133144Z_desktop_059e2b3,2027-01-02T13:31:44Z,desktop,059e2b3,,cloud container,pass,51,0,0,"NEXUS Desktop: the share-records switch, lessons with 100 answers, orders of 2 hours"
