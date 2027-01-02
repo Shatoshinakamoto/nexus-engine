@@ -16,6 +16,7 @@ import { useEffect, useState } from "react";
 import { useBridge } from "../../lib/bridge-context";
 import { toast } from "../../lib/store";
 import { Button, Callout, Card, CodeBlock, Field, Input, Switch, TextArea } from "../ui";
+import { AddFolder } from "../pickers";
 import { IcmBlueprintCard } from "../IcmBlueprintCard";
 import type { DevPanelProps } from "../../views/Develop";
 
@@ -72,6 +73,7 @@ export default function DevelopProject(props: DevPanelProps & { gateway: boolean
           </Field>
           <Field label="Workspace folders (one per line)" htmlFor="dev-pj-ws" hint="Threads pull context from every attached folder listed here, so several repositories can be worked on together.">
             <TextArea id="dev-pj-ws" rows={3} value={folders} onChange={(e) => setFolders(e.target.value)} placeholder={"D:\\Github\\nexus-engine\nD:\\Github\\P2P-AI"} />
+            <AddFolder value={folders} onChange={setFolders} />
           </Field>
           <Field label="Docs folder inside the first workspace" htmlFor="dev-pj-docs" hint="Where “Save to folder” writes brainstorm and research notes.">
             <Input id="dev-pj-docs" value={docs} maxLength={200} onChange={(e) => setDocs(e.target.value)} />

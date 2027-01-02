@@ -19,6 +19,7 @@ import { useBridge } from "../lib/bridge-context";
 import { startedTaskId, type TaskView } from "../lib/desktopTasks";
 import { toast } from "../lib/store";
 import { Badge, Button, CodeBlock, Meter, fmtDuration } from "./ui";
+import { taskErrorText } from "../lib/studioModels";
 
 /** State of one followed task: its latest view and every chunk received so far. */
 export interface RuntimeTask {
@@ -71,7 +72,7 @@ export function useRuntimeTask(): RuntimeTask {
       const r = await bridge.runtime.call<Record<string, unknown>>(action, body);
       setBusy(false);
       if (!r.ok) {
-        if (!r.declined) toast("danger", `${label} was refused`, r.error);
+        if (!r.declined) toast("danger", `${label} was refused`, taskErrorText(r.error));
         return false;
       }
       const tid = startedTaskId(r.data);
@@ -122,7 +123,7 @@ export function TaskStatus({ task, label, showResult = true }: { task: RuntimeTa
         ) : null}
       </div>
       {v.state === "running" && total ? <Meter value={Math.min(v.progress.done, total)} max={total} label={`${label} progress`} /> : null}
-      {v.error ? <span className="small">{v.error}</span> : null}
+      {v.error ? <span className="small">{taskErrorText(v.error)}</span> : null}
       {showResult && v.result ? <CodeBlock code={JSON.stringify(v.result, null, 2)} label={`${label} result`} /> : null}
     </div>
   );

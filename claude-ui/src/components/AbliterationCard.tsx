@@ -8,6 +8,7 @@ import { useMemo, useState } from "react";
 import { ModelPicker, ModelSpecBadges, useLocalModelSpecs } from "./ModelPicker";
 import { suggestVariantName, validateAbliterationPlan, type AbliterationForm } from "../lib/abliteration";
 import { Badge, Button, Callout, Card, CodeBlock, Field, Input, Select, Switch } from "./ui";
+import { NumberInput } from "./pickers";
 
 const CONTRAST_SETS = [
   { value: "standard-refusal-contrast-v1", label: "Standard refusal contrast pairs (v1, benign vs over-refused)" },
@@ -94,23 +95,23 @@ export function AbliterationCard() {
           </Field>
           <Field label="Residual-stream layer range" hint="Inclusive start and end layers whose writer matrices (o_proj, down_proj) are projected">
             <div className="row" style={{ gap: 8 }}>
-              <Input
+              <NumberInput
                 aria-label="Abliteration start layer"
-                inputMode="numeric"
                 value={form.startLayer}
                 onChange={(e) => {
                   setPreviewJson(null);
                   setForm({ ...form, startLayer: e.target.value });
                 }}
+                min={0} step={1}
               />
-              <Input
+              <NumberInput
                 aria-label="Abliteration end layer"
-                inputMode="numeric"
                 value={form.endLayer}
                 onChange={(e) => {
                   setPreviewJson(null);
                   setForm({ ...form, endLayer: e.target.value });
                 }}
+                min={0} step={1}
               />
             </div>
           </Field>

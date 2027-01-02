@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "6ac8c8fda3fb75f306251f4c0e4d45265cc425eeda08701c01cf22ad6a0ed6a5",
+   "size": 1541
+  },
+  "command.txt": {
+   "sha256": "bd1a87dc721ada50804ba15cbfb5e8782959d1152e100b2d39b27268402316ea",
+   "size": 82
+  },
+  "environment.md": {
+   "sha256": "911f4618ac562404287117c865a76415cd467d42de31c2bf1538082a9f134742",
+   "size": 193
+  },
+  "logs/output.log": {
+   "sha256": "a28b2eb82cab8694e468f0835d7237eadf3571687683b42c6e4a4ad89b2b2720",
+   "size": 23672
+  },
+  "results/summary.nxs": {
+   "sha256": "267e547d0f7dd6311379b9b3c9b74e0de91daa95f8d82d374e09aeb8189b9ccc",
+   "size": 412
+  },
+  "results/summary.txt": {
+   "sha256": "92cec295271de2e129409f9e8558e2544b2b8c82a27eb180a924795fddc3e3a8",
+   "size": 284
+  }
+ },
+ "previous": {
+  "manifest_sha256": "9d4956bdc0fb294dab25919be5a33bbe33919ce68f48e01b2c4b3904084e81c4",
+  "run_id": "2027-01-02_135738Z_claude-ui_22946be"
+ },
+ "run": {
+  "area": "e2e",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "22946becaba60ed1d78abd26fd7e0a5c670753d4",
+  "count_unit": "",
+  "date_utc": "2027-01-02T15:08:16Z",
+  "dirty": false,
+  "duration_s": 49.8,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2027-01-02_150816Z_e2e_22946be",
+  "kind": "other",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "easy-use-ui",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "End-to-end tiers 1 and 2 on the corrected joint base",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

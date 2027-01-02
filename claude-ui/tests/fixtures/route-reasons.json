@@ -1,0 +1,459 @@
+[
+  {
+    "kind": "program",
+    "why": "the standard address other programs use; the Chat, Studio and Models pages offer the same through the app",
+    "routes": [
+      "/api/*",
+      "/embedding",
+      "/llm",
+      "/mcp",
+      "/sdapi/*",
+      "/system",
+      "/v1/assistants*",
+      "/v1/audio/*",
+      "/v1/chat/completions",
+      "/v1/completions",
+      "/v1/embeddings",
+      "/v1/images/generations",
+      "/v1/messages",
+      "/v1/rerank",
+      "/v1/responses",
+      "/v1/threads*",
+      "/v1/nexus/tokens/count",
+      "/v1/nexus/swarm/chat/completions"
+    ]
+  },
+  {
+    "kind": "program",
+    "why": "called by the workers of a distributed run; the person starts and follows the run on Workflows",
+    "routes": [
+      "/v1/nexus/workflows/*",
+      "/v1/nexus/distributed/*"
+    ]
+  },
+  {
+    "kind": "program",
+    "why": "called by other computers of a swarm or a mesh, or by the parts of a split model",
+    "routes": [
+      "/v1/nexus/public/catdb/*",
+      "/v1/nexus/pipe/*",
+      "/v1/nexus/latent/exchange",
+      "/v1/nexus/tasks/slice-merge",
+      "/v1/nexus/slices/telemetry",
+      "/v1/nexus/mesh/*",
+      "/v1/nexus/records/remote",
+      "/v1/nexus/wire",
+      "/v1/nexus/handoff/plan"
+    ]
+  },
+  {
+    "kind": "program",
+    "why": "the app itself uses it when it starts, stops or asks",
+    "routes": [
+      "/nexus/shutdown",
+      "/v1/nexus/shutdown",
+      "/v1/nexus/supervisor*",
+      "/v1/nexus/mcp/approvals*",
+      "/nexus/offline",
+      "/v1/nexus/helpers"
+    ]
+  },
+  {
+    "kind": "twin",
+    "why": "a page shows the same facts through another route",
+    "routes": [
+      "/nexus/artifacts*",
+      "/nexus/events",
+      "/nexus/hardware/profile",
+      "/nexus/models/*",
+      "/nexus/p2p/*",
+      "/v1/nexus/artifacts/*"
+    ]
+  },
+  {
+    "kind": "twin",
+    "why": "a live stream; the pages read the same facts page by page",
+    "routes": [
+      "/v1/nexus/telemetry/*",
+      "/v1/nexus/daemon/*",
+      "/v1/nexus/jobs/events",
+      "/v1/nexus/sweep/stream",
+      "/v1/nexus/convert/stream",
+      "/v1/nexus/stream/state-patch",
+      "/v1/nexus/debug/breakpoint*"
+    ]
+  },
+  {
+    "kind": "twin",
+    "why": "Studio and the Model Workshop start this work as a task that can be followed and stopped",
+    "routes": [
+      "/v1/nexus/image/generate",
+      "/v1/nexus/audio/generate*",
+      "/v1/nexus/video/generate",
+      "/v1/nexus/speech/generate/stream",
+      "/v1/nexus/jobs/*",
+      "/v1/nexus/convert/*",
+      "/v1/nexus/converter/sandboxed",
+      "/v1/nexus/models/carve",
+      "/v1/nexus/models/merge-delta",
+      "/v1/nexus/sweeps/*"
+    ]
+  },
+  {
+    "kind": "developer",
+    "why": "a description of a feature for programmers: fields, limits and formats",
+    "routes": [
+      "/v1/nexus/audio/contract",
+      "/v1/nexus/av/contract",
+      "/v1/nexus/image/contract",
+      "/v1/nexus/realtime/*",
+      "/v1/nexus/speech/contract",
+      "/v1/nexus/speech/protocol",
+      "/v1/nexus/video/contract",
+      "/v1/nexus/vision/contract",
+      "/v1/nexus/dialects",
+      "/v1/nexus/capabilities/*",
+      "/v1/nexus/contracts/*",
+      "/v1/nexus/ports/evaluate",
+      "/v1/nexus/models/manifest"
+    ]
+  },
+  {
+    "kind": "developer",
+    "why": "a building block for programs that run inside NEXUS; it has no meaning on its own for a person",
+    "routes": [
+      "/v1/nexus/layer/*",
+      "/v1/nexus/state/*",
+      "/v1/nexus/context/pack",
+      "/v1/nexus/airlock/ingest",
+      "/v1/nexus/dispatch",
+      "/v1/nexus/graphs/*",
+      "/v1/nexus/epistemic/*",
+      "/v1/nexus/engrams/*",
+      "/v1/nexus/embodb/tool",
+      "/v1/nexus/atlas/map",
+      "/v1/nexus/nxdb/*",
+      "/v1/nexus/router/*",
+      "/v1/nexus/slices/configure",
+      "/v1/nexus/slices/pin",
+      "/v1/nexus/slices/resize-inflight",
+      "/v1/nexus/mcp/tools*",
+      "/v1/nexus/mcp/wasi/*",
+      "/v1/nexus/speculative/preview",
+      "/v1/nexus/av/plan",
+      "/v1/nexus/physics/*",
+      "/v1/nexus/privacy/*",
+      "/v1/nexus/jarvis/*",
+      "/v1/nexus/staff/*",
+      "/v1/nexus/uacl/*",
+      "/v1/nexus/diagnostics/decentralized",
+      "/v1/nexus/p2p/control/options"
+    ]
+  },
+  {
+    "kind": "developer",
+    "why": "a check of a proof, a record or a release, for tests and audits",
+    "routes": [
+      "/v1/nexus/verify/*",
+      "/v1/nexus/repro/pack",
+      "/v1/nexus/models/verify-merkle",
+      "/v1/nexus/swarm/bench/*",
+      "/v1/nexus/eval/canary",
+      "/v1/nexus/conversions/lineage",
+      "/v1/nexus/isolation",
+      "/v1/nexus/metadata/sanitize",
+      "/v1/nexus/tools/review*",
+      "/v1/nexus/speech/score",
+      "/v1/nexus/speech/reports",
+      "/v1/nexus/production/eval-report*",
+      "/v1/nexus/production/modification-record",
+      "/v1/nexus/production/eu-ai-act-export",
+      "/v1/nexus/production/signing-key"
+    ]
+  },
+  {
+    "kind": "twin",
+    "why": "a person adds documents, asks and opens the quoted place in Model Workshop, Category database; it keeps them on disk, this index only until the runtime stops",
+    "routes": [
+      "/v1/nexus/documents/*"
+    ]
+  },
+  {
+    "kind": "program",
+    "why": "the training run itself adds checked rows, exports them and thins them out; Memory, Training data shows, filters and removes them",
+    "routes": [
+      "/v1/nexus/datasets/append",
+      "/v1/nexus/datasets/ledger-export*",
+      "/v1/nexus/datasets/export-eval",
+      "/v1/nexus/datasets/compact",
+      "/v1/nexus/production/datasets/import",
+      "/v1/nexus/harvest/*"
+    ]
+  },
+  {
+    "kind": "program",
+    "why": "a store of named values for agents that work together; people have projects in Chat for this (UIX-19)",
+    "routes": [
+      "/v1/nexus/workspaces/*",
+      "/v1/nexus/state/workspace/enable"
+    ]
+  },
+  {
+    "kind": "program",
+    "why": "a companion program or an agent registers itself and fetches its messages with its own key; NEXUS Desktop shows its own messages",
+    "routes": [
+      "/v1/nexus/notify/*"
+    ]
+  },
+  {
+    "kind": "twin",
+    "why": "Shared skills shows every line of the same file",
+    "routes": [
+      "/v1/nexus/skills/inspect"
+    ]
+  },
+  {
+    "kind": "developer",
+    "why": "a helper model that only speeds up answers at temperature 0 outside the shared scheduler; a choice in Chat would promise more than it does",
+    "routes": [
+      "/v1/nexus/adapters/draft"
+    ]
+  },
+  {
+    "kind": "developer",
+    "why": "a building block with raw numbers of adapter weights; Model Workshop trains, adds and combines add-ons from files",
+    "routes": [
+      "/v1/nexus/skills/compose",
+      "/v1/nexus/adapters/*"
+    ]
+  },
+  {
+    "kind": "twin",
+    "why": "Talk in Chat finds the pauses itself while a person speaks",
+    "routes": [
+      "/v1/nexus/audio/vad"
+    ]
+  },
+  {
+    "kind": "program",
+    "why": "another program sets the folder of its own session, inside folders that the operator named; Chat projects and Develop pick their folder in the app",
+    "routes": [
+      "/nexus/sessions/fs-root"
+    ]
+  },
+  {
+    "kind": "program",
+    "why": "a file watcher or another program adds text to a running answer with an id that only it has",
+    "routes": [
+      "/v1/nexus/authors/*"
+    ]
+  },
+  {
+    "kind": "developer",
+    "why": "plans for outside programs that would run models; none is packaged yet, so there is nothing to install",
+    "routes": [
+      "/v1/nexus/backends/*"
+    ]
+  },
+  {
+    "kind": "program",
+    "why": "it only checks a task and starts nothing; a person starts the browser agent in Tools",
+    "routes": [
+      "/v1/nexus/browser-agent/run"
+    ]
+  },
+  {
+    "kind": "twin",
+    "why": "Memory, Learn a site changes the settings that are safe to change in a window; the whole file stays with the operator",
+    "routes": [
+      "/v1/nexus/catdb/sites/config"
+    ]
+  },
+  {
+    "kind": "twin",
+    "why": "Models, Discover asks Hugging Face through the app",
+    "routes": [
+      "/v1/nexus/hub/lookup"
+    ]
+  },
+  {
+    "kind": "program",
+    "why": "the runtime plans and reserves memory itself when it loads a model; a person sets the limit in Models, This computer",
+    "routes": [
+      "/v1/nexus/memory/*"
+    ]
+  },
+  {
+    "kind": "twin",
+    "why": "Models, Discover and the model cards show how well a model fits",
+    "routes": [
+      "/v1/nexus/fit"
+    ]
+  },
+  {
+    "kind": "developer",
+    "why": "checks a target for answer times against numbers that a test run measured",
+    "routes": [
+      "/v1/nexus/tuner/sla"
+    ]
+  },
+  {
+    "kind": "developer",
+    "why": "an experimental layer that is not joined to the model that answers in Chat, so a screen would promise an effect it does not have",
+    "routes": [
+      "/v1/nexus/growth/*",
+      "/v1/nexus/self-train/*",
+      "/v1/nexus/grow/determined-size"
+    ]
+  },
+  {
+    "kind": "twin",
+    "why": "a conversation that runs inside the runtime; Chat has undo, going back, branches and settings for its own conversations",
+    "routes": [
+      "/v1/nexus/sessions/*"
+    ]
+  },
+  {
+    "kind": "twin",
+    "why": "each rule is switched by itself, with its own warning; one click for all of them would skip those warnings",
+    "routes": [
+      "/v1/nexus/media/safeguards/preset"
+    ]
+  },
+  {
+    "kind": "twin",
+    "why": "Studio, Gallery and Photo tools send files, show the finished works with their checks, and ask before a job starts",
+    "routes": [
+      "/v1/nexus/media/*",
+      "/v1/nexus/production/outputs*",
+      "/v1/nexus/production/consent-check",
+      "/v1/nexus/production/safety-check",
+      "/v1/nexus/production/safety-status",
+      "/v1/nexus/production/text"
+    ]
+  },
+  {
+    "kind": "twin",
+    "why": "taking a consent back on the consent page does the same",
+    "routes": [
+      "/v1/nexus/production/consent/quarantine"
+    ]
+  },
+  {
+    "kind": "program",
+    "why": "a training or conversion job records its own result and licence",
+    "routes": [
+      "/v1/nexus/production/components*"
+    ]
+  },
+  {
+    "kind": "developer",
+    "why": "one compose step for programs; Model Workshop, Bundle .nxm makes, opens and changes combined models",
+    "routes": [
+      "/v1/nexus/composites/operate",
+      "/v1/nexus/composites/prompt-help/plan",
+      "/v1/nexus/composites/licence-pool"
+    ]
+  },
+  {
+    "kind": "developer",
+    "why": "joins layers of two models as an experiment; the result has to be trained before it is useful",
+    "routes": [
+      "/v1/nexus/chimera/*"
+    ]
+  },
+  {
+    "kind": "twin",
+    "why": "Talk in Chat runs the same three steps and shows each of them",
+    "routes": [
+      "/v1/nexus/voice/*"
+    ]
+  },
+  {
+    "kind": "program",
+    "why": "numbers of a picture for search programs; in Chat a person asks about a picture",
+    "routes": [
+      "/v1/nexus/vision/*"
+    ]
+  },
+  {
+    "kind": "open",
+    "why": "copy a voice with consent; it needs an extra helper program that is only offered for Linux",
+    "row": "UIX-38",
+    "routes": [
+      "/v1/nexus/audio/voice-clone"
+    ]
+  },
+  {
+    "kind": "developer",
+    "why": "several answers from one prompt in one pass, for programs; Chat has no control for it yet",
+    "routes": [
+      "/v1/nexus/alternatives"
+    ]
+  },
+  {
+    "kind": "open",
+    "row": "UIX-40",
+    "why": "added on 2026-12-28 to 2027-01-02 with no control on a screen yet",
+    "routes": [
+      "/v1/nexus/approval-surface/audit",
+      "/v1/nexus/bench/anti-goodhart-gate",
+      "/v1/nexus/black-hole/self-cost",
+      "/v1/nexus/conversion-fidelity/evaluate",
+      "/v1/nexus/diff-explain/outline",
+      "/v1/nexus/engine/benchmark-tag",
+      "/v1/nexus/engine/conformance",
+      "/v1/nexus/engine/info",
+      "/v1/nexus/external-models/audit",
+      "/v1/nexus/fair-economics/check",
+      "/v1/nexus/frontmatter/ground-signers",
+      "/v1/nexus/gemini/translate",
+      "/v1/nexus/grants/recompute",
+      "/v1/nexus/heretic/descriptor",
+      "/v1/nexus/heretic/plan",
+      "/v1/nexus/hw/evaluate-placement",
+      "/v1/nexus/kv-umfs/consent",
+      "/v1/nexus/kv/stride-plan",
+      "/v1/nexus/kv/validate-receipt",
+      "/v1/nexus/media-packs",
+      "/v1/nexus/model-yaml/validate",
+      "/v1/nexus/openlife/controller-evaluate",
+      "/v1/nexus/openlife/evaluate",
+      "/v1/nexus/openrouter/validate-catalog",
+      "/v1/nexus/packs",
+      "/v1/nexus/packs/llms-txt",
+      "/v1/nexus/packs/validate-contract",
+      "/v1/nexus/packs/validate-custom",
+      "/v1/nexus/prompts/frame",
+      "/v1/nexus/rattle/validate-contract",
+      "/v1/nexus/resilience/canary-probe",
+      "/v1/nexus/resilience/repro-capsule",
+      "/v1/nexus/safety/broad-screen-eval",
+      "/v1/nexus/security/anomaly-eval",
+      "/v1/nexus/security/mcp-poison-scan",
+      "/v1/nexus/security/mpa-verify",
+      "/v1/nexus/spec2proj/affected-tests",
+      "/v1/nexus/spec2proj/plan",
+      "/v1/nexus/spec2proj/scaffold",
+      "/v1/nexus/square-gate/evaluate",
+      "/v1/nexus/storage/audit-policy",
+      "/v1/nexus/swarm/validate-board",
+      "/v1/nexus/tee/validate-profile",
+      "/v1/nexus/toolchains",
+      "/v1/nexus/toolchains/check-release",
+      "/v1/nexus/umfs/validate",
+      "/v1/nexus/wait-dag/live-step",
+      "/v1/nexus/wait-dag/live-wake",
+      "/v1/nexus/wait-dag/mcp-call",
+      "/v1/nexus/wait-dag/plan",
+      "/v1/nexus/wait-dag/select",
+      "/v1/nexus/wait-dag/validate-state",
+      "/v1/nexus/waits",
+      "/v1/nexus/waits/:id",
+      "/v1/nexus/waits/event",
+      "/v1/nexus/waits/mcp-call",
+      "/v1/nexus/waits/mcp-tools",
+      "/v1/nexus/waits/ready"
+    ]
+  }
+]

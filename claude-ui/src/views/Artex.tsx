@@ -20,13 +20,14 @@
  */
 
 import { useCallback, useEffect, useState } from "react";
+import { TurnOn } from "../components/TurnOn";
 import { Badge, Button, Callout, Card, CodeBlock, Field, Input, Page, Skeleton, Stat, TextArea } from "../components/ui";
 import { useBridge } from "../lib/bridge-context";
 import { toast } from "../lib/store";
 
-/** The shell never passes NEXUS_ variables of its own environment on to the proxy, so the text names the way that works. */
+/** The app passes only what was switched on in Settings › Extra features to the proxy, so the text names that way first. */
 const ARTEX_OFF =
-  "ARTEX is off on the proxy. The proxy that this app starts never has it. Stop that one and start nexus-proxy by hand with NEXUS_ARTEX=1, NEXUS_ARTEX_ENDPOINT, NEXUS_ARTEX_TOKEN and NEXUS_ARTEX_AUTHORIZED set.";
+  "ARTEX is off on the proxy. Turn it on in Settings › Extra features with the address and token of your server, then start the proxy again. A proxy that you start yourself takes NEXUS_ARTEX=1, NEXUS_ARTEX_ENDPOINT, NEXUS_ARTEX_TOKEN and NEXUS_ARTEX_AUTHORIZED instead.";
 
 /** Shape of GET /v1/nexus/artex/status (no secrets). All fields optional for forward-compatibility. */
 interface ArtexStatus {
@@ -175,14 +176,7 @@ export function ArtexView() {
             This panel is opt-in and off by default. The native guardrail and clean-room orchestrator ship with NEXUS;
             the adapter only reaches an ARTEX instance you run yourself.
           </p>
-          <CodeBlock
-            code={[
-              "export NEXUS_ARTEX=1",
-              "export NEXUS_ARTEX_ENDPOINT=http://127.0.0.1:8787   # your own ARTEX server",
-              "export NEXUS_ARTEX_TOKEN=...                         # from your secrets manager",
-              'export NEXUS_ARTEX_AUTHORIZED="engagement-1234"      # the authorization you hold',
-            ].join("\n")}
-          />
+          <TurnOn />
         </Card>
       ) : (
         <>

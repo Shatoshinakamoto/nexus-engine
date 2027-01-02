@@ -197,6 +197,15 @@ pub fn validate_chat_request(input: &Value) -> Result<Value, BridgeError> {
         }
         Some(_) => return Err(bad("The store name is not valid.".into())),
     }
+    // UIX-23: the add-on picked for this chat (`nexus_adapter`). SECURITY: an update digest only (CWE-20); the runtime
+    // answers with it only when it is in the library of this model, which holds verified updates only (CWE-345).
+    match r.get("adapter") {
+        None | Some(Value::Null) => {}
+        Some(Value::String(id)) if id.len() == 64 && id.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b)) => {
+            body["nexus_adapter"] = Value::String(id.clone())
+        }
+        Some(_) => return Err(bad("The add-on is not valid.".into())),
+    }
     if !options.is_empty() {
         body["options"] = Value::Object(options);
     }
@@ -954,6 +963,17 @@ mod tests {
         }
         // SECURITY: paths, upper case, over-long names and non-strings are refused (CWE-22, CWE-20).
         for bad in [json!("../x"), json!("a/b"), json!("Docs"), json!("x".repeat(49)), json!(3), json!(["a"])] {
+            assert!(validate_chat_request(&req(bad.clone())).is_err(), "{bad}");
+        }
+    }
+
+    #[test]
+    fn an_add_on_is_named_by_its_digest_only() {
+        let req = |a: Value| json!({"model": "m", "messages": [{"role": "user", "content": "hi"}], "adapter": a});
+        let id = "0a".repeat(32);
+        assert_eq!(validate_chat_request(&req(json!(id))).unwrap()["nexus_adapter"], json!(id));
+        assert!(validate_chat_request(&req(Value::Null)).unwrap().get("nexus_adapter").is_none());
+        for bad in [json!(""), json!("0A".repeat(32)), json!("../x"), json!("0a".repeat(33)), json!(3)] {
             assert!(validate_chat_request(&req(bad.clone())).is_err(), "{bad}");
         }
     }

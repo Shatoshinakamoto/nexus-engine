@@ -61,9 +61,12 @@ flowchart LR
   prefix fraction (1.0 = identical output). Every round runs every configuration once (paired, interleaved), so
   drift hits all of them alike; the median is reported.
 - RAM = model file size + KV bytes held. `max_ram_gb` and `min_quality_floor` (default 0.95) filter configs.
-- `evidence.memory_bandwidth_gb_s` is a measured streaming-read rate over a 64 MiB buffer; `bandwidth_bound_tok_per_sec` =
-  bandwidth / weight bytes. When nothing reaches the target, `infeasibility` gives the shortfall and names the
-  bandwidth bound when the target is above it.
+- `evidence.memory_bandwidth_gb_s` is the read rate of all processor threads over a 256 MiB buffer (`mem_bandwidth`, read
+  once per process). `bandwidth_bound_tok_per_sec` is that rate divided by the weight bytes, or `null` when a setting
+  without drafting was faster: then a token does not read the whole file, and the quotient is no limit. Until 2026-12-26
+  one thread read single bytes, so the limit was many times too low. When nothing reaches the target, `infeasibility`
+  gives the shortfall and names the bandwidth bound when there is one and the target is above it.
+- In NEXUS Desktop: Runtime › Device tuner › Measure a model on this computer.
 
 ### CAP-554 atlas
 - Tensors are grouped by slice key `L{n}.{role}` (`blk.N.` GGUF and `model.layers.N.` HF names) or `global.{role}`.

@@ -1,3 +1,4 @@
+//! **Not connected (PRC-78):** no program, route or page uses this module yet; only its tests or examples do.
 // =============================================================================
 // File: crates/nexus-runtime/src/browser_agent_loop_guards.rs
 // Purpose: Pure-Rust, bounded browser-agent safety and navigation guards

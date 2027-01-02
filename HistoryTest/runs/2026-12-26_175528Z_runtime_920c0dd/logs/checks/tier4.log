@@ -1,0 +1,15 @@
+Starting NEXUS Engine E2E Test Run (12 test(s), run_id=run_1798307313457_9720)...
+[PASS] T4-01 (1084.4ms) - Multi-turn Software Engineering agent session with 20 MCP tools, Airlock slicing, and subgoal scrubbing
+[PASS] T4-02 (88.4ms) - Production incident log investigation: 3,000-token log Airlock -> regex & section slicing -> episodic recall
+[PASS] T4-03 (412.9ms) - Agent loop recovery & contradiction resolution: Failure Memory blocks retry -> fallback tool -> supersedes edge
+[PASS] T4-04 (103.7ms) - Declarative multi-step data pipeline with Airlock intermediate step and destructive gate pause
+[PASS] T4-05 (476.2ms) - Streaming OpenAI (/v1/chat/completions SSE) and Ollama (/api/chat NDJSON) client session with secret redaction (F-24)
+[PASS] T4-06 (818.8ms) - Full Track 2 model compilation and ternary runtime pipeline (.safetensors & .gguf -> compile_weights.py -> nexus-ir -> nexus-ternary)
+[PASS] T4-07 (652.6ms) - Track 1 + Track 2 unified helper workflow: ternary helper inference powering tool routing and Airlock
+[PASS] T4-08 (2912.4ms) - DevOps operator full lifecycle via nexus-cli (status -> tools register -> tools route -> airlock query -> graph inspect -> benchmark)
+[PASS] T4-09 (346.5ms) - Full comparative benchmark evaluation (benchmarks/baseline-runner): Vanilla Ollama vs NEXUS-CT vs Track 2 Ternary
+[PASS] T4-10 (323.3ms) - End-to-end security, compliance, and audit scenario (CLAUDE.md NIST/STIG/OWASP/CWE verification)
+[PASS] T4-11 (618.6ms) - Session-scoped episodic recall and artifact TTL lifecycle across two sequential sessions
+[PASS] T4-12 (576.4ms) - High-concurrency multi-agent proxy stress and transactional SQLite WAL integrity scenario (8 workers)
+------------------------------------------------------------------------------
+E2E Run Complete: total=12, passed=12, failed=0, duration=8490.9ms

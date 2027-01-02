@@ -19,6 +19,7 @@ import {
   validateOmniRouteUrl,
   type RouterComparisonEntry,
 } from "../lib/routerComparison";
+import { useTab } from "../lib/places";
 
 /** Measured results. Empty until a program measures the routers and this page can load its result file. */
 const MEASURED: readonly RouterComparisonEntry[] = [];
@@ -31,7 +32,7 @@ function ms(value: number | undefined): string {
 }
 
 export function OmniRouteView() {
-  const [tab, setTab] = useState("compare");
+  const [tab, setTab] = useTab<string>("omniroute", "compare");
   const [omniUrl, setOmniUrl] = useState("http://127.0.0.1:20128");
   const urlCheck = useMemo(() => validateOmniRouteUrl(omniUrl, false), [omniUrl]);
   const rows = useMemo(() => comparisonRows(MEASURED), []);

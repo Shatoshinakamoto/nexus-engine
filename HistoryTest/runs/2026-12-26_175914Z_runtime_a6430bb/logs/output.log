@@ -1,0 +1,43 @@
+warning: unused workspace dependency `nexus-ir`
+  --> Cargo.toml:96:1
+   |
+96 | nexus-ir = { path = "crates/nexus-ir" }
+   | ^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_dependencies` is set to `warn` by default
+help: consider removing the workspace dependency `nexus-ir`
+warning: unused workspace dependency `nexus-proxy`
+  --> Cargo.toml:95:1
+   |
+95 | nexus-proxy = { path = "crates/nexus-proxy" }
+   | ^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `nexus-proxy`
+warning: unused field `authors` in `workspace.package`
+  --> Cargo.toml:88:1
+   |
+88 | authors = ["NEXUS Engine Contributors"]
+   | ^^^^^^^
+   |
+   = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
+help: consider removing the field `workspace.package.authors`
+warning: workspace (manifest) generated 3 warnings
+   Compiling nexus-runtime v0.1.0 (/home/user/nexus-engine/crates/nexus-runtime)
+    Finished `test` profile [unoptimized] target(s) in 2m 26s
+     Running tests/desktop_routes.rs (target/debug/build/nexus-runtime/26b49c7ea50c790c/out/desktop_routes-26b49c7ea50c790c)
+
+running 4 tests
+test update_aggregate_on_the_command_line_accepts_a_nexus_base ... ok
+test grow_scan_lists_a_model_and_a_grow_job_publishes_a_deeper_one ... ok
+test updates_verify_against_a_model_and_an_aggregate_job_combines_them ... ok
+test lora_job_trains_inspects_and_installs_an_adapter_over_http ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.28s
+
+     Running tests/desktop_tasks_server.rs (target/debug/build/nexus-runtime/c9ec9c182d9b1fca/out/desktop_tasks_server-c9ec9c182d9b1fca)
+
+running 1 test
+test desktop_tasks_cover_slices_gpu_updates_and_media ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.56s
+

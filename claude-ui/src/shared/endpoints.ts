@@ -45,6 +45,9 @@ function obj(body: unknown): Record<string, unknown> {
 
 const enc = encodeURIComponent;
 
+/** The key of a training row's source: a lineage hash or a peer's public key, as the runtime stores them. */
+const SOURCE_KEY = /^[A-Za-z0-9._:+/=-]{1,256}$/;
+
 /** Media safety rule ids (`ms-` and lower-case words), as the runtime declares them. */
 const MEDIA_RULE_ID = /^ms-[a-z0-9-]{1,60}$/;
 
@@ -97,6 +100,32 @@ function taskId(b: unknown): string {
   // SECURITY: a task id is one path segment of the runtime's own shape; anything else is refused (CWE-22).
   if (!/^task_[0-9a-f]{24}$/.test(id)) throw new Error("Invalid task_id");
   return id;
+}
+
+function outputId(b: unknown): string {
+  const id = param(obj(b).id, "");
+  // SECURITY: an output id is one path segment of the runtime's own shape; anything else is refused (CWE-22).
+  if (!/^out_[0-9a-f]{16}$/.test(id)) throw new Error("Invalid output id");
+  return id;
+}
+
+/** The path that reads a media turn, or one of its jobs (LTX-E14, LTX-D1). */
+function mediaTurnPath(b: unknown): string {
+  const o = obj(b);
+  // SECURITY: the runtime's own id shape, so nothing here can add another query field (CWE-20, CWE-74).
+  if (typeof o.turn !== "string" || !/^[A-Za-z0-9._-]{1,64}$/.test(o.turn)) throw new Error("Invalid turn");
+  const n = o.number;
+  if (n === undefined) return `/v1/nexus/jobs/media-turn?turn=${o.turn}`;
+  if (typeof n !== "number" || !Number.isInteger(n) || n < 1 || n > 64) throw new Error("Invalid number");
+  return `/v1/nexus/jobs/media-turn?turn=${o.turn}&number=${n}`;
+}
+
+/** The path of one stored output (LTX-D2). */
+function outputPath(b: unknown): string {
+  const id = obj(b).output;
+  // SECURITY: exactly the runtime's id shape, so the path can't leave the route (CWE-22).
+  if (typeof id !== "string" || !/^out_[0-9a-f]{16}$/.test(id)) throw new Error("Invalid output");
+  return `/v1/nexus/production/outputs/${id}`;
 }
 
 function wfJobId(b: unknown): string {
@@ -472,6 +501,10 @@ export const RUNTIME_ENDPOINTS: Record<RuntimeAction, Builder> = {
   adaptersList: () => ({ method: "GET", path: "/v1/nexus/adapters" }),
   // SECURITY: the runtime verifies the `.nxu` against the exact base before it can change any answer (CWE-345).
   adapterSet: (b) => ({ method: "POST", path: "/v1/nexus/adapters", body: pick(obj(b), ["model", "job_id", "path"]) }),
+  // UIX-23: add-ons a chat can choose. The runtime verifies each one against the model first (CWE-345).
+  adapterLibrary: () => ({ method: "GET", path: "/v1/nexus/adapters/library" }),
+  adapterLibraryAdd: (b) => ({ method: "POST", path: "/v1/nexus/adapters/library", body: pick(obj(b), ["model", "job_id", "path"]) }),
+  adapterLibraryRemove: (b) => ({ method: "POST", path: "/v1/nexus/adapters/library/remove", body: pick(obj(b), ["model", "update_id"]) }),
   updateInspect: (b) => ({ method: "POST", path: "/v1/nexus/updates/inspect", body: pick(obj(b), ["job_id", "path"]) }),
   // Model growth (owner 2026-11-30). SECURITY: the runtime checks every path (absolute, no "..", no link, GGUF
   // only), digests the plan's models, needs `confirmed` and applies the growth limits (CWE-22, CWE-400).
@@ -580,14 +613,19 @@ export const RUNTIME_ENDPOINTS: Record<RuntimeAction, Builder> = {
     for (const k of ["licence", "publisher", "score_type", "sort", "fits"]) if (o[k] !== undefined) q.set(k, param(o[k], ""));
     if (o.max_bytes !== undefined) q.set("max_bytes", String(intParam(o.max_bytes, 1, 1_000_000_000_000_000)));
     for (const k of ["min_score", "min_type_score"]) if (o[k] !== undefined) q.set(k, String(intParam(o[k], 1, 1000)));
-    for (const k of ["pq", "bench_verified"]) if (o[k] === true) q.set(k, "true");
+    for (const k of ["pq", "bench_verified", "with_proof"]) if (o[k] === true) q.set(k, "true");
     if (o.latest === false) q.set("latest", "false");
+    if (o.trusted === true) q.set("trusted", "true");
     return { method: "GET", path: `/v1/nexus/swarm/share/search?${q.toString()}` };
   },
   shareManifest: (b) => ({ method: "GET", path: `/v1/nexus/swarm/share/manifest?cid=${enc(param(obj(b).cid, ""))}` }),
   // CSH-44: how a listed adapter fits the models installed here (read-only), and hashing one chosen model once.
   shareFit: (b) => ({ method: "GET", path: `/v1/nexus/swarm/share/fit?cid=${enc(param(obj(b).cid, ""))}` }),
   shareFitHash: (b) => ({ method: "POST", path: "/v1/nexus/swarm/share/fit", body: pick(obj(b), ["cid", "model"]) }),
+  // CSH-28: what the signed test records of a listed or installed item say (read-only).
+  shareProof: (b) => ({ method: "GET", path: `/v1/nexus/swarm/share/proof?cid=${enc(param(obj(b).cid, ""))}` }),
+  // CSH-47: what a newer version of an installed item changes (read-only).
+  shareChanges: (b) => ({ method: "GET", path: `/v1/nexus/swarm/share/changes?from=${enc(param(obj(b).from, ""))}&to=${enc(param(obj(b).to, ""))}` }),
   // CSH-46/48: what is installed from the community and what uses it; use an item, stop using it, remove its copy.
   // SECURITY: only the listed keys pass (CWE-915); the runtime checks every value again. shareUse and shareRemove are
   // SENSITIVE_RUNTIME_ACTIONS. `model` is the file id of a fit row in shareUse, a served model name in shareStopUse.
@@ -595,6 +633,42 @@ export const RUNTIME_ENDPOINTS: Record<RuntimeAction, Builder> = {
   shareUse: (b) => ({ method: "POST", path: "/v1/nexus/swarm/share/use", body: pick(obj(b), ["manifest", "model"]) }),
   shareStopUse: (b) => ({ method: "POST", path: "/v1/nexus/swarm/share/stop", body: pick(obj(b), ["cid", "model"]) }),
   shareRemove: (b) => ({ method: "POST", path: "/v1/nexus/swarm/share/remove", body: pick(obj(b), ["cid"]) }),
+  // CSH-54/57: trusted publisher keys and the page of one key. CSH-50: votes. Only the listed keys pass (CWE-915); the
+  // runtime checks every value again. shareVote is a SENSITIVE_RUNTIME_ACTION: a vote is public.
+  sharePublishers: () => ({ method: "GET", path: "/v1/nexus/swarm/share/publishers" }),
+  sharePublisherSet: (b) => ({ method: "POST", path: "/v1/nexus/swarm/share/publishers", body: pick(obj(b), ["key", "action", "name"]) }),
+  sharePublisher: (b) => ({ method: "GET", path: `/v1/nexus/swarm/share/publisher?key=${enc(param(obj(b).key, ""))}${obj(b).mature === true ? "&mature=true" : ""}` }),
+  shareVotes: (b) => ({ method: "GET", path: `/v1/nexus/swarm/share/votes?cid=${enc(param(obj(b).cid, ""))}` }),
+  shareVotesAsk: (b) => ({ method: "POST", path: "/v1/nexus/swarm/share/votes", body: pick(obj(b), ["cid"]) }),
+  shareVote: (b) => ({ method: "POST", path: "/v1/nexus/swarm/share/vote", body: pick(obj(b), ["cid", "works", "with", "note"]) }),
+  // CSH-51/52: keep an item available, who else does, the space for shared items. shareKeep is a
+  // SENSITIVE_RUNTIME_ACTION: it serves the item to others, and the promise can be public.
+  shareKeeps: () => ({ method: "GET", path: "/v1/nexus/swarm/share/keep" }),
+  shareKeep: (b) => ({ method: "POST", path: "/v1/nexus/swarm/share/keep", body: pick(obj(b), ["cid", "days", "announce"]) }),
+  shareKeepStop: (b) => ({ method: "POST", path: "/v1/nexus/swarm/share/keep/stop", body: pick(obj(b), ["cid"]) }),
+  shareKeepers: (b) => ({ method: "POST", path: "/v1/nexus/swarm/share/keepers", body: pick(obj(b), ["cid"]) }),
+  // The installed items that too few people keep, and whether this computer may keep such items by itself.
+  // shareHelp is a SENSITIVE_RUNTIME_ACTION: promises are then made and shown on the hub without a click.
+  shareNeeded: () => ({ method: "POST", path: "/v1/nexus/swarm/share/needed", body: {} }),
+  shareHelp: (b) => ({ method: "POST", path: "/v1/nexus/swarm/share/keep/help", body: pick(obj(b), ["on"]) }),
+  shareSpace: (b) => ({ method: "POST", path: "/v1/nexus/swarm/share/space", body: pick(obj(b), ["cap_gb"]) }),
+  // CSH-55: a report about an item to the authority of the person's hub. SENSITIVE_RUNTIME_ACTION: it sends their words.
+  shareReport: (b) => ({ method: "POST", path: "/v1/nexus/swarm/share/report", body: pick(obj(b), ["cid", "reason", "note"]) }),
+  // CSH-49: what goes with a listed item (cid) or with an installed model (model); without either, the installed models.
+  shareRelated: (b) => {
+    const o = obj(b);
+    const q = new URLSearchParams();
+    // SECURITY: only these keys, each length-capped and encoded (CWE-74); the runtime checks every value.
+    if (o.cid !== undefined) q.set("cid", param(o.cid, ""));
+    if (o.model !== undefined) q.set("model", param(o.model, ""));
+    if (o.mature === true) q.set("mature", "true");
+    const s = q.toString();
+    return { method: "GET", path: `/v1/nexus/swarm/share/related${s ? `?${s}` : ""}` };
+  },
+  // CSH-53: the items of a collection.
+  shareCollection: (b) => ({ method: "GET", path: `/v1/nexus/swarm/share/collection?cid=${enc(param(obj(b).cid, ""))}` }),
+  // CSH-31: scores by kind of computer.
+  shareHardware: (b) => ({ method: "GET", path: `/v1/nexus/swarm/share/hardware?cid=${enc(param(obj(b).cid, ""))}` }),
   shareList: (b) => ({ method: "POST", path: "/v1/nexus/swarm/share/list", body: pick(obj(b), ["manifest"]) }),
   // NBS-47: the smallest installed model that meets a minimum score on this computer (read-only; management token).
   // SECURITY: only these query keys are built, each length-capped and encoded (CWE-74); the runtime validates values.
@@ -624,7 +698,7 @@ export const RUNTIME_ENDPOINTS: Record<RuntimeAction, Builder> = {
     method: "POST",
     path: "/v1/nexus/swarm/share/pack",
     body: pick(obj(b), [
-      "source", "kind", "name", "version", "title", "summary", "licence", "categories", "tags", "mature",
+      "source", "items", "kind", "name", "version", "title", "summary", "licence", "categories", "tags", "mature",
       "pointer_only", "source_urls", "apply_redaction", "hybrid", "dry_run",
     ]),
   }),
@@ -729,8 +803,29 @@ export const RUNTIME_ENDPOINTS: Record<RuntimeAction, Builder> = {
   imageStart: (b) => ({
     method: "POST",
     path: "/v1/nexus/tasks/image",
-    body: pick(obj(b), ["prompt", "width", "height", "steps", "seed", "decode"]),
+    // UIX-14 added everything after `decode`; the runtime refuses what the chosen kind of picture cannot use.
+    // SECURITY: a picture from outside (`init_image_base64`) can show a real person. The runtime refuses it without a
+    // valid consent record of the face-identity kind (`consent_id`, CWE-862, UNX-SR-22).
+    body: pick(obj(b), ["prompt", "width", "height", "steps", "seed", "decode", "task", "init_output_id", "init_image_base64", "consent_id", "strength", "negative_prompt", "guidance", "picture_guidance", "sampler", "adapters"]),
   }),
+  // Studio recipes and the memory plan (docs/features/studio-recipes.md, LTX-D1, LTX-E7). SECURITY: documented keys only
+  // (CWE-915), also inside `ask` and `job`; the runtime checks every value again. A plan is a question: the keys that
+  // would allow a Brave job (`mode`, `confirmed`) are not passed on, because the window never starts a job with them.
+  mediaRecipes: () => ({ method: "GET", path: "/v1/nexus/media/recipes" }),
+  mediaTurnQueue: (b) => {
+    const body = pick(obj(b), ["turn", "key", "recipe", "ask", "from"]);
+    body.ask = pick(obj(body.ask), ["prompt", "avoid", "seed", "strength", "settings"]);
+    return { method: "POST", path: "/v1/nexus/jobs/media-turn", body };
+  },
+  mediaTurnGet: (b) => ({ method: "GET", path: mediaTurnPath(b) }),
+  mediaPlan: (b) => {
+    const body = pick(obj(b), ["job", "resident", "allow_preview", "allow_sliced"]);
+    body.job = pick(obj(body.job), ["engine", "width", "height", "steps", "frames", "decode", "attention"]);
+    return { method: "POST", path: "/v1/nexus/media/plan", body };
+  },
+  generatorsGet: () => ({ method: "GET", path: "/v1/nexus/generators" }),
+  outputsList: () => ({ method: "GET", path: "/v1/nexus/production/outputs" }),
+  outputGet: (b) => ({ method: "GET", path: outputPath(b) }),
   tasksList: () => ({ method: "GET", path: "/v1/nexus/tasks" }),
   taskGet: (b) => {
     const id = taskId(b);
@@ -740,6 +835,58 @@ export const RUNTIME_ENDPOINTS: Record<RuntimeAction, Builder> = {
     return { method: "GET", path: `/v1/nexus/tasks/${id}?from=${from}` };
   },
   taskCancel: (b) => ({ method: "POST", path: `/v1/nexus/tasks/${taskId(b)}/cancel`, body: {} }),
+  // UIX-14 / UIX-15: what pictures can be made here, and the gallery. Deleting is a SENSITIVE_RUNTIME_ACTION.
+  imageOptions: () => ({ method: "GET", path: "/v1/nexus/image/options" }),
+  galleryList: () => ({ method: "GET", path: "/v1/nexus/gallery" }),
+  galleryItem: (b) => ({ method: "GET", path: `/v1/nexus/gallery/${outputId(b)}` }),
+  galleryVerify: (b) => ({ method: "POST", path: "/v1/nexus/production/verify-output", body: { id: outputId(b) } }),
+  // UIX-16: training rows and data files. SECURITY: only the listed keys pass, each capped and encoded (CWE-74, CWE-915);
+  // a removal needs one exact source key, so an empty text can never match rows without one; the file name is checked
+  // again by the runtime, which keeps it inside the models folder (CWE-22). trainingRowsRemove is a sensitive action.
+  trainingRows: (b) => {
+    const o = obj(b);
+    const q = new URLSearchParams();
+    for (const k of ["license", "domain"]) if (o[k] !== undefined) q.set(k, param(o[k], ""));
+    q.set("offset", String(intParam(o.page, 1, 10_000) * 50 - 50));
+    q.set("limit", "50");
+    return { method: "GET", path: `/v1/nexus/datasets/ledger?${q.toString()}` };
+  },
+  trainingRowsRemove: (b) => {
+    const key = obj(b).lineage_or_peer;
+    if (typeof key !== "string" || !SOURCE_KEY.test(key)) throw new Error("Invalid source key");
+    return { method: "POST", path: "/v1/nexus/datasets/unlearn", body: { lineage_or_peer: key } };
+  },
+  trainingFileCheck: (b) => ({ method: "POST", path: "/v1/nexus/datasets/import", body: pick(obj(b), ["format", "member"]) }),
+  galleryRemove: (b) => ({ method: "POST", path: "/v1/nexus/gallery/remove", body: { id: outputId(b) } }),
+  // UIX-14: consent records. SECURITY: adding and revoking are SENSITIVE_RUNTIME_ACTIONS (native question + audit); the
+  // window can only add an unrevoked record of the picture kind (CWE-915), and the runtime refuses an unwritten one.
+  mediaConsents: () => ({ method: "GET", path: "/v1/nexus/media/consent" }),
+  mediaConsentAdd: (b) => ({ method: "POST", path: "/v1/nexus/media/consent", body: { ...pick(obj(b), ["id", "subject", "purpose", "granted_date"]), scope: "face-identity", written: obj(b).written === true } }),
+  mediaConsentRevoke: (b) => ({ method: "POST", path: "/v1/nexus/media/consent/revoke", body: pick(obj(b), ["id", "date"]) }),
+  // UIX-23: the printed text of one picture; the runtime checks the picture and the model name.
+  ocrRead: (b) => ({ method: "POST", path: "/v1/nexus/ocr", body: pick(obj(b), ["image", "model"]) }),
+  // UIX-38: the AI-generated mark of a file. The shell turns the base64 text into the raw bytes that the route takes.
+  verifyFile: (b) => ({ method: "POST", path: "/v1/nexus/production/verify-file", body: pick(obj(b), ["data"]) }),
+  // UIX-23: make a shared skill out of a namespace and keep one that was received. SECURITY: documented keys only
+  // (CWE-915). `bench` is never sent, so the runtime keeps a received skill in quarantine (NIST SI-3). Export and import
+  // are SENSITIVE actions (native confirmation + audit).
+  meshConfig: () => ({ method: "GET", path: "/v1/nexus/mesh/config" }),
+  meshSkillExport: (b) => ({ method: "POST", path: "/v1/nexus/skills/export", body: pick(obj(b), ["namespace", "name", "version", "tags", "include_rows", "include_claims"]) }),
+  meshSkillImport: (b) => ({ method: "POST", path: "/v1/nexus/skills/import", body: pick(obj(b), ["capsule_b64"]) }),
+  // UIX-17: how fast an installed model runs here with different settings. The runtime runs one at a time (CWE-400).
+  tunerProfile: (b) => ({ method: "POST", path: "/v1/nexus/tuner/profile", body: pick(obj(b), ["model", "target_tok_per_sec", "max_tokens", "repeats"]) }),
+  // UIX-38: the runtime's own settings back to their defaults. A SENSITIVE action; takes no values.
+  runtimeConfigReset: () => ({ method: "POST", path: "/v1/nexus/runtime/config/reset", body: {} }),
+  // UIX-38: change the parts of a combined model (.nxm bundle). SENSITIVE actions; documented keys only (CWE-915).
+  compositeAdd: (b) => ({ method: "POST", path: "/v1/nexus/composites/add-component", body: pick(obj(b), ["container_name", "add"]) }),
+  compositeRemove: (b) => ({ method: "POST", path: "/v1/nexus/composites/remove-component", body: pick(obj(b), ["container_name", "component_id"]) }),
+  compositeRelink: (b) => ({ method: "POST", path: "/v1/nexus/composites/relink", body: pick(obj(b), ["container_name", "blob_sha256", "new_rel_path"]) }),
+  compositeUndo: (b) => ({ method: "POST", path: "/v1/nexus/composites/rollback", body: pick(obj(b), ["container_name"]) }),
+  compositeCompact: (b) => ({ method: "POST", path: "/v1/nexus/composites/compact", body: pick(obj(b), ["container_name"]) }),
+  // UIX-13: the background jobs the window can list, stop and continue.
+  jobsList: () => ({ method: "GET", path: "/v1/nexus/jobs" }),
+  jobCancel: (b) => ({ method: "POST", path: `/v1/nexus/jobs/${jobId(b)}/cancel`, body: {} }),
+  jobResume: (b) => ({ method: "POST", path: `/v1/nexus/jobs/${jobId(b)}/resume`, body: {} }),
   // Network training and adapter generations (NT-09). SECURITY: documented keys only (CWE-20, CWE-915); both
   // changes are SENSITIVE_RUNTIME_ACTIONS (native confirmation + audit). A generation change is limited to the four
   // actions the window offers; adding a generation from a file stays in Updates / the command line, so no path

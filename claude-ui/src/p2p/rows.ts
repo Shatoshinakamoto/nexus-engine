@@ -21,6 +21,8 @@ export interface KeyUse {
   total_tokens: number;
   requests: number;
   monthly_cap: number | null;
+  /** The lowest trust of the nodes that see this key's prompts; "" is the gateway's default. */
+  min_trust: "" | "private" | "trusted" | "public";
 }
 
 /** Well-formed key rows only, at most 500. */
@@ -36,6 +38,7 @@ export function keyUseRows(v: unknown): KeyUse[] {
       total_tokens: typeof k.total_tokens === "number" && Number.isFinite(k.total_tokens) ? k.total_tokens : 0,
       requests: typeof k.requests === "number" && Number.isFinite(k.requests) ? k.requests : 0,
       monthly_cap: typeof k.monthly_cap === "number" && Number.isFinite(k.monthly_cap) ? k.monthly_cap : null,
+      min_trust: k.min_trust === "private" || k.min_trust === "trusted" || k.min_trust === "public" ? k.min_trust : "",
     }));
 }
 

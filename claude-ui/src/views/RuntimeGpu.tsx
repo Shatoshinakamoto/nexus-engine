@@ -18,7 +18,10 @@
  */
 
 import { useState } from "react";
-import { Badge, Button, Callout, Card, Field, Input, KeyValues, Select, TextArea, fmtBytes } from "../components/ui";
+import { Badge, Button, Callout, Card, Field, KeyValues, Select, TextArea, fmtBytes } from "../components/ui";
+import { NeedsService } from "../components/NeedsService";
+import { NumberInput } from "../components/pickers";
+import { numberChoices } from "../lib/pickers";
 import { ModelPicker, ModelSpecBadges, useLocalModelSpecs } from "../components/ModelPicker";
 import { TaskStatus, useRuntimeTask } from "../components/TaskStatus";
 import { useBridge } from "../lib/bridge-context";
@@ -130,7 +133,7 @@ export function Gpu() {
         One Q8_0 matrix of a model can run on a GPU while everything else stays on the CPU. Use it to check that your GPU
         gives the same answers and to measure the effect; it does not yet speed up whole models.
       </Callout>
-      {!runtimeUp ? <Callout tone="warn">Start the NEXUS runtime (Home, or Settings › Services) to check GPUs.</Callout> : null}
+      <NeedsService to="check GPUs" />
       <Card
         title="GPU adapters"
         subtitle="Every graphics adapter the runtime can use, each with a strict parity test"
@@ -234,8 +237,8 @@ export function Gpu() {
           </Field>
           <Field label="GPU buffer budget (MiB) and tokens" hint="Budget for that matrix only (1-65536); tokens 1-128">
             <div className="row" style={{ gap: 8 }}>
-              <Input aria-label="GPU buffer budget" value={form.bufferMb} onChange={(e) => setForm({ ...form, bufferMb: e.target.value })} />
-              <Input aria-label="Benchmark tokens" value={form.tokens} onChange={(e) => setForm({ ...form, tokens: e.target.value })} />
+              <NumberInput aria-label="GPU buffer budget" value={form.bufferMb} onChange={(e) => setForm({ ...form, bufferMb: e.target.value })} min={1} step={64} choices={numberChoices([64,128,256,512], "MB")} />
+              <NumberInput aria-label="Benchmark tokens" value={form.tokens} onChange={(e) => setForm({ ...form, tokens: e.target.value })} min={1} step={8} choices={numberChoices([8,16,32,64], "tokens")} />
             </div>
           </Field>
         </div>

@@ -18,7 +18,7 @@
 //! Dependencies: serde_json, regex, crate::js.
 
 use regex::Regex;
-use serde_json::{Map, Value};
+use serde_json::{json, Map, Value};
 use std::sync::LazyLock;
 
 use crate::js::{
@@ -114,6 +114,14 @@ fn telemetry_recent_path(base: &str, o: &Map<String, Value>) -> Result<String, S
 
 static TASK_ID: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"^task_[0-9a-f]{24}$").expect("static pattern"));
+
+/// Ids of stored outputs: `out_` + 16 lowercase hex characters (runtime `media_output_registry::is_valid_output_id`).
+static OUTPUT_ID: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"^out_[0-9a-f]{16}$").expect("static pattern"));
+
+/// The key of a training row's source: a lineage hash or a peer's public key (`SOURCE_KEY` in endpoints.ts).
+static SOURCE_KEY: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"^[A-Za-z0-9._:+/=-]{1,256}\z").expect("static pattern"));
 
 static PEER_ID: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"^[A-Za-z0-9._-]{1,64}$").expect("static pattern"));
@@ -212,6 +220,48 @@ fn nxdb_config_body(o: &Map<String, Value>) -> Result<Map<String, Value>, String
         body.insert("stores".into(), Value::Array(cut));
     }
     Ok(body)
+}
+
+/// The path that reads a media turn, or one of its jobs (the same rule as mediaTurnPath in claude-ui endpoints.ts).
+///
+/// # Errors
+/// `"Invalid turn"` or `"Invalid number"`.
+///
+/// # Security
+/// The turn has the runtime's own id shape, so nothing here can add another query field (CWE-20, CWE-74).
+fn media_turn_path(o: &Map<String, Value>) -> Result<String, String> {
+    let turn = o
+        .get("turn")
+        .and_then(Value::as_str)
+        .filter(|t| (1..=64).contains(&t.len()) && t.bytes().all(|b| b.is_ascii_alphanumeric() || b"._-".contains(&b)))
+        .ok_or("Invalid turn")?;
+    let path = format!("/v1/nexus/jobs/media-turn?turn={turn}");
+    let Some(n) = o.get("number") else {
+        return Ok(path);
+    };
+    // JSON 3.0 is the whole number 3 in JavaScript, so it is here too.
+    match n.as_f64() {
+        Some(n) if n.fract() == 0.0 && (1.0..=64.0).contains(&n) => Ok(format!("{path}&number={n}")),
+        _ => Err("Invalid number".to_string()),
+    }
+}
+
+/// The path of one stored output (LTX-D2; the same rule as outputPath in claude-ui endpoints.ts).
+///
+/// # Errors
+/// `"Invalid output"`.
+///
+/// # Security
+/// Exactly the runtime's id shape, `out_` and 16 lower-case hex digits, so the path cannot leave the route (CWE-22).
+fn output_path(o: &Map<String, Value>) -> Result<String, String> {
+    o.get("output")
+        .and_then(Value::as_str)
+        .filter(|id| {
+            id.strip_prefix("out_")
+                .is_some_and(|h| h.len() == 16 && h.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f')))
+        })
+        .map(|id| format!("/v1/nexus/production/outputs/{id}"))
+        .ok_or_else(|| "Invalid output".to_string())
 }
 
 fn enc(units: &[u16]) -> Result<String, String> {
@@ -618,6 +668,10 @@ fn runtime(action: &str, b: Option<&Value>) -> Result<EndpointCall, String> {
         ),
         "adaptersList" => EndpointCall::get("/v1/nexus/adapters"),
         "adapterSet" => EndpointCall::post("/v1/nexus/adapters", Value::Object(pick_keys(&o, &["model", "job_id", "path"]))),
+        // UIX-23: add-ons a chat can choose. The runtime verifies each one against the model first (CWE-345).
+        "adapterLibrary" => EndpointCall::get("/v1/nexus/adapters/library"),
+        "adapterLibraryAdd" => EndpointCall::post("/v1/nexus/adapters/library", Value::Object(pick_keys(&o, &["model", "job_id", "path"]))),
+        "adapterLibraryRemove" => EndpointCall::post("/v1/nexus/adapters/library/remove", Value::Object(pick_keys(&o, &["model", "update_id"]))),
         "updateInspect" => EndpointCall::post("/v1/nexus/updates/inspect", Value::Object(pick_keys(&o, &["job_id", "path"]))),
         // Model growth and passive training (owner 2026-11-30). SECURITY: only the documented keys are forwarded
         // (CWE-915); the runtime checks every path, digests inputs, needs `confirmed` and applies growth limits.
@@ -762,13 +816,16 @@ fn runtime(action: &str, b: Option<&Value>) -> Result<EndpointCall, String> {
                     pairs.push((k.into(), int_param(o.get(k), 1, 1000).to_string()));
                 }
             }
-            for k in ["pq", "bench_verified"] {
+            for k in ["pq", "bench_verified", "with_proof"] {
                 if o.get(k) == Some(&Value::Bool(true)) {
                     pairs.push((k.into(), "true".into()));
                 }
             }
             if o.get("latest") == Some(&Value::Bool(false)) {
                 pairs.push(("latest".into(), "false".into()));
+            }
+            if o.get("trusted") == Some(&Value::Bool(true)) {
+                pairs.push(("trusted".into(), "true".into()));
             }
             let refs: Vec<(&str, &str)> = pairs.iter().map(|(k, v)| (k.as_str(), v.as_str())).collect();
             EndpointCall::get(format!("/v1/nexus/swarm/share/search?{}", url_search_params(&refs)))
@@ -783,6 +840,17 @@ fn runtime(action: &str, b: Option<&Value>) -> Result<EndpointCall, String> {
             enc(&param(o.get("cid"), ""))?
         )),
         "shareFitHash" => EndpointCall::post("/v1/nexus/swarm/share/fit", Value::Object(pick_keys(&o, &["cid", "model"]))),
+        // CSH-28: what the signed test records of a listed or installed item say (read-only).
+        "shareProof" => EndpointCall::get(format!(
+            "/v1/nexus/swarm/share/proof?cid={}",
+            enc(&param(o.get("cid"), ""))?
+        )),
+        // CSH-47: what a newer version of an installed item changes (read-only).
+        "shareChanges" => EndpointCall::get(format!(
+            "/v1/nexus/swarm/share/changes?from={}&to={}",
+            enc(&param(o.get("from"), ""))?,
+            enc(&param(o.get("to"), ""))?
+        )),
         // CSH-46/48: what is installed from the community and what uses it; use an item, stop using it, remove its copy.
         // SECURITY: only the listed keys pass (CWE-915); the runtime checks every value again. `model` is the file id
         // of a fit row in shareUse, a served model name in shareStopUse.
@@ -790,6 +858,50 @@ fn runtime(action: &str, b: Option<&Value>) -> Result<EndpointCall, String> {
         "shareUse" => EndpointCall::post("/v1/nexus/swarm/share/use", Value::Object(pick_keys(&o, &["manifest", "model"]))),
         "shareStopUse" => EndpointCall::post("/v1/nexus/swarm/share/stop", Value::Object(pick_keys(&o, &["cid", "model"]))),
         "shareRemove" => EndpointCall::post("/v1/nexus/swarm/share/remove", Value::Object(pick_keys(&o, &["cid"]))),
+        // CSH-54/57: trusted publisher keys and the page of one key; CSH-50: votes. SECURITY: only the listed keys pass
+        // (CWE-915) and query values are encoded (CWE-74); the runtime checks every value again.
+        "sharePublishers" => EndpointCall::get("/v1/nexus/swarm/share/publishers"),
+        "sharePublisherSet" => {
+            EndpointCall::post("/v1/nexus/swarm/share/publishers", Value::Object(pick_keys(&o, &["key", "action", "name"])))
+        }
+        "sharePublisher" => EndpointCall::get(format!(
+            "/v1/nexus/swarm/share/publisher?key={}{}",
+            enc(&param(o.get("key"), ""))?,
+            if o.get("mature") == Some(&Value::Bool(true)) { "&mature=true" } else { "" }
+        )),
+        "shareVotes" => EndpointCall::get(format!("/v1/nexus/swarm/share/votes?cid={}", enc(&param(o.get("cid"), ""))?)),
+        "shareVotesAsk" => EndpointCall::post("/v1/nexus/swarm/share/votes", Value::Object(pick_keys(&o, &["cid"]))),
+        "shareVote" => {
+            EndpointCall::post("/v1/nexus/swarm/share/vote", Value::Object(pick_keys(&o, &["cid", "works", "with", "note"])))
+        }
+        // CSH-51/52: items kept available and the space for them. SECURITY: only the listed keys pass (CWE-915).
+        "shareKeeps" => EndpointCall::get("/v1/nexus/swarm/share/keep"),
+        "shareKeep" => EndpointCall::post("/v1/nexus/swarm/share/keep", Value::Object(pick_keys(&o, &["cid", "days", "announce"]))),
+        "shareKeepStop" => EndpointCall::post("/v1/nexus/swarm/share/keep/stop", Value::Object(pick_keys(&o, &["cid"]))),
+        "shareKeepers" => EndpointCall::post("/v1/nexus/swarm/share/keepers", Value::Object(pick_keys(&o, &["cid"]))),
+        "shareNeeded" => EndpointCall::post("/v1/nexus/swarm/share/needed", serde_json::json!({})),
+        "shareHelp" => EndpointCall::post("/v1/nexus/swarm/share/keep/help", Value::Object(pick_keys(&o, &["on"]))),
+        // CSH-49: what goes with a listed item or an installed model. SECURITY: fixed keys, capped and encoded (CWE-74).
+        "shareRelated" => {
+            let mut pairs: Vec<(String, String)> = Vec::new();
+            for k in ["cid", "model"] {
+                if o.contains_key(k) {
+                    pairs.push((k.into(), units_lossy(&param(o.get(k), ""))));
+                }
+            }
+            if o.get("mature") == Some(&Value::Bool(true)) {
+                pairs.push(("mature".into(), "true".into()));
+            }
+            let refs: Vec<(&str, &str)> = pairs.iter().map(|(k, v)| (k.as_str(), v.as_str())).collect();
+            let q = url_search_params(&refs);
+            EndpointCall::get(format!("/v1/nexus/swarm/share/related{}{q}", if q.is_empty() { "" } else { "?" }))
+        }
+        // CSH-53: the items of a collection.
+        "shareCollection" => EndpointCall::get(format!("/v1/nexus/swarm/share/collection?cid={}", enc(&param(o.get("cid"), ""))?)),
+        // CSH-31: scores by kind of computer.
+        "shareHardware" => EndpointCall::get(format!("/v1/nexus/swarm/share/hardware?cid={}", enc(&param(o.get("cid"), ""))?)),
+        "shareReport" => EndpointCall::post("/v1/nexus/swarm/share/report", Value::Object(pick_keys(&o, &["cid", "reason", "note"]))),
+        "shareSpace" => EndpointCall::post("/v1/nexus/swarm/share/space", Value::Object(pick_keys(&o, &["cap_gb"]))),
         "shareList" => EndpointCall::post("/v1/nexus/swarm/share/list", Value::Object(pick_keys(&o, &["manifest"]))),
         // NBS-47: smallest installed model meeting a minimum score here; same keys, caps and encoding as the
         // TypeScript table (CWE-74). The runtime validates every value.
@@ -833,7 +945,7 @@ fn runtime(action: &str, b: Option<&Value>) -> Result<EndpointCall, String> {
             Value::Object(pick_keys(
                 &o,
                 &[
-                    "source", "kind", "name", "version", "title", "summary", "licence", "categories", "tags", "mature",
+                    "source", "items", "kind", "name", "version", "title", "summary", "licence", "categories", "tags", "mature",
                     "pointer_only", "source_urls", "apply_redaction", "hybrid", "dry_run",
                 ],
             )),
@@ -949,8 +1061,128 @@ fn runtime(action: &str, b: Option<&Value>) -> Result<EndpointCall, String> {
         // OGEC-14: one SD-Turbo picture as a task; `decode` (preview | full) is checked again by the runtime.
         "imageStart" => EndpointCall::post(
             "/v1/nexus/tasks/image",
-            Value::Object(pick_keys(&o, &["prompt", "width", "height", "steps", "seed", "decode"])),
+            // UIX-14 added everything after `decode`; the runtime refuses what the chosen kind of picture cannot use.
+            // SECURITY: a picture from outside (`init_image_base64`) can show a real person. The runtime refuses it
+            // without a valid consent record of the face-identity kind (`consent_id`, CWE-862, UNX-SR-22).
+            Value::Object(pick_keys(
+                &o,
+                &[
+                    "prompt", "width", "height", "steps", "seed", "decode", "task", "init_output_id", "init_image_base64",
+                    "consent_id", "strength", "negative_prompt", "guidance", "picture_guidance", "sampler", "adapters",
+                ],
+            )),
         ),
+        // UIX-14 / UIX-15: what pictures can be made here, and the gallery. Deleting is a sensitive action.
+        "imageOptions" => EndpointCall::get("/v1/nexus/image/options"),
+        "galleryList" => EndpointCall::get("/v1/nexus/gallery"),
+        // UIX-16: training rows and data files; the same rules as `trainingRows` in endpoints.ts. SECURITY: fixed keys,
+        // capped and encoded values (CWE-74, CWE-915); a removal needs one exact, non-empty source key.
+        "trainingRows" => {
+            let mut pairs: Vec<(String, String)> = Vec::new();
+            for k in ["license", "domain"] {
+                if o.contains_key(k) {
+                    pairs.push((k.into(), units_lossy(&param(o.get(k), ""))));
+                }
+            }
+            pairs.push(("offset".into(), (int_param(o.get("page"), 1, 10_000) * 50 - 50).to_string()));
+            pairs.push(("limit".into(), "50".into()));
+            let refs: Vec<(&str, &str)> = pairs.iter().map(|(k, v)| (k.as_str(), v.as_str())).collect();
+            EndpointCall::get(format!("/v1/nexus/datasets/ledger?{}", url_search_params(&refs)))
+        }
+        "trainingRowsRemove" => match o.get("lineage_or_peer").and_then(Value::as_str) {
+            Some(key) if SOURCE_KEY.is_match(key) => {
+                EndpointCall::post("/v1/nexus/datasets/unlearn", json!({ "lineage_or_peer": key }))
+            }
+            _ => return Err("Invalid source key".to_string()),
+        },
+        "trainingFileCheck" => EndpointCall::post(
+            "/v1/nexus/datasets/import",
+            Value::Object(pick_keys(&o, &["format", "member"])),
+        ),
+        // UIX-14: consent records; the same rules as in endpoints.ts. SECURITY: adding and revoking are sensitive actions;
+        // only an unrevoked record of the picture kind can be added from the window (CWE-915); the runtime refuses an unwritten one.
+        "mediaConsents" => EndpointCall::get("/v1/nexus/media/consent"),
+        "mediaConsentAdd" => {
+            let mut body = pick_keys(&o, &["id", "subject", "purpose", "granted_date"]);
+            body.insert("scope".into(), json!("face-identity"));
+            body.insert("written".into(), json!(o.get("written") == Some(&Value::Bool(true))));
+            EndpointCall::post("/v1/nexus/media/consent", Value::Object(body))
+        }
+        "mediaConsentRevoke" => EndpointCall::post("/v1/nexus/media/consent/revoke", Value::Object(pick_keys(&o, &["id", "date"]))),
+        // UIX-23: the printed text of one picture.
+        "ocrRead" => EndpointCall::post("/v1/nexus/ocr", Value::Object(pick_keys(&o, &["image", "model"]))),
+        // UIX-38: the shell sends the file as raw bytes, so only `data` counts (see crate::bridge).
+        "verifyFile" => EndpointCall::post("/v1/nexus/production/verify-file", Value::Object(pick_keys(&o, &["data"]))),
+        // UIX-23. SECURITY: `bench` is not passed on, so a received skill stays in quarantine (NIST SI-3).
+        "meshConfig" => EndpointCall::get("/v1/nexus/mesh/config"),
+        "meshSkillExport" => EndpointCall::post(
+            "/v1/nexus/skills/export",
+            Value::Object(pick_keys(&o, &["namespace", "name", "version", "tags", "include_rows", "include_claims"])),
+        ),
+        "meshSkillImport" => EndpointCall::post("/v1/nexus/skills/import", Value::Object(pick_keys(&o, &["capsule_b64"]))),
+        "runtimeConfigReset" => EndpointCall::post("/v1/nexus/runtime/config/reset", json!({})),
+        // UIX-38: change the parts of a combined model. SECURITY: documented keys only (CWE-915).
+        "compositeAdd" => EndpointCall::post(
+            "/v1/nexus/composites/add-component",
+            Value::Object(pick_keys(&o, &["container_name", "add"])),
+        ),
+        "compositeRemove" => EndpointCall::post(
+            "/v1/nexus/composites/remove-component",
+            Value::Object(pick_keys(&o, &["container_name", "component_id"])),
+        ),
+        "compositeRelink" => EndpointCall::post(
+            "/v1/nexus/composites/relink",
+            Value::Object(pick_keys(&o, &["container_name", "blob_sha256", "new_rel_path"])),
+        ),
+        "compositeUndo" => EndpointCall::post(
+            "/v1/nexus/composites/rollback",
+            Value::Object(pick_keys(&o, &["container_name"])),
+        ),
+        "compositeCompact" => EndpointCall::post(
+            "/v1/nexus/composites/compact",
+            Value::Object(pick_keys(&o, &["container_name"])),
+        ),
+        // UIX-17: paired trials of an installed model on the processor.
+        "tunerProfile" => EndpointCall::post(
+            "/v1/nexus/tuner/profile",
+            Value::Object(pick_keys(&o, &["model", "target_tok_per_sec", "max_tokens", "repeats"])),
+        ),
+        "galleryItem" | "galleryVerify" | "galleryRemove" => {
+            let id = units_lossy(&param(o.get("id"), ""));
+            // SECURITY: an output id is one path segment of the runtime's own shape; anything else is refused (CWE-22).
+            if !OUTPUT_ID.is_match(&id) {
+                return Err("Invalid output id".to_string());
+            }
+            match action {
+                "galleryItem" => EndpointCall::get(format!("/v1/nexus/gallery/{id}")),
+                "galleryVerify" => EndpointCall::post("/v1/nexus/production/verify-output", json!({ "id": id })),
+                _ => EndpointCall::post("/v1/nexus/gallery/remove", json!({ "id": id })),
+            }
+        }
+        // UIX-13: the background jobs the window can list, stop and continue.
+        "jobsList" => EndpointCall::get("/v1/nexus/jobs"),
+        // Studio recipes and the memory plan (LTX-D1, LTX-E7). SECURITY: same rules as endpoints.ts: documented keys only,
+        // also inside `ask` and `job` (CWE-915); `mode` and `confirmed` of a plan are never passed on.
+        "mediaRecipes" => EndpointCall::get("/v1/nexus/media/recipes"),
+        "mediaTurnQueue" => {
+            let mut m = pick_keys(&o, &["turn", "key", "recipe", "ask", "from"]);
+            let ask = pick_keys(&obj(m.get("ask")), &["prompt", "avoid", "seed", "strength", "settings"]);
+            m.insert("ask".into(), Value::Object(ask));
+            EndpointCall::post("/v1/nexus/jobs/media-turn", Value::Object(m))
+        }
+        "mediaTurnGet" => EndpointCall::get(media_turn_path(&o)?),
+        "mediaPlan" => {
+            let mut m = pick_keys(&o, &["job", "resident", "allow_preview", "allow_sliced"]);
+            let job = pick_keys(
+                &obj(m.get("job")),
+                &["engine", "width", "height", "steps", "frames", "decode", "attention"],
+            );
+            m.insert("job".into(), Value::Object(job));
+            EndpointCall::post("/v1/nexus/media/plan", Value::Object(m))
+        }
+        "generatorsGet" => EndpointCall::get("/v1/nexus/generators"),
+        "outputsList" => EndpointCall::get("/v1/nexus/production/outputs"),
+        "outputGet" => EndpointCall::get(output_path(&o)?),
         "tasksList" => EndpointCall::get("/v1/nexus/tasks"),
         // Network training and adapter generations (NT-09). SECURITY: documented keys only (CWE-20, CWE-915); both
         // changes are sensitive actions (native confirmation + audit). A generation change is limited to enable,
@@ -1152,14 +1384,19 @@ fn runtime(action: &str, b: Option<&Value>) -> Result<EndpointCall, String> {
                 EndpointCall::get(format!("/v1/nexus/tasks/{id}?from={from}"))
             }
         }
-        "jobGet" | "jobResult" => {
+        "jobGet" | "jobResult" | "jobCancel" | "jobResume" => {
             let id = units_lossy(&param(o.get("job_id"), ""));
             // SECURITY: a job id is one path segment of the runtime's own shape; anything else is refused (CWE-22).
             if !JOB_ID.is_match(&id) {
                 return Err("Invalid job_id".to_string());
             }
-            let suffix = if action == "jobResult" { "/result" } else { "" };
-            EndpointCall::get(format!("/v1/nexus/jobs/{}{suffix}", enc(&utf16_units(&id))?))
+            let path = format!("/v1/nexus/jobs/{}", enc(&utf16_units(&id))?);
+            match action {
+                "jobResult" => EndpointCall::get(format!("{path}/result")),
+                "jobCancel" => EndpointCall::post(format!("{path}/cancel"), json!({})),
+                "jobResume" => EndpointCall::post(format!("{path}/resume"), json!({})),
+                _ => EndpointCall::get(path),
+            }
         }
         "sweepsStart" => EndpointCall::post("/v1/nexus/sweeps/start", Value::Object(o)),
         "sweepsStep" => EndpointCall::post("/v1/nexus/sweeps/step", Value::Object(o)),
@@ -1299,6 +1536,80 @@ mod tests {
         // `model` is for adapters only: a request without one sends none.
         let c = resolve_endpoint(Table::Runtime, Some(&json!("shareUse")), Some(&json!({"manifest": "{}"}))).unwrap();
         assert_eq!(c.body, Some(json!({"manifest": "{}"})));
+    }
+
+    /// CSH-28: the address of an item is encoded, and the search filter passes only as a real yes (CWE-74, CWE-20).
+    #[test]
+    fn proof_records_are_read_by_address_and_filtered_by_a_real_yes() {
+        let call = |action: &str, body: Value| resolve_endpoint(Table::Runtime, Some(&json!(action)), Some(&body)).unwrap();
+        let c = call("shareProof", json!({"cid": "a&x=../../etc#", "path": "/etc/passwd"}));
+        assert_eq!(
+            (c.method, c.path.as_str(), c.body),
+            ("GET", "/v1/nexus/swarm/share/proof?cid=a%26x%3D..%2F..%2Fetc%23", None)
+        );
+        let search = |v: Value| call("shareSearch", json!({"q": "x", "with_proof": v})).path;
+        assert_eq!(search(json!(true)), "/v1/nexus/swarm/share/search?q=x&limit=50&with_proof=true");
+        for no in [json!(false), json!("true"), json!(1), Value::Null] {
+            assert_eq!(search(no), "/v1/nexus/swarm/share/search?q=x&limit=50");
+        }
+    }
+
+    /// CSH-54/57/50: publishers and votes: queries are encoded, bodies keep only their own keys (CWE-74, CWE-915).
+    #[test]
+    fn publishers_and_votes_pass_only_what_they_name() {
+        let call = |action: &str, body: Value| {
+            let c = resolve_endpoint(Table::Runtime, Some(&json!(action)), Some(&body)).unwrap();
+            (c.method, c.path, c.body)
+        };
+        let share = |p: &str| format!("/v1/nexus/swarm/share/{p}");
+        assert_eq!(call("sharePublishers", json!({"key": "x"})), ("GET", share("publishers"), None));
+        assert_eq!(call("sharePublisher", json!({"key": "a&mature=true"})), ("GET", share("publisher?key=a%26mature%3Dtrue"), None));
+        assert_eq!(call("sharePublisher", json!({"key": "a", "mature": true})), ("GET", share("publisher?key=a&mature=true"), None));
+        assert_eq!(call("sharePublisher", json!({"key": "a", "mature": "true"})).1, share("publisher?key=a"));
+        assert_eq!(call("shareVotes", json!({"cid": "../x#"})), ("GET", share("votes?cid=..%2Fx%23"), None));
+        let all = json!({"key": "k", "action": "trust", "name": "n", "cid": "c", "works": true, "with": "w", "note": "t", "at": 5, "force": true});
+        for (action, path, body) in [
+            ("sharePublisherSet", "publishers", json!({"key": "k", "action": "trust", "name": "n"})),
+            ("shareVotesAsk", "votes", json!({"cid": "c"})),
+            ("shareVote", "vote", json!({"cid": "c", "works": true, "with": "w", "note": "t"})),
+        ] {
+            assert_eq!(call(action, all.clone()), ("POST", share(path), Some(body)), "{action}");
+        }
+        assert_eq!(call("shareKeeps", json!({"cid": "x"})), ("GET", share("keep"), None));
+        let all = json!({"cid": "c", "days": 14, "announce": true, "cap_gb": 5, "on": true, "root": "r", "until": 9, "reason": "spam", "note": "t"});
+        for (action, path, body) in [
+            ("shareKeep", "keep", json!({"cid": "c", "days": 14, "announce": true})),
+            ("shareKeepStop", "keep/stop", json!({"cid": "c"})),
+            ("shareKeepers", "keepers", json!({"cid": "c"})),
+            ("shareNeeded", "needed", json!({})),
+            ("shareHelp", "keep/help", json!({"on": true})),
+            ("shareReport", "report", json!({"cid": "c", "reason": "spam", "note": "t"})),
+            ("shareSpace", "space", json!({"cap_gb": 5})),
+        ] {
+            assert_eq!(call(action, all.clone()), ("POST", share(path), Some(body)), "{action}");
+        }
+        assert_eq!(call("shareCollection", json!({"cid": "a&b"})), ("GET", share("collection?cid=a%26b"), None));
+        // CSH-49: three forms of one question; nothing else passes.
+        assert_eq!(call("shareRelated", json!({"x": 1})), ("GET", share("related"), None));
+        assert_eq!(call("shareRelated", json!({"cid": "../x#", "mature": "true"})).1, share("related?cid=..%2Fx%23"));
+        assert_eq!(call("shareRelated", json!({"model": "a b.gguf", "mature": true})).1, share("related?model=a+b.gguf&mature=true"));
+        assert!(call("shareSearch", json!({"trusted": true})).1.ends_with("&trusted=true"));
+        assert!(!call("shareSearch", json!({"trusted": "true"})).1.contains("trusted"));
+    }
+
+    /// CSH-47: both addresses of a comparison are encoded, and nothing else passes (CWE-74, CWE-915).
+    #[test]
+    fn a_comparison_of_two_versions_names_both_by_address() {
+        let c = resolve_endpoint(
+            Table::Runtime,
+            Some(&json!("shareChanges")),
+            Some(&json!({"from": "a&to=x", "to": "../../etc#", "path": "/etc/passwd"})),
+        )
+        .unwrap();
+        assert_eq!(
+            (c.method, c.path.as_str(), c.body),
+            ("GET", "/v1/nexus/swarm/share/changes?from=a%26to%3Dx&to=..%2F..%2Fetc%23", None)
+        );
     }
 
     #[test]

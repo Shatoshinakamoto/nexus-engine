@@ -600,6 +600,11 @@ fn tool_category(tool: &str) -> String {
 const LESSON_COLS: &str = "signature, tool, shape, status, occurrences, regressions, successes, first_seen, last_seen, \
      fix, fix_source, confidence, summary, (SELECT COUNT(*) FROM lesson_sample s WHERE s.signature = lesson.signature)";
 
+/// The source label of the passage that a lesson teaches. A lesson forgets a passage only when it has this label.
+fn taught_from(sig: &str) -> String {
+    format!("lesson:{sig}")
+}
+
 fn row_to_lesson(r: &rusqlite::Row<'_>) -> rusqlite::Result<Lesson> {
     Ok(Lesson {
         signature: r.get(0)?,
@@ -746,7 +751,8 @@ impl CatDb {
                 )
                 .map_err(sq)?;
                 if let Some(p) = pid {
-                    let _ = self.forget(*p);
+                    // SECURITY: only the lesson's own passage, never what a noted number may mean today (CWE-639).
+                    let _ = self.forget_from(*p, &taught_from(sig));
                 }
                 self.conn()
                     .execute("DELETE FROM lesson WHERE signature = ?1", params![sig])
@@ -763,16 +769,19 @@ impl CatDb {
                     params![head, also_json],
                 )
                 .map_err(sq)?;
-            let consolidated: bool = self
+            let (consolidated, verified): (bool, bool) = self
                 .conn()
                 .query_row(
-                    "SELECT consolidated_at IS NOT NULL FROM lesson WHERE signature = ?1",
+                    "SELECT consolidated_at IS NOT NULL, status = 'verified' FROM lesson WHERE signature = ?1",
                     params![head],
-                    |r| r.get(0),
+                    |r| Ok((r.get(0)?, r.get(1)?)),
                 )
                 .map_err(sq)?;
-            if consolidated {
+            if consolidated && verified {
                 self.lesson_consolidate(&head, now)?;
+            } else if consolidated {
+                // Its fix is not proven at the moment: the samples are the evidence and stay.
+                self.lesson_teach_again(&head)?;
             }
             rep.families += 1;
         }
@@ -870,6 +879,8 @@ impl CatDb {
             .optional()
             .map_err(sq)?;
         let mut regressed = false;
+        // Whether what the lesson teaches is no longer its present state.
+        let mut stale = false;
         match &prev {
             None => {
                 self.lessons_evict_for_room(lim)?;
@@ -888,7 +899,7 @@ impl CatDb {
                 regressed = status == "verified";
                 // LRN-5: the shown fix did not prevent this failure: one failure on its record.
                 if matches!(status.as_str(), "learned" | "verified" | "regressed") {
-                    self.fix_outcome(&sig, Some(false), now)?;
+                    stale = self.fix_outcome(&sig, Some(false), now)?;
                 }
                 let new_status = if regressed {
                     "regressed"
@@ -897,6 +908,7 @@ impl CatDb {
                 } else {
                     status
                 };
+                stale |= new_status != status;
                 self.conn()
                     .execute(
                         "UPDATE lesson SET occurrences = occurrences + 1, last_seen = ?2, status = ?3, \
@@ -926,6 +938,10 @@ impl CatDb {
                 params![lim.max_samples.max(1)],
             )
             .map_err(sq)?;
+        if stale {
+            // What the lesson teaches must not go on saying "verified", or show a fix that just failed (OWASP LLM09).
+            self.lesson_teach_again(&sig)?;
+        }
         let l = self.lesson_get(&sig)?.ok_or(CatDbError("store"))?;
         Ok(FailureOutcome {
             signature: sig,
@@ -975,7 +991,9 @@ impl CatDb {
 
     fn lesson_delete_inner(&mut self, sig: &str, pid: Option<i64>) -> Result<(), CatDbError> {
         if let Some(p) = pid {
-            let _ = self.forget(p); // the passage may already be gone; the lesson row is the source of truth
+            // The passage may already be gone; the lesson row is the source of truth.
+            // SECURITY: only the lesson's own passage, never what a noted number may mean today (CWE-639).
+            let _ = self.forget_from(p, &taught_from(sig));
         }
         self.conn()
             .execute(
@@ -1113,6 +1131,9 @@ impl CatDb {
     ///
     /// Security: the fix is stored as reference text and never executed (OWASP LLM06). Agent fixes start at
     /// confidence 0.3; a person's at 0.6 (the owner's word counts more, still not proof).
+    ///
+    /// Errors: `bad_signature`, `empty_text`, `too_long` (over [`MAX_FIX_BYTES`] after secrets were replaced),
+    /// `bad_label`, `not_found`, `store`.
     pub fn lesson_record_fix(
         &mut self,
         sig: &str,
@@ -1136,7 +1157,14 @@ impl CatDb {
             _ => 0.3,
         };
         let before = self.lesson_get(sig)?.ok_or(CatDbError("not_found"))?;
-        let fix = cut(&scrub(fix), MAX_FIX_BYTES);
+        let fix = scrub(fix);
+        // A fix that lost its end can be a wrong instruction (CWE-222). Only a peer's text is cut, with a "…" at the place:
+        // a refusal here would stop the import of a bundle halfway.
+        let fix = match source {
+            "peer" => cut(&fix, MAX_FIX_BYTES),
+            _ if fix.len() > MAX_FIX_BYTES => return Err(CatDbError("too_long")),
+            _ => fix,
+        };
         // LRN-5: every proposed fix is a candidate; the best-scored one is shown (measured: posterior mean beats
         // "latest fix" 0.62 vs 0.50 success rate on simulated lessons, docs/research/lrn-studies.md).
         self.fix_outcome(sig, None, now)?; // keep the current fix as a candidate
@@ -1175,6 +1203,9 @@ impl CatDb {
                 params![sig, relearn, conf],
             )
             .map_err(sq)?;
+        if relearn {
+            self.lesson_teach_again(sig)?;
+        }
         self.lesson_get(sig)?.ok_or(CatDbError("store"))
     }
 
@@ -1206,6 +1237,44 @@ impl CatDb {
     /// Writes the summary, (re)teaches it to the category tree and deletes the lesson's raw samples.
     /// Returns the number of samples deleted.
     fn lesson_consolidate(&mut self, sig: &str, now: i64) -> Result<i64, CatDbError> {
+        self.lesson_teach(sig)?;
+        let deleted = self
+            .conn()
+            .execute(
+                "DELETE FROM lesson_sample WHERE signature = ?1",
+                params![sig],
+            )
+            .map_err(sq)? as i64;
+        self.conn()
+            .execute(
+                "UPDATE lesson SET consolidated_at = ?2 WHERE signature = ?1",
+                params![sig, now],
+            )
+            .map_err(sq)?;
+        Ok(deleted)
+    }
+
+    /// Brings the passage of a lesson that was taught before up to its present state. Its samples stay. A lesson that
+    /// has taught nothing yet, or whose passage a person has forgotten, is left alone.
+    fn lesson_teach_again(&mut self, sig: &str) -> Result<(), CatDbError> {
+        let there: Option<i64> = self
+            .conn()
+            .query_row(
+                "SELECT p.id FROM lesson l JOIN passage p ON p.id = l.passage_id \
+                 WHERE l.signature = ?1 AND p.source = ?2",
+                params![sig, taught_from(sig)],
+                |r| r.get(0),
+            )
+            .optional()
+            .map_err(sq)?;
+        if there.is_some() {
+            self.lesson_teach(sig)?;
+        }
+        Ok(())
+    }
+
+    /// Writes the summary of a lesson and teaches it in place of the one before.
+    fn lesson_teach(&mut self, sig: &str) -> Result<(), CatDbError> {
         let l = self.lesson_get(sig)?.ok_or(CatDbError("not_found"))?;
         let (example, pid): (Option<String>, Option<i64>) = self
             .conn()
@@ -1271,32 +1340,28 @@ impl CatDb {
             )),
             None => summary.push_str(" No fix is known yet."),
         }
+        // A NUL in a stored context or fix would be refused after the old passage is gone.
+        let summary = summary.replace('\0', " ");
         if let Some(p) = pid {
-            let _ = self.forget(p);
+            // SECURITY: only the lesson's own passage, never what a noted number may mean today (CWE-639).
+            let _ = self.forget_from(p, &taught_from(sig));
         }
         let new_pid = match self.teach(
             &tool_category(&l.tool),
             &cut(&summary, 16 * 1024),
-            &format!("lesson:{sig}"),
+            &taught_from(sig),
         ) {
             Ok(t) => Some(t.passage_id),
             Err(CatDbError("no_tokens")) => None,
             Err(e) => return Err(e),
         };
-        let deleted = self
-            .conn()
-            .execute(
-                "DELETE FROM lesson_sample WHERE signature = ?1",
-                params![sig],
-            )
-            .map_err(sq)? as i64;
         self.conn()
             .execute(
-                "UPDATE lesson SET summary = ?2, passage_id = ?3, consolidated_at = ?4 WHERE signature = ?1",
-                params![sig, summary, new_pid, now],
+                "UPDATE lesson SET summary = ?2, passage_id = ?3 WHERE signature = ?1",
+                params![sig, summary, new_pid],
             )
             .map_err(sq)?;
-        Ok(deleted)
+        Ok(())
     }
 
     /// Settles old lessons: open ones with no failure for `settle_after_days` become `unresolved`, learned ones
@@ -1459,7 +1524,7 @@ impl CatDb {
                                 &sig,
                                 &format!(
                                     "passed again in run {id} (commit {commit}): {}",
-                                    field("title")
+                                    cut(&field("title"), 1000)
                                 ),
                                 "test",
                                 at,

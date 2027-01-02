@@ -21,7 +21,10 @@ import { toast, useApp } from "../lib/store";
 import { TaskStatus, useRuntimeTask } from "./TaskStatus";
 import { PathPicker } from "./PathPicker";
 import { useLocalModelSpecs } from "./ModelPicker";
-import { Button, Callout, Card, CodeBlock, Field, Input, Segmented } from "./ui";
+import { Button, Card, CodeBlock, Field, Input, Segmented } from "./ui";
+import { NeedsService } from "./NeedsService";
+import { NumberInput } from "./pickers";
+import { numberChoices } from "../lib/pickers";
 
 /** Sign / pack / unpack card. */
 export function UpdatePackaging() {
@@ -60,7 +63,7 @@ export function UpdatePackaging() {
 
   return (
     <Card title="Sign and send updates" subtitle="Turn an adapter into a signed .nxu, and pack or unpack updates for sending">
-      {!runtimeUp ? <Callout tone="warn">Start the NEXUS runtime (Home, or Settings › Services) to sign, pack or unpack updates.</Callout> : null}
+      <NeedsService to="sign, pack or unpack updates" />
       <div className="stack" aria-label="Sign an adapter">
         <strong className="small">Sign a LoRA adapter</strong>
         <div className="grid cols-2">
@@ -73,14 +76,14 @@ export function UpdatePackaging() {
           <Field label="Family id and alpha" hint="Family: lowercase id such as llama or qwen2; alpha: the LoRA alpha used in training">
             <div className="row" style={{ gap: 8 }}>
               <Input aria-label="Update family id" value={sign.arch} onChange={(e) => setSign({ ...sign, arch: e.target.value })} />
-              <Input aria-label="Update alpha" value={sign.alpha} onChange={(e) => setSign({ ...sign, alpha: e.target.value })} />
+              <NumberInput aria-label="Update alpha" value={sign.alpha} onChange={(e) => setSign({ ...sign, alpha: e.target.value })} min={1} step={1} />
             </div>
           </Field>
           <Field label="Rows, steps and days valid" hint="Training rows and steps are shown to people (a claim, not checked); valid 1-30 days">
             <div className="row" style={{ gap: 8 }}>
-              <Input aria-label="Update rows" value={sign.rows} onChange={(e) => setSign({ ...sign, rows: e.target.value })} />
-              <Input aria-label="Update steps" value={sign.steps} onChange={(e) => setSign({ ...sign, steps: e.target.value })} />
-              <Input aria-label="Update days valid" value={sign.days} onChange={(e) => setSign({ ...sign, days: e.target.value })} />
+              <NumberInput aria-label="Update rows" value={sign.rows} onChange={(e) => setSign({ ...sign, rows: e.target.value })} min={1} step={1} />
+              <NumberInput aria-label="Update steps" value={sign.steps} onChange={(e) => setSign({ ...sign, steps: e.target.value })} min={1} step={1} />
+              <NumberInput aria-label="Update days valid" value={sign.days} onChange={(e) => setSign({ ...sign, days: e.target.value })} min={1} step={1} choices={numberChoices([7,30,90,365], "days")} />
             </div>
           </Field>
           <Field label="Output name" htmlFor="nxu-out" hint="Written as <name>.nxu in the models folder's updates folder">

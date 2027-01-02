@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "bcce7ac1056063c5aa959aa72621c65d88b4acd62b6f05105b41bfefd724d133",
+   "size": 1629
+  },
+  "command.txt": {
+   "sha256": "1191c9d09832795da90219a61eb5c98b475aa0d0c8f1d54fb092f6a633900f2c",
+   "size": 83
+  },
+  "environment.md": {
+   "sha256": "c56b14654894f6789faaa9a6c05e0dfb52ca1c35efd5998c44ccf1543e3c72a5",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "c6e680806e816790370df23dbb242553df604d38da7c481d0f30dae76832c6b2",
+   "size": 104117
+  },
+  "results/summary.nxs": {
+   "sha256": "5472e71a6526ccf93f99e2e34eb53a5f1588d70e26a8df5476419a1268f53abb",
+   "size": 428
+  },
+  "results/summary.txt": {
+   "sha256": "268ec1f1a235b2860185aebc9a66fac63128d1a2125e76df08ce2af33afbf7e1",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "6853560fc0916e7ddcae4101a218db92e849571a8daf9c48db60290168a24fe1",
+  "run_id": "2027-01-02_125639Z_claude-ui_0b05f21"
+ },
+ "run": {
+  "area": "runtime",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "0b05f212882c60a54194ba26d9f259cc4a8fdcbb",
+  "count_unit": "tests",
+  "date_utc": "2027-01-02T13:18:48Z",
+  "dirty": false,
+  "duration_s": 884.3,
+  "exit_code": 1,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2027-01-02_131848Z_runtime_0b05f21",
+  "kind": "other",
+  "machine": "cloud",
+  "passed": 768,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "secret": 1
+   }
+  },
+  "requested_by": "easy-use-ui",
+  "shortened_logs": [],
+  "skipped": 15,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Clippy and changed-crate tests on the second joint base, second run",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 1."
+ },
+ "schema": 1
+}

@@ -19,10 +19,14 @@
  */
 
 import { useEffect, useRef, useState } from "react";
-import { Badge, Button, Callout, Card, EmptyState, Field, Input, Segmented, Stat, TableWrap, fmtNumber } from "../components/ui";
+import { Badge, Button, Callout, Card, EmptyState, Field, Segmented, Stat, TableWrap, fmtNumber } from "../components/ui";
+import { ComboInput } from "../components/pickers";
 import { useBridge } from "../lib/bridge-context";
 import { DB_TOPIC_GROUPS, MAX_EVENTS, TOPIC_GROUPS, merge, parsePage, parseTopicFilter, valueText, type TelemetryEvent, type TelemetryStats } from "../lib/telemetry";
 
+
+/** Every topic the runtime and the proxy publish, with the group it belongs to. */
+const TOPIC_CHOICES = [...TOPIC_GROUPS, ...DB_TOPIC_GROUPS].flatMap((g) => g.topics.split(",").map((value) => ({ value, detail: g.label })));
 /** Poll interval (the bus itself limits each (topic, id) to 60 events a second). */
 const POLL_MS = 500;
 /** The runtime ring's size (`telemetry_bus::RING_CAP`); used to tell when events were overwritten between polls. */
@@ -156,7 +160,7 @@ export function Telemetry() {
               }}
               style={{ display: "flex", gap: 8 }}
             >
-              <Input id="tel-topics" value={filterText} maxLength={2200} onChange={(e) => setFilterText(e.target.value)} placeholder="All topics" />
+              <ComboInput id="tel-topics" list="comma" value={filterText} maxLength={2200} onChange={(e) => setFilterText(e.target.value)} placeholder="All topics" choices={TOPIC_CHOICES} />
               <Button type="submit">Apply</Button>
             </form>
           </Field>
@@ -171,7 +175,7 @@ export function Telemetry() {
             ))}
           </div>
           {filterError && <Callout tone="warn">{filterError}</Callout>}
-          {error && <Callout tone="warn" title={source === "db" ? "The database engine did not answer. It is off in the proxy that this app starts; it needs a nexus-proxy started by hand with NEXUS_SQLITE_NX=1." : "The runtime did not answer."}>{error}</Callout>}
+          {error && <Callout tone="warn" title={source === "db" ? "The database engine did not answer. Turn on SQLite-NX in Settings › Extra features." : "The runtime did not answer."}>{error}</Callout>}
           {skipped > 0 && (
             <Callout tone="warn">
               {filter === "" ? `${fmtNumber(skipped)} updates were missed between refreshes.` : `Up to ${fmtNumber(skipped)} updates may have been missed between refreshes.`}

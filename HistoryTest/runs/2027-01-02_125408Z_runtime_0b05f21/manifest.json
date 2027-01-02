@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "b85e6dca88332f27f5dc2f29c8a697e80354c7b4f73eb1c926c8b5f2f2b19246",
+   "size": 1573
+  },
+  "command.txt": {
+   "sha256": "1191c9d09832795da90219a61eb5c98b475aa0d0c8f1d54fb092f6a633900f2c",
+   "size": 83
+  },
+  "environment.md": {
+   "sha256": "beb784c0b5a7471c2d78660a37ddaadd3ffca014402957af9ff1233da3678280",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "aa296df97368f68006ae2603e286ff50e968aa7723c9609d2c32f6447e319374",
+   "size": 48844
+  },
+  "results/summary.nxs": {
+   "sha256": "bafb7963f236afca7aa21585f86ee7b9389c386f86c6bb288166ecd47521e891",
+   "size": 417
+  },
+  "results/summary.txt": {
+   "sha256": "7de52ed2ef570aec4cf166f2a9c00513537b6e1e1148474d773239cb5294bf33",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "07b04c3a3c8dd3d8ba98aaa2e80e902761947feb5c1dad88dc8c71cc78228914",
+  "run_id": "2027-01-02_121156Z_claude-rust_d59d1f6"
+ },
+ "run": {
+  "area": "runtime",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "0b05f212882c60a54194ba26d9f259cc4a8fdcbb",
+  "count_unit": "tests",
+  "date_utc": "2027-01-02T12:54:08Z",
+  "dirty": true,
+  "duration_s": 1122.0,
+  "exit_code": 1,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2027-01-02_125408Z_runtime_0b05f21",
+  "kind": "other",
+  "machine": "cloud",
+  "passed": 111,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "easy-use-ui",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Clippy and changed-crate tests on the second joint base",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 1."
+ },
+ "schema": 1
+}

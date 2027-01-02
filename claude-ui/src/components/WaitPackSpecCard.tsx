@@ -9,6 +9,8 @@
  *           unsolicited network traffic (`CCR-1`, `CCR-5`).
  */
 import { useMemo, useState } from "react";
+import { numberChoices } from "../lib/pickers";
+import { NumberInput } from "./pickers";
 import { Badge, Button, Callout, Card, Field, Input, Select, TextArea } from "./ui";
 
 type HardwareId =
@@ -167,7 +169,7 @@ export function WaitPackSpecCard() {
             />
           </Field>
           <Field label="Available VRAM / RAM (MB)">
-            <Input value={vramMb} onChange={(e) => setVramMb(e.target.value)} placeholder="12288" />
+            <NumberInput value={vramMb} onChange={(e) => setVramMb(e.target.value)} placeholder="12288" min={0} step={1024} choices={numberChoices([8192, 12288, 16384, 24576], "MB")} />
           </Field>
         </div>
 
@@ -201,7 +203,7 @@ export function WaitPackSpecCard() {
             <Input value={waitLabel} onChange={(e) => setWaitLabel(e.target.value)} placeholder="ci-build" />
           </Field>
           <Field label="Duration (1–900 s)">
-            <Input value={waitSecs} onChange={(e) => setWaitSecs(e.target.value)} placeholder="120" />
+            <NumberInput value={waitSecs} onChange={(e) => setWaitSecs(e.target.value)} placeholder="120" min={1} max={900} step={1} choices={numberChoices([30, 120, 300, 900], "seconds")} />
           </Field>
           <Field label="Wake Event ID">
             <Input value={waitEvent} onChange={(e) => setWaitEvent(e.target.value)} placeholder="ci_done" />

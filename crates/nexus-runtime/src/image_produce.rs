@@ -75,6 +75,10 @@ pub struct ImageRequest {
     /// UNX-RUN-09 G4: LoRA adapters (name in `<models>/image-adapters/`, weight 0..=2) merged into the multi-step
     /// SD 2 backend; empty for the plain base. Any other backend refuses a request that names adapters.
     pub adapters: Vec<(String, f64)>,
+    /// LTX-E12: the engine to use ([`Backend::name`]), as media recipes name it. It serves the request even when
+    /// another installed engine would be the first choice, and when it can't, the request is refused. `None` leaves
+    /// the choice to [`pick_backend`].
+    pub engine: Option<String>,
 }
 
 /// Which native backend serves a request, with its model folder.
@@ -87,6 +91,125 @@ pub enum Backend {
     Instruct(std::path::PathBuf),
     /// PRC-20: native SDXL (text-to-image only), opt-in with `NEXUS_SDXL=1`.
     Sdxl(std::path::PathBuf),
+    /// LTX-E31: native Sana-Sprint (text-to-image in 1 to 4 steps), opt-in with `NEXUS_SANA=1`.
+    Sana(std::path::PathBuf),
+}
+
+impl Backend {
+    /// The engine's name in media recipes and queued jobs (LTX-E12, LTX-E14).
+    pub fn name(&self) -> &'static str {
+        match self {
+            Self::Turbo(_) => "sd-turbo",
+            Self::MultiStep(_) => "sd2",
+            Self::Instruct(_) => "instruct-pix2pix",
+            Self::Sdxl(_) => "sdxl",
+            Self::Sana(_) => "sana",
+        }
+    }
+
+    /// The backend's own limits for `req`, as a named refusal or `None`; nothing is loaded (CWE-20, CWE-400).
+    pub fn limits(&self, req: &ImageRequest) -> Option<String> {
+        match self {
+            Self::Turbo(_) => {
+                check_limits(&req.prompt, req.width, req.height, req.steps.unwrap_or(1))
+            }
+            Self::MultiStep(_) => check_limits_multistep(req),
+            Self::Sdxl(_) => check_limits_sdxl(req),
+            Self::Sana(_) => check_limits_sana(req),
+            Self::Instruct(_) => check_limits_multistep(req).or_else(|| {
+                if req.init.is_none() {
+                    Some("instruction-editing-needs-a-picture".into())
+                } else if req
+                    .steps
+                    .is_some_and(|s| s > crate::image_instruct_edit::MAX_STEPS)
+                {
+                    Some(format!(
+                        "steps-out-of-range:1..={}",
+                        crate::image_instruct_edit::MAX_STEPS
+                    ))
+                } else {
+                    let g = req
+                        .instruct
+                        .unwrap_or(crate::image_instruct_edit::DEFAULT_IMAGE_GUIDANCE);
+                    // SECURITY: NaN/inf fail the range check (CWE-20).
+                    (!(1.0..=crate::image_instruct_edit::MAX_IMAGE_GUIDANCE).contains(&g)).then(
+                        || {
+                            format!(
+                                "image-guidance-out-of-range:1.0..={}",
+                                crate::image_instruct_edit::MAX_IMAGE_GUIDANCE
+                            )
+                        },
+                    )
+                }
+            }),
+        }
+    }
+
+    /// The licence gate for one picture job (LTX-E34): the model folder and every adapter the job names, checked
+    /// before the engine, the planner or an adapter reads a weight. With the gate off (the default) nothing is read.
+    ///
+    /// # Errors
+    /// `licence-gate-refused:<outcome>:<licence ids>`.
+    ///
+    /// Security: NIST AC-3 / CWE-863 - one place in front of all five engines, so none of them can be reached around
+    /// the operator's list. An adapter has its own licence, so it is checked on its own.
+    fn licence_check(&self, adapters: &[crate::image_lora::Adapter]) -> Result<(), String> {
+        let (dir, parts): (_, &[&str]) = match self {
+            Self::Turbo(d) | Self::MultiStep(d) | Self::Instruct(d) | Self::Sdxl(d) => (d, &[]),
+            // The text model inside every Sana folder is Gemma 2, under the Gemma Terms of Use.
+            Self::Sana(d) => (d, &["gemma"]),
+        };
+        crate::licence_gate::enforce_media("picture-model", dir, parts)?;
+        for a in adapters {
+            crate::licence_gate::enforce_media("picture-adapter", &a.path, &[])?;
+        }
+        Ok(())
+    }
+}
+
+/// LTX-E31: the Sana-Sprint backend is opt-in. SECURITY: only the literal `1` turns it on (allow-list, CWE-20); it
+/// loads about 6 GB, so it never starts by surprise (CWE-400).
+pub fn sana_enabled() -> bool {
+    std::env::var("NEXUS_SANA").is_ok_and(|v| v.trim() == "1")
+}
+
+/// LTX-E31: true when Sana-Sprint can do everything the request asks for: it has no negative prompt and no choice
+/// of sampler, and it paints in at most [`image_diffusion_sana::MAX_STEPS`](crate::image_diffusion_sana::MAX_STEPS)
+/// steps. A request that asks for more goes to the backend that has it.
+fn sana_serves(req: &ImageRequest) -> bool {
+    check_limits_sana(req).is_none()
+}
+
+/// LTX-E31: limits of the Sana-Sprint backend, as a named refusal or `None` (CWE-20, CWE-400).
+pub fn check_limits_sana(req: &ImageRequest) -> Option<String> {
+    // SECURITY: what the model can't do is refused by name, never left out in silence.
+    if req
+        .negative
+        .as_deref()
+        .is_some_and(|n| !n.trim().is_empty())
+    {
+        return Some("negative-prompt-unsupported-by-sana-backend".into());
+    }
+    if req.sampler.is_some() {
+        return Some("sampler-unsupported-by-sana-backend".into());
+    }
+    sana_request(req, 0).check().err().or_else(|| {
+        (req.init.is_some() || req.instruct.is_some())
+            .then(|| "image-to-image-unsupported-by-sana-backend".into())
+    })
+}
+
+/// LTX-E31: the request in the engine's words, with the authors' defaults for what it leaves open.
+fn sana_request(req: &ImageRequest, seed: u64) -> crate::image_diffusion_sana::SanaRequest<'_> {
+    use crate::image_diffusion_sana as sana;
+    sana::SanaRequest {
+        prompt: &req.prompt,
+        width: req.width,
+        height: req.height,
+        steps: req.steps.unwrap_or(sana::DEFAULT_STEPS),
+        guidance: req.guidance.unwrap_or(sana::DEFAULT_GUIDANCE),
+        seed,
+    }
 }
 
 /// PRC-20: SDXL default guidance (diffusers' SDXL default).
@@ -176,6 +299,30 @@ pub fn wants_multistep(req: &ImageRequest) -> bool {
             || !req.adapters.is_empty())
 }
 
+/// The backend named `engine`, when it is installed, switched on and made for this kind of request.
+///
+/// SECURITY: nothing a request asks for is dropped to please the name (CWE-20): SD-Turbo is not given a request with
+/// guidance or words to avoid, and a starting picture or an adapter only goes where it is used.
+fn named_backend(
+    models_dir: &std::path::Path,
+    engine: &str,
+    req: &ImageRequest,
+) -> Option<Backend> {
+    let words_only = req.init.is_none();
+    let plain = words_only && req.adapters.is_empty() && !req.preview;
+    match engine {
+        "sd-turbo" if !wants_multistep(req) => sd::find_sd_dir(models_dir).map(Backend::Turbo),
+        "sd2" if words_only => sdm::find_sd2_multistep_dir(models_dir).map(Backend::MultiStep),
+        "sana" if plain && sana_enabled() => {
+            crate::image_diffusion_sana::find_sana_dir(models_dir).map(Backend::Sana)
+        }
+        "sdxl" if plain && sdxl_enabled() => {
+            crate::image_diffusion_sdxl::find_sdxl_dir(models_dir).map(Backend::Sdxl)
+        }
+        _ => None,
+    }
+}
+
 /// Chooses the backend from the installed folders: the multi-step one when the request wants it (or when it is the
 /// only text-to-image backend installed), else SD-Turbo. `None` when nothing installed can serve the request.
 pub fn pick_backend(models_dir: &std::path::Path, req: &ImageRequest) -> Option<Backend> {
@@ -183,9 +330,24 @@ pub fn pick_backend(models_dir: &std::path::Path, req: &ImageRequest) -> Option<
     if req.instruct.is_some() {
         return crate::image_instruct_edit::find_dir(models_dir).map(Backend::Instruct);
     }
+    // LTX-E12: a named engine comes first. When it can't serve the request the usual choice follows, so that callers
+    // can say which engine would; `run` refuses it, so nothing is painted by an engine the person did not pick.
+    let named = req.engine.as_deref();
+    if let Some(b) = named.and_then(|e| named_backend(models_dir, e, req)) {
+        return Some(b);
+    }
+    // LTX-E31: with NEXUS_SANA=1, a text-to-image request that Sana-Sprint can fulfil goes to it when its folder is
+    // installed. When it is the only installed model it also gets the others, and refuses them by name.
+    let plain = req.init.is_none() && req.adapters.is_empty() && !req.preview;
+    let sana = (sana_enabled() && plain)
+        .then(|| crate::image_diffusion_sana::find_sana_dir(models_dir))
+        .flatten();
+    if sana.is_some() && sana_serves(req) {
+        return sana.map(Backend::Sana);
+    }
     // PRC-20: with NEXUS_SDXL=1, plain text-to-image (no starting picture, no adapters, no preview) goes to SDXL
     // when an SDXL folder is installed; everything else keeps its backend.
-    if sdxl_enabled() && req.init.is_none() && req.adapters.is_empty() && !req.preview {
+    if sdxl_enabled() && plain {
         if let Some(d) = crate::image_diffusion_sdxl::find_sdxl_dir(models_dir) {
             return Some(Backend::Sdxl(d));
         }
@@ -205,7 +367,7 @@ pub fn pick_backend(models_dir: &std::path::Path, req: &ImageRequest) -> Option<
         }),
         (Some(t), None) => Some(Backend::Turbo(t)),
         (None, Some(m)) => Some(Backend::MultiStep(m)),
-        (None, None) => None,
+        (None, None) => sana.map(Backend::Sana),
     }
 }
 
@@ -270,8 +432,11 @@ const MAX_INIT_BYTES: usize = 8 * 1024 * 1024;
 /// input, not a server fault: 400 with the allow-listed refusal (only the checked adapter name is echoed).
 /// LTX-E30: a refusal of the opt-in planner hook means the job does not fit in the memory that is free right
 /// now and nothing was loaded: 503 (try again later) with the hook's fixed code. Everything else is a 500
-/// with the code behind `generation-failed:`.
+/// with the code behind `generation-failed:`. LTX-E34: a licence refusal is a 403 (the operator's policy).
 fn generation_error(e: String) -> (StatusCode, String) {
+    if let Some(refusal) = crate::licence_gate::media_answer(&e) {
+        return refusal;
+    }
     if e.starts_with("part-does-not-fit-base:") || e.starts_with("adapter-") {
         return (StatusCode::BAD_REQUEST, e);
     }
@@ -326,6 +491,8 @@ pub fn backend_installed(state: &RuntimeAppState) -> bool {
         || crate::image_instruct_edit::find_dir(&state.models_dir).is_some()
         || (sdxl_enabled()
             && crate::image_diffusion_sdxl::find_sdxl_dir(&state.models_dir).is_some())
+        || (sana_enabled()
+            && crate::image_diffusion_sana::find_sana_dir(&state.models_dir).is_some())
 }
 
 /// The size, steps and prompt limits of the backend, as a named refusal or `None`.
@@ -362,15 +529,28 @@ pub async fn produce_image(
     Some(run(state, backend, req).await)
 }
 
-async fn run(
-    state: &Arc<RuntimeAppState>,
-    backend: Backend,
-    req: ImageRequest,
-) -> Result<ImageOut, (StatusCode, String)> {
+/// Everything that can be checked about a request before a model is loaded: whether the chosen backend can do what was
+/// asked and its limits. The routes and the desktop task call it, so both refuse the same way.
+///
+/// Security: refusals are fixed, named codes (CWE-209); nothing is dropped in silence (CWE-20, CWE-400).
+pub fn check_request(backend: &Backend, req: &ImageRequest) -> Result<(), (StatusCode, String)> {
+    // SECURITY: a named engine that can't serve this is a refusal, never a quiet change to a model with another
+    // licence (CWE-20). The name is not echoed.
+    if req.engine.as_deref().is_some_and(|e| e != backend.name()) {
+        return Err((
+            StatusCode::BAD_REQUEST,
+            "engine-cannot-serve-this-request".into(),
+        ));
+    }
     // SECURITY: each backend's own limits are checked before any consent, gate or model work (CWE-20, CWE-400).
     // SECURITY: a preview the backend cannot make is refused, never silently
     // turned into a full decode (CWE-20, honest refusal).
-    if req.preview && matches!(backend, Backend::MultiStep(_) | Backend::Sdxl(_)) {
+    if req.preview
+        && matches!(
+            backend,
+            Backend::MultiStep(_) | Backend::Sdxl(_) | Backend::Sana(_)
+        )
+    {
         return Err((StatusCode::BAD_REQUEST, "preview-needs-sd-turbo".into()));
     }
     // SECURITY: adapters are merged only into the multi-step SD 2 backend; any other backend refuses them rather
@@ -384,6 +564,18 @@ async fn run(
     if req.adapters.len() > crate::image_lora::MAX_ADAPTERS {
         return Err((StatusCode::BAD_REQUEST, "adapters-cap-hit".into()));
     }
+    if let Some(r) = backend.limits(req) {
+        return Err((StatusCode::BAD_REQUEST, r));
+    }
+    Ok(())
+}
+
+async fn run(
+    state: &Arc<RuntimeAppState>,
+    backend: Backend,
+    req: ImageRequest,
+) -> Result<ImageOut, (StatusCode, String)> {
+    check_request(&backend, &req)?;
     // SECURITY: names are allow-listed and resolved inside <models>/image-adapters only; symlinks, missing files,
     // oversize files and out-of-range weights are refused by name before any model work (CWE-22, CWE-59, CWE-20).
     let adapters: Vec<crate::image_lora::Adapter> = req
@@ -392,40 +584,6 @@ async fn run(
         .map(|(n, w)| crate::image_lora::resolve(&state.models_dir, n, *w))
         .collect::<Result<_, _>>()
         .map_err(|e| (StatusCode::BAD_REQUEST, e))?;
-    let limits = match &backend {
-        Backend::Turbo(_) => {
-            check_limits(&req.prompt, req.width, req.height, req.steps.unwrap_or(1))
-        }
-        Backend::MultiStep(_) => check_limits_multistep(&req),
-        Backend::Sdxl(_) => check_limits_sdxl(&req),
-        Backend::Instruct(_) => check_limits_multistep(&req).or_else(|| {
-            if req.init.is_none() {
-                Some("instruction-editing-needs-a-picture".into())
-            } else if req
-                .steps
-                .is_some_and(|s| s > crate::image_instruct_edit::MAX_STEPS)
-            {
-                Some(format!(
-                    "steps-out-of-range:1..={}",
-                    crate::image_instruct_edit::MAX_STEPS
-                ))
-            } else {
-                let g = req
-                    .instruct
-                    .unwrap_or(crate::image_instruct_edit::DEFAULT_IMAGE_GUIDANCE);
-                // SECURITY: NaN/inf fail the range check (CWE-20).
-                (!(1.0..=crate::image_instruct_edit::MAX_IMAGE_GUIDANCE).contains(&g)).then(|| {
-                    format!(
-                        "image-guidance-out-of-range:1.0..={}",
-                        crate::image_instruct_edit::MAX_IMAGE_GUIDANCE
-                    )
-                })
-            }
-        }),
-    };
-    if let Some(r) = limits {
-        return Err((StatusCode::BAD_REQUEST, r));
-    }
     // Consent: an image from text needs none, but an offered id must be valid.
     if let Some(c) = req.consent_id.as_deref() {
         if state
@@ -556,13 +714,11 @@ async fn run(
     let st = state.clone();
     let (prompt, w, h, strength) = (req.prompt.clone(), req.width, req.height, req.strength);
     let negative = req.negative.clone().unwrap_or_default();
-    let guidance = req
-        .guidance
-        .unwrap_or(if matches!(backend, Backend::Sdxl(_)) {
-            SDXL_DEFAULT_GUIDANCE
-        } else {
-            MULTISTEP_DEFAULT_GUIDANCE
-        });
+    let guidance = req.guidance.unwrap_or(match backend {
+        Backend::Sdxl(_) => SDXL_DEFAULT_GUIDANCE,
+        Backend::Sana(_) => crate::image_diffusion_sana::DEFAULT_GUIDANCE,
+        _ => MULTISTEP_DEFAULT_GUIDANCE,
+    });
     let sdxl_scheduler = sdxl_scheduler_for(req.sampler.as_deref());
     let scheduler = scheduler_for(req.sampler.as_deref());
     let preview = req.preview;
@@ -576,11 +732,13 @@ async fn run(
         Backend::MultiStep(_) => ("sd2-multistep", "candle-sd2-multistep"),
         Backend::Instruct(_) => ("instruct-pix2pix", "candle-instruct-pix2pix"),
         Backend::Sdxl(_) => ("sdxl", "nexus-sdxl-native"),
+        Backend::Sana(_) => ("sana-sprint", "nexus-sana-native"),
     };
     let image_guidance = req.instruct;
     let req_steps = req.steps;
     let generated = tokio::task::spawn_blocking(
         move || -> Result<(Vec<u8>, String, Vec<(String, String, f64)>), String> {
+            backend.licence_check(&adapters)?;
             match backend {
                 Backend::Turbo(dir) => {
                     let steps = req_steps.unwrap_or(1);
@@ -610,6 +768,7 @@ async fn run(
                             steps,
                             seed,
                             preview,
+                            &mut crate::media_room::ServerRoom::new(&st),
                         )?;
                         let sha = slot.as_ref().ok_or("engine-missing")?.model_sha256.clone();
                         return Ok((rgb, sha, Vec::new()));
@@ -642,6 +801,10 @@ async fn run(
                     let px = init_px
                         .as_deref()
                         .ok_or("instruction-editing-needs-a-picture")?;
+                    // OGEC-7: marks the engine in use now and when this request ends (idle release timer).
+                    let _in_use = st
+                        .generator_use
+                        .touch_guard(crate::ogec_lazy::Kind::ImageInstruct);
                     let mut slot = crate::image_instruct_edit::ENGINE
                         .lock()
                         .map_err(|_| "engine-lock-poisoned".to_string())?;
@@ -712,7 +875,7 @@ async fn run(
                     }
                     let _in_use = st
                         .generator_use
-                        .touch_guard(crate::ogec_lazy::Kind::ImageMultiStep);
+                        .touch_guard(crate::ogec_lazy::Kind::ImageSdxl);
                     let xreq = xl::SdxlRequest {
                         prompt: &prompt,
                         negative: &negative,
@@ -738,6 +901,51 @@ async fn run(
                         }
                         slot.as_ref().ok_or("engine-missing")?.generate(&xreq)?
                     };
+                    Ok((out.pixels, out.model_sha256, Vec::new()))
+                }
+                Backend::Sana(dir) => {
+                    use crate::image_diffusion_sana as sana;
+                    // SECURITY: pick_backend never sends a starting picture here; refuse rather than ignore one (CWE-20).
+                    if init_px.is_some() {
+                        return Err("image-to-image-unsupported-by-sana-backend".into());
+                    }
+                    // OGEC-7: marks the engine in use now and when this request ends (idle release timer).
+                    let _in_use = st
+                        .generator_use
+                        .touch_guard(crate::ogec_lazy::Kind::ImageSana);
+                    // One resident pipeline, one request at a time (the lock); loaded on first use.
+                    let mut slot = sana::ENGINE
+                        .lock()
+                        .map_err(|_| "engine-lock-poisoned".to_string())?;
+                    if slot.as_ref().is_some_and(|p| p.dir != dir) {
+                        *slot = None;
+                    }
+                    let sreq = sana::SanaRequest {
+                        prompt: &prompt,
+                        width: w,
+                        height: h,
+                        steps: req_steps.unwrap_or(sana::DEFAULT_STEPS),
+                        guidance,
+                        seed,
+                    };
+                    // LTX-E33 (opt-in, the same switch as for SD-Turbo): price the job first and refuse one that
+                    // does not fit BEFORE about 6 GiB are loaded.
+                    // SECURITY: CWE-400 - the refusal costs no memory.
+                    if let Some(sw) = crate::media_plan_hook::switch() {
+                        let out = crate::media_plan_hook::run_sana(
+                            sw,
+                            &crate::media_plan_route::state_path(&st.models_dir),
+                            &mut slot,
+                            &dir,
+                            &sreq,
+                            &mut crate::media_room::ServerRoom::new(&st),
+                        )?;
+                        return Ok((out.pixels, out.model_sha256, Vec::new()));
+                    }
+                    if slot.is_none() {
+                        *slot = Some(sana::SanaPipeline::load(&dir)?);
+                    }
+                    let out = slot.as_ref().ok_or("engine-missing")?.generate(&sreq)?;
                     Ok((out.pixels, out.model_sha256, Vec::new()))
                 }
             }
@@ -829,6 +1037,7 @@ mod tests {
             preview: false,
             instruct: None,
             adapters: Vec::new(),
+            engine: None,
         }
     }
 
@@ -857,6 +1066,29 @@ mod tests {
             check_limits_sdxl(&r).as_deref(),
             Some("prompt-length-invalid")
         );
+    }
+
+    /// LTX-E31: Sana-Sprint gets what it can do; everything else is refused by name (CWE-20).
+    #[test]
+    fn sana_limits_name_what_the_model_does_not_do() {
+        assert!(check_limits_sana(&sdxl_req(1024, 1024, None, None)).is_none());
+        assert!(check_limits_sana(&sdxl_req(512, 768, Some(4), Some(1.0))).is_none());
+        let refused = |r: &ImageRequest, code: &str| {
+            assert!(check_limits_sana(r).unwrap().starts_with(code), "{code}");
+        };
+        refused(&sdxl_req(1088, 1024, None, None), "size-unsupported");
+        refused(&sdxl_req(512, 512, Some(20), None), "steps-out-of-range");
+        refused(&sdxl_req(512, 512, None, Some(f64::NAN)), "guidance");
+        let mut r = sdxl_req(512, 512, None, None);
+        r.negative = Some("blurry".into());
+        refused(&r, "negative-prompt-unsupported");
+        r.negative = Some("  ".into());
+        assert!(check_limits_sana(&r).is_none());
+        r.sampler = Some("Euler".into());
+        refused(&r, "sampler-unsupported");
+        r.sampler = None;
+        r.init = Some(InitSource::Output("x".into()));
+        refused(&r, "image-to-image-unsupported");
     }
 
     #[test]
@@ -902,6 +1134,19 @@ mod tests {
         assert!(check_limits(&"x".repeat(2001), 512, 512, 1).is_some());
     }
 
+    /// Copies a small folder of test files.
+    fn copy_tree(from: &std::path::Path, to: &std::path::Path) {
+        std::fs::create_dir_all(to).unwrap();
+        for e in std::fs::read_dir(from).unwrap().flatten() {
+            let target = to.join(e.file_name());
+            if e.path().is_dir() {
+                copy_tree(&e.path(), &target);
+            } else {
+                std::fs::copy(e.path(), target).unwrap();
+            }
+        }
+    }
+
     fn req(steps: Option<u32>) -> ImageRequest {
         ImageRequest {
             prompt: "a lighthouse".into(),
@@ -918,6 +1163,7 @@ mod tests {
             preview: false,
             instruct: None,
             adapters: Vec::new(),
+            engine: None,
         }
     }
 
@@ -1029,6 +1275,35 @@ mod tests {
             pick_backend(&d, &r).is_none(),
             "image-to-image needs SD-Turbo"
         );
+        // LTX-E12: with SD-Turbo beside it, the usual choice follows the request and a named engine comes first.
+        let t = d.join("sd-turbo");
+        copy_tree(&m, &t);
+        for f in [
+            "text_encoder/model.safetensors",
+            "unet/diffusion_pytorch_model.safetensors",
+            "vae/diffusion_pytorch_model.safetensors",
+        ] {
+            std::fs::write(t.join(f), b"x").unwrap();
+        }
+        std::fs::write(
+            t.join("scheduler/scheduler_config.json"),
+            br#"{"timestep_spacing":"trailing"}"#,
+        )
+        .unwrap();
+        let name = |engine: Option<&str>, steps: Option<u32>| {
+            let mut r = req(steps);
+            r.engine = engine.map(str::to_string);
+            pick_backend(&d, &r).unwrap().name()
+        };
+        assert_eq!(name(None, None), "sd-turbo");
+        assert_eq!(name(None, Some(30)), "sd2");
+        assert_eq!(name(Some("sd2"), None), "sd2");
+        assert_eq!(name(Some("sd-turbo"), Some(4)), "sd-turbo");
+        // What SD-Turbo can't do, an engine that is off and an unknown name leave the usual choice, which `run`
+        // refuses for a request that names an engine.
+        assert_eq!(name(Some("sd-turbo"), Some(30)), "sd2");
+        assert_eq!(name(Some("sdxl"), None), "sd-turbo");
+        assert_eq!(name(Some("../../etc"), None), "sd-turbo");
         let _ = std::fs::remove_dir_all(&d);
     }
 

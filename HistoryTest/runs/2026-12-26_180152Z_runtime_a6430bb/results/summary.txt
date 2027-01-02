@@ -1,0 +1,11 @@
+id: 2026-12-26_180152Z_runtime_a6430bb
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 66
+failed: 0
+skipped: 3
+count_unit: tests
+exit_code: 0
+duration_s: 11.6
+commit: a6430bb76db4a9d813401f492e1becf0f66c94db
+machine: cloud

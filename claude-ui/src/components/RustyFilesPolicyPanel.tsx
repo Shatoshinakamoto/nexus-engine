@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Badge, Button, Card, CodeBlock, Field, Input, Select, TableWrap } from "./ui";
+import { Badge, Button, Card, CodeBlock, Field, Select, TableWrap } from "./ui";
+import { FolderInput } from "./pickers";
 
 type AccessMode = "denied" | "read_only" | "write_only" | "read_write" | "exec_allowed";
 
@@ -54,11 +55,11 @@ export function RustyFilesPolicyPanel() {
         <div className="stack">
           <div className="row" style={{ gap: 8, flexWrap: "wrap", alignItems: "flex-end" }}>
             <Field label="Folder Path" htmlFor="rf-path">
-              <Input
+              <FolderInput
                 id="rf-path"
                 placeholder="e.g. A:\\AntiGravity\\nexus-engine"
                 value={newPath}
-                onChange={(e) => setNewPath(e.target.value)}
+                onChange={setNewPath}
               />
             </Field>
             <Field label="Access Mode" htmlFor="rf-mode">

@@ -480,9 +480,10 @@ const BODY_SAMPLES: unknown[] = [
   // CSH-44/45: every community search filter and the fit calls, well-formed and hostile.
   {
     q: "sql", fits: "mine", licence: "MIT OR Apache-2.0", max_bytes: 4294967296, min_score: 700, min_type_score: "5000", sort: "smallest",
-    pq: true, bench_verified: true, latest: false, publisher: "ab".repeat(32), score_type: "t2t", cid: "bafkreigh2akiscaildcqabsyg3dfr6chu3fgpregiymsck7e7aqa4s52zy", model: "a.gguf",
+    pq: true, bench_verified: true, with_proof: true, latest: false, publisher: "ab".repeat(32), score_type: "t2t", cid: "bafkreigh2akiscaildcqabsyg3dfr6chu3fgpregiymsck7e7aqa4s52zy", model: "a.gguf",
+    from: "bafkreiaya54vyvocu4f6fmz75vtimubcpvoqeuyhxx2cbpo7gqzdyrmdoa", to: "bafkreiep4m5nib5unoks3ccazkjaib2dy47uz4xlquaijc7iudszm52vsq",
   },
-  { max_bytes: -5, min_score: "abc", min_type_score: 1e9, pq: "true", bench_verified: 1, latest: 0, sort: "a&b=c#", licence: " x/../y ", fits: 7, publisher: null, cid: "a&model=../x", model: ["../x"] },
+  { max_bytes: -5, min_score: "abc", min_type_score: 1e9, pq: "true", bench_verified: 1, with_proof: "true", latest: 0, sort: "a&b=c#", licence: " x/../y ", fits: 7, publisher: null, cid: "a&model=../x", model: ["../x"], from: "a&to=../x#", to: { cid: 1 } },
 ];
 const endpointCases: unknown[] = [];
 /** Proxy & runtime actions added after frozen-electron.json was recorded (2026-11-24); their approval wording exists only in the Rust core. */
@@ -572,6 +573,9 @@ const POST_FREEZE_ACTIONS: ReadonlySet<string> = new Set([
   "loraTrain",
   "adaptersList",
   "adapterSet",
+  "adapterLibrary",
+  "adapterLibraryAdd",
+  "adapterLibraryRemove",
   "updateInspect",
   "growScan",
   "growStart",
@@ -600,10 +604,33 @@ const POST_FREEZE_ACTIONS: ReadonlySet<string> = new Set([
   "shareManifest",
   "shareFit",
   "shareFitHash",
+  // CSH-28: the signed test records of an item.
+  "shareProof",
+  // CSH-47: what a newer version changes.
+  "shareChanges",
   "shareInstalled",
   "shareUse",
   "shareStopUse",
   "shareRemove",
+  // CSH-54/57/50: trusted publishers, one publisher's page, votes.
+  "sharePublishers",
+  "sharePublisherSet",
+  "sharePublisher",
+  "shareVotes",
+  "shareVotesAsk",
+  "shareVote",
+  // CSH-51/52: keeping items available and the space for them.
+  "shareKeeps",
+  "shareKeep",
+  "shareKeepStop",
+  "shareKeepers",
+  "shareNeeded",
+  "shareHelp",
+  "shareSpace",
+  "shareReport",
+  "shareRelated",
+  "shareCollection",
+  "shareHardware",
   "shareList",
   "benchPick",
   "sharePack",
@@ -662,9 +689,42 @@ const POST_FREEZE_ACTIONS: ReadonlySet<string> = new Set([
   "musicStart",
   "speechStart",
   "imageStart",
+  "mediaRecipes",
+  "mediaTurnQueue",
+  "mediaTurnGet",
+  "mediaPlan",
+  "generatorsGet",
+  "outputsList",
+  "outputGet",
   "tasksList",
   "taskGet",
   "taskCancel",
+  "imageOptions",
+  "galleryList",
+  "galleryItem",
+  "galleryVerify",
+  "trainingRows",
+  "trainingRowsRemove",
+  "trainingFileCheck",
+  "galleryRemove",
+  "mediaConsents",
+  "mediaConsentAdd",
+  "mediaConsentRevoke",
+  "ocrRead",
+  "verifyFile",
+  "meshConfig",
+  "meshSkillExport",
+  "meshSkillImport",
+  "tunerProfile",
+  "runtimeConfigReset",
+  "compositeAdd",
+  "compositeRemove",
+  "compositeRelink",
+  "compositeUndo",
+  "compositeCompact",
+  "jobsList",
+  "jobCancel",
+  "jobResume",
   "networkTrainingGet",
   "networkTrainingSet",
   // Lessons between models (DST-7): core/src/describe.rs tests the approval wording of the sensitive lessonsSet.
@@ -726,6 +786,27 @@ const POST_FREEZE_BODIES: unknown[] = [
   { model: "tiny", action: "delete", update_id: "ab".repeat(32), path: "/etc/passwd" }, { model: "tiny", action: "add", path: "/tmp/x.nxu" },
   { model: "tiny", action: "chain", update_id: "cd".repeat(32) }, { action: "__proto__" }, { action: ["enable"] }, { action: "ENABLE" },
   { model: "tiny", enabled: true, publish: true, require_dp: false, extra: 1 },
+  // UIX-13..15 bodies: an output id and a job id, refused ones (traversal, upper case, too long, a non-string), and a
+  // picture request whose outside picture and consent id must be dropped.
+  { id: "out_0123456789abcdef", path: "/etc/passwd" }, { id: "out_../../../etc/pw" }, { id: "OUT_0123456789ABCDEF" }, { id: ["out_0123456789abcdef"] },
+  { job_id: `job_${"a1".repeat(12)}`, extra: 1 }, { job_id: "job_../scan" },
+  { prompt: "a", task: "change", init_output_id: "out_0123456789abcdef", strength: 0.4, init_image_base64: "AAAA", consent_id: "c", adapters: [{ name: "ink", weight: 0.8 }] },
+  // UIX-16 bodies: a page with a filter that needs encoding, a source key, refused ones (empty, a line break, not a
+  // text) and extra keys that must be dropped.
+  { license: "MIT OR Apache-2.0", domain: "a&limit=9", page: 3, limit: 9999 }, { page: 0 }, { license: "é*~'()!" },
+  { lineage_or_peer: "ab12:Z+/=", extra: 1 }, { lineage_or_peer: "" }, { lineage_or_peer: "ab\n" }, { lineage_or_peer: ["ab"] },
+  { format: "csv", member: "data/a.csv", skip_pii: true, datasets_library_version: "0.1" },
+  // UIX-14, UIX-17, UIX-23 bodies: a written consent with keys that must be dropped or fixed, an unwritten one, memory
+  // limits at both ends and refused ones (zero, too large, a fraction, text), and a picture to read.
+  { id: "consent-00000000000000000000000000000001", subject: "Me", purpose: "p", granted_date: "2026-12-26", written: true, scope: "voice-cloning", revoked: true },
+  { subject: "Me", written: "true" }, { gib: 1 }, { gib: 4096 }, { gib: 0 }, { gib: 4097 }, { gib: 1.5 }, { gib: "8" },
+  { image: "AAAA", model: "trocr-base-printed", extra: 1 },
+  { data: "AAAA", path: "/etc/passwd" },
+  // UIX-17, UIX-23, UIX-38 bodies: a measurement, a skill and a change of a combined model, each with keys that must be
+  // dropped (a shell command, a quarantine measurement, a second folder).
+  { model: "a.nxm", target_tok_per_sec: 12, max_tokens: 16, repeats: 2, command: "x" },
+  { capsule_b64: "AAAA", bench: { score: 1 } }, { namespace: "n", name: "s", version: "1.0.0", include_rows: true, path: "/etc" },
+  { container_name: "b.nxm", component_id: "part-1", blob_sha256: "ab", new_rel_path: "../x", add: { id: "p" }, verify_all_blobs: true, root: "/etc" },
   // Lesson bodies (DST-7): a level, a lesson now, and keys that must be dropped (a folder, a limit).
   { level: "local", ledger: "/etc", max_minutes_per_day: 1440 }, { run: true, models: [{ path: "/x" }] },
   // LoRA order bodies (LTS-8): a job, a release and a check, with an `op` and keys that must be dropped.
@@ -756,6 +837,12 @@ const POST_FREEZE_BODIES: unknown[] = [
   { topics: "mesh.sync", after: "9" }, { topics: "mesh.sync", after: 2 ** 53 },
   // Neural firing bodies (CAP-114): booleans pass, anything else for `enabled` is refused; extra keys are dropped.
   { enabled: false }, { enabled: "true" }, { enabled: 1 }, { enabled: true, after: 5, path: "/etc/passwd" },
+  // Studio bodies (LTX-D1, LTX-E7): extra keys dropped at both levels, a wrong `ask` and `job`, turn ids and numbers of the
+  // wrong shape refused.
+  { turn: "studio-1", key: "job-1", recipe: "quick-picture", ask: { prompt: "a", seed: 1, consent_id: "c" }, details: { model: "m" }, path: "/x" },
+  { turn: "studio-1", ask: ["a"], from: { output: "out_00" } }, { turn: "studio-1", number: 3 }, { turn: "a&number=2" }, { turn: "x", number: 0 },
+  { turn: "x", number: 1.5 }, { turn: "x", number: "1" }, { turn: "x", number: 65 }, { turn: "t".repeat(65) }, { turn: 7 }, { turn: "x", number: null },
+  { job: { engine: "sd-turbo", width: 512, height: 512, steps: 1, path: "/x" }, mode: "brave", confirmed: true, resident: true }, { job: "x" },
   // Media safety rule bodies: the switchable broad screen, the locked core (the runtime refuses it, the bridge passes
   // it), refused ids (traversal, upper case, no ms- prefix, too long, non-string) and extra keys that must be dropped.
   { rule_id: "ms-child-safety-broad-screen", enabled: false }, { rule_id: "ms-child-safety-broad-screen", enabled: true, path: "/x" },
@@ -931,6 +1018,43 @@ for (const input of [...gatewayConfigs, ...validConfigs.slice(0, 25)]) {
       launchCases.push({ config: r.config, service, paths, preview: true, token: null, result });
     }
   }
+}
+// UIX-11 (fixed values, no seeded choices): optional features give each service only its own variables; a token comes
+// from the key store, is masked in a preview, and is left out when the store has none.
+{
+  const secret = Object.keys(SECRET_VALUES)[0];
+  const extras = [
+    { a2aClient: true, database: true, databaseKey: secret, artex: true, artexAddress: "http://127.0.0.1:8787", artexToken: secret, artexAuthorized: "engagement 7" },
+    { database: true, databaseKey: "NOT_STORED", decepticon: true, decepticonToken: "NOT_STORED", artexAddress: "http://127.0.0.1:8787" },
+    { decepticon: true, decepticonRules: "AB".repeat(32), gatewaySetupDir: "A:\\gateway\\deploy", modelMemory: "24" },
+    { modelMemory: "off" },
+    { otherAccounts: true },
+    {},
+  ];
+  const configs = extras.map((e) => {
+    const input = { extras: e };
+    const r = validateConfig(input);
+    if (!r.ok) throw new Error(r.error);
+    out.validateConfig.push({ input, ok: true, config: r.config });
+    return r.config;
+  });
+  for (const bad of [{ artex: "1" }, { artexAddress: "http://example.com" }, { artexAddress: "ftp://x" }, { artexToken: "a b" }, { decepticonRules: "zz" }, { gatewaySetupDir: "results" }, { gatewaySetupDir: "/srv/../etc" }, { artexAuthorized: "a\nb" }, { artexAuthorized: 5 }, { modelMemory: "0" }, { modelMemory: "16385" }, { modelMemory: 8 }]) {
+    const input = { extras: bad };
+    const r = validateConfig(input);
+    if (r.ok) throw new Error(`accepted ${JSON.stringify(bad)}`);
+    out.validateConfig.push({ input, ok: false, error: r.error });
+  }
+  configs.forEach((next, i) => {
+    const prev = configs[(i + 1) % configs.length];
+    out.configChanges.push({ prev, next, changes: configChanges(prev, next) });
+    for (const service of ["proxy", "runtime"] as const) {
+      for (const preview of [true, false]) {
+        const paths = { dataDir: "/data/nexus/", sep: "/" as const };
+        const result = buildLaunchPlan(next, service, paths, preview ? {} : { resolveSecret: (n) => SECRET_VALUES[n] ?? null }, preview);
+        launchCases.push({ config: next, service, paths, preview, token: null, result });
+      }
+    }
+  });
 }
 out.launch = launchCases;
 out.secretValues = SECRET_VALUES;

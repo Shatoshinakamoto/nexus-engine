@@ -341,6 +341,10 @@ pub struct NexusTokenizer {
     /// Optional default system prompt.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub system_prompt: Option<String>,
+    /// SentencePiece `precompiled_charsmap` (the text normaliser of unigram tokenizers, kind `"t5"`), as lowercase
+    /// hex. Checked by [`crate::charsmap::validate`] before a tokenizer is built from it. Older files omit it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub charsmap_hex: Option<String>,
 }
 
 /// Maximum number of generation stop strings accepted from a source or request.

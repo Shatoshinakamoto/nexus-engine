@@ -36,10 +36,11 @@ impl Bridge {
             let req = ApprovalRequest {
                 action: "voice.arm".into(),
                 target: "microphone".into(),
-                title: "Allow dictation with the microphone?".into(),
+                title: "Allow NEXUS Desktop to use the microphone?".into(),
                 detail: vec![
-                    "NEXUS Desktop listens only while you record (at most two minutes each time).".into(),
-                    "The recording goes to the NEXUS runtime on this computer to become text. It is not stored or sent anywhere else.".into(),
+                    "NEXUS Desktop listens only while you dictate or speak with a model (at most two minutes each time).".into(),
+                    "The recording goes to the NEXUS runtime on this computer to become text. The recording is not stored or sent anywhere else.".into(),
+                    "The text, and answers that are read aloud, are kept in Studio › Gallery until you delete them there.".into(),
                     "This lasts until you quit the app.".into(),
                 ],
                 body: json!({}),

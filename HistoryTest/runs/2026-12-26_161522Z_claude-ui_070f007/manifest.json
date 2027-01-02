@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "e42ea385fcb1ec2797e4711a178db1c488612c525e689eedc27a9f750222d71e",
+   "size": 1444
+  },
+  "command.txt": {
+   "sha256": "fef07a848055c8b644aef038f0b1390b2d6bb0dbe3018d492755ceed08366484",
+   "size": 95
+  },
+  "environment.md": {
+   "sha256": "63a67a9e7005eaf6d929bdb2066397ede5afb661150ece917c0a15df6aa64df4",
+   "size": 199
+  },
+  "logs/output.log": {
+   "sha256": "ae471584ce95879447a5da6590ae6e40add68c83027560dda320489dc90ead38",
+   "size": 19740
+  },
+  "results/summary.txt": {
+   "sha256": "b1cb1a5a12138ea14ce619fd31bdd47193d62f061da4996547457d0877cbf6c2",
+   "size": 290
+  }
+ },
+ "previous": {
+  "manifest_sha256": "d2b5bdd7759f408bbd6e978d695e598802e716473d2363ba8c4004a2e986050c",
+  "run_id": "2026-12-26_155509Z_claude-ui_a53affe"
+ },
+ "run": {
+  "area": "claude-ui",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "070f00787a6147e4068deeb9df4bd151713cd05f",
+  "count_unit": "",
+  "date_utc": "2026-12-26T16:15:22Z",
+  "dirty": false,
+  "duration_s": 52.1,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-26_161522Z_claude-ui_070f007",
+  "kind": "other",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "easy-use-ui",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NEXUS Desktop in the browser, merged with the IDE chooser",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -1,0 +1,11 @@
+id: 2026-12-26_194759Z_runtime-nxdb81-formats_127a3d0
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 1
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 383.6
+commit: 127a3d0c2a59c65de1313ce2063941ba60d70256
+machine: cloud

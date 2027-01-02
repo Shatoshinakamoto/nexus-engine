@@ -226,6 +226,9 @@ export const RUNTIME_ACTIONS = [
   "loraTrain",
   "adaptersList",
   "adapterSet",
+  "adapterLibrary",
+  "adapterLibraryAdd",
+  "adapterLibraryRemove",
   "updateInspect",
   // Desktop parity (owner 2026-11-30): model growth (scan, grow job) and passive training.
   "growScan",
@@ -250,7 +253,7 @@ export const RUNTIME_ACTIONS = [
   // Neural firing (fourth mode CAP-114): one page of firing events after a cursor (read) and the capture switch.
   "firingRecent",
   "firingCapture",
-  // CAP-215 publish-preview diff inspector (Runtime > Publish preview).
+  // CAP-215 publish-preview diff inspector (Runtime > Shared skills).
   "meshSkillPreview",
   "meshSkillApprove",
   // Desktop parity part 2 (owner 2026-12-01): peer swarm, big-model slices, GPU offload, `.nxu` sign/pack/unpack,
@@ -270,11 +273,37 @@ export const RUNTIME_ACTIONS = [
   "shareManifest",
   "shareFit",
   "shareFitHash",
+  // CSH-28: read the signed test records of an item (read only).
+  "shareProof",
+  // CSH-47: what a newer version of an installed item changes (read only).
+  "shareChanges",
   // CSH-46/48: installed community items: list them, use one, stop using it, remove it.
   "shareInstalled",
   "shareUse",
   "shareStopUse",
   "shareRemove",
+  // CSH-54/57: the publisher keys the person trusts, and what this computer knows about one key.
+  "sharePublishers",
+  "sharePublisherSet",
+  "sharePublisher",
+  // CSH-50: "it works here" votes: what is known here, asking the hub, and sending one.
+  "shareVotes",
+  "shareVotesAsk",
+  "shareVote",
+  // CSH-51/52: items this computer keeps available, who else does, and the space for shared items.
+  "shareKeeps",
+  "shareKeep",
+  "shareKeepStop",
+  "shareKeepers",
+  "shareNeeded",
+  "shareHelp",
+  "shareSpace",
+  "shareReport",
+  "shareRelated",
+  // CSH-53: the items of a collection (read only).
+  "shareCollection",
+  // CSH-31: what others measured for an item, by kind of computer (read only).
+  "shareHardware",
   "shareList",
   "benchPick",
   "openKnowledgeSources",
@@ -335,9 +364,47 @@ export const RUNTIME_ACTIONS = [
   "musicStart",
   "speechStart",
   "imageStart",
+  // Studio recipes and the memory plan (LTX-D1, LTX-E7): list, queue one job, read a turn, price a size.
+  "mediaRecipes",
+  "mediaTurnQueue",
+  "mediaTurnGet",
+  "mediaPlan",
+  "generatorsGet",
+  // Studio's stored files (LTX-D2): the list, and one file as `{media_type, base64}`.
+  "outputsList",
+  "outputGet",
   "tasksList",
   "taskGet",
   "taskCancel",
+  // UIX-13..15: what pictures can be made here, the gallery of finished work, and the background jobs.
+  "imageOptions",
+  "galleryList",
+  "galleryItem",
+  "galleryVerify",
+  "trainingRows",
+  "trainingRowsRemove",
+  "trainingFileCheck",
+  "galleryRemove",
+  // UIX-14, UIX-23, UIX-17: consent records, text from a picture, memory for models.
+  "mediaConsents",
+  "mediaConsentAdd",
+  "mediaConsentRevoke",
+  "ocrRead",
+  "verifyFile",
+  // UIX-23: make a shared skill and keep one that was received.
+  "meshConfig",
+  "meshSkillExport",
+  "meshSkillImport",
+  "tunerProfile",
+  "runtimeConfigReset",
+  "compositeAdd",
+  "compositeRemove",
+  "compositeRelink",
+  "compositeUndo",
+  "compositeCompact",
+  "jobsList",
+  "jobCancel",
+  "jobResume",
   // Network training and adapter generations (NT-09, owner 2026-11-30): see what each model's swarm inbox did, turn
   // network training on or off per model, and enable, disable, delete or trace stored adapter generations.
   "networkTrainingGet",
@@ -467,6 +534,7 @@ export const SENSITIVE_RUNTIME_ACTIONS: readonly RuntimeAction[] = [
   // Training uses the machine for a long time and installing an adapter changes every answer of a model.
   "loraTrain",
   "adapterSet",
+  "adapterLibraryAdd",
   // A grow writes a large new model; passive training uses the machine while it is idle.
   "growStart",
   "passiveSet",
@@ -493,6 +561,16 @@ export const SENSITIVE_RUNTIME_ACTIONS: readonly RuntimeAction[] = [
   // `shareStopUse` is not here: it only ends such a use, and one click brings it back.
   "shareUse",
   "shareRemove",
+  // CSH-50: a vote is signed with this computer's publisher key and is public. `sharePublisherSet` is not here: a
+  // trusted key only filters the search and gives notices, and every check stays the same.
+  "shareVote",
+  // CSH-51: keeping an item serves it to others, and the announced promise is public. Stopping only ends that, and
+  // `shareSpace` only limits copies that can be fetched again.
+  "shareKeep",
+  // CSH-51: promises are then made, and shown on the hub, without a click.
+  "shareHelp",
+  // CSH-55: sends the person's words to the moderators of their hub.
+  "shareReport",
   // CSH-10 hub: each of these sends to, or changes, the community hub this computer talks to.
   "shareHubSettings",
   "shareHubSync",
@@ -506,6 +584,15 @@ export const SENSITIVE_RUNTIME_ACTIONS: readonly RuntimeAction[] = [
   "nxuSignStart",
   // CAP-215: approving a publish preview signs with this node's mesh key.
   "meshSkillApprove",
+  // UIX-23: a skill signed with this node's key, and content of another node in this store.
+  "meshSkillExport",
+  "meshSkillImport",
+  "runtimeConfigReset",
+  "compositeAdd",
+  "compositeRemove",
+  "compositeRelink",
+  "compositeUndo",
+  "compositeCompact",
   // NT-09: network training receives updates from strangers (and with publish shares this model's updates); enabling,
   // disabling or deleting a generation changes every later answer of that model.
   "networkTrainingSet",
@@ -532,6 +619,13 @@ export const SENSITIVE_RUNTIME_ACTIONS: readonly RuntimeAction[] = [
   "uaclPolicySet",
   "privacyBrokerDraft",
   "staffBotAction",
+  // UIX-15: deleting a picture, sound or text cannot be undone.
+  "galleryRemove",
+  // UIX-16: removed training rows cannot be brought back.
+  "trainingRowsRemove",
+  // UIX-14: a consent record opens work with a picture of a person; revoking one locks away what was made with it.
+  "mediaConsentAdd",
+  "mediaConsentRevoke",
 ];
 
 /**
@@ -594,6 +688,8 @@ export interface ChatRequest {
    * (`nexus_nxdb`). A name only, `[a-z0-9_-]{1,48}`; the shell refuses anything else.
    */
   nxdbStore?: string;
+  /** UIX-23: an add-on of the model for this reply (`nexus_adapter`): the 64-digit id of a library entry. */
+  adapter?: string;
 }
 
 /** How a streaming reply takes an added message: the runtime continues it, or the proxy re-prompts the upstream. */
@@ -739,6 +835,8 @@ export interface DesktopConfig {
   hfMirror?: string;
   /** NTI-137: when true, file SHA-256 hashes are also read from the mirror instead of huggingface.co. */
   hfMirrorTrustHashes?: boolean;
+  /** UIX-11: optional features and their values, only what is set (shared/extras.ts). */
+  extras?: import("../shared/extras").Extras;
 }
 
 /** The proxy's live tuning keys (`/nexus/config`), with the ranges the proxy itself enforces. */
@@ -771,7 +869,7 @@ export type McpServerConfig =
   | { name: string; type: "sse"; url: string };
 
 /** Names the vault accepts (allow-list, CWE-22: no paths). */
-export const VAULT_NAMES = ["conversations", "ledger", "workflows", "prompts"] as const;
+export const VAULT_NAMES = ["conversations", "ledger", "workflows", "prompts", "projects"] as const;
 export type VaultName = (typeof VAULT_NAMES)[number];
 /** Largest value the vault stores per name (bytes of JSON). */
 export const MAX_VAULT_BYTES = 8 * 1024 * 1024;
@@ -823,6 +921,8 @@ export interface PendingApproval {
   shown: boolean;
 }
 
+type RoleArea = import("../shared/roles").RoleArea;
+
 export interface AppInfo {
   name: string;
   version: string;
@@ -832,6 +932,22 @@ export interface AppInfo {
   arch: string;
   configPath: string;
   dataDir: string;
+  /** What this person may decide on a shared computer (UIX-21). An older shell does not send it. */
+  role?: RoleInfo;
+  /** Who can use each folder of `config.modelRoots`. */
+  modelFolders?: { path: string; use: "private" | "shared" | "readOnly" | "open" | "unknown" }[];
+}
+
+/** The role from the policy file of the computer (claude-rust core/src/computer_policy.rs). */
+export interface RoleInfo {
+  role: "single" | "manager" | "member";
+  may: RoleArea[];
+  /** Why the policy file could not be used; everybody is a member then. */
+  problem: string | null;
+  /** Where the policy file is, or would be. */
+  file: string | null;
+  /** The name of this account, as the file writes it. */
+  account: string | null;
 }
 
 export type BridgeEvent =
@@ -843,6 +959,8 @@ export type BridgeEvent =
   | { type: "navigate"; view: string }
   /** NTI-96: the OS opened a nexus://add_mcp link (already shape-checked by the shell; never saved by this). */
   | { type: "link"; kind: "addMcp"; link: string }
+  /** LTX-D1: the OS opened a nexus://studio/<recipe> link (shape-checked by the shell; it only preselects). */
+  | { type: "link"; kind: "studio"; link: string }
   | { type: "pull"; progress: PullProgress }
   /** Files or folders dropped on the window, already validated by the shell. */
   | { type: "drop"; result: IntakeResult }
@@ -879,6 +997,11 @@ export interface SetupFindResult {
   skippedPathEntries: number;
   /** The checkout folder that was searched (null when none was named); `exists` is false when it is not a folder. */
   checkout: { path: string; exists: boolean } | null;
+  /**
+   * The NEXUS checkout that this app was built in, when an engine was built there too (PRC-77). It was not searched:
+   * the person has to say so first. Null in an installed app and while a folder is named.
+   */
+  suggestedCheckout: string | null;
   /** Settings the wizard can import, when their files exist: NEXUS Studio's and the other NEXUS Desktop variant's. */
   imports: { studio: string | null; other: { path: string; app: string } | null };
 }
@@ -1008,6 +1131,70 @@ export type SettingsShareResult =
 export type SettingsPreviewResult = { ok: true; handle: string; plan: string[]; hasSecrets: boolean } | SettingsFail;
 export type SettingsApplyResult = { ok: true; done: string[] } | SettingsFail;
 
+/** One finished run of a scheduled task (core/src/schedule.rs `RunRecord`). Times are Unix seconds. */
+export interface ScheduleRun {
+  at: number;
+  session: string | null;
+  finished: boolean;
+  steps: number;
+  /** Questions the agent would have asked; each was answered "no". */
+  unanswered: string[];
+  error: string | null;
+  /** The agent's own report (model text: show it as text only). */
+  summary?: string;
+}
+
+/**
+ * A scheduled task (core/src/schedule.rs `Schedule`). Times are Unix seconds. The names are the shell's own:
+ * claude-rust/parity/schedule-example.json holds both sides to them.
+ */
+export interface Schedule {
+  id: string;
+  task: string;
+  endpoint: string;
+  model: string;
+  root: string;
+  mode: string;
+  maxSteps: number;
+  check: string[];
+  everySecs: number;
+  nextAt: number;
+  paused: boolean;
+  created: number;
+  runs: ScheduleRun[];
+  /** Runs one time only; it is paused once it has started. */
+  once: boolean;
+  /** The own agent that does it, as it was when the task was allowed; null for the plain agent. */
+  agent: { name: string; instructions: string } | null;
+}
+
+/** An agent the person made (core/src/own_agents.rs). `slug` is "" for a new one; "" as model or folder: chosen later. */
+export interface OwnAgent {
+  slug: string;
+  name: string;
+  description: string;
+  instructions: string;
+  model: string;
+  mode: "plan" | "auto-edit";
+  maxSteps: number;
+  folder: string;
+}
+
+export type SchedulesResult = { ok: true; running: boolean; now: number; schedules: Schedule[] } | WorkspaceFail;
+
+/** What `schedules.add` takes. `every` is `30m`, `6h`, `1d` or `once`; `plan` only reads, `auto-edit` may change files. */
+export interface NewSchedule {
+  task: string;
+  folder: string;
+  model?: string;
+  every: string;
+  mode: "plan" | "auto-edit";
+  maxSteps?: number;
+  now?: boolean;
+  /** Id of an own agent that does it. */
+  agent?: string;
+}
+
 export interface Bridge extends HubBridgeParts {
   readonly kind: "tauri" | "mock";
   app: {
@@ -1109,7 +1296,7 @@ export interface Bridge extends HubBridgeParts {
     verify(): Promise<{ ok: boolean; entries: number; brokenAt: number | null }>;
   };
   /**
-   * Small encrypted local store for app data (conversations, savings ledger, saved workflows, prompts).
+   * Small encrypted local store for app data (conversations, savings ledger, saved workflows, prompts, chat projects).
    * The shell encrypts with AES-256-GCM using a key kept in the OS keychain; when no keychain is available,
    * writes fail and the UI keeps data in memory only (never plain text on disk).
    */
@@ -1287,6 +1474,22 @@ export interface Bridge extends HubBridgeParts {
     agent(a: A2AAgentAction): Promise<A2AAgentsResult | A2AFail>;
     directory(hub: string): Promise<A2ADirectory | A2AFail>;
     task(a: A2ATaskAction): Promise<{ ok: true; task: A2ATaskView } | A2AFail>;
+  };
+  /**
+   * Scheduled tasks (UIX-18): the same list as `nexus schedule`. `add` asks in a native dialog that shows the whole
+   * task; during a run every question of the agent is answered "no" and listed. `tick` starts what is due.
+   */
+  schedules: {
+    list(): Promise<SchedulesResult>;
+    add(req: NewSchedule): Promise<{ ok: true; id: string } | WorkspaceFail>;
+    change(id: string, action: "pause" | "resume" | "remove" | "runNow"): Promise<{ ok: true } | WorkspaceFail>;
+    tick(): Promise<{ ok: true; running: boolean; started: number; waiting: "runtime" | "run" | null } | WorkspaceFail>;
+  };
+  /** The person's own agents (UIX-18): words and defaults. Saving one runs nothing and grants nothing. */
+  ownAgents: {
+    list(): Promise<{ ok: true; agents: OwnAgent[] } | WorkspaceFail>;
+    save(agent: OwnAgent): Promise<{ ok: true; slug: string } | WorkspaceFail>;
+    remove(slug: string): Promise<{ ok: true } | WorkspaceFail>;
   };
   /** Usage panel (plan NTI-88): tokens per model and day from saved `nexus` sessions; read-only, counts only. */
   usage: {

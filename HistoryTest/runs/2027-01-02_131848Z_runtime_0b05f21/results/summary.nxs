@@ -1,0 +1,21 @@
+// Clippy and changed-crate tests on the second joint base, second run
+// Recalculate: nexus-sheet print results/summary.nxs
+
+sheet Runs
+
+Seconds : Number s
+Exit    : Number
+
+| Run | Seconds | Exit | Passed |
+| --- | --- | --- | --- |
+| 1 | 884.2 | 1 | * |
+
+Passed := Exit == 0
+
+sheet Summary
+
+| Label | Value |
+| --- | --- |
+| Duration | = Runs.Seconds.mean() |
+| Passed | = Runs.Passed.trues() |
+| Runs | = Runs.Run.count() |

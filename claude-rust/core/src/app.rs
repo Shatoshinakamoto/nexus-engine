@@ -393,6 +393,14 @@ impl SupervisorHost for AppHost {
         Box::pin(port_in_use(port))
     }
 
+    fn of_another_person(&self, port: u16) -> BoxFuture<bool> {
+        use crate::peer_account::{listener_owner, Owner};
+        Box::pin(async move {
+            // Reading the system's table blocks for a moment, so it does not run on the window's own threads.
+            tokio::task::spawn_blocking(move || listener_owner(port) == Owner::Other).await.unwrap_or(false)
+        })
+    }
+
     fn resolve_program(&self, name: String) -> BoxFuture<Option<String>> {
         let dirs = self.extra_dirs.clone();
         Box::pin(async move {

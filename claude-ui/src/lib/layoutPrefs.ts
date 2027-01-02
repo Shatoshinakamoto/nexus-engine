@@ -176,6 +176,20 @@ export function updateLayoutPrefs(fn: (cur: LayoutPrefs) => LayoutPrefs): void {
   notify();
 }
 
+/** The level in use now, for code outside a component's render. */
+export function currentDisplayMode(): DisplayMode {
+  return layoutState.displayMode;
+}
+
+/** True when a layout was saved here before, so the first-run default must not replace a choice already made. */
+export function hasSavedLayout(): boolean {
+  try {
+    return window.localStorage.getItem(LAYOUT_KEY) !== null;
+  } catch {
+    return false;
+  }
+}
+
 export function setDisplayMode(mode: DisplayMode): void {
   updateLayoutPrefs((cur) => ({ ...cur, displayMode: mode }));
 }

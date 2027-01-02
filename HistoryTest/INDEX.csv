@@ -2821,73 +2821,284 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-22_190101Z_approval-desktop_1f3e627,2026-12-22T19:01:01Z,approval-desktop,1f3e627,,cloud container,pass,2082,0,38,"Ask me first for tools you run yourself, with the real gateway and proxy; sandbox labels"
 2026-12-22_190406Z_runtime-nxdb49-heal-real-pc_0bc2a85,2026-12-22T19:04:06Z,runtime-nxdb49-heal-real-pc,0bc2a85,,user PC (Windows),pass,1,0,0,"PC-NXDB-49-3: a grown 1.5B model after one short training round, against its source and against a model from scratch, on"
 2026-12-26_125633Z_site-workflows_e050d6d,2026-12-26T12:56:33Z,site-workflows,e050d6d,,cloud container,pass,17,0,0,The commands of the site guide 'Workflows and missions' against a real nexus-proxy
+2026-12-26_125700Z_runtime-ltx-sana_1c78f1d,2026-12-26T12:57:00Z,runtime-ltx-sana,1c78f1d,claude/project-thread-uc50h4,cloud container,pass,7531,0,172,"LTX-E31 step 1 and LTX-E33: native Sana-Sprint engine against the authors' code, the job planner, and the whole workflow"
 2026-12-26_125713Z_lora-dp_d22ddcc,2026-12-26T12:57:13Z,lora-dp,d22ddcc,,cloud container,pass,1,0,0,Spread of the private-training test: 300 learning runs and 300 noise-only runs
+2026-12-26_130308Z_claude-ui_395f2d4,2026-12-26T13:03:08Z,claude-ui,395f2d4,claude/project-thread-nt08zq,cloud container,pass,753,0,2,"claude-ui unit tests with pickers, schema forms, places and the text-box gate"
+2026-12-26_130346Z_claude-ui_e098c86,2026-12-26T13:03:46Z,claude-ui,e098c86,claude/project-thread-nt08zq,cloud container,pass,,,,"NEXUS Desktop interface in Chromium: every view, setup, goals, search, pickers, light and dark, axe-core"
 2026-12-26_130516Z_ci-replay_e4d55fb,2026-12-26T13:05:16Z,ci-replay,e4d55fb,557,cloud container,pass,353,0,4,"GitHub end-to-end job run on a cloud machine: suite check, Track 2 tests, four tiers"
+2026-12-26_130559Z_claude-rust_e098c86,2026-12-26T13:05:59Z,claude-rust,e098c86,claude/project-thread-nt08zq,cloud container,pass,51,0,0,"NEXUS Desktop CI job replayed: typecheck, words, contrast, shell and core tests"
 2026-12-26_130632Z_site_e4d55fb,2026-12-26T13:06:32Z,site,e4d55fb,557,cloud container,fail,61,0,0,"Documentation site: every page opened in a real browser, page checks, site tools"
 2026-12-26_131103Z_site_e4d55fb,2026-12-26T13:11:03Z,site,e4d55fb,557,cloud container,pass,,,,"Documentation site: the guides, the home page and the lists in a real browser"
+2026-12-26_132128Z_e2e_e098c86,2026-12-26T13:21:28Z,e2e,e098c86,claude/project-thread-nt08zq,cloud container,pass,,,,End-to-end tiers 1 and 2
+2026-12-26_133200Z_runtime-media-plan_fcc3447,2026-12-26T13:32:00Z,runtime-media-plan,fcc3447,,user PC (Windows),pass,14,0,0,LTX-PC-4: fast SD-Turbo kernels on a Windows PC without AVX-512
 2026-12-26_134000Z_distil_fcc3447,2026-12-26T13:40:00Z,distil,fcc3447,,user PC (Windows),pass,74,0,0,LTS-PC-1: nexus-distil on the owner's Windows PC
 2026-12-26_134434Z_lora-service_b736f35,2026-12-26T13:44:34Z,lora-service,b736f35,,cloud container,pass,,,,LTS-3/LTS-4 gate: a LoRA job from request to accepted adapter with a real model
 2026-12-26_135903Z_distil_b736f35,2026-12-26T13:59:03Z,distil,b736f35,,cloud container,pass,83,0,0,"nexus-distil: unit and program tests with claims, results, verdicts and the choice of a provider"
 2026-12-26_135908Z_runtime_b736f35,2026-12-26T13:59:08Z,runtime,b736f35,,cloud container,invalid,,,,"INVALID (The container's disk was full while the test programs were linked (No space left on device), so the build ended before any test ran. The run says nothing about the code. The package is tested"
+2026-12-26_140459Z_claude-ui_909f86b,2026-12-26T14:04:59Z,claude-ui,909f86b,,cloud container,pass,760,0,2,claude-ui
+2026-12-26_140531Z_claude-ui_909f86b,2026-12-26T14:05:31Z,claude-ui,909f86b,,cloud container,pass,,,,claude-ui
+2026-12-26_140628Z_claude-rust_909f86b,2026-12-26T14:06:28Z,claude-rust,909f86b,,cloud container,pass,51,0,0,"Desktop CI job, step by step"
 2026-12-26_141323Z_runtime-memory_e41fda3,2026-12-26T14:13:23Z,runtime-memory,e41fda3,claude/project-thread-b7mhkm,cloud container,pass,,,,Loaded-model memory before and after
 2026-12-26_141326Z_e2e-tiers_e41fda3,2026-12-26T14:13:26Z,e2e-tiers,e41fda3,claude/project-thread-b7mhkm,cloud container,pass,234,0,,E2E tiers 1-4 and gateway integration
+2026-12-26_141411Z_runtime_909f86b,2026-12-26T14:14:11Z,runtime,909f86b,,cloud container,fail,4274,14,136,"Runtime and proxy tests, fmt and clippy"
+2026-12-26_141425Z_e2e_909f86b,2026-12-26T14:14:25Z,e2e,909f86b,,cloud container,pass,,,,End-to-end tiers 1 and 2
+2026-12-26_141910Z_desktop_5231bc4,2026-12-26T14:19:10Z,desktop,5231bc4,main,cloud container,pass,789,0,2,"Desktop page with My community items: types, build, texts, unit tests (CSH-46, CSH-48)"
+2026-12-26_141940Z_desktop_5231bc4,2026-12-26T14:19:40Z,desktop,5231bc4,main,cloud container,pass,389,0,0,"Desktop page in a real browser, with My community items (CSH-46, CSH-48)"
 2026-12-26_142123Z_rust-workspace_e41fda3,2026-12-26T14:21:23Z,rust-workspace,e41fda3,claude/project-thread-b7mhkm,cloud container,pass,6059,0,148,Whole Rust workspace and real-model tests
 2026-12-26_142124Z_claude-ui_e41fda3,2026-12-26T14:21:24Z,claude-ui,e41fda3,claude/project-thread-b7mhkm,cloud container,pass,,,,NEXUS Desktop UI tests and the Models > Loaded page
 2026-12-26_142130Z_federation_ce4944a,2026-12-26T14:21:30Z,federation,ce4944a,,cloud container,pass,8,0,0,"Federated databases with real Postgres and MariaDB servers, after the longer start time"
 2026-12-26_142216Z_claude-rust-installer_0392c51,2026-12-26T14:22:16Z,claude-rust-installer,0392c51,claude/engine-release-files-179829004319080,cloud container,pass,31,0,0,"Linux steps of claude-desktop.yml: installer, installed-app window check, glibc check"
+2026-12-26_142346Z_catdb_5e71a77,2026-12-26T14:23:46Z,catdb,5e71a77,,cloud container,pass,358,0,3,Category database: folder guess as a hint; tests and routing-mode benchmark
 2026-12-26_142415Z_distil_e692ed2,2026-12-26T14:24:15Z,distil,e692ed2,,cloud container,pass,86,0,0,nexus-distil: unit and program tests with the provider's offer for a training board
 2026-12-26_142417Z_runtime_e692ed2,2026-12-26T14:24:17Z,runtime,e692ed2,,cloud container,fail,3642,19,122,"nexus-runtime: the whole package with the LoRA provider, requester and offers"
+2026-12-26_142608Z_runtime_5231bc4,2026-12-26T14:26:08Z,runtime,5231bc4,claude/project-thread-1v2ag8,cloud container,pass,1773,0,10,"Runtime library, share routes over HTTP and outgoing-connection audit (CSH-28, 47, 50, 54, 57)"
+2026-12-26_142641Z_share_5231bc4,2026-12-26T14:26:41Z,share,5231bc4,claude/project-thread-1v2ag8,cloud container,pass,333,0,0,"Share, bench and distillation record readers (CSH-28, 47, 50, 54, 57)"
+2026-12-26_142653Z_fourth-mode-caps_522753f,2026-12-26T14:26:53Z,fourth-mode-caps,522753f,,cloud container,pass,91,0,0,"Fourth mode: 42 developer-API rows (streamed-answer gates, cancel, proxy canary)"
+2026-12-26_142722Z_desktop_5231bc4,2026-12-26T14:27:22Z,desktop,5231bc4,claude/project-thread-1v2ag8,cloud container,pass,741,0,20,"Desktop core and terminal program (CSH-28, 47, 50, 54, 57)"
+2026-12-26_143353Z_share_5231bc4,2026-12-26T14:33:53Z,share,5231bc4,claude/project-thread-1v2ag8,cloud container,pass,34,0,0,"Signed test records on real programs, with two real lessons and a real benchmark (CSH-28)"
+2026-12-26_143405Z_share_5231bc4,2026-12-26T14:34:05Z,share,5231bc4,claude/project-thread-1v2ag8,cloud container,pass,68,0,0,"Hub client against a real hub, with packs, publishers and votes (CSH-10, 18, 37, 43, 50, 54, 57)"
+2026-12-26_143421Z_share_5231bc4,2026-12-26T14:34:21Z,share,5231bc4,claude/project-thread-1v2ag8,cloud container,pass,35,0,0,A newer version of an installed item on a real runtime (CSH-47)
+2026-12-26_143426Z_share_5231bc4,2026-12-26T14:34:26Z,share,5231bc4,claude/project-thread-1v2ag8,cloud container,pass,198,0,0,"Items in use on a real runtime with three real public adapters, on the merged code (CSH-46, 48, 60)"
+2026-12-26_143748Z_ci_5231bc4,2026-12-26T14:37:48Z,ci,5231bc4,claude/project-thread-1v2ag8,cloud container,pass,335,0,6,"Quick checks of the Actions workflow, run locally (CSH-28, 47, 50, 54, 57)"
+2026-12-26_143759Z_fourth-mode-caps_16a5fce,2026-12-26T14:37:59Z,fourth-mode-caps,16a5fce,,cloud container,pass,9,0,0,"Fourth mode: proxy engine columns incl. GET cancel (CAP-16360, 16385)"
+2026-12-26_143913Z_runtime_5231bc4,2026-12-26T14:39:13Z,runtime,5231bc4,claude/project-thread-1v2ag8,cloud container,fail,253,5,5,Server and lab tests around the community routes
 2026-12-26_144923Z_runtime_1f7120b,2026-12-26T14:49:23Z,runtime,1f7120b,,cloud container,pass,102,0,3,"nexus-runtime: the 7 test programs that had met the free-space guard, run again with free space"
+2026-12-26_144942Z_runtime_5231bc4,2026-12-26T14:49:42Z,runtime,5231bc4,claude/project-thread-1v2ag8,cloud container,pass,68,0,3,"The two test programs that failed for lack of disk space, with more free space"
 2026-12-26_145318Z_runtime_6bc547f,2026-12-26T14:53:18Z,runtime,6bc547f,,cloud container,pass,5,0,0,"nexus-runtime: the real-model test program (CAP-340, 358, 376, 382, SWP-R10) as CI runs it"
 2026-12-26_145558Z_runtime_d87a3c4,2026-12-26T14:55:58Z,runtime,d87a3c4,claude/local-request-gate-17982918919,cloud container,pass,4527,0,136,"Local request gate: engine, proxy, router, desktop, end-to-end and real-model tests"
+2026-12-26_145748Z_ci_0afaa7d,2026-12-26T14:57:48Z,ci,0afaa7d,claude/project-thread-1v2ag8,cloud container,pass,,,,"End-to-end tiers 1 and 2 of the Actions workflow, run locally"
 2026-12-26_150133Z_claude-rust_2ccec09,2026-12-26T15:01:33Z,claude-rust,2ccec09,,user PC (Windows),pass,24,0,0,Choose your IDE on Windows: 24 tests and a real start of a stand-in program
+2026-12-26_150806Z_runtime_12526c4,2026-12-26T15:08:06Z,runtime,12526c4,claude/project-thread-1v2ag8,cloud container,pass,1846,0,13,Runtime after the merge with the new check in front of every route (#594)
 2026-12-26_150906Z_claude-rust_dd4477c,2026-12-26T15:09:06Z,claude-rust,dd4477c,,user PC (Windows),partial,726,17,4,"Sharing folder, waiting notes and secret check on Windows: core library"
 2026-12-26_150906Z_claude-rust_dd4477c-2,2026-12-26T15:09:06Z,claude-rust,dd4477c,,user PC (Windows),pass,219,0,,"Command line for outside agents, secret list, share packages and category database on Windows"
+2026-12-26_150917Z_desktop_12526c4,2026-12-26T15:09:17Z,desktop,12526c4,claude/project-thread-1v2ag8,cloud container,pass,742,0,20,Desktop core after the merge with #594
 2026-12-26_151006Z_roadmap_e23da89,2026-12-26T15:10:06Z,roadmap,e23da89,,cloud container,pass,13,0,0,Roadmap check list with folded rows
+2026-12-26_151123Z_runtime_909f86b,2026-12-26T15:11:23Z,runtime,909f86b,,cloud container,pass,102,0,3,"Runtime tests that need free disk, run again"
 2026-12-26_152115Z_claude-rust_28b1a30,2026-12-26T15:21:15Z,claude-rust,28b1a30,,cloud container,pass,826,0,20,"Core library with the chooser, the hand-off folder and the secret check"
 2026-12-26_152115Z_claude-ui_28b1a30,2026-12-26T15:21:15Z,claude-ui,28b1a30,,cloud container,pass,1085,0,2,"Window: type check, unit tests, build and the browser test"
+2026-12-26_152505Z_share_12526c4,2026-12-26T15:25:05Z,share,12526c4,claude/project-thread-1v2ag8,cloud container,pass,68,0,0,"Hub client against a real hub, after the merge with #594"
 2026-12-26_152648Z_distil_51adf66,2026-12-26T15:26:48Z,distil,51adf66,,cloud container,pass,2381,0,23,"After the merge of main: nexus-distil, nexus-share, nexus-detect, nexus-bench and the runtime programs around LoRA jobs"
+2026-12-26_153047Z_embodb-packs_fcc3447,2026-12-26T15:30:47Z,embodb-packs,fcc3447,,cloud container,pass,87,0,,"NXDB-101: pack texts are read from named fields only, and the NXDB-96 merge probe has a command"
+2026-12-26_153453Z_claude-rust_a53affe,2026-12-26T15:34:53Z,claude-rust,a53affe,,cloud container,pass,51,0,0,Desktop job after the merge
+2026-12-26_153731Z_claude-ui_a53affe,2026-12-26T15:37:31Z,claude-ui,a53affe,,cloud container,invalid,,,,"INVALID (The output folder of the test script was missing, so no browser check ran. Repeated as 2026-12-26_155509Z_claude-ui_a53affe, which passed.): Browser test after the merge"
 2026-12-26_154154Z_e2e_e64f10d,2026-12-26T15:41:54Z,e2e,e64f10d,,cloud container,pass,338,0,4,E2E tiers 1 and 2 and the Python tests before the merge of the LoRA service
+2026-12-26_155232Z_e2e_a53affe,2026-12-26T15:52:32Z,e2e,a53affe,,cloud container,pass,,,,End-to-end tiers after the merge
+2026-12-26_155509Z_claude-ui_a53affe,2026-12-26T15:55:09Z,claude-ui,a53affe,,cloud container,pass,,,,NEXUS Desktop browser test on the merged tree
+2026-12-26_160119Z_desktop_a516882,2026-12-26T16:01:19Z,desktop,a516882,,cloud container,pass,743,0,20,"Desktop core with keeping items (CSH-51, CSH-52), after merging main"
+2026-12-26_160304Z_desktop_a516882,2026-12-26T16:03:04Z,desktop,a516882,,cloud container,pass,797,0,2,"Desktop window with keeping items (CSH-51, CSH-52), after merging main"
+2026-12-26_160340Z_desktop_a516882,2026-12-26T16:03:40Z,desktop,a516882,,cloud container,pass,401,0,0,"Browser check with keeping items (CSH-51, CSH-52)"
+2026-12-26_161013Z_share_576df40,2026-12-26T16:10:13Z,share,576df40,,cloud container,pass,347,0,0,"nexus-share, nexus-distil and nexus-bench with the store limit (CSH-52), after merging main"
+2026-12-26_161025Z_ltx-video_fcc3447,2026-12-26T16:10:25Z,ltx-video,fcc3447,,user PC (Windows),pass,14,0,0,LTX-PC-4: fast picture engine on the RX 7900 XT
+2026-12-26_161042Z_safety-core_fcc3447,2026-12-26T16:10:42Z,safety-core,fcc3447,,user PC (Windows),fail,640,32,4,FSC-PC-3: core tests on Windows
+2026-12-26_161043Z_safety-cli_fcc3447,2026-12-26T16:10:43Z,safety-cli,fcc3447,,user PC (Windows),pass,2,0,0,FSC-PC-5 and 6: refused shell and one question
+2026-12-26_161044Z_safety-sandbox_fcc3447,2026-12-26T16:10:44Z,safety-sandbox,fcc3447,,user PC (Windows),partial,6,2,0,FSC-PC-17: Windows sandbox by hand and by its test
+2026-12-26_161049Z_contained-tools_f15c6ef,2026-12-26T16:10:49Z,contained-tools,f15c6ef,,user PC (Windows),pass,16,0,0,Peer spaces part B: tool server under gVisor
+2026-12-26_161050Z_distill-lesson_a4f105a,2026-12-26T16:10:50Z,distill-lesson,a4f105a,,user PC (Windows),invalid,0,0,0,"DST-PC-1: long lesson, cut off by a Windows Update restart"
+2026-12-26_161440Z_runtime_576df40,2026-12-26T16:14:40Z,runtime,576df40,,cloud container,fail,1855,2,13,"Runtime with keeping items (CSH-51, CSH-52), after merging main"
+2026-12-26_161522Z_claude-ui_070f007,2026-12-26T16:15:22Z,claude-ui,070f007,,cloud container,pass,,,,"NEXUS Desktop in the browser, merged with the IDE chooser"
+2026-12-26_161528Z_share_576df40,2026-12-26T16:15:28Z,share,576df40,,cloud container,pass,92,0,0,"Hub gate with keeping items (CSH-51, CSH-52)"
+2026-12-26_161547Z_runtime_576df40,2026-12-26T16:15:47Z,runtime,576df40,,cloud container,pass,65,0,3,"The two programs that met too little free disk space, again"
+2026-12-26_161909Z_desktop_f607789,2026-12-26T16:19:09Z,desktop,f607789,,cloud container,pass,813,0,2,Desktop window after merging #599
+2026-12-26_161943Z_desktop_f607789,2026-12-26T16:19:43Z,desktop,f607789,,cloud container,pass,403,0,0,Browser check after merging #599
+2026-12-26_162242Z_desktop_f607789,2026-12-26T16:22:42Z,desktop,f607789,,cloud container,pass,838,0,20,Desktop core after merging #599
+2026-12-26_162242Z_runtime_f607789,2026-12-26T16:22:42Z,runtime,f607789,,cloud container,fail,1889,1,10,"Runtime library, nexus-share and nexus-redact after merging #599"
 2026-12-26_162312Z_site_188fe3e,2026-12-26T16:23:12Z,site,188fe3e,,cloud container,pass,,,,Example programs of the public site against a fresh runtime
 2026-12-26_162337Z_site_188fe3e,2026-12-26T16:23:37Z,site,188fe3e,,cloud container,pass,68,0,0,"Every page and lab of the engine site, desktop and phone"
+2026-12-26_162428Z_e2e_070f007,2026-12-26T16:24:28Z,e2e,070f007,,cloud container,pass,,,,"End-to-end tiers 1 and 2, merged with the IDE chooser"
+2026-12-26_162643Z_share_661ff43,2026-12-26T16:26:43Z,share,661ff43,,cloud container,pass,112,0,0,nexus-share after the test folder fix
+2026-12-26_162723Z_claude-rust_070f007,2026-12-26T16:27:23Z,claude-rust,070f007,,cloud container,pass,51,0,0,"NEXUS Desktop checks of ci.yml, merged with the IDE chooser"
+2026-12-26_163138Z_ci_661ff43,2026-12-26T16:31:38Z,ci,661ff43,,cloud container,pass,,,,"End-to-end tiers 1 and 2 with keeping items, on the merge with #599"
 2026-12-26_163921Z_e2e_1b4a4da,2026-12-26T16:39:21Z,e2e,1b4a4da,,cloud container,pass,5,0,0,"JavaScript job and four end-to-end tiers of the GitHub workflow, run locally before the site pull request"
 2026-12-26_164041Z_site_1b4a4da,2026-12-26T16:40:41Z,site,1b4a4da,,cloud container,pass,68,0,0,"Whole engine site at desktop and phone size, final content of the large site pull request"
 2026-12-26_164220Z_distil-effect_64beeaf,2026-12-26T16:42:20Z,distil-effect,64beeaf,,cloud container,pass,5,0,,Public benchmarks without and with the adapter of the kept pilot lesson: worse at maths
+2026-12-26_164312Z_claude-ui_938731b,2026-12-26T16:43:12Z,claude-ui,938731b,,cloud container,pass,796,0,2,Interface: unit tests
+2026-12-26_164338Z_claude-ui_938731b,2026-12-26T16:43:38Z,claude-ui,938731b,,cloud container,pass,,,,"Interface: browser test, all four parts"
+2026-12-26_164434Z_claude-rust_938731b,2026-12-26T16:44:34Z,claude-rust,938731b,,cloud container,pass,51,0,0,Desktop CI job
+2026-12-26_164436Z_e2e_938731b,2026-12-26T16:44:36Z,e2e,938731b,,cloud container,pass,,,,End-to-end tiers 1 and 2
 2026-12-26_164643Z_sheets_0ad2ec0,2026-12-26T16:46:43Z,sheets,0ad2ec0,claude/project-thread-atmgfo,cloud container,pass,4362,0,57,"Sheets in results, settings, reports, the agent and the Develop tab"
+2026-12-26_164825Z_e2e_fdc75c2,2026-12-26T16:48:25Z,e2e,fdc75c2,,cloud container,pass,,,,End-to-end tiers 1 and 2 after merging main
 2026-12-26_170049Z_engine_1b55740,2026-12-26T17:00:49Z,engine,1b55740,claude/safety-claims-2-179828845032059,cloud container,pass,6879,0,,"Engine, proxy and repository checks of the large safety-claims branch"
 2026-12-26_170050Z_claude-desktop_1b55740,2026-12-26T17:00:50Z,claude-desktop,1b55740,claude/safety-claims-2-179828845032059,cloud container,pass,2085,0,23,"Desktop core, page, packaging and browser checks of the large safety-claims branch"
 2026-12-26_170159Z_desktop_2421b5a,2026-12-26T17:01:59Z,desktop,2421b5a,,cloud container,pass,51,0,0,NEXUS Desktop: card Lessons between your models
 2026-12-26_170159Z_distil_2421b5a,2026-12-26T17:01:59Z,distil,2421b5a,,cloud container,pass,103,0,0,"Distillation and LoRA records: repeat, effect, share"
+2026-12-26_170451Z_runtime-nxdb78_ced3e62,2026-12-26T17:04:51Z,runtime-nxdb78,ced3e62,,cloud container,pass,1,0,,NXDB-78: merge-probe writes the distillation record id into the lineage evidence
+2026-12-26_170511Z_runtime-nxdb78_ced3e62,2026-12-26T17:05:11Z,runtime-nxdb78,ced3e62,,cloud container,pass,1,0,0,NXDB-78: merge-probe writes the distillation record id into the lineage evidence (recorder ran the test itself)
 2026-12-26_170654Z_e2e_2421b5a,2026-12-26T17:06:54Z,e2e,2421b5a,,cloud container,pass,338,0,4,"E2E tiers 1 and 2, script tests, documentation and coverage checks"
+2026-12-26_171135Z_runtime_487f893,2026-12-26T17:11:35Z,runtime,487f893,claude/project-thread-1v2ag8,cloud container,pass,1825,0,10,"Runtime, hub library and runtime HTTP tests: collections, works with, quant tag, reports"
+2026-12-26_171136Z_desktop_487f893,2026-12-26T17:11:36Z,desktop,487f893,claude/project-thread-1v2ag8,cloud container,pass,890,0,2,"Desktop window: parity fixtures, type check, build and unit tests"
+2026-12-26_171229Z_desktop_487f893,2026-12-26T17:12:29Z,desktop,487f893,claude/project-thread-1v2ag8,cloud container,pass,429,0,0,"The window in a real browser, light and dark: collections, works with, report form"
+2026-12-26_171229Z_desktop_487f893-2,2026-12-26T17:12:29Z,desktop,487f893,claude/project-thread-1v2ag8,cloud container,fail,874,1,20,Desktop core: all tests
 2026-12-26_171343Z_distil_e98924c,2026-12-26T17:13:43Z,distil,e98924c,,cloud container,pass,103,0,0,"Distillation and LoRA records: repeat, effect, share"
 2026-12-26_171345Z_e2e_e98924c,2026-12-26T17:13:45Z,e2e,e98924c,,cloud container,pass,338,0,4,"E2E tiers 1 and 2, script tests, documentation and coverage checks"
 2026-12-26_171409Z_lora-service_e98924c,2026-12-26T17:14:09Z,lora-service,e98924c,,cloud container,invalid,,,,"INVALID (The system stopped the compiler (signal 9, out of memory: two compilers of about 5 GB each beside a running benchmark). No test ran. Repeated with one compiler at a time: 2026-12-26_172244Z_l"
 2026-12-26_171615Z_desktop_e98924c,2026-12-26T17:16:15Z,desktop,e98924c,,cloud container,pass,51,0,0,NEXUS Desktop: card Lessons between your models
+2026-12-26_171818Z_desktop_5c8de66,2026-12-26T17:18:18Z,desktop,5c8de66,claude/project-thread-1v2ag8,cloud container,fail,12,1,0,Desktop core: the parity test again after the order of one table was repaired
 2026-12-26_171842Z_lint_e98924c,2026-12-26T17:18:42Z,lint,e98924c,,cloud container,pass,,,,Format and clippy for the whole workspace
+2026-12-26_171848Z_desktop_a42bfc1,2026-12-26T17:18:48Z,desktop,a42bfc1,claude/project-thread-1v2ag8,cloud container,pass,13,0,0,"Desktop core: the parity test again, order repaired"
 2026-12-26_172244Z_lora-service_e98924c,2026-12-26T17:22:44Z,lora-service,e98924c,,cloud container,pass,1878,0,13,"nexus-runtime: lessons inside the server, second provider, compared adapters"
+2026-12-26_172255Z_share_a42bfc1,2026-12-26T17:22:55Z,share,a42bfc1,claude/project-thread-1v2ag8,cloud container,fail,83,1,0,"Two real runtimes and a real hub: collections, works with, reports, and all earlier checks"
+2026-12-26_172514Z_share_acf54d7,2026-12-26T17:25:14Z,share,acf54d7,claude/project-thread-1v2ag8,cloud container,fail,,,,Hub library: all tests
+2026-12-26_172524Z_share_acf54d7,2026-12-26T17:25:24Z,share,acf54d7,claude/project-thread-1v2ag8,cloud container,pass,105,0,0,"Two real runtimes and a real hub: collections, works with, reports, and all earlier checks"
+2026-12-26_172534Z_ci_acf54d7,2026-12-26T17:25:34Z,ci,acf54d7,claude/project-thread-1v2ag8,cloud container,pass,,,,"End-to-end tiers 1 and 2 of the Actions workflow, run locally"
+2026-12-26_172743Z_share_0941190,2026-12-26T17:27:43Z,share,0941190,claude/project-thread-1v2ag8,cloud container,pass,119,0,0,Hub library and its command: all tests
+2026-12-26_172948Z_ci_0941190,2026-12-26T17:29:48Z,ci,0941190,claude/project-thread-1v2ag8,cloud container,fail,,,,"Quick checks of the Actions workflow, run locally"
+2026-12-26_173041Z_ci_0941190,2026-12-26T17:30:41Z,ci,0941190,claude/project-thread-1v2ag8,cloud container,pass,338,0,4,"Quick checks of the Actions workflow, run locally"
+2026-12-26_173316Z_ci_0941190,2026-12-26T17:33:16Z,ci,0941190,claude/project-thread-1v2ag8,cloud container,pass,,,,"Clippy over the whole workspace, warnings are errors"
+2026-12-26_173325Z_share_0941190,2026-12-26T17:33:25Z,share,0941190,claude/project-thread-1v2ag8,cloud container,pass,238,0,0,Users of the hub library: distillation and benchmark crates
+2026-12-26_173334Z_claude-ui_b398c9f,2026-12-26T17:33:34Z,claude-ui,b398c9f,,cloud container,pass,864,0,2,Interface: unit tests
+2026-12-26_173406Z_claude-ui_b398c9f,2026-12-26T17:34:06Z,claude-ui,b398c9f,,cloud container,pass,,,,"NEXUS Desktop in the browser: projects, photos, memory"
+2026-12-26_173511Z_claude-rust_b398c9f,2026-12-26T17:35:11Z,claude-rust,b398c9f,,cloud container,pass,51,0,0,NEXUS Desktop CI job
+2026-12-26_173534Z_share_0941190,2026-12-26T17:35:34Z,share,0941190,claude/project-thread-1v2ag8,cloud container,pass,112,0,0,"Real runtime gates: newer versions, keys, publishing"
+2026-12-26_173715Z_runtime_b398c9f,2026-12-26T17:37:15Z,runtime,b398c9f,,cloud container,fail,1854,6,13,Runtime and proxy after merging main
+2026-12-26_174148Z_engine_9579405,2026-12-26T17:41:48Z,engine,9579405,claude/engine-pc-records-1798302412,cloud container,pass,1314,0,2,"Real-run bugs, a new Windows identity per helper run, read-only mission runs, totals"
+2026-12-26_174204Z_runtime-nxdb81_b642306,2026-12-26T17:42:04Z,runtime-nxdb81,b642306,,cloud container,pass,1,0,0,NXDB-81: bytes and read time per prefix for f32 rows against an int8 latent form
 2026-12-26_174318Z_distil_d615c74,2026-12-26T17:43:18Z,distil,d615c74,,cloud container,pass,103,0,0,Distillation and LoRA records: one release for the command and the desktop
 2026-12-26_174333Z_lora-service_d615c74,2026-12-26T17:43:33Z,lora-service,d615c74,,cloud container,invalid,1875,6,13,"INVALID (The test machine had less than 16 GiB of free disk, so the drive safeguard of the runtime refused every step that writes a model: four of the six failed tests name disk-floor, the other two a"
+2026-12-26_174500Z_runtime-ltx-studio_465aee1,2026-12-26T17:45:00Z,runtime-ltx-studio,465aee1,claude/project-thread-uc50h4,cloud container,pass,9295,0,176,"LTX batch 2: media recipes, the assistant's queue, Studio's gallery and stored files, room before a refusal, licence lis"
+2026-12-26_175500Z_claude-ui_a6430bb,2026-12-26T17:55:00Z,claude-ui,a6430bb,,cloud container,pass,868,0,2,Interface unit tests
+2026-12-26_175528Z_runtime_920c0dd,2026-12-26T17:55:28Z,runtime,920c0dd,,cloud container,pass,6184,0,150,"Sweep, runtime and loading rows: measurements and full local replay of the checks"
+2026-12-26_175540Z_claude-ui_a6430bb,2026-12-26T17:55:40Z,claude-ui,a6430bb,,cloud container,pass,,,,"Browser test, four parts"
+2026-12-26_175658Z_claude-rust_a6430bb,2026-12-26T17:56:58Z,claude-rust,a6430bb,,cloud container,pass,51,0,0,NEXUS Desktop CI job
+2026-12-26_175747Z_e2e_a6430bb,2026-12-26T17:57:47Z,e2e,a6430bb,,cloud container,pass,,,,End-to-end tiers 1 and 2
+2026-12-26_175914Z_runtime_a6430bb,2026-12-26T17:59:14Z,runtime,a6430bb,,cloud container,pass,5,0,0,"The two runtime test files that stopped for lack of disk, again"
+2026-12-26_180152Z_runtime_a6430bb,2026-12-26T18:01:52Z,runtime,a6430bb,,cloud container,pass,66,0,3,runtime_integration again with enough free disk
 2026-12-26_180808Z_distil_64beeaf,2026-12-26T18:08:08Z,distil,64beeaf,,cloud container,pass,105,0,0,Distillation and LoRA records with the gateway's demand
+2026-12-26_181012Z_runtime_ca4e856,2026-12-26T18:10:12Z,runtime,ca4e856,claude/engine-pc-records-1798302412,cloud container,pass,186,0,1,Signals of helper programs stay inside; a too long chat gets its reason
 2026-12-26_181328Z_lora-service_64beeaf,2026-12-26T18:13:28Z,lora-service,64beeaf,,cloud container,pass,1881,0,13,"nexus-runtime: LoRA jobs for other machines from the desktop (LTS-8), lessons by demand"
 2026-12-26_182324Z_desktop_64beeaf,2026-12-26T18:23:24Z,desktop,64beeaf,,cloud container,pass,51,0,0,NEXUS Desktop: where to train a LoRA adapter (LTS-8)
 2026-12-26_182752Z_e2e_64beeaf,2026-12-26T18:27:52Z,e2e,64beeaf,,cloud container,pass,338,0,4,"E2E tiers 1 and 2, script tests, documentation and coverage checks"
 2026-12-26_182939Z_lint_64beeaf,2026-12-26T18:29:39Z,lint,64beeaf,,cloud container,pass,,,,Format and clippy for the whole workspace
 2026-12-26_183121Z_site_85fcc6b,2026-12-26T18:31:21Z,site,85fcc6b,,cloud container,pass,68,0,0,"Whole engine site at desktop and phone size, after the comparison with main of 26 December 17:00 UTC"
 2026-12-26_183124Z_sheets_67ebe46,2026-12-26T18:31:24Z,sheets,67ebe46,,cloud container,pass,4738,0,57,Sheet rows after merging main with 602
+2026-12-26_183144Z_claude-ui_0f35106,2026-12-26T18:31:44Z,claude-ui,0f35106,,cloud container,pass,872,0,2,Interface tests
+2026-12-26_183217Z_claude-ui_0f35106,2026-12-26T18:32:17Z,claude-ui,0f35106,,cloud container,pass,,,,"Browser test, four parts"
+2026-12-26_183321Z_claude-ui_0f35106,2026-12-26T18:33:21Z,claude-ui,0f35106,,cloud container,pass,,,,Keyboard walk
+2026-12-26_183504Z_claude-rust_0f35106,2026-12-26T18:35:04Z,claude-rust,0f35106,,cloud container,pass,51,0,0,NEXUS Desktop CI job
 2026-12-26_183509Z_scan_c10647e,2026-12-26T18:35:09Z,scan,c10647e,,cloud container,fail,,,,Secret scan of the engine batch
 2026-12-26_183606Z_e2e_85fcc6b,2026-12-26T18:36:06Z,e2e,85fcc6b,,cloud container,fail,5,0,0,"JavaScript job and four end-to-end tiers of the GitHub workflow, run locally before the site pull request"
 2026-12-26_183610Z_scan_c10647e,2026-12-26T18:36:10Z,scan,c10647e,,cloud container,pass,,,,"Secret scan of the engine batch, public test key ignored"
+2026-12-26_183715Z_runtime_0f35106,2026-12-26T18:37:15Z,runtime,0f35106,,cloud container,pass,2078,0,13,Runtime and proxy after merging main
 2026-12-26_183803Z_e2e_fdb4fbf,2026-12-26T18:38:03Z,e2e,fdb4fbf,,cloud container,pass,121,0,0,"Rest of the js job and the four end-to-end tiers, after the roadmap link and the contract test were repaired"
+2026-12-26_184005Z_claude-rust_c61ca41,2026-12-26T18:40:05Z,claude-rust,c61ca41,claude/engine-pc-records-1798302412,cloud container,pass,1260,0,20,First-run setup suggests the engine built in the same checkout
+2026-12-26_184631Z_desktop_6816b2b,2026-12-26T18:46:31Z,desktop,6816b2b,claude/project-thread-1v2ag8,cloud container,pass,909,0,2,"Desktop window: types, fixtures, translations and unit tests after the merge with #606"
+2026-12-26_184631Z_runtime_6816b2b,2026-12-26T18:46:31Z,runtime,6816b2b,claude/project-thread-1v2ag8,cloud container,fail,,,,Runtime library and programs after the merge with #606
+2026-12-26_184713Z_desktop_6816b2b,2026-12-26T18:47:13Z,desktop,6816b2b,claude/project-thread-1v2ag8,cloud container,pass,443,0,0,The window in a real browser after the merge with #606
+2026-12-26_185231Z_runtime_31256c5,2026-12-26T18:52:31Z,runtime,31256c5,claude/project-thread-1v2ag8,cloud container,pass,1852,0,10,Runtime library and programs after the merge with #606
+2026-12-26_185256Z_e2e_0f35106,2026-12-26T18:52:56Z,e2e,0f35106,,cloud container,pass,,,,End-to-end tiers 1 and 2
+2026-12-26_185351Z_e2e_0f35106,2026-12-26T18:53:51Z,e2e,0f35106,,cloud container,pass,34,0,0,"End-to-end tiers 3 and 4, root npm tests"
+2026-12-26_185629Z_claude-ui_53fbead,2026-12-26T18:56:29Z,claude-ui,53fbead,,cloud container,fail,883,1,2,Interface tests after merging main
+2026-12-26_185702Z_claude-ui_53fbead,2026-12-26T18:57:02Z,claude-ui,53fbead,,cloud container,pass,,,,Browser test after merging main
+2026-12-26_185807Z_claude-ui_53fbead,2026-12-26T18:58:07Z,claude-ui,53fbead,,cloud container,pass,,,,Keyboard walk after merging main
+2026-12-26_185944Z_share_31256c5,2026-12-26T18:59:44Z,share,31256c5,claude/project-thread-1v2ag8,cloud container,pass,464,0,0,"Hub, pack, benchmark and distillation crates after the merge with #606"
 2026-12-26_185958Z_runtime-memory_e9fc09d,2026-12-26T18:59:58Z,runtime-memory,e9fc09d,589,cloud container,pass,6519,0,0,"PR 589 with main merged twice: Rust workspace, release build, E2E tiers, real models"
+2026-12-26_190004Z_claude-rust_5abff26,2026-12-26T19:00:04Z,claude-rust,5abff26,,cloud container,pass,51,0,0,NEXUS Desktop CI job
+2026-12-26_190110Z_desktop_31256c5,2026-12-26T19:01:10Z,desktop,31256c5,claude/project-thread-1v2ag8,cloud container,pass,878,0,20,Desktop core after the merge with #606
+2026-12-26_190206Z_runtime_5abff26,2026-12-26T19:02:06Z,runtime,5abff26,,cloud container,pass,2102,0,13,Runtime and proxy after merging main
+2026-12-26_190329Z_share_31256c5,2026-12-26T19:03:29Z,share,31256c5,claude/project-thread-1v2ag8,cloud container,pass,117,0,0,"Hub gate: two runtimes and a real hub, after the merge with #606"
+2026-12-26_190331Z_share_31256c5,2026-12-26T19:03:31Z,share,31256c5,claude/project-thread-1v2ag8,cloud container,pass,43,0,0,"Signed test records and scores by hardware, real adapter and programs"
+2026-12-26_190333Z_share_31256c5,2026-12-26T19:03:33Z,share,31256c5,claude/project-thread-1v2ag8,cloud container,pass,112,0,0,"Newer versions, keys and the publish wizard on a real runtime, after the merge with #606"
+2026-12-26_190445Z_ci_31256c5,2026-12-26T19:04:45Z,ci,31256c5,claude/project-thread-1v2ag8,cloud container,pass,,,,clippy over the whole workspace after the merge with #606
+2026-12-26_190445Z_ci_31256c5-2,2026-12-26T19:04:45Z,ci,31256c5,claude/project-thread-1v2ag8,cloud container,pass,,,,End-to-end tiers 1 and 2 after the merge with #606
+2026-12-26_190739Z_ci_85ff3c7,2026-12-26T19:07:39Z,ci,85ff3c7,claude/project-thread-1v2ag8,cloud container,pass,336,0,6,The quick checks of the Actions run before the push
+2026-12-26_190946Z_desktop_083ad2e,2026-12-26T19:09:46Z,desktop,083ad2e,claude/project-thread-1v2ag8,cloud container,pass,909,0,2,Desktop window tests after the merge with #592
+2026-12-26_191027Z_desktop_083ad2e,2026-12-26T19:10:27Z,desktop,083ad2e,claude/project-thread-1v2ag8,cloud container,pass,445,0,0,The window in a real browser after the merge with #592
+2026-12-26_191028Z_ci_083ad2e,2026-12-26T19:10:28Z,ci,083ad2e,claude/project-thread-1v2ag8,cloud container,pass,344,0,6,The quick checks of the Actions run after the merge with #592
 2026-12-26_191710Z_sheets_33053cb,2026-12-26T19:17:10Z,sheets,33053cb,601,cloud container,pass,4001,0,42,PR 601 after merging main e6627d6a (606)
+2026-12-26_191750Z_body-and-catdb_d98c5a7,2026-12-26T19:17:50Z,body-and-catdb,d98c5a7,,cloud container,pass,681,0,0,"Embodied databases, category database, site learning and the crates that use them"
+2026-12-26_191938Z_e2e_5abff26,2026-12-26T19:19:38Z,e2e,5abff26,,cloud container,pass,,,,End-to-end tiers 1 and 2
+2026-12-26_192022Z_claude-ui_5abff26,2026-12-26T19:20:22Z,claude-ui,5abff26,,cloud container,pass,884,0,2,"Interface tests after merging main, again"
+2026-12-26_192053Z_e2e_5abff26,2026-12-26T19:20:53Z,e2e,5abff26,,cloud container,pass,34,0,0,"End-to-end tiers 3 and 4, root npm tests"
+2026-12-26_192258Z_claude-rust_bc8e38b,2026-12-26T19:22:58Z,claude-rust,bc8e38b,,cloud container,fail,51,0,0,NEXUS Desktop CI job
+2026-12-26_192308Z_claude-ui_bc8e38b,2026-12-26T19:23:08Z,claude-ui,bc8e38b,,cloud container,fail,883,2,2,Interface tests
+2026-12-26_192342Z_claude-ui_bc8e38b,2026-12-26T19:23:42Z,claude-ui,bc8e38b,,cloud container,pass,,,,"Browser test, four parts"
+2026-12-26_192452Z_claude-ui_bc8e38b,2026-12-26T19:24:52Z,claude-ui,bc8e38b,,cloud container,pass,,,,Keyboard walk
+2026-12-26_192733Z_claude-ui_0d67d60,2026-12-26T19:27:33Z,claude-ui,0d67d60,,cloud container,pass,885,0,2,"Interface tests, after a fix"
+2026-12-26_192807Z_claude-rust_0d67d60,2026-12-26T19:28:07Z,claude-rust,0d67d60,,cloud container,fail,51,0,0,"NEXUS Desktop CI job, after a fix"
+2026-12-26_192836Z_engine_02a6932,2026-12-26T19:28:36Z,engine,02a6932,claude/engine-pc-records-1798302412,cloud container,pass,3875,0,10,"Engine batch on the merged code: library tests, lint and interface"
+2026-12-26_193114Z_claude-rust_6b80194,2026-12-26T19:31:14Z,claude-rust,6b80194,,cloud container,pass,51,0,0,"NEXUS Desktop CI job, after a fix"
+2026-12-26_193304Z_runtime_6b80194,2026-12-26T19:33:04Z,runtime,6b80194,,cloud container,pass,2214,0,13,Runtime and proxy on the code of this push
+2026-12-26_193820Z_body-and-catdb_a7fe5ac,2026-12-26T19:38:20Z,body-and-catdb,a7fe5ac,,cloud container,pass,691,0,0,"Embodied databases, category database, site learning and the crates that use them"
+2026-12-26_194743Z_claude-ui_82d413f,2026-12-26T19:47:43Z,claude-ui,82d413f,,cloud container,pass,888,0,2,Interface tests
+2026-12-26_194759Z_runtime-nxdb81-formats_127a3d0,2026-12-26T19:47:59Z,runtime-nxdb81-formats,127a3d0,603,cloud container,pass,1,0,0,"NXDB-81: prefix files in every KV page format, bytes and times"
+2026-12-26_194827Z_claude-ui_82d413f,2026-12-26T19:48:27Z,claude-ui,82d413f,,cloud container,pass,,,,"Browser test, four parts"
+2026-12-26_194941Z_claude-ui_82d413f,2026-12-26T19:49:41Z,claude-ui,82d413f,,cloud container,pass,,,,Keyboard walk
+2026-12-26_195036Z_e2e_82d413f,2026-12-26T19:50:36Z,e2e,82d413f,,cloud container,pass,,,,End-to-end tiers 1 and 2
+2026-12-26_195117Z_e2e_82d413f,2026-12-26T19:51:17Z,e2e,82d413f,,cloud container,pass,34,0,0,"End-to-end tiers 3 and 4, root npm tests"
+2026-12-26_195152Z_claude-rust_82d413f,2026-12-26T19:51:52Z,claude-rust,82d413f,,cloud container,pass,51,0,0,NEXUS Desktop tests job
+2026-12-26_195346Z_claude-rust_82d413f,2026-12-26T19:53:46Z,claude-rust,82d413f,,cloud container,pass,10,0,0,Roles with two real accounts
+2026-12-26_195505Z_runtime-nxdb81-real_127a3d0,2026-12-26T19:55:05Z,runtime-nxdb81-real,127a3d0,603,cloud container,pass,,,,"NXDB-81: prefix files across a restart on Qwen2.5-Coder 1.5B, all four KV formats"
+2026-12-26_195510Z_body-and-catdb_388859d,2026-12-26T19:55:10Z,body-and-catdb,388859d,,cloud container,pass,691,0,0,"Embodied databases, category database, site learning and the crates that use them"
+2026-12-26_195814Z_body-and-catdb-runtime_388859d,2026-12-26T19:58:14Z,body-and-catdb-runtime,388859d,,cloud container,fail,3696,32,122,nexus-runtime with the changed database crates
 2026-12-26_200146Z_windows-checks_e6627d6,2026-12-26T20:01:46Z,windows-checks,e6627d6,main (#602),user PC (Windows),partial,16,1,1,Windows checks of the safety-claims branch (W-1 to W-18)
 2026-12-26_201125Z_site_5a5ac4f,2026-12-26T20:11:25Z,site,5a5ac4f,,cloud container,pass,5,0,0,"Whole engine site after the comparison with main of 26 December, 20:00 UTC"
+2026-12-26_201545Z_runtime_2b10ed4,2026-12-26T20:15:45Z,runtime,2b10ed4,claude/project-thread-1v2ag8,cloud container,partial,3731,27,,"cargo test -p nexus-runtime, all of it, in five parts"
+2026-12-26_201545Z_workspace_2b10ed4,2026-12-26T20:15:45Z,workspace,2b10ed4,claude/project-thread-1v2ag8,cloud container,pass,2600,0,,"cargo test --workspace, all packages but nexus-runtime"
+2026-12-26_201546Z_ci-steps_2b10ed4,2026-12-26T20:15:46Z,ci-steps,2b10ed4,claude/project-thread-1v2ag8,cloud container,pass,,,,"Web packages, Python suite, gateway integration, workflow schema, old desktop crates"
+2026-12-26_201546Z_runtime_2b10ed4,2026-12-26T20:15:46Z,runtime,2b10ed4,claude/project-thread-1v2ag8,cloud container,pass,105,0,,"The seven runtime test programs again, with 19 GB of free disk"
+2026-12-26_202048Z_body-and-catdb-proxy_388859d,2026-12-26T20:20:48Z,body-and-catdb-proxy,388859d,,cloud container,pass,645,0,15,nexus-proxy with the changed category database
+2026-12-26_202208Z_desktop_0ebef1f,2026-12-26T20:22:08Z,desktop,0ebef1f,claude/project-thread-1v2ag8,cloud container,pass,881,0,20,nexus terminal program and desktop core: all tests
+2026-12-26_202351Z_desktop_0ebef1f,2026-12-26T20:23:51Z,desktop,0ebef1f,claude/project-thread-1v2ag8,cloud container,fail,,,,clippy for claude-rust-core
+2026-12-26_202428Z_share_0ebef1f,2026-12-26T20:24:28Z,share,0ebef1f,claude/project-thread-1v2ag8,cloud container,pass,137,0,0,Hub gate with the terminal commands
+2026-12-26_202823Z_body-and-catdb-runtime-disk_388859d,2026-12-26T20:28:23Z,body-and-catdb-runtime-disk,388859d,,cloud container,pass,105,0,3,nexus-runtime programs that need free disk space
 2026-12-26_203320Z_claude-desktop_6808b3c,2026-12-26T20:33:20Z,claude-desktop,6808b3c,claude/safety-claims-4-1798304686557,cloud container,pass,2060,0,2,"Desktop core, page, browser and Lean checks of the second safety-claims branch"
 2026-12-26_203320Z_engine_6808b3c,2026-12-26T20:33:20Z,engine,6808b3c,claude/safety-claims-4-1798304686557,cloud container,pass,5363,0,0,"Engine, proxy and repository checks of the second safety-claims branch"
+2026-12-26_205823Z_runtime-nxdb-crates_6f734d6,2026-12-26T20:58:23Z,runtime-nxdb-crates,6f734d6,603,cloud container,pass,105,0,3,Full nexus-runtime and nexus-embodb tests on the merged NXDB branch
+2026-12-26_210034Z_runtime-nxdb-real-models_ee57a79,2026-12-26T21:00:34Z,runtime-nxdb-real-models,ee57a79,603,cloud container,fail,4,1,0,"Real-model tests (CAP-340, 358, 376, 382) on the merged NXDB branch"
+2026-12-26_210202Z_claude-rust_7dba2ac,2026-12-26T21:02:02Z,claude-rust,7dba2ac,,cloud container,pass,51,0,0,"Desktop job after shared skills, measuring and combined models"
+2026-12-26_210354Z_claude-ui_7dba2ac,2026-12-26T21:03:54Z,claude-ui,7dba2ac,,cloud container,pass,902,0,2,Interface and browser tests after UIX-17/23/38
+2026-12-26_210402Z_detect_2ac1911,2026-12-26T21:04:02Z,detect,2ac1911,,cloud container,partial,1038,0,11,detect
+2026-12-26_210531Z_runtime_7dba2ac,2026-12-26T21:05:31Z,runtime,7dba2ac,,cloud container,pass,8,0,0,Runtime tuner and request gate after UIX-17
+2026-12-26_210852Z_claude-ui_7dba2ac,2026-12-26T21:08:52Z,claude-ui,7dba2ac,,cloud container,pass,,,,Keyboard walk after UIX-17/23/38
+2026-12-26_211625Z_fourth-mode-real_23cc032,2026-12-26T21:16:25Z,fourth-mode-real,23cc032,,cloud container,pass,5,0,0,Real-model tests of nexus-runtime
+2026-12-26_211640Z_runtime-nxdb-real-cap358_ee57a79,2026-12-26T21:16:40Z,runtime-nxdb-real-cap358,ee57a79,603,cloud container,pass,1,0,0,"CAP-358 real-model test again, with models and scratch on one drive"
+2026-12-26_212851Z_e2e_23cc032,2026-12-26T21:28:51Z,e2e,23cc032,,cloud container,fail,,,,E2E tier 1 with the database repairs
+2026-12-26_212908Z_e2e_23cc032,2026-12-26T21:29:08Z,e2e,23cc032,,cloud container,fail,,,,E2E tier 2 with the database repairs
+2026-12-26_212943Z_e2e_23cc032,2026-12-26T21:29:43Z,e2e,23cc032,,cloud container,fail,,,,E2E tier 3 with the database repairs
+2026-12-26_212950Z_e2e_23cc032,2026-12-26T21:29:50Z,e2e,23cc032,,cloud container,fail,,,,E2E tier 4 with the database repairs
 2026-12-26_213030Z_windows-checks_cf06d37,2026-12-26T21:30:30Z,windows-checks,cf06d37,main (#612),user PC (Windows),partial,8,1,7,"Windows checks of the second safety-claims branch (X-1 to X-15), first results"
 2026-12-26_213034Z_engine_a4af680,2026-12-26T21:30:34Z,engine,a4af680,not pushed yet,cloud container,pass,122,0,0,Free-space floor of the update commands: tests through the real program
+2026-12-26_213055Z_e2e-packages_23cc032,2026-12-26T21:30:55Z,e2e-packages,23cc032,,cloud container,pass,,,,"E2E tier 1 with the database repairs, Python packages installed"
+2026-12-26_213113Z_e2e-packages_23cc032,2026-12-26T21:31:13Z,e2e-packages,23cc032,,cloud container,pass,,,,"E2E tier 2 with the database repairs, Python packages installed"
+2026-12-26_213148Z_e2e-packages_23cc032,2026-12-26T21:31:48Z,e2e-packages,23cc032,,cloud container,pass,,,,"E2E tier 3 with the database repairs, Python packages installed"
+2026-12-26_213154Z_e2e-packages_23cc032,2026-12-26T21:31:54Z,e2e-packages,23cc032,,cloud container,pass,,,,"E2E tier 4 with the database repairs, Python packages installed"
+2026-12-26_213750Z_runtime-nxdb-merged_729d186,2026-12-26T21:37:50Z,runtime-nxdb-merged,729d186,603,cloud container,fail,92,0,0,Affected tests after merging the newest main into the NXDB branch
+2026-12-26_214442Z_body-and-catdb-merged_1ef5e08,2026-12-26T21:44:42Z,body-and-catdb-merged,1ef5e08,,cloud container,pass,697,0,0,"Embodied, category and site databases after merging main"
+2026-12-26_215428Z_runtime-nxdb-merged-j2_729d186,2026-12-26T21:54:28Z,runtime-nxdb-merged-j2,729d186,603,cloud container,pass,1928,0,11,"Affected tests after merging main, built with two jobs"
 2026-12-26_223613Z_runtime-bml_0c84ddb,2026-12-26T22:36:13Z,runtime-bml,0c84ddb,prefix-callers-main (not pushed yet),cloud container,pass,1917,0,13,Kept prompts are not reused across tenants (on main cf06d37b1)
 2026-12-26_223943Z_sheets_783b6b2,2026-12-26T22:39:43Z,sheets,783b6b2,601,cloud container,pass,8180,0,175,PR 601: the workflow's commands on the final tree with main through 612
 2026-12-26_224756Z_runtime-memory_bddefc7,2026-12-26T22:47:56Z,runtime-memory,bddefc7,589,cloud container,pass,7261,0,0,"PR 589 with main (601 and 612) in: Rust workspace, desktop core, release build, E2E tiers, real models"
+2026-12-26_225301Z_claude-rust_a568cb7,2026-12-26T22:53:01Z,claude-rust,a568cb7,,cloud container,pass,51,0,0,Desktop job after merging the loaded models screen
+2026-12-26_225301Z_claude-ui_a568cb7,2026-12-26T22:53:01Z,claude-ui,a568cb7,,cloud container,fail,911,2,2,Interface tests
+2026-12-26_225335Z_claude-ui_a568cb7,2026-12-26T22:53:35Z,claude-ui,a568cb7,,cloud container,pass,,,,"Browser test, four parts"
+2026-12-26_225446Z_claude-ui_a568cb7,2026-12-26T22:54:46Z,claude-ui,a568cb7,,cloud container,pass,,,,Keyboard walk
+2026-12-26_225640Z_claude-ui_46fad5e,2026-12-26T22:56:40Z,claude-ui,46fad5e,,cloud container,pass,913,0,2,Interface tests after the merge
+2026-12-26_225712Z_e2e_46fad5e,2026-12-26T22:57:12Z,e2e,46fad5e,,cloud container,fail,,,,End-to-end tiers 1 and 2 after the merge
+2026-12-26_225756Z_runtime_46fad5e,2026-12-26T22:57:56Z,runtime,46fad5e,,cloud container,pass,2238,0,13,"Format, lint and runtime tests after the merge"
+2026-12-26_231136Z_e2e_46fad5e,2026-12-26T23:11:36Z,e2e,46fad5e,,cloud container,fail,,,,End-to-end tiers 1 and 2 with built programs
+2026-12-26_231730Z_e2e_46fad5e,2026-12-26T23:17:30Z,e2e,46fad5e,,cloud container,pass,,,,End-to-end tiers 1 and 2 with the Python libraries
+2026-12-26_231906Z_review-faults_1d5d1cf,2026-12-26T23:19:06Z,review-faults,1d5d1cf,,cloud container,pass,7292,0,0,"31 functional review faults on main with 589: Rust workspace, desktop core, release build, E2E tiers, real and search mo"
+2026-12-26_232116Z_body-and-catdb-for-joint_a73b677,2026-12-26T23:21:16Z,body-and-catdb-for-joint,a73b677,,cloud container,pass,700,0,0,"Embodied, category and site databases after merging main again"
+2026-12-26_232919Z_share_2e65cdb,2026-12-26T23:29:19Z,share,2e65cdb,claude/project-thread-1v2ag8,cloud container,pass,,0,,PR 595 with main fa822c1b9: tests of the touched packages
+2026-12-26_232920Z_share_2e65cdb,2026-12-26T23:29:20Z,share,2e65cdb,claude/project-thread-1v2ag8,cloud container,pass,,,,Real hub and signed-record checks with main fa822c1b9
+2026-12-26_233446Z_runtime-nxdb-joint_3a59e09,2026-12-26T23:34:46Z,runtime-nxdb-joint,3a59e09,603,cloud container,pass,1937,0,11,"Affected tests on the NXDB branch with main fa822c1b9, before the joint run"
 2026-12-27_001116Z_engine_58efc87,2026-12-27T00:11:16Z,engine,58efc87,claude/safety-repairs-1798325400,cloud container,pass,6493,0,,Workflow run on the merge of main (fa822c1b9) into two safety repairs
+2026-12-27_004305Z_proxy_619dc48,2026-12-27T00:43:05Z,proxy,619dc48,claude/windows-proxy-tests,cloud container,pass,42,0,,Repairs for five nexus-proxy tests that fail on Windows
 2027-01-01_142530Z_fourth-mode-wave2-caps_3e777d5,2027-01-01T14:25:30Z,fourth-mode-wave2-caps,3e777d5,,user PC (Windows),pass,4,0,0,Wave 2 77 Fourth Mode CAP contract tests
+2027-01-02_120833Z_claude-ui_d59d1f6,2027-01-02T12:08:33Z,claude-ui,d59d1f6,,cloud container,pass,921,0,2,Interface tests after waves 625-637
+2027-01-02_120903Z_claude-ui_d59d1f6,2027-01-02T12:09:03Z,claude-ui,d59d1f6,,cloud container,pass,,,,Browser test after waves 625-637
+2027-01-02_121009Z_claude-ui_d59d1f6,2027-01-02T12:10:09Z,claude-ui,d59d1f6,,cloud container,pass,,,,Keyboard walk after waves 625-637
+2027-01-02_121156Z_claude-rust_d59d1f6,2027-01-02T12:11:56Z,claude-rust,d59d1f6,,cloud container,pass,51,0,0,Desktop job after waves 625-637
+2027-01-02_125408Z_claude-ui_0b05f21,2027-01-02T12:54:08Z,claude-ui,0b05f21,,cloud container,pass,1039,0,2,Interface tests after waves 625-637
+2027-01-02_125408Z_runtime_0b05f21,2027-01-02T12:54:08Z,runtime,0b05f21,,cloud container,fail,111,0,0,Clippy and changed-crate tests on the second joint base
+2027-01-02_125453Z_claude-ui_0b05f21,2027-01-02T12:54:53Z,claude-ui,0b05f21,,cloud container,fail,0,4,0,Browser test after waves 625-637
+2027-01-02_125639Z_claude-ui_0b05f21,2027-01-02T12:56:39Z,claude-ui,0b05f21,,cloud container,pass,,,,Keyboard walk after waves 625-637
+2027-01-02_131848Z_runtime_0b05f21,2027-01-02T13:18:48Z,runtime,0b05f21,,cloud container,fail,768,0,15,"Clippy and changed-crate tests on the second joint base, second run"
+2027-01-02_131859Z_runtime_0b75477,2027-01-02T13:18:59Z,runtime,0b75477,,cloud container,fail,768,0,15,"Clippy and changed-crate tests on the second joint base, second run"
+2027-01-02_133715Z_runtime_6897a1a,2027-01-02T13:37:15Z,runtime,6897a1a,,cloud container,pass,2219,0,15,Runtime tests on the corrected joint base
+2027-01-02_134655Z_claude-rust_6897a1a,2027-01-02T13:46:55Z,claude-rust,6897a1a,,cloud container,fail,51,0,0,Desktop job on the corrected joint base
+2027-01-02_134736Z_claude-ui_6897a1a,2027-01-02T13:47:36Z,claude-ui,6897a1a,,cloud container,pass,1039,0,2,Interface tests after waves 625-637
+2027-01-02_134816Z_claude-ui_6897a1a,2027-01-02T13:48:16Z,claude-ui,6897a1a,,cloud container,fail,0,1,0,Browser test after waves 625-637
+2027-01-02_134937Z_claude-ui_6897a1a,2027-01-02T13:49:37Z,claude-ui,6897a1a,,cloud container,pass,,,,Keyboard walk after waves 625-637
+2027-01-02_135545Z_claude-rust_22946be,2027-01-02T13:55:45Z,claude-rust,22946be,,cloud container,pass,51,0,0,"Desktop job on the corrected joint base, after fixes"
+2027-01-02_135738Z_claude-ui_22946be,2027-01-02T13:57:38Z,claude-ui,22946be,,cloud container,pass,,,,"Browser test, light flows again"
+2027-01-02_150816Z_e2e_22946be,2027-01-02T15:08:16Z,e2e,22946be,,cloud container,pass,,,,End-to-end tiers 1 and 2 on the corrected joint base

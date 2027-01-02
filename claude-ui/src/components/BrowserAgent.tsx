@@ -24,6 +24,8 @@ import { toast } from "../lib/store";
 import { MAX_TASK_CHARS, notHere, startRequest, stateLabel, stepRows, stopLabel, type BrowseForm } from "../lib/browse";
 import type { BrowseRun } from "../bridge/browse-types";
 import { Badge, Button, Callout, Card, Field, Input, KeyValues, Switch, TableWrap, TextArea } from "./ui";
+import { NumberInput } from "./pickers";
+import { numberChoices } from "../lib/pickers";
 import { ModelPicker, useLocalModelSpecs } from "./ModelPicker";
 
 const EMPTY: BrowseForm = { task: "", sites: "", startUrl: "", allowHttp: false, privateLines: "", model: "", maxSteps: 15 };
@@ -113,7 +115,7 @@ export function BrowserAgent() {
               />
             </Field>
             <Field label="Most steps" htmlFor="browse-steps">
-              <Input id="browse-steps" type="number" min={1} max={50} value={form.maxSteps} onChange={(e) => set("maxSteps", Number(e.target.value))} />
+              <NumberInput id="browse-steps" type="number" min={1} max={50} value={form.maxSteps} onChange={(e) => set("maxSteps", Number(e.target.value))} choices={numberChoices([10,20,50], "steps")} />
             </Field>
           </div>
           <Switch checked={showPrivate} onChange={setShowPrivate} label="A site is a server on this computer or my network" />

@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "10898fb91d554e49548028c428f3ad3d1fd7eb87689a5ba2c44fdfacde394ef7",
+   "size": 1586
+  },
+  "command.txt": {
+   "sha256": "8b39c3c20535d971fab32413c47f01509df1167649502411bdf5cef33ad0b1af",
+   "size": 84
+  },
+  "environment.md": {
+   "sha256": "15f0f1c8fb344586c79558128c30ec74cbb56c1b2cafc6b066b37a087ba75119",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "ae0181bc701e12a34f52834d175791aeee2763a5d1f3b6c1e745770857809c30",
+   "size": 183041
+  },
+  "results/summary.nxs": {
+   "sha256": "2c8514491a58e51f39f8d84a75731c2bece241ec5415e3e40122e38bee573522",
+   "size": 402
+  },
+  "results/summary.txt": {
+   "sha256": "c6e1f4caf372ee0eec4feea4a37a7fef3cb7122a1a5e51fcd3af3478df819370",
+   "size": 253
+  }
+ },
+ "previous": {
+  "manifest_sha256": "4d35759f10f9bdf437249448d806d0fb95222a493d5002a30a2e14b2b643152d",
+  "run_id": "2027-01-02_131859Z_runtime_0b75477"
+ },
+ "run": {
+  "area": "runtime",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "6897a1a64ccc02482ac8eca6cd6ee750b18c2346",
+  "count_unit": "tests",
+  "date_utc": "2027-01-02T13:37:15Z",
+  "dirty": false,
+  "duration_s": 570.4,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2027-01-02_133715Z_runtime_6897a1a",
+  "kind": "other",
+  "machine": "cloud",
+  "passed": 2219,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "secret": 54
+   }
+  },
+  "requested_by": "easy-use-ui",
+  "shortened_logs": [],
+  "skipped": 15,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Runtime tests on the corrected joint base",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

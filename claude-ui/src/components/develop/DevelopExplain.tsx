@@ -35,6 +35,8 @@ import { previewText } from "../../lib/mention";
 import { useBridge } from "../../lib/bridge-context";
 import { toast, useApp } from "../../lib/store";
 import { Badge, Button, Card, Input } from "../ui";
+import { ComboInput, NumberInput } from "../pickers";
+import { CHECK_COMMANDS, GIT_RANGES } from "../../lib/pickers";
 import { ModelPicker, useLocalModelSpecs } from "../ModelPicker";
 import { WorkspacePicker } from "./DevelopChecks";
 import type { DevPanelProps } from "../../views/Develop";
@@ -84,7 +86,7 @@ export default function DevelopExplain(props: DevPanelProps) {
         <div className="row small">
           <label className="row">
             Commits
-            <Input aria-label="Commit range" placeholder="uncommitted changes, or main..HEAD" value={range} maxLength={210} onChange={(e) => setRange(e.target.value)} />
+            <ComboInput aria-label="Commit range" placeholder="uncommitted changes, or main..HEAD" value={range} maxLength={210} onChange={(e) => setRange(e.target.value)} choices={GIT_RANGES} />
           </label>
           <Button size="sm" icon="search" busy={busy} disabled={!wsId} onClick={() => void run()}>
             Explain
@@ -315,7 +317,7 @@ function ProveForm({ wsId, projectId, range }: { wsId: string; projectId: string
       <p className="small muted">{`Runs your test command once per checked or reached function in ${range}, with that function made to panic, then puts the file back. A mark is proved when a test fails. You confirm the exact command first.`}</p>
       <label className="row small">
         Test command
-        <Input aria-label="Test command" placeholder="cargo test -p my-crate" value={test} maxLength={2000} onChange={(e) => setTest(e.target.value)} />
+        <ComboInput aria-label="Test command" placeholder="cargo test -p my-crate" value={test} maxLength={2000} onChange={(e) => setTest(e.target.value)} choices={CHECK_COMMANDS} />
       </label>
       <label className="row small">
         Only under
@@ -323,7 +325,7 @@ function ProveForm({ wsId, projectId, range }: { wsId: string; projectId: string
       </label>
       <label className="row small">
         Also try other functions
-        <Input aria-label="Sample of other functions" type="number" min={0} max={20} value={sample} onChange={(e) => setSample(e.target.value)} />
+        <NumberInput aria-label="Sample of other functions" type="number" min={0} max={20} value={sample} onChange={(e) => setSample(e.target.value)} />
       </label>
       <div className="row">
         <Button size="sm" icon="play" busy={busy} disabled={!wsId || !test.trim()} onClick={() => void prove()}>

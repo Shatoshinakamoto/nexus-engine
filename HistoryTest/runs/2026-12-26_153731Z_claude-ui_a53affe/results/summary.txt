@@ -1,0 +1,11 @@
+id: 2026-12-26_153731Z_claude-ui_a53affe
+verdict: fail
+verdict_reason: The command ended with exit code 1.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 1
+duration_s: 0.7
+commit: a53affedafdb60e3ec8ede02aa5d23890c5e5e2f
+machine: cloud

@@ -18,7 +18,9 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { CliWorkerPresets, CliWorkerRun } from "../../bridge/develop-types";
 import { toast } from "../../lib/store";
-import { Badge, Button, Card, Input } from "../ui";
+import { Badge, Button, Card } from "../ui";
+import { NumberInput } from "../pickers";
+import { numberChoices } from "../../lib/pickers";
 import { ModelPicker, useLocalModelSpecs } from "../ModelPicker";
 import { WorkspacePicker } from "./DevelopChecks";
 import type { DevPanelProps } from "../../views/Develop";
@@ -176,11 +178,11 @@ export default function DevelopCliWorker(props: DevPanelProps) {
         <div className="row small">
           <label className="row">
             Token budget
-            <Input value={budget} onChange={(e) => setBudget(e.target.value.replace(/[^0-9]/g, ""))} aria-label="Token budget" />
+            <NumberInput value={budget} onChange={(e) => setBudget(e.target.value.replace(/[^0-9]/g, ""))} aria-label="Token budget" min={1000} step={10000} choices={numberChoices([20000,50000,100000,500000], "tokens")} />
           </label>
           <label className="row">
             Minutes
-            <Input value={minutes} onChange={(e) => setMinutes(e.target.value.replace(/[^0-9]/g, ""))} aria-label="Time limit in minutes" />
+            <NumberInput value={minutes} onChange={(e) => setMinutes(e.target.value.replace(/[^0-9]/g, ""))} aria-label="Time limit in minutes" min={1} step={5} choices={numberChoices([5,15,30,60], "minutes")} />
           </label>
           <label className="row">
             <input type="checkbox" checked={lean} onChange={(e) => setLean(e.target.checked)} />

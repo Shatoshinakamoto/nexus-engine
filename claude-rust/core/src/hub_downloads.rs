@@ -30,6 +30,10 @@
 //! is sent only to the registry host, never to a redirect target (CWE-522). Sources other than Hugging Face give a
 //! SHA-256 for every file, so none of their files is accepted without one.
 //!
+//! UIX-25 (2026-12-26): a job may name its own folder (a Studio model goes where the runtime looks for it). That folder
+//! comes from the app's settings and crate::hub_studio, never from the window or the network, and is re-checked when
+//! the saved list is read (CWE-22).
+//!
 //! Dependencies: reqwest (already pinned) for the real transport, sha2, tokio; the transport is a trait so tests run
 //! with an in-memory server that can drop connections, ignore ranges or send wrong bytes.
 
@@ -372,6 +376,8 @@ pub struct Job {
     pub repo: RepoId,
     pub revision: String,
     pub label: String,
+    /// UIX-25: the folder of a Studio model; None = the library folder of the source and repository.
+    pub dir: Option<PathBuf>,
     pub files: Vec<JobFile>,
     pub state: JobState,
     /// Bytes of all files already on disk (done files plus the current partial file).
@@ -415,6 +421,9 @@ impl Job {
             .iter()
             .map(|f| json!({"path": f.path, "size": f.size, "sha256": f.sha256, "doneSha256": f.done_sha256, "remote": f.remote}))
             .collect::<Vec<_>>());
+        if let Some(d) = &self.dir {
+            v["dir"] = json!(d);
+        }
         v
     }
 
@@ -453,6 +462,11 @@ impl Job {
         if files.is_empty() || files.len() > MAX_FILES {
             return None;
         }
+        // SECURITY: a saved folder must be a full path without `..`; anything else drops the job (CWE-22, CWE-20).
+        let dir = match v.get("dir").and_then(Value::as_str) {
+            None => None,
+            Some(d) => Some(plain_dir(Path::new(d))?),
+        };
         let mut state = JobState::parse(v.get("state")?.as_str()?)?;
         // A job that was running when the app stopped comes back paused.
         if matches!(state, JobState::Running | JobState::Queued) {
@@ -470,6 +484,7 @@ impl Job {
                 .chars()
                 .take(64)
                 .collect(),
+            dir,
             files,
             state,
             done_bytes: v.get("doneBytes").and_then(Value::as_u64).unwrap_or(0),
@@ -482,6 +497,11 @@ impl Job {
             resumes: v.get("resumes").and_then(Value::as_u64).unwrap_or(0) as u32,
         })
     }
+}
+
+/// `d` when it is a full path without `..` parts.
+fn plain_dir(d: &Path) -> Option<PathBuf> {
+    (d.is_absolute() && !d.components().any(|c| matches!(c, std::path::Component::ParentDir))).then(|| d.to_path_buf())
 }
 
 fn is_sha256(h: &str) -> bool {
@@ -561,12 +581,12 @@ impl Downloads {
         }
     }
 
-    /// The folder files of `repo` go to (validated segments only, CWE-22).
     /// The checked Hub transport, shared with the header-only fit check (NTI-97).
     pub fn source(&self) -> Arc<dyn RangeSource> {
         Arc::clone(&self.source)
     }
 
+    /// The folder files of `repo` go to (validated segments only, CWE-22).
     pub fn job_dir(&self, repo: &RepoId) -> PathBuf {
         self.job_dir_for(SourceId::HuggingFace, repo)
     }
@@ -582,9 +602,14 @@ impl Downloads {
         base.join(&repo.owner).join(&repo.name)
     }
 
+    /// The folder of a job: its own one (UIX-25), else the library folder of its source and repository.
+    fn dir_of(&self, job: &Job) -> PathBuf {
+        job.dir.clone().unwrap_or_else(|| self.job_dir_for(job.source, &job.repo))
+    }
+
     /// Where one file of a job ends up; None if it would leave the job folder.
     fn final_path(&self, job: &Job, file: &JobFile) -> Option<PathBuf> {
-        let base = self.job_dir_for(job.source, &job.repo);
+        let base = self.dir_of(job);
         let rel = check_repo_path(&file.path)?;
         let mut p = base.clone();
         for seg in rel.split('/') {
@@ -596,7 +621,7 @@ impl Downloads {
 
     fn partial_path(&self, job: &Job, file: &JobFile) -> PathBuf {
         let name = format!("{}.part", file.path.replace('/', "__"));
-        self.job_dir_for(job.source, &job.repo).join(PARTIAL_DIR).join(name)
+        self.dir_of(job).join(PARTIAL_DIR).join(name)
     }
 
     /// All jobs, newest last.
@@ -611,7 +636,7 @@ impl Downloads {
 
     /// The folder a finished job's files are in (for the window's "Show in My Models"; shown as text only).
     pub fn folder_of(&self, id: &str) -> Option<PathBuf> {
-        self.get(id).map(|j| self.job_dir_for(j.source, &j.repo))
+        self.get(id).map(|j| self.dir_of(&j))
     }
 
     /// Adds a job; the caller has validated the repository and files and asked the person.
@@ -636,6 +661,23 @@ impl Downloads {
         label: String,
         files: Vec<JobFile>,
     ) -> Result<String, String> {
+        self.add_to(None, source, repo, revision, label, files)
+    }
+
+    /// Queues a job that is saved in `dir` (UIX-25), or in the library folder when None. Same checks as
+    /// [`Downloads::add_from`].
+    pub fn add_to(
+        self: &Arc<Self>,
+        dir: Option<PathBuf>,
+        source: SourceId,
+        repo: RepoId,
+        revision: String,
+        label: String,
+        files: Vec<JobFile>,
+    ) -> Result<String, String> {
+        if dir.as_deref().is_some_and(|d| plain_dir(d).is_none()) {
+            return Err("The models folder in Settings must be a full path.".into());
+        }
         if files.is_empty() || files.len() > MAX_FILES {
             return Err(format!("A download can hold 1 to {MAX_FILES} files."));
         }
@@ -690,6 +732,7 @@ impl Downloads {
                 repo,
                 revision,
                 label: label.chars().take(64).collect(),
+                dir,
                 files,
                 state: JobState::Queued,
                 done_bytes: 0,
@@ -834,7 +877,7 @@ impl Downloads {
             let dir = dest
                 .parent()
                 .map(Path::to_path_buf)
-                .unwrap_or_else(|| self.job_dir_for(job.source, &job.repo));
+                .unwrap_or_else(|| self.dir_of(&job));
             std::fs::create_dir_all(&dir)
                 .map_err(|_| Stop::Failed("The models folder could not be created.".into(), false))?;
             let part = self.partial_path(&job, file);
@@ -884,7 +927,7 @@ impl Downloads {
             });
             self.save();
         }
-        let _ = std::fs::remove_dir(self.job_dir_for(job.source, &job.repo).join(PARTIAL_DIR));
+        let _ = std::fs::remove_dir(self.dir_of(&job).join(PARTIAL_DIR));
         Ok(())
     }
 
@@ -1184,6 +1227,39 @@ pub mod tests {
             tokio::time::sleep(Duration::from_millis(5)).await;
         }
         panic!("downloads did not settle");
+    }
+
+    /// UIX-25: a job with its own folder saves there, comes back after a restart, and a damaged saved folder drops it.
+    #[tokio::test]
+    async fn uix25_a_job_can_have_its_own_folder() {
+        let d = std::env::temp_dir().join(format!("nexus-uix25-dl-{}", crate::rng::random_hex(8).unwrap()));
+        let body = b"voice".to_vec();
+        let hub = FakeHub::new(&[("a/v.safetensors", body.clone())]);
+        let state = d.join("state").join("downloads.json");
+        let make = || Downloads::new(d.join("library"), Some(state.clone()), hub.clone(), Arc::new(|_| Some(1u64 << 40)), 0);
+        let m = make();
+        let file = |name: &str| JobFile { path: name.into(), size: body.len() as u64, sha256: Some(sha(&body)), done_sha256: None, remote: None };
+        let repo = || RepoId::parse("Org/Voice").unwrap();
+        let id = m
+            .add_to(Some(d.join("models").join("voice")), SourceId::HuggingFace, repo(), "main".into(), "Voice".into(), vec![file("a/v.safetensors")])
+            .unwrap();
+        for _ in 0..400 {
+            if m.get(&id).unwrap().state == JobState::Done {
+                break;
+            }
+            tokio::time::sleep(Duration::from_millis(5)).await;
+        }
+        assert_eq!(std::fs::read(d.join("models/voice/a/v.safetensors")).unwrap(), body);
+        assert!(!d.join("library").exists(), "nothing in the model library");
+        assert_eq!(make().folder_of(&id).unwrap(), d.join("models").join("voice"));
+        // SECURITY: a relative folder or one with `..` is refused, new or saved (CWE-22).
+        for bad in ["models", "/models/../etc"] {
+            assert!(m.add_to(Some(bad.into()), SourceId::HuggingFace, repo(), "main".into(), bad.into(), vec![file("b")]).is_err());
+            let mut v: Value = serde_json::from_slice(&std::fs::read(&state).unwrap()).unwrap();
+            v["jobs"][0]["dir"] = json!(bad);
+            assert!(Job::from_saved(&v["jobs"][0]).is_none(), "{bad}");
+        }
+        std::fs::remove_dir_all(&d).unwrap();
     }
 
     #[tokio::test]

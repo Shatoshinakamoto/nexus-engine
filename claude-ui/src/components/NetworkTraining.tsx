@@ -44,6 +44,7 @@ import {
 } from "../lib/networkTraining";
 import { toast, useAsync } from "../lib/store";
 import { Badge, Button, Callout, Card, Field, KeyValues, Skeleton, Switch, fmtBytes } from "./ui";
+import { NeedsService } from "./NeedsService";
 import { ModelPicker, useLocalModelSpecs } from "./ModelPicker";
 
 /** How often the network card refreshes itself (the runtime's loop ticks every 30 s by default). */
@@ -94,7 +95,7 @@ export function NetworkTrainingCard() {
       }
     >
       <div className="stack">
-        {!v ? <Callout tone="warn">Start the NEXUS runtime (Home, or Settings › Services) to see network training.</Callout> : null}
+        <NeedsService to="see network training" />
         {v && !v.ok ? <Callout tone="danger" title="The network training file could not be read">{v.error ?? "Unknown reason"}</Callout> : null}
         {v?.ok ? (
           <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>
@@ -240,7 +241,7 @@ export function AdapterGenerations() {
     >
       <div className="stack">
         {view.loading && !v ? <Skeleton lines={3} /> : null}
-        {!view.loading && !v ? <Callout tone="warn">Start the NEXUS runtime to see stored generations.</Callout> : null}
+        <NeedsService to="see stored generations" />
         {v && v.models.length === 0 ? <span className="small muted">No generations stored yet. Training jobs, passive training, network rounds and community adapters add them.</span> : null}
         {(v?.models ?? []).map((mdl) => (
           <div key={mdl.model} className="stack" style={{ gap: 6 }} aria-label={`Generations of ${mdl.model}`}>

@@ -17,11 +17,13 @@
  */
 
 import { useEffect, useState, type ReactNode } from "react";
+import { KeyLimits } from "../components/KeyLimits";
 import { Icon, type IconName } from "../components/Icon";
 import { GatewayAdmin, certWarning, nodeRows, parseCap } from "../components/GatewayAdmin";
 import { ShareCompute, isolationText, liveLines } from "../components/ShareCompute";
 import { ToolShare } from "../components/ToolShare";
 import { Badge, Button, Callout, Card, Dot, Field, KeyValues, Segmented, Select, TableWrap, Input } from "../components/ui";
+import { NumberInput } from "../components/pickers";
 import { asLoad, useBridge } from "../lib/bridge-context";
 import { openP2pPage, setP2pRole, setWorkspace, useApp, useAsync } from "../lib/store";
 import { P2P_PAGES, P2P_ROLES, p2pPage, pagesForRole, roleLabel, statusPillText, type P2pPageId, type P2pRole } from "./model";
@@ -447,10 +449,10 @@ function KeysPage() {
       <div className="stack">
         {rows.length === 0 ? <div className="muted small">No keys yet.</div> : null}
         {rows.map((k) => (
-          <KeyValues key={k.id} items={[["Key", `${k.name} (${k.id})`], ["Monthly cap", k.monthly_cap === null ? "none" : String(k.monthly_cap)], ["Use this month", `${k.total_tokens} tokens, ${k.requests} requests`], ["", <Button key="d" onClick={() => del(k.id)}>Delete key</Button>]]} />
+          <KeyValues key={k.id} items={[["Key", `${k.name} (${k.id})`], ["Monthly cap", k.monthly_cap === null ? "none" : String(k.monthly_cap)], ["Use this month", `${k.total_tokens} tokens, ${k.requests} requests`], ["Lowest node trust", k.min_trust || "default"], ["", <div className="row" key="d"><KeyLimits of={k} onSaved={keys.refresh} /><Button onClick={() => del(k.id)}>Delete key</Button></div>]]} />
         ))}
         <Field label="New key for" htmlFor="p2p-key-name"><Input id="p2p-key-name" value={name} onChange={(e) => setName(e.target.value)} placeholder="name or email" /></Field>
-        <Field label="Monthly token cap" htmlFor="p2p-key-cap" hint="Empty for the gateway's default."><Input id="p2p-key-cap" value={cap} onChange={(e) => setCap(e.target.value)} inputMode="numeric" /></Field>
+        <Field label="Monthly token cap" htmlFor="p2p-key-cap" hint="Empty for the gateway's default."><NumberInput id="p2p-key-cap" value={cap} onChange={(e) => setCap(e.target.value)} min={1} step={1} /></Field>
         <Field label="Lowest node trust for this key's prompts" htmlFor="p2p-key-trust">
           <Select id="p2p-key-trust" value={trust} onChange={(e) => setTrust(e.target.value)} options={[{ value: "private", label: "Private (my own nodes)" }, { value: "trusted", label: "Trusted" }, { value: "public", label: "Public" }]} />
         </Field>

@@ -25,8 +25,9 @@ import { useState } from "react";
 import { useBridge, asLoad } from "../lib/bridge-context";
 import { useAsync } from "../lib/store";
 import { Badge, Button, Callout, Card, Field, Input, KeyValues, Select, TextArea } from "./ui";
+import { ComboInput, NumberInput } from "./pickers";
 import { GatewayAdmin } from "./GatewayAdmin";
-import { useLocalModelSpecs, formatModelOptionLabel } from "./ModelPicker";
+import { useLocalModelSpecs } from "./ModelPicker";
 
 /** The three simple-mode choices. */
 export type ShareChoice = "off" | "join" | "host";
@@ -333,25 +334,7 @@ export function ShareCompute() {
                     <Input id="share-node-name" value={nodeName} onChange={(e) => setNodeName(e.target.value)} />
                   </Field>
                   <Field label="Models to offer" htmlFor="share-models" hint="Pick installed local models below to append, or edit the comma-separated list directly. Nothing is downloaded.">
-                    <div className="stack" style={{ gap: 4 }}>
-                      {localModels.length ? (
-                        <Select
-                          aria-label="Add local model to offer"
-                          value=""
-                          onChange={(e) => {
-                            const picked = e.target.value.trim();
-                            if (!picked) return;
-                            const cur = models.split(/[,\n]/).map((s) => s.trim()).filter(Boolean);
-                            if (!cur.includes(picked)) setModels(cur.length ? `${cur.join(", ")}, ${picked}` : picked);
-                          }}
-                          options={[
-                            { value: "", label: "Add a discovered local model…" },
-                            ...localModels.map((m) => ({ value: m.id, label: formatModelOptionLabel(m) })),
-                          ]}
-                        />
-                      ) : null}
-                      <Input id="share-models" value={models} onChange={(e) => setModels(e.target.value)} placeholder="qwen2.5:0.5b" />
-                    </div>
+                    <ComboInput id="share-models" value={models} onChange={(e) => setModels(e.target.value)} placeholder="qwen2.5:0.5b" list="comma" choices={localModels.map((m) => ({ value: m.id, detail: m.source }))} />
                   </Field>
                   <label className="small">
                     <input type="checkbox" checked={servePublic} onChange={(e) => setServePublic(e.target.checked)} /> Also run work from the
@@ -376,7 +359,7 @@ export function ShareCompute() {
                       {adv.backend === "nexus-proxy" ? (
                         <>
                           <Field label="NEXUS proxy port" htmlFor="share-nexus-port" hint="Empty for 11435.">
-                            <Input id="share-nexus-port" value={adv.nexusPort} onChange={(e) => setAdv({ ...adv, nexusPort: e.target.value })} inputMode="numeric" />
+                            <NumberInput id="share-nexus-port" value={adv.nexusPort} onChange={(e) => setAdv({ ...adv, nexusPort: e.target.value })} min={1024} max={65535} choices={[{ value: "", label: "11435", detail: "Usual" }]} />
                           </Field>
                           <Field label="NEXUS proxy token" htmlFor="share-nexus-token">
                             <Input id="share-nexus-token" type="password" autoComplete="off" value={adv.nexusToken} onChange={(e) => setAdv({ ...adv, nexusToken: e.target.value })} />
@@ -384,7 +367,7 @@ export function ShareCompute() {
                         </>
                       ) : null}
                       <Field label="Native NEXUS runtime port (optional)" htmlFor="share-native-port" hint="A nexus-runtime serve --profile p2p-ai; only models on its parity pass list use it.">
-                        <Input id="share-native-port" value={adv.nativePort} onChange={(e) => setAdv({ ...adv, nativePort: e.target.value })} inputMode="numeric" />
+                        <NumberInput id="share-native-port" value={adv.nativePort} onChange={(e) => setAdv({ ...adv, nativePort: e.target.value })} min={1024} max={65535} choices={[{ value: "", label: "Not used" }, { value: "8099", detail: "Usual" }]} />
                       </Field>
                       {adv.nativePort.trim() !== "" ? (
                         <Field label="Native runtime token" htmlFor="share-native-token">

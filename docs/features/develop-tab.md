@@ -433,7 +433,8 @@ so the window's Content-Security-Policy needs no `media-src`. The runtime uses a
 VITS voice; without either it answers "no speech backend" and the app says so.
 
 The recording never leaves the computer: it goes only to the local NEXUS runtime on 127.0.0.1. The runtime needs a
-Whisper model folder installed; without one it answers "no speech backend" and the app says so.
+Whisper model; without one the app says that Studio offers it under Speech. Chat has the same buttons and a spoken conversation:
+[speak with a model](speak-with-a-model.md).
 
 ## 3. How it is secure
 

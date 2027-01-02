@@ -1,0 +1,405 @@
+✓ built in 1.20s
+== views-light
+PASS  [light] app loads with demo banner
+PASS  axe [light] Home
+PASS  axe [light] Chat
+PASS  axe [light] Models
+PASS  axe [light] Tools
+PASS  axe [light] Workflows
+PASS  axe [light] Memory
+PASS  axe [light] Runtime
+PASS  axe [light] API
+PASS  axe [light] Connections
+PASS  axe [light] Activity
+PASS  axe [light] Help
+PASS  axe [light] Settings
+PASS  axe [light] Router
+PASS  axe [light] Swarm & Graph
+PASS  axe [light] Fourth mode
+PASS  [light] chat streams a reply
+PASS  [light] a just-sent message offers Edit and resend
+PASS  [light] Chat mode: 4 toggle buttons, exactly one pressed
+PASS  [light] Quality tier: 4 toggle buttons, exactly one pressed
+PASS  [light] workspace reads a file
+PASS  axe [light] Chat › Workspace
+PASS  [light] workspace shows the change before saving
+PASS  [light] workspace saves after review
+PASS  [light] API playground runs a request
+PASS  [light] API playground shows a loopback curl command
+PASS  [light] API filter: 5 toggle buttons, "All" pressed
+PASS  [light] API filter: choosing a family moves the pressed state
+PASS  axe [light] API
+PASS  [light] tool sharing shows its form and starts nothing by itself
+PASS  axe [light] Tools › Share
+PASS  [light] mission run shows a verdict
+PASS  [light] sandboxed runs are off until turned on
+PASS  axe [light] Workflows › Missions
+PASS  [light] connection is saved
+PASS  [light] connection test lists models
+PASS  [light] node helper reports the proxy's profile state
+PASS  axe [light] Connections
+PASS  axe [light] Runtime › Overview
+PASS  [light] tuner shows the runtime's disclaimer verbatim
+PASS  axe [light] Runtime › Device tuner
+PASS  axe [light] Runtime › Governor
+PASS  axe [light] Runtime › Sessions
+PASS  axe [light] Runtime › Safeguards
+PASS  [light] quorum simulation returns a result
+PASS  axe [light] Runtime › Quorums
+PASS  axe [light] Runtime › P2P peers
+PASS  axe [light] Runtime › State commits
+PASS  [light] Backends & Stores shows the taxonomy formats
+PASS  [light] Backends & Stores: the window is still there
+PASS  axe [light] Models › Backends & Stores
+PASS  [light] audit chain verifies
+PASS  [light] Running: a stopped job can be tried again
+PASS  axe [light] Activity › Running
+PASS  [light] Gallery shows a picture
+PASS  axe [light] Studio › Gallery
+PASS  [light] Gallery compares two pictures
+PASS  [light] Gallery checks the origin
+PASS  axe [light] Studio › Picture
+PASS  [light] Studio starts from the chosen picture
+PASS  [light] Studio is ready to change it
+PASS  axe [light] Studio › Image
+PASS  [light] a scheduled task is listed
+PASS  axe [light] Workflows › Scheduled
+PASS  [light] a scheduled task pauses
+PASS  [light] a scheduled task is removed
+PASS  [light] publish: no check before a kind is picked
+PASS  [light] publish: the review names file, line and kind
+PASS  [light] publish: signing waits for consent to the cleaned copy
+PASS  axe [light] Swarm › Publish review
+PASS  [light] publish: an edit drops the review
+PASS  [light] publish: the signed package is shown
+PASS  [light] community: a pack shows the hub commons' replay votes
+PASS  [light] community: "Show README" has visible text
+PASS  [light] community: the README opens and the button turns to Hide
+PASS  [light] community: "More filters" shows the fit switch, the sort list and the size cap
+PASS  [light] community: "fits my models" leaves only the adapter and counts as one set filter
+PASS  [light] community: the closed filter button says how many filters are set
+PASS  [light] community: an adapter is graded against each model, with the reason
+PASS  [light] community: reading the model file once turns the grade into "Made for this model"
+PASS  [light] community: no button is empty or hard to read
+PASS  [light] hub: a plain http address cannot be saved
+PASS  [light] hub: the access key is a password field
+PASS  axe [light] Swarm › Hub form
+PASS  [light] hub: saved and shown without the key
+PASS  [light] hub: the sync result is shown
+PASS  [light] hub: the key field starts empty again
+PASS  [light] help topic renders
+PASS  [light] connection test reaches the proxy
+PASS  axe [light] Help › Connect a client
+PASS  [light] settings flags argument changes as needing confirmation
+PASS  axe [light] Settings with draft
+PASS  [light] the Offline pill changes when Offline Mode is switched
+PASS  [light] the Offline pill changes back
+PASS  no console errors
+PASS  no page errors
+PASS  no CSP violations
+
+97 passed, 0 failed · report: /tmp/y/arch/views-light/report.json
+== views-dark
+PASS  [dark] app loads with demo banner
+PASS  axe [dark] Home
+PASS  axe [dark] Chat
+PASS  axe [dark] Models
+PASS  axe [dark] Tools
+PASS  axe [dark] Workflows
+PASS  axe [dark] Memory
+PASS  axe [dark] Runtime
+PASS  axe [dark] API
+PASS  axe [dark] Connections
+PASS  axe [dark] Activity
+PASS  axe [dark] Help
+PASS  axe [dark] Settings
+PASS  axe [dark] Router
+PASS  axe [dark] Swarm & Graph
+PASS  axe [dark] Fourth mode
+PASS  [dark] chat streams a reply
+PASS  [dark] a just-sent message offers Edit and resend
+PASS  [dark] Chat mode: 4 toggle buttons, exactly one pressed
+PASS  [dark] Quality tier: 4 toggle buttons, exactly one pressed
+PASS  [dark] workspace reads a file
+PASS  axe [dark] Chat › Workspace
+PASS  [dark] workspace shows the change before saving
+PASS  [dark] workspace saves after review
+PASS  [dark] API playground runs a request
+PASS  [dark] API playground shows a loopback curl command
+PASS  [dark] API filter: 5 toggle buttons, "All" pressed
+PASS  [dark] API filter: choosing a family moves the pressed state
+PASS  axe [dark] API
+PASS  [dark] tool sharing shows its form and starts nothing by itself
+PASS  axe [dark] Tools › Share
+PASS  [dark] mission run shows a verdict
+PASS  [dark] sandboxed runs are off until turned on
+PASS  axe [dark] Workflows › Missions
+PASS  [dark] connection is saved
+PASS  [dark] connection test lists models
+PASS  [dark] node helper reports the proxy's profile state
+PASS  axe [dark] Connections
+PASS  axe [dark] Runtime › Overview
+PASS  [dark] tuner shows the runtime's disclaimer verbatim
+PASS  axe [dark] Runtime › Device tuner
+PASS  axe [dark] Runtime › Governor
+PASS  axe [dark] Runtime › Sessions
+PASS  axe [dark] Runtime › Safeguards
+PASS  [dark] quorum simulation returns a result
+PASS  axe [dark] Runtime › Quorums
+PASS  axe [dark] Runtime › P2P peers
+PASS  axe [dark] Runtime › State commits
+PASS  [dark] Backends & Stores shows the taxonomy formats
+PASS  [dark] Backends & Stores: the window is still there
+PASS  axe [dark] Models › Backends & Stores
+PASS  [dark] audit chain verifies
+PASS  [dark] Running: a stopped job can be tried again
+PASS  axe [dark] Activity › Running
+PASS  [dark] Gallery shows a picture
+PASS  axe [dark] Studio › Gallery
+PASS  [dark] Gallery compares two pictures
+PASS  [dark] Gallery checks the origin
+PASS  axe [dark] Studio › Picture
+PASS  [dark] Studio starts from the chosen picture
+PASS  [dark] Studio is ready to change it
+PASS  axe [dark] Studio › Image
+PASS  [dark] a scheduled task is listed
+PASS  axe [dark] Workflows › Scheduled
+PASS  [dark] a scheduled task pauses
+PASS  [dark] a scheduled task is removed
+PASS  [dark] publish: no check before a kind is picked
+PASS  [dark] publish: the review names file, line and kind
+PASS  [dark] publish: signing waits for consent to the cleaned copy
+PASS  axe [dark] Swarm › Publish review
+PASS  [dark] publish: an edit drops the review
+PASS  [dark] publish: the signed package is shown
+PASS  [dark] community: a pack shows the hub commons' replay votes
+PASS  [dark] community: "Show README" has visible text
+PASS  [dark] community: the README opens and the button turns to Hide
+PASS  [dark] community: "More filters" shows the fit switch, the sort list and the size cap
+PASS  [dark] community: "fits my models" leaves only the adapter and counts as one set filter
+PASS  [dark] community: the closed filter button says how many filters are set
+PASS  [dark] community: an adapter is graded against each model, with the reason
+PASS  [dark] community: reading the model file once turns the grade into "Made for this model"
+PASS  [dark] community: no button is empty or hard to read
+PASS  [dark] hub: a plain http address cannot be saved
+PASS  [dark] hub: the access key is a password field
+PASS  axe [dark] Swarm › Hub form
+PASS  [dark] hub: saved and shown without the key
+PASS  [dark] hub: the sync result is shown
+PASS  [dark] hub: the key field starts empty again
+PASS  [dark] help topic renders
+PASS  [dark] connection test reaches the proxy
+PASS  axe [dark] Help › Connect a client
+PASS  [dark] settings flags argument changes as needing confirmation
+PASS  axe [dark] Settings with draft
+PASS  [dark] the Offline pill changes when Offline Mode is switched
+PASS  [dark] the Offline pill changes back
+PASS  no console errors
+PASS  no page errors
+PASS  no CSP violations
+
+97 passed, 0 failed · report: /tmp/y/arch/views-dark/report.json
+== flows-light
+PASS  [light] a goal on Home opens the tab that does it
+PASS  [light] search opens a tab inside a screen
+PASS  [light] a stepper adds one
+PASS  [light] typing narrows a picker
+PASS  axe [light] a picker's open list
+PASS  [light] Down and Enter pick the choice
+PASS  [light] any other text can still be typed
+PASS  [light] the top bar fits a 1024px window  (0px wider)
+PASS  [light] the top bar fits a 901px window  (0px wider)
+PASS  [light] the top bar fits a 880px window  (0px wider)
+PASS  [light] Setup › Welcome shows, with focus on its heading
+PASS  axe [light] Setup › Welcome
+PASS  [light] Setup › Import shows, with focus on its heading
+PASS  axe [light] Setup › Import
+PASS  [light] Setup › Import previews the Studio settings
+PASS  [light] Setup › Import: the engine state is not kept unless asked
+PASS  [light] Setup › Import: the engine-state switch turns on
+PASS  axe [light] Setup › Import preview
+PASS  [light] Setup › Find NEXUS shows, with focus on its heading
+PASS  axe [light] Setup › Find NEXUS
+PASS  [light] Setup › Find NEXUS: a checked program is chosen
+PASS  [light] Setup › Ollama shows, with focus on its heading
+PASS  [light] Setup › Ollama is ready
+PASS  axe [light] Setup › Ollama
+PASS  [light] Setup › Models shows, with focus on its heading
+PASS  [light] Setup › Models is ready
+PASS  axe [light] Setup › Models
+PASS  [light] Setup › Models: the refused download explains Offline Mode
+PASS  [light] Setup › Models: nothing is chosen as the default model
+PASS  axe [light] Setup › Models after the refused download
+PASS  [light] Setup › Privacy shows, with focus on its heading
+PASS  axe [light] Setup › Privacy
+PASS  [light] Setup › Privacy: "Search model catalogs" starts off
+PASS  [light] Setup › Privacy: "Check for updates" starts off
+PASS  [light] Setup › Done shows, with focus on its heading
+PASS  axe [light] Setup › Done
+PASS  [light] Setup › Done marks the program and the engine state as asking first
+PASS  [light] Setup › Done says the proxy starts when setup finishes
+PASS  [light] Setup › Finish opens a chat
+PASS  [light] Setup › Finish confirms
+PASS  [light] Setup › Finish without a download leaves the model to choose in Chat
+PASS  [light] Setup › Finish starts the proxy
+PASS  axe [light] Chat after setup
+PASS  [light] Setup at 560px shows the Studio preview
+PASS  [light] Setup fits a 560px window without sideways scrolling  (0px wider)
+PASS  axe [light] Setup at 560px
+PASS  [light] Setup › Skip asks first
+PASS  axe [light] Setup › Skip dialog
+PASS  [light] Setup › Skip lands on Home
+PASS  [light] Setup › Skip keeps the default density (nothing imported)
+PASS  [light] Setup › Skip then starts the proxy
+PASS  [light] Setup again opens from Home
+PASS  [light] Setup again › Close asks first when something changed
+PASS  axe [light] Setup again › Close dialog
+PASS  [light] Setup again › Close returns to Home
+PASS  [light] Setup again › Close saves nothing
+PASS  [light] Home offers Stop / Keep for a service left running
+PASS  [light] the offer names the service
+PASS  axe [light] Home › Left running
+PASS  [light] Keep ends the offer
+PASS  [light] Activity lists the waiting confirmation
+PASS  [light] the inbox has no allow button
+PASS  axe [light] Activity › Inbox
+PASS  [light] Decline removes it from the inbox
+PASS  [light] the decline is recorded
+PASS  [light] Develop @ palette lists the folder's files
+PASS  [light] the @ palette previews the first lines of the file
+PASS  axe [light] Develop › @ palette
+PASS  [light] Tab attaches the picked file and writes @name
+PASS  [light] an e-mail address does not open the palette
+PASS  [light] /skill is offered
+PASS  [light] the @ palette lists another app's skills, marked with their folder
+PASS  axe [light] Develop › @ palette with another app's skills
+PASS  [light] Tab attaches another app's skill as a skill block
+PASS  [light] deleting the open chat shows the empty state
+PASS  [light] explain refuses an option-like range
+PASS  [light] explain shows the outline with its marks
+PASS  [light] explain shows a symbol's code from the folder
+PASS  axe [light] Develop › Explain the changes
+PASS  [light] items: an adapter in use says so, with its strongest change
+PASS  [light] items: a withdrawn item shows its warnings and can only be stopped and removed
+PASS  [light] items: a kind without a use shows its folder
+PASS  axe [light] Swarm › My community items
+PASS  [light] items: a stopped adapter is not in use any more
+PASS  [light] items: only a model with a proven fit can be chosen
+PASS  axe [light] Swarm › My community items, models of an adapter
+PASS  [light] items: while it works, the card says what is done and nothing else can be started
+PASS  [light] items: the adapter is in use again and the page says so once
+PASS  [light] items: a quorum is added
+PASS  [light] items: a skill is copied and its folder shown
+PASS  [light] items: the skill's folder is attached
+PASS  [light] items: a removed item is gone
+PASS  axe [light] Swarm › My community items, in use
+PASS  [light] items: the quorum is in Runtime › Quorums
+PASS  [light] items: the Develop @ palette offers the attached skill
+PASS  [light] items: Tab attaches it as a skill block
+PASS  no console errors
+PASS  no page errors
+PASS  no CSP violations
+
+99 passed, 0 failed · report: /tmp/y/arch/flows-light/report.json
+== flows-dark
+PASS  [dark] a goal on Home opens the tab that does it
+PASS  [dark] search opens a tab inside a screen
+PASS  [dark] a stepper adds one
+PASS  [dark] typing narrows a picker
+PASS  axe [dark] a picker's open list
+PASS  [dark] Down and Enter pick the choice
+PASS  [dark] any other text can still be typed
+PASS  [dark] the top bar fits a 1024px window  (0px wider)
+PASS  [dark] the top bar fits a 901px window  (0px wider)
+PASS  [dark] the top bar fits a 880px window  (0px wider)
+PASS  [dark] Setup › Welcome shows, with focus on its heading
+PASS  axe [dark] Setup › Welcome
+PASS  [dark] Setup › Import shows, with focus on its heading
+PASS  axe [dark] Setup › Import
+PASS  [dark] Setup › Import previews the Studio settings
+PASS  [dark] Setup › Import: the engine state is not kept unless asked
+PASS  [dark] Setup › Import: the engine-state switch turns on
+PASS  axe [dark] Setup › Import preview
+PASS  [dark] Setup › Find NEXUS shows, with focus on its heading
+PASS  axe [dark] Setup › Find NEXUS
+PASS  [dark] Setup › Find NEXUS: a checked program is chosen
+PASS  [dark] Setup › Ollama shows, with focus on its heading
+PASS  [dark] Setup › Ollama is ready
+PASS  axe [dark] Setup › Ollama
+PASS  [dark] Setup › Models shows, with focus on its heading
+PASS  [dark] Setup › Models is ready
+PASS  axe [dark] Setup › Models
+PASS  [dark] Setup › Models: the refused download explains Offline Mode
+PASS  [dark] Setup › Models: nothing is chosen as the default model
+PASS  axe [dark] Setup › Models after the refused download
+PASS  [dark] Setup › Privacy shows, with focus on its heading
+PASS  axe [dark] Setup › Privacy
+PASS  [dark] Setup › Privacy: "Search model catalogs" starts off
+PASS  [dark] Setup › Privacy: "Check for updates" starts off
+PASS  [dark] Setup › Done shows, with focus on its heading
+PASS  axe [dark] Setup › Done
+PASS  [dark] Setup › Done marks the program and the engine state as asking first
+PASS  [dark] Setup › Done says the proxy starts when setup finishes
+PASS  [dark] Setup › Finish opens a chat
+PASS  [dark] Setup › Finish confirms
+PASS  [dark] Setup › Finish without a download leaves the model to choose in Chat
+PASS  [dark] Setup › Finish starts the proxy
+PASS  axe [dark] Chat after setup
+PASS  [dark] Setup at 560px shows the Studio preview
+PASS  [dark] Setup fits a 560px window without sideways scrolling  (0px wider)
+PASS  axe [dark] Setup at 560px
+PASS  [dark] Setup › Skip asks first
+PASS  axe [dark] Setup › Skip dialog
+PASS  [dark] Setup › Skip lands on Home
+PASS  [dark] Setup › Skip keeps the default density (nothing imported)
+PASS  [dark] Setup › Skip then starts the proxy
+PASS  [dark] Setup again opens from Home
+PASS  [dark] Setup again › Close asks first when something changed
+PASS  axe [dark] Setup again › Close dialog
+PASS  [dark] Setup again › Close returns to Home
+PASS  [dark] Setup again › Close saves nothing
+PASS  [dark] Home offers Stop / Keep for a service left running
+PASS  [dark] the offer names the service
+PASS  axe [dark] Home › Left running
+PASS  [dark] Keep ends the offer
+PASS  [dark] Activity lists the waiting confirmation
+PASS  [dark] the inbox has no allow button
+PASS  axe [dark] Activity › Inbox
+PASS  [dark] Decline removes it from the inbox
+PASS  [dark] the decline is recorded
+PASS  [dark] Develop @ palette lists the folder's files
+PASS  [dark] the @ palette previews the first lines of the file
+PASS  axe [dark] Develop › @ palette
+PASS  [dark] Tab attaches the picked file and writes @name
+PASS  [dark] an e-mail address does not open the palette
+PASS  [dark] /skill is offered
+PASS  [dark] the @ palette lists another app's skills, marked with their folder
+PASS  axe [dark] Develop › @ palette with another app's skills
+PASS  [dark] Tab attaches another app's skill as a skill block
+PASS  [dark] deleting the open chat shows the empty state
+PASS  [dark] explain refuses an option-like range
+PASS  [dark] explain shows the outline with its marks
+PASS  [dark] explain shows a symbol's code from the folder
+PASS  axe [dark] Develop › Explain the changes
+PASS  [dark] items: an adapter in use says so, with its strongest change
+PASS  [dark] items: a withdrawn item shows its warnings and can only be stopped and removed
+PASS  [dark] items: a kind without a use shows its folder
+PASS  axe [dark] Swarm › My community items
+PASS  [dark] items: a stopped adapter is not in use any more
+PASS  [dark] items: only a model with a proven fit can be chosen
+PASS  axe [dark] Swarm › My community items, models of an adapter
+PASS  [dark] items: while it works, the card says what is done and nothing else can be started
+PASS  [dark] items: the adapter is in use again and the page says so once
+PASS  [dark] items: a quorum is added
+PASS  [dark] items: a skill is copied and its folder shown
+PASS  [dark] items: the skill's folder is attached
+PASS  [dark] items: a removed item is gone
+PASS  axe [dark] Swarm › My community items, in use
+PASS  [dark] items: the quorum is in Runtime › Quorums
+PASS  [dark] items: the Develop @ palette offers the attached skill
+PASS  [dark] items: Tab attaches it as a skill block
+PASS  no console errors
+PASS  no page errors
+PASS  no CSP violations
+
+99 passed, 0 failed · report: /tmp/y/arch/flows-dark/report.json

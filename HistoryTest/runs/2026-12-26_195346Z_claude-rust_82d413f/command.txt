@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+claude-rust/scripts/shared-computer-check.sh /home/user/nexus-engine/claude-rust/target/debug/build/claude-rust-core/fe7d222df4ba022c/out/claude_rust_core-fe7d222df4ba022c

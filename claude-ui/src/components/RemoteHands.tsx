@@ -23,6 +23,7 @@ import { useBridge } from "../lib/bridge-context";
 import { toast } from "../lib/store";
 import { providerFlag, readPresence, stateLine, type HandsPresence } from "../lib/hands";
 import { Badge, Callout, Card, Switch } from "./ui";
+import { NeedsService } from "./NeedsService";
 
 /** The "Remote hands" card. */
 export function RemoteHands() {
@@ -54,7 +55,7 @@ export function RemoteHands() {
   if (!p) {
     return (
       <Card title="Remote hands" subtitle="Keep remote work off this computer while you use it">
-        <span className="small muted">Start the NEXUS runtime to use the "I'm here" switch.</span>
+        <NeedsService to="use the “I'm here” switch" />
       </Card>
     );
   }

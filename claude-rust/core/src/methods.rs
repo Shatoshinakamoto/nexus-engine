@@ -11,7 +11,7 @@
 //! Dependencies: none.
 
 /// Every bridge method the window may call, in the TypeScript order.
-pub const BRIDGE_METHODS: [&str; 128] = [
+pub const BRIDGE_METHODS: [&str; 135] = [
     "app.info",
     "app.openExternal",
     "app.diagnostics",
@@ -117,6 +117,15 @@ pub const BRIDGE_METHODS: [&str; 128] = [
     // NTI-88 usage panel (read-only) and NTI-89 chat Run button (native dialog, sandbox only), 2026-12-12.
     "usage.summary",
     "code.run",
+    // UIX-18: scheduled tasks (adding one asks in the native dialog).
+    "schedules.list",
+    "schedules.add",
+    "schedules.change",
+    "schedules.tick",
+    // UIX-18: the person's own agents (saving runs nothing).
+    "ownAgents.list",
+    "ownAgents.save",
+    "ownAgents.remove",
     // NTI-78: browser agent runs from the desktop (native dialogs for the start and every risky action).
     "browse.start",
     "browse.status",
@@ -243,7 +252,7 @@ pub const PROXY_ACTIONS: [&str; 61] = [
 ];
 
 /// nexus-runtime routes the window may ask the shell to call.
-pub const RUNTIME_ACTIONS: [&str; 203] = [
+pub const RUNTIME_ACTIONS: [&str; 258] = [
     "health",
     "models",
     "safeguardsGet",
@@ -314,6 +323,9 @@ pub const RUNTIME_ACTIONS: [&str; 203] = [
     "loraTrain",
     "adaptersList",
     "adapterSet",
+    "adapterLibrary",
+    "adapterLibraryAdd",
+    "adapterLibraryRemove",
     "updateInspect",
     // Desktop parity (owner 2026-11-30): model growth (scan, grow job) and passive training.
     "growScan",
@@ -358,11 +370,37 @@ pub const RUNTIME_ACTIONS: [&str; 203] = [
     "shareManifest",
     "shareFit",
     "shareFitHash",
+    // CSH-28: read the signed test records of an item.
+    "shareProof",
+    // CSH-47: what a newer version of an installed item changes.
+    "shareChanges",
     // CSH-46/48: installed community items: list them, use one, stop using it, remove it.
     "shareInstalled",
     "shareUse",
     "shareStopUse",
     "shareRemove",
+    // CSH-54/57: trusted publisher keys and what this computer knows about one key.
+    "sharePublishers",
+    "sharePublisherSet",
+    "sharePublisher",
+    // CSH-50: votes: what is known here, asking the hub, sending one.
+    "shareVotes",
+    "shareVotesAsk",
+    "shareVote",
+    // CSH-51/52: items this computer keeps available, who else does, and the space for shared items.
+    "shareKeeps",
+    "shareKeep",
+    "shareKeepStop",
+    "shareKeepers",
+    "shareNeeded",
+    "shareHelp",
+    "shareSpace",
+    "shareReport",
+    "shareRelated",
+    // CSH-53: the items of a collection (read only).
+    "shareCollection",
+    // CSH-31: what others measured for an item, by kind of computer (read only).
+    "shareHardware",
     "shareList",
     // NBS-47: read-only pick of the smallest installed model that meets a minimum score here.
     "benchPick",
@@ -427,9 +465,48 @@ pub const RUNTIME_ACTIONS: [&str; 203] = [
     "musicStart",
     "speechStart",
     "imageStart",
+    // Studio recipes and the memory plan (LTX-D1, LTX-E7).
+    "mediaRecipes",
+    "mediaTurnQueue",
+    "mediaTurnGet",
+    "mediaPlan",
+    "generatorsGet",
+    // Studio's stored files (LTX-D2).
+    "outputsList",
+    "outputGet",
     "tasksList",
     "taskGet",
     "taskCancel",
+    // UIX-13..15: what pictures can be made here, the gallery of finished work, and the background jobs.
+    "imageOptions",
+    "galleryList",
+    "galleryItem",
+    "galleryVerify",
+    "trainingRows",
+    "trainingRowsRemove",
+    "trainingFileCheck",
+    "galleryRemove",
+    // UIX-14, UIX-23, UIX-17: consent records, text from a picture, memory for models.
+    "mediaConsents",
+    "mediaConsentAdd",
+    "mediaConsentRevoke",
+    "ocrRead",
+    // UIX-38: does a file from this computer carry an AI-generated mark?
+    "verifyFile",
+    // UIX-23: make a shared skill and keep one that was received.
+    "meshConfig",
+    "meshSkillExport",
+    "meshSkillImport",
+    "tunerProfile",
+    "runtimeConfigReset",
+    "compositeAdd",
+    "compositeRemove",
+    "compositeRelink",
+    "compositeUndo",
+    "compositeCompact",
+    "jobsList",
+    "jobCancel",
+    "jobResume",
     // Network training and adapter generations (NT-09): inbox status, per-model switch, generations list and changes.
     "networkTrainingGet",
     "networkTrainingSet",
@@ -503,7 +580,7 @@ pub const SENSITIVE_PROXY_ACTIONS: [&str; 17] = [
 ];
 
 /// Runtime actions that change state: confirmed natively and audited.
-pub const SENSITIVE_RUNTIME_ACTIONS: [&str; 80] = [
+pub const SENSITIVE_RUNTIME_ACTIONS: [&str; 97] = [
     "safeguardsToggle",
     // Switching a media safety rule off or on: confirmed natively and written to the activity log.
     "mediaSafeguardsToggle",
@@ -547,6 +624,7 @@ pub const SENSITIVE_RUNTIME_ACTIONS: [&str; 80] = [
     "directLoadSet",
     "loraTrain",
     "adapterSet",
+    "adapterLibraryAdd",
     "growStart",
     "passiveSet",
     "aggregateStart",
@@ -571,6 +649,16 @@ pub const SENSITIVE_RUNTIME_ACTIONS: [&str; 80] = [
     // `shareStopUse` is not here: it only ends such a use, and one click brings it back.
     "shareUse",
     "shareRemove",
+    // CSH-50: a vote is signed with this computer's publisher key and is public. `sharePublisherSet` is not here: a
+    // trusted key only filters the search and gives notices.
+    "shareVote",
+    // CSH-51: keeping an item serves it to others, and the announced promise is public. Stopping only ends that, and
+    // `shareSpace` only limits copies that can be fetched again.
+    "shareKeep",
+    // CSH-51: promises are then made, and shown on the hub, without a click.
+    "shareHelp",
+    // CSH-55: sends the person's words to the moderators of their hub.
+    "shareReport",
     // CSH-10 hub: each of these sends to, or changes, the community hub this computer talks to.
     "shareHubSettings",
     "shareHubSync",
@@ -585,6 +673,15 @@ pub const SENSITIVE_RUNTIME_ACTIONS: [&str; 80] = [
     "gpuBenchStart",
     "nxuSignStart",
     "meshSkillApprove",
+    // UIX-23: a skill signed with this node's key, and content of another node in this store.
+    "meshSkillExport",
+    "meshSkillImport",
+    "runtimeConfigReset",
+    "compositeAdd",
+    "compositeRemove",
+    "compositeRelink",
+    "compositeUndo",
+    "compositeCompact",
     // NT-09: network training takes updates from strangers (and with publish shares this model's); enabling,
     // disabling or deleting a generation changes every later answer of that model.
     "networkTrainingSet",
@@ -610,10 +707,23 @@ pub const SENSITIVE_RUNTIME_ACTIONS: [&str; 80] = [
     "uaclPolicySet",
     "privacyBrokerDraft",
     "staffBotAction",
+    // UIX-15: deleting a picture, sound or text cannot be undone.
+    "galleryRemove",
+    // UIX-16: removed training rows cannot be brought back.
+    "trainingRowsRemove",
+    // UIX-14: a consent record opens work with a picture of a person; revoking one locks away what was made with it.
+    "mediaConsentAdd",
+    "mediaConsentRevoke",
 ];
 
 /// Named slots of the encrypted vault.
-pub const VAULT_NAMES: [&str; 4] = ["conversations", "ledger", "workflows", "prompts"];
+pub const VAULT_NAMES: [&str; 5] = [
+    "conversations",
+    "ledger",
+    "workflows",
+    "prompts",
+    "projects",
+];
 
 /// Largest value one vault slot holds (bytes of JSON text).
 pub const MAX_VAULT_BYTES: usize = 8 * 1024 * 1024;

@@ -108,6 +108,26 @@ export function normalizeWeights(inputs: FuseInput[]): FuseInput[] {
 export const CONVERT_POLICIES = ["q8_0", "q4_0", "f16", "ternary-hybrid", "ternary-all"] as const;
 export type ConvertPolicy = (typeof CONVERT_POLICIES)[number];
 
+/**
+ * UIX-20: the runtime's quality limit of each quantisation: how alike the weights must stay (1 is the same). A test
+ * holds it to registry/unx-fidelity-thresholds.json. `null`: there is no limit. The numbers are first estimates.
+ */
+export const QUALITY_LIMITS: Record<ConvertPolicy, number | null> = { q8_0: 0.999, q4_0: 0.98, f16: null, "ternary-hybrid": 0.98, "ternary-all": 0.97 };
+
+/** What the runtime's quality check said when it held a conversion. */
+export interface HeldConversion {
+  measured: number | null;
+  limit: number;
+}
+
+/** Reads the refusal of the quality check (fidelity_gate.rs `evaluate`); any other error gives null. */
+export function heldConversion(error: unknown): HeldConversion | null {
+  if (typeof error !== "string" || !error.includes("accept_low_fidelity=true")) return null;
+  const limit = /(?:below|against) the (\d\.\d{1,6}) threshold/.exec(error);
+  const measured = /cosine similarity of (-?\d\.\d{1,6})/.exec(error);
+  return limit ? { limit: Number(limit[1]), measured: measured ? Number(measured[1]) : null } : null;
+}
+
 /** Output name rule shared with the runtime (`validate_model_name`): 1-64 of letters, digits, . _ -. */
 const OUT_NAME = /^[A-Za-z0-9._-]{1,64}$/;
 
@@ -133,6 +153,7 @@ export function isNexusContainerFormat(format: string): boolean {
  * @param container "nexus-v1" (runs in the native runtime; 2026-11-30), "nxm-v2" (one model with checksums, not signed; default) or "dbrt"
  *   (database-runtime container, 2026-12-07) or "nxdb" (NXDB model folder from a GGUF, NXDB-51). A NEXUS container or
  *   NXDB model folder source is repacked into the chosen container.
+ * @param quality UIX-20: `min` a stricter quality limit (0..1), `keepAnyway` keeps a result below the limit.
  * @returns the request body; throws on a name or policy outside the allow-lists.
  * Security: allow-listed policy and name (CWE-20); the runtime re-validates the source path (CWE-22).
  */
@@ -141,18 +162,23 @@ export function convertRequest(
   outputName: string,
   policy: ConvertPolicy,
   container: ConvertContainer = "nxm-v2",
+  quality: { min?: number; keepAnyway?: boolean } = {},
 ): Record<string, unknown> {
+  const { min, keepAnyway } = quality;
+  if (min !== undefined && !(min >= 0 && min <= 1)) throw new Error("The quality limit is a number from 0 to 1.");
+  // UIX-20: both go to the runtime's quality check (UNX-QA-12); its record says that a result was kept below the limit.
+  const gate = { ...(min !== undefined ? { min_mean_cosine_similarity: min } : {}), ...(keepAnyway ? { accept_low_fidelity: true } : {}) };
   const base = outputName.replace(/\.(nxm|nexus|dbrt|nxdbm)$/i, "");
   if (!OUT_NAME.test(base)) throw new Error("Output name must be 1-64 letters, digits, . _ or -.");
   if (!CONVERT_POLICIES.includes(policy)) throw new Error("Unknown quantisation policy.");
   // SECURITY: the container is one of four fixed values, never the caller's text (CWE-20).
-  if (container === "nexus-v1") return { source, output_name: `${base}.nexus`, policy, format: "nexus-v1", verify_digest: true };
+  if (container === "nexus-v1") return { source, output_name: `${base}.nexus`, policy, format: "nexus-v1", verify_digest: true, ...gate };
   // `.dbrt` (DBRT-NX-1): compiled like `.nexus` with the same policy and fidelity gate, then packed by the runtime.
-  if (container === "dbrt") return { source, output_name: `${base}.dbrt`, policy, format: "dbrt", verify_digest: true };
+  if (container === "dbrt") return { source, output_name: `${base}.dbrt`, policy, format: "dbrt", verify_digest: true, ...gate };
   // NXDB-51: a GGUF source becomes an NXDB model folder (bytes unchanged, every partition hashed); the runtime refuses
   // any other source kind for this output. The policy is sent for the allow-list but does not change the bytes.
-  if (container === "nxdb") return { source, output_name: `${base}.nxdbm`, policy, format: "nxdb", verify_digest: true };
-  return { source, output_name: `${base}.nxm`, policy, format: "nxm-v2", verify_digest: true };
+  if (container === "nxdb") return { source, output_name: `${base}.nxdbm`, policy, format: "nxdb", verify_digest: true, ...gate };
+  return { source, output_name: `${base}.nxm`, policy, format: "nxm-v2", verify_digest: true, ...gate };
 }
 
 /**
@@ -409,6 +435,42 @@ export interface ModelCardData {
   local_support?: { status?: string; badge?: string; detail?: string };
   ollama_capabilities?: string[];
   user_label?: { display_name?: string; notes?: string; trust?: string } | null;
+  /** What the header of a whisper.cpp, NumPy or TensorFlow Lite file says (UNX-FMT-10). */
+  header?: { headline: string; facts: { label: string; value: string }[] };
+  /** For one part of a model: what it can be used for and what is still missing (UNX-TAX-11). */
+  part_needs?: { use: string; missing: string }[];
+}
+
+/**
+ * The runtime's `header` block as display text. Untrusted: a description can come from the file, so each text is cut and
+ * the list is capped (CWE-400); the view renders it as text (CWE-79).
+ */
+function adaptHeader(raw: unknown): ModelCardData["header"] {
+  const h = asObj(raw);
+  const headline = asStr(h?.headline);
+  if (!h || !headline) return undefined;
+  const facts = asArr(h.facts)
+    .map(asObj)
+    .flatMap((f) => {
+      const label = asStr(f?.label);
+      const value = asStr(f?.value);
+      return label && value ? [{ label: label.slice(0, 64), value: value.slice(0, 256) }] : [];
+    });
+  return { headline: headline.slice(0, 200), facts: facts.slice(0, 12) };
+}
+
+/** The runtime's `part_needs` as short lines: "missing role: vae" becomes "vae". At most eight uses are shown. */
+function adaptPartNeeds(raw: unknown): ModelCardData["part_needs"] {
+  return asArr(raw)
+    .map(asObj)
+    .flatMap((n) => {
+      const use = asStr(n?.capability);
+      const missing = asArr(n?.missing).filter((m): m is string => typeof m === "string");
+      if (!use || missing.length === 0) return [];
+      const words = missing.map((m) => m.replace(/^(missing role|missing capability|one of): /, "").replace(/^alternative set \d+ missing: /, ""));
+      return [{ use: use.replace(/^nx:/, "").slice(0, 64), missing: words.join(", ").slice(0, 300) }];
+    })
+    .slice(0, 8);
 }
 
 const STORE_BADGE: Record<string, string> = {
@@ -476,6 +538,8 @@ export function adaptExplained(raw: unknown): ModelCardData | undefined {
   const container = asStr(fmt.container);
   const conf = (c: unknown) => (typeof c === "number" ? c.toFixed(2) : asStr(c));
   return {
+    header: adaptHeader(d.header),
+    part_needs: adaptPartNeeds(d.part_needs),
     record: {
       primary_kind: asStr(roles[0]?.role),
       format: { primary: container === "nxm-v2" && version ? `nxm-v${version}` : container, trust: asStr(roles[0]?.trust), safety_class: asStr(fmt.safety_class) },

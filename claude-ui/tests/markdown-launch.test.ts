@@ -134,7 +134,8 @@ test("the proxy always binds 127.0.0.1 with the app's own port, database and ups
     service: "proxy",
     program: "nexus-proxy",
     args: ["--host", "127.0.0.1", "--port", "11435", "--db-path", "/data/nexus-desktop/services/nexus_state.db", "--ollama-url", "http://127.0.0.1:11434", "--runtime-url", "http://127.0.0.1:11436", "--mock-ollama", "--log-json"],
-    env: [],
+    // UIX-21: closed to the other accounts of this computer unless the person opens it.
+    env: [{ name: "NEXUS_ONLY_MY_ACCOUNT", value: "1", secret: false }],
     cwd: "/data/nexus-desktop/",
     port: 11435,
     healthUrl: "http://127.0.0.1:11435/health",
@@ -217,6 +218,7 @@ test("the proxy learns the gateway address and token only when the gateway is on
     ["NEXUS_MCP_GATEWAY_URL", false],
     ["NEXUS_MCP_GATEWAY_TOKEN", true],
     ["NEXUS_MCP_TOOL_POLICIES", false],
+    ["NEXUS_ONLY_MY_ACCOUNT", false],
   ]);
 });
 

@@ -376,6 +376,8 @@ fn check_think_budget(
     // NXDB-PC-20: a picked NXDB store or category database is checked at the same forward sites.
     check_context_store(obj, upstream, "nexus_nxdb")?;
     check_context_store(obj, upstream, "nexus_catdb")?;
+    // UIX-23: an add-on picked for this chat is checked at the same forward sites.
+    check_adapter(obj, upstream)?;
     // BML-11: the thinking cap follows the same rule as the minimum (type, range, runtime-served models only).
     let min = think_field(obj, upstream, "nexus_min_think_tokens")?;
     let max = think_field(obj, upstream, "nexus_max_think_tokens")?;
@@ -440,16 +442,16 @@ fn check_confidence(
     }
 }
 
-/// Longest upstream error body read to find a store refusal (NXDB-PC-26; CWE-400).
+/// Longest upstream error body read to find a refusal (NXDB-PC-26, RRB-039; CWE-400).
 const MAX_REFUSAL_BODY: usize = 8 * 1024;
 
 /// NXDB-PC-26: when the NEXUS runtime refused a chat because of its NXDB store or category database (unknown name,
 /// feature off, ...), returns the plain refusal such as `the NXDB store was refused: not_found`, so the person sees
-/// why instead of a generic upstream 502. Reads at most [`MAX_REFUSAL_BODY`] bytes of a 4xx answer.
+/// why instead of a generic upstream 502. The same for a prompt longer than the model's context (RRB-039). Reads at most [`MAX_REFUSAL_BODY`] bytes of a 4xx answer.
 ///
 /// Security: the upstream body is untrusted; only a fixed prefix plus an allow-listed code (`[a-z_]{1,48}`) is ever
 /// passed on, never upstream text (CWE-20, CWE-117, CWE-209); bounded read (CWE-400).
-pub(crate) async fn runtime_store_refusal(mut resp: reqwest::Response) -> Option<String> {
+pub(crate) async fn runtime_refusal(mut resp: reqwest::Response) -> Option<String> {
     if !resp.status().is_client_error() {
         return None;
     }
@@ -461,7 +463,40 @@ pub(crate) async fn runtime_store_refusal(mut resp: reqwest::Response) -> Option
             break;
         }
     }
-    store_refusal(&body)
+    store_refusal(&body).or_else(|| length_refusal(&body))
+}
+
+/// RRB-039: the plain refusal when the runtime says that a prompt is longer than the model's context
+/// (`prompt length (N tokens) exceeds model max_seq_len (M)`). Without it the person saw a 502 without a reason and could
+/// not know that a larger model or a shorter chat helps.
+///
+/// Security: only the two numbers are used, each at most 9 digits, never upstream text (CWE-20, CWE-117, CWE-209).
+fn length_refusal(body: &[u8]) -> Option<String> {
+    let v: Value = serde_json::from_slice(body).ok()?;
+    // The OpenAI shape has an object under "error", the Ollama shape a text.
+    let error = v.get("error")?;
+    let msg = error
+        .as_str()
+        .or_else(|| error.get("message").and_then(Value::as_str))?;
+    let number_after = |mark: &str| -> Option<u32> {
+        let digits: String = msg
+            .split_once(mark)?
+            .1
+            .chars()
+            .take_while(char::is_ascii_digit)
+            .collect();
+        (1..=9)
+            .contains(&digits.len())
+            .then(|| digits.parse().ok())?
+    };
+    let (sent, room) = (
+        number_after("prompt length (")?,
+        number_after("exceeds model max_seq_len (")?,
+    );
+    Some(format!(
+        "the chat is too long for this model: {sent} tokens, with what NEXUS adds, and the model holds {room}. \
+         Start a new chat, shorten the message, or choose a model with a longer context"
+    ))
 }
 
 /// The plain refusal for the runtime's code in an error body (`"message": "... nxdb: <code>"` or `"... catdb: <code>"`).
@@ -470,6 +505,13 @@ pub(crate) async fn runtime_store_refusal(mut resp: reqwest::Response) -> Option
 fn store_refusal(body: &[u8]) -> Option<String> {
     let v: Value = serde_json::from_slice(body).ok()?;
     let msg = v.get("error")?.get("message")?.as_str()?;
+    // UIX-23: the runtime's fixed sentence for an add-on that left memory together with its model.
+    if msg.contains("nexus_adapter is not in this model's adapter library") {
+        return Some(
+            "this add-on is not in memory for this model any more; add it again under Add-ons for chats"
+                .to_string(),
+        );
+    }
     [("nxdb: ", "NXDB store"), ("catdb: ", "category database")]
         .into_iter()
         .find_map(|(mark, what)| {
@@ -482,6 +524,37 @@ fn store_refusal(body: &[u8]) -> Option<String> {
             (!code.is_empty() && code.len() <= 48)
                 .then(|| format!("the {what} was refused: {code}"))
         })
+}
+
+/// UIX-23: `nexus_adapter` (an add-on of the model for this one request) must be an update digest, 64 lower-case
+/// hexadecimal digits, and needs a model the NEXUS runtime serves: Ollama does not know the field, so it is refused
+/// instead of silently ignored.
+///
+/// Security: strict allow-list at the proxy boundary (CWE-20); honest refusal instead of a silent no-op (CWE-754).
+fn check_adapter(
+    obj: &serde_json::Map<String, Value>,
+    upstream: &crate::upstream::Upstream,
+) -> Result<(), ProxyError> {
+    match obj.get("nexus_adapter") {
+        None | Some(Value::Null) => Ok(()),
+        Some(Value::String(id))
+            if id.len() == 64
+                && id
+                    .bytes()
+                    .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b)) =>
+        {
+            if matches!(upstream, crate::upstream::Upstream::Runtime(_)) {
+                Ok(())
+            } else {
+                Err(ProxyError::BadRequest(
+                    "nexus_adapter needs a model the NEXUS runtime serves".to_string(),
+                ))
+            }
+        }
+        Some(_) => Err(ProxyError::BadRequest(
+            "nexus_adapter must be an update digest (64 hexadecimal digits)".to_string(),
+        )),
+    }
 }
 
 /// NXDB-PC-20 finding 2 (2026-12-21): `field` (`nexus_nxdb`, an NXDB store, or `nexus_catdb`, a category database; the
@@ -1153,7 +1226,9 @@ pub async fn api_chat_handler(
             ProxyError::BadRequest("Missing or empty required field 'messages'".to_string())
         })?;
 
-    let is_streaming = obj.get("stream").and_then(Value::as_bool).unwrap_or(false);
+    // Ollama's rule: an answer is a stream unless the request says `"stream": false`. Ollama and the runtime both
+    // stream a request without the field, so it must be read the same way here.
+    let is_streaming = obj.get("stream").and_then(Value::as_bool).unwrap_or(true);
     // MPI-11: a streamed chat may ask to stay open for mid-prompt injection (routes/inject.rs). It needs a live
     // upstream and a stream; anything else is refused instead of silently ignoring the flag (CWE-20).
     let wants_inject = obj
@@ -1269,7 +1344,7 @@ pub async fn api_chat_handler(
             // NXDB-PC-26: the runtime's store refusal is the person's to fix; say so instead of a 502.
             // (Also without the field: an automatic store; the code is allow-listed either way.)
             if matches!(upstream, crate::upstream::Upstream::Runtime(_)) {
-                if let Some(why) = runtime_store_refusal(client_resp).await {
+                if let Some(why) = runtime_refusal(client_resp).await {
                     return Err(ProxyError::BadRequest(why));
                 }
             }
@@ -1523,9 +1598,15 @@ pub async fn openai_chat_completions_handler(
                 })?;
 
         if !client_resp.status().is_success() {
+            let code = client_resp.status().as_u16();
+            // RRB-039: what the person can change is said to them; everything else stays a plain 502.
+            if matches!(upstream, crate::upstream::Upstream::Runtime(_)) {
+                if let Some(why) = runtime_refusal(client_resp).await {
+                    return Err(ProxyError::BadRequest(why));
+                }
+            }
             return Err(ProxyError::Upstream(format!(
-                "Upstream OpenAI chat endpoint returned HTTP {}",
-                client_resp.status().as_u16()
+                "Upstream OpenAI chat endpoint returned HTTP {code}"
             )));
         }
 
@@ -1764,7 +1845,9 @@ pub async fn api_generate_handler(
         return load_model_only(&state, model).await;
     };
 
-    let is_streaming = obj.get("stream").and_then(Value::as_bool).unwrap_or(false);
+    // Ollama's rule: an answer is a stream unless the request says `"stream": false`. Ollama and the runtime both
+    // stream a request without the field, so it must be read the same way here.
+    let is_streaming = obj.get("stream").and_then(Value::as_bool).unwrap_or(true);
     let session_id = obj
         .get("session_id")
         .and_then(Value::as_str)
@@ -1835,9 +1918,15 @@ pub async fn api_generate_handler(
                 })?;
 
         if !client_resp.status().is_success() {
+            let code = client_resp.status().as_u16();
+            // RRB-039: as in the chat handler.
+            if matches!(upstream, crate::upstream::Upstream::Runtime(_)) {
+                if let Some(why) = runtime_refusal(client_resp).await {
+                    return Err(ProxyError::BadRequest(why));
+                }
+            }
             return Err(ProxyError::Upstream(format!(
-                "Upstream Ollama /api/generate returned HTTP {}",
-                client_resp.status().as_u16()
+                "Upstream Ollama /api/generate returned HTTP {code}"
             )));
         }
 
@@ -2535,6 +2624,61 @@ mod tests {
         assert_eq!(store_refusal(b"not json"), None);
     }
 
+    /// UIX-23: an add-on is named by its digest only, is refused for a model that Ollama serves, and one that is not in
+    /// memory any more is said in plain words.
+    #[test]
+    fn an_add_on_is_checked_refused_for_ollama_and_explained() {
+        use crate::upstream::Upstream;
+        let rt = Upstream::Runtime("http://127.0.0.1:11436".into());
+        let ol = Upstream::Ollama("http://127.0.0.1:11434".into());
+        let body = |v: Value| {
+            json!({"model": "m", "nexus_adapter": v})
+                .as_object()
+                .unwrap()
+                .clone()
+        };
+        let id = "ab".repeat(32);
+        assert!(check_think_budget(&body(json!(id)), &rt).is_ok());
+        assert!(check_think_budget(&body(Value::Null), &ol).is_ok());
+        assert!(check_think_budget(&body(json!(id)), &ol).is_err());
+        for bad in [json!("AB".repeat(32)), json!("../x"), json!(""), json!(1)] {
+            assert!(
+                check_think_budget(&body(bad.clone()), &rt).is_err(),
+                "{bad}"
+            );
+        }
+        let gone = br#"{"error":{"message":"invalid input: nexus_adapter is not in this model's adapter library (POST /v1/nexus/adapters/library)"}}"#;
+        assert!(store_refusal(gone)
+            .unwrap()
+            .contains("not in memory for this model any more"));
+    }
+
+    /// RRB-039: a prompt that is too long is explained in both error shapes; other texts and odd numbers never pass.
+    #[test]
+    fn length_refusal_passes_only_two_numbers() {
+        let openai = br#"{"error":{"type":"invalid_request_error","message":"invalid input: prompt length (361 tokens) exceeds model max_seq_len (128)"}}"#;
+        let text = length_refusal(openai).unwrap();
+        assert!(
+            text.contains("361 tokens") && text.contains("holds 128"),
+            "{text}"
+        );
+        let ollama = br#"{"error":"invalid input: prompt length (9 tokens) exceeds model max_seq_len (8)\r\nInjected: 1"}"#;
+        let text = length_refusal(ollama).unwrap();
+        assert!(
+            text.contains("holds 8.") && !text.contains("Injected"),
+            "{text}"
+        );
+        for other in [
+            &br#"{"error":"prompt length (x tokens) exceeds model max_seq_len (8)"}"#[..],
+            br#"{"error":"prompt length (1234567890 tokens) exceeds model max_seq_len (8)"}"#,
+            br#"{"error":{"message":"model not found"}}"#,
+            br#"{"error":7}"#,
+            b"not json",
+        ] {
+            assert_eq!(length_refusal(other), None);
+        }
+    }
+
     /// NXDB-PC-20, catdb on `/api/chat` (2026-12-22): both context fields take a store name only and are refused for a
     /// model that Ollama serves.
     #[test]
@@ -2795,6 +2939,48 @@ mod tests {
         let body: Value = serde_json::from_slice(&bytes).unwrap();
         assert_eq!(body["data"][0]["id"], "native-qwen");
         assert_eq!(body["data"][0]["owned_by"], "nexus-runtime");
+        rt.abort();
+    }
+
+    /// RRB-039 through the three handlers: a 400 with the reason, not a 502.
+    #[tokio::test]
+    async fn a_chat_too_long_for_the_model_is_a_400_with_the_reason() {
+        let refuse = || async {
+            (
+                StatusCode::BAD_REQUEST,
+                Json(json!({"error": {"message":
+                    "invalid input: prompt length (361 tokens) exceeds model max_seq_len (128)"}})),
+            )
+        };
+        let app = Router::new()
+            .route(
+                "/api/tags",
+                axum::routing::get(|| async { Json(json!({"models": [{"name": "native-tiny"}]})) }),
+            )
+            .route("/api/chat", post(refuse))
+            .route("/api/generate", post(refuse))
+            .route("/v1/chat/completions", post(refuse));
+        let (url, rt) = serve_app(app).await;
+        let mut st = test_state(false);
+        st.config.ollama_url = "http://127.0.0.1:9".to_string();
+        st.config.runtime_url = Some(url);
+        let chat = json!({"model": "native-tiny", "stream": false,
+            "messages": [{"role": "user", "content": "hello"}]});
+        let answers = [
+            api_chat_handler(State(st.clone()), Json(chat.clone())).await,
+            openai_chat_completions_handler(State(st.clone()), Json(chat)).await,
+            api_generate_handler(
+                State(st),
+                Json(json!({"model": "native-tiny", "prompt": "hello", "stream": false})),
+            )
+            .await,
+        ];
+        for (i, answer) in answers.into_iter().enumerate() {
+            match answer {
+                Err(ProxyError::BadRequest(m)) => assert!(m.contains("holds 128"), "{i}: {m}"),
+                other => panic!("{i}: {:?}", other.map(|r| r.status())),
+            }
+        }
         rt.abort();
     }
 

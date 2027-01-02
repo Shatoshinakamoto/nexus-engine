@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "1f25fb35b34b79a99885c2b5c6621d777b473525a8957ba1fdfecd87f6bfd87c",
+   "size": 1383
+  },
+  "command.txt": {
+   "sha256": "187484ba1752d4ab73d07d3db98a773617a1d4d7c1c0983b406b179a44a8abe8",
+   "size": 91
+  },
+  "environment.md": {
+   "sha256": "02c84c33166dc61aa7e10249b2749868daac5d54afb0cb4ab7272a749b23668d",
+   "size": 199
+  },
+  "logs/output.log": {
+   "sha256": "9e169eb5cba602d5684cb57342ca945db049e542d620494471fdf7290ed73730",
+   "size": 190749
+  },
+  "results/summary.txt": {
+   "sha256": "ee55505c8aaea4e4fb07179f29b58f7656f7ab05dee5165b78c0e589b3887a27",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "ac7303d334432d54459d21cd92ea523b6a2c77c7eb4d087b66df730008da66d3",
+  "run_id": "2026-12-26_191938Z_e2e_5abff26"
+ },
+ "run": {
+  "area": "claude-ui",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "5abff266d752128c8652a48333a3a0bf9a463a93",
+  "count_unit": "tests",
+  "date_utc": "2026-12-26T19:20:22Z",
+  "dirty": false,
+  "duration_s": 30.6,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-26_192022Z_claude-ui_5abff26",
+  "kind": "other",
+  "machine": "cloud",
+  "passed": 884,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "easy-use-ui",
+  "shortened_logs": [],
+  "skipped": 2,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Interface tests after merging main, again",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

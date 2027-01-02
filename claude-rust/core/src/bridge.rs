@@ -67,7 +67,7 @@ use crate::describe::{
 use crate::describe_direct_load::{describe as describe_direct_load, network_folder};
 use crate::endpoints::{resolve_endpoint, Table};
 use crate::errors::{clean_text, BridgeError, ErrorCode};
-use crate::http::{encode_body, reply_data, reply_error, HttpReply, HttpRequest};
+use crate::http::{encode_body, reply_data, reply_error, reply_file, HttpReply, HttpRequest};
 use crate::js::{grouped, to_js_json, utf16_prefix};
 use crate::limits::{
     method_payload_bytes, CALL_TIMEOUT_MS, LONG_CALL_TIMEOUT_MS, MAX_AUDIT_LIST, MAX_BODY_BYTES,
@@ -104,7 +104,7 @@ use crate::workspace::{is_workspace_id, Workspace, Workspaces};
 const PROXY_TOKEN_KEY: &str = "nexus_workflow_token";
 
 /// Proxy and runtime actions that may run longer than the normal 30 s (tool and workflow runs, file checks).
-const LONG_ACTIONS: [&str; 11] = [
+const LONG_ACTIONS: [&str; 25] = [
     // SWM-11: a split generation waits for peer stages (up to 256 tokens).
     "runtime.swarmGenerate",
     "proxy.toolsExecute",
@@ -120,8 +120,27 @@ const LONG_ACTIONS: [&str; 11] = [
     // runtime finishes the work also when the answer comes too late.
     "runtime.shareStopUse",
     "runtime.shareRemove",
+    // CSH-50: a slow hub gets 30 s for each request, and a vote is followed by reading the votes again.
+    "runtime.shareVote",
+    "runtime.shareVotesAsk",
+    // CSH-51/52: every file of the item is read and hashed again; the hub gets 30 s; clearing space deletes many files.
+    "runtime.shareKeep",
+    "runtime.shareKeepers",
+    "runtime.shareNeeded",
+    "runtime.shareSpace",
+    "runtime.shareReport",
     // A document sweep runs the model several times, which takes longer than 30 s on most computers.
     "runtime.sweepRun",
+    // UIX-23: up to 64 lines of a page are read one after the other.
+    "runtime.ocrRead",
+    // UIX-17: a model answers 25 times with different settings.
+    "runtime.tunerProfile",
+    // UIX-38: every part of a combined model is read once to take or compare its checksum.
+    "runtime.compositeVerify",
+    "runtime.compositeAdd",
+    "runtime.compositeRelink",
+    "runtime.compositeCompact",
+    "runtime.compositeCreate",
 ];
 
 /// The answer for the window, or the text for the activity log with the refusal for the window.
@@ -189,6 +208,8 @@ pub trait ChatPort: Send + Sync {
     fn inject(&self, stream_id: Option<Value>, content: Option<Value>, options: Option<Value>) -> BoxFuture<Value>;
     /// RCR-6 follow-up: takes back the last added message; `{ok: true, undo}` or `{ok: false, error}`.
     fn undo(&self, stream_id: Option<Value>) -> BoxFuture<Value>;
+    /// Replies being written now (an update waits for them, LTX-X6).
+    fn open(&self) -> usize;
 }
 
 impl ChatPort for Arc<ChatStreams> {
@@ -206,17 +227,25 @@ impl ChatPort for Arc<ChatStreams> {
         let me = Arc::clone(self);
         Box::pin(async move { ChatStreams::undo(&me, stream_id.as_ref()).await })
     }
+    fn open(&self) -> usize {
+        ChatStreams::open(self)
+    }
 }
 
 /// Model downloads (crate::models::Pulls in the app).
 pub trait PullPort: Send + Sync {
     /// Starts a checked, approved download and returns its id.
     fn start(&self, model: String) -> Result<String, BridgeError>;
+    /// Downloads going on now (an update waits for them, LTX-X6).
+    fn open(&self) -> usize;
 }
 
 impl PullPort for Arc<Pulls> {
     fn start(&self, model: String) -> Result<String, BridgeError> {
         Pulls::start(self, model)
+    }
+    fn open(&self) -> usize {
+        Pulls::open(self)
     }
 }
 
@@ -283,11 +312,20 @@ pub fn sender_allowed(label: &str, url: &str, dev_origin: Option<&str>) -> bool 
     label == "main" && crate::window_rules::is_app_page(url, dev_origin)
 }
 
-/// The payload cap of one call: the method's own cap, or the larger one when the runtime action is a document sweep.
-/// SECURITY: only that one action name gets the larger cap, and its body is measured again before it is sent (CWE-400).
+/// The runtime actions that send a whole document, scan or skill file.
+/// SECURITY: a fixed list; every other action keeps the small cap (CWE-400).
+fn sends_a_document(action: &str) -> bool {
+    matches!(
+        action,
+        "sweepRun" | "ocrRead" | "verifyFile" | "meshSkillPreview" | "meshSkillApprove" | "meshSkillImport"
+    )
+}
+
+/// The payload cap of one call: the method's own cap, or the larger one when the runtime action sends a document or a
+/// scan. SECURITY: only those action names get the larger cap, and its body is measured again before it is sent (CWE-400).
 fn payload_cap(method: &str, payload: &Value) -> usize {
     let action = field(payload, "action").and_then(Value::as_str);
-    if method == "runtime.call" && action == Some("sweepRun") {
+    if method == "runtime.call" && action.is_some_and(sends_a_document) {
         MAX_IPC_PAYLOAD_BYTES
     } else {
         method_payload_bytes(method)
@@ -563,7 +601,7 @@ impl Bridge {
     ) -> Result<Value, BridgeError> {
         let d = &self.deps;
         match method {
-            "app.info" => Ok(d.info.clone()),
+            "app.info" => self.app_info().await,
             "app.openExternal" => self.open_external(field(&p, "url")).await,
             "app.diagnostics" => match d.shell.write_diagnostics().await {
                 Ok(path) => {
@@ -768,6 +806,15 @@ impl Bridge {
             // NTI-88: usage panel (read-only). NTI-89: chat Run button (native dialog first, sandbox only).
             "usage.summary" => self.usage_summary(&p).await,
             "code.run" => self.code_run(&p).await,
+            // UIX-18: scheduled tasks (native dialog to add one; runs answer every question no).
+            // UIX-18: the person's own agents.
+            "ownAgents.list" => self.own_agents_list().await,
+            "ownAgents.save" => self.own_agents_save(&p).await,
+            "ownAgents.remove" => self.own_agents_remove(&p).await,
+            "schedules.list" => self.schedules_list().await,
+            "schedules.add" => self.schedules_add(&p).await,
+            "schedules.change" => self.schedules_change(&p).await,
+            "schedules.tick" => self.schedules_tick().await,
             // NTI-78: the browser agent from the desktop (native "Start" and per-action dialogs, one run).
             "browse.start" => self.browse_start(&p).await,
             "browse.status" => self.browse_status().await,
@@ -1047,7 +1094,7 @@ impl Bridge {
                     return Ok(json!({ "ok": false, "error": error, "code": "E_BAD_REQUEST" }));
                 }
             };
-        let body_cap = if table == Table::Runtime && action == "sweepRun" {
+        let body_cap = if table == Table::Runtime && sends_a_document(action) {
             MAX_SWEEP_BODY_BYTES
         } else {
             MAX_BODY_BYTES
@@ -1119,6 +1166,21 @@ impl Bridge {
             self.add_proxy_token(&mut req).await;
         }
         req.body_max_bytes = body_cap;
+        // One stored file (LTX-D2) comes as its bytes, not as JSON.
+        req.binary_reply = table == Table::Runtime && action == "outputGet";
+        if table == Table::Runtime && action == "verifyFile" {
+            // SECURITY: strict base64, decoded here and bounded by the call above; the runtime reads the mark and never
+            // stores the file (CWE-20, CWE-400). The window sends bytes the person picked, never a path (CWE-22).
+            use base64::Engine as _;
+            let data = call.body.as_ref().and_then(|b| b.get("data")).and_then(Value::as_str).unwrap_or_default();
+            match base64::engine::general_purpose::STANDARD.decode(data) {
+                Ok(bytes) if !bytes.is_empty() => {
+                    req.body = None;
+                    req.raw = Some(("application/octet-stream", bytes));
+                }
+                _ => return Ok(json!({ "ok": false, "error": "The file could not be read.", "code": "E_BAD_REQUEST" })),
+            }
+        }
         req.timeout = Duration::from_millis(if LONG_ACTIONS.contains(&full.as_str()) {
             LONG_CALL_TIMEOUT_MS
         } else {
@@ -1166,6 +1228,7 @@ impl Bridge {
     /// @param full the action for the error log ("proxy.toolsExecute").
     /// @returns `{ok: true, data, headers}`, or the text for the activity log with the refusal for the window.
     async fn exchange(&self, full: &str, req: HttpRequest) -> Exchange {
+        let file = req.binary_reply;
         let reply = match self.deps.http.request(req).await {
             Ok(reply) => reply,
             Err(e) => {
@@ -1180,7 +1243,7 @@ impl Bridge {
             let answer = json!({ "ok": false, "error": e.message, "code": e.code.as_str(), "status": reply.status });
             return Err((e.message, answer));
         }
-        match reply_data(&reply) {
+        match if file { reply_file(&reply) } else { reply_data(&reply) } {
             Ok(data) => {
                 let headers = filter_nexus_headers(
                     reply.headers.iter().map(|(k, v)| (k.as_str(), v.as_str())),
@@ -1270,8 +1333,28 @@ impl Bridge {
         }
     }
 
-    /// Bridge `updates.install`: the offered version only, after the person's confirmation; the shell's updater
-    /// checks the package's signature before it installs anything (plan section 10.4).
+    /// What an install would cut off now: replies, downloads and the jobs of the runtime this app started. A runtime
+    /// that was started elsewhere keeps running through an update, so its jobs do not count.
+    async fn working(&self) -> crate::updates::Working {
+        let hub = self.hub.get().map_or(0, |h| {
+            h.list().iter().filter(|j| j["state"] == "running").count()
+        });
+        let runtime = self.service(ServiceId::Runtime);
+        let jobs = if matches!(runtime.state, crate::supervisor::ServiceState::Running | crate::supervisor::ServiceState::Unhealthy) {
+            let answer = self.runtime_post("/v1/nexus/jobs", Value::Null, 5_000).await;
+            crate::updates::open_jobs(&answer["data"])
+        } else {
+            Some(0)
+        };
+        crate::updates::Working {
+            replies: self.deps.chat.open(),
+            downloads: self.deps.pulls.open() + hub,
+            jobs,
+        }
+    }
+
+    /// Bridge `updates.install`: the offered version only, when nothing is running, after the person's confirmation;
+    /// the shell's updater checks the package's signature before it installs anything (plan section 10.4).
     async fn install_update(&self, version: Option<&Value>) -> Result<Value, BridgeError> {
         let d = &self.deps;
         let allowed = d.config.get().privacy.allow_update_checks;
@@ -1284,6 +1367,10 @@ impl Bridge {
             Ok(info) => info,
             Err(answer) => return Ok(answer),
         };
+        // An install closes the app and its services, so work in progress goes first (LTX-X6).
+        if let Some(why) = self.working().await.reason() {
+            return Ok(crate::updates::busy(&why));
+        }
         // SECURITY: a native confirmation naming the exact version, recorded in the activity log (CWE-494).
         let answer = d
             .approvals
@@ -1291,6 +1378,10 @@ impl Bridge {
             .await?;
         if answer.decision != Decision::Allowed {
             return Ok(declined(answer.decision, "Nothing was installed."));
+        }
+        // The question can wait for minutes, and a job may have started meanwhile (CWE-367).
+        if let Some(why) = self.working().await.reason() {
+            return Ok(crate::updates::busy(&why));
         }
         match d.updates.install(info.version.clone()).await {
             Ok(()) => Ok(json!({ "ok": true, "installed": info.version })),
@@ -2086,6 +2177,34 @@ impl Bridge {
         Ok(problem.map(|p| format!("That engine state file cannot be used. {p}")))
     }
 
+    /// `app.info`: the facts of the start, and what can change since: the role of this person and who can use each
+    /// models folder (UIX-21). Rights and names only; nothing of a file is read but the policy.
+    async fn app_info(&self) -> Result<Value, BridgeError> {
+        let mut info = self.deps.info.clone();
+        let approvals = Arc::clone(&self.deps.approvals);
+        let roots = self.deps.config.get().model_roots;
+        let home = self.deps.home.clone();
+        let (role, folders) = blocking(move || {
+            let folders: Vec<Value> = roots
+                .iter()
+                .map(|r| {
+                    let dir = match r.strip_prefix('~') {
+                        Some(rest) => home.join(rest.trim_start_matches('/')),
+                        None => std::path::PathBuf::from(r),
+                    };
+                    json!({ "path": r, "use": crate::computer_policy::folder_use(&dir).as_str() })
+                })
+                .collect();
+            Ok((approvals.role().to_value(), folders))
+        })
+        .await?;
+        if let Some(o) = info.as_object_mut() {
+            o.insert("role".into(), role);
+            o.insert("modelFolders".into(), Value::Array(folders));
+        }
+        Ok(info)
+    }
+
     /// The first half of [`Bridge::save_config`]: checks, and the person's answer. Nothing is written yet, so an import
     /// can ask everything before it changes anything.
     /// @returns the settings to store, or the answer for the window when there is nothing to change ("ok") or when
@@ -2104,6 +2223,15 @@ impl Bridge {
         }
         if let Some(problem) = self.new_engine_state_problem(&next).await? {
             return Ok(Err(json!({ "ok": false, "error": problem, "code": "E_BAD_REQUEST" })));
+        }
+        // SECURITY: settings are one action for the dialog, so the role is held against each changed one (UIX-21, CWE-862).
+        for c in &changes {
+            // Hiding mature models again is always allowed.
+            if c.path == "privacy.allowMatureModels" && !next.privacy.allow_mature_models {
+                continue;
+            }
+            let area = crate::computer_policy::area_of_setting(&c.path, c.sensitive);
+            self.deps.approvals.check_role(area, action, &c.label).await?;
         }
         let sensitive = changes.iter().any(|c| c.sensitive);
         let approval: Option<ApprovalRequest> = if action == "config.reset" {
@@ -2212,6 +2340,12 @@ mod a2a_bridge;
 // NTI-88 / NTI-89: usage.summary and code.run.
 #[path = "usage_run_bridge.rs"]
 mod usage_run_bridge;
+// UIX-18: the My agents screen; remove with its three match arms (and `agent` in schedule_bridge) to drop it.
+#[path = "own_agents_bridge.rs"]
+mod own_agents_bridge;
+// UIX-18: the Scheduled tasks screen; remove with its four match arms to drop it.
+#[path = "schedule_bridge.rs"]
+mod schedule_bridge;
 // NTI-78: browser agent runs (nexus-browse --approval-pipe); remove with its three match arms to drop it.
 #[path = "browse_bridge.rs"]
 mod browse_bridge;
@@ -2279,6 +2413,7 @@ mod ide_bridge;
 mod tests {
     use super::*;
     use crate::approvals::testdialog::ScriptedDialog;
+    use crate::computer_policy::Role;
     use crate::audit_log::AuditOptions;
     use crate::catalog_search::{FetchError, FetchReply};
     use crate::fsutil::{test_dir, test_os};
@@ -2369,12 +2504,36 @@ mod tests {
         fn undo(&self, _stream_id: Option<Value>) -> BoxFuture<Value> {
             Box::pin(async { json!({"ok": false, "error": "This reply has already finished."}) })
         }
+        fn open(&self) -> usize {
+            0
+        }
     }
 
     struct FakePulls;
     impl PullPort for FakePulls {
         fn start(&self, _model: String) -> Result<String, BridgeError> {
             Ok("pull_00000000000000aa".into())
+        }
+        fn open(&self) -> usize {
+            0
+        }
+    }
+
+    /// An update feed that offers 9.9.9 and counts the installs.
+    #[derive(Default)]
+    struct FakeUpdates(Arc<AtomicUsize>);
+    impl crate::updates::UpdatePort for FakeUpdates {
+        fn configured(&self) -> bool {
+            true
+        }
+        fn check(&self) -> BoxFuture<Result<Option<crate::updates::UpdateInfo>, String>> {
+            Box::pin(async {
+                Ok(Some(crate::updates::UpdateInfo { version: "9.9.9".into(), current: String::new(), notes: String::new(), date: None }))
+            })
+        }
+        fn install(&self, _version: String) -> BoxFuture<Result<(), String>> {
+            self.0.fetch_add(1, Ordering::SeqCst);
+            Box::pin(async { Ok(()) })
         }
     }
 
@@ -2718,6 +2877,59 @@ mod tests {
         pub(super) clock: Arc<Mutex<f64>>,
     }
 
+    /// UIX-21: a member keeps their own things and is refused what the manager decides, before any dialog.
+    #[tokio::test]
+    async fn uix21_a_member_is_refused_what_the_manager_decides() {
+        use crate::computer_policy::Area;
+        let member: fn() -> Role = || Role::Member { may: vec![Area::Tools], problem: None };
+        let s = setup_as("roles", vec![], member);
+        s.answers(Some(true));
+        // A label of a model, a safeguard of the runtime and a change of the proxy: no dialog, and nothing sent.
+        for (method, payload) in [
+            ("runtime.call", json!({ "action": "modelLabelSet", "payload": { "model": "x.nxm", "label": "y" } })),
+            ("runtime.call", json!({ "action": "safeguardsToggle", "payload": { "name": "x", "enabled": false } })),
+            ("proxy.call", json!({ "action": "configReset" })),
+        ] {
+            let e = match s.call(method, payload).await {
+                Err(e) => e.message,
+                Ok(v) => v["error"].as_str().unwrap_or_default().to_string(),
+            };
+            assert!(e.starts_with("The manager of this computer decides about"), "{method}: {e}");
+        }
+        assert_eq!(s.asked(), 0);
+        // Settings: the look is their own; mature models and the program of a service are not, also not with an import.
+        let mut look = s.config.get();
+        look.appearance.theme = "dark".into();
+        assert_eq!(s.ok("config.set", json!({ "config": look.to_value() })).await["ok"], true);
+        let mut mature = s.config.get();
+        mature.privacy.allow_mature_models = true;
+        let mut program = s.config.get();
+        program.services.proxy.binary = "/opt/other/proxy".into();
+        for next in [mature, program] {
+            for (method, payload) in
+                [("config.set", json!({ "config": next.to_value() })), ("config.importJson", json!({ "json": next.to_value().to_string() }))]
+            {
+                let r = s.call(method, payload).await;
+                let e = match r {
+                    Err(e) => e.message,
+                    Ok(v) => v["error"].as_str().unwrap_or_default().to_string(),
+                };
+                assert!(e.starts_with("The manager of this computer decides about"), "{method}: {e}");
+            }
+        }
+        assert!(!s.config.get().privacy.allow_mature_models);
+        assert_eq!(s.asked(), 0);
+        // What the window shows, and the record of the refusals.
+        assert_eq!(s.ok("app.info", Value::Null).await["role"]["role"], "member");
+        let log = std::fs::read_to_string(s.dir.join("audit.jsonl")).unwrap();
+        assert!(log.contains("Refused: the manager of this computer decides about safeguards"));
+        // The same calls of a manager reach the dialog.
+        let m = setup_as("roles-manager", vec![], || Role::Manager);
+        m.answers(Some(false));
+        let r = m.ok("proxy.call", json!({ "action": "configReset" })).await;
+        assert_eq!((r["declined"].clone(), m.asked()), (json!(true), 1));
+    }
+
     impl Drop for Setup {
         fn drop(&mut self) {
             let _ = std::fs::remove_dir_all(&self.dir);
@@ -2740,6 +2952,11 @@ mod tests {
     }
 
     pub(super) fn setup(tag: &str, replies: Vec<Reply>) -> Setup {
+        setup_as(tag, replies, || Role::Single)
+    }
+
+    /// [`setup`] for a person with this role on a shared computer (UIX-21).
+    fn setup_as(tag: &str, replies: Vec<Reply>, role: fn() -> Role) -> Setup {
         let dir = test_dir(tag);
         std::fs::create_dir_all(dir.join("hist")).unwrap();
         std::fs::create_dir_all(dir.join("vault")).unwrap();
@@ -2758,7 +2975,8 @@ mod tests {
             dialog.clone(),
             Arc::clone(&audit),
             Duration::from_secs(120),
-        ));
+        )
+        .with_role(role));
         let keys = Arc::new(MemoryKeyStore::default());
         let services = Arc::new(FakeServices {
             list: Mutex::new(vec![
@@ -2786,12 +3004,12 @@ mod tests {
                 windows: false,
                 path_value: String::new(),
                 bundled_dir: Some(format!("{d}/bin")),
-                same_repo_checkout: None,
                 home: d.clone(),
                 studio_settings: format!("{d}/studio/studio-settings.json"),
                 other_path: format!("{d}/other/claude-desktop.json"),
                 other_app: "NEXUS Desktop (Electron version)".into(),
                 uid: current_uid(),
+                app_file: None,
             },
             runner.clone(),
         ));
@@ -3024,6 +3242,46 @@ mod tests {
         assert_eq!(s.http.sent.lock().unwrap().len(), 1, "refused calls send nothing");
     }
 
+    /// UIX-38: a chosen file reaches the runtime as its exact bytes, and text that is no base64 is not sent.
+    #[tokio::test]
+    async fn uix38_a_file_is_sent_as_bytes_for_its_mark() {
+        let s = setup("bridge-verify-file", vec![(200, "application/json", "{\"signature\":\"no-mark\"}", vec![])]);
+        let call = |data: Value| json!({ "action": "verifyFile", "body": { "data": data } });
+        assert_eq!(s.ok("runtime.call", call(json!("iVBORw=="))).await["data"]["signature"], "no-mark");
+        {
+            let sent = s.http.sent.lock().unwrap();
+            assert_eq!(sent[0].path, "/v1/nexus/production/verify-file");
+            assert_eq!(sent[0].body, None);
+            assert_eq!(sent[0].raw, Some(("application/octet-stream", vec![0x89, b'P', b'N', b'G'])));
+        }
+        for bad in [json!(""), json!("not base64!"), json!(5), json!("../../etc/passwd")] {
+            assert_eq!(code(&s.ok("runtime.call", call(bad)).await), "E_BAD_REQUEST");
+        }
+        assert_eq!(s.http.sent.lock().unwrap().len(), 1, "refused calls send nothing");
+        assert_eq!(s.asked(), 0);
+    }
+
+    /// UIX-23: a skill file of a few MiB passes, a measurement that would let it out of quarantine does not, and
+    /// nothing is kept or made without a yes. The preview refused every file over 256 KiB before.
+    #[tokio::test]
+    async fn uix23_a_received_skill_is_asked_about_and_sent_without_a_measurement() {
+        let answer = |b: &'static str| (200, "application/json", b, vec![]);
+        let s = setup("bridge-shared-skill", vec![answer("{\"lines\":[]}"), answer("{\"verdict\":{\"mounted\":false}}")]);
+        let file = "A".repeat(4_000_000);
+        let call = |action: &str| json!({ "action": action, "body": { "capsule_b64": file, "bench": { "heldout_delta": 1.0 } } });
+        assert_eq!(s.ok("runtime.call", call("meshSkillPreview")).await["ok"], true);
+        assert_eq!(s.asked(), 0);
+        s.answers(Some(false));
+        assert_eq!(s.ok("runtime.call", call("meshSkillImport")).await["ok"], false);
+        assert_eq!(s.http.sent.lock().unwrap().len(), 1, "a no sends nothing");
+        s.answers(Some(true));
+        assert_eq!(s.ok("runtime.call", call("meshSkillImport")).await["ok"], true);
+        assert_eq!(s.asked(), 2);
+        let sent = s.http.sent.lock().unwrap();
+        assert_eq!(sent[1].path, "/v1/nexus/skills/import");
+        assert_eq!(sent[1].body, Some(json!({ "capsule_b64": file })));
+    }
+
     /// The question names what changes against the setting in force; a network folder is refused without a question.
     #[tokio::test]
     async fn a_direct_load_change_is_asked_with_the_setting_in_force() {
@@ -3085,6 +3343,8 @@ mod tests {
                 "quorumsDelete" => json!({"quorum_id": "quorum-1"}),
                 "toolsExecute" => json!({"tool_name": "fs:write", "args": {"path": "/x"}}),
                 "generationsSet" => json!({"model": "tiny", "action": "disable"}),
+                "galleryRemove" => json!({"id": "out_0123456789abcdef"}),
+                "trainingRowsRemove" => json!({"lineage_or_peer": "ab12"}),
                 "mediaSafeguardsToggle" => json!({"rule_id": "ms-child-safety-broad-screen", "enabled": false}),
                 "workflowV1Cancel" | "workflowV1Approve" | "workflowV1Verify" => {
                     json!({"job_id": "wf-1"})
@@ -3648,6 +3908,59 @@ mod tests {
         assert!(fake.opens.lock().unwrap().len() > opens);
         // An unknown id is refused before any question.
         assert_eq!(s.ok("hub.control", json!({"id": "nope", "action": "resume"})).await["ok"], false);
+    }
+
+    /// UIX-25: a Studio model goes to the runtime's folder, only after the licence tick and the native question; the
+    /// window cannot name a file, a folder or the GitHub source.
+    #[tokio::test]
+    async fn hub_studio_models_need_the_licence_and_the_question() {
+        let off = || (200, "application/json", "{\"offline_mode\":false}", vec![]);
+        let s = setup("bridge-hub-studio", vec![off(), off(), off(), off()]);
+        let mut on = default_config();
+        on.privacy.allow_catalog_search = true;
+        let models = s.dir.join("runtime-models");
+        on.model_roots = vec![models.to_str().unwrap().to_string()];
+        // Changing the model folder is a setting that asks.
+        s.answers(Some(true));
+        s.config.save(&on.to_value()).unwrap();
+        let fake = crate::hub_downloads::tests::FakeHub::new(&[]);
+        let m = crate::hub_downloads::Downloads::new(s.dir.join("library"), None, fake.clone(), Arc::new(|_| Some(1u64 << 40)), 1000);
+        assert!(s.bridge.hub.set(Arc::clone(&m)).is_ok());
+        let shelf = s.ok("hub.shelf", json!({})).await;
+        let list = shelf["studio"].as_array().cloned().unwrap_or_default();
+        assert_eq!(list.len(), 11);
+        assert!(list.iter().all(|e| e["installed"] == false));
+        assert!(!shelf["studio"].to_string().contains(models.to_str().unwrap()), "no local path in the window");
+        let asked = s.asked();
+        // SECURITY: no tick, an unknown id and the GitHub source are refused before any question.
+        for bad in [
+            json!({"studio": "musicgen-small"}),
+            json!({"studio": "musicgen-small", "acceptLicence": "yes"}),
+            json!({"studio": "../x", "acceptLicence": true}),
+            json!({"source": "github", "repo": "cmusphinx/cmudict", "variant": "LICENSE"}),
+        ] {
+            assert_eq!(s.ok("hub.download", bad.clone()).await["ok"], false, "{bad}");
+        }
+        assert_eq!(s.asked(), asked);
+        // The question names the licence; a no downloads nothing.
+        s.answers(Some(false));
+        let r = s.ok("hub.download", json!({"studio": "musicgen-small", "acceptLicence": true})).await;
+        assert_eq!(code(&r), "E_DECLINED", "{r}");
+        let q = s.dialog.asked.lock().unwrap().last().cloned().unwrap();
+        assert!(q.detail.contains("Not for commercial use"), "{}", q.detail);
+        assert!(m.list().is_empty());
+        // The fast voice comes from two places into one folder; a free licence needs no tick.
+        s.answers(Some(true));
+        let r = s.ok("hub.download", json!({"studio": "vits-ljs"})).await;
+        assert_eq!(r["ok"], true, "{r}");
+        let jobs = m.list();
+        assert_eq!(jobs.iter().map(|j| j["source"].as_str().unwrap()).collect::<Vec<_>>(), ["huggingface", "github"]);
+        for j in &jobs {
+            assert_eq!(m.folder_of(j["id"].as_str().unwrap()).unwrap(), models.join("vits-ljs"));
+            assert!(j.get("dir").is_none(), "the window sees no local path");
+        }
+        let last = s.audit.list(1).await.unwrap();
+        assert_eq!((last[0].action.as_str(), last[0].decision.as_str()), ("hub.download", "allowed"));
     }
 
     #[tokio::test]
@@ -5104,6 +5417,91 @@ mod tests {
         assert_eq!(s.ok("a2a.agent", json!({"action": "remove", "name": "gw"})).await["ok"], true);
     }
 
+    /// UIX-18: a schedule is saved only after the native dialog, which shows the folder and the task; due ones wait for
+    /// the runtime; the window can pause, resume and remove but never name an address.
+    #[tokio::test]
+    async fn schedules_are_added_only_after_the_dialog_and_wait_for_the_runtime() {
+        let s = setup("bridge-schedules", vec![]);
+        let project = s.dir.join("notes");
+        std::fs::create_dir_all(&project).unwrap();
+        let add = json!({"task": "List what is new", "folder": project.to_string_lossy(), "model": "tiny", "every": "1d", "mode": "plan", "now": true});
+        assert_eq!(s.ok("schedules.list", json!({})).await["schedules"], json!([]));
+        s.answers(Some(false));
+        assert_eq!(s.ok("schedules.add", add.clone()).await["ok"], false);
+        assert_eq!(s.ok("schedules.list", json!({})).await["schedules"], json!([]), "a no saves nothing");
+        let mut far = add.clone();
+        far["folder"] = json!("/");
+        assert_eq!(code(&s.ok("schedules.add", far).await), "E_BAD_REQUEST");
+        s.answers(Some(true));
+        let r = s.ok("schedules.add", add).await;
+        assert_eq!(r["ok"], true, "{r}");
+        let id = r["id"].as_str().unwrap().to_string();
+        let l = s.ok("schedules.list", json!({})).await;
+        assert_eq!(l["schedules"][0]["model"], "tiny");
+        assert!(l["schedules"][0]["endpoint"].as_str().unwrap().starts_with("http://127.0.0.1:"));
+        // Due now, but the runtime is down: nothing starts and no failed run is recorded.
+        s.services.list.lock().unwrap()[1].state = ServiceState::Stopped;
+        let t = s.ok("schedules.tick", json!({})).await;
+        assert_eq!((t["started"].clone(), t["waiting"].clone()), (json!(0), json!("runtime")), "{t}");
+        assert_eq!(s.ok("schedules.list", json!({})).await["schedules"][0]["runs"], json!([]));
+        let change = |a: &str| json!({"id": id, "action": a});
+        assert_eq!(s.ok("schedules.change", change("pause")).await["ok"], true);
+        assert_eq!(code(&s.ok("schedules.change", change("runNow")).await), "E_BAD_REQUEST");
+        assert_eq!(s.ok("schedules.change", change("resume")).await["ok"], true);
+        for bad in [json!({"id": "../../etc/pa", "action": "remove"}), json!({"id": id, "action": "edit"}), json!({})] {
+            assert_eq!(code(&s.ok("schedules.change", bad).await), "E_BAD_REQUEST");
+        }
+        // Running again: the run goes on in the background and its result (here: nobody answers on that port) is kept.
+        s.services.list.lock().unwrap()[1].state = ServiceState::Running;
+        assert_eq!(s.ok("schedules.change", change("runNow")).await["started"], 1);
+        let mut run = Value::Null;
+        for _ in 0..200 {
+            run = s.ok("schedules.list", json!({})).await["schedules"][0]["runs"][0].clone();
+            if !run.is_null() {
+                break;
+            }
+            tokio::time::sleep(Duration::from_millis(50)).await;
+        }
+        assert_eq!(run["finished"], false, "{run}");
+        assert!(run["error"].is_string(), "{run}");
+        assert_eq!(s.ok("schedules.tick", json!({})).await["started"], 0, "the next one is a day away");
+        assert_eq!(s.ok("schedules.change", change("remove")).await["ok"], true);
+        assert_eq!(s.ok("schedules.list", json!({})).await["schedules"], json!([]));
+    }
+
+    /// UIX-18: own agents are saved without a dialog because that runs nothing; a task for one shows its instructions
+    /// whole and keeps that copy.
+    #[tokio::test]
+    async fn own_agents_are_kept_and_a_task_keeps_the_shown_instructions() {
+        let s = setup("bridge-own-agents", vec![]);
+        let project = s.dir.join("notes");
+        std::fs::create_dir_all(&project).unwrap();
+        assert_eq!(s.ok("ownAgents.list", json!({})).await["agents"], json!([]));
+        // 8,000 characters in 200 lines still fit the confirmation.
+        let words = "Read the notes before you answer me.. .\n".repeat(200);
+        let mut agent = json!({"name": "Note helper", "instructions": words.trim(), "mode": "plan", "maxSteps": 9});
+        let r = s.ok("ownAgents.save", agent.clone()).await;
+        assert_eq!(r, json!({"ok": true, "slug": "my-note-helper"}));
+        let task = json!({"task": "List what is new", "folder": project.to_string_lossy(), "model": "tiny", "every": "once", "mode": "plan", "agent": "my-note-helper"});
+        s.answers(Some(true));
+        let r = s.ok("schedules.add", task.clone()).await;
+        assert_eq!(r["ok"], true, "{r}");
+        agent["slug"] = json!("my-note-helper");
+        agent["instructions"] = json!("Something else.");
+        assert_eq!(s.ok("ownAgents.save", agent).await["ok"], true);
+        let l = s.ok("schedules.list", json!({})).await["schedules"][0].clone();
+        assert_eq!((l["once"].clone(), l["agent"]["instructions"].clone()), (json!(true), json!(words.trim())));
+        let mut other = task.clone();
+        other["agent"] = json!("my-nobody");
+        assert_eq!(code(&s.ok("schedules.add", other).await), "E_BAD_REQUEST");
+        for bad in [json!({"name": "x"}), json!({"slug": "../x", "name": "x", "instructions": "y", "mode": "plan"}), json!(null)] {
+            assert_eq!(code(&s.ok("ownAgents.save", bad).await), "E_BAD_REQUEST");
+        }
+        assert_eq!(code(&s.ok("ownAgents.remove", json!({"slug": "engineering-x"})).await), "E_BAD_REQUEST");
+        assert_eq!(s.ok("ownAgents.remove", json!({"slug": "my-note-helper"})).await["ok"], true);
+        assert_eq!(s.ok("ownAgents.list", json!({})).await["agents"], json!([]));
+    }
+
     #[tokio::test]
     async fn usage_summary_reads_fixed_files_and_refuses_bad_input() {
         // NTI-88: no sessions -> zero totals; bad days and a damaged prices file are refused with fixed texts.
@@ -5958,6 +6356,74 @@ mod tests {
         assert!(r["error"].as_str().unwrap().contains("no speech backend"), "{r}");
         let log: String = s.audit.list(20).await.unwrap().iter().map(|e| e.to_value().to_string()).collect();
         assert!(log.contains("voice.speak") && !log.contains("Secret plan"), "{log}");
+    }
+
+    /// An update waits for work in progress (LTX-X6): with a runtime job going nothing is asked and nothing installed;
+    /// with the runtime idle the person is asked, and a job that started while the question was open still stops it.
+    #[tokio::test]
+    async fn an_update_waits_for_running_work() {
+        let jobs = |state: &str| -> Reply {
+            (200, "application/json", Box::leak(json!({"jobs": [{"state": state}]}).to_string().into_boxed_str()), vec![])
+        };
+        let mut s = setup(
+            "bridge-update-waits",
+            vec![jobs("running"), jobs("completed"), jobs("queued"), jobs("completed"), jobs("completed"), (500, "application/json", "{}", vec![])],
+        );
+        let installs = Arc::new(AtomicUsize::new(0));
+        Arc::get_mut(&mut s.bridge).expect("the only holder").deps.updates = Arc::new(FakeUpdates(Arc::clone(&installs)));
+        s.answers(Some(true));
+        let mut next = s.config.get().to_value();
+        next["privacy"]["allowUpdateChecks"] = json!(true);
+        assert_eq!(s.ok("config.set", json!({"config": next})).await["ok"], true);
+        assert_eq!(s.ok("updates.check", json!({})).await["version"], "9.9.9");
+        let install = || s.ok("updates.install", json!({"version": "9.9.9"}));
+        let asked = s.asked();
+        let r = install().await;
+        assert_eq!((code(&r).to_string(), s.asked()), ("E_BUSY".to_string(), asked), "{r}");
+        assert!(r["error"].as_str().unwrap().contains("1 runtime job."), "{r}");
+        let r = install().await;
+        assert_eq!((code(&r).to_string(), s.asked()), ("E_BUSY".to_string(), asked + 1), "{r}");
+        assert_eq!(installs.load(Ordering::SeqCst), 0);
+        assert_eq!(install().await["installed"], "9.9.9");
+        assert_eq!(installs.load(Ordering::SeqCst), 1);
+        // A runtime that runs and cannot name its jobs counts as busy.
+        assert_eq!(code(&install().await), "E_BUSY");
+        assert_eq!(installs.load(Ordering::SeqCst), 1);
+    }
+
+    /// Studio's stored files (LTX-D2): one file comes as its bytes with a kind from a fixed list; a reply that calls
+    /// itself a web page never reaches the window, and an id that could leave the route is refused before any request.
+    #[tokio::test]
+    async fn a_stored_file_comes_as_checked_kind_and_base64() {
+        let s = setup(
+            "bridge-output-file",
+            vec![
+                (200, "image/png", "iVBORw0KGgo=", vec![]),
+                (200, "text/plain; charset=utf-8", "eyJhIjoxfQ==", vec![]),
+                (200, "text/html", "PGI+", vec![]),
+                (410, "application/json", "{\"error\":\"output-quarantined\"}", vec![]),
+                (200, "application/json", "{\"outputs\":[],\"quarantined\":[]}", vec![]),
+            ],
+        );
+        for bad in [json!({}), json!({"output": "../../x"}), json!({"output": "out_0123456789abcdef/c2pa"}), json!({"output": 7})] {
+            let r = s.ok("runtime.call", json!({"action": "outputGet", "body": bad})).await;
+            assert_eq!(code(&r), "E_BAD_REQUEST", "{r}");
+        }
+        assert!(s.http.sent.lock().unwrap().is_empty(), "refused before any request");
+        let get = json!({"action": "outputGet", "body": {"output": "out_0123456789abcdef"}});
+        let r = s.ok("runtime.call", get.clone()).await;
+        assert_eq!(r["data"], json!({"media_type": "image/png", "base64": "iVBORw0KGgo="}), "{r}");
+        let r = s.ok("runtime.call", get.clone()).await;
+        assert_eq!(r["data"]["media_type"], "text/plain", "{r}");
+        let r = s.ok("runtime.call", get.clone()).await;
+        assert_eq!((code(&r), r["data"].is_null()), ("E_UPSTREAM", true), "a page is not a file: {r}");
+        let r = s.ok("runtime.call", get).await;
+        assert_eq!((r["ok"].clone(), r["status"].clone()), (json!(false), json!(410)), "{r}");
+        let r = s.ok("runtime.call", json!({"action": "outputsList"})).await;
+        assert_eq!(r["data"]["outputs"], json!([]), "{r}");
+        let sent = s.http.sent.lock().unwrap();
+        assert_eq!((sent[0].method, sent[0].path.as_str(), sent[0].binary_reply), ("GET", "/v1/nexus/production/outputs/out_0123456789abcdef", true));
+        assert_eq!((sent[4].path.as_str(), sent[4].binary_reply), ("/v1/nexus/production/outputs", false), "only the file call is binary");
     }
 
     /// Local connectors (DEV-36): only an allowed command line is saved, nothing starts while Connections are

@@ -1,0 +1,74 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "583d6ec8413891def4f5aeff73738429bfff88ed3c5103043c93818c6615c86e",
+   "size": 2048
+  },
+  "command.txt": {
+   "sha256": "efacf47848fe36bee33f4646dfd3eec5035e7245bf0c4b21f29d5b177e726ec9",
+   "size": 107
+  },
+  "environment.md": {
+   "sha256": "5bb9bf88987849643e1ec837a92d57d9429b0deeda36ab47a20186a880ab3d1c",
+   "size": 125
+  },
+  "logs/rt.log": {
+   "sha256": "7903e281c2b86a577d0eba680c93ada5ac0ee20fae1985b69147659d43ecaebb",
+   "size": 139396
+  },
+  "logs/t1.log": {
+   "sha256": "34d63629d612286676b75a098bf1202cc0b72114f0aa71203740cbe926b889be",
+   "size": 51595
+  },
+  "logs/t3.log": {
+   "sha256": "e792a75b29c2cfc28e381c8a1ea1c48254c931d055c19a0525921b6899066f19",
+   "size": 17330
+  },
+  "logs/ui.log": {
+   "sha256": "4962e39a04c65a3d6939490df69f7832fac5994f63fb3d1dfbfe8d74a7eb1175",
+   "size": 21424
+  },
+  "results/summary.txt": {
+   "sha256": "f80505566dd3761b495fcd14cd9d3fb9cd7c0c7d6bc5be955db5d244490d246b",
+   "size": 254
+  }
+ },
+ "previous": {
+  "manifest_sha256": "d3ec36895f703616b446ba9b0cb5d3beaaf5003489fa30fd512d2657e42cdafd",
+  "run_id": "2026-12-26_184005Z_claude-rust_c61ca41"
+ },
+ "run": {
+  "area": "engine",
+  "branch_or_pr": "claude/engine-pc-records-1798302412",
+  "collected_utc": "2026-12-26T19:28:36Z",
+  "commit": "02a6932c7863d8122b8e179e116faba5106f7a26",
+  "count_unit": "",
+  "date_utc": "2026-12-26T19:28:36Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-26_192836Z_engine_02a6932",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 3875,
+  "record": "imported",
+  "redactions": {
+   "logs/rt.log": {
+    "secret": 54
+   }
+  },
+  "requested_by": "Audit and finish all roadmaps",
+  "shortened_logs": [],
+  "skipped": 10,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Engine batch on the merged code: library tests, lint and interface",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

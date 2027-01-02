@@ -15,7 +15,7 @@ import type { Bridge, ChatEvent, ChatMessage, InjectMode } from "../bridge/types
 import { cleanSpan, mergeSpans, spansByTurn, trimSpans, type EpiSpan } from "./confidence";
 import { parseReceipt } from "../shared/stream";
 import { fitHistory } from "./chat-history";
-import { getState, newId, recordSavings, setState, setStateDeferred, toast, type ChatTurn, type Conversation, type NxdbSources } from "./store";
+import { getState, newId, recordSavings, setState, setStateDeferred, subscribe, toast, type ChatTurn, type Conversation, type NxdbSources } from "./store";
 
 export const MAX_PROMPT_CHARS = 100_000;
 const MAX_CONVERSATIONS = 200;
@@ -156,10 +156,11 @@ export function persist(bridge: Bridge): void {
   }, 600);
 }
 
-export function newConversation(model: string): string {
+/** Opens an empty chat. @param projectId the chat project it belongs to (UIX-19). */
+export function newConversation(model: string, projectId?: string): string {
   const id = newId("conv");
   const now = Date.now();
-  const conv: Conversation = { id, title: "New chat", model, createdAt: now, updatedAt: now, pinned: false, turns: [] };
+  const conv: Conversation = { id, title: "New chat", model, createdAt: now, updatedAt: now, pinned: false, turns: [], ...(projectId ? { projectId } : {}) };
   setState((s) => ({ conversations: [conv, ...s.conversations], activeConversation: id, view: "chat" }));
   return id;
 }
@@ -226,12 +227,25 @@ export function appendDocumentAnswer(bridge: Bridge, convId: string, question: s
   persist(bridge);
 }
 
+/** What a message is sent with. `projectText` is the material of the chat's project (UIX-19, lib/chatProjects.ts). */
+export interface SendOptions {
+  temperature?: number;
+  top_p?: number;
+  systemPrompt?: string;
+  projectText?: string;
+  images?: string[];
+  thinkTokens?: number;
+  confidence?: boolean;
+  nxdbStore?: string;
+  adapter?: string;
+}
+
 /** Sends `text` in conversation `convId`; returns the stream id or null when the shell refused. */
 export async function sendMessage(
   bridge: Bridge,
   convId: string,
   text: string,
-  options: { temperature?: number; top_p?: number; systemPrompt?: string; images?: string[]; thinkTokens?: number; confidence?: boolean; nxdbStore?: string } = {},
+  options: SendOptions = {},
 ): Promise<string | null> {
   const conv = getState().conversations.find((c) => c.id === convId);
   if (!conv) return null;
@@ -244,9 +258,11 @@ export async function sendMessage(
     updatedAt: Date.now(),
     turns: [...c.turns, userTurn, assistantTurn],
   }));
-  const sys = options.systemPrompt?.trim();
+  // One system message, because only the first one is kept when a long chat is shortened (lib/chat-history.ts). The
+  // project's caps (8,000 characters and 64 KiB) keep both parts below the shell's limit for one message (CWE-400).
+  const sys = [options.projectText?.trim(), options.systemPrompt?.trim().slice(0, 8000)].filter(Boolean).join("\n\n");
   const full: ChatMessage[] = [
-    ...(sys ? [{ role: "system" as const, content: sys.slice(0, 8000) }] : []),
+    ...(sys ? [{ role: "system" as const, content: sys }] : []),
     ...[...conv.turns.filter((t) => !t.error && t.content), userTurn].map((t) => ({ role: t.role, content: t.content })),
   ];
   // SECURITY: the shell's message-count and size caps stay (CWE-400); a long chat sends its newest messages instead of
@@ -275,6 +291,8 @@ export async function sendMessage(
     ...(options.confidence ? { confidence: true } : {}),
     // NXDB-PC-20: the NXDB store picked for this chat (the shell checks the name; the runtime adds its context).
     ...(options.nxdbStore ? { nxdbStore: options.nxdbStore } : {}),
+    // UIX-23: the add-on picked for this chat (the shell checks its id, the runtime its library).
+    ...(options.adapter ? { adapter: options.adapter } : {}),
   });
   if (!r.ok) {
     patchTurn(convId, assistantTurn.id, { streaming: false, error: r.error });
@@ -285,6 +303,36 @@ export async function sendMessage(
   early.delete(r.streamId);
   for (const event of buffered?.events ?? []) handleChatEvent(bridge, event);
   return r.streamId;
+}
+
+/** Added to a spoken question, because an answer that is heard has to be short and without tables or code. */
+export const SPOKEN_STYLE = "The person is speaking and will hear your answer read aloud. Answer in a few short sentences of plain text, unless they ask for more.";
+
+/**
+ * Sends `text` like {@link sendMessage} and waits until the answer is complete (UIX-39, spoken conversation).
+ * @param signal ends the waiting, not the answer: it goes on in the chat, where Stop ends it.
+ * @returns the answer, or "" when the waiting ended early.
+ * @throws with a sentence for the person when the model gave no answer.
+ */
+export async function askAndWait(bridge: Bridge, convId: string, text: string, options: SendOptions, signal: AbortSignal): Promise<string> {
+  const before = getState().conversations.find((c) => c.id === convId)?.turns.length ?? 0;
+  await sendMessage(bridge, convId, text, { ...options, systemPrompt: [options.systemPrompt?.trim(), SPOKEN_STYLE].filter(Boolean).join("\n\n") });
+  const answer = () => getState().conversations.find((c) => c.id === convId)?.turns.slice(before).find((t) => t.role === "assistant");
+  return new Promise((resolve, reject) => {
+    const look = () => {
+      const t = answer();
+      if (t?.streaming && !signal.aborted) return;
+      off();
+      signal.removeEventListener("abort", look);
+      if (signal.aborted) resolve("");
+      else if (!t) reject(new Error("The chat was deleted."));
+      else if (t.error) reject(new Error(t.error));
+      else resolve(t.content);
+    };
+    const off = subscribe(look);
+    signal.addEventListener("abort", look);
+    look();
+  });
 }
 
 /**
@@ -336,15 +384,16 @@ export async function sendRemote(
   return true;
 }
 
-/** Retries the last user message of a conversation (drops the failed assistant turn). */
-export async function retryLast(bridge: Bridge, convId: string): Promise<void> {
+/** Retries the last user message of a conversation (drops the failed assistant turn). `options` are the settings of the
+ *  chat window, the same as for a new message: without them a retry forgot the system prompt and the temperature. */
+export async function retryLast(bridge: Bridge, convId: string, options: Parameters<typeof sendMessage>[3] = {}): Promise<void> {
   const conv = getState().conversations.find((c) => c.id === convId);
   if (!conv) return;
   const lastUser = [...conv.turns].reverse().find((t) => t.role === "user");
   if (!lastUser) return;
   const idx = conv.turns.lastIndexOf(lastUser);
   update(convId, (c) => ({ ...c, turns: c.turns.slice(0, idx) }));
-  await sendMessage(bridge, convId, lastUser.content);
+  await sendMessage(bridge, convId, lastUser.content, options);
 }
 
 export function activeStream(convId: string): string | null {
@@ -700,7 +749,7 @@ export function nxdbPickerOptions(c: NxdbChoices, model: string): { value: strin
 export function conversationMarkdown(c: Conversation): string {
   const lines = [`# ${c.title}`, "", `Model: ${c.model} · ${new Date(c.createdAt).toLocaleString()}`, ""];
   for (const t of c.turns) {
-    lines.push(`## ${t.role === "user" ? "You" : "Assistant"}`, "", t.content || (t.error ? `_Error: ${t.error}_` : ""), "");
+    lines.push(`## ${t.role === "user" ? "You" : t.editedAt ? "Assistant, changed by you" : "Assistant"}`, "", t.content || (t.error ? `_Error: ${t.error}_` : ""), "");
     if (t.receipt && t.receipt.originalTokens !== null) {
       lines.push(`> Context: ${t.receipt.originalTokens} → ${t.receipt.packedTokens} tokens`, "");
     }

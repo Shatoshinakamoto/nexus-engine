@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "cdaa7ba9e1a2240d15a319564c450573a5a7d3f969bc30aea471aa0998b6086a",
+   "size": 1511
+  },
+  "command.txt": {
+   "sha256": "82177c30fee5f9f1520b27e5895d75f8a18ba18058b0dc3cb181ca0101537363",
+   "size": 149
+  },
+  "environment.md": {
+   "sha256": "58462738f8fd7d6bf18187fa14caedb769de76b656ec4674d6349e1168b61fe8",
+   "size": 199
+  },
+  "logs/output.log": {
+   "sha256": "85666db3453604a2d78727c15b392ba0d0e448a2478838019648788e6f4ff41d",
+   "size": 9574
+  },
+  "results/summary.nxs": {
+   "sha256": "886920cca5ffe3c68ba11fb371fb0101075bf241c7406bcf32a43f5084c33079",
+   "size": 391
+  },
+  "results/summary.txt": {
+   "sha256": "40ff1610a705c6e154df10511c83993d3da4c2b992720079d1b7200ea13dfef5",
+   "size": 290
+  }
+ },
+ "previous": {
+  "manifest_sha256": "56e0ca65d866be1f07f8b8a4032a0231e4347fd5088b8e8059e524d9c8abc7c3",
+  "run_id": "2027-01-02_135545Z_claude-rust_22946be"
+ },
+ "run": {
+  "area": "claude-ui",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "22946becaba60ed1d78abd26fd7e0a5c670753d4",
+  "count_unit": "",
+  "date_utc": "2027-01-02T13:57:38Z",
+  "dirty": false,
+  "duration_s": 68.8,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2027-01-02_135738Z_claude-ui_22946be",
+  "kind": "other",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "easy-use-ui",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Browser test, light flows again",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "0e9aeb8c71ea47fcab31890bf02723cbeeaec18f6504ff9580632b9266e325c9",
+   "size": 1492
+  },
+  "command.txt": {
+   "sha256": "187484ba1752d4ab73d07d3db98a773617a1d4d7c1c0983b406b179a44a8abe8",
+   "size": 91
+  },
+  "environment.md": {
+   "sha256": "770daaa60937aa89a856cab697b7ddc1ecf71e111d0544d2fda850da3474e91d",
+   "size": 199
+  },
+  "logs/output.log": {
+   "sha256": "09d189c590d080e566372bc0f40da4ba360b95f2a9342f616d3ccd597efa1184",
+   "size": 162362
+  },
+  "results/summary.txt": {
+   "sha256": "3dfeef67cc6eeb79a9f9cf11f2cbf279232541a7c59b28398008d2eb153aeb06",
+   "size": 220
+  }
+ },
+ "previous": {
+  "manifest_sha256": "f657c36d86c17bf35835093f3b76b07b64787cd0ab02455db8e10e94333d3ca9",
+  "run_id": "2026-12-22_190406Z_runtime-nxdb49-heal-real-pc_0bc2a85"
+ },
+ "run": {
+  "area": "claude-ui",
+  "branch_or_pr": "claude/project-thread-nt08zq",
+  "collected_utc": "",
+  "commit": "395f2d46",
+  "count_unit": "tests",
+  "date_utc": "2026-12-26T13:03:08Z",
+  "dirty": false,
+  "duration_s": 24.9,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-26_130308Z_claude-ui_395f2d4",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 753,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "easy-use-interface",
+  "shortened_logs": [],
+  "skipped": 2,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "claude-ui unit tests with pickers, schema forms, places and the text-box gate",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

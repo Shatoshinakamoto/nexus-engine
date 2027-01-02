@@ -19,11 +19,12 @@
  *  - Choosing an engine state file other than the app's own is sensitive: the proxy keeps its memories and tool
  *    cards there (CWE-73).
  *  - Removals and stricter settings are not sensitive: they only take capability away.
- * Dependencies: ./canonical.
+ * Dependencies: ./canonical, ./extras.
  */
 
 import type { DesktopConfig, McpServerConfig, ToolRisk } from "../bridge/types";
 import { canonicalJson } from "./canonical";
+import { EXTRAS } from "./extras";
 
 export interface ConfigChange {
   /** Dotted path of the changed key, for example `services.proxy.args` or `mcp.servers.git`. */
@@ -92,6 +93,16 @@ export function configChanges(prev: DesktopConfig, next: DesktopConfig): ConfigC
     );
   }
   if (prev.setupDone !== next.setupDone) add("setupDone", next.setupDone ? "First-run setup finished" : "First-run setup shows again at the next start");
+
+  // SECURITY: switching an optional feature on, or changing what it uses, opens something that is closed by default, so
+  // it is confirmed; taking one away only closes it (UIX-11, CWE-1188, NIST CM-5).
+  for (const e of EXTRAS) {
+    const a = prev.extras?.[e.name];
+    const b = next.extras?.[e.name];
+    if (a === b) continue;
+    const label = b === undefined ? (e.kind === "switch" ? `${e.label} turned off` : `${e.label}: cleared`) : b === true ? `${e.label} turned on` : `${e.label}: ${b}`;
+    add(`extras.${e.name}`, label, b !== undefined);
+  }
 
   // MCP servers are compared by name; an added or edited server can run a new program.
   const before = new Map(prev.mcp.servers.map((s) => [s.name.toLowerCase(), s]));

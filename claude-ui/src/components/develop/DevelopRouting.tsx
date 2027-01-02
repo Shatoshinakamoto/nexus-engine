@@ -16,6 +16,8 @@ import { useEffect, useState } from "react";
 import type { Backend, RoutingMode, RoutingPolicy } from "../../bridge/develop-types";
 import { BACKEND_LABEL, ROUTING_MODE_LABEL } from "../../lib/develop";
 import { Badge, Button, Callout, Card, CodeBlock, Field, Input, Select, Switch } from "../ui";
+import { ComboInput, NumberInput } from "../pickers";
+import { LICENCES } from "../../lib/pickers";
 import type { DevPanelProps } from "../../views/Develop";
 
 const BACKENDS: Backend[] = ["ollama", "nexus", "nexus-sliced", "nexus-proxy"];
@@ -42,7 +44,7 @@ export default function DevelopRouting(props: DevPanelProps & { gateway: boolean
           ))}
           {p.mode === "ladder-repeat" || p.mode === "till-solved" ? (
             <Field label="Passes" htmlFor="dev-passes" hint="How many times the ladder may be climbed (1 to 10).">
-              <Input id="dev-passes" type="number" min={1} max={10} value={p.maxPasses} onChange={(e) => setP({ ...p, maxPasses: Math.max(1, Math.min(10, Number(e.target.value) || 1)) })} />
+              <NumberInput id="dev-passes" type="number" min={1} max={10} value={p.maxPasses} onChange={(e) => setP({ ...p, maxPasses: Math.max(1, Math.min(10, Number(e.target.value) || 1)) })} />
             </Field>
           ) : null}
         </div>
@@ -82,7 +84,7 @@ export default function DevelopRouting(props: DevPanelProps & { gateway: boolean
               ))}
               <label className="row small">
                 climb below
-                <Input
+                <NumberInput
                   aria-label={`Tier ${i + 1} escalation threshold`}
                   type="number"
                   min={0}
@@ -107,11 +109,12 @@ export default function DevelopRouting(props: DevPanelProps & { gateway: boolean
         </div>
       </Card>
       <Card title="Licences" subtitle="Only route to nodes and models under these licences (SPDX ids, space separated). Empty means any.">
-        <Input
+        <ComboInput
           aria-label="Accepted licences"
           value={p.licences.join(" ")}
           onChange={(e) => setP({ ...p, licences: e.target.value.split(/\s+/).filter(Boolean).slice(0, 32) })}
           placeholder="MIT Apache-2.0 BSD-3-Clause"
+          list="space" choices={LICENCES}
         />
       </Card>
       <div className="row">

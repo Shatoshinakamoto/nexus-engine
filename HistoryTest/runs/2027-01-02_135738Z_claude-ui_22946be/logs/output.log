@@ -1,0 +1,163 @@
+PASS  [light] Chat › Dictate puts the words into the box and does not send them
+PASS  [light] Chat › Talk listens
+PASS  axe [light] Chat › Talk
+PASS  [light] Chat › Talk sends after a pause and reads the answer with the microphone off
+PASS  [light] Chat › Skip and speak listens again
+PASS  [light] Chat › End conversation ends it
+PASS  [light] Chat › Read aloud starts and stops
+PASS  [light] a goal on Home opens the tab that does it
+PASS  [light] search opens a tab inside a screen
+PASS  [light] a stepper adds one
+PASS  [light] typing narrows a picker
+PASS  axe [light] a picker's open list
+PASS  [light] Down and Enter pick the choice
+PASS  [light] any other text can still be typed
+PASS  [light] the top bar fits a 1024px window  (0px wider)
+PASS  [light] the top bar fits a 901px window  (0px wider)
+PASS  [light] the top bar fits a 880px window  (0px wider)
+PASS  [light] Setup › Welcome shows, with focus on its heading
+PASS  axe [light] Setup › Welcome
+PASS  [light] Setup › Import shows, with focus on its heading
+PASS  axe [light] Setup › Import
+PASS  [light] Setup › Import previews the Studio settings
+PASS  [light] Setup › Import: the engine state is not kept unless asked
+PASS  [light] Setup › Import: the engine-state switch turns on
+PASS  axe [light] Setup › Import preview
+PASS  [light] Setup › Find NEXUS shows, with focus on its heading
+PASS  axe [light] Setup › Find NEXUS
+PASS  [light] Setup › Find NEXUS: the checkout is only suggested
+PASS  axe [light] Setup › Find NEXUS with a suggestion
+PASS  [light] Setup › Find NEXUS: after the click its programs are listed
+PASS  [light] Setup › Find NEXUS: a folder can be chosen in a dialog
+PASS  [light] Setup › Find NEXUS: a checked program is chosen
+PASS  [light] Setup › Ollama shows, with focus on its heading
+PASS  [light] Setup › Ollama is ready
+PASS  axe [light] Setup › Ollama
+PASS  [light] Setup › Models shows, with focus on its heading
+PASS  [light] Setup › Models is ready
+PASS  axe [light] Setup › Models
+PASS  [light] Setup › Models: the refused download explains Offline Mode
+PASS  [light] Setup › Models: nothing is chosen as the default model
+PASS  axe [light] Setup › Models after the refused download
+PASS  [light] Setup › Privacy shows, with focus on its heading
+PASS  axe [light] Setup › Privacy
+PASS  [light] Setup › Privacy: "Search model catalogs" starts off
+PASS  [light] Setup › Privacy: "Check for updates" starts off
+PASS  [light] Setup › Done shows, with focus on its heading
+PASS  axe [light] Setup › Done
+PASS  [light] Setup › Done marks the program and the engine state as asking first
+PASS  [light] Setup › Done says the proxy starts when setup finishes
+PASS  [light] Setup › Finish opens a chat
+PASS  [light] Setup › Finish confirms
+PASS  [light] Setup › Finish without a download leaves the model to choose in Chat
+PASS  [light] Setup › Finish starts the proxy
+PASS  axe [light] Chat after setup
+PASS  [light] Setup at 560px shows the Studio preview
+PASS  [light] Setup fits a 560px window without sideways scrolling  (0px wider)
+PASS  axe [light] Setup at 560px
+PASS  [light] Setup › Skip asks first
+PASS  axe [light] Setup › Skip dialog
+PASS  [light] Setup › Skip lands on Home
+PASS  [light] Setup › Skip keeps the default density (nothing imported)
+PASS  [light] Setup › Skip then starts the proxy
+PASS  [light] Setup again opens from Home
+PASS  [light] Setup again › Close asks first when something changed
+PASS  axe [light] Setup again › Close dialog
+PASS  [light] Setup again › Close returns to Home
+PASS  [light] Setup again › Close saves nothing
+PASS  [light] Home offers Stop / Keep for a service left running
+PASS  [light] the offer names the service
+PASS  axe [light] Home › Left running
+PASS  [light] Keep ends the offer
+PASS  [light] Activity lists the waiting confirmation
+PASS  [light] the inbox has no allow button
+PASS  axe [light] Activity › Inbox
+PASS  [light] Decline removes it from the inbox
+PASS  [light] the decline is recorded
+PASS  [light] Develop @ palette lists the folder's files
+PASS  [light] the @ palette previews the first lines of the file
+PASS  axe [light] Develop › @ palette
+PASS  [light] Tab attaches the picked file and writes @name
+PASS  [light] an e-mail address does not open the palette
+PASS  [light] /skill is offered
+PASS  [light] the @ palette lists another app's skills, marked with their folder
+PASS  axe [light] Develop › @ palette with another app's skills
+PASS  [light] Tab attaches another app's skill as a skill block
+PASS  [light] deleting the open chat shows the empty state
+PASS  [light] explain refuses an option-like range
+PASS  [light] explain shows the outline with its marks
+PASS  [light] explain shows a symbol's code from the folder
+PASS  axe [light] Develop › Explain the changes
+PASS  [light] Teams shows a running chat as answering
+PASS  axe [light] Develop › Teams
+PASS  [light] an answer that ends on another page changes the board and says so
+PASS  [light] the board change is there once
+PASS  [light] in Plan mode the change waits
+PASS  [light] the rail marks the chat that waits
+PASS  [light] applying takes the mark away
+PASS  [light] items: an adapter in use says so, with its strongest change
+PASS  [light] items: a withdrawn item shows its warnings and can only be stopped and removed
+PASS  [light] items: a kind without a use shows its folder
+PASS  axe [light] Swarm › My community items
+PASS  [light] items: the training of an adapter shows with who measured it again
+PASS  [light] items: a record that does not count is shown with the reason
+PASS  axe [light] Swarm › My community items, what was measured
+PASS  [light] items: a stopped adapter is not in use any more
+PASS  [light] items: only a model with a proven fit can be chosen
+PASS  axe [light] Swarm › My community items, models of an adapter
+PASS  [light] items: while it works, the card says what is done and nothing else can be started
+PASS  [light] items: the adapter is in use again and the page says so once
+PASS  [light] items: a quorum is added
+PASS  [light] items: a skill is copied and its folder shown
+PASS  [light] items: the skill's folder is attached
+PASS  [light] items: a removed item is gone
+PASS  axe [light] Swarm › My community items, in use
+PASS  [light] update: the item says that a newer version is out and that nothing changes by itself
+PASS  [light] update: before the download the lines are not known, and the page says so
+PASS  axe [light] Swarm › My community items, a newer version that is only listed
+PASS  [light] update: once it is here, the changed lines are shown and the older one is still in use
+PASS  [light] update: characters that nobody can see are named
+PASS  axe [light] Swarm › My community items, what a newer version changes
+PASS  [light] update: the newer version takes the place of the older one
+PASS  [light] votes: nothing is asked before a click
+PASS  [light] votes: the counts name the model of this computer and call votes a hint
+PASS  [light] votes: what becomes public is said beside the buttons
+PASS  axe [light] Swarm › My community items, votes
+PASS  [light] votes: the own vote is counted and shown
+PASS  [light] votes: an item that was not used here takes no vote
+PASS  [light] keep: nothing is promised by itself
+PASS  [light] keep: the others are counted
+PASS  [light] keep: the promise is shown with its end
+PASS  [light] keep: the space is saved
+PASS  axe [light] Swarm › My community items, keeping an item
+PASS  [light] needed: an item nobody keeps is listed, a kept one is not
+PASS  axe [light] Swarm › My community items, items that need you
+PASS  [light] needed: a kept item leaves the list
+PASS  [light] needed: help is off until it is switched on
+PASS  [light] keep: it can be stopped
+PASS  [light] items: the quorum is in Runtime › Quorums
+PASS  [light] items: the Develop @ palette offers the attached skill
+PASS  [light] items: Tab attaches it as a skill block
+PASS  [light] Read-only runs › a fresh page shows the switch off
+PASS  [light] Read-only runs › off: the mission's write step runs
+PASS  [light] Read-only runs › turned on: the switch is checked and the card says On
+PASS  [light] Read-only runs › on: the mission stops at the write step
+PASS  axe [light] Workflows › Missions with read-only runs on
+PASS  [light] Read-only runs › on: the run's record says Read-only and names the read-only run policy
+PASS  axe [light] Workflows › History of a read-only run
+PASS  [light] Read-only runs › off: that run's record is not called read-only
+PASS  [light] Read-only runs › the saved state comes back from the bridge as On
+PASS  [light] Read-only runs › turned off again: the card says Off
+PASS  [light] Read-only runs › old proxy: On is shown until a run says otherwise
+PASS  [light] Read-only runs › old proxy: the person is told at once that the run was not read-only
+PASS  [light] Read-only runs › old proxy: the mission does not pass and says why
+PASS  [light] Read-only runs › old proxy: the card says Not confirmed and warns, not On
+PASS  axe [light] Workflows › Missions, sandbox not confirmed
+PASS  [light] Read-only runs › old proxy: the run's record says Not read-only, with the write step done
+PASS  axe [light] Workflows › History of a run that was not read-only
+PASS  [light] Read-only runs › old proxy: off is shown as Off, without the warning
+PASS  no console errors
+PASS  no page errors
+PASS  no CSP violations
+
+161 passed, 0 failed · report: /tmp/x/s4/fl/report.json

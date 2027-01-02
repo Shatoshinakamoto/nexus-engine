@@ -9,9 +9,11 @@
  */
 
 import { mockCoordAct, mockCoordGet } from "./mockCoord";
+import { DEMO_BUNDLE, demoBundle, demoBundleChange } from "./mockBundle";
 import { mockDocsAct, mockDocsGet } from "./mockDocs";
 import { DEMO_SHEET, mockSheetsCalc } from "./mockSheets";
 import { mockRosterGet } from "./mockRoster";
+import { createStudioDemo } from "./mockStudio";
 import { createMediaRulesDemo } from "./mockMediaRules";
 import { markDemoRun, mockAuditFindings, mockAuditPlan, mockAuditGitignore, mockAuditHead, advanceDemoHead } from "./mockAudit";
 import { defaultConfig, validateConfig, parseConfigJson } from "../shared/config";
@@ -23,7 +25,7 @@ import { teachFileProblem } from "../lib/catdb";
 import { STRICT_OFFLINE_SWITCH } from "../lib/safeguardSwitches";
 import { SENSITIVE_PROXY_ACTIONS, SENSITIVE_RUNTIME_ACTIONS } from "./types";
 import { createMockHub, readLinkDemo } from "./mockHub";
-import { createCommunityDemo, DEMO_ATLAS_CID, DEMO_LORA_CID, DEMO_SHARE_CID } from "./mockCommunity";
+import { createCommunityDemo, DEMO_KIT, DEMO_MODEL, DEMO_LISTINGS, DEMO_SHARE_CID } from "./mockCommunity";
 import RT from "./fixtures/runtime.json";
 import { mockDevelopAct, mockDevelopGet } from "./mockDevelop";
 import { localProblem } from "../lib/localConnectors";
@@ -110,6 +112,7 @@ const MODELS: LocalModel[] = [
   { name: "qwen2.5-coder-7b-instruct-q4_k_m.gguf", path: "~/models/qwen2.5-coder-7b-instruct-q4_k_m.gguf", root: "~/models", format: "gguf", sizeBytes: 4_683_000_000, modifiedAt: NOW - 6 * 86400_000 },
   { name: "llama-3.2-3b.nexus", path: "~/.cache/nexus/models/llama-3.2-3b.nexus", root: "~/.cache/nexus/models", format: "nexus-ternary", sizeBytes: 812_000_000, modifiedAt: NOW - 2 * 86400_000 },
   { name: "phi-4-mini.nxm", path: "~/.cache/nexus/models/phi-4-mini.nxm", root: "~/.cache/nexus/models", format: "nxm", sizeBytes: 1_950_000_000, modifiedAt: NOW - 86400_000 },
+  { name: DEMO_BUNDLE, path: `~/.cache/nexus/models/${DEMO_BUNDLE}`, root: "~/.cache/nexus/models", format: "nxm", sizeBytes: 21_400_000, modifiedAt: NOW - 3600_000 },
   { name: "mistral-7b-v0.3/model.safetensors", path: "~/.cache/huggingface/hub/mistral-7b-v0.3/model.safetensors", root: "~/.cache/huggingface/hub", format: "safetensors", sizeBytes: 14_480_000_000, modifiedAt: NOW - 20 * 86400_000 },
 ];
 
@@ -209,6 +212,9 @@ export function demoLineDiff(oldText: string, newText: string): { added: number;
 /** Whether the first demo model was "hashed" for the demo adapter in this session (CSH-44). */
 let demoFitHashed = false;
 
+/** What the browser preview says for work that only a real runtime can do. */
+const ONLY_IN_THE_RUNTIME = "This runs in the NEXUS runtime on your computer; start the desktop app with the runtime to use it.";
+
 export function createMockBridge(): Bridge {
   let tuningState: Record<string, unknown> = { ...TUNING_DEFAULTS };
   const listeners = new Set<(e: BridgeEvent) => void>();
@@ -221,6 +227,10 @@ export function createMockBridge(): Bridge {
   // `?left-running` shows the runtime as taken over from the last session, and `?pending-approval` a confirmation
   // waiting in the approvals inbox, as the shells would (UI tests and screenshots of PR 4c).
   const leftRunning = query.has("left-running");
+  // `?old-proxy` makes the demo proxy answer workflow runs like a nexus-proxy built before sandboxed runs (PRC-67,
+  // 2026-12-16): it does not know the `sandboxed` field, so it confines nothing and confirms nothing (UI tests of
+  // the "not sandboxed" warnings in Workflows).
+  const oldProxy = query.has("old-proxy");
   let config: DesktopConfig = { ...defaultConfig(), setupDone: !firstRun, chat: { ...defaultConfig().chat, defaultModel: firstRun ? "" : "llama3.2:latest" } };
 
   /**
@@ -342,6 +352,7 @@ export function createMockBridge(): Bridge {
       "GET /nexus/tools 200",
     ].map((line, i) => ({ ts: NOW - (5 - i) * 60_000, service: id, stream: "stdout" as const, line }));
 
+  const studio = createStudioDemo();
   const ok = <T>(data: T, headers: Record<string, string> = {}): CallResult<T> => ({ ok: true, data, headers });
 
   // Per-session folders of the demo (sessionRootSet); kept in memory like the real proxy.
@@ -409,6 +420,17 @@ export function createMockBridge(): Bridge {
       case "workflowsExecute": {
         // Mirrors the real pipeline: virtual and read-only tools run; write/destructive tools pause unless the proxy
         // was granted them (NEXUS_ALLOW_WRITE_TOOLS / NEXUS_ALLOW_DESTRUCTIVE_TOOLS), which the demo never is.
+        // Read-only runs (PRC-67; crates/nexus-proxy/src/workflows.rs and routes/workflows.rs): with
+        // `sandboxed: true` the proxy pauses at every step that is not read-only, also at virtual:task.update which
+        // it otherwise runs, names its "read-only run" policy in the error and answers `sandboxed: true`. Without the
+        // field, or with a proxy that does not know it (`?old-proxy`), nothing is confined and the answer has no
+        // `sandboxed` field.
+        // SECURITY: the demo follows that rule so the page under test never shows a write step succeeding in a
+        // run it calls sandboxed, and so UI tests can check what the page says when the proxy confirms nothing
+        // (CWE-451). Only a JSON `true` asks for the sandbox; the page always sends a boolean (the real proxy
+        // refuses any other type).
+        const sandboxed = b.sandboxed === true && !oldProxy;
+        const confirmed = sandboxed ? { sandboxed: true } : {};
         const steps = Array.isArray(b.steps) ? (b.steps as { tool_name?: string; args?: Record<string, unknown> }[]) : [];
         const sid = String(b.session_id ?? "default-session");
         const results: unknown[] = [];
@@ -416,8 +438,9 @@ export function createMockBridge(): Bridge {
           const name = String(step.tool_name ?? "");
           const virtual = name.replace(/^virtual:/, "");
           const level = ["capability.find", "artifact.query", "memory.recall"].includes(virtual) ? "readonly" : virtual === "task.update" ? "write" : TOOLS.find((t) => t.id === name)?.side_effect_level ?? "destructive";
-          if (level !== "readonly" && virtual !== "task.update") {
-            return ok({ status: "paused", completed_steps: i, paused_at_step: i, results, error: `Workflow paused: server policy has not granted ${level} execution for ${name}` });
+          // The proxy's own grant covers only the built-in virtual:task.update; the sandbox rule overrides it.
+          if (level !== "readonly" && (sandboxed || virtual !== "task.update")) {
+            return ok({ status: "paused", completed_steps: i, paused_at_step: i, results, error: `Workflow paused: ${sandboxed ? "read-only run" : "server"} policy has not granted ${level} execution for ${name}`, ...confirmed });
           }
           const args = step.args ?? {};
           const summary =
@@ -430,7 +453,7 @@ export function createMockBridge(): Bridge {
                   : JSON.stringify({ demo: true, tool: name });
           results.push({ tool_call_id: `wf-step-${sid}-${i}`, success: true, summary, extracted_facts: [], error: null, raw_artifact_id: null, next_capabilities: [], cache_hit: false });
         }
-        return ok({ status: "completed", completed_steps: steps.length, results });
+        return ok({ status: "completed", completed_steps: steps.length, results, ...confirmed });
       }
       case "artifactsList":
         return ok({ count: artifacts.length, artifacts });
@@ -548,7 +571,7 @@ export function createMockBridge(): Bridge {
       case "artexStatus":
         return ok({ enabled: false, configured: false, endpoint_set: false, authorized: false });
       case "artexHealth":
-        return ok({ ok: false, demo: true, note: "Demo data: no ARTEX connected. Set NEXUS_ARTEX=1 and the endpoint/token on the proxy." });
+        return ok({ ok: false, demo: true, note: "Demo data: no ARTEX connected. Turn it on in Settings › Extra features." });
       case "artexCreateEngagement":
         return ok({ created: false, demo: true, note: "Demo data: connect a real ARTEX to create engagements." });
       case "artexFindings":
@@ -608,6 +631,8 @@ export function createMockBridge(): Bridge {
   const community = createCommunityDemo(rt.quorums.quorums);
   const peers: Record<string, unknown>[] = [];
   const demoJobs = new Map<string, string>();
+  /** Demo conversions that the quality check held, with the sentence of the runtime (UIX-20). */
+  const demoHeld = new Map<string, string>();
   const err = (error: string, code: ErrorCode, status?: number): CallResult => ({ ok: false, error, code, status });
 
   async function runtimeCall(action: RuntimeAction, body: unknown): Promise<CallResult> {
@@ -714,6 +739,12 @@ export function createMockBridge(): Bridge {
         return ok(rt.commits);
       case "runtimeConfigGet":
         return ok(rt.runtimeConfig);
+      case "runtimeConfigReset": {
+        const c = rt.runtimeConfig.runtime_config;
+        c.threads_set = false;
+        c.speculative_decoding = false;
+        return ok({ ok: true, reset: true, persisted: true, runtime_config: c });
+      }
       case "modelExplain":
         return ok({
           record: {
@@ -857,6 +888,11 @@ export function createMockBridge(): Bridge {
       }
       case "adaptersList":
         return ok({ models: [] });
+      case "adapterLibrary":
+        // One example, so the picker in Chat can be seen; adding one needs a real model.
+        return ok({ models: [{ model: "llama3.2:latest", adapters: [{ update_id: "0a".repeat(32), name: "Friendly tone (demo)", projections: 48, bytes: 6_300_000 }], bytes: 6_300_000 }] });
+      case "adapterLibraryRemove":
+        return ok({ ok: true });
       case "passiveGet":
         // Honest preview: no runtime, so no policy (the page says how to turn passive training on).
         return ok({ ok: true, scheduler: { loop_enabled: false, running: false }, policy: null, models: [] });
@@ -938,6 +974,7 @@ export function createMockBridge(): Bridge {
         return { ok: false, error: "Growing models and passive training run on real models; start the desktop app with the NEXUS runtime to use them.", status: 503, code: "E_UPSTREAM" };
       case "loraTrain":
       case "adapterSet":
+      case "adapterLibraryAdd":
       case "updateInspect":
       case "updateVerify":
       case "aggregateStart":
@@ -959,8 +996,12 @@ export function createMockBridge(): Bridge {
       case "telemetryRecent":
         // Honest preview (mock audit rule): no runtime runs in the browser, so nothing publishes.
         return ok({ events: [], stats: { published: 0, delivered: 0, coalesced: 0, dropped_invalid: 0 }, last_seq: 0, ring_cap: 4096 });
+      case "meshConfig":
+        return ok({ configured: false, enabled: false });
       case "meshSkillPreview":
       case "meshSkillApprove":
+      case "meshSkillExport":
+      case "meshSkillImport":
         // Honest preview (mock audit rule): there is no mesh node or capsule parser in the browser.
         return { ok: false, error: "The publish preview needs the NEXUS runtime (no mesh node in the browser preview).", code: "E_NOT_ALLOWED" };
       case "storageReports":
@@ -1034,7 +1075,7 @@ export function createMockBridge(): Bridge {
         });
       }
       case "shareStatus":
-        return ok({ ok: true, running: false, last: null });
+        return ok({ ok: true, running: false, last: null, installed: community.addresses() });
       case "sharePack": {
         // Demo answers for the publish wizard: made-up findings, nothing is read or written.
         const p = (body ?? {}) as { name?: string; version?: string; dry_run?: boolean; apply_redaction?: boolean };
@@ -1070,33 +1111,19 @@ export function createMockBridge(): Bridge {
         if (!demoHub) return { ok: false, error: "no hub is set", status: 409, code: "E_UPSTREAM" };
         demoHub.last = { job: "sync", state: "done", result: { added: 2, known: 0, refused: 0, revoked: 0, more: false } };
         return ok({ ok: true, started: true });
+      // CSH-47 demo: the demo hub has the files of one item, the newer version of the demo quorum.
+      case "shareHubFetch":
+        if (!demoHub) return { ok: false, error: "no hub is set", status: 409, code: "E_UPSTREAM" };
+        if (!community.download(b)) return { ok: false, error: ONLY_IN_THE_RUNTIME, status: 503, code: "E_UPSTREAM" };
+        demoHub.last = { job: "fetch", state: "done", result: {} };
+        return ok({ ok: true, started: true });
       // Demo listing (made up), so the preview card and its buttons can be looked at without a runtime.
       case "shareSearch": {
-        const f = (body ?? {}) as { kind?: string; fits?: string };
-        // The demo honours the kind and "fits my models", so the filters can be tried without a runtime.
+        const f = (body ?? {}) as { kind?: string; fits?: string; tag?: string; with_proof?: boolean; trusted?: boolean };
+        // The demo honours the kind, "fits my models", "only with signed test records" and "only publishers I trust", so they can be tried
+        // without a runtime.
         const wanted = f.fits === "mine" ? "lora" : f.kind;
-        const all = [
-            {
-              cid: DEMO_SHARE_CID, publisher: "ab".repeat(32), pq: true, name: "sql-helper", version: "1.2.0", kind: "skill",
-              title: "SQL helper", summary: "Writes careful SQL and explains each query.", licence: "MIT", bytes: 20480,
-              family: null, mature: false, contains_scripts: false, pointer_only: false, created_at: "2026-12-20T10:00:00Z",
-              categories: ["skills"], tags: ["sql", "databases"],
-            },
-            {
-              cid: DEMO_ATLAS_CID, publisher: "cd".repeat(32), pq: false, name: "invoice-app-atlas", version: "1.0.0", kind: "embodied-pack",
-              title: "Invoice app screen atlas", summary: "Recorded screens and steps for a demo invoice app.", licence: "MIT", bytes: 512000,
-              family: null, mature: false, contains_scripts: false, pointer_only: false, created_at: "2026-12-21T09:00:00Z",
-              categories: ["packs"], tags: ["embodied"],
-              commons: { score: 596, ok_votes: 9, fail_votes: 1, warning: false },
-            },
-            {
-              cid: DEMO_LORA_CID, publisher: "ef".repeat(32), pq: true, name: "sql-adapter", version: "1.0.0", kind: "lora",
-              title: "SQL adapter", summary: "A small adapter that makes the demo model better at SQL.", licence: "Apache-2.0", bytes: 9437184,
-              family: "qwen2", mature: false, contains_scripts: false, pointer_only: false, created_at: "2026-12-22T08:00:00Z",
-              categories: ["adapters/sql"], tags: ["sql"],
-            },
-        ];
-        return ok({ ok: true, running: false, listings: wanted ? all.filter((l) => l.kind === wanted) : all });
+        return ok({ ok: true, running: false, listings: wanted === "collection" ? [DEMO_KIT] : wanted === "model" ? [DEMO_MODEL] : DEMO_LISTINGS.filter((l) => (!wanted || l.kind === wanted) && (!f.tag || l.tags.includes(f.tag)) && (f.with_proof !== true || (l.proofs ?? 0) > 0) && (f.trusted !== true || community.trusts(l.publisher))) });
       }
       // CSH-44 demo: one adapter graded against three made-up models; "exact match" turns the first one into Exact.
       case "shareFit":
@@ -1118,6 +1145,50 @@ export function createMockBridge(): Bridge {
         }
         return ok({ ok: true, model: { name: "demo-other", file: "demo-other.nexus", shown: "demo-other.nexus", bytes: 2147483648, format: "unknown", family: null, grade: "unknown", label: "", reason: "not enough information to tell", one_click: false, hashed: true, hash_helps: false } });
       }
+      // CSH-28 demo: made-up records of the demo adapter; they can be read while the adapter is installed.
+      case "shareProof":
+        return community.proof(b.cid);
+      case "shareChanges":
+        return community.changes(b);
+      // CSH-54/57 demo: one trusted publisher with one new item. CSH-50 demo: votes, which need the demo hub.
+      case "sharePublishers":
+        return community.publishers();
+      case "sharePublisher":
+        return community.publisher(b.key);
+      case "sharePublisherSet":
+        return community.setPublisher(b);
+      case "shareVotes":
+        return community.votes(b.cid);
+      case "shareVotesAsk":
+      case "shareVote":
+        if (!demoHub) return { ok: false, error: "no hub is set", status: 409, code: "E_UPSTREAM" };
+        return action === "shareVote" ? community.vote(b) : community.askVotes(b.cid);
+      // CSH-51/52 demo: keeping items available. Asking who else does needs the demo hub.
+      case "shareKeeps":
+        return community.keeps();
+      case "shareKeep":
+        return community.keep(b, Boolean(demoHub));
+      case "shareKeepStop":
+        return community.stopKeeping(b.cid);
+      case "shareKeepers":
+        return demoHub ? community.keepers(b.cid) : { ok: false, error: "no hub is set", status: 409, code: "E_UPSTREAM" };
+      case "shareNeeded":
+        return demoHub ? community.needed() : { ok: false, error: "no hub is set", status: 409, code: "E_UPSTREAM" };
+      case "shareHelp":
+        return community.help(b.on);
+      case "shareSpace":
+        return community.space(b.cap_gb);
+      case "shareCollection":
+        return community.collection(b.cid);
+      // CSH-31 demo: made-up scores of two kinds of computers.
+      case "shareHardware":
+        return community.hardware(b.cid);
+      // CSH-49 demo: what goes with an item, and the adapters for one of two made-up models.
+      case "shareRelated":
+        return community.related(b);
+      // CSH-55 demo: a report is counted once per item and goes nowhere.
+      case "shareReport":
+        return demoHub ? community.report(b) : { ok: false, error: "no hub is set", status: 409, code: "E_UPSTREAM" };
       // CSH-46/48 demo: made-up installed items; use, stop and remove really change what the next answer shows.
       case "shareInstalled":
         return community.installed();
@@ -1156,6 +1227,46 @@ export function createMockBridge(): Bridge {
             max_upload_kbps: 0,
           },
         });
+      // UIX-13..15 demo: made-up entries; delete, stop and try again really change what the next answer shows.
+      case "imageOptions":
+        return ok(studio.options());
+      case "trainingRows":
+        return ok(studio.training(b));
+      case "trainingRowsRemove":
+        return ok(studio.removeTraining(b.lineage_or_peer));
+      case "trainingFileCheck":
+        // Honest preview: no runtime, so no file is read.
+        return { ok: false, error: "Files are read by the NEXUS runtime; start the desktop app with the runtime to check one.", status: 503, code: "E_UPSTREAM" };
+      case "mediaConsents":
+        return ok(studio.consents.list());
+      case "mediaConsentAdd":
+        return ok(studio.consents.add(b));
+      case "mediaConsentRevoke":
+        return ok(studio.consents.revoke(b.id));
+      case "ocrRead":
+        // Honest preview: no model runs here, so no text is made up.
+        return { ok: false, error: "Pictures are read by the NEXUS runtime; start the desktop app with the runtime to read one.", status: 503, code: "E_UPSTREAM" };
+      case "tunerProfile":
+        // Honest preview: nothing runs here, so no speed is made up.
+        return { ok: false, error: "The NEXUS runtime measures models; start the desktop app with the runtime to measure one.", status: 503, code: "E_UPSTREAM" };
+      case "verifyFile":
+        // Honest preview: the mark is checked by the runtime, so no result is made up.
+        return { ok: false, error: "The NEXUS runtime checks the mark; start the desktop app with the runtime to check a file.", status: 503, code: "E_UPSTREAM" };
+      case "galleryList":
+        return ok(studio.gallery());
+      case "galleryItem":
+      case "galleryVerify":
+      case "galleryRemove": {
+        const r = action === "galleryItem" ? studio.item(b.id) : action === "galleryVerify" ? studio.verify(b.id) : studio.remove(b.id);
+        return r ? ok(r) : studio.lost;
+      }
+      case "jobsList":
+        return ok(studio.jobs());
+      case "jobCancel":
+      case "jobResume": {
+        const r = studio.setJob(b.job_id, action === "jobCancel" ? "cancelled" : "running");
+        return r ? ok(r) : { ok: false, error: "no such job", status: 404, code: "E_UPSTREAM" };
+      }
       case "tasksList":
         return ok({ tasks: [] });
       case "swarmSettingsSet":
@@ -1168,7 +1279,6 @@ export function createMockBridge(): Bridge {
       case "shareIpfsStatus":
       case "shareIpfsFetch":
       case "shareIpfsPin":
-      case "shareHubFetch":
       case "shareHubPublish":
       case "slicesPlan":
       case "sliceRunStart":
@@ -1185,9 +1295,16 @@ export function createMockBridge(): Bridge {
       case "musicStart":
       case "speechStart":
       case "imageStart":
+      case "mediaRecipes":
+      case "mediaTurnQueue":
+      case "mediaTurnGet":
+      case "mediaPlan":
+      case "generatorsGet":
+      case "outputsList":
+      case "outputGet":
       case "taskGet":
       case "taskCancel":
-        return { ok: false, error: "This runs in the NEXUS runtime on your computer; start the desktop app with the runtime to use it.", status: 503, code: "E_UPSTREAM" };
+        return { ok: false, error: ONLY_IN_THE_RUNTIME, status: 503, code: "E_UPSTREAM" };
       case "retrievalResolve":
       case "retrievalModelDefaultsSet":
       case "sweepRun":
@@ -1371,7 +1488,15 @@ export function createMockBridge(): Bridge {
         });
       case "compositeCreate":
         return ok({ ok: true, output: `${(body as { output_name?: string } | null)?.output_name ?? "bundle"}.nxm`, composite: { active_slot: "A", locator: { generation: 1 } } });
+      // UIX-38: the preview has one small bundle in memory; a change here only changes this example.
+      case "compositeAdd":
+      case "compositeRemove":
+      case "compositeRelink":
+      case "compositeUndo":
+      case "compositeCompact":
+        return demoBundleChange(action, (body ?? {}) as Record<string, unknown>);
       case "compositeVerify":
+        if (((body ?? {}) as { container_name?: string }).container_name === DEMO_BUNDLE) return ok({ report: { valid: true }, composite: demoBundle() });
         return ok({ report: { valid: true, generation: 1, active_slot: "A", signature_verified: false, verified_blobs: 1, license_summary: "Apache-2.0", license_flags: ["commercial-allowed"] } });
       case "productionRecordsList":
         return ok({
@@ -1501,9 +1626,13 @@ export function createMockBridge(): Bridge {
       }
       case "modelsConvert": {
         const outName = String(b.output_name ?? "converted-model").replace(/[^A-Za-z0-9._-]/g, "-");
+        const convertId = `job_${hex(12)}`;
+        // "ternary-all" shows what a held conversion looks like; the sentence is fidelity_gate.rs `evaluate`.
+        if (b.policy === "ternary-all" && b.accept_low_fidelity !== true)
+          demoHeld.set(convertId, "the conversion measured a mean cosine similarity of 0.9120, below the 0.9700 threshold for policy 'ternary-all'; the output was not committed. Re-run with accept_low_fidelity=true to accept it (the acceptance is recorded in the lineage ledger).");
         return ok({
           job: {
-            id: `job_${hex(12)}`,
+            id: convertId,
             kind: "convert",
             status: "completed",
             target: outName,
@@ -1528,7 +1657,7 @@ export function createMockBridge(): Bridge {
       }
       case "jobGet": {
         const id = String(b.job_id ?? "");
-        return ok({ id, state: "completed", error: null });
+        return ok({ id, state: demoHeld.has(id) ? "failed" : "completed", error: demoHeld.get(id) ?? null });
       }
       case "jobResult": {
         const name = demoJobs.get(String(b.job_id ?? "")) ?? "fused-model";
@@ -1645,7 +1774,7 @@ export function createMockBridge(): Bridge {
     kind: "mock",
     ...hubParts,
     app: {
-      info: () => delay({ name: "NEXUS Desktop", version: "1.0.0", shell: "mock", shellVersion: "browser", platform: "browser", arch: "n/a", configPath: "(in memory)", dataDir: "(in memory)" }),
+      info: () => delay({ name: "NEXUS Desktop", version: "1.0.0", shell: "mock", shellVersion: "browser", platform: "browser", arch: "n/a", configPath: "(in memory)", dataDir: "(in memory)", role: { role: "single", may: ["models", "safeguards", "features", "tools", "sharing"], problem: null, file: "/etc/nexus/policy.json", account: "you" }, modelFolders: [] }),
       openExternal: async (url) => {
         window.open(url, "_blank", "noopener,noreferrer");
         return { ok: true };
@@ -1880,7 +2009,7 @@ export function createMockBridge(): Bridge {
         // The demo "finds" the proxy on PATH and both programs in a named checkout.
         const { paths, skippedPathEntries } = candidatePaths({ bundledDir: null, checkout: folder, pathValue: "/usr/local/bin:/usr/bin:.", windows: false });
         const present = paths.filter((c) => c.source === "checkout" || (c.service === "proxy" && c.path === "/usr/local/bin/nexus-proxy"));
-        return delay({ ok: true as const, programs: present, skippedPathEntries, checkout: folder ? { path: folder, exists: true } : null, imports: { studio: "~/.nexus-studio/studio-settings.json", other: null } }, 250);
+        return delay({ ok: true as const, programs: present, skippedPathEntries, suggestedCheckout: folder ? null : "/home/demo/nexus-engine", checkout: folder ? { path: folder, exists: true } : null, imports: { studio: "~/.nexus-studio/studio-settings.json", other: null } }, 250);
       },
       async checkProgram(service, path) {
         // The same path rule as the shells, so the demo refuses what they refuse, with the same words.
@@ -2263,12 +2392,26 @@ export function createMockBridge(): Bridge {
         delay(
           a.action === "remove"
             ? { ok: false as const, error: "That agent is not on the A2A allow-list.", code: "E_BAD_REQUEST" }
-            : { ok: false as const, error: "A2A is off. Start NEXUS with NEXUS_A2A_CLIENT=1 to use outside agents.", code: "E_NOT_ALLOWED" },
+            : { ok: false as const, error: "Outside agents are off. Turn them on in Settings › Extra features.", code: "E_NOT_ALLOWED" },
         ),
-      directory: () => delay({ ok: false as const, error: "A2A is off. Start NEXUS with NEXUS_A2A_CLIENT=1 to use outside agents.", code: "E_NOT_ALLOWED" }),
-      task: () => delay({ ok: false as const, error: "A2A is off. Start NEXUS with NEXUS_A2A_CLIENT=1 to use outside agents.", code: "E_NOT_ALLOWED" }),
+      directory: () => delay({ ok: false as const, error: "Outside agents are off. Turn them on in Settings › Extra features.", code: "E_NOT_ALLOWED" }),
+      task: () => delay({ ok: false as const, error: "Outside agents are off. Turn them on in Settings › Extra features.", code: "E_NOT_ALLOWED" }),
     },
     // NTI-88 / NTI-89 in the browser preview: sample usage; code never runs here (no shell, no sandbox).
+    schedules: {
+      list: () => delay(studio.schedules.list()),
+      add: (r) => {
+        addAudit("schedules.add", r.folder, "allowed", "Approved in dialog (demo)");
+        return delay(studio.schedules.add(r));
+      },
+      change: (id, action) => delay(studio.schedules.change(id, action)),
+      tick: () => delay(studio.schedules.tick()),
+    },
+    ownAgents: {
+      list: () => delay(studio.ownAgents.list()),
+      save: (a) => delay(studio.ownAgents.save(a)),
+      remove: (slug) => delay(studio.ownAgents.remove(slug)),
+    },
     usage: {
       summary: (days) =>
         delay({

@@ -9,8 +9,10 @@
  */
 
 import { Suspense, lazy, useCallback, useEffect, useState, type ComponentType } from "react";
+import { useScheduleClock } from "./lib/scheduleClock";
 import { useBridge } from "./lib/bridge-context";
 import { handleChatEvent, newConversation } from "./lib/chat";
+import { readProjects } from "./lib/chatProjects";
 import { getState, navigate, pushAudit, pushLog, setApprovals, setState, toast, upsertService, useApp, type Conversation, type LedgerDay, type ViewId } from "./lib/store";
 import { CommandPalette } from "./layout/CommandPalette";
 import { NAV } from "./layout/nav";
@@ -22,6 +24,8 @@ import { Skeleton } from "./components/ui";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import type { ThemePref } from "./bridge/types";
 import { isAddMcpLink } from "./lib/deepLink";
+import { studioLinkRecipe } from "./lib/mediaStudio";
+import { WAKE_EVERY_MS, lookOnce } from "./lib/updateWatch";
 
 // Views other than Home load on first use, so the window paints quickly and help pages (bundled docs) and the
 // runtime fixtures are only parsed when needed.
@@ -97,6 +101,25 @@ function useTheme() {
   }, [appearance, systemDark]);
 }
 
+/**
+ * Looks for an update once a day when the person turned that on (LTX-X6). It only tells them; the app checks its own
+ * privacy switch on every look, and installing stays behind their confirmation.
+ */
+function useUpdateWatch(): void {
+  const bridge = useBridge();
+  const allowed = useApp((s) => s.config?.privacy.allowUpdateChecks) ?? false;
+  useEffect(() => {
+    if (!allowed) return;
+    const look = async () => {
+      const version = await lookOnce(allowed, () => bridge.updates.check());
+      if (version) toast("info", `NEXUS Desktop ${version} is available`, "Settings › Privacy › Check now shows what is new and installs it.");
+    };
+    void look();
+    const timer = setInterval(() => void look(), WAKE_EVERY_MS);
+    return () => clearInterval(timer);
+  }, [allowed, bridge]);
+}
+
 export function App() {
   const bridge = useBridge();
   const view = useApp((s) => s.view);
@@ -104,6 +127,8 @@ export function App() {
   const setupDone = useApp((s) => s.config?.setupDone);
   const setupOpen = useApp((s) => s.setupOpen);
   useTheme();
+  useScheduleClock();
+  useUpdateWatch();
 
   useEffect(() => {
     const off = bridge.events.on((e) => {
@@ -141,18 +166,26 @@ export function App() {
           if (isAddMcpLink(e.kind, e.link)) {
             setState({ pendingLink: e.link });
             navigate("connections");
+          } else {
+            // LTX-D1: `nexus://studio/<recipe>` opens Studio with that recipe picked. SECURITY: it starts nothing.
+            const recipe = studioLinkRecipe(e.kind, e.link);
+            if (recipe) {
+              setState({ studioRecipe: recipe });
+              navigate("studio");
+            }
           }
           break;
       }
     });
     void (async () => {
-      const [config, services, audit, conversations, ledger, approvals] = await Promise.all([
+      const [config, services, audit, conversations, ledger, approvals, projects] = await Promise.all([
         bridge.config.get(),
         bridge.services.list(),
         bridge.audit.list(200),
         bridge.vault.read<Conversation[]>("conversations"),
         bridge.vault.read<LedgerDay[]>("ledger"),
         bridge.approvals.pending(),
+        bridge.vault.read("projects"),
       ]);
       // A confirmation that started before the window loaded is still listed; later changes arrive as events.
       setApprovals(approvals);
@@ -162,6 +195,7 @@ export function App() {
         services,
         audit,
         conversations: convs,
+        projects: readProjects(projects.ok ? projects.value : null),
         activeConversation: convs[0]?.id ?? null,
         ledger: ledger.ok && Array.isArray(ledger.value) ? ledger.value : [],
         vaultAvailable: conversations.ok,

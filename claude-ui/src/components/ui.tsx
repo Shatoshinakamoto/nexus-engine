@@ -332,11 +332,11 @@ export function Switch({ checked, onChange, label, disabled }: { checked: boolea
   );
 }
 
-export function Segmented<T extends string>({ value, options, onChange, label }: { value: T; options: { value: T; label: string; icon?: IconName }[]; onChange: (v: T) => void; label: string }) {
+export function Segmented<T extends string>({ value, options, onChange, label }: { value: T; options: { value: T; label: string; icon?: IconName; disabled?: boolean; title?: string }[]; onChange: (v: T) => void; label: string }) {
   return (
     <div className="segmented" role="group" aria-label={label}>
       {options.map((o) => (
-        <button key={o.value} type="button" aria-pressed={o.value === value} onClick={() => onChange(o.value)}>
+        <button key={o.value} type="button" aria-pressed={o.value === value} disabled={o.disabled} title={o.title} onClick={() => onChange(o.value)}>
           {o.icon ? <Icon name={o.icon} size={14} /> : null} {o.label}
         </button>
       ))}
@@ -418,17 +418,24 @@ export function CodeBlock({ code, label = "Code" }: { code: string; label?: stri
 
 function useFocusTrap(open: boolean, onClose: () => void) {
   const ref = useRef<HTMLDivElement>(null);
+  // Kept in a ref: a caller that passes a new function on each render must not restart the trap, because that moved
+  // the focus back to the first control while the person was typing (WCAG 3.2.2).
+  const close = useRef(onClose);
+  close.current = onClose;
   useEffect(() => {
     if (!open) return;
     const previous = document.activeElement as HTMLElement | null;
     const node = ref.current;
     const focusables = () =>
-      node ? [...node.querySelectorAll<HTMLElement>('button,[href],input,select,textarea,[tabindex]:not([tabindex="-1"])')].filter((el) => !el.hasAttribute("disabled")) : [];
+      node ? [...node.querySelectorAll<HTMLElement>('button,[href],input,select,textarea,[tabindex]:not([tabindex="-1"])')].filter((el) => !el.hasAttribute("disabled") && el.tabIndex >= 0) : [];
     (focusables()[0] ?? node)?.focus();
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
+        // An open list of choices takes the first Escape for itself (components/pickers.tsx).
+        const at = document.activeElement;
+        if (at?.getAttribute("role") === "combobox" && at.getAttribute("aria-expanded") === "true" && node?.contains(at)) return;
         e.stopPropagation();
-        onClose();
+        close.current();
       } else if (e.key === "Tab") {
         const els = focusables();
         if (els.length === 0) return;
@@ -448,7 +455,7 @@ function useFocusTrap(open: boolean, onClose: () => void) {
       document.removeEventListener("keydown", onKey, true);
       previous?.focus?.();
     };
-  }, [open, onClose]);
+  }, [open]);
   return ref;
 }
 

@@ -1,3 +1,5 @@
+//! **Not connected (PRC-78):** no program, route or page uses this module yet; only its tests or examples do.
+//!
 //! Fourth mode deep-grid column 16: WebGPU / Vulkan host-visible buffer co-execution (opt-in, PC-only evidence).
 //!
 //! Purpose: the 17th quality column of every domain's deep-expansion grid (`DeepColumn::GpuCoExec`, ids

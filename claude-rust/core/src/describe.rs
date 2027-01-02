@@ -905,6 +905,60 @@ pub fn describe_runtime(action: &str, call: &EndpointCall) -> ApprovalRequest {
             ],
             "Create bundle",
         ),
+        // UIX-38: each says what stays on the disk and whether it can be undone (CWE-451).
+        "compositeAdd" => req(
+            act,
+            body,
+            format!("{} to {}", quote_value(b.get("add").and_then(|a| a.get("file_name")), 80), quote_value(b.get("container_name"), 80)),
+            "Add this file to the combined model?".into(),
+            vec![
+                "The combined model is changed in place. Undo last change takes the part out again.".into(),
+                "The file itself stays where it is.".into(),
+            ],
+            "Add part",
+        ),
+        "compositeRemove" => req(
+            act,
+            body,
+            format!("{} in {}", quote_value(b.get("component_id"), 80), quote_value(b.get("container_name"), 80)),
+            "Take this part out of the combined model?".into(),
+            vec![
+                "The combined model no longer uses the part. Undo last change brings it back until the space is freed.".into(),
+                "A linked file is not deleted.".into(),
+            ],
+            "Take out",
+        ),
+        "compositeRelink" => req(
+            act,
+            body,
+            format!("{} in {}", quote_value(b.get("new_rel_path"), 80), quote_value(b.get("container_name"), 80)),
+            "Use this file for the part?".into(),
+            vec![
+                "The runtime reads the file first and refuses one with other content.".into(),
+                "Only the place that the combined model looks in changes.".into(),
+            ],
+            "Use this file",
+        ),
+        "compositeUndo" => req(
+            act,
+            body,
+            quote_value(b.get("container_name"), 80),
+            "Undo the last change of the combined model?".into(),
+            vec![
+                "Its parts become what they were before the last change.".into(),
+            ],
+            "Undo",
+        ),
+        "compositeCompact" => req(
+            act,
+            body,
+            quote_value(b.get("container_name"), 80),
+            "Free the space of parts that were taken out?".into(),
+            vec![
+                "The file is written again without them. The last changes can then no longer be undone.".into(),
+            ],
+            "Free space",
+        ),
         "productionRecordCreate" => req(
             act,
             body,
@@ -933,7 +987,11 @@ pub fn describe_runtime(action: &str, call: &EndpointCall) -> ApprovalRequest {
             quote_value(nullish_or(b.get("output_name"), Some(&s("model"))), 80),
             "Start a model conversion job?".into(),
             vec![
-                "Converts a local model inside the runtime models directory and writes the output bundle.".into(),
+                if b.get("accept_low_fidelity") == Some(&Value::Bool(true)) {
+                    "Converts a local model and keeps the result even when its quality is below the limit. The record of the conversion says so.".into()
+                } else {
+                    "Converts a local model inside the runtime models directory and writes the output bundle.".into()
+                },
                 format!("Request: {}", brief(Some(&Value::Object(b.clone())), FULL)),
             ],
             "Start conversion",
@@ -1355,6 +1413,88 @@ pub fn describe_runtime(action: &str, call: &EndpointCall) -> ApprovalRequest {
                 },
             )
         }
+        // UIX-15: deleting a finished picture, sound or text from the gallery.
+        "trainingRowsRemove" => req(
+            act,
+            body,
+            quote_value(b.get("lineage_or_peer"), 80),
+            "Remove every training row from this source?".into(),
+            vec!["The rows leave the training data on this computer for good. A model that was already trained on them does not change.".into()],
+            "Remove",
+        ),
+        "runtimeConfigReset" => req(
+            act,
+            body,
+            "runtime settings".into(),
+            "Put the runtime's settings back to their defaults?".into(),
+            vec![
+                "Threads, drafting, answer length, temperature and the other values on Runtime > Overview are replaced and saved.".into(),
+                "Models, safeguards and the settings of this app stay as they are.".into(),
+            ],
+            "Back to defaults",
+        ),
+        // UIX-23: three steps of sharing a skill, each with what it does and what it does not do (CWE-451).
+        "meshSkillExport" => req(
+            act,
+            body,
+            quote_value(b.get("name"), 80),
+            "Make a skill file from this knowledge?".into(),
+            vec![
+                format!("Name: {}, version {}", quote_value(b.get("name"), 80), quote_value(b.get("version"), 40)),
+                format!("From the shared knowledge: {}", quote_value(b.get("namespace"), 80)),
+                "The runtime takes out secrets and personal data and signs the file with the key of this computer. Nothing is sent. You see every line before you approve it for sharing.".into(),
+            ],
+            "Make the file",
+        ),
+        "meshSkillApprove" => req(
+            act,
+            body,
+            quote_value(b.get("digest"), 16),
+            "Approve this skill for sharing?".into(),
+            vec![
+                format!("Digest of the list you read: {}", quote_value(b.get("digest"), 80)),
+                "Signs with the key of this computer that exactly these lines may leave it. The file itself is not sent.".into(),
+            ],
+            "Approve and sign",
+        ),
+        "meshSkillImport" => req(
+            act,
+            body,
+            "skill".to_string(),
+            "Keep this skill from another computer?".into(),
+            vec!["The runtime checks the signature and that the sender is on your list. The skill is set aside and not used until its tests have been measured on this computer.".into()],
+            "Keep it",
+        ),
+        // UIX-14: who agreed to what is shown in full, because the record speaks for another person (CWE-451).
+        "mediaConsentAdd" => req(
+            act,
+            body,
+            quote_value(b.get("subject"), 80),
+            "Record this consent?".into(),
+            vec![
+                format!("Person: {}", quote_value(b.get("subject"), FULL)),
+                format!("Agreed to: {}", quote_value(b.get("purpose"), FULL)),
+                format!("Date: {}", quote_value(b.get("granted_date"), 40)),
+                "Only record a consent that the person gave you in writing. It lets NEXUS change a picture that shows them.".into(),
+            ],
+            "Record",
+        ),
+        "mediaConsentRevoke" => req(
+            act,
+            body,
+            quote_value(b.get("id"), 80),
+            "Take this consent back?".into(),
+            vec!["Everything made with it on this computer is locked away and can no longer be opened in the gallery. Copies you saved elsewhere stay.".into()],
+            "Take back",
+        ),
+        "galleryRemove" => req(
+            act,
+            body,
+            quote_value(b.get("id"), 80),
+            "Delete this from the gallery?".into(),
+            vec!["The file and its record are removed from this computer for good. Copies you saved elsewhere stay.".into()],
+            "Delete",
+        ),
         "generationsSet" => {
             let action = b.get("action").and_then(Value::as_str).unwrap_or("");
             let (title, detail, allow): (&str, &str, &str) = match action {
@@ -1397,6 +1537,17 @@ pub fn describe_runtime(action: &str, call: &EndpointCall) -> ApprovalRequest {
                 if removing { "Remove adapter" } else { "Install adapter" },
             )
         }
+        "adapterLibraryAdd" => req(
+            act,
+            body,
+            quote_value(nullish_or(b.get("model"), Some(&s("model"))), 80),
+            "Add this add-on, so chats with the model can choose it?".into(),
+            vec![
+                "Nothing changes until you choose it in a chat. The runtime verifies the signature and the model it was made for first, and loads the model.".into(),
+                format!("Request: {}", brief(Some(&Value::Object(b.clone())), FULL)),
+            ],
+            "Add",
+        ),
         "quorumsSave" => req(
             act,
             body,

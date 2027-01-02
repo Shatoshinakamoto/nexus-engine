@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "5ca691e1618e6f10f9d270df90f8aa6a1d7df88702aab4bf084bdfbc92468071",
+   "size": 1386
+  },
+  "command.txt": {
+   "sha256": "b3dad5005d88341bab9285c2d0f5224c7c95fab36fb1094b6289a3a448fd8572",
+   "size": 132
+  },
+  "environment.md": {
+   "sha256": "6c65eef9f8ead5fa37270326a8724f4ea5d2b81686e5133ddc940ec56381e4cf",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "712d753dba69de870cdffbb977b1952125fa200ebf192d9eb8902e35cd33ad45",
+   "size": 759
+  },
+  "results/summary.txt": {
+   "sha256": "6a05dd7029fc2b9360717f35f6f160dedfa21961ec55ffc89337f935fe61b548",
+   "size": 248
+  }
+ },
+ "previous": {
+  "manifest_sha256": "89c823a2d2ea39b82d87cd2e3ed90d42b72f40862f51e2e91d4ea0a3ab67afef",
+  "run_id": "2026-12-26_171818Z_desktop_5c8de66"
+ },
+ "run": {
+  "area": "desktop",
+  "branch_or_pr": "claude/project-thread-1v2ag8",
+  "collected_utc": "",
+  "commit": "a42bfc1ee9ad2e771bbb9d1da707fef1b4d394e1",
+  "count_unit": "tests",
+  "date_utc": "2026-12-26T17:18:48Z",
+  "dirty": false,
+  "duration_s": 1.2,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-26_171848Z_desktop_a42bfc1",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 13,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "community-hub",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Desktop core: the parity test again, order repaired",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

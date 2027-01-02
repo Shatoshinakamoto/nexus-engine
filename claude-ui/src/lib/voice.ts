@@ -1,6 +1,6 @@
 /**
  * File: claude-ui/src/lib/voice.ts
- * Purpose: dictation and read aloud for Develop chats (plan DEV-29, DEV-29b; DR-18, DR-19). Records the microphone while the person keeps a recording
+ * Purpose: dictation and read aloud for Chat and Develop (plan DEV-29, DEV-29b; DR-18, DR-19). Records the microphone while the person keeps a recording
  *          open (at most two minutes), turns it into 16 kHz mono 16-bit WAV and hands it to the shell, which sends
  *          it to the local NEXUS runtime's speech-to-text and returns the text.
  * Inputs: microphone samples from the web view (only after the shell opened the microphone window, `voice.arm`).
@@ -10,6 +10,9 @@
  *           stopped when recording ends, so the operating system's microphone indicator turns off.
  * Dependencies: Web Audio (ScriptProcessorNode works in WebView2, WKWebView and WebKitGTK alike).
  */
+
+import { rms } from "./bargeIn";
+import { PauseDetector } from "./talk";
 
 /** Longest recording, in seconds (the shell refuses longer ones). */
 export const MAX_RECORD_SECONDS = 120;
@@ -81,9 +84,10 @@ export interface Recording {
 /**
  * Starts recording. Call only after `voice.arm` answered `armed: true`.
  * @param onLimit called when the two-minute limit stops the recording by itself.
+ * @param onPause for a spoken conversation: called when the person starts speaking, pauses, or never speaks.
  * @throws when the microphone is refused or missing.
  */
-export async function startRecording(onLimit: () => void): Promise<Recording> {
+export async function startRecording(onLimit: () => void, onPause?: (what: "started" | "ended" | "nothing") => void): Promise<Recording> {
   const stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true } });
   const ctx = new AudioContext();
   const source = ctx.createMediaStreamSource(stream);
@@ -91,6 +95,7 @@ export async function startRecording(onLimit: () => void): Promise<Recording> {
   const chunks: Float32Array[] = [];
   let total = 0;
   let done = false;
+  const pause = onPause ? new PauseDetector() : null;
   const end = () => {
     if (done) return;
     done = true;
@@ -102,8 +107,12 @@ export async function startRecording(onLimit: () => void): Promise<Recording> {
   };
   proc.onaudioprocess = (e) => {
     if (done) return;
-    chunks.push(new Float32Array(e.inputBuffer.getChannelData(0)));
-    total += e.inputBuffer.length;
+    const block = new Float32Array(e.inputBuffer.getChannelData(0));
+    chunks.push(block);
+    total += block.length;
+    const what = pause?.push(rms(block), (block.length / ctx.sampleRate) * 1000) ?? null;
+    if (what) onPause!(what);
+    if (done) return;
     if (total / ctx.sampleRate >= MAX_RECORD_SECONDS) {
       end();
       onLimit();

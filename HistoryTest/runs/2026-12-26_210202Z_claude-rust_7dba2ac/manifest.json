@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "1bf49f1238e29d992f20d47cb330aa2b109a78bc71459209d6e39b1e2ea2aac6",
+   "size": 1517
+  },
+  "command.txt": {
+   "sha256": "4f08df7cb692f869ebd51118725bac6b44eeb9d7aaa707bc91658dd1ccf61adc",
+   "size": 83
+  },
+  "environment.md": {
+   "sha256": "8eaaeca6e8af9c31606b104bf5ba2489bbcd62bdd51a089b6b4031e4133f8eea",
+   "size": 201
+  },
+  "logs/output.log": {
+   "sha256": "0dc3735f366509a34cb0ad1cef7c78652e3cbb627c120ed18f5d7e863c908f4d",
+   "size": 89349
+  },
+  "results/summary.txt": {
+   "sha256": "3343c12f3fdf1b86db3b4f9e989fd07829dad433c52a276b390fad2c946074b2",
+   "size": 254
+  }
+ },
+ "previous": {
+  "manifest_sha256": "4173a03d5fcbd53e8953d35cdfcd4ec0d6cfdb9b13ff3f576aa68fc8a0845308",
+  "run_id": "2026-12-26_195346Z_claude-rust_82d413f"
+ },
+ "run": {
+  "area": "claude-rust",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "7dba2ac496db1d253b9089a5efdc443401e26fd2",
+  "count_unit": "tests",
+  "date_utc": "2026-12-26T21:02:02Z",
+  "dirty": false,
+  "duration_s": 111.0,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-26_210202Z_claude-rust_7dba2ac",
+  "kind": "other",
+  "machine": "cloud",
+  "passed": 51,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "secret": 1
+   }
+  },
+  "requested_by": "easy-use-ui",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Desktop job after shared skills, measuring and combined models",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

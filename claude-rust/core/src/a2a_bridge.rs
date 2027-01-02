@@ -11,7 +11,7 @@
 //! Outputs: `{ok, ...}` envelopes; the allow-list file `<data dir>/a2a/agents.json` (shared with `nexus a2a`).
 //!
 //! OPT-IN: `a2a.list` and `a2a.agent {action: remove}` work with A2A off so the person can review and prune the list;
-//! everything else refuses unless `NEXUS_A2A_CLIENT=1` is set and the local NEXUS runtime answers that Offline Mode
+//! everything else refuses unless the switch in Settings (UIX-11) or `NEXUS_A2A_CLIENT=1` is on and the local NEXUS runtime answers that Offline Mode
 //! is off (an unreachable runtime counts as on). Remove this file, its `mod` line and the four match arms in
 //! bridge.rs (plus the four method names in methods.rs / methods.ts) to remove the feature.
 //!
@@ -85,9 +85,9 @@ fn runtime_url() -> String {
 /// Runs `work` with a ready network client after the gates, on a thread of its own (the client drives its own small
 /// runtime, which must not start inside the bridge's async runtime).
 /// Security: fail closed: switch off, Offline Mode on or an unreachable runtime all refuse (NIST SC-7, CWE-1188).
-async fn online<T: Send + 'static>(work: impl FnOnce(&a2a::Net) -> Result<T, String> + Send + 'static) -> Result<Result<T, Value>, BridgeError> {
-    if !a2a::gate_on() {
-        return Ok(Err(fail("E_NOT_ALLOWED", format!("A2A is off. Start NEXUS with {}=1 to use outside agents.", a2a::ENV_GATE))));
+async fn online<T: Send + 'static>(on: bool, work: impl FnOnce(&a2a::Net) -> Result<T, String> + Send + 'static) -> Result<Result<T, Value>, BridgeError> {
+    if !on {
+        return Ok(Err(fail("E_NOT_ALLOWED", "Outside agents are off. Turn them on in Settings › Extra features.".into())));
     }
     blocking(move || {
         let r = std::thread::spawn(move || -> Result<T, Value> {
@@ -108,12 +108,18 @@ impl Bridge {
         self.deps.develop_dir.parent().map(std::path::Path::to_path_buf).unwrap_or_default()
     }
 
+    /// Whether outside agents are on: the switch in Settings (UIX-11), or the variable `nexus a2a` uses as well.
+    fn a2a_on(&self) -> bool {
+        crate::extras::is_on(&self.deps.config.get().extras, "a2aClient") || a2a::gate_on()
+    }
+
     /// `a2a.list {}`: whether A2A is on, and the allow-list (works with A2A off).
     pub(super) async fn a2a_list(&self, _p: &Value) -> Result<Value, BridgeError> {
         let data = self.a2a_data();
+        let on = self.a2a_on();
         let r = blocking(move || Ok(a2a::load_agents(&data))).await?;
         Ok(match r {
-            Ok(list) => json!({ "ok": true, "enabled": a2a::gate_on(), "switch": a2a::ENV_GATE, "agents": agents_view(&list), "max": a2a::MAX_AGENTS }),
+            Ok(list) => json!({ "ok": true, "enabled": on, "switch": a2a::ENV_GATE, "agents": agents_view(&list), "max": a2a::MAX_AGENTS }),
             Err(e) => fail("E_IO", e),
         })
     }
@@ -169,7 +175,7 @@ impl Bridge {
                     };
                     Ok((hub, member))
                 };
-                let r = online(move |net| {
+                let r = online(self.a2a_on(), move |net| {
                     let mut list = a2a::load_agents(&data)?;
                     if list.iter().any(|a| a.name == name) {
                         return Err(format!("{name} is already on the allow-list (remove it first)."));
@@ -208,7 +214,7 @@ impl Bridge {
         let Some(hub) = text(p, "hub", 32).filter(|n| a2a::valid_name(n)) else {
             return Ok(bad("Pick a hub from the list."));
         };
-        let r = online(move |net| {
+        let r = online(self.a2a_on(), move |net| {
             let list = a2a::load_agents(&data)?;
             let hub = list.into_iter().find(|a| a.name == hub).ok_or("That hub is not on the A2A allow-list.")?;
             let members: Vec<Value> = net
@@ -272,7 +278,7 @@ impl Bridge {
             }
             _ => return Ok(bad("Unknown action.")),
         };
-        let r = online(move |net| {
+        let r = online(self.a2a_on(), move |net| {
             let a = a2a::load_agents(&data)?.into_iter().find(|a| a.name == agent).ok_or("That agent is not on the A2A allow-list.")?;
             let t = net.call(&a, method, params)?;
             let mut view = a2a::task_view(&t);

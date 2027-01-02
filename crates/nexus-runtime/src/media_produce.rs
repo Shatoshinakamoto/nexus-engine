@@ -520,6 +520,10 @@ fn verification_json(
             None => (None, "none", None),
         },
     };
+    // SECURITY: the signature covers the mark; this ties the mark to the content (CWE-345).
+    let content = mark
+        .as_ref()
+        .and_then(|m| crate::media_provenance::content_matches(file_bytes, m));
     let ours = crate::media_signing::SigningKey::load_or_create(models_dir)
         .ok()
         .map(|k| k.public_key_hex());
@@ -543,6 +547,8 @@ fn verification_json(
         "created_utc": mark.as_ref().map(|m| m.created_utc.clone()),
         "payload_sha256": mark.as_ref().map(|m| m.payload_sha256.clone()),
         "signature": status,
+        // true | false | null (no mark, or a C2PA manifest that may have moved bytes)
+        "content_matches_mark": content,
         "key_id": key_id,
         "made_by_this_installation": trusted,
         "sidecar_matches_file": sidecar_ok,
@@ -589,8 +595,8 @@ pub async fn handle_verify_output(
 }
 
 /// `POST /v1/nexus/production/verify-file`: the raw bytes of an exported WAV, PNG or GIF file (a text file holds no
-/// mark of its own, so the answer for one is `no-mark`), at most
-/// 1 MiB (the body limit of the production routes), are checked for an embedded mark and its signature.
+/// mark of its own, so the answer for one is `no-mark`), at most 4 MiB (crate::api_surface), are checked for an
+/// embedded mark and its signature.
 pub async fn handle_verify_file(
     State(state): State<Arc<RuntimeAppState>>,
     body: axum::body::Bytes,
@@ -873,6 +879,108 @@ mod tests {
             r.get("/v1/nexus/production/outputs/..%2F..%2Fetc").await,
             400
         );
+        let _ = std::fs::remove_dir_all(&r.dir);
+    }
+
+    /// UIX-14 / UIX-15: the gallery lists the newest output first, shows one as base64, deletes it for good, keeps
+    /// quarantined ones, and the picture options answer on a computer without any picture model.
+    #[tokio::test]
+    async fn the_gallery_lists_shows_and_deletes_outputs_and_options_are_honest() {
+        let r = rig("gallery", false).await;
+        let mut ids = Vec::new();
+        for t in ["one", "two"] {
+            let b = t.as_bytes().to_vec();
+            let rec = finish_output(&r.state, "text", "txt", b, "m", "", "test", None)
+                .await
+                .unwrap();
+            ids.push(rec.id);
+        }
+        let (_, b) = r.get_json("/v1/nexus/gallery").await;
+        assert_eq!(b["total"], json!(2), "{b}");
+        assert_eq!(b["outputs"].as_array().unwrap().len(), 2);
+        let (code, b) = r.get_json(&format!("/v1/nexus/gallery/{}", ids[0])).await;
+        assert_eq!((code, &b["mime"]), (200, &json!("text/plain")), "{b}");
+        assert!(!b["base64"].as_str().unwrap().is_empty());
+        let (_, b) = r
+            .post("/v1/nexus/gallery/remove", json!({ "id": ids[0] }))
+            .await;
+        assert_eq!(b["removed"], json!(ids[0]), "{b}");
+        assert_eq!(r.get(&format!("/v1/nexus/gallery/{}", ids[0])).await, 404);
+        assert_eq!(r.get(&format!("/v1/nexus/gallery/{}", ids[1])).await, 200);
+        assert_eq!(r.get("/v1/nexus/gallery/..%2F..%2Fetc").await, 400);
+        let (code, _) = r
+            .post("/v1/nexus/gallery/remove", json!({ "id": "../x" }))
+            .await;
+        assert_eq!(code, 400);
+        // No model folder: every kind of picture is off and nothing is offered.
+        let (_, b) = r.get_json("/v1/nexus/image/options").await;
+        for m in ["turbo", "preview", "multistep", "instruct", "sdxl"] {
+            assert_eq!(b["models"][m], json!(false), "{b}");
+        }
+        assert_eq!(b["adapters"], json!([]));
+        let (code, b) = r
+            .post("/v1/nexus/tasks/image", json!({ "prompt": "a lighthouse" }))
+            .await;
+        assert_eq!(code, 503, "{b}");
+        let (code, _) = r
+            .post(
+                "/v1/nexus/tasks/image",
+                json!({ "prompt": "a", "task": "change" }),
+            )
+            .await;
+        assert_eq!(code, 400);
+        let _ = std::fs::remove_dir_all(&r.dir);
+    }
+
+    /// UIX-38: over HTTP, larger than the 1 MiB of the other production routes: a marked sound, and its mark on another.
+    #[tokio::test]
+    async fn uix38_a_file_from_outside_is_checked_with_its_content() {
+        use crate::media_provenance::mark_output_signed;
+        let r = rig("verify_file", false).await;
+        let key = crate::media_signing::SigningKey::load_or_create(&r.dir).unwrap();
+        let wav = |v: u8| {
+            let data = vec![v; 1_500_000];
+            let mut w = b"RIFF".to_vec();
+            w.extend_from_slice(&(36 + data.len() as u32).to_le_bytes());
+            w.extend_from_slice(
+                b"WAVEfmt \x10\0\0\0\x01\0\x01\0\x40\x1F\0\0\x80\x3E\0\0\x02\0\x10\0data",
+            );
+            w.extend_from_slice(&(data.len() as u32).to_le_bytes());
+            w.extend_from_slice(&data);
+            w
+        };
+        let made = mark_output_signed(
+            &wav(1),
+            "music",
+            "m",
+            "",
+            "t",
+            "2026-12-26T00:00:00Z",
+            Some(&key),
+        )
+        .unwrap();
+        let mut moved = made.bytes.clone();
+        moved[44..1_500_044].fill(2);
+        for (file, belongs) in [(made.bytes, true), (moved, false)] {
+            let a = r
+                .client
+                .post(format!("{}/v1/nexus/production/verify-file", r.base))
+                .body(file)
+                .send()
+                .await
+                .unwrap();
+            assert_eq!(a.status().as_u16(), 200);
+            let v: serde_json::Value = a.json().await.unwrap();
+            assert_eq!(
+                (v["signature"].as_str(), v["content_matches_mark"].as_bool()),
+                (Some("valid"), Some(belongs))
+            );
+        }
+        let big = r
+            .client
+            .post(format!("{}/v1/nexus/production/verify-file", r.base))
+            .body(vec![0u8; 4 * 1024 * 1024 + 1]);
+        assert_eq!(big.send().await.unwrap().status().as_u16(), 413);
         let _ = std::fs::remove_dir_all(&r.dir);
     }
 

@@ -1,0 +1,11 @@
+id: 2027-01-02_131848Z_runtime_0b05f21
+verdict: fail
+verdict_reason: The command ended with exit code 1.
+passed: 768
+failed: 0
+skipped: 15
+count_unit: tests
+exit_code: 1
+duration_s: 884.3
+commit: 0b05f212882c60a54194ba26d9f259cc4a8fdcbb
+machine: cloud

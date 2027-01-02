@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "c49020046009535ebad8e1cad0c8b7ff3cc69d3c59df37e12f2a5dd20b2c341d",
+   "size": 1412
+  },
+  "command.txt": {
+   "sha256": "6ba41d66ccfc234e0fc05160770c1c0f9c39e203f3e665fbd78bba5583f187ad",
+   "size": 163
+  },
+  "environment.md": {
+   "sha256": "029980f5530963da60660b0fbf9084551011ab5ec3445c4f3c73e01589e27a57",
+   "size": 199
+  },
+  "logs/output.log": {
+   "sha256": "a71162a54644af58c7536f4f78d9093e5b47ab023a4dc84b8a84dad9e5811e66",
+   "size": 75220
+  },
+  "results/summary.txt": {
+   "sha256": "c621f2dc90ce2e34006b9a28a0c74fdee692f99c425a066185111f451ca87854",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "8d4b6dd748c749e34d3e3cefc2021aff56c760e5d907d56f769d560f8e87546e",
+  "run_id": "2026-12-26_210202Z_claude-rust_7dba2ac"
+ },
+ "run": {
+  "area": "claude-ui",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "7dba2ac496db1d253b9089a5efdc443401e26fd2",
+  "count_unit": "tests",
+  "date_utc": "2026-12-26T21:03:54Z",
+  "dirty": false,
+  "duration_s": 96.1,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-26_210354Z_claude-ui_7dba2ac",
+  "kind": "other",
+  "machine": "cloud",
+  "passed": 902,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "easy-use-ui",
+  "shortened_logs": [],
+  "skipped": 2,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Interface and browser tests after UIX-17/23/38",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

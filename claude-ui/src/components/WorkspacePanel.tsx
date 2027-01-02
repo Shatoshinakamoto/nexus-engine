@@ -137,6 +137,7 @@ export function WorkspacePanel({ onInsert }: { onInsert: (text: string) => void 
           <div style={{ flex: 1 }}>
             <PathPicker
               id="ws-folder"
+              folder
               value={folder}
               placeholder="/home/you/projects/my-app"
               suggestions={list.map((w) => ({ value: w.path, label: `${w.name} — ${w.path}` }))}

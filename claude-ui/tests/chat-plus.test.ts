@@ -25,7 +25,9 @@ import {
   editAndContinue,
   endBlindRound,
   exportPresets,
+  goBackTo,
   importPresets,
+  laterTurns,
   listableConversations,
   loadPresets,
   loadVotes,
@@ -33,6 +35,7 @@ import {
   openSplit,
   parseJudgeVerdict,
   promptHash,
+  putBack,
   randomBelow,
   randomPair,
   recordVote,
@@ -43,10 +46,11 @@ import {
   startBlindRound,
   tokensPerSecond,
   turnStatsText,
+  writers,
   type BlindRound,
   type KeyValueStore,
 } from "../src/lib/chatPlus.ts";
-import { getState } from "../src/lib/store.ts";
+import { getState, setState } from "../src/lib/store.ts";
 import type { Bridge } from "../src/bridge/types.ts";
 
 function fakeBridge() {
@@ -309,4 +313,41 @@ test("askBlindJudge runs a third model at temperature 0 on the masked prompt and
   const reply = blindAnswer((jr as { convId: string }).convId)!.content;
   assert.equal(parseJudgeVerdict(reply, (jr as { order: ["a" | "b", "a" | "b"] }).order), "b");
   endBlindRound(bridge, round);
+});
+
+test("UIX-22: going back shows what goes, and it can be put back", async () => {
+  const { bridge } = fakeBridge();
+  const id = newConversation("m1");
+  const turn = (n: number, role: "user" | "assistant") => ({ id: `t${n}`, role, content: `text ${n}`, ts: n, ...(role === "assistant" ? { model: "m1" } : {}) });
+  const turns = [turn(1, "user"), turn(2, "assistant"), turn(3, "user"), turn(4, "assistant")];
+  setState((s) => ({ conversations: s.conversations.map((c) => (c.id === id ? { ...c, turns } : c)) }));
+  const chat = () => getState().conversations.find((c) => c.id === id)!;
+  assert.deepEqual(laterTurns(id, "t2").map((t) => t.id), ["t3", "t4"]);
+  assert.equal(goBackTo(bridge, id, "t4"), null, "nothing comes after the last message");
+  assert.equal(goBackTo(bridge, id, "nope"), null);
+  const first = goBackTo(bridge, id, "t2")!;
+  assert.equal(first.done, "2 messages removed.");
+  assert.deepEqual(chat().turns.map((t) => t.id), ["t1", "t2"]);
+  assert.equal(putBack(bridge, first), "here");
+  assert.deepEqual(chat().turns, turns);
+  // The chat went on since: the earlier messages open beside it and nothing new is lost.
+  const second = goBackTo(bridge, id, "t2")!;
+  setState((s) => ({ conversations: s.conversations.map((c) => (c.id === id ? { ...c, turns: [...c.turns, turn(9, "user")] } : c)) }));
+  assert.equal(putBack(bridge, second), "new");
+  assert.deepEqual(chat().turns.map((t) => t.id), ["t1", "t2", "t9"]);
+  const copy = getState().conversations.find((c) => c.id === getState().activeConversation)!;
+  assert.match(copy.title, /^Earlier version of /);
+  assert.deepEqual(copy.turns.map((t) => t.content), turns.map((t) => t.content));
+});
+
+test("UIX-22: an answer the person changed says so", async () => {
+  const { bridge } = fakeBridge();
+  const id = newConversation("m1");
+  setState((s) => ({ conversations: s.conversations.map((c) => (c.id === id ? { ...c, turns: [{ id: "a", role: "user", content: "hi", ts: 1 }, { id: "b", role: "assistant", content: "hello", ts: 2, model: "m1", servedModel: "m2" }] } : c)) }));
+  const r = await editAndContinue(bridge, id, "b", "hello there");
+  assert.ok(r.ok && r.earlier);
+  const chat = () => getState().conversations.find((c) => c.id === id)!;
+  assert.deepEqual(writers(chat().turns), [{ who: "You", messages: 1, chars: 2 }, { who: "m2, then changed by you", messages: 1, chars: 11 }]);
+  assert.equal(putBack(bridge, r.earlier), "here");
+  assert.deepEqual(writers(chat().turns).map((w) => w.who), ["You", "m2"]);
 });

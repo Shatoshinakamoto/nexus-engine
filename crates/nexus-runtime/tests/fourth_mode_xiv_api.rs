@@ -477,6 +477,17 @@ async fn cap550_breakpoint_debugger_pauses_steps_edits_and_streams() {
     assert_eq!(r.status().as_u16(), 401);
 }
 
+/// UIX-17: a real 0.5B model answered 37 tokens per second while the tuner named 2.7 as the limit of the memory (one
+/// thread read single bytes, and the file counted weights that no token reads). A limit that was beaten is not named.
+#[test]
+fn uix17_a_beaten_memory_limit_is_not_reported() {
+    use nexus_runtime::fourth_mode_xiv_api::bandwidth_bound;
+    assert_eq!(bandwidth_bound(20e9, 1e9, 12.0), Some(20.0));
+    assert_eq!(bandwidth_bound(20e9, 1e9, 37.0), None);
+    assert_eq!(bandwidth_bound(0.0, 1e9, 0.0), None);
+    assert_eq!(bandwidth_bound(f64::NAN, 0.0, 1.0), None);
+}
+
 /// CAP-552: POST /v1/nexus/tuner/profile runs paired, interleaved local trials over thread count, speculation and prefill chunking, picks the fastest configuration inside the RAM cap and quality floor, and reports infeasibility with the measured memory-bandwidth bound
 #[tokio::test]
 async fn cap552_tuner_profile_measures_trials_and_reports_infeasibility() {

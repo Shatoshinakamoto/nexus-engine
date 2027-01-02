@@ -19,7 +19,7 @@
  */
 
 import type { Bridge } from "../bridge/types";
-import { activeStream, deleteConversation, persist, sendMessage } from "./chat";
+import { activeStream, deleteConversation, persist, sendMessage, type SendOptions } from "./chat";
 import { getState, newId, setState, type ChatTurn, type Conversation } from "./store";
 
 /** Local model names a split view or blind compare accepts (the shell's model-name rule). */
@@ -64,6 +64,8 @@ export function branchConversation(bridge: Bridge, convId: string, turnId: strin
     id,
     // Titles are capped like renameConversation does.
     title: `Branch of ${base.title}`.slice(0, 120),
+    // UIX-19: a branch stays in the project of its chat.
+    ...(base.projectId ? { projectId: base.projectId } : {}),
     model: base.model,
     createdAt: now,
     updatedAt: now,
@@ -76,6 +78,101 @@ export function branchConversation(bridge: Bridge, convId: string, turnId: strin
   return id;
 }
 
+// ---------------------------------------------------------------------------------------------------------------
+// Going back, with a way to return (UIX-22)
+// ---------------------------------------------------------------------------------------------------------------
+
+/** A chat as it was before messages were removed or an answer was changed. Kept in memory until the window closes. */
+export interface EarlierChat {
+  convId: string;
+  turns: ChatTurn[];
+  /** What was done, for the note above the composer. */
+  done: string;
+  /** The changed chat's length and last message, to see whether it went on since. */
+  length: number;
+  lastId: string | null;
+}
+
+const chatOf = (convId: string) => getState().conversations.find((c) => c.id === convId);
+const setTurns = (convId: string, turns: ChatTurn[]) =>
+  setState((s) => ({ conversations: s.conversations.map((c) => (c.id !== convId ? c : { ...c, updatedAt: Date.now(), turns })) }));
+const many = (n: number) => `${n} message${n === 1 ? "" : "s"}`;
+
+/** The messages that leave when a chat goes back to `turnId` (that message stays unless `including`). */
+export function laterTurns(convId: string, turnId: string, including = false): ChatTurn[] {
+  const turns = chatOf(convId)?.turns ?? [];
+  const at = turns.findIndex((t) => t.id === turnId);
+  return at < 0 ? [] : turns.slice(including ? at : at + 1);
+}
+
+/** Remembers a chat before a change. The returned function is called right after the change. */
+function remember(convId: string, done: string): (() => EarlierChat) | null {
+  const before = chatOf(convId)?.turns;
+  if (!before) return null;
+  return () => {
+    const now = chatOf(convId)?.turns ?? [];
+    return { convId, turns: before, done, length: now.length, lastId: now[now.length - 1]?.id ?? null };
+  };
+}
+
+/**
+ * Removes every message after `turnId`, so the next message goes on from there.
+ * @returns what was there before, or null when nothing was removed (unknown message, or a reply is being written).
+ */
+export function goBackTo(bridge: Bridge, convId: string, turnId: string): EarlierChat | null {
+  // A reply still streaming would write into a removed message (CWE-362); the person stops it first.
+  if (activeStream(convId)) return null;
+  const gone = laterTurns(convId, turnId);
+  if (gone.length === 0) return null;
+  const settle = remember(convId, `${many(gone.length)} removed.`);
+  setTurns(convId, (chatOf(convId)?.turns ?? []).slice(0, -gone.length));
+  persist(bridge);
+  return settle?.() ?? null;
+}
+
+/**
+ * Brings the earlier messages back. When the chat went on since, they open as a chat of their own, so nothing written after
+ * the change is lost.
+ * @returns "here" or "new" for where they are, or null when the chat is gone.
+ */
+export function putBack(bridge: Bridge, earlier: EarlierChat): "here" | "new" | null {
+  const conv = chatOf(earlier.convId);
+  if (!conv) return null;
+  const same = conv.turns.length === earlier.length && (conv.turns[conv.turns.length - 1]?.id ?? null) === earlier.lastId;
+  if (same && !activeStream(conv.id)) {
+    setTurns(conv.id, earlier.turns);
+    persist(bridge);
+    return "here";
+  }
+  const now = Date.now();
+  const id = newId("conv");
+  const copy: Conversation = { ...conv, id, title: `Earlier version of ${conv.title}`.slice(0, 120), createdAt: now, updatedAt: now, pinned: false, turns: earlier.turns.map((t) => ({ ...t, id: newId("turn"), streaming: false })) };
+  setState((s) => ({ conversations: [copy, ...s.conversations], activeConversation: id }));
+  persist(bridge);
+  return "new";
+}
+
+/** Who wrote a message, in words: you, a model, or a model and then you. */
+export function writtenBy(t: ChatTurn): string {
+  if (t.role === "user") return "You";
+  const model = t.servedModel ?? t.model ?? "Assistant";
+  return t.editedAt ? `${model}, then changed by you` : model;
+}
+
+/** Each writer with the number of messages and characters, most messages first. */
+export function writers(turns: readonly ChatTurn[]): { who: string; messages: number; chars: number }[] {
+  const by = new Map<string, { who: string; messages: number; chars: number }>();
+  for (const t of turns) {
+    if (t.streaming || t.error) continue;
+    const who = writtenBy(t);
+    const row = by.get(who) ?? { who, messages: 0, chars: 0 };
+    row.messages += 1;
+    row.chars += [...t.content].length;
+    by.set(who, row);
+  }
+  return [...by.values()].sort((a, b) => b.messages - a.messages);
+}
+
 /** Longest text an edit may hold (the same cap sendMessage applies to a prompt). */
 export const MAX_EDIT_CHARS = 100_000;
 
@@ -85,15 +182,15 @@ export const MAX_EDIT_CHARS = 100_000;
  * - An answer: its text is replaced in place (LM Studio lets you correct an answer so the next turn builds on it);
  *   its speed stats are cleared because they no longer describe the text.
  * A reply still being written in this chat is stopped first.
- * @returns ok, or an error for the person.
+ * @returns ok with the chat as it was before (UIX-22, for `putBack`), or an error for the person.
  */
 export async function editAndContinue(
   bridge: Bridge,
   convId: string,
   turnId: string,
   text: string,
-  options: { temperature?: number; top_p?: number; systemPrompt?: string } = {},
-): Promise<{ ok: true } | { ok: false; error: string }> {
+  options: SendOptions = {},
+): Promise<{ ok: true; earlier: EarlierChat | null } | { ok: false; error: string; earlier?: EarlierChat | null }> {
   const content = text.slice(0, MAX_EDIT_CHARS);
   if (!content.trim()) return { ok: false, error: "The message is empty." };
   const conv = getState().conversations.find((c) => c.id === convId);
@@ -104,23 +201,24 @@ export async function editAndContinue(
   if (sId) await bridge.chat.cancel(sId);
   const turn = conv.turns[at];
   if (turn.role === "assistant") {
+    const settle = remember(convId, "Answer changed.");
     setState((s) => ({
       conversations: s.conversations.map((c) =>
         c.id !== convId
           ? c
-          : { ...c, updatedAt: Date.now(), turns: c.turns.map((t) => (t.id === turnId ? { ...t, content, stats: null, streaming: false, epistemic: undefined } : t)) },
+          : { ...c, updatedAt: Date.now(), turns: c.turns.map((t) => (t.id === turnId ? { ...t, content, stats: null, streaming: false, epistemic: undefined, editedAt: Date.now() } : t)) },
       ),
     }));
     persist(bridge);
-    return { ok: true };
+    return { ok: true, earlier: settle?.() ?? null };
   }
   if (turn.role !== "user") return { ok: false, error: "Only your messages and answers can be edited." };
-  setState((s) => ({
-    conversations: s.conversations.map((c) => (c.id !== convId ? c : { ...c, updatedAt: Date.now(), turns: c.turns.slice(0, at) })),
-  }));
+  const settle = remember(convId, `Your message was changed and ${many(conv.turns.length - at - 1)} removed.`);
+  setTurns(convId, conv.turns.slice(0, at));
+  const earlier = settle?.() ?? null;
   const stream = await sendMessage(bridge, convId, content, options);
   persist(bridge);
-  return stream ? { ok: true } : { ok: false, error: "The edited message could not be sent. Check that the proxy service is running." };
+  return stream ? { ok: true, earlier } : { ok: false, earlier, error: "The edited message could not be sent. Check that the proxy service is running." };
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -323,7 +421,7 @@ export async function sendSplit(
   leftId: string,
   rightId: string,
   text: string,
-  options: { temperature?: number; top_p?: number; systemPrompt?: string } = {},
+  options: SendOptions = {},
 ): Promise<{ left: string | null; right: string | null }> {
   const [left, right] = await Promise.all([sendMessage(bridge, leftId, text, options), sendMessage(bridge, rightId, text, options)]);
   return { left, right };
@@ -400,7 +498,7 @@ export async function startBlindRound(
   bridge: Bridge,
   prompt: string,
   models: [string, string],
-  options: { temperature?: number; top_p?: number; systemPrompt?: string } = {},
+  options: SendOptions = {},
   rand?: (buf: Uint32Array<ArrayBuffer>) => unknown,
 ): Promise<{ ok: true; round: BlindRound } | { ok: false; error: string }> {
   const text = prompt.trim();

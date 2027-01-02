@@ -414,6 +414,8 @@ pub fn build_router(state: AppState) -> Router {
             db_engine,
             Arc::clone(&state.store),
         )));
+    // Domain XIV engine column 19 (`x-nexus-canary`): the sealed suite runs on the upstream (see xiv_proxy_canary.rs).
+    crate::xiv_proxy_canary::install(&xiv_layer, &state);
     // Domain XIV API-shape columns 1 / 13 / 23 (opt-in headers; see xiv_api_shape.rs).
     let api_shape = crate::xiv_api_shape::ApiShapeState::from_env();
     api_shape.register(crate::xiv_proxy_schemas::proxy_routes());
@@ -989,6 +991,8 @@ pub async fn run_server(
     // Graceful shutdown on SIGTERM / Ctrl-C (backend idea 59): in-flight requests finish first.
     // LAT-P2: TCP_NODELAY on accepted sockets so streamed chunks are not held back by Nagle / delayed ACK.
     // Same bytes; the bind policy above is unchanged.
+    // SECURITY: `Peer` tells the outermost layer whose account is at the other end (NEXUS_ONLY_MY_ACCOUNT, CWE-306).
+    let app = app.into_make_service_with_connect_info::<nexus_p2p_profile::local_gate::Peer>();
     axum::serve(listener, app)
         .tcp_nodelay(true)
         .with_graceful_shutdown(shutdown_signal())

@@ -260,6 +260,7 @@ export function SettingsShare() {
               type="file"
               accept="application/json,.json,.txt"
               className="sr-only"
+              tabIndex={-1}
               aria-label="Settings file to import"
               onChange={(e) => {
                 const f = e.target.files?.[0];

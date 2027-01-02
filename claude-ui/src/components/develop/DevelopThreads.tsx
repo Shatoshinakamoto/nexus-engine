@@ -100,7 +100,8 @@ import { ComparePane } from "./DevelopCompare";
 import { ChangesCard } from "./DevelopChanges";
 import { FILE_PROMPT, parseFileChanges, stripFileBlocks } from "../../lib/fileChanges";
 import { endCompare } from "../../lib/compare";
-import { canRecord, speakPieces, speechPieces, startRecording, toBase64, type Recording, type Speaking } from "../../lib/voice";
+import { canRecord } from "../../lib/voice";
+import { useDictation, useReadAloud } from "../../lib/useVoice";
 
 const STATUS_TONE = { active: "ok", waiting: "warn", done: "neutral", archived: "neutral" } as const;
 
@@ -210,15 +211,9 @@ export default function DevelopThreads({ board, projectId, act, selectedThread, 
     [board.threads, projectId, selectedThread, defaultModel],
   );
   const [text, setText] = useState("");
-  // Dictation (plan DEV-29): the running recording, and whether its text is being made.
-  const recording = useRef<Recording | null>(null);
-  const [voice, setVoice] = useState<"idle" | "recording" | "transcribing">("idle");
-  // Read aloud (plan DEV-29b): the turn being read and its player.
-  const speaking = useRef<Speaking | null>(null);
   // Compare (plan DEV-17): whether the pane is open, and the running comparison conversation.
   const [compareOpen, setCompareOpen] = useState(false);
   const [compareId, setCompareId] = useState<string | null>(null);
-  const [speakingTurn, setSpeakingTurn] = useState<string | null>(null);
   // What this chat's answers changed, and what waits for the person (views/developReplies.ts, also while it is closed).
   const notice = useNotices().get(thread?.id ?? "");
   const lastApplied = notice?.applied ?? null;
@@ -676,74 +671,12 @@ export default function DevelopThreads({ board, projectId, act, selectedThread, 
     return true;
   };
 
-  /**
-   * Starts or ends dictation. Start: the shell opens the microphone window (asking once per run), then the page
-   * records. End: the recording becomes WAV, the microphone window closes, and the local runtime's text is added
-   * to the message box (never sent by itself).
-   */
-  const finishDictation = async () => {
-    const rec = recording.current;
-    recording.current = null;
-    if (!rec) return;
-    setVoice("transcribing");
-    const wav = await rec.stop();
-    void bridge.voice.arm(false);
-    const r = await bridge.voice.transcribe(toBase64(wav));
-    setVoice("idle");
-    if (!r.ok) {
-      toast("info", "Dictation did not work", r.error);
-      return;
-    }
-    if (!r.text) {
-      toast("info", "Nothing was heard", "Try again a little closer to the microphone.");
-      return;
-    }
-    setText((t) => (t.trim() ? `${t.trimEnd()} ${r.text}` : r.text));
+  // Dictation adds the words to the message box (never sent by itself); one answer at a time is read aloud.
+  const { state: voice, toggle: toggleDictation } = useDictation(bridge, (words) => {
+    setText((t) => (t.trim() ? `${t.trimEnd()} ${words}` : words));
     composerRef.current?.focus();
-  };
-  const toggleDictation = async () => {
-    if (voice === "transcribing") return;
-    if (recording.current) {
-      await finishDictation();
-      return;
-    }
-    const armed = await bridge.voice.arm(true);
-    if (!armed.ok) {
-      if (armed.code !== "E_DECLINED") toast("info", "The microphone is off", armed.error);
-      return;
-    }
-    try {
-      recording.current = await startRecording(() => void finishDictation());
-      setVoice("recording");
-    } catch {
-      void bridge.voice.arm(false);
-      toast("info", "The microphone could not be opened", "Check that a microphone is connected and that the system allows NEXUS Desktop to use it.");
-    }
-  };
-  /**
-   * Reads an answer aloud through the local runtime, or stops the one being read. Code blocks are not read.
-   */
-  const toggleReadAloud = (turnId: string, answer: string) => {
-    const wasThis = speakingTurn === turnId;
-    speaking.current?.stop();
-    speaking.current = null;
-    setSpeakingTurn(null);
-    if (wasThis) return;
-    const pieces = speechPieces(answer);
-    if (!pieces.length) {
-      toast("info", "Nothing to read aloud", "This answer has no text outside code blocks.");
-      return;
-    }
-    const player = speakPieces(pieces, (t) => bridge.voice.speak(t));
-    speaking.current = player;
-    setSpeakingTurn(turnId);
-    void player.done.then((r) => {
-      if (speaking.current !== player) return;
-      speaking.current = null;
-      setSpeakingTurn(null);
-      if (!r.ok) toast("info", "Read aloud did not work", r.error);
-    });
-  };
+  });
+  const { reading: speakingTurn, toggle: toggleReadAloud } = useReadAloud(bridge);
   // A comparison left open when the chat changes or closes is stopped and removed (no stray conversation).
   const compareRef = useRef<{ conv: string; id: string } | null>(null);
   compareRef.current = compareId && conv ? { conv: conv.id, id: compareId } : null;
@@ -756,23 +689,6 @@ export default function DevelopThreads({ board, projectId, act, selectedThread, 
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [thread?.id],
-  );
-  useEffect(
-    () => () => {
-      speaking.current?.stop();
-      speaking.current = null;
-    },
-    [],
-  );
-  useEffect(
-    () => () => {
-      if (recording.current) {
-        recording.current.cancel();
-        void bridge.voice.arm(false);
-      }
-      recording.current = null;
-    },
-    [],
   );
 
   const submit = () => {
@@ -1439,6 +1355,7 @@ export default function DevelopThreads({ board, projectId, act, selectedThread, 
             type="file"
             multiple
             className="sr-only"
+            tabIndex={-1}
             aria-label="Attach files"
             accept="image/*,.md,.txt,.rs,.ts,.tsx,.js,.jsx,.mjs,.py,.json,.toml,.yaml,.yml,.csv,.html,.css,.sh,.ps1,.go,.java,.c,.h,.cpp,.hpp,.sql,.xml,.log"
             onChange={(e) => {

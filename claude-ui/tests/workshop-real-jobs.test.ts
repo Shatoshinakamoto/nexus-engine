@@ -6,8 +6,9 @@
  * Security: malicious inputs (path-like job ids, bad output names, unknown policies) must be refused (CWE-20, CWE-22).
  */
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { CONVERT_POLICIES, convertRequest, fuseRequest, isNexusContainerFormat, jobIsTerminal } from "../src/lib/unxModels";
+import { CONVERT_POLICIES, QUALITY_LIMITS, convertRequest, heldConversion, fuseRequest, isNexusContainerFormat, jobIsTerminal } from "../src/lib/unxModels";
 import { RUNTIME_ENDPOINTS, resolveEndpoint } from "../src/shared/endpoints.ts";
 import { SENSITIVE_RUNTIME_ACTIONS } from "../src/bridge/types.ts";
 
@@ -63,4 +64,26 @@ test("job endpoints: fuse is confirmed, job ids are strict", () => {
     assert.throws(() => resolveEndpoint(RUNTIME_ENDPOINTS, "jobGet", { job_id: bad }), String(bad));
   assert.equal(jobIsTerminal("completed"), true);
   assert.equal(jobIsTerminal("running"), false);
+});
+
+test("UIX-20: the shown quality limits are the runtime's, and a held conversion is read from its own sentence", () => {
+  const root = new URL("../../", import.meta.url);
+  const rows = JSON.parse(readFileSync(new URL("registry/unx-fidelity-thresholds.json", root), "utf8")).thresholds as { policy: string; min_mean_cosine_similarity: number | null }[];
+  for (const p of CONVERT_POLICIES) assert.equal(QUALITY_LIMITS[p], rows.find((r) => r.policy === p)?.min_mean_cosine_similarity, p);
+  const rust = readFileSync(new URL("crates/nexus-runtime/src/fidelity_gate.rs", root), "utf8").replace(/\\\n\s*/g, "");
+  assert.match(rust, /measured a mean cosine similarity of \{m:\.4\}, below the \{t:\.4\} threshold/);
+  assert.match(rust, /against the \{t:\.4\} threshold/);
+  const tail = " threshold for policy 'q4_0'; the output was not committed. Re-run with accept_low_fidelity=true to accept it";
+  assert.deepEqual(heldConversion(`the conversion measured a mean cosine similarity of 0.9120, below the 0.9800${tail}`), { measured: 0.912, limit: 0.98 });
+  assert.deepEqual(heldConversion(`the conversion produced no fidelity metrics, so it cannot be checked against the 0.9800${tail}`), { measured: null, limit: 0.98 });
+  for (const other of [undefined, "", "the conversion failed (bad header)", 3]) assert.equal(heldConversion(other), null);
+});
+
+test("UIX-20: a stricter limit and 'keep it anyway' are sent only when chosen", () => {
+  const plain = convertRequest("/m/a.gguf", "a", "q4_0", "nexus-v1");
+  assert.equal("accept_low_fidelity" in plain || "min_mean_cosine_similarity" in plain, false);
+  const kept = convertRequest("/m/a.gguf", "a", "q4_0", "nxm-v2", { min: 0.99, keepAnyway: true });
+  assert.equal(kept.accept_low_fidelity, true);
+  assert.equal(kept.min_mean_cosine_similarity, 0.99);
+  for (const bad of [-1, 2, Number.NaN]) assert.throws(() => convertRequest("/m/a.gguf", "a", "q4_0", "nexus-v1", { min: bad }));
 });

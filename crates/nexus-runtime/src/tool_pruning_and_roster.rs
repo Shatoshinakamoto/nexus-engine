@@ -1,3 +1,4 @@
+//! **Not connected (PRC-78):** no program, route or page uses this module yet; only its tests or examples do.
 // =============================================================================
 // File: crates/nexus-runtime/src/tool_pruning_and_roster.rs
 // Purpose: Pure-Rust, bounded runtime helpers for TokenEconomizer cost control

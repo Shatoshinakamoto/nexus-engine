@@ -16,20 +16,29 @@
 import { memo, useEffect, useMemo, useRef, useState } from "react";
 import { Icon } from "../components/Icon";
 import { Badge, Button, CodeBlock, Dialog, Drawer, EmptyState, Field, Input, KeyValues, Select, Sparkline, Tabs, TextArea, fmtDuration, fmtNumber, fmtRelative } from "../components/ui";
+import { NumberInput } from "../components/pickers";
+import { ProjectBar } from "../components/ChatProjects";
+import { moveChat, projectOf, projectText } from "../lib/chatProjects";
+import { TEMPERATURES, TOP_PS } from "../lib/pickers";
 import { asLoad, useBridge } from "../lib/bridge-context";
 import { DocumentAnswer } from "../components/DocumentAnswer";
 import { splitThinking } from "../lib/develop";
 import { keepWarmEnabled } from "../lib/layoutPrefs";
-import { nxdbChoices, nxdbPickerOptions, activeStream, appendDocumentAnswer, canUndo, conversationMarkdown, deleteConversation, initialChatModel, injectMessage, KEEP_GOING_TOKENS, keepGoing, newConversation, queuedFollowUps, renameConversation, retryLast, sendMessage, setConversationModel, undoLastMessage, warmModel, type AddKind } from "../lib/chat";
+import { nxdbChoices, nxdbPickerOptions, activeStream, appendDocumentAnswer, canUndo, conversationMarkdown, deleteConversation, initialChatModel, injectMessage, KEEP_GOING_TOKENS, keepGoing, newConversation, queuedFollowUps, renameConversation, retryLast, sendMessage, setConversationModel, undoLastMessage, warmModel, type AddKind, askAndWait } from "../lib/chat";
+import { addonsFor, readAddons } from "../lib/chatAddons";
 import { findLoaded, parseLoaded } from "../lib/loadedModels";
+import { chatSettings, DEFAULT_TOP_P, savedFor, settingsChips } from "../lib/hubModels";
 import { Markdown } from "../lib/markdown";
 import { coverage, HIGHLIGHT_TEXT, segments, type EpiSpan } from "../lib/confidence";
-import { setState, toast, useApp, useAsync, type ChatTurn } from "../lib/store";
+import { getState, setState, toast, useApp, useAsync, type ChatTurn } from "../lib/store";
+import { canRecord } from "../lib/voice";
+import { useDictation, useReadAloud, useTalk } from "../lib/useVoice";
+import type { TalkStep } from "../lib/talk";
 import { MAX_IMAGES_PER_MESSAGE, toPngAttachment, type AttachedImage } from "../lib/images";
 import { WorkspacePanel } from "../components/WorkspacePanel";
 import { DirectLoadQuick, isDirectFormat } from "../components/DirectLoad";
 import { BlindCompare, PresetsPanel, SplitChat } from "../components/ChatPlus";
-import { branchConversation, editAndContinue, isLocalModel, listableConversations, openSplit, turnStatsText } from "../lib/chatPlus";
+import { branchConversation, editAndContinue, goBackTo, isLocalModel, laterTurns, listableConversations, openSplit, putBack, turnStatsText, writers, type EarlierChat } from "../lib/chatPlus";
 
 const VISION_RE = /vision|\bvl\b|llava|minicpm|pixtral|gemma-?3|gemma3|qwen2\.5-vl|qwen3-?vl|moondream|mmproj/i;
 const QUICK_MODES = [
@@ -235,6 +244,11 @@ type MessageProps = {
   onBranch?: () => void;
   /** NTI-35: edit this message and continue from it. */
   onEdit?: () => void;
+  /** UIX-22: remove what comes after this message; absent on the last one. */
+  onGoBack?: () => void;
+  /** UIX-39: read this answer aloud, or stop. */
+  reading?: boolean;
+  onRead?: () => void;
 };
 
 /**
@@ -250,7 +264,7 @@ type MessageProps = {
 // themselves are new on every render and are compared only by presence.
 const MemoMessage = memo(
   Message,
-  (a: MessageProps, b: MessageProps) => a.turn === b.turn && a.isLatestAssistant === b.isLatestAssistant && !a.onEdit === !b.onEdit,
+  (a: MessageProps, b: MessageProps) => a.turn === b.turn && a.isLatestAssistant === b.isLatestAssistant && !a.onEdit === !b.onEdit && !a.onGoBack === !b.onGoBack && a.reading === b.reading,
 );
 
 /**
@@ -284,7 +298,7 @@ function ConfidenceText({ text, spans }: { text: string; spans: EpiSpan[] }) {
   );
 }
 
-function Message({ turn, isLatestAssistant, onInspect, onRetry, onRegenerate, onBranch, onEdit }: MessageProps) {
+function Message({ turn, isLatestAssistant, onInspect, onRetry, onRegenerate, onBranch, onEdit, onGoBack, reading, onRead }: MessageProps) {
   const showReceipts = useApp((s) => s.config?.chat.showReceipts ?? true);
   const assistant = turn.role === "assistant";
   return (
@@ -298,6 +312,8 @@ function Message({ turn, isLatestAssistant, onInspect, onRetry, onRegenerate, on
           {/* NSR-17: say so when the answer came from another model than the one asked for, or from the demo backend. */}
           {assistant && turn.servedModel && turn.model && turn.servedModel !== turn.model ? <span className="muted small">(asked for {turn.model}) </span> : null}
           {assistant && turn.upstream === "mock" ? <Badge tone="warn">demo reply</Badge> : null}{" "}
+          {/* UIX-22: an answer the person changed is no longer only the model's words. */}
+          {assistant && turn.editedAt ? <Badge tone="info">changed by you</Badge> : null}{" "}
           <span className="muted small">{fmtRelative(turn.ts)}</span>
         </div>
         <div className="msg-content">
@@ -350,10 +366,58 @@ function Message({ turn, isLatestAssistant, onInspect, onRetry, onRegenerate, on
                 Branch
               </Button>
             ) : null}
+            {assistant && onRead && turn.content && !turn.error ? (
+              <Button size="sm" variant="ghost" icon={reading ? "stop" : "volume"} aria-pressed={reading} onClick={onRead}>
+                {reading ? "Stop reading" : "Read aloud"}
+              </Button>
+            ) : null}
+            {onGoBack ? (
+              <Button size="sm" variant="ghost" icon="undo" onClick={onGoBack}>
+                Go back to here
+              </Button>
+            ) : null}
           </div>
         ) : null}
       </div>
     </article>
+  );
+}
+
+const TALK_TEXT: Record<TalkStep, string> = {
+  listening: "Listening. Say something, and pause when you are done.",
+  hearing: "Listening to you…",
+  thinking: "Thinking about the answer. The microphone is off.",
+  speaking: "Reading the answer aloud. The microphone is off.",
+};
+
+/** What a spoken conversation is doing, with the ways to end it (UIX-39). */
+function TalkBar({ step, onInterrupt, onEnd }: { step: TalkStep; onInterrupt: () => void; onEnd: () => void }) {
+  return (
+    <div className="row" style={{ marginBottom: 8 }}>
+      <Badge tone={step === "listening" || step === "hearing" ? "ok" : "info"} icon={step === "speaking" ? "volume" : step === "thinking" ? "activity" : "mic"}>{step === "thinking" || step === "speaking" ? "Microphone off" : "Microphone on"}</Badge>
+      <span className="small" role="status" style={{ flex: 1 }}>{TALK_TEXT[step]}</span>
+      {step === "speaking" ? <Button size="sm" icon="mic" onClick={onInterrupt}>Skip and speak</Button> : null}
+      <Button size="sm" icon="stop" onClick={onEnd}>End conversation</Button>
+    </div>
+  );
+}
+
+/** The messages that a change would remove, shown before it happens (UIX-22). */
+function Leaving({ turns }: { turns: ChatTurn[] }) {
+  if (turns.length === 0) return null;
+  return (
+    <div className="stack" style={{ gap: 6, margin: "8px 0" }}>
+      <strong className="small">{`${turns.length === 1 ? "This message goes" : `These ${turns.length} messages go`}:`}</strong>
+      <ul className="checklist" style={{ maxHeight: 220, overflow: "auto" }} tabIndex={0} aria-label="Messages that go">
+        {turns.map((t) => (
+          <li key={t.id}>
+            <span className="small" style={{ flex: 1, minWidth: 0, overflowWrap: "anywhere" }}>
+              <strong>{t.role === "user" ? "You" : "Answer"}:</strong> {[...t.content].slice(0, 120).join("")}{[...t.content].length > 120 ? "…" : ""}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }
 
@@ -371,15 +435,21 @@ export function ChatView() {
   const [filter, setFilter] = useState("");
   const [inspect, setInspect] = useState<ChatTurn | null>(null);
   const [renaming, setRenaming] = useState<string | null>(null);
+  const [movingTo, setMovingTo] = useState("");
   const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
   const [workspaceOpen, setWorkspaceOpen] = useState(false);
   const [documentOpen, setDocumentOpen] = useState(false);
   const [paramsOpen, setParamsOpen] = useState(false);
-  const [systemPrompt, setSystemPrompt] = useState("");
-  const [topP, setTopP] = useState("0.92");
+  // `null` = nothing typed in this window: the settings saved for the model in My Models count (lib/hubModels).
+  const [typedPrompt, setSystemPrompt] = useState<string | null>(null);
+  const [typedTopP, setTopP] = useState<string | null>(null);
   // NTI-35: per-chat temperature (starts from Settings; a preset can change it for this window).
   const [tempOverride, setTempOverride] = useState<string | null>(null);
   const [editing, setEditing] = useState<{ turnId: string; text: string; assistant: boolean } | null>(null);
+  // UIX-22: the message to go back to (asks first), the chat as it was before the last removal, and "Who wrote what".
+  const [goingBack, setGoingBack] = useState<string | null>(null);
+  const [earlier, setEarlier] = useState<EarlierChat | null>(null);
+  const [whoOpen, setWhoOpen] = useState(false);
   const [splitPick, setSplitPick] = useState<string | null>(null);
   const [splitRight, setSplitRight] = useState<string | null>(null);
   const [blindOpen, setBlindOpen] = useState(false);
@@ -389,6 +459,16 @@ export function ChatView() {
   // a store bound to the model when its auto_bound switch is on).
   const [nxdbStore, setNxdbStore] = useState("");
   const [attachedImages, setAttachedImages] = useState<AttachedImage[]>([]);
+  // LTX-D2: pictures handed over by Studio's "Ask about this". They only wait beside the message box, like picked files.
+  const handedOver = useApp((s) => s.chatPictures);
+  useEffect(() => {
+    // Read from the store, not from this render, so a second run of the effect finds nothing left to take.
+    const waiting = getState().chatPictures;
+    if (!waiting.length) return;
+    setAttachedImages((cur) => [...cur, ...waiting].slice(-MAX_IMAGES_PER_MESSAGE));
+    setState({ chatPictures: [] });
+    textRef.current?.focus();
+  }, [handedOver]);
   const [quickMode, setQuickMode] = useState(activeMode);
   const [quickTier, setQuickTier] = useState(activeTier);
   const imageInputRef = useRef<HTMLInputElement>(null);
@@ -396,8 +476,16 @@ export function ChatView() {
   const textRef = useRef<HTMLTextAreaElement>(null);
 
   const conv = conversations.find((c) => c.id === activeId) ?? null;
-  const parsedTemp = tempOverride === null ? NaN : Number(tempOverride);
-  const temperature = Number.isFinite(parsedTemp) && parsedTemp >= 0 && parsedTemp <= 2 ? parsedTemp : configTemperature;
+  // UIX-19: the project of this chat, or of the next one. What was set for one project never stays for another.
+  const projects = useApp((s) => s.projects);
+  const activeProject = useApp((s) => s.activeProject);
+  const project = projectOf(projects, conv, activeProject);
+  const material = useMemo(() => projectText(project), [project]);
+  useEffect(() => {
+    setSystemPrompt(null);
+    setTempOverride(project?.temperature == null ? null : String(project.temperature));
+    setNxdbStore(project?.store ?? "");
+  }, [project]);
   const streaming = conv ? conv.turns.some((t) => t.streaming) : false;
   // MPI-12: while a reply streams and accepts added messages, the composer adds to it instead of waiting.
   const injectMode = conv?.turns.find((t) => t.streaming)?.injectMode ?? null;
@@ -406,6 +494,14 @@ export function ChatView() {
   const [addKind, setAddKind] = useState<AddKind>("now");
   const selectedModel = conv?.model ?? defaultModel;
   const visionCapable = VISION_RE.test(selectedModel);
+  // The settings saved per model in My Models. Read again when the model changes, so an edit there counts here.
+  const savedPrefs = useAsync(async () => {
+    const r = await bridge.modelPrefs.get();
+    return { ok: true as const, data: r.ok ? r.models : {} };
+  }, [selectedModel]);
+  const saved = savedFor(savedPrefs.data ?? {}, selectedModel);
+  const { temperature, topP, systemPrompt } = chatSettings({ temperature: tempOverride, topP: typedTopP, systemPrompt: typedPrompt }, saved, configTemperature);
+  const savedChips = settingsChips({ temperature: saved?.temperature, topP: saved?.topP, systemPrompt: saved?.systemPrompt });
 
   const [modelsVersion, setModelsVersion] = useState(0);
   // Names of models the runtime loads directly (GGUF / safetensors / Ollama / LM Studio, NFL-1), for the picker badge.
@@ -425,6 +521,16 @@ export function ChatView() {
     return { ok: true as const, data: nxdbChoices(r.ok ? r.data : null) };
   }, [proxyState]);
 
+  // UIX-23: the add-ons in memory for the model of this chat; the picker shows only when there is one.
+  const addonList = useAsync(async () => {
+    const r = await bridge.runtime.call("adapterLibrary");
+    return { ok: true as const, data: r.ok ? readAddons(r.data) : [] };
+  }, [proxyState, conv?.id]);
+  const [addon, setAddon] = useState("");
+  const addons = useMemo(() => addonsFor(addonList.data ?? [], selectedModel), [addonList.data, selectedModel]);
+  // An add-on belongs to one model, and is chosen for one chat.
+  useEffect(() => setAddon(""), [conv?.id, selectedModel]);
+
   const modelOptions = useMemo(() => {
     const names = new Set(models.data ?? []);
     if (conv?.model) names.add(conv.model);
@@ -441,7 +547,8 @@ export function ChatView() {
     if (served.some((n) => bare(n) === bare(conv.model))) return null;
     return { model: conv.model, suggestion: initialChatModel(defaultModel, served) };
   }, [models.data, conv?.id, conv?.model, defaultModel]);
-  const startModel = initialChatModel(defaultModel, models.data);
+  const startModel = initialChatModel(projectOf(projects, null, activeProject)?.model || defaultModel, models.data);
+  const startChat = () => newConversation(startModel, activeProject ?? undefined);
 
   // NSR-16: what is in memory right now, refreshed on window focus, after each turn ends and every 30 s. The proxy's
   // /api/ps lists the models of the native runtime and of Ollama. Only names are read; sizes are not shown here.
@@ -515,6 +622,26 @@ export function ChatView() {
     else if (r.text && !draft.trim()) setDraft(r.text);
   };
 
+  const parsedTopP = Number(topP);
+  /** The settings that every way of asking shares, so that asking again or comparing gives the same conditions. */
+  const basics = {
+    temperature,
+    top_p: Number.isFinite(parsedTopP) && parsedTopP > 0 && parsedTopP <= 1 ? parsedTopP : undefined,
+    systemPrompt: systemPrompt.trim() || undefined,
+    projectText: material || undefined,
+  };
+  const sendOptions = () => ({
+    ...basics,
+    confidence: confidenceOn && directNames.has(conv?.model ?? modelOptions[0]?.value ?? defaultModel),
+    nxdbStore: nxdbStore && (nxdbStores.data?.names ?? []).includes(nxdbStore) ? nxdbStore : undefined,
+    // One that left memory with its model is still sent: the refusal says so, instead of an answer without it.
+    adapter: addon || undefined,
+  });
+
+  // A finished message is not drawn again (MemoMessage), so its buttons read the settings of now through this.
+  const latestOptions = useRef(sendOptions);
+  latestOptions.current = sendOptions;
+
   const send = () => {
     const text = draft.trim();
     if (streaming && injectMode && text) {
@@ -522,22 +649,37 @@ export function ChatView() {
       return;
     }
     if (!text || streaming) return;
-    const id = conv?.id ?? newConversation(startModel);
+    const id = conv?.id ?? startChat();
     // The note keeps the chat history readable; the pictures themselves are sent as PNG (lib/images.ts).
     const imgPrefix = attachedImages.length > 0 ? `[Attached images: ${attachedImages.map((x) => `${x.name} (${Math.round(x.bytes / 1024)} KiB)`).join(", ")}]\n` : "";
-    const parsedTopP = Number(topP);
     const images = attachedImages.map((x) => x.png);
     setDraft("");
     setAttachedImages([]);
-    void sendMessage(bridge, id, `${imgPrefix}${text}`, {
-      temperature,
-      top_p: Number.isFinite(parsedTopP) && parsedTopP > 0 && parsedTopP <= 1 ? parsedTopP : undefined,
-      systemPrompt: systemPrompt.trim() || undefined,
-      images: images.length ? images : undefined,
-      confidence: confidenceOn && directNames.has(conv?.model ?? modelOptions[0]?.value ?? defaultModel),
-      nxdbStore: nxdbStore && (nxdbStores.data?.names ?? []).includes(nxdbStore) ? nxdbStore : undefined,
-    });
+    void sendMessage(bridge, id, `${imgPrefix}${text}`, { ...sendOptions(), images: images.length ? images : undefined });
   };
+
+  // UIX-39: speak instead of typing. Dictate fills the message box; Talk sends by itself and reads the answer aloud.
+  const dictation = useDictation(bridge, (words) => {
+    setDraft((d) => (d.trim() ? `${d.trimEnd()} ${words}` : words).slice(0, 100_000));
+    textRef.current?.focus();
+  });
+  const aloud = useReadAloud(bridge);
+  /** The chat that a spoken conversation belongs to. */
+  const talkChat = useRef<string | null>(null);
+  const talk = useTalk(bridge, async (words, signal) => (talkChat.current ? splitThinking(await askAndWait(bridge, talkChat.current, words, latestOptions.current(), signal)).answer : ""));
+  const startTalking = () => {
+    aloud.stop();
+    talkChat.current = conv?.id ?? startChat();
+    talk.start();
+  };
+  // SECURITY: another chat never gets words that were meant for this one, so opening one ends the conversation.
+  const endTalk = talk.end;
+  useEffect(() => {
+    if (talkChat.current && activeId !== talkChat.current) {
+      talkChat.current = null;
+      endTalk();
+    }
+  }, [activeId, endTalk]);
 
   // The picker follows the proxy's real setting whenever it changes (config loaded late, changed in Settings).
   useEffect(() => setQuickMode(activeMode), [activeMode]);
@@ -578,6 +720,7 @@ export function ChatView() {
   };
 
   const shown = listableConversations(conversations)
+    .filter((c) => !activeProject || c.projectId === activeProject)
     .filter((c) => c.title.toLowerCase().includes(filter.toLowerCase()))
     .sort((a, b) => Number(b.pinned) - Number(a.pinned) || b.updatedAt - a.updatedAt);
 
@@ -590,8 +733,9 @@ export function ChatView() {
       <aside className="chat-list" aria-label="Conversations">
         <div className="chat-list-head">
           <Input placeholder="Search chats" aria-label="Search chats" value={filter} onChange={(e) => setFilter(e.target.value)} />
-          <Button icon="plus" label="New chat" onClick={() => newConversation(startModel)} />
+          <Button icon="plus" label="New chat" onClick={startChat} />
         </div>
+        <ProjectBar models={models.data ?? []} stores={nxdbStores.data?.names ?? []} />
         {!vaultAvailable ? <div className="small muted" style={{ padding: "0 12px 8px" }}>History is kept in memory only (secure storage unavailable).</div> : null}
         <ul>
           {shown.length === 0 ? <li className="small muted" style={{ padding: 12 }}>No conversations yet.</li> : null}
@@ -603,6 +747,7 @@ export function ChatView() {
                   {c.title}
                 </span>
                 <span className="small muted">
+                  {!activeProject && c.projectId ? `${projects.find((p) => p.id === c.projectId)?.name ?? ""} · ` : ""}
                   {c.model} · {fmtRelative(c.updatedAt)}
                 </span>
               </button>
@@ -620,8 +765,13 @@ export function ChatView() {
             options={modelOptions.length ? modelOptions : [{ value: defaultModel, label: defaultModel }]}
             onChange={(e) => (conv ? setConversationModel(conv.id, e.target.value) : undefined)}
           />
+          {project ? <Badge tone="info" icon="folder">{project.name}</Badge> : null}
           {models.error ? <Badge tone="warn">Models unavailable</Badge> : null}
-          {proxyState !== "running" && proxyState !== "external" ? <Badge tone="danger">Proxy is not running</Badge> : null}
+          {proxyState !== "running" && proxyState !== "external" ? (
+            <Button size="sm" variant="primary" icon="play" busy={proxyState === "starting"} onClick={() => void bridge.services.start("proxy").catch((e: unknown) => toast("danger", "The NEXUS proxy did not start", e instanceof Error ? e.message : String(e)))}>
+              {proxyState === "starting" ? "Starting the proxy" : "Start the NEXUS proxy"}
+            </Button>
+          ) : null}
           <span style={{ flex: 1 }} />
           <Button size="sm" variant="ghost" icon="settings" label="Generation parameters" onClick={() => setParamsOpen(true)} />
           <Button size="sm" variant="ghost" icon="folder" label="Workspace: files from a folder" onClick={() => setWorkspaceOpen(true)} />
@@ -631,7 +781,8 @@ export function ChatView() {
             <>
               <Button size="sm" variant="ghost" icon="panel" label="Split view: two models side by side" disabled={!!splitRight} onClick={() => setSplitPick("")} />
               <Button size="sm" variant="ghost" icon="download" label="Export JSON" onClick={exportJson} />
-              <Button size="sm" variant="ghost" icon="edit" label="Rename" onClick={() => setRenaming(conv.title)} />
+              <Button size="sm" variant="ghost" icon="info" label="Who wrote what" disabled={conv.turns.length === 0} onClick={() => setWhoOpen(true)} />
+              <Button size="sm" variant="ghost" icon="edit" label="Rename or move to a project" onClick={() => (setRenaming(conv.title), setMovingTo(conv.projectId ?? ""))} />
               <Button
                 size="sm"
                 variant="ghost"
@@ -687,17 +838,18 @@ export function ChatView() {
 
         <Drawer open={paramsOpen} title="Generation parameters" onClose={() => setParamsOpen(false)}>
           <div className="stack">
+            {savedChips.length ? <p className="small muted">Saved for {selectedModel} in My Models: {savedChips.join(", ")}. What you type here wins in this window.</p> : null}
             <Field label="Per-chat system prompt" htmlFor="chat-sys-prompt" hint="Sent as the first system message for this session.">
               <TextArea id="chat-sys-prompt" rows={4} maxLength={8000} placeholder="You are a concise engineering assistant." value={systemPrompt} onChange={(e) => setSystemPrompt(e.target.value)} />
             </Field>
             <Field label="top_p sampling" htmlFor="chat-top-p" hint="0.05 to 1.00">
-              <Input id="chat-top-p" type="number" min={0.05} max={1} step={0.05} value={topP} onChange={(e) => setTopP(e.target.value)} />
+              <NumberInput id="chat-top-p" type="number" min={0.05} max={1} step={0.05} value={typedTopP ?? String(topP)} onChange={(e) => setTopP(e.target.value)} choices={TOP_PS} />
             </Field>
-            <Field label="Temperature" htmlFor="chat-temp" hint="0 to 2, for this window (Settings holds the default).">
-              <Input id="chat-temp" type="number" min={0} max={2} step={0.05} value={tempOverride ?? String(configTemperature)} onChange={(e) => setTempOverride(e.target.value)} />
+            <Field label="Temperature" htmlFor="chat-temp" hint="0 to 2, for this window. The default is the model's saved value, then Settings.">
+              <NumberInput id="chat-temp" type="number" min={0} max={2} step={0.05} value={tempOverride ?? String(temperature)} onChange={(e) => setTempOverride(e.target.value)} choices={TEMPERATURES} />
             </Field>
             <PresetsPanel
-              current={{ systemPrompt, temperature, topP: Number.isFinite(Number(topP)) ? Number(topP) : 0.92 }}
+              current={{ systemPrompt, temperature, topP: topP ?? DEFAULT_TOP_P }}
               onApply={(p) => {
                 setSystemPrompt(p.systemPrompt);
                 setTempOverride(String(p.temperature));
@@ -724,7 +876,7 @@ export function ChatView() {
             <DocumentAnswer
               initialQuestion={draft.trim()}
               onAnswer={(question, text, model) => {
-                const id = conv?.id ?? newConversation(startModel);
+                const id = conv?.id ?? startChat();
                 appendDocumentAnswer(bridge, id, question, text, model);
                 setDraft("");
                 setDocumentOpen(false);
@@ -734,9 +886,9 @@ export function ChatView() {
         </Drawer>
 
         {blindOpen ? (
-          <BlindCompare bridge={bridge} models={(models.data ?? []).filter(isLocalModel)} options={{ temperature, top_p: Number.isFinite(Number(topP)) && Number(topP) > 0 && Number(topP) <= 1 ? Number(topP) : undefined, systemPrompt: systemPrompt.trim() || undefined }} onClose={() => setBlindOpen(false)} />
+          <BlindCompare bridge={bridge} models={(models.data ?? []).filter(isLocalModel)} options={basics} onClose={() => setBlindOpen(false)} />
         ) : splitRight && conv ? (
-          <SplitChat bridge={bridge} leftId={conv.id} rightId={splitRight} options={{ temperature, top_p: Number.isFinite(Number(topP)) && Number(topP) > 0 && Number(topP) <= 1 ? Number(topP) : undefined, systemPrompt: systemPrompt.trim() || undefined }} onClose={() => setSplitRight(null)} />
+          <SplitChat bridge={bridge} leftId={conv.id} rightId={splitRight} options={basics} onClose={() => setSplitRight(null)} />
         ) : (
         <>
         <div className="chat-scroll" ref={scrollRef}>
@@ -746,16 +898,19 @@ export function ChatView() {
                 Messages go through the NEXUS proxy on this computer. Under each reply you will see how many prompt tokens context packing saved.
               </EmptyState>
             ) : (
-              conv.turns.map((t) => (
+              conv.turns.map((t, i) => (
                 <MemoMessage
                   key={t.id}
                   turn={t}
                   isLatestAssistant={t.id === latestAssistantId}
                   onInspect={() => setInspect(t)}
-                  onRetry={() => void retryLast(bridge, conv.id)}
-                  onRegenerate={() => void retryLast(bridge, conv.id)}
+                  onRetry={() => void retryLast(bridge, conv.id, latestOptions.current())}
+                  onRegenerate={() => void retryLast(bridge, conv.id, latestOptions.current())}
                   onBranch={() => void branchConversation(bridge, conv.id, t.id)}
                   onEdit={streaming || t.error ? undefined : () => setEditing({ turnId: t.id, text: t.content, assistant: t.role === "assistant" })}
+                  reading={aloud.reading === t.id}
+                  onRead={() => aloud.toggle(t.id, splitThinking(t.content).answer)}
+                  onGoBack={streaming || i === conv.turns.length - 1 ? undefined : () => setGoingBack(t.id)}
                 />
               ))
             )}
@@ -763,6 +918,24 @@ export function ChatView() {
         </div>
 
         <div className="composer">
+          {earlier && conv?.id === earlier.convId && !streaming ? (
+            <div className="row small" role="status" style={{ marginBottom: 8 }}>
+              <span className="muted">{earlier.done}</span>
+              <Button
+                size="sm"
+                icon="undo"
+                onClick={() => {
+                  const where = putBack(bridge, earlier);
+                  setEarlier(null);
+                  if (where === "new") toast("ok", "The earlier version is open", "This chat went on since, so the earlier messages are in a chat of their own.");
+                }}
+              >
+                Put it back
+              </Button>
+              <Button size="sm" variant="ghost" icon="x" label="Keep the change" onClick={() => setEarlier(null)} />
+            </div>
+          ) : null}
+          {talk.step ? <TalkBar step={talk.step} onInterrupt={talk.interrupt} onEnd={talk.end} /> : null}
           <div className="composer-box">
             <textarea
               ref={textRef}
@@ -799,6 +972,7 @@ export function ChatView() {
               accept="image/*"
               multiple
               className="sr-only"
+              tabIndex={-1}
               aria-label="Attach image"
               onChange={(e) => {
                 const files = Array.from(e.target.files ?? []).slice(0, MAX_IMAGES_PER_MESSAGE);
@@ -816,6 +990,32 @@ export function ChatView() {
               <Button size="sm" variant="ghost" icon="upload" onClick={() => imageInputRef.current?.click()} title={visionCapable ? "Attach image for vision turn" : "Selected model may not support vision"}>
                 Image
               </Button>
+              {canRecord() ? (
+                <>
+                  <Button
+                    size="sm"
+                    variant={dictation.state === "recording" ? "primary" : "ghost"}
+                    icon={dictation.state === "recording" ? "stop" : "mic"}
+                    busy={dictation.state === "transcribing"}
+                    disabled={talk.step !== null}
+                    aria-pressed={dictation.state === "recording"}
+                    title="Speak, and the words go into the message box"
+                    onClick={() => void dictation.toggle()}
+                  >
+                    {dictation.state === "recording" ? "Stop dictation" : "Dictate"}
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    icon="volume"
+                    disabled={talk.step !== null || streaming || dictation.state !== "idle"}
+                    title="Speak with the model: it answers aloud and listens again"
+                    onClick={startTalking}
+                  >
+                    Talk
+                  </Button>
+                </>
+              ) : null}
               <span className="small muted">Temperature {temperature} · {quickMode.replace(/_/g, " ")}</span>
               {directNames.has(selectedModel) ? (
                 <label className="small" title="Colour the reply: green = copied word for word from what you gave, yellow = inferred, red = speculative (NEXUS runtime models)">
@@ -831,6 +1031,16 @@ export function ChatView() {
                   // NXDB-PC-26: a fixed width (the shared .select style is width 100 %), so Send / Stop stay in view.
                   style={{ width: 190, maxWidth: "30%", flex: "0 0 auto" }}
                   options={nxdbPickerOptions(nxdbStores.data ?? { names: [], auto: {} }, selectedModel)}
+                />
+              ) : null}
+              {addons.length > 0 || addon ? (
+                <Select
+                  aria-label="Add-on"
+                  title="Answer this chat with an add-on of the model (Models › Model Workshop › Train LoRA)"
+                  value={addon}
+                  onChange={(e) => setAddon(e.target.value)}
+                  style={{ width: 190, maxWidth: "30%", flex: "0 0 auto" }}
+                  options={[{ value: "", label: "No add-on" }, ...addons.map((a) => ({ value: a.id, label: a.name })), ...(addon && !addons.some((a) => a.id === addon) ? [{ value: addon, label: "Not in memory any more" }] : [])]}
                 />
               ) : null}
               <span style={{ flex: 1 }} />
@@ -917,7 +1127,7 @@ export function ChatView() {
 
       <Dialog
         open={renaming !== null}
-        title="Rename chat"
+        title="Name and project"
         onClose={() => setRenaming(null)}
         footer={
           <>
@@ -925,7 +1135,10 @@ export function ChatView() {
             <Button
               variant="primary"
               onClick={() => {
-                if (conv && renaming !== null) renameConversation(bridge, conv.id, renaming);
+                if (conv && renaming !== null) {
+                  renameConversation(bridge, conv.id, renaming);
+                  if (movingTo !== (conv.projectId ?? "")) moveChat(bridge, conv.id, movingTo || null);
+                }
                 setRenaming(null);
               }}
             >
@@ -934,7 +1147,14 @@ export function ChatView() {
           </>
         }
       >
-        <Input aria-label="Title" value={renaming ?? ""} maxLength={120} onChange={(e) => setRenaming(e.target.value)} />
+        <div className="stack">
+          <Field label="Title" htmlFor="chat-title">
+            <Input id="chat-title" value={renaming ?? ""} maxLength={120} onChange={(e) => setRenaming(e.target.value)} />
+          </Field>
+          <Field label="Project" htmlFor="chat-project" hint="The next messages of this chat get the instructions and texts of the project.">
+            <Select id="chat-project" value={movingTo} options={[{ value: "", label: "No project" }, ...projects.map((p) => ({ value: p.id, label: p.name }))]} onChange={(e) => setMovingTo(e.target.value)} />
+          </Field>
+        </div>
       </Dialog>
 
       <Dialog
@@ -951,7 +1171,8 @@ export function ChatView() {
                 if (!conv || !editing) return;
                 const e = editing;
                 setEditing(null);
-                void editAndContinue(bridge, conv.id, e.turnId, e.text, { temperature, top_p: Number.isFinite(Number(topP)) && Number(topP) > 0 && Number(topP) <= 1 ? Number(topP) : undefined, systemPrompt: systemPrompt.trim() || undefined }).then((r) => {
+                void editAndContinue(bridge, conv.id, e.turnId, e.text, basics).then((r) => {
+                  if (r.earlier) setEarlier(r.earlier);
                   if (!r.ok) toast("danger", "Edit not applied", r.error);
                 });
               }}
@@ -964,9 +1185,44 @@ export function ChatView() {
         <div className="small muted" style={{ marginBottom: 6 }}>
           {editing?.assistant
             ? "The answer is changed in place; the next message builds on your version."
-            : "Messages after this one are removed and the model answers your edited message again. Use Branch to keep the old ones."}
+            : "The model answers your edited message again. You can put the old messages back afterwards."}
         </div>
+        {conv && editing && !editing.assistant ? <Leaving turns={laterTurns(conv.id, editing.turnId)} /> : null}
         <TextArea aria-label="Message text" rows={8} maxLength={100_000} value={editing?.text ?? ""} onChange={(e) => setEditing((x) => (x ? { ...x, text: e.target.value } : x))} />
+      </Dialog>
+
+      <Dialog
+        open={goingBack !== null}
+        title="Go back to here"
+        onClose={() => setGoingBack(null)}
+        footer={
+          <>
+            <Button onClick={() => setGoingBack(null)}>Cancel</Button>
+            <Button
+              variant="primary"
+              onClick={() => {
+                if (conv && goingBack) setEarlier(goBackTo(bridge, conv.id, goingBack));
+                setGoingBack(null);
+              }}
+            >
+              Go back
+            </Button>
+          </>
+        }
+      >
+        <div className="small muted">Your next message goes on from the chosen one. You can put the removed messages back until you close the app.</div>
+        {conv && goingBack ? <Leaving turns={laterTurns(conv.id, goingBack)} /> : null}
+      </Dialog>
+
+      <Dialog open={whoOpen} title="Who wrote what" onClose={() => setWhoOpen(false)}>
+        <ul className="checklist">
+          {writers(conv?.turns ?? []).map((w) => (
+            <li key={w.who}>
+              <strong style={{ flex: 1, overflowWrap: "anywhere" }}>{w.who}</strong>
+              <span className="small muted">{`${w.messages} message${w.messages === 1 ? "" : "s"}, ${w.chars.toLocaleString()} characters`}</span>
+            </li>
+          ))}
+        </ul>
       </Dialog>
 
       <Dialog

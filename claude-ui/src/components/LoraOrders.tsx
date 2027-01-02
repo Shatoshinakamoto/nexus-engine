@@ -19,6 +19,7 @@ import { asLoad, useBridge } from "../lib/bridge-context";
 import { orderBody, orderText, TRAIN_PLACES, type OrderForm, type OrdersView, type OrderView, type TrainPlace } from "../lib/loraOrders";
 import { toast, useAsync } from "../lib/store";
 import { PathPicker } from "./PathPicker";
+import { NumberInput } from "./pickers";
 import { TaskStatus, useRuntimeTask } from "./TaskStatus";
 import { Badge, Button, Callout, Field, Input, Segmented, Select, Switch, TableWrap, TextArea } from "./ui";
 
@@ -67,7 +68,9 @@ export function LoraOrderForm({ place, onOrdered }: { place: "trusted" | "open";
   const names = (served.data?.data ?? []).map((m) => m.id).slice(0, 500);
   const f = { ...form, model: form.model || names[0] || "" };
   const set = (k: keyof OrderForm) => (v: string | boolean) => setForm((cur) => ({ ...cur, [k]: v }));
-  const text = (k: keyof OrderForm, label: string) => <Input aria-label={label} value={String(form[k])} onChange={(e) => set(k)(e.target.value)} />;
+  const num = (k: keyof OrderForm, label: string, min: number, step: number, choices: string[] = []) => (
+    <NumberInput aria-label={label} value={String(form[k])} min={min} step={step} choices={choices.map((value) => ({ value }))} onChange={(e) => set(k)(e.target.value)} />
+  );
   const made = orderBody(place, f);
   const send = async () => {
     if ("body" in made) await task.start("loraOrderNew", made.body, "LoRA job");
@@ -82,7 +85,7 @@ export function LoraOrderForm({ place, onOrdered }: { place: "trusted" | "open";
         <Field label="Model" hint="As the runtime lists it. The other machine needs exactly the same file">
           <Select aria-label="Job model" value={f.model} onChange={(e) => set("model")(e.target.value)} options={names.map((n) => ({ value: n, label: n }))} />
         </Field>
-        <Field label="Job name" hint="For your own list">{text("name", "Job name")}</Field>
+        <Field label="Job name" hint="For your own list"><Input aria-label="Job name" value={form.name} onChange={(e) => set("name")(e.target.value)} /></Field>
         <Field label="Training data (.jsonl)" hint="This file goes to the other machine, which can read it">
           <PathPicker ariaLabel="Job training data" placeholder="/home/you/data/train.jsonl" value={form.data} onChange={set("data")} />
         </Field>
@@ -91,14 +94,14 @@ export function LoraOrderForm({ place, onOrdered }: { place: "trusted" | "open";
         </Field>
       </div>
       <div className="grid cols-4">
-        <Field label="Rank" hint="1-64; higher learns more">{text("rank", "Job rank")}</Field>
-        <Field label="Alpha" hint="Strength (alpha / rank)">{text("alpha", "Job alpha")}</Field>
-        <Field label="Learning rate" hint="Too high: your check refuses">{text("lr", "Job learning rate")}</Field>
-        <Field label="Steps" hint="1-100,000">{text("steps", "Job steps")}</Field>
-        <Field label="Batch" hint="Examples per step, 1-64">{text("batch", "Job batch")}</Field>
-        <Field label="Hours" hint="Longest training, 1-24">{text("maxHours", "Job hours")}</Field>
-        <Field label="Days" hint="Waits for a machine, 1-30">{text("validDays", "Job days")}</Field>
-        <Field label="Credits" hint="Most it may cost; 0: free">{text("priceCap", "Job credits")}</Field>
+        <Field label="Rank" hint="1-64; higher learns more">{num("rank", "Job rank", 1, 1, ["4", "8", "16", "32"])}</Field>
+        <Field label="Alpha" hint="Strength (alpha / rank)">{num("alpha", "Job alpha", 1, 1)}</Field>
+        <Field label="Learning rate" hint="Too high: your check refuses">{num("lr", "Job learning rate", 0, 0.0001, ["0.00005", "0.0002", "0.001"])}</Field>
+        <Field label="Steps" hint="1-100,000">{num("steps", "Job steps", 1, 10, ["50", "100", "500", "1000"])}</Field>
+        <Field label="Batch" hint="Examples per step, 1-64">{num("batch", "Job batch", 1, 1)}</Field>
+        <Field label="Hours" hint="Longest training, 1-24">{num("maxHours", "Job hours", 1, 1, ["1", "4", "12", "24"])}</Field>
+        <Field label="Days" hint="Waits for a machine, 1-30">{num("validDays", "Job days", 1, 1, ["1", "3", "7", "30"])}</Field>
+        <Field label="Credits" hint="Most it may cost; 0: free">{num("priceCap", "Job credits", 0, 1)}</Field>
       </div>
       {place === "trusted" ? (
         <Field label="Machines you trust" hint="The provider key of each machine, from its owner; one per line">

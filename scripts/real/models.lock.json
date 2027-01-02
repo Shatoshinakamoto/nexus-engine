@@ -2085,7 +2085,7 @@
       "revision": "aa76e7f4f4928f378716b6716a2130fba3caf5b1",
       "licence": "gemma",
       "licence_note": "Model card Apache-2.0 (transformer and autoencoder); the Gemma-2 2B text encoder in the same repository is under the Gemma Terms of Use (https://ai.google.dev/gemma/terms). The stricter terms decide: fetched only with --accept-licence (owner decision 2026-12-22, test use only)",
-      "role": "Sana-Sprint 0.6B text-to-image, 1 to 4 steps, 1024 px (diffusion transformer, 32x autoencoder, Gemma-2 2B text encoder); reference runs of LTX-E31 only",
+      "role": "Sana-Sprint 0.6B text-to-image, 1 to 4 steps, 1024 px (diffusion transformer, 32x autoencoder, Gemma-2 2B text encoder); native engine docs/features/native-sana.md (opt-in, NEXUS_SANA=1) and reference runs of LTX-E31",
       "files": [
         {
           "path": "LICENSE",
@@ -2209,6 +2209,70 @@
         }
       ],
       "large": true
+    },
+    "whisper-base": {
+      "repo": "openai/whisper-base",
+      "revision": "e37978b90ca9030d5170a5c07aadb050351a65bb",
+      "licence": "apache-2.0",
+      "licence_note": "",
+      "role": "speech-to-text, fewer mistakes than whisper-tiny",
+      "files": [
+        {
+          "path": "config.json",
+          "size": 1983,
+          "git_blob": "708cca09e7e8a9364e444efe8b4f9c2691fc5f51"
+        },
+        {
+          "path": "generation_config.json",
+          "size": 3807,
+          "git_blob": "38eda87a0b22fdb85af5dfa14cf065147337137a"
+        },
+        {
+          "path": "model.safetensors",
+          "size": 290403936,
+          "sha256": "07cadb9f25677c8d50df603e66a98fbd842cce45047139baeb16e6219a1e807b"
+        },
+        {
+          "path": "tokenizer.json",
+          "size": 2480466,
+          "git_blob": "1e95340ff836fad1b5932e800fb7b8c5e6d78a74"
+        },
+        {
+          "path": "tokenizer_config.json",
+          "size": 282683,
+          "git_blob": "d13b786c04765fb1a06492b53587752cd67665ea"
+        },
+        {
+          "path": "preprocessor_config.json",
+          "size": 184990,
+          "git_blob": "c2048dfa9fd94a052e62e908d2c4dfb18534b4d2"
+        },
+        {
+          "path": "vocab.json",
+          "size": 835550,
+          "git_blob": "d7016e21da8776c8a9d577d0f559600f09a240eb"
+        },
+        {
+          "path": "merges.txt",
+          "size": 493869,
+          "git_blob": "6038932a2a1f09a66991b1c2adae0d14066fa29e"
+        },
+        {
+          "path": "normalizer.json",
+          "size": 52666,
+          "git_blob": "dd6ae819ad738ac1a546e9f9282ef325c33b9ea0"
+        },
+        {
+          "path": "added_tokens.json",
+          "size": 34604,
+          "git_blob": "e3d256c988462aa153dcabe2aa38b8e9b436c06f"
+        },
+        {
+          "path": "special_tokens_map.json",
+          "size": 2194,
+          "git_blob": "bf69932dca4b3719b59fdd8f6cc1978109509f6c"
+        }
+      ]
     }
   }
 }

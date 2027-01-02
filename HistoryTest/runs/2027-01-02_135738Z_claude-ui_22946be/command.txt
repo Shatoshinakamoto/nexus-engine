@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash -c cd claude-ui && node tests/ui-smoke.mjs --only flows-light --out /tmp/x/s4/fl

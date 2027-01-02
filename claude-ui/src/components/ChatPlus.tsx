@@ -16,7 +16,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { Bridge } from "../bridge/types";
 import { Badge, Button, EmptyState, Field, Select, TextArea } from "./ui";
 import { Markdown } from "../lib/markdown";
-import { activeStream, deleteConversation } from "../lib/chat";
+import { activeStream, deleteConversation, type SendOptions } from "../lib/chat";
 import { toast, useApp, type ChatTurn } from "../lib/store";
 import {
   askBlindJudge,
@@ -45,7 +45,7 @@ import {
   type ChatPreset,
 } from "../lib/chatPlus";
 
-type Opts = { temperature?: number; top_p?: number; systemPrompt?: string };
+type Opts = Pick<SendOptions, "temperature" | "top_p" | "systemPrompt" | "projectText">;
 
 /** Presets block for the Generation parameters drawer: apply, save the current settings, delete, import, export. */
 export function PresetsPanel({ current, onApply }: { current: { systemPrompt: string; temperature: number; topP: number }; onApply: (p: ChatPreset) => void }) {

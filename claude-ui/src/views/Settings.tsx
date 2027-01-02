@@ -24,8 +24,11 @@
 import { useMemo, useRef, useState, type ReactNode } from "react";
 import type { DesktopConfig, ProxyTuning, SecretMeta, ServiceId, UpdateCheck as UpdateCheckResult } from "../bridge/types";
 import { Badge, Button, Callout, Card, CodeBlock, Dialog, EmptyState, Field, Input, KeyValues, Page, Segmented, Select, SettingRow, Skeleton, Switch, TextArea, fmtRelative, ScrollArea, TableWrap } from "../components/ui";
-import { ModelPicker, formatModelOptionLabel, useLocalModelSpecs } from "../components/ModelPicker";
+import { ComboInput, FolderInput, NumberInput } from "../components/pickers";
+import { ENGINES, memoryMib, numberChoices } from "../lib/pickers";
+import { ModelPicker, useLocalModelSpecs } from "../components/ModelPicker";
 import { act, asLoad, useBridge } from "../lib/bridge-context";
+import { dailyLookOn, setDailyLook } from "../lib/updateWatch";
 import {
   keepWarmEnabled,
   setAppearanceExtras,
@@ -38,9 +41,12 @@ import {
 } from "../lib/layoutPrefs";
 import { getState, offlineChanged, openSetup, setState, toast, useApp, useAsync } from "../lib/store";
 import { SERVICE_NAME, servicesToRestart } from "./Setup";
+import { memoryChoices } from "../components/MemoryLimit";
+import { FolderUseBadge, MemberNote, RolesCard, managed, useRole } from "../components/SharedComputer";
 import { SettingsShare } from "../components/SettingsShare";
 import { MAX_CONFIG_BYTES, SECRET_REF, TUNING_FIELDS, checkEngineStatePath, checkHfMirror, checkModelLibraryDir, defaultConfig, validateConfig, type TuningField } from "../shared/config";
 import { configChanges } from "../shared/config-diff";
+import { EXTRAS, extraProblem, type Extra } from "../shared/extras";
 import { t } from "../strings/en";
 import { launchPreview, reservedFlagIn, runtimeArgs } from "../shared/launch";
 import {
@@ -66,9 +72,13 @@ import {
   withTextOption,
 } from "../lib/runtimeLoad";
 import { ROUTER9_FLAG, registeredEnginesFromArgs, withRegisteredEngines } from "../lib/proxyEngines";
+import { useTab } from "../lib/places";
+import { SHORTCUT_CHOICES, shortcutFrom } from "../lib/shortcut";
+import { CONNECTORS } from "../lib/connectorCatalog";
+import { PROVIDERS_CURATED, PROVIDERS_MORE } from "../lib/providerCatalog";
 import { CATALOG_SEARCH_SENDS } from "../lib/hubModels";
 
-type SectionId = "services" | "models" | "chat" | "tuning" | "privacy" | "keys" | "appearance" | "backup" | "advanced";
+type SectionId = "services" | "models" | "chat" | "tuning" | "privacy" | "extras" | "keys" | "appearance" | "backup" | "advanced";
 
 const SECTIONS: { id: SectionId; label: string; description: string }[] = [
   { id: "services", label: "Services", description: "Which services run, on which ports, and how they start" },
@@ -76,6 +86,7 @@ const SECTIONS: { id: SectionId; label: string; description: string }[] = [
   { id: "chat", label: "Chat", description: "Default model, temperature and history" },
   { id: "tuning", label: "Engine tuning", description: "The proxy's budgets, caches and guards" },
   { id: "privacy", label: "Privacy", description: "What may leave this computer" },
+  { id: "extras", label: "Extra features", description: "Features that are off until you turn them on" },
   { id: "keys", label: "Keys", description: "Tokens stored in the system keychain" },
   { id: "appearance", label: "Appearance", description: "Theme, density and motion" },
   { id: "backup", label: "Backup", description: "Export, import and reset settings" },
@@ -147,9 +158,8 @@ function RuntimeMemoryBudget({ args, onChange }: { args: string[]; onChange: (ne
       htmlFor="runtime-ram-budget"
       hint="A planning value: the runtime plans with it which layers should stay in memory, and shows that plan with each model. It does not limit memory: weights are read from the file and the system keeps what fits. Empty: plan with the free memory. Applies at the next start."
     >
-      <Input
+      <NumberInput
         id="runtime-ram-budget"
-        inputMode="numeric"
         placeholder="free memory"
         value={text}
         onChange={(e) => {
@@ -157,6 +167,7 @@ function RuntimeMemoryBudget({ args, onChange }: { args: string[]; onChange: (ne
           const p = parseRamBudget(e.target.value);
           if (p.ok) onChange(withRamBudget(args, p.value));
         }}
+        min={0} step={1024} choices={memoryMib("Plan with the free memory")}
       />
       {!parsed.ok ? <span className="small" style={{ color: "var(--danger)" }}>{parsed.error}</span> : null}
     </Field>
@@ -179,9 +190,8 @@ function RuntimeSessionsCap({ args, onChange }: { args: string[]; onChange: (nex
       htmlFor="runtime-max-sessions"
       hint="Empty: several chats run side by side, each with its own pass over the model. With a number (1 to 64), up to that many chats share each pass, so several open chats run faster in total, and further chats wait. Watch it under Runtime › Sessions. Applies at the next start."
     >
-      <Input
+      <NumberInput
         id="runtime-max-sessions"
-        inputMode="numeric"
         placeholder="no shared passes"
         value={text}
         onChange={(e) => {
@@ -189,6 +199,7 @@ function RuntimeSessionsCap({ args, onChange }: { args: string[]; onChange: (nex
           const p = parseMaxSessions(e.target.value);
           if (p.ok) onChange(withMaxSessions(args, p.value));
         }}
+        min={1} step={1} choices={numberChoices([2,4,8,16], "", "No shared passes")}
       />
       {!parsed.ok ? <span className="small" style={{ color: "var(--danger)" }}>{parsed.error}</span> : null}
     </Field>
@@ -213,11 +224,11 @@ function RuntimeCpuThreads({ args, onChange }: { args: string[]; onChange: (next
         htmlFor="runtime-cpu-threads"
         hint="How many processor threads the calculation of an answer shares, 1 to 64. Fewer leave more of the processor to other programs and answer more slowly. Empty: the runtime decides (at most 8). Applies at the next start."
       >
-        <Input
+        <NumberInput
           id="runtime-cpu-threads"
-          inputMode="numeric"
           placeholder="The runtime decides"
           maxLength={3}
+          min={1} max={64} step={1} choices={numberChoices([1,2,4,6,8,16,32], "threads", "The runtime decides")}
           value={text}
           onChange={(e) => {
             setText(e.target.value);
@@ -274,16 +285,15 @@ function RuntimeBenchPick({ args, onChange }: { args: string[]; onChange: (next:
           {!checkedKey.ok ? <span className="small" style={{ color: "var(--danger)" }}>{checkedKey.error}</span> : null}
         </Field>
         <Field label="Folder with your signed results" htmlFor="runtime-bench-results" hint="The full path. The runtime reads the result files directly in it and uses only those that this key signed.">
-          <Input
+          <FolderInput
             id="runtime-bench-results"
             className="mono"
             placeholder="/data/results or C:\results"
             maxLength={480}
-            spellCheck={false}
             value={folder}
-            onChange={(e) => {
-              setFolder(e.target.value);
-              const p = parseBenchResults(e.target.value);
+            onChange={(next) => {
+              setFolder(next);
+              const p = parseBenchResults(next);
               if (p.ok) onChange(withTextOption(args, BENCH_RESULTS_FLAG, p.value));
             }}
           />
@@ -354,31 +364,13 @@ function ProxyRegisteredEngines({ args, onChange }: { args: string[]; onChange: 
       ) : null}
       <div className="grid cols-3">
         <Field label="Engine label" htmlFor="alr2-label">
-          <Input id="alr2-label" placeholder="ollama-2" value={label} maxLength={64} onChange={(e) => setLabel(e.target.value)} />
+          <ComboInput id="alr2-label" placeholder="ollama-2" value={label} maxLength={64} onChange={(e) => setLabel(e.target.value)} choices={ENGINES.map((e) => ({ value: e.label, detail: e.name }))} />
         </Field>
         <Field label="Loopback URL" htmlFor="alr2-url">
-          <Input id="alr2-url" placeholder="http://127.0.0.1:11500" value={url} maxLength={256} onChange={(e) => setUrl(e.target.value)} />
+          <ComboInput id="alr2-url" placeholder="http://127.0.0.1:11500" value={url} maxLength={256} onChange={(e) => setUrl(e.target.value)} choices={ENGINES.map((e) => ({ value: e.url, detail: e.name }))} />
         </Field>
         <Field label="Models (comma-separated)" htmlFor="alr2-models">
-          <div className="stack" style={{ gap: 4 }}>
-            {localModels.length ? (
-              <Select
-                aria-label="Add discovered local model to engine"
-                value=""
-                onChange={(e) => {
-                  const picked = e.target.value.trim();
-                  if (!picked) return;
-                  const cur = modelsText.split(",").map((s) => s.trim()).filter(Boolean);
-                  if (!cur.includes(picked)) setModelsText(cur.length ? `${cur.join(", ")}, ${picked}` : picked);
-                }}
-                options={[
-                  { value: "", label: "Add a discovered local model…" },
-                  ...localModels.map((m) => ({ value: m.id, label: formatModelOptionLabel(m) })),
-                ]}
-              />
-            ) : null}
-            <Input id="alr2-models" placeholder="qwen2.5:7b, llama3.2:3b" value={modelsText} maxLength={256} onChange={(e) => setModelsText(e.target.value)} />
-          </div>
+          <ComboInput id="alr2-models" placeholder="qwen2.5:7b, llama3.2:3b" value={modelsText} maxLength={256} onChange={(e) => setModelsText(e.target.value)} list="comma" choices={localModels.map((m) => ({ value: m.id, detail: m.source }))} />
         </Field>
       </div>
       <div className="row" style={{ gap: 8, alignItems: "center" }}>
@@ -409,7 +401,7 @@ function ServiceSettings({ id, config, update }: SectionProps & { id: Exclude<Se
             <Input id={`${id}-bin`} value={svc.binary} maxLength={1024} spellCheck={false} onChange={(e) => set({ binary: e.target.value })} />
           </Field>
           <Field label="Port" htmlFor={`${id}-port`} hint="1024 to 65535. Always on 127.0.0.1.">
-            <Input id={`${id}-port`} type="number" min={1024} max={65535} value={String(svc.port)} onChange={(e) => set({ port: Number(e.target.value) })} />
+            <NumberInput id={`${id}-port`} type="number" min={1024} max={65535} value={String(svc.port)} onChange={(e) => set({ port: Number(e.target.value) })} />
           </Field>
         </div>
         {id === "runtime" ? <RuntimeMemoryBudget args={linesToArgs(argsText)} onChange={(next) => { setArgsText(next.join("\n")); set({ args: next }); }} /> : null}
@@ -503,6 +495,30 @@ function ServiceSettings({ id, config, update }: SectionProps & { id: Exclude<Se
   );
 }
 
+/** A button that reads the next shortcut pressed on it. Esc or Tab stops; Tab still moves on, so focus is never trapped. */
+function ShortcutRecorder({ onKeys }: { onKeys: (shortcut: string) => void }) {
+  const [on, setOn] = useState(false);
+  return (
+    <Button
+      size="sm"
+      aria-pressed={on}
+      onClick={() => setOn(!on)}
+      onBlur={() => setOn(false)}
+      onKeyDown={(e) => {
+        if (!on || e.key === "Tab") return;
+        // While it listens, keys must not press the button or reach the app's own shortcuts.
+        e.preventDefault();
+        e.stopPropagation();
+        const keys = shortcutFrom(e);
+        if (keys) onKeys(keys);
+        if (keys || e.key === "Escape") setOn(false);
+      }}
+    >
+      {on ? "Press the keys now…" : "Press keys"}
+    </Button>
+  );
+}
+
 function Services({ config, update }: SectionProps) {
   return (
     <div className="stack">
@@ -519,7 +535,7 @@ function Services({ config, update }: SectionProps) {
       ))}
       <Card title="Ollama" subtitle="NEXUS Desktop does not start Ollama; it looks for it on this port.">
         <Field label="Port" htmlFor="ollama-port">
-          <Input id="ollama-port" type="number" min={1024} max={65535} value={String(config.services.ollama.port)} onChange={(e) => update((c) => ({ ...c, services: { ...c.services, ollama: { port: Number(e.target.value) } } }))} />
+          <NumberInput id="ollama-port" type="number" min={1024} max={65535} value={String(config.services.ollama.port)} onChange={(e) => update((c) => ({ ...c, services: { ...c.services, ollama: { port: Number(e.target.value) } } }))} />
         </Field>
       </Card>
       <EngineState config={config} update={update} />
@@ -580,6 +596,8 @@ function Models({ config, update }: SectionProps) {
       return value === "" ? rest : { ...rest, modelLibraryDir: value };
     });
   };
+  // UIX-21: who can use each folder, from the shell; a folder that was just added has no answer until it is saved.
+  const info = useAsync(async () => ({ ok: true as const, data: await bridge.app.info() }), [bridge]);
   // NTI-137: Discover › Sources › Hugging Face mirror (same checks as HF_ENDPOINT, applied without restart).
   const [mirror, setMirror] = useState(config.hfMirror ?? "");
   const mirrorChecked = checkHfMirror(mirror.trim());
@@ -611,22 +629,13 @@ function Models({ config, update }: SectionProps) {
                   {p}
                 </span>
                 {i === 0 ? <Badge tone="info">Runtime folder</Badge> : null}
+                <FolderUseBadge use={info.data?.modelFolders?.find((f) => f.path === p)?.use} />
                 <Button size="sm" variant="ghost" icon="trash" label={`Remove ${p}`} onClick={() => update((c) => ({ ...c, modelRoots: c.modelRoots.filter((x) => x !== p) }))} />
               </li>
             ))}
           </ul>
           <div className="row">
-            <Input aria-label="Folder to add" placeholder="~/models" value={next} maxLength={1024} spellCheck={false} onChange={(e) => setNext(e.target.value)} onKeyDown={(e) => e.key === "Enter" && add()} style={{ flex: 1 }} />
-            <Button
-              variant="ghost"
-              icon="folder"
-              onClick={async () => {
-                const r = await bridge.dialog.pickFolder();
-                if (!r.cancelled && r.paths[0]) setNext(r.paths[0]);
-              }}
-            >
-              Browse…
-            </Button>
+            <FolderInput aria-label="Folder to add" placeholder="~/models" value={next} maxLength={1024} onChange={setNext} onKeyDown={(e) => e.key === "Enter" && add()} style={{ flex: 1 }} />
             <Button icon="plus" onClick={add}>
               Add folder
             </Button>
@@ -637,17 +646,7 @@ function Models({ config, update }: SectionProps) {
             hint="Where Discover downloads, imported files and nexus get models go (for example A:\nexus-models). Empty: ~/.cache/nexus/models. Takes effect the next time NEXUS Desktop starts; files already downloaded stay where they are."
           >
             <div className="row">
-              <Input id="model-library" value={library} placeholder="~/.cache/nexus/models" maxLength={1024} spellCheck={false} onChange={(e) => setLibraryDir(e.target.value)} style={{ flex: 1 }} />
-              <Button
-                variant="ghost"
-                icon="folder"
-                onClick={async () => {
-                  const r = await bridge.dialog.pickFolder();
-                  if (!r.cancelled && r.paths[0]) setLibraryDir(r.paths[0]);
-                }}
-              >
-                Browse…
-              </Button>
+              <FolderInput id="model-library" value={library} placeholder="~/.cache/nexus/models" maxLength={1024} onChange={setLibraryDir} style={{ flex: 1 }} />
               <Button variant="ghost" icon="x" disabled={library === "" && !config.modelLibraryDir} onClick={() => setLibraryDir("")}>
                 Use the default folder
               </Button>
@@ -664,7 +663,7 @@ function Models({ config, update }: SectionProps) {
             hint="Optional https:// base URL for a public Hugging Face mirror (for example https://hf-mirror.com). Leave empty to use huggingface.co."
           >
             <div className="row">
-              <Input id="hf-mirror" value={mirror} placeholder="https://hf-mirror.com" maxLength={1024} spellCheck={false} onChange={(e) => setHfMirror(e.target.value)} style={{ flex: 1 }} />
+              <ComboInput id="hf-mirror" value={mirror} placeholder="https://hf-mirror.com" maxLength={1024} spellCheck={false} onChange={(e) => setHfMirror(e.target.value)} style={{ flex: 1 }} choices={[{ value: "", label: "huggingface.co", detail: "The usual address" }, { value: "https://hf-mirror.com", detail: "Community mirror" }]} />
               <Button variant="ghost" icon="x" disabled={mirror === "" && !config.hfMirror} onClick={() => setHfMirror("")}>
                 Use huggingface.co
               </Button>
@@ -772,8 +771,11 @@ function Chat({ config, update }: SectionProps) {
         </div>
       </Card>
       <Card title="Global shortcut" subtitle="Opens NEXUS Desktop with a new chat from any app. Leave empty for none.">
-        <Field label="Shortcut" htmlFor="quick-ask" hint="For example CommandOrControl+Shift+Space. Up to three modifiers and one key.">
-          <Input id="quick-ask" value={config.shortcuts.quickAsk ?? ""} maxLength={64} spellCheck={false} placeholder="CommandOrControl+Shift+Space" onChange={(e) => update((c) => ({ ...c, shortcuts: { quickAsk: e.target.value.trim() === "" ? null : e.target.value.trim() } }))} />
+        <Field label="Shortcut" htmlFor="quick-ask" hint="Choose “Press keys” and press the shortcut you want, pick one, or type it.">
+          <div className="row nowrap">
+            <ComboInput id="quick-ask" value={config.shortcuts.quickAsk ?? ""} choices={SHORTCUT_CHOICES} maxLength={64} spellCheck={false} placeholder="CommandOrControl+Shift+Space" onChange={(e) => update((c) => ({ ...c, shortcuts: { quickAsk: e.target.value.trim() === "" ? null : e.target.value.trim() } }))} />
+            <ShortcutRecorder onKeys={(quickAsk) => update((c) => ({ ...c, shortcuts: { quickAsk } }))} />
+          </div>
         </Field>
       </Card>
     </div>
@@ -788,7 +790,7 @@ function TuningControl({ field, value, onChange }: { field: TuningField; value: 
   if (field.kind === "enum")
     return <Select id={id} aria-label={field.label} value={String(value ?? field.options[0])} onChange={(e) => onChange(e.target.value)} options={field.options.map((o) => ({ value: o, label: `${o.replace(/_/g, " ")}${field.experimental?.includes(o) ? " (experimental)" : ""}` }))} />;
   if (field.kind === "text") return <TextArea id={id} aria-label={field.label} rows={3} maxLength={field.max} value={typeof value === "string" ? value : ""} placeholder="Engine default" onChange={(e) => onChange(e.target.value)} />;
-  return <Input id={id} aria-label={field.label} type="number" min={field.min} max={field.max} step={field.step ?? 1} value={value === undefined || value === null ? "" : String(value)} onChange={(e) => onChange(e.target.value === "" ? undefined : Number(e.target.value))} style={{ width: 140 }} />;
+  return <NumberInput id={id} aria-label={field.label} type="number" min={field.min} max={field.max} step={field.step ?? 1} value={value === undefined || value === null ? "" : String(value)} onChange={(e) => onChange(e.target.value === "" ? undefined : Number(e.target.value))} style={{ width: 140 }} />;
 }
 
 function Tuning({ config, update }: SectionProps) {
@@ -923,6 +925,13 @@ function RuntimeOfflineSwitch() {
 
 function Privacy({ config, update }: SectionProps) {
   const set = (patch: Partial<DesktopConfig["privacy"]>) => update((c) => ({ ...c, privacy: { ...c.privacy, ...patch } }));
+  // UIX-21: closed unless the person opened it; opening asks in the native dialog.
+  const shared = EXTRAS.find((e) => e.name === "otherAccounts")!;
+  const open = config.extras?.otherAccounts === true;
+  const role = useRole();
+  const lock = "The manager of this computer decides this. ";
+  // The daily look belongs to this window, so it applies at once, without "Save" (lib/updateWatch.ts).
+  const [daily, setDaily] = useState(() => dailyLookOn());
   return (
     <div className="stack">
       <Card title="What may leave this computer">
@@ -930,14 +939,36 @@ function Privacy({ config, update }: SectionProps) {
         <SettingRow title="Search model catalogs" description={CATALOG_SEARCH_SENDS}>
           <Switch label="Search model catalogs" checked={config.privacy.allowCatalogSearch} onChange={(v) => set({ allowCatalogSearch: v })} />
         </SettingRow>
-        <SettingRow title="Check for updates" description="Only when you press Check now, asks the update feed for the newest release. Sends the app version and nothing about you. Nothing is downloaded until you confirm.">
+        <SettingRow title="Check for updates" description="Asks the update feed for the newest release when you press Check now, and once a day if you turn that on below. Sends the app version and nothing about you. Nothing is downloaded until you confirm.">
           <Switch label="Check for updates" checked={config.privacy.allowUpdateChecks} onChange={(v) => set({ allowUpdateChecks: v })} />
         </SettingRow>
+        <SettingRow title="Look once a day" description="While this window is open. Tells you when there is a new version and does nothing else. Needs Check for updates.">
+          <Switch
+            label="Look for updates once a day"
+            checked={daily && config.privacy.allowUpdateChecks}
+            disabled={!config.privacy.allowUpdateChecks}
+            onChange={(v) => {
+              setDaily(v);
+              setDailyLook(v);
+            }}
+          />
+        </SettingRow>
         <UpdateCheck />
-        <SettingRow title="Show mature (18+) models" description="Lets Models › Discover list Civitai models rated above PG. Off by default. Models that sexualise minors, or that are marked as showing real people, are never shown whatever this says.">
-          <Switch label="Show mature (18+) models" checked={config.privacy.allowMatureModels} onChange={(v) => set({ allowMatureModels: v })} />
+        <SettingRow title="Show mature (18+) models" description={`${managed(role, "safeguards") ? lock : ""}Lets Models › Discover list Civitai models rated above PG. Off by default. Models that sexualise minors, or that are marked as showing real people, are never shown whatever this says.`}>
+          <Switch label="Show mature (18+) models" checked={config.privacy.allowMatureModels} disabled={managed(role, "safeguards") && !config.privacy.allowMatureModels} onChange={(v) => set({ allowMatureModels: v })} />
         </SettingRow>
       </Card>
+      <Card title="Other people on this computer" subtitle={open ? "Everybody who is signed in here can use your services." : "Your services answer only you."}>
+        <p className="small">
+          Does somebody else use this computer? Give each person their own account in the settings of your system. Chats, projects, pictures, keys and settings are then separate, and the runtime and the proxy
+          answer only the account that started them. Your own editors and scripts keep working without a key. An administrator of the computer can still read everything. On macOS the services cannot tell
+          accounts apart yet.
+        </p>
+        <SettingRow title={shared.label} description={`${managed(role, "features") ? lock : ""}${shared.hint}`} help="Saving starts running services again. A program that somebody else started on the same port is never used by this app.">
+          <Switch label={shared.label} checked={open} disabled={managed(role, "features") && !open} onChange={(v) => update((c) => withExtra(c, shared.name, v))} />
+        </SettingRow>
+      </Card>
+      <RolesCard role={role} />
       <Card title="Never sent">
         <p className="small">
           <strong>{t("app.noTelemetry")}</strong> There is no telemetry switch because there is no telemetry.
@@ -974,7 +1005,7 @@ function UpdateCheck() {
     setBusy(true);
     try {
       const r = await bridge.updates.install(version);
-      if (r.ok) toast("ok", `NEXUS Desktop ${r.installed} is installed`, "The app starts again to finish.");
+      if (r.ok) toast("ok", `NEXUS Desktop ${r.installed} is installed`, "Close the app and open it again to use it.");
       else if (r.declined) toast("info", "Cancelled", "Nothing was installed.");
       else toast("danger", "The update was not installed", r.error);
     } finally {
@@ -999,6 +1030,75 @@ function UpdateCheck() {
 }
 
 /* ------------------------------------------------------------------ Keys */
+
+/** The key names the app's own provider and connector lists use, so a stored key is found by them. */
+const KEY_NAMES = [...CONNECTORS, ...PROVIDERS_CURATED, ...PROVIDERS_MORE].flatMap((c) => (c.keyName ? [{ value: c.keyName, detail: c.name }] : []));
+
+/** One value of an optional feature: a stored key, a folder, or a line of text. */
+function ExtraValue({ extra, value, keys, onChange }: { extra: Extra; value: string; keys: readonly string[]; onChange: (v: string) => void }) {
+  const id = `extra-${extra.name}`;
+  const problem = value.trim() === "" ? null : extraProblem(extra.kind, value.trim());
+  const unknown = extra.kind === "key" && value !== "" && !problem && !keys.includes(value);
+  return (
+    <Field label={extra.label} htmlFor={id} hint={problem ? `This value ${problem}.` : unknown ? "No key with this name is stored yet. Add it in Keys." : extra.hint}>
+      {extra.kind === "folder" ? (
+        <FolderInput id={id} value={value} maxLength={1024} spellCheck={false} aria-invalid={problem ? true : undefined} onChange={onChange} />
+      ) : (
+        <ComboInput
+          id={id}
+          value={value}
+          maxLength={extra.kind === "line" ? 500 : 1024}
+          spellCheck={extra.kind === "line"}
+          aria-invalid={problem ? true : undefined}
+          choices={extra.kind === "key" ? keys.map((k) => ({ value: k })) : extra.kind === "address" ? [{ value: "http://127.0.0.1:8787" }] : extra.kind === "gigabytes" ? memoryChoices(undefined) : []}
+          onChange={(e) => onChange(e.target.value)}
+        />
+      )}
+    </Field>
+  );
+}
+
+/** The settings with one extra set, or taken out when it is off or empty (only what is set is saved). */
+function withExtra(c: DesktopConfig, name: string, value: boolean | string): DesktopConfig {
+  const { [name]: _old, ...others } = c.extras ?? {};
+  const next = value === false || value === "" ? others : { ...others, [name]: value };
+  const { extras: _all, ...rest } = c;
+  return Object.keys(next).length > 0 ? { ...rest, extras: next } : rest;
+}
+
+/**
+ * Settings › Extra features (UIX-11): what needed an environment variable before. Every switch starts off, its values
+ * show only while it is on, and saving asks in the native dialog.
+ * Security: a token is chosen by the name of its stored key and never shown here (CWE-522); nothing is filled in for an
+ * authorization, because that is the person's own statement.
+ */
+function ExtraFeatures({ config, update }: SectionProps) {
+  const bridge = useBridge();
+  const stored = useAsync(async () => ({ ok: true as const, data: await bridge.secrets.list() }), []);
+  const keys = (stored.data ?? []).map((k) => k.name);
+  const extras = config.extras ?? {};
+  const set = (name: string, value: boolean | string) => update((c) => withExtra(c, name, value));
+  const field = (e: Extra) => <ExtraValue key={e.name} extra={e} value={String(extras[e.name] ?? "")} keys={keys} onChange={(v) => set(e.name, v)} />;
+  return (
+    <div className="stack">
+      {/* The switch for other accounts is in Privacy, where people look for it. */}
+      {EXTRAS.filter((e) => e.needs === "" && e.name !== "otherAccounts").map((e) => (
+        <Card key={e.name}>
+          {e.kind === "switch" ? (
+            <>
+              <SettingRow title={e.label} description={e.hint}>
+                <Switch label={e.label} checked={extras[e.name] === true} onChange={(v) => set(e.name, v)} />
+              </SettingRow>
+              {extras[e.name] === true ? <div className="grid cols-2" style={{ marginTop: 12 }}>{EXTRAS.filter((v) => v.needs === e.name).map(field)}</div> : null}
+            </>
+          ) : (
+            field(e)
+          )}
+        </Card>
+      ))}
+    </div>
+  );
+}
 
 function Keys() {
   const bridge = useBridge();
@@ -1119,7 +1219,7 @@ function Keys() {
       >
         <div className="stack">
           <Field label="Name" htmlFor="key-name" hint="How settings refer to it, for example GITHUB_TOKEN.">
-            <Input id="key-name" value={name} maxLength={64} spellCheck={false} autoComplete="off" onChange={(e) => setName(e.target.value.trim())} />
+            <ComboInput id="key-name" choices={KEY_NAMES} value={name} maxLength={64} spellCheck={false} autoComplete="off" onChange={(e) => setName(e.target.value.trim())} />
           </Field>
           <Field label="Value" htmlFor="key-value">
             <Input id="key-value" ref={valueRef} type="password" autoComplete="off" spellCheck={false} />
@@ -1286,6 +1386,7 @@ function Backup() {
               type="file"
               accept="application/json,.json"
               className="sr-only"
+              tabIndex={-1}
               aria-label="Settings file"
               onChange={(e) => {
                 const f = e.target.files?.[0];
@@ -1445,10 +1546,11 @@ const SIMPLE_SECTIONS: ReadonlySet<SectionId> = new Set(["services", "models", "
 
 export function SettingsView() {
   const saved = useApp((s) => s.config);
+  const role = useRole();
   const layout = useLayoutPrefs();
   const [showAll, setShowAll] = useState(() => showsAdvanced(layout.displayMode));
   const [draft, setDraft] = useState<DesktopConfig | null>(null);
-  const [section, setSection] = useState<SectionId>("services");
+  const [section, setSection] = useTab<SectionId>("settings", "services");
   // Bumped on Save and Discard so sections with local text state (arguments, folders) start fresh.
   const [generation, setGeneration] = useState(0);
   const config = draft ?? saved;
@@ -1463,6 +1565,7 @@ export function SettingsView() {
     chat: () => <Chat {...props} />,
     tuning: () => <Tuning {...props} />,
     privacy: () => <Privacy {...props} />,
+    extras: () => <ExtraFeatures {...props} />,
     keys: () => <Keys />,
     appearance: () => <Appearance {...props} />,
     backup: () => <Backup />,
@@ -1482,6 +1585,7 @@ export function SettingsView() {
 
   return (
     <Page title="Settings" description="Changes stay a draft until you save them.">
+      <MemberNote role={role} />
       <div className="side-layout">
         <nav className="side-nav" aria-label="Settings sections">
           <div style={{ marginBottom: 8 }}>

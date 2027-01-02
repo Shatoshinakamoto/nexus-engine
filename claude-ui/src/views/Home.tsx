@@ -1,6 +1,6 @@
 /**
  * File: claude-ui/src/views/Home.tsx
- * Purpose: Home: one card per service with start/stop/restart and logs, the local token-savings summary,
+ * Purpose: Home: "What do you want to do?" first (roadmap UIX-10), then one card per service with start/stop/restart and logs, the local token-savings summary,
  *          a getting-started checklist that ticks itself from live checks (with a way back into the first-run
  *          wizard, plan §5.5), recent activity (plan §5.4), and the "Left running from last session: Stop / Keep"
  *          offer for services the app took over from its previous session (plan §4.8, PR 4c).
@@ -19,6 +19,8 @@ import { navigate, openSetup, toast, today, useApp, useAsync } from "../lib/stor
 import { STATE_LABEL, serviceTone } from "../layout/Shell";
 import { newConversation } from "../lib/chat";
 import type { LogEntry, ServiceId, ServiceStatus } from "../bridge/types";
+import { goalsFor } from "../lib/goals";
+import { useLayoutPrefs } from "../lib/layoutPrefs";
 
 const SERVICE_ICON: Record<ServiceId, IconName> = { proxy: "zap", runtime: "cpu", gateway: "wrench", ollama: "cube" };
 const SERVICE_ROLE: Record<ServiceId, string> = {
@@ -188,16 +190,12 @@ function GettingStarted() {
       }
     >
       <ul className="checklist">
-        {steps.map((s) => (
+        {/* Only what is left to do, so the goals below stay in view; the subtitle counts the finished steps. */}
+        {steps.filter((s) => !s.done).map((s) => (
           <li key={s.title}>
-            <span className={`check ${s.done ? "done" : ""}`} aria-hidden="true">
-              {s.done ? <Icon name="check" size={12} /> : null}
-            </span>
-            <span style={{ flex: 1 }}>
-              {s.title}
-              <span className="sr-only">{s.done ? " (done)" : " (to do)"}</span>
-            </span>
-            {!s.done && s.action ? (
+            <span className="check" aria-hidden="true" />
+            <span style={{ flex: 1 }}>{s.title}</span>
+            {s.action ? (
               <Button size="sm" onClick={s.action.run}>
                 {s.action.label}
               </Button>
@@ -206,6 +204,31 @@ function GettingStarted() {
         ))}
       </ul>
     </Card>
+  );
+}
+
+/** Cards named after what a person wants to do; each opens the screen that does it. */
+function Goals({ defaultModel }: { defaultModel: string }) {
+  const mode = useLayoutPrefs().displayMode;
+  return (
+    <section aria-labelledby="home-goals">
+      <h3 id="home-goals" className="section-title">
+        What do you want to do?
+      </h3>
+      <div className="goal-grid">
+        {goalsFor(mode).map((g) => (
+          <button key={g.id} type="button" className="card select-card goal-card" onClick={() => g.run(defaultModel)}>
+            <span className="service-icon" aria-hidden="true">
+              <Icon name={g.icon} />
+            </span>
+            <span className="goal-text">
+              <strong>{g.title}</strong>
+              <span className="small muted">{g.text}</span>
+            </span>
+          </button>
+        ))}
+      </div>
+    </section>
   );
 }
 
@@ -233,7 +256,7 @@ export function HomeView() {
   return (
     <Page
       title="Home"
-      description="Everything NEXUS is running on this computer, and what it saved you."
+      description="Pick what you want to do. Services and savings are below."
       actions={
         <Button variant="primary" icon="chat" onClick={() => newConversation(defaultModel)}>
           New chat
@@ -241,6 +264,9 @@ export function HomeView() {
       }
     >
       <LeftRunning items={sorted.filter((s) => s.adopted && s.state === "running")} />
+      <GettingStarted />
+      <Goals defaultModel={defaultModel} />
+      <h3 className="section-title">Running on this computer</h3>
       <div className="grid cols-4">
         {sorted.length === 0 ? <Card><EmptyState title="Looking for services…" /></Card> : sorted.map((s) => <ServiceCard key={s.id} s={s} onLogs={setLogsFor} />)}
       </div>
@@ -270,8 +296,7 @@ export function HomeView() {
         />
       </div>
 
-      <div className="grid cols-2">
-        <GettingStarted />
+      <div className="stack">
         <Card title="Recent activity" actions={<Button size="sm" variant="ghost" onClick={() => navigate("activity")}>View all</Button>}>
           {audit.length === 0 ? (
             <EmptyState icon="activity" title="Nothing yet">Starting services, approvals and tool runs show up here.</EmptyState>

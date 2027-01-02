@@ -1,0 +1,1251 @@
+# Subtest: detects container families and quantization repack flags across all Nexus formats
+# Subtest: validates layer bounds, strength, source-overwrite refusal, and NTI-154 core invariant
+# Subtest: lines up to 300 characters stay whole; longer ones continue, indented, with nothing cut
+# Subtest: a line is never split inside a character outside the Basic Multilingual Plane
+# Subtest: control, separator and bidi characters cannot add lines or reverse text
+# Subtest: 12 lines a page, at most 8 pages; more is refused with a plain reason
+# Subtest: canonical JSON sorts keys, drops undefined and refuses what JSON cannot carry
+# Subtest: request digests ignore key order but not content
+# Subtest: Web Crypto and Node crypto give the same SHA-256 (the demo and Electron agree)
+# Subtest: a fresh chain starts at the genesis hash and verifies in any order
+# Subtest: editing, deleting, inserting or re-linking an entry is detected
+# Subtest: a rotated log may start later, but must stay linked from there
+# Subtest: entries are cleaned, capped and never go back in time
+# Subtest: no change, no entries
+# Subtest: program, arguments and tool servers need confirmation
+# Subtest: allowing a tool or lowering its risk needs confirmation; removing or raising does not
+# Subtest: new system instructions and switched-off guards need confirmation; other tuning does not
+# Subtest: everyday settings are listed but do not ask
+# Subtest: sensitive changes are listed first
+# Subtest: the external-link allow-list accepts only plain https links to its hosts
+# Subtest: every link the app shows passes its own allow-list
+# Subtest: the window CSP has no inline script, eval or remote origins
+# Subtest: a production build carries the strict CSP, not the dev one
+# Subtest: help links resolve inside the repository and never climb out of it
+# Subtest: rms of a frame
+# Subtest: sustained speech fires exactly once after the hold time
+# Subtest: clicks, short bursts and quiet rooms do not fire
+# Subtest: a steady hum is learned; speech above it still fires
+# Subtest: invalid levels are ignored
+# Subtest: score on this computer
+# Subtest: site names follow the core's rule
+# Subtest: the panel, the shell, the program and the proxy's route take tasks of the same length
+# Subtest: on Windows the panel says that the agent does not run there, and Start is off
+# Subtest: the form becomes a checked start request
+# Subtest: report rows are capped plain text
+# Subtest: the panel only asks, reads and stops; it renders report text as text
+# Subtest: database names and categories follow the runtime's allow-lists
+# Subtest: teach and research bodies are exact and refuse hostile input
+# Subtest: NTI-75: Teach a file checks the picked file and catdbOp passes the document keys only
+# Subtest: NTI-107: notebook ops are allow-listed, pass the picks only, and document picks are parsed and capped
+# Subtest: PC check 2026-12-13: every change re-reads the database list, so the counters move after teaching
+# Subtest: only whole ids are listed, and a chat finds the add-ons of its own model
+# Subtest: the chosen add-on goes with the message, and adding one asks first
+# Subtest: confidence is requested only when asked, and spans colour the streamed text
+# Subtest: a rollback trims colours and a follow-up split moves them to the new turn
+# Subtest: span checks and caps
+# Subtest: a context update splits the reply and is sent with as=context
+# Subtest: a follow-up waits for the answer and splits where the runtime says, even inside a piece
+# Subtest: a follow-up event for text already received moves the tail; restart mode splits at the next text
+# Subtest: follow-ups the answer never reached are not split in and are reported
+# Subtest: at most eight follow-ups wait per reply
+# Subtest: MPX-5: undo removes the newest queued follow-up and returns its text; keepGoing sends extendTokens
+# Subtest: fitHistory
+# Subtest: branch copies the chat up to the message into a new open chat
+# Subtest: edit a message and continue: later turns dropped and the edit is resent; an answer is edited in place
+# Subtest: edit stops a reply that is still streaming first
+# Subtest: per-message stats: tokens per second and the stats line
+# Subtest: presets: save, replace by name, export and import round trip
+# Subtest: presets: hostile or broken input is refused field by field
+# Subtest: split view: second pane copies the history, sends to both, refuses remote models, and is hidden from the list
+# Subtest: CSPRNG helpers: no modulo bias path, random pair is two different local models
+# Subtest: NTI-66 gate: blind round hides names, stores the vote, then reveals; prompt stored only as SHA-256
+# Subtest: blind round refuses bad pairs and empty prompts
+# Subtest: scores: Elo from the person's votes, judges kept separate, bad stored votes skipped
+# Subtest: sycophancy rule: the judge sees no model names, a fresh shuffle and never the person's vote
+# Subtest: askBlindJudge runs a third model at temperature 0 on the masked prompt and refuses a model judging itself
+# Subtest: UIX-22: going back shows what goes, and it can be put back
+# Subtest: UIX-22: an answer the person changed says so
+# Subtest: UIX-19: a chat gets the material of its own project only, also when another project is open
+# Subtest: asking again uses the same system prompt and project
+# Subtest: UIX-19: a reference text cannot end its own block, and its name stays one harmless line
+# Subtest: UIX-19: stored data is re-checked and the caps hold
+# Subtest: servedFacts keeps plain served model and upstream
+# Subtest: servedFacts drops missing and hostile values
+# Subtest: initialChatModel prefers the Settings default when it is served
+# Subtest: undo of a dequeued message folds the reply back into one turn and returns the text
+# Subtest: a scheduled undo plus the runtime's rollback trims by code points and drops the added turn
+# Subtest: warms each model once and sends only its name
+# Subtest: a failed warm-up is tried again on the next visit
+# Subtest: CLI worker card (NTI-112)
+# Subtest: cogentic session (CG-01)
+# Subtest: UIX-38: the runtime's description becomes a list of parts
+# Subtest: UIX-38: only a plain file name of the models folder can become a part
+# Subtest: UIX-38: the shell sends only the documented fields
+# Subtest: hub form
+# Subtest: hub status
+# Subtest: hub bridge calls
+# Subtest: installed items
+# Subtest: refusals in plain words
+# Subtest: texts of an item
+# Subtest: what stays because the person changed it
+# Subtest: routes and confirmations
+# Subtest: the demo
+# Subtest: the fit list of an installed adapter
+# Subtest: publish form
+# Subtest: publish answers
+# Subtest: publish bridge calls
+# Subtest: community share helpers
+# Subtest: community search and listing detail
+# Subtest: buttons always show something
+# Subtest: listing text built by the runtime
+# Subtest: hub commons score on pack listings
+# Subtest: the second model gets the same history and prompt; Use this one swaps the answer and model
+# Subtest: Keep this one leaves the chat alone; a running comparison is cancelled; bad names are refused
+# Subtest: the default config is valid and round-trips unchanged
+# Subtest: defaults keep risky features off and the gateway on the app's own Node
+# Subtest: unknown keys are dropped, at the top level and inside sections
+# Subtest: non-object input and a wrong version are refused
+# Subtest: program names: bare names and absolute paths only, no shell metacharacters or ..
+# Subtest: reserved launch flags cannot be added as arguments, including --flag=value
+# Subtest: arguments are bounded and free of control characters
+# Subtest: ports must be unprivileged and unique
+# Subtest: credentials in MCP server env must be keychain references
+# Subtest: SSE servers need http(s) without credentials
+# Subtest: server names are unique and allowed tools must name a configured server
+# Subtest: allowed tools without a risk level fail closed to destructive
+# Subtest: model folders are absolute, de-duplicated and capped
+# Subtest: text settings refuse control characters and bad formats
+# Subtest: the global shortcut accepts accelerators only
+# Subtest: live tuning keeps known keys within the proxy's own ranges
+# Subtest: parseConfigJson caps size before parsing and reports bad JSON plainly
+# Subtest: modelLibraryDir: an absolute folder or left out (PC finding 2026-12-13)
+# Subtest: hfMirror and hfMirrorTrustHashes validate per NTI-126 / NTI-137 policy
+# Subtest: connector presets
+# Subtest: connector tools in chats
+# Subtest: wake text: fixed data header, trust labels kept, bounded
+# Subtest: a running answer gets the messages as a new user turn (measured: changes course)
+# Subtest: an idle thread starts a turn only when waking is on; otherwise mail stays unread
+# Subtest: no mail: no turn, no injection
+# Subtest: coord methods are bridge methods
+# Subtest: release hands the PC to the next thread and tells the coordinator
+# Subtest: decision answers arrive as the person's words
+# Subtest: directive reaches every open thread
+# Subtest: depth up-scaling stacks the first and last N layers
+# Subtest: growProblem accepts valid plans of each method and the plan carries only that method's fields
+# Subtest: growProblem refuses bad plans before the confirmation dialog
+# Subtest: the runtime memory budget is one extra argument, rewritten in place
+# Subtest: the passive card says why a model that is on does not start, and never shows an unknown code
+# Subtest: grow and passive actions forward only documented keys; the changing ones are sensitive
+# Subtest: max-sessions argument round-trips and refuses bad values
+# Subtest: nxuPath accepts only absolute .nxu paths without ..
+# Subtest: aggregateProblem accepts an inbox or three listed files, and the body carries only the chosen method's settings
+# Subtest: aggregateProblem refuses bad forms before the confirmation dialog
+# Subtest: updateVerify and aggregateStart forward only documented keys; combining is sensitive
+# Subtest: paths and output names follow the runtime's rules
+# Subtest: peer rows show only well-formed peers, no addresses, capped
+# Subtest: swarm bodies send the consent version and only known scopes
+# Subtest: slice forms are range-checked and bodies keep documented keys
+# Subtest: GPU, update and media forms
+# Subtest: OGEC-14: speech engine choice, speed range and request body
+# Subtest: audio chunks join in order into a WAV file
+# Subtest: required post-quantum grant signatures without a pinned ML-DSA key are named as refusing every grant
+# Subtest: task endpoints validate ids and `from`; new actions keep only documented keys
+# Subtest: the browser preview shows the swarm off and refuses runtime work honestly
+# Subtest: split generation (SWM-11): form checks, body, endpoint keys and answer parsing
+# Subtest: OGEC-14 image: only a real PNG becomes a picture
+# Subtest: converge words
+# Subtest: converge report card
+# Subtest: converge from a reply and in the preview
+# Subtest: explain words
+# Subtest: explain outline card
+# Subtest: explain from a reply and in the preview
+# Subtest: prove the marks
+# Subtest: the change itself and plain-English summaries (NTI-135)
+# Subtest: an answer that ends while its chat is not open
+# Subtest: an answer that ends while its chat is open
+# Subtest: two chats and two projects
+# Subtest: counts tool rounds per chat; only the person's next message starts again
+# Subtest: parseDevelopBlocks
+# Subtest: queueSections
+# Subtest: threadTree
+# Subtest: context and links
+# Subtest: demo board rules
+# Subtest: Claude-desktop layout helpers
+# Subtest: context window, compaction and modes
+# Subtest: Claude desktop parity: styles, thinking, slash commands, panels, files, Bypass
+# Subtest: connectors: remote models, web sources, attachments, share (DEV-25..28)
+# Subtest: reorderValue (editable boards, G-17)
+# Subtest: records are shape-checked and hostile ones dropped
+# Subtest: summary and file name
+# Subtest: endpoints forward no body; deleting is sensitive
+# Subtest: preview is honest: off and empty, export and delete need the runtime
+# Subtest: DIAG-6 public share: status and preview are shape-checked; notes are fixed text
+# Subtest: settings body keeps the documented keys and parses the cap
+# Subtest: settings body refuses bad values
+# Subtest: a network folder is refused as a model folder, a local one is kept
+# Subtest: endpoints forward only documented keys; saving is sensitive
+# Subtest: direct formats are recognised from the tags listing
+# Subtest: docs preview: unknown folder refused, summary shown, writes gated by the opt-in
+# Subtest: a full answer is read and summarised
+# Subtest: switch off and refused readings say so plainly
+# Subtest: malformed and hostile parts are dropped
+# Subtest: ages read naturally
+# Subtest: endpoint is a body-less management read, not sensitive
+# Subtest: the browser preview is honest: no run, no drive read
+# Subtest: integrity outcomes are checked and summarised (DRV-10)
+# Subtest: a slice run without a storage report says the safeguards were off
+# Subtest: a slice run summary names the drive, slow windows, cool-downs and the single reader
+# Subtest: a fuse without a write report says the safeguards were off
+# Subtest: a fuse summary gives bytes, write speed, lowest free space and pauses
+# Subtest: a fuse with the floor switched off says so
+# Subtest: the throttle part says when it engaged and the level range it chose
+# Subtest: switch bodies: two booleans, writes imply on
+# Subtest: bridge: exact body, missing switch is false, non-boolean refused, sensitive
+# Subtest: status summary and competence rows tolerate hostile shapes
+# Subtest: every allow-listed action has exactly one route, and nothing else does
+# Subtest: routes are absolute loopback paths without traversal, whatever the body
+# Subtest: unknown actions and prototype keys are refused
+# Subtest: query values are encoded and bounded; limits are clamped
+# Subtest: bodies are plain objects; arrays and scalars become {}
+# Subtest: governor 'what if' forwards only sample fields, never settings or growth
+# Subtest: the tuner's estimate can never apply, and apply is a separate action
+# Subtest: peer removal takes one safe path segment
+# Subtest: actions that change state or run code are marked sensitive
+# Subtest: UIX-11: nothing is on by default, and old settings keep their form
+# Subtest: UIX-11: a token is only named in settings, is masked in the preview, and reaches the service at its start
+# Subtest: UIX-11: turning on or changing asks, turning off does not, and only the service concerned restarts
+# Subtest: UIX-21: the services answer only this account until the person opens them, and opening asks
+# Subtest: UIX-17: the memory for models is one setting that only the runtime gets, in MiB
+# Subtest: splitCommand keeps quoted spaces and shell characters as plain data
+# Subtest: fastSteps follows scan, port, verify and enable
+# Subtest: the preview bridge keeps the shell's rules for the card
+# Subtest: the model's summary is shown apart and the fetch hint only for cargo fetch (NTI-PC-8)
+# Subtest: reads whole files from nexus-file blocks, longer fences included
+# Subtest: unsafe paths, oversized files and too many files are skipped
+# Subtest: linked checks come from the chat's board items
+# Subtest: file blocks are shown as a pointer to the Changes card
+# Subtest: all projection modes produce finite bounded screen positions
+# Subtest: riemann and poincare differ from default ring while default preserves ring
+# Subtest: firing actions are runtime actions; neither needs a confirmation
+# Subtest: golden frame decodes exactly
+# Subtest: tampered, truncated and malformed frames are refused
+# Subtest: page answers are shape-checked
+# Subtest: scene is bounded, fades and sizes the layout
+# Subtest: projection: inside the canvas, depth turns with the angle, surprise shifts the colour
+# Subtest: endpoints: cursor clamps to 0, capture needs a boolean
+# Subtest: a picture request holds only what the chosen task can use
+# Subtest: the picture form says what is wrong, and what is not installed
+# Subtest: gallery answers: hostile entries are dropped and only real pictures are drawn
+# Subtest: gallery routes take one well-formed id, and deleting asks first
+# Subtest: settings are remembered per output, capped, checked when read, and can be forgotten
+# Subtest: background work: one list, what runs first, and only offers what can be done
+# Subtest: scheduled tasks: intervals, due times and how a run ended in words
+# Subtest: UIX-38: the mark of a file from outside is read honestly
+# Subtest: nodeRows keeps well-formed peers only and bounds the claims
+# Subtest: parseCap accepts whole numbers or empty only
+# Subtest: certWarning warns below 30 days and when expired
+# Subtest: advancedFields gives nothing extra for plain Ollama
+# Subtest: advancedFields builds the NEXUS proxy, native lane and STUN fields
+# Subtest: advancedFields refuses bad ports, tokens and STUN entries
+# Subtest: liveLines shows bounded, typed readings only
+# Subtest: p2pNodePrepare forwards the advanced keys and nothing else
+# Subtest: p2pGateway* actions map to the runtime routes and drop unknown keys
+# Subtest: isolationText names a profile or says the node is a native process
+# Subtest: the real registry becomes form fields for every task
+# Subtest: a backend marks the settings it does not map
+# Subtest: values are checked against the schema before a body is built
+# Subtest: hostile or malformed schemas are dropped, not thrown on
+# Subtest: fromForm builds the exact runtime body; blank and 0 clear a cap
+# Subtest: fromForm refuses anything that is not a plain decimal
+# Subtest: fromForm uses the runtime's parameter ceiling (1e15, which is 1000000 billions)
+# Subtest: toForm and describe round-trip a policy
+# Subtest: growthLimitsSet forwards only the policy keys and is a sensitive action
+# Subtest: bridge: fixed bodies, the caller cannot add a path or flip the value
+# Subtest: only away is sensitive; here must never wait for a confirmation
+# Subtest: runtime answer: checked shape, malformed reads as unknown and never as away
+# Subtest: copied flag: quoted path, unsafe paths give nothing
+# Subtest: the Ask me first setting
+# Subtest: launch plans
+# Subtest: catalog and preview bridge
+# Subtest: an imported .nxmcp.json
+# Subtest: the line under Held tool calls
+# Subtest: the outcome of a tool run
+# Subtest: DR-29: a glossary help topic exists and is in the Reference group
+# Subtest: DR-29: the glossary defines every new term - component, role, linked, packed, trust level
+# Subtest: DR-29: the glossary is reachable by path and search
+# Subtest: DR-30: Tabs renders the ARIA tabs pattern
+# Subtest: DR-30: Tabs uses a roving tabindex (one tab in the tab order)
+# Subtest: DR-30: Tabs wires arrow-key navigation (WCAG 2.1.1)
+# Subtest: t()
+# Subtest: buildIcmBlueprint rejects traversal, uppercase, and control characters
+# Subtest: buildIcmBlueprint emits AGENTS.md, CATALOG.md, and numbered sequence READMEs
+# Subtest: the IDE page is in the menu without developer mode
+# Subtest: the browser preview shows one IDE and starts nothing
+# Subtest: the first paint names the page and not the second IDE
+# Subtest: every state has words, and an unknown one never reads as found
+# Subtest: Open follows the app's answer, and a closed one says why
+# Subtest: the buttons of our own tile
+# Subtest: the Kairos tile warns, names its licence and has no Open button
+# Subtest: links are fixed and go to the two projects
+# Subtest: a hostile path and reason show as text
+# Subtest: only a known level becomes a body
+# Subtest: reading is free, changing asks first, and nothing but level and run is forwarded
+# Subtest: a kept lesson is not called better unless the answers prove it
+# Subtest: every other outcome has words, unknown codes stay short
+# Subtest: a running lesson says where it is and why it waits
+# Subtest: missing runs use names, once each, at most eight
+# Subtest: command line
+# Subtest: network wording
+# Subtest: presets
+# Subtest: refusals mirror the shell
+# Subtest: preview bridge
+# Subtest: the proxy address falls back to the saved port and then to the default port
+# Subtest: the IDE / ADE page names no port of its own
+# Subtest: titles, labels and hints hold no plan row number
+# Subtest: every choice says who can read the data, and only this computer says nobody
+# Subtest: the network needs its own yes, and each choice sends only its own fields
+# Subtest: wrong fields are named before anything is signed
+# Subtest: machine keys are 64 hex digits, once each
+# Subtest: signing, sending, checking and removing ask first; op cannot be changed by a body
+# Subtest: states read as sentences; accepted is not called better without proof
+# Subtest: recorder links copied values and parameterizes literals
+# Subtest: sealed macro round-trips; tampering, cycles and undefined parameters are refused
+# Subtest: one-click run substitutes parameters, pipes outputs and stops on failure
+# Subtest: a tool that changed since recording is refused before anything runs
+# Subtest: substitution, binding and jsonpath stay data-only
+# Subtest: macro graph renders as a DAG card
+# Subtest: cross-language: opens the Rust-sealed macro and writes one for Rust
+# Subtest: block parsing: headings, lists, code, quotes, rules and tables
+# Subtest: parsing is bounded for huge or pathological input
+# Subtest: markup in model output is shown as text, never as HTML
+# Subtest: only http(s) links become anchors; other schemes stay plain text
+# Subtest: relative links are anchors only when the Help view can handle them
+# Subtest: help headings get GitHub-style, unique anchors
+# Subtest: fuzzy matching prefers direct and early matches and keeps order on ties
+# Subtest: the proxy always binds 127.0.0.1 with the app's own port, database and upstream
+# Subtest: reserved flags are refused even if a config skipped validation
+# Subtest: the runtime serves the first model folder, or the app's own
+# Subtest: a separate data folder gives the runtime, and only the runtime, its own publisher keys and peer swarm
+# Subtest: the gateway needs a server, an allowed tool, a long token and every key it uses
+# Subtest: a real gateway launch runs the bundled script with resolved keys
+# Subtest: the proxy learns the gateway address and token only when the gateway is on
+# Subtest: previews never contain or ask for a secret
+# Subtest: NTI-89: only python/js/sh blocks get a Run button, and only when the caller passes onRunCode
+# Subtest: MCP routing & containment policy (MCP-ROUTE-01..05)
+# Subtest: UIX-17: the fastest setting that keeps the answer is the best one
+# Subtest: UIX-17: a wrong speed or no model is said in words
+# Subtest: a normal answer is parsed and joined in rule order
+# Subtest: malformed and hostile parts are dropped; a bad lock flag only locks
+# Subtest: hover hints say why the broad screen is switchable and the core is not
+# Subtest: endpoints: a body-less read and a validated, sensitive toggle
+# Subtest: browser preview: the broad screen switches with its disclaimer; the core is refused
+# Subtest: the preview's rule texts are the runtime's own, and none of them shows a plan number
+# Subtest: atQuery
+# Subtest: skillNameOf
+# Subtest: paletteItems
+# Subtest: insertMention
+# Subtest: parseSkill
+# Subtest: skillBlock
+# Subtest: /skill
+# Subtest: previewText
+# Subtest: paletteFrom (other apps' skills)
+# Subtest: acceptance checks decide from the run's results
+# Subtest: missing steps, empty lists and pattern syntax fail closed
+# Subtest: stored missions and checks are re-checked
+# Subtest: real explain answer fills the card
+# Subtest: refusal, not-ready status and a note map across
+# Subtest: demo shape passes through; junk does not throw
+# Subtest: an unknown fit is neutral, and an .nxm composite shows its version
+# Subtest: real explain answer carries the why-this-tag evidence
+# Subtest: evidence is bounded and type-checked (CWE-20, CWE-400)
+# Subtest: fit badge tones follow the nexus-fit verdict
+# Subtest: download jobs: progress text and the buttons each state offers
+# Subtest: per-model settings form: round trip and the same ranges as the shell
+# Subtest: status bar text: memory, CPU and the soonest TTL unload
+# Subtest: experience levels: Simple hides advanced, Power hides developer-only views, Developer shows all
+# Subtest: demo hub: search -> detail -> variants with fit badges; pickle refused; download queues a job
+# Subtest: NTI-37: an Add-to-NEXUS link is read into a draft only; env values dropped; shells and http refused
+# Subtest: NTI-97: exact fit text and the header-based badge turns tighter as the context grows
+# Subtest: NTI-96 deep link: only nexus://add_mcp links reach the review card
+# Subtest: NTI-116/117: capability choices match the shell, model.yaml facts line, demo publisher browse
+# Subtest: NTI-118/119: Discover sources match the shell's allow-list; ModelScope rows and opens carry their source
+# Subtest: NTI-118: merged results keep each source's rows, sort by count, interleave otherwise
+# Subtest: NTI-127: filter choices match the shell; sizes, saved searches and licences are checked
+# Subtest: NTI-121: demo Docker Hub search keeps ai/ rows and opens ai/<name>
+# Subtest: NTI-122: demo Civitai search reports rows hidden by the lock and opens civitai.com addresses
+# Subtest: NTI-124: demo LocalAI collection rows carry the pinned commit and the picked file
+# Subtest: NTI-125: demo Cloud rows carry prices, open-weight links and the Connection preset
+# Subtest: NTI-120: demo Ollama pulls by name and refuses keywords
+# Subtest: NTI-128: demo import names the destination under imported/<publisher>/<model>; copies carry a hash, links do not
+# Subtest: Estimate memory reads the runtime's real fit answer
+# Subtest: ngcSearchUrl builds an allow-listed, encoded NGC search address
+# Subtest: Kaggle source is search-only and links out to an allow-listed page
+# Subtest: local model servers
+# Subtest: repositories on GitHub and its alternatives
+# Subtest: connectors other apps offer
+# Subtest: mortonEncode3d/mortonDecode3d round-trip 21-bit coordinates accurately
+# Subtest: sampleMandelbulbGrid is Z-order sorted and enforces hard dim cap
+# Subtest: model names follow the runtime's rule
+# Subtest: update ids must be 64 lowercase hex
+# Subtest: network toggle bodies carry only the three keys and never share while off
+# Subtest: generation bodies need a valid id for enable and delete, none for disable
+# Subtest: the four actions exist and the two changes are sensitive
+# Subtest: endpoints forward documented keys only and refuse other generation actions
+# Subtest: blockers explain, in order, why nothing flows
+# Subtest: refusal rows: largest first, bounded, junk dropped
+# Subtest: lineage follows parents, stops at missing parents and loops
+# Subtest: display helpers
+# Subtest: LoRA DP fields: off sends nothing; on checks the runtime's ranges
+# Subtest: loraTrain forwards the DP keys and nothing else
+# Subtest: runtime gate settings parse into the form, internal ones are read only
+# Subtest: the sffn hint gives the measured loss, also for the MoE models
+# Subtest: neuroSet bodies use the runtime's ranges
+# Subtest: endpoints forward only documented keys; changing settings is sensitive
+# Subtest: preview is honest: no loaded models, changes need the runtime
+# Subtest: the picked NXDB store goes with the chat, and only when one is picked
+# Subtest: the empty choice names the store the runtime adds automatically
+# Subtest: a reply's NXDB sources are kept only in the shell's shape
+# Subtest: store names, paths, models and budgets follow the runtime's rules
+# Subtest: adding and removing stores builds the whole new list and nothing else
+# Subtest: previews name a store and a bounded question
+# Subtest: nxdb endpoints keep documented keys only; a switch never sends stores
+# Subtest: runtime error codes become plain words
+# Subtest: NXDB-52 store change bodies follow nxdb store op's rules
+# Subtest: NXDB-52 nxdbOp is an allow-listed, non-path runtime action
+# Subtest: offline mode (DR-28)
+# Subtest: BUNDLED_OPEN_KNOWLEDGE_CATALOG matches registry/open-knowledge-sources-v1.json exactly
+# Subtest: search, license gates, NoDerivs refusal, and JSONL export work end to end
+# Subtest: open-knowledge runtime endpoint builders match server routes
+# Subtest: a scheduled task has the same names in the shell, the demo and the screen
+# Subtest: every choice of how often passes the form's own check
+# Subtest: starting points are complete agents, and wrong forms are refused
+# Subtest: talking to an agent again opens its project with the present words and keeps what was added
+# Subtest: parseP2pJoin
+# Subtest: validPublicHttpsUrl
+# Subtest: there are 15 pages, in the order of the P2P-AI app
+# Subtest: the node role hides gateway-only pages; gateway and both see all 15
+# Subtest: ids are allow-listed
+# Subtest: store: switching, opening pages and role changes follow X5
+# Subtest: palette and status pill
+# Subtest: keyUseRows and keyTotals bound and sum
+# Subtest: nodeView reads a node answer and survives garbage
+# Subtest: audit rows keep only P2P-AI actions, newest first
+# Subtest: commandLine quotes unsafe arguments
+# Subtest: every bridge action the pages call exists and passes only its keys
+# Subtest: split view is bounded, closed-list for engines, and survives garbage (Split page)
+# Subtest: the split action is read-only: GET, fixed path, no body, whatever the caller sends
+# Subtest: files action: area is required and closed, nothing else reaches the route (Files page)
+# Subtest: files view: roles pick folders, rows are bounded and shaped
+# Subtest: account view: bounded, no token fields read, only plain http(s) sign-in URLs (Account page)
+# Subtest: session rows keep only well-formed ids and map client names
+# Subtest: account actions pass only their documented keys and are confirmed when they change state
+# Subtest: a photo from outside goes only with its consent, and never together with a gallery picture
+# Subtest: a consent record says who, what, when and in writing
+# Subtest: the route fixes the kind, drops a ready-made state and passes the writing on as it is
+# Subtest: only records that count are offered; the demo follows the same rules
+# Subtest: a photo is checked before it is opened and only ever made smaller
+# Subtest: the text of a scan, and what went wrong in plain words
+# Subtest: choices from a service are cleaned and capped
+# Subtest: typing narrows the list, best match first; opening it shows everything
+# Subtest: typed text is plain text, never a pattern
+# Subtest: lists: add, complete a half-typed entry, take out
+# Subtest: arrow keys wrap
+# Subtest: steppers stay inside the limits and leave no rounding noise
+# Subtest: pressed keys become a shortcut the settings accept
+# Subtest: the list of tabs matches every screen, ids and labels
+# Subtest: each group is wired to its screen with useTab
+# Subtest: goTo opens the screen, its tab and the tab around it
+# Subtest: a tab that is not listed only opens the screen
+# Subtest: goals: unique ids, more at each level, and Simple shows only screens that open
+# Subtest: the playground lists exactly the allow-listed actions and marks sensitive ones
+# Subtest: bodies must be small JSON objects
+# Subtest: curl commands stay on loopback and keep shell syntax as text
+# Subtest: file text added to a message cannot close its own code fence
+# Subtest: the demo diff matches the shell's prefix and suffix rule
+# Subtest: connection ids and node helper commands are safe to use
+# Subtest: provider catalog
+# Subtest: NEXUS Desktop provider capacity builder matches cross-repo v1 contract
+# Subtest: the provider capacity card says that it is a preview and claims no protection
+# Subtest: ALR-2 proxy registered-engines helper round-trips and keeps unrelated args
+# Subtest: ALR-2 refuses SSRF remote URLs, credentials, duplicates and oversized JSON
+# Subtest: parsePreview accepts the documented shape only
+# Subtest: approval must match the preview on screen
+# Subtest: confirmation needs the digest's first characters
+# Subtest: toBase64 encodes large buffers
+# Subtest: UIX-23 the mesh settings are read by shape
+# Subtest: UIX-23 a skill is only made from a complete form
+# Subtest: UIX-23 answers of making and keeping are checked, refusals are plain
+# Subtest: quality preview: unknown folder refused, three kinds planned
+# Subtest: pipeline: states follow the checks, and now/next point at the first open steps
+# Subtest: hubs: real views only, no view in two hubs, merged preset keeps leads
+# Subtest: findings preview: refused for unknown folders, filled after a check run
+# Subtest: form round trip keeps only set fields
+# Subtest: form refuses out-of-range and unknown values
+# Subtest: sweep body checks model, question, text and cycles
+# Subtest: endpoints forward only documented keys
+# Subtest: extras form maps to the runtime's extras block and refuses bad ranges
+# Subtest: sweep body carries extras and refuses a parallel resume
+# Subtest: model defaults body names a new .nexus file and refuses unsafe or same names
+# Subtest: new endpoint keys are allow-listed and writing defaults is sensitive
+# Subtest: document answers are labelled grounded or not verified
+# Subtest: large documents get slices that fit one sweep, and the size is measured as it is sent
+# Subtest: UIX-21: names of accounts are split, and hostile ones are refused
+# Subtest: UIX-21: the areas are the same words as in the shell
+# Subtest: UIX-21: the commands write exactly the file, and only an administrator can change it
+# Subtest: groups by division with allow-listed colours and filters by search
+# Subtest: imported persona text never changes tool permissions
+# Subtest: the view only reads the roster and starts a plain chat
+# Subtest: UIX-26: every route has a screen or a reason, and the list says so
+# Subtest: U22: weighted scorecard disqualifies credential-leaking candidate
+# Subtest: U22: validateOmniRouteUrl allows loopback and blocks SSRF targets
+# Subtest: a router nobody tested has no score and no passed security check
+# Subtest: the OmniRoute page holds no typed-in results and no button that does nothing
+# Subtest: U22: 30-rep balanced trial schedule and 95% CI summary
+# Subtest: runtime CLI flags toggle cleanly without disturbing other args
+# Subtest: resource cap parsers validate ranges and reject bad input
+# Subtest: keepWarmEnabled defaults to false (NED-09 no-preload default)
+# Subtest: settings that nothing reads are listed as saved only
+# Subtest: threads and drafting show what runs now, not only what is saved
+# Subtest: a runtime that does not say what it uses gets no promise, and a used setting moves by itself
+# Subtest: the preview answers in the runtime's shape
+# Subtest: NED-10: the CPU threads field keeps to 1..64 and touches only its own option
+# Subtest: NED-10: options the runtime never had are left out of the start, everything else stays in place
+# Subtest: every runtime option the Settings page writes exists in nexus-runtime serve
+# Subtest: the option for the 9router endpoint exists in nexus-proxy
+# Subtest: the fields for scoring on this computer check the key and the folder and keep the other options
+# Subtest: what the page says about a switch
+# Subtest: the preview's safeguards
+# Subtest: fields: required first, kinds, labels and optional wrappers
+# Subtest: filling the form gives typed arguments; empty boxes are left out
+# Subtest: problems name the box, and an argument without a box is kept
+# Subtest: an empty optional group is left out, but a wrong value in it is never dropped in silence
+# Subtest: arguments text: size limit, objects only
+# Subtest: hostile schemas give a form, no form, or the JSON box, and never throw
+# Subtest: names such as __proto__ stay plain arguments
+# Subtest: runtime serving counters become rows
+# Subtest: Ollama-mode and broken replies give no rows
+# Subtest: hostile values are neutralised
+# Subtest: share is bounded
+# Subtest: a captured real /api/ps reply parses
+# Subtest: the settings export and import cards
+# Subtest: program file names follow the platform
+# Subtest: hidden and control characters are recognised by code point
+# Subtest: a typed folder must be absolute, plain and without ..
+# Subtest: only absolute PATH folders are searched, once each (CWE-427)
+# Subtest: candidates come in the wizard's order: bundled, checkout, PATH; proxy first
+# Subtest: Ollama's version must be a plain version string
+# Subtest: only files named exactly like the program may be checked
+# Subtest: a typed program path must be absolute, plain and name the program (CWE-73, CWE-427)
+# Subtest: a program path is at most 200 characters, so the confirmation shows all of it (CWE-451)
+# Subtest: a --version answer must name the expected program (CWE-345)
+# Subtest: Ollama's model list is read with bounds
+# Subtest: the suggested model has a known download size
+# Subtest: engine state paths: absolute SQLite file names only
+# Subtest: new settings: setup is not done and both internet switches are off by default
+# Subtest: choosing an engine state file is a sensitive change; clearing it and setup are not (CWE-73)
+# Subtest: the proxy runs with the chosen engine state file, or the app's own
+# Subtest: a Studio file is mapped key by key, with the safe subset imported
+# Subtest: Studio values out of range, off loopback or clashing are reported, not guessed (CWE-918, CWE-20)
+# Subtest: Studio ports: no port, out of range and odd spellings
+# Subtest: Studio paths: the shell's checks decide
+# Subtest: unknown and prototype keys are counted, never copied (CWE-915, CWE-1321)
+# Subtest: the Studio file is size-capped and must be a JSON object
+# Subtest: the other variant's settings are imported whole, minus what each app keeps for itself
+# Subtest: the wizard's steps: Import comes second, and only when there is something to import
+# Subtest: Finish saves the draft with setup marked done, through the validator, and lists what asks
+# Subtest: a service restarts only when a setting its launch reads changed
+# Subtest: after a save, services that start with the app start, and running ones restart only for their own changes
+# Subtest: the preselected model: the current one, else the suggested one, else the first that is not for embeddings
+# Subtest: an import preview is grouped by outcome, and Studio's engine state is used only when kept
+# Subtest: the demo bridge's setup methods behave like the shells
+# Subtest: Settings restarts only running services whose launch settings changed (F7)
+# Subtest: joinSummary keeps public fields only and refuses malformed answers
+# Subtest: argsLine shows each argument and quotes unusual ones
+# Subtest: p2pControl actions map to the runtime routes with allowed keys only
+# Subtest: node choices follow the runtime's allow-lists
+# Subtest: p2pNode actions map to the node routes with allowed keys only
+# Subtest: search filters
+# Subtest: fit answer
+# Subtest: bridge table
+# Subtest: demo bridge
+# Subtest: a CLI listing is accepted and mapped
+# Subtest: out-of-shape listings are refused
+# Subtest: control and bidi characters are stripped from titles
+# Subtest: README images become links and text is capped
+# Subtest: every grade has a label and only the top three are one click
+# Subtest: benchmark scores are range-checked and shown as plain badges (NBS-26)
+# Subtest: counts, sizes and removed values in words
+# Subtest: nothing is chosen for the person, and a conflict without an answer blocks
+# Subtest: texts from the folder are labelled and show as text
+# Subtest: rules alone are a change, and the result is said in words
+# Subtest: small helpers
+# Subtest: only the person may share a project or take a folder in
+# Subtest: learn bodies are exact and hostile links are refused
+# Subtest: render JavaScript is asked per site and its refusals are explained (NTI-11 follow-up)
+# Subtest: refresh and settings bodies
+# Subtest: bridge: op allow-list, nested learn keys and settings keys
+# Subtest: labels
+# Subtest: forget asks first and keeps a long scope short (SL-PC-7)
+# Subtest: site signature changes on learned pages, state, new and forgotten sites, not on order (SL-PC-7 recheck)
+# Subtest: deferred updates are readable at once and notify once per frame
+# Subtest: an ordinary update delivers a pending deferred one immediately and only once
+# Subtest: NDJSON decoder joins lines split across chunks
+# Subtest: NDJSON decoder accepts SSE framing and skips anything that is not a JSON object
+# Subtest: NDJSON decoder refuses an unbounded line and recovers
+# Subtest: only x-nexus-* headers pass, lower-cased, capped in size and number
+# Subtest: receipts compute savings only from real numbers
+# Subtest: chunk text and stats read Ollama and OpenAI shapes
+# Subtest: redaction masks tokens, credentials, emails, home folders and private addresses
+# Subtest: redaction leaves ordinary text, loopback addresses and public IPs alone
+# Subtest: catalog search goes to the fixed Hugging Face host with an encoded, bounded query
+# Subtest: catalog URLs must be plain https on the source's own host
+# Subtest: catalog rows are validated and links rebuilt from the id
+# Subtest: pull names and installed model names
+# Subtest: a model is there, on its way or missing
+# Subtest: a licence that asks something needs the tick
+# Subtest: the demo rows match the list that ships with the app
+# Subtest: no screen tells a person to run a script to get a model
+# Subtest: a sentence starts, a short pause does not end it, a long one does
+# Subtest: speaking at once counts, a click does not, a noisy room is learned, and silence ends
+# Subtest: listens, asks, speaks and listens again, until nobody speaks
+# Subtest: a problem ends it with its sentence; the person's end has none
+# Subtest: skipping the reading goes on listening; ending while it reads stops both
+# Subtest: buildMissionControlSnapshot (DEV-ORCH-01/02)
+# Subtest: no page shows a control that nothing enforces
+# Subtest: DEV-ORCH-06 bounded poller
+# Subtest: telemetryRecent is a read-only runtime action
+# Subtest: topic filter: normalised, deduplicated, refused when malformed
+# Subtest: endpoint: same rule as the runtime, cursor clamps to 0
+# Subtest: dbTelemetryRecent (SQLite-NX database bus, CAP-1286..1293): read-only proxy action, same rule, its own path
+# Subtest: parsePage drops malformed events and sorts by seq
+# Subtest: merge keeps at most MAX_EVENTS and counts ring overflow
+# Subtest: valueText: decisions as yes/no, totals as a fraction
+# Subtest: no number is a bare text box
+# Subtest: every box that offers nothing to pick is listed with its kind
+# Subtest: runtime models are told apart from Ollama models by the proxy's model list
+# Subtest: the thinking budget goes with the chat only when asked, within the runtime cap
+# Subtest: threadMarks
+# Subtest: footer role and marks
+# Subtest: CAP-292 diff card: side-by-side rows with line numbers, changed/added/removed kinds
+# Subtest: CAP-292 table card: SQLite rows, numeric-aware stable sort by clicked column
+# Subtest: CAP-292 flamegraph card: folded stacks to frames with exact fractions; live merge
+# Subtest: CAP-292 DAG card: layered layout, cycle detection, clickable nodes
+# Subtest: CAP-1338 card gate: actions are allow-listed and checked against the card; hostile text stays text
+# Subtest: CAP-1354 bounded cards: row/column/node caps with honest counts, bounded render time
+# Subtest: CAP-1330 CAP-1346 frames: zero-copy decode, digest and art_<hash12> provenance; tamper refused
+# Subtest: unwrapExecuteResult picks the tool's own output
+# Subtest: CAP-1330 CAP-1362 Rust-encoded frames render; the diff card's discard action goes back to Rust
+# Subtest: localToolRows keeps well-formed rows only
+# Subtest: shareFormProblem refuses bad input
+# Subtest: toolShare* actions map to the runtime routes and drop unknown keys
+# Subtest: rows are read with care: wrong shapes drop out and only a usable source can be removed
+# Subtest: a removal names one source, asks first, and nothing else reaches the runtime
+# Subtest: a file name suggests its kind, and must stay in the models folder
+# Subtest: a file report is one sentence, its columns and its problems
+# Subtest: layoutPrefs validates Simple/Advanced mode and keeps home/settings unhideable
+# Subtest: normalizeNxmcpToolkit converts secret env vars to keychain references
+# Subtest: validateNxQuorumJson rejects bad ids and parses valid quorums
+# Subtest: ported endpoint parity & security guards match server expectations
+# Subtest: mock bridge handles all newly ported runtime actions cleanly
+# Subtest: interactive tutorials and plain-english summaries cover core workflows
+# Subtest: universal-nxm desktop parity contracts (DR-09..DR-52)
+# Subtest: graph: cycle detection and removal
+# Subtest: graph: export/import round trip and bad input
+# Subtest: convert: ternary command is quoted and safetensors has a path
+# Subtest: fuse: weights must sum to one; slerp takes two models
+# Subtest: compose: validates name and payloads
+# Subtest: DR-01..DR-08 & UNX-SR-09: model card badges, fit tones, task groups, and 'You said' honesty
+# Subtest: UNX-P9 / UNX-ETH-02: speech fine-tuning requires explicit speaker consent ID
+# Subtest: graph N4: router -> cluster -> peers compiles to a split run
+# Subtest: graph N4: bad graphs are refused with a sentence
+# Subtest: graph N4: import keeps known kinds only
+# Subtest: peer URLs follow the runtime's own SSRF guard
+# Subtest: peer and governor drafts use the runtime's ranges
+# Subtest: log merging is ordered, de-duplicated and bounded
+# Subtest: client snippets only ever point at this computer
+# Subtest: help search finds topics by every word, best title matches first
+# Subtest: bundled help topics are complete and uniquely addressed
+# Subtest: every relative link in a bundled topic resolves: to a bundled heading or to a file in the repository
+# Subtest: argument boxes and key names
+# Subtest: tool risk levels fail closed and workflow drafts are checked step by step
+# Subtest: run records are Markdown with every summary and error redacted
+# Subtest: artifact structure maps are read defensively
+# Subtest: toolkit credentials become keychain references and other settings are asked for
+# Subtest: every toolkit in the public registry becomes a valid gateway config
+# Subtest: the typed bridge only sends allow-listed method names and drops malformed events
+# Subtest: the demo bridge keeps a verifiable audit chain and asks for sensitive changes
+# Subtest: validated defaults survive the demo bridge's export and import
+# Subtest: chat events that arrive before chat.start returns are replayed in order
+# Subtest: the demo bridge answers config.reset with an envelope
+# Subtest: the Backends taxonomy card gets plain text from the real runtime shape (F11, React \#31)
+# Subtest: WAV for the shell
+# Subtest: preview bridge
+# Subtest: read aloud
+# Subtest: the form has one box per mark, filled with the saved value
+# Subtest: only marked arguments change, whatever the answers hold
+# Subtest: an argument called __proto__ stays plain data
+# Subtest: damaged marks from the store are dropped and their number is limited
+# Subtest: marks follow their step when it moves and go when it is removed
+# Subtest: a step offers what its tool describes and what it already fills
+# Subtest: cancel, approve and verdict send the path and the fields that the proxy accepts
+# Subtest: a verdict on the whole job names no task, and an empty digest is left out
+# Subtest: tasks are read carefully: odd entries are dropped and an unknown need counts as a need
+# Subtest: the Workflows page claims no routing, budget or isolation that nothing enforces
+# Subtest: convertRequest sends a policy and format the runtime accepts
+# Subtest: convertRequest builds an NXDB model folder body (NXDB-51)
+# Subtest: fuseRequest builds the real /v1/nexus/jobs/fuse body
+# Subtest: job endpoints: fuse is confirmed, job ids are strict
+# Subtest: UIX-20: the shown quality limits are the runtime's, and a held conversion is read from its own sentence
+# Subtest: UIX-20: a stricter limit and 'keep it anyway' are sent only when chosen
+# tests 904
+# suites 90
+# pass 902
+# fail 0
+# cancelled 0
+# skipped 2
+# todo 0
+# duration_ms 30871.909207
+✓ built in 417ms
+== views-light
+PASS  [light] app loads with demo banner
+PASS  axe [light] Home
+PASS  axe [light] Chat
+PASS  axe [light] Models
+PASS  axe [light] Tools
+PASS  axe [light] Workflows
+PASS  axe [light] Memory
+PASS  axe [light] Runtime
+PASS  axe [light] API
+PASS  axe [light] Connections
+PASS  axe [light] Activity
+PASS  axe [light] Help
+PASS  axe [light] Settings
+PASS  axe [light] Router
+PASS  axe [light] Swarm & Graph
+PASS  axe [light] Fourth mode
+PASS  axe [light] IDE / ADE
+PASS  [light] the mouse wheel reaches every entry of the menu  (top true,true, end true,true,true,true)
+PASS  [light] chat streams a reply
+PASS  [light] a just-sent message offers Edit and resend
+PASS  axe [light] Chat › Go back to here
+PASS  [light] Chat › go back removes 1 and Put it back returns it
+PASS  axe [light] Chat › Who wrote what
+PASS  [light] Chat › Who wrote what lists you
+PASS  [light] Chat project takes a file
+PASS  axe [light] Chat › Project
+PASS  [light] Chat project is saved and chosen
+PASS  [light] Chat mode: 4 toggle buttons, exactly one pressed
+PASS  [light] Quality tier: 4 toggle buttons, exactly one pressed
+PASS  [light] workspace reads a file
+PASS  axe [light] Chat › Workspace
+PASS  [light] workspace shows the change before saving
+PASS  [light] workspace saves after review
+PASS  [light] API playground runs a request
+PASS  [light] API playground shows a loopback curl command
+PASS  [light] API filter: 5 toggle buttons, "All" pressed
+PASS  [light] API filter: choosing a family moves the pressed state
+PASS  axe [light] API
+PASS  [light] tool sharing shows its form and starts nothing by itself
+PASS  axe [light] Tools › Share
+PASS  [light] mission run shows a verdict
+PASS  [light] sandboxed runs are off by default
+PASS  axe [light] Workflows › Missions
+PASS  [light] Settings › Extra features: off at first, then refuses an open address
+PASS  axe [light] Settings › Extra features
+PASS  [light] connection is saved
+PASS  [light] connection test lists models
+PASS  [light] node helper reports the proxy's profile state
+PASS  axe [light] Connections
+PASS  axe [light] Runtime › Overview
+PASS  [light] tuner shows the runtime's disclaimer verbatim
+PASS  axe [light] Runtime › Device tuner
+PASS  axe [light] Runtime › Governor
+PASS  axe [light] Runtime › Sessions
+PASS  [light] Shared skills says what is missing and still takes a file
+PASS  axe [light] Runtime › Shared skills
+PASS  axe [light] Runtime › Safeguards
+PASS  [light] quorum simulation returns a result
+PASS  axe [light] Runtime › Quorums
+PASS  axe [light] Runtime › P2P peers
+PASS  axe [light] Runtime › State commits
+PASS  [light] Backends & Stores shows the taxonomy formats
+PASS  [light] Backends & Stores: the window is still there
+PASS  axe [light] Models › Backends & Stores
+PASS  [light] audit chain verifies
+PASS  [light] Running: a stopped job can be tried again
+PASS  axe [light] Activity › Running
+PASS  [light] Training data: markup in a row stays text
+PASS  axe [light] Memory › Training data
+PASS  [light] Training data: a row shows the answer that failed
+PASS  axe [light] Memory › Training row
+PASS  [light] Training data: a source is gone with all its rows
+PASS  [light] Training data: a file outside the models folder is refused
+PASS  [light] Gallery shows a picture
+PASS  axe [light] Studio › Gallery
+PASS  [light] Gallery: a file that cannot hold the mark is not checked
+PASS  [light] Gallery compares two pictures
+PASS  [light] Gallery checks the origin
+PASS  axe [light] Studio › Picture
+PASS  [light] Studio starts from the chosen picture
+PASS  [light] Studio is ready to change it
+PASS  axe [light] Studio › Image
+PASS  [light] Studio shows the photo
+PASS  [light] Studio waits for a consent
+PASS  [light] an unwritten consent is not recorded
+PASS  axe [light] Studio › Consent
+PASS  [light] Studio offers to take the consent back
+PASS  [light] Studio changes a photo with a consent
+PASS  [light] a consent that was taken back no longer counts
+PASS  [light] the preview makes up no text
+PASS  [light] Studio says what the licence asks
+PASS  [light] Studio waits for the licence tick
+PASS  axe [light] Studio › Licence
+PASS  [light] Studio shows the download
+PASS  axe [light] Studio › Models
+PASS  [light] the memory limit is set
+PASS  axe [light] Runtime › Memory for models
+PASS  [light] a conversion below the quality limit is not saved and says why
+PASS  axe [light] Model Workshop › Convert, held
+PASS  [light] "Keep it anyway" converts it again and keeps it
+PASS  [light] the Workshop lists the add-ons for chats
+PASS  axe [light] Model Workshop › Add-ons for chats
+PASS  [light] a combined model shows its parts, and the main model stays
+PASS  [light] a file becomes a part
+PASS  axe [light] Model Workshop › Change a combined model
+PASS  [light] the last change is undone
+PASS  [light] Browse fills a file box
+PASS  [light] a chat can choose an add-on of its model
+PASS  axe [light] Chat › Add-on
+PASS  axe [light] Workflows › Run form
+PASS  [light] a workflow runs from its form
+PASS  [light] a scheduled task is listed
+PASS  axe [light] Workflows › Scheduled
+PASS  [light] a scheduled task pauses
+PASS  [light] a scheduled task is removed
+PASS  axe [light] Workflows › My agents
+PASS  [light] the task form starts with the agent
+PASS  [light] a task for an agent is listed
+PASS  [light] an agent opens as a chat project
+PASS  [light] publish: no check before a kind is picked
+PASS  [light] publish: the review names file, line and kind
+PASS  [light] publish: signing waits for consent to the cleaned copy
+PASS  axe [light] Swarm › Publish review
+PASS  [light] publish: an edit drops the review
+PASS  [light] publish: the signed package is shown
+PASS  [light] community: a pack shows the hub commons' replay votes
+PASS  [light] community: "Show README" has visible text
+PASS  [light] community: the README opens and the button turns to Hide
+PASS  [light] community: "More filters" shows the fit switch, the sort list and the size cap
+PASS  [light] community: "fits my models" leaves only the adapter and counts as one set filter
+PASS  [light] community: the closed filter button says how many filters are set
+PASS  [light] community: an adapter is graded against each model, with the reason
+PASS  [light] community: reading the model file once turns the grade into "Made for this model"
+PASS  [light] community: no button is empty or hard to read
+PASS  [light] hub: a plain http address cannot be saved
+PASS  [light] hub: the access key is a password field
+PASS  axe [light] Swarm › Hub form
+PASS  [light] hub: saved and shown without the key
+PASS  [light] hub: the sync result is shown
+PASS  [light] hub: the key field starts empty again
+PASS  [light] help topic renders
+PASS  [light] connection test reaches the proxy
+PASS  axe [light] Help › Connect a client
+PASS  [light] settings flags argument changes as needing confirmation
+PASS  axe [light] Settings with draft
+PASS  [light] the Offline pill changes when Offline Mode is switched
+PASS  [light] the Offline pill changes back
+PASS  axe [light] Settings › Privacy › Manager and members
+PASS  [light] Settings › Privacy: the roles form shows the commands, and none for a name with a quote
+PASS  no console errors
+PASS  no page errors
+PASS  no CSP violations
+
+152 passed, 0 failed · report: /tmp/x/s8/views-light/report.json
+== views-dark
+PASS  [dark] app loads with demo banner
+PASS  axe [dark] Home
+PASS  axe [dark] Chat
+PASS  axe [dark] Models
+PASS  axe [dark] Tools
+PASS  axe [dark] Workflows
+PASS  axe [dark] Memory
+PASS  axe [dark] Runtime
+PASS  axe [dark] API
+PASS  axe [dark] Connections
+PASS  axe [dark] Activity
+PASS  axe [dark] Help
+PASS  axe [dark] Settings
+PASS  axe [dark] Router
+PASS  axe [dark] Swarm & Graph
+PASS  axe [dark] Fourth mode
+PASS  axe [dark] IDE / ADE
+PASS  [dark] the mouse wheel reaches every entry of the menu  (top true,true, end true,true,true,true)
+PASS  [dark] chat streams a reply
+PASS  [dark] a just-sent message offers Edit and resend
+PASS  axe [dark] Chat › Go back to here
+PASS  [dark] Chat › go back removes 1 and Put it back returns it
+PASS  axe [dark] Chat › Who wrote what
+PASS  [dark] Chat › Who wrote what lists you
+PASS  [dark] Chat project takes a file
+PASS  axe [dark] Chat › Project
+PASS  [dark] Chat project is saved and chosen
+PASS  [dark] Chat mode: 4 toggle buttons, exactly one pressed
+PASS  [dark] Quality tier: 4 toggle buttons, exactly one pressed
+PASS  [dark] workspace reads a file
+PASS  axe [dark] Chat › Workspace
+PASS  [dark] workspace shows the change before saving
+PASS  [dark] workspace saves after review
+PASS  [dark] API playground runs a request
+PASS  [dark] API playground shows a loopback curl command
+PASS  [dark] API filter: 5 toggle buttons, "All" pressed
+PASS  [dark] API filter: choosing a family moves the pressed state
+PASS  axe [dark] API
+PASS  [dark] tool sharing shows its form and starts nothing by itself
+PASS  axe [dark] Tools › Share
+PASS  [dark] mission run shows a verdict
+PASS  [dark] sandboxed runs are off by default
+PASS  axe [dark] Workflows › Missions
+PASS  [dark] Settings › Extra features: off at first, then refuses an open address
+PASS  axe [dark] Settings › Extra features
+PASS  [dark] connection is saved
+PASS  [dark] connection test lists models
+PASS  [dark] node helper reports the proxy's profile state
+PASS  axe [dark] Connections
+PASS  axe [dark] Runtime › Overview
+PASS  [dark] tuner shows the runtime's disclaimer verbatim
+PASS  axe [dark] Runtime › Device tuner
+PASS  axe [dark] Runtime › Governor
+PASS  axe [dark] Runtime › Sessions
+PASS  [dark] Shared skills says what is missing and still takes a file
+PASS  axe [dark] Runtime › Shared skills
+PASS  axe [dark] Runtime › Safeguards
+PASS  [dark] quorum simulation returns a result
+PASS  axe [dark] Runtime › Quorums
+PASS  axe [dark] Runtime › P2P peers
+PASS  axe [dark] Runtime › State commits
+PASS  [dark] Backends & Stores shows the taxonomy formats
+PASS  [dark] Backends & Stores: the window is still there
+PASS  axe [dark] Models › Backends & Stores
+PASS  [dark] audit chain verifies
+PASS  [dark] Running: a stopped job can be tried again
+PASS  axe [dark] Activity › Running
+PASS  [dark] Training data: markup in a row stays text
+PASS  axe [dark] Memory › Training data
+PASS  [dark] Training data: a row shows the answer that failed
+PASS  axe [dark] Memory › Training row
+PASS  [dark] Training data: a source is gone with all its rows
+PASS  [dark] Training data: a file outside the models folder is refused
+PASS  [dark] Gallery shows a picture
+PASS  axe [dark] Studio › Gallery
+PASS  [dark] Gallery: a file that cannot hold the mark is not checked
+PASS  [dark] Gallery compares two pictures
+PASS  [dark] Gallery checks the origin
+PASS  axe [dark] Studio › Picture
+PASS  [dark] Studio starts from the chosen picture
+PASS  [dark] Studio is ready to change it
+PASS  axe [dark] Studio › Image
+PASS  [dark] Studio shows the photo
+PASS  [dark] Studio waits for a consent
+PASS  [dark] an unwritten consent is not recorded
+PASS  axe [dark] Studio › Consent
+PASS  [dark] Studio offers to take the consent back
+PASS  [dark] Studio changes a photo with a consent
+PASS  [dark] a consent that was taken back no longer counts
+PASS  [dark] the preview makes up no text
+PASS  [dark] Studio says what the licence asks
+PASS  [dark] Studio waits for the licence tick
+PASS  axe [dark] Studio › Licence
+PASS  [dark] Studio shows the download
+PASS  axe [dark] Studio › Models
+PASS  [dark] the memory limit is set
+PASS  axe [dark] Runtime › Memory for models
+PASS  [dark] a conversion below the quality limit is not saved and says why
+PASS  axe [dark] Model Workshop › Convert, held
+PASS  [dark] "Keep it anyway" converts it again and keeps it
+PASS  [dark] the Workshop lists the add-ons for chats
+PASS  axe [dark] Model Workshop › Add-ons for chats
+PASS  [dark] a combined model shows its parts, and the main model stays
+PASS  [dark] a file becomes a part
+PASS  axe [dark] Model Workshop › Change a combined model
+PASS  [dark] the last change is undone
+PASS  [dark] Browse fills a file box
+PASS  [dark] a chat can choose an add-on of its model
+PASS  axe [dark] Chat › Add-on
+PASS  axe [dark] Workflows › Run form
+PASS  [dark] a workflow runs from its form
+PASS  [dark] a scheduled task is listed
+PASS  axe [dark] Workflows › Scheduled
+PASS  [dark] a scheduled task pauses
+PASS  [dark] a scheduled task is removed
+PASS  axe [dark] Workflows › My agents
+PASS  [dark] the task form starts with the agent
+PASS  [dark] a task for an agent is listed
+PASS  [dark] an agent opens as a chat project
+PASS  [dark] publish: no check before a kind is picked
+PASS  [dark] publish: the review names file, line and kind
+PASS  [dark] publish: signing waits for consent to the cleaned copy
+PASS  axe [dark] Swarm › Publish review
+PASS  [dark] publish: an edit drops the review
+PASS  [dark] publish: the signed package is shown
+PASS  [dark] community: a pack shows the hub commons' replay votes
+PASS  [dark] community: "Show README" has visible text
+PASS  [dark] community: the README opens and the button turns to Hide
+PASS  [dark] community: "More filters" shows the fit switch, the sort list and the size cap
+PASS  [dark] community: "fits my models" leaves only the adapter and counts as one set filter
+PASS  [dark] community: the closed filter button says how many filters are set
+PASS  [dark] community: an adapter is graded against each model, with the reason
+PASS  [dark] community: reading the model file once turns the grade into "Made for this model"
+PASS  [dark] community: no button is empty or hard to read
+PASS  [dark] hub: a plain http address cannot be saved
+PASS  [dark] hub: the access key is a password field
+PASS  axe [dark] Swarm › Hub form
+PASS  [dark] hub: saved and shown without the key
+PASS  [dark] hub: the sync result is shown
+PASS  [dark] hub: the key field starts empty again
+PASS  [dark] help topic renders
+PASS  [dark] connection test reaches the proxy
+PASS  axe [dark] Help › Connect a client
+PASS  [dark] settings flags argument changes as needing confirmation
+PASS  axe [dark] Settings with draft
+PASS  [dark] the Offline pill changes when Offline Mode is switched
+PASS  [dark] the Offline pill changes back
+PASS  axe [dark] Settings › Privacy › Manager and members
+PASS  [dark] Settings › Privacy: the roles form shows the commands, and none for a name with a quote
+PASS  no console errors
+PASS  no page errors
+PASS  no CSP violations
+
+152 passed, 0 failed · report: /tmp/x/s8/views-dark/report.json
+== flows-light
+PASS  [light] Chat › Dictate puts the words into the box and does not send them
+PASS  [light] Chat › Talk listens
+PASS  axe [light] Chat › Talk
+PASS  [light] Chat › Talk sends after a pause and reads the answer with the microphone off
+PASS  [light] Chat › Skip and speak listens again
+PASS  [light] Chat › End conversation ends it
+PASS  [light] Chat › Read aloud starts and stops
+PASS  [light] a goal on Home opens the tab that does it
+PASS  [light] search opens a tab inside a screen
+PASS  [light] a stepper adds one
+PASS  [light] typing narrows a picker
+PASS  axe [light] a picker's open list
+PASS  [light] Down and Enter pick the choice
+PASS  [light] any other text can still be typed
+PASS  [light] the top bar fits a 1024px window  (0px wider)
+PASS  [light] the top bar fits a 901px window  (0px wider)
+PASS  [light] the top bar fits a 880px window  (0px wider)
+PASS  [light] Setup › Welcome shows, with focus on its heading
+PASS  axe [light] Setup › Welcome
+PASS  [light] Setup › Import shows, with focus on its heading
+PASS  axe [light] Setup › Import
+PASS  [light] Setup › Import previews the Studio settings
+PASS  [light] Setup › Import: the engine state is not kept unless asked
+PASS  [light] Setup › Import: the engine-state switch turns on
+PASS  axe [light] Setup › Import preview
+PASS  [light] Setup › Find NEXUS shows, with focus on its heading
+PASS  axe [light] Setup › Find NEXUS
+PASS  [light] Setup › Find NEXUS: a checked program is chosen
+PASS  [light] Setup › Ollama shows, with focus on its heading
+PASS  [light] Setup › Ollama is ready
+PASS  axe [light] Setup › Ollama
+PASS  [light] Setup › Models shows, with focus on its heading
+PASS  [light] Setup › Models is ready
+PASS  axe [light] Setup › Models
+PASS  [light] Setup › Models: the refused download explains Offline Mode
+PASS  [light] Setup › Models: nothing is chosen as the default model
+PASS  axe [light] Setup › Models after the refused download
+PASS  [light] Setup › Privacy shows, with focus on its heading
+PASS  axe [light] Setup › Privacy
+PASS  [light] Setup › Privacy: "Search model catalogs" starts off
+PASS  [light] Setup › Privacy: "Check for updates" starts off
+PASS  [light] Setup › Done shows, with focus on its heading
+PASS  axe [light] Setup › Done
+PASS  [light] Setup › Done marks the program and the engine state as asking first
+PASS  [light] Setup › Done says the proxy starts when setup finishes
+PASS  [light] Setup › Finish opens a chat
+PASS  [light] Setup › Finish confirms
+PASS  [light] Setup › Finish without a download leaves the model to choose in Chat
+PASS  [light] Setup › Finish starts the proxy
+PASS  axe [light] Chat after setup
+PASS  [light] Setup at 560px shows the Studio preview
+PASS  [light] Setup fits a 560px window without sideways scrolling  (0px wider)
+PASS  axe [light] Setup at 560px
+PASS  [light] Setup › Skip asks first
+PASS  axe [light] Setup › Skip dialog
+PASS  [light] Setup › Skip lands on Home
+PASS  [light] Setup › Skip keeps the default density (nothing imported)
+PASS  [light] Setup › Skip then starts the proxy
+PASS  [light] Setup again opens from Home
+PASS  [light] Setup again › Close asks first when something changed
+PASS  axe [light] Setup again › Close dialog
+PASS  [light] Setup again › Close returns to Home
+PASS  [light] Setup again › Close saves nothing
+PASS  [light] Home offers Stop / Keep for a service left running
+PASS  [light] the offer names the service
+PASS  axe [light] Home › Left running
+PASS  [light] Keep ends the offer
+PASS  [light] Activity lists the waiting confirmation
+PASS  [light] the inbox has no allow button
+PASS  axe [light] Activity › Inbox
+PASS  [light] Decline removes it from the inbox
+PASS  [light] the decline is recorded
+PASS  [light] Develop @ palette lists the folder's files
+PASS  [light] the @ palette previews the first lines of the file
+PASS  axe [light] Develop › @ palette
+PASS  [light] Tab attaches the picked file and writes @name
+PASS  [light] an e-mail address does not open the palette
+PASS  [light] /skill is offered
+PASS  [light] the @ palette lists another app's skills, marked with their folder
+PASS  axe [light] Develop › @ palette with another app's skills
+PASS  [light] Tab attaches another app's skill as a skill block
+PASS  [light] deleting the open chat shows the empty state
+PASS  [light] explain refuses an option-like range
+PASS  [light] explain shows the outline with its marks
+PASS  [light] explain shows a symbol's code from the folder
+PASS  axe [light] Develop › Explain the changes
+PASS  [light] Teams shows a running chat as answering
+PASS  axe [light] Develop › Teams
+PASS  [light] an answer that ends on another page changes the board and says so
+PASS  [light] the board change is there once
+PASS  [light] in Plan mode the change waits
+PASS  [light] the rail marks the chat that waits
+PASS  [light] applying takes the mark away
+PASS  [light] items: an adapter in use says so, with its strongest change
+PASS  [light] items: a withdrawn item shows its warnings and can only be stopped and removed
+PASS  [light] items: a kind without a use shows its folder
+PASS  axe [light] Swarm › My community items
+PASS  [light] items: a stopped adapter is not in use any more
+PASS  [light] items: only a model with a proven fit can be chosen
+PASS  axe [light] Swarm › My community items, models of an adapter
+PASS  [light] items: while it works, the card says what is done and nothing else can be started
+PASS  [light] items: the adapter is in use again and the page says so once
+PASS  [light] items: a quorum is added
+PASS  [light] items: a skill is copied and its folder shown
+PASS  [light] items: the skill's folder is attached
+PASS  [light] items: a removed item is gone
+PASS  axe [light] Swarm › My community items, in use
+PASS  [light] items: the quorum is in Runtime › Quorums
+PASS  [light] items: the Develop @ palette offers the attached skill
+PASS  [light] items: Tab attaches it as a skill block
+PASS  no console errors
+PASS  no page errors
+PASS  no CSP violations
+
+113 passed, 0 failed · report: /tmp/x/s8/flows-light/report.json
+== flows-dark
+PASS  [dark] Chat › Dictate puts the words into the box and does not send them
+PASS  [dark] Chat › Talk listens
+PASS  axe [dark] Chat › Talk
+PASS  [dark] Chat › Talk sends after a pause and reads the answer with the microphone off
+PASS  [dark] Chat › Skip and speak listens again
+PASS  [dark] Chat › End conversation ends it
+PASS  [dark] Chat › Read aloud starts and stops
+PASS  [dark] a goal on Home opens the tab that does it
+PASS  [dark] search opens a tab inside a screen
+PASS  [dark] a stepper adds one
+PASS  [dark] typing narrows a picker
+PASS  axe [dark] a picker's open list
+PASS  [dark] Down and Enter pick the choice
+PASS  [dark] any other text can still be typed
+PASS  [dark] the top bar fits a 1024px window  (0px wider)
+PASS  [dark] the top bar fits a 901px window  (0px wider)
+PASS  [dark] the top bar fits a 880px window  (0px wider)
+PASS  [dark] Setup › Welcome shows, with focus on its heading
+PASS  axe [dark] Setup › Welcome
+PASS  [dark] Setup › Import shows, with focus on its heading
+PASS  axe [dark] Setup › Import
+PASS  [dark] Setup › Import previews the Studio settings
+PASS  [dark] Setup › Import: the engine state is not kept unless asked
+PASS  [dark] Setup › Import: the engine-state switch turns on
+PASS  axe [dark] Setup › Import preview
+PASS  [dark] Setup › Find NEXUS shows, with focus on its heading
+PASS  axe [dark] Setup › Find NEXUS
+PASS  [dark] Setup › Find NEXUS: a checked program is chosen
+PASS  [dark] Setup › Ollama shows, with focus on its heading
+PASS  [dark] Setup › Ollama is ready
+PASS  axe [dark] Setup › Ollama
+PASS  [dark] Setup › Models shows, with focus on its heading
+PASS  [dark] Setup › Models is ready
+PASS  axe [dark] Setup › Models
+PASS  [dark] Setup › Models: the refused download explains Offline Mode
+PASS  [dark] Setup › Models: nothing is chosen as the default model
+PASS  axe [dark] Setup › Models after the refused download
+PASS  [dark] Setup › Privacy shows, with focus on its heading
+PASS  axe [dark] Setup › Privacy
+PASS  [dark] Setup › Privacy: "Search model catalogs" starts off
+PASS  [dark] Setup › Privacy: "Check for updates" starts off
+PASS  [dark] Setup › Done shows, with focus on its heading
+PASS  axe [dark] Setup › Done
+PASS  [dark] Setup › Done marks the program and the engine state as asking first
+PASS  [dark] Setup › Done says the proxy starts when setup finishes
+PASS  [dark] Setup › Finish opens a chat
+PASS  [dark] Setup › Finish confirms
+PASS  [dark] Setup › Finish without a download leaves the model to choose in Chat
+PASS  [dark] Setup › Finish starts the proxy
+PASS  axe [dark] Chat after setup
+PASS  [dark] Setup at 560px shows the Studio preview
+PASS  [dark] Setup fits a 560px window without sideways scrolling  (0px wider)
+PASS  axe [dark] Setup at 560px
+PASS  [dark] Setup › Skip asks first
+PASS  axe [dark] Setup › Skip dialog
+PASS  [dark] Setup › Skip lands on Home
+PASS  [dark] Setup › Skip keeps the default density (nothing imported)
+PASS  [dark] Setup › Skip then starts the proxy
+PASS  [dark] Setup again opens from Home
+PASS  [dark] Setup again › Close asks first when something changed
+PASS  axe [dark] Setup again › Close dialog
+PASS  [dark] Setup again › Close returns to Home
+PASS  [dark] Setup again › Close saves nothing
+PASS  [dark] Home offers Stop / Keep for a service left running
+PASS  [dark] the offer names the service
+PASS  axe [dark] Home › Left running
+PASS  [dark] Keep ends the offer
+PASS  [dark] Activity lists the waiting confirmation
+PASS  [dark] the inbox has no allow button
+PASS  axe [dark] Activity › Inbox
+PASS  [dark] Decline removes it from the inbox
+PASS  [dark] the decline is recorded
+PASS  [dark] Develop @ palette lists the folder's files
+PASS  [dark] the @ palette previews the first lines of the file
+PASS  axe [dark] Develop › @ palette
+PASS  [dark] Tab attaches the picked file and writes @name
+PASS  [dark] an e-mail address does not open the palette
+PASS  [dark] /skill is offered
+PASS  [dark] the @ palette lists another app's skills, marked with their folder
+PASS  axe [dark] Develop › @ palette with another app's skills
+PASS  [dark] Tab attaches another app's skill as a skill block
+PASS  [dark] deleting the open chat shows the empty state
+PASS  [dark] explain refuses an option-like range
+PASS  [dark] explain shows the outline with its marks
+PASS  [dark] explain shows a symbol's code from the folder
+PASS  axe [dark] Develop › Explain the changes
+PASS  [dark] Teams shows a running chat as answering
+PASS  axe [dark] Develop › Teams
+PASS  [dark] an answer that ends on another page changes the board and says so
+PASS  [dark] the board change is there once
+PASS  [dark] in Plan mode the change waits
+PASS  [dark] the rail marks the chat that waits
+PASS  [dark] applying takes the mark away
+PASS  [dark] items: an adapter in use says so, with its strongest change
+PASS  [dark] items: a withdrawn item shows its warnings and can only be stopped and removed
+PASS  [dark] items: a kind without a use shows its folder
+PASS  axe [dark] Swarm › My community items
+PASS  [dark] items: a stopped adapter is not in use any more
+PASS  [dark] items: only a model with a proven fit can be chosen
+PASS  axe [dark] Swarm › My community items, models of an adapter
+PASS  [dark] items: while it works, the card says what is done and nothing else can be started
+PASS  [dark] items: the adapter is in use again and the page says so once
+PASS  [dark] items: a quorum is added
+PASS  [dark] items: a skill is copied and its folder shown
+PASS  [dark] items: the skill's folder is attached
+PASS  [dark] items: a removed item is gone
+PASS  axe [dark] Swarm › My community items, in use
+PASS  [dark] items: the quorum is in Runtime › Quorums
+PASS  [dark] items: the Develop @ palette offers the attached skill
+PASS  [dark] items: Tab attaches it as a skill block
+PASS  no console errors
+PASS  no page errors
+PASS  no CSP violations
+
+113 passed, 0 failed · report: /tmp/x/s8/flows-dark/report.json

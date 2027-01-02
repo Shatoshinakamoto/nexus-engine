@@ -63,6 +63,9 @@ configured upstreams (local or operator-chosen), not to any NEXUS-controlled end
 - `crates/nexus-proxy/src/bin/nexus-artex.rs` — the command for the same opt-in ARTEX console: the person's own server
   (this computer or a private address) and one pinned download. In use before; listed 2026-12-22, when the audit began
   to see the `nexus_tls` helpers.
+- `crates/nexus-p2p-profile/src/peer_account.rs` — which account on this computer opened a local connection
+  (UIX-21). The shipped code reads the system's connection table and opens no socket; only its unit tests listen
+  and connect. Added 2026-12-27 with UIX-21, asked for by the owner's choice "System accounts, services locked".
 - `crates/nexus-proxy/src/decepticon.rs` — opt-in Decepticon client; endpoint validated to
   loopback/private only (CWE-918, hardened in PR #503).
 - `crates/nexus-proxy/src/engine_registry.rs` — ALR-2 registered-engine URL validator

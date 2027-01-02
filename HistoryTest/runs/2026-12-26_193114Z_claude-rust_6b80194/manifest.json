@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "5f1c80f72c7087ddeaae0404544f437de5c3d9b1c9eb8bcd6c67d633f3605640",
+   "size": 1531
+  },
+  "command.txt": {
+   "sha256": "4f08df7cb692f869ebd51118725bac6b44eeb9d7aaa707bc91658dd1ccf61adc",
+   "size": 83
+  },
+  "environment.md": {
+   "sha256": "607496a2d0b1af6e5b245ab67d7d76714af9cc8f52a221ffb6843ee9a2cacf11",
+   "size": 201
+  },
+  "logs/output.log": {
+   "sha256": "a8f54e29ff4dfc91e6f8c97f1fe4b2c49807f6b5deaa8c1bbb84b37403bbbe44",
+   "size": 88497
+  },
+  "results/summary.txt": {
+   "sha256": "bda41b3f1821bf644f5e83b11152a29bb3dab4f85aea5a65ee5bf1d242c04411",
+   "size": 254
+  }
+ },
+ "previous": {
+  "manifest_sha256": "aa093d93642765e903aa8c5c7230547eeceed518e6ed27abc5251de04ddb13a9",
+  "run_id": "2026-12-26_192807Z_claude-rust_0d67d60"
+ },
+ "run": {
+  "area": "claude-rust",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "6b8019405e7a0bc2450d50939996ad67ba157186",
+  "count_unit": "tests",
+  "date_utc": "2026-12-26T19:31:14Z",
+  "dirty": false,
+  "duration_s": 110.2,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-26_193114Z_claude-rust_6b80194",
+  "kind": "other",
+  "machine": "cloud",
+  "passed": 51,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "secret": 1
+   }
+  },
+  "requested_by": "easy-use-ui",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NEXUS Desktop CI job, after a fix",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

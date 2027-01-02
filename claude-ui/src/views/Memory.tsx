@@ -15,9 +15,13 @@
 
 import { useMemo, useState } from "react";
 import { Badge, Button, Callout, Card, CodeBlock, Dialog, EmptyState, Field, Input, KeyValues, Page, Select, Skeleton, Stat, Tabs, TextArea, fmtBytes, fmtNumber, fmtRelative, TableWrap } from "../components/ui";
+import { ComboInput } from "../components/pickers";
+import { TrainingData } from "../components/TrainingData";
+import { useSessions } from "../lib/suggestions";
 import { act, asLoad, useBridge } from "../lib/bridge-context";
 import { fuzzyFilter } from "../lib/fuzzy";
 import { toast, useAsync } from "../lib/store";
+import { useTab } from "../lib/places";
 
 const ENTRY_TYPES = ["fact", "observation", "summary", "decision", "artifact"] as const;
 const SESSION_PATTERN = /^[A-Za-z0-9._:-]{1,128}$/;
@@ -78,6 +82,7 @@ export function structureSummary(map: string): string {
 
 function Memories() {
   const bridge = useBridge();
+  const sessions = useSessions();
   const [session, setSession] = useState("");
   const [q, setQ] = useState("");
   const [editing, setEditing] = useState<Partial<MemoryEntry> | null>(null);
@@ -117,7 +122,7 @@ function Memories() {
         subtitle="What the engine remembers between turns. Recalled memories are added to prompts within the recall budget."
         actions={
           <>
-            <Input aria-label="Session filter" placeholder="All sessions" value={session} maxLength={128} onChange={(e) => setSession(e.target.value.trim())} style={{ width: 170 }} />
+            <ComboInput aria-label="Session filter" placeholder="All sessions" value={session} maxLength={128} onChange={(e) => setSession(e.target.value.trim())} style={{ width: 170 }} choices={[{ value: "", label: "All sessions" }, ...sessions]} />
             <Input aria-label="Search memories" placeholder="Search" value={q} onChange={(e) => setQ(e.target.value)} style={{ width: 170 }} />
             <Button size="sm" variant="primary" icon="plus" onClick={() => setEditing({ entry_type: "fact", session_id: session || "default-session", content: "" })}>
               Add
@@ -191,7 +196,7 @@ function Memories() {
                 <Select aria-label="Memory type" value={editing.entry_type ?? "fact"} onChange={(e) => setEditing({ ...editing, entry_type: e.target.value })} options={ENTRY_TYPES.map((t) => ({ value: t, label: t }))} />
               </Field>
               <Field label="Session">
-                <Input aria-label="Memory session" value={editing.session_id ?? ""} maxLength={128} onChange={(e) => setEditing({ ...editing, session_id: e.target.value })} />
+                <ComboInput aria-label="Memory session" value={editing.session_id ?? ""} maxLength={128} onChange={(e) => setEditing({ ...editing, session_id: e.target.value })} choices={sessions} />
               </Field>
             </div>
             <Field label="Memory" hint={`${fmtNumber((editing.content ?? "").length)} / ${fmtNumber(MAX_MEMORY_CHARS)} characters`}>
@@ -415,6 +420,7 @@ function Artifacts() {
 
 function TaskGraph() {
   const bridge = useBridge();
+  const sessions = useSessions();
   const [session, setSession] = useState("default-session");
   const valid = SESSION_PATTERN.test(session);
   const graph = useAsync(() => (valid ? asLoad(bridge.proxy.call<{ nodes: GraphNode[]; edges: { from: string; to: string }[] }>("graphGet", { session_id: session })) : Promise.resolve({ ok: false as const, error: "Check the session id" })), [session]);
@@ -444,7 +450,7 @@ function TaskGraph() {
   }, [graph.data]);
   const tone = (s: string) => (s === "completed" ? "ok" : s === "active" ? "accent" : s === "blocked" || s === "failed" ? "danger" : "neutral");
   return (
-    <Card title="Task graph" subtitle="Goals, subgoals and facts the engine tracks for a session. Read only." actions={<Input aria-label="Session id" value={session} maxLength={128} onChange={(e) => setSession(e.target.value.trim())} style={{ width: 200 }} />}>
+    <Card title="Task graph" subtitle="Goals, subgoals and facts the engine tracks for a session. Read only." actions={<ComboInput aria-label="Session id" value={session} maxLength={128} onChange={(e) => setSession(e.target.value.trim())} style={{ width: 200 }} choices={sessions} />}>
       {graph.loading && !graph.data ? (
         <Skeleton lines={4} />
       ) : graph.error && !graph.data ? (
@@ -530,7 +536,7 @@ function Storage() {
 }
 
 export function MemoryView() {
-  const [tab, setTab] = useState<"memories" | "failures" | "artifacts" | "graph" | "storage">("memories");
+  const [tab, setTab] = useTab<"memories" | "failures" | "artifacts" | "graph" | "training" | "storage">("memory", "memories");
   return (
     <Page title="Memory" description="Everything the engine keeps between turns: memories, failures, large tool output and the task graph. Stored only on this computer.">
       <Tabs
@@ -542,10 +548,11 @@ export function MemoryView() {
           { value: "failures", label: "Failures" },
           { value: "artifacts", label: "Airlock" },
           { value: "graph", label: "Task graph" },
+          { value: "training", label: "Training data" },
           { value: "storage", label: "Storage" },
         ]}
       />
-      {tab === "memories" ? <Memories /> : tab === "failures" ? <Failures /> : tab === "artifacts" ? <Artifacts /> : tab === "graph" ? <TaskGraph /> : <Storage />}
+      {tab === "memories" ? <Memories /> : tab === "failures" ? <Failures /> : tab === "artifacts" ? <Artifacts /> : tab === "graph" ? <TaskGraph /> : tab === "training" ? <TrainingData /> : <Storage />}
     </Page>
   );
 }
