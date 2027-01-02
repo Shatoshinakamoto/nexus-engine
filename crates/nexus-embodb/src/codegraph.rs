@@ -574,6 +574,43 @@ impl CodeGraph {
         Ok(out)
     }
 
+    /// The call chain above `name` (TWF-12): its callers (depth 1), their callers (depth 2), and so on up to `depth`,
+    /// in one answer, so an agent does not pay one tool call per level. Each entry says which name it calls. A name
+    /// is expanded once (cycles end), at most `limit` entries in all.
+    ///
+    /// Calls are matched by name, as in [`CodeGraph::callers`]: two functions with one name share their callers.
+    /// Errors: `bad_name`, plus the errors of `callers`.
+    pub fn call_chain(
+        &self,
+        name: &str,
+        depth: usize,
+        limit: usize,
+    ) -> Result<Vec<(usize, String, Caller)>, EmbError> {
+        let mut out = Vec::new();
+        let mut seen = std::collections::BTreeSet::from([name.to_string()]);
+        let mut level = vec![name.to_string()];
+        // SECURITY: depth and the total are bounded, so a dense graph cannot make a large answer (CWE-400).
+        for d in 1..=depth.clamp(1, 4) {
+            let mut next = Vec::new();
+            for called in &level {
+                if out.len() >= limit {
+                    return Ok(out);
+                }
+                for c in self.callers(called, limit - out.len())? {
+                    if let Some(symbol) = &c.in_symbol {
+                        let bare = symbol.rsplit("::").next().unwrap_or(symbol).to_string();
+                        if seen.insert(bare.clone()) {
+                            next.push(bare);
+                        }
+                    }
+                    out.push((d, called.clone(), c));
+                }
+            }
+            level = next;
+        }
+        Ok(out)
+    }
+
     /// Writes `bytes` to `rel` atomically (temp file in the same folder, fsync, rename), keeping the
     /// original permissions.
     fn atomic_write(&self, rel: &str, bytes: &[u8]) -> Result<(), EmbError> {
