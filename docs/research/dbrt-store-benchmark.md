@@ -3,6 +3,9 @@
 Plan item `DBA-0` of [DBRT-ARCHITECTURE-PLAN.md](../roadmap/DBRT-ARCHITECTURE-PLAN.md). Harness:
 [`scripts/dbrt_store_bench.py`](../commands/dbrt-store-bench.md). Evidence: the HistoryTest runs listed in §7.
 
+> **Update 2026-12-26:** `CatDb::context` no longer filters by route. Using the route as a hint keeps the recall of a full
+> search and part of the topical gain: [infinity-and-icm-video-study.md](infinity-and-icm-video-study.md), section 5.
+
 ## 1. Question
 
 A `.dbrt` category model reads, for each prompt, the passages, postings and vectors of the categories its router

@@ -1,0 +1,7 @@
+import re, statistics as s, collections
+d = collections.OrderedDict()
+for l in open('/tmp/bml13/ev/measure/1-kernels/panel_kernel_lab.log'):
+    m = re.match(r'(Q\w+)\s+(\d+)\s+([\d.]+)\s+([\d.]+)\s+([\d.]+)\s', l)
+    if m: d.setdefault((m[1], int(m[2])), []).append(tuple(map(float, m.groups()[2:])))
+for k, v in d.items():
+    print(k[0], k[1], len(v), *(f"{s.median(c):.1f} ({min(c):.1f}-{max(c):.1f})" for c in zip(*v)))

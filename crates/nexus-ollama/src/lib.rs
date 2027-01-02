@@ -36,6 +36,8 @@ pub mod arch;
 pub mod auto_throttle;
 pub mod bench_metrics;
 pub mod big_model;
+/// Checks the character map of SentencePiece unigram tokenizers.
+pub mod charsmap;
 pub mod compile_nxm_v2;
 pub mod compiler;
 pub mod composite_sbom;
@@ -46,8 +48,12 @@ pub mod gpu_telemetry;
 pub mod hot_cache;
 pub mod integrity_watch;
 pub mod iq_dequant;
+pub mod mac_memory;
+pub mod memory_limit;
 pub mod moe_engram_converter;
 pub mod paging_guard;
+pub(crate) mod par_encode;
+mod repack;
 pub mod resource_monitor;
 pub mod stall_probe;
 pub mod storage_guard;
@@ -80,6 +86,9 @@ pub mod nxm_dbrt_segments;
 /// Fourth mode CAP-028: per-segment, per-page AES-256-GCM envelopes for `.nxm` v2 (opt-in).
 pub mod nxm_segment_crypto;
 pub mod ollama;
+pub(crate) mod onnx_weights;
+#[doc(hidden)]
+pub use onnx_weights::fuzz_onnx_weights;
 pub mod prequant;
 pub mod quant;
 pub mod safetensors;
@@ -92,7 +101,7 @@ pub use arch::{
     canonicalize_tensor_name, classify_gguf, classify_safetensors, gguf_embedding_spec,
     is_sensitive_tensor, AltUpSpec, ArchitectureConfig, AudioSpec, EmbeddingSpec, GatedDeltaSpec,
     LayerDescriptor, LayerKind, MlaSpec, ModelArchitectureKind, MoeRouting, VisionSpec,
-    NATIVE_EMBEDDING_FAMILIES, SUPPORTED_AUDIO_PROJECTORS,
+    DECODER_RANK_HEAD, NATIVE_EMBEDDING_FAMILIES, SUPPORTED_AUDIO_PROJECTORS,
 };
 pub use compile_nxm_v2::{
     assert_extension_is_nxm, compile_gguf_to_nxm_v2, compile_safetensors_to_nxm_v2, parse_nxm_v2,
@@ -159,11 +168,11 @@ pub use safetensors_nx::{
     ZbsSparseTernaryBlock, CONCEPT_CENTROID_DIM, NXM_V2_MAGIC, SAFETENSORS_NX_PAGE_ALIGNMENT,
 };
 pub use synth::{
-    build_synthetic_deepseek2_gguf, build_synthetic_gemma4_moe_gguf,
-    build_synthetic_hybrid_safetensors, build_synthetic_lowbit_gguf,
-    build_synthetic_mamba_safetensors, build_synthetic_moe_safetensors,
-    build_synthetic_ollama_store, build_synthetic_packed_moe_gguf, build_synthetic_qwen35_gguf,
-    build_synthetic_transformer_gguf, build_synthetic_variant_gguf,
+    build_synthetic_deepseek2_gguf, build_synthetic_deepseek2_packed_gguf,
+    build_synthetic_gemma4_moe_gguf, build_synthetic_hybrid_safetensors,
+    build_synthetic_lowbit_gguf, build_synthetic_mamba_safetensors,
+    build_synthetic_moe_safetensors, build_synthetic_ollama_store, build_synthetic_packed_moe_gguf,
+    build_synthetic_qwen35_gguf, build_synthetic_transformer_gguf, build_synthetic_variant_gguf,
 };
 pub use universal::{
     compute_nxm_segments_root, sniff_universal_container_magic,

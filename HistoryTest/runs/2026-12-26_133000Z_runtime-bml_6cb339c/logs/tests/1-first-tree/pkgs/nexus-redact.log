@@ -1,0 +1,59 @@
+
+running 10 tests
+test tests::masks_known_secrets ... ok
+test tests::pack_rules_count_what_they_replace ... ok
+test tests::a_private_key_without_its_end_line_is_removed ... ok
+test tests::further_token_shapes_are_removed_and_located ... ok
+test tests::find_secret_takes_values_and_not_their_descriptions ... ok
+test tests::replace_tokens_uses_the_callers_marker ... ok
+test tests::passwords_in_links_are_hidden ... ok
+test tests::redact_keys_leaves_addresses_and_folders ... ok
+test tests::windows_line_endings_are_cleaned_the_same_way ... ok
+test tests::scan_keeps_original_line_numbers_and_never_the_text ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.13s
+
+
+running 4 tests
+test ordinary_notes_are_left_alone ... ok
+test named_passwords_are_found_as_people_write_them ... ok
+test tokens_are_found_without_a_word_boundary_in_front ... ok
+test many_names_in_a_row_do_not_make_the_rules_slow ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 14.06s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+--- stderr
+warning: unused workspace dependency `nexus-ir`
+  --> Cargo.toml:96:1
+   |
+96 | nexus-ir = { path = "crates/nexus-ir" }
+   | ^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_dependencies` is set to `warn` by default
+help: consider removing the workspace dependency `nexus-ir`
+warning: unused workspace dependency `nexus-proxy`
+  --> Cargo.toml:95:1
+   |
+95 | nexus-proxy = { path = "crates/nexus-proxy" }
+   | ^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `nexus-proxy`
+warning: unused field `authors` in `workspace.package`
+  --> Cargo.toml:88:1
+   |
+88 | authors = ["NEXUS Engine Contributors"]
+   | ^^^^^^^
+   |
+   = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
+help: consider removing the field `workspace.package.authors`
+warning: workspace (manifest) generated 3 warnings
+    Finished `test` profile [unoptimized] target(s) in 0.17s
+     Running unittests src/lib.rs (/home/user/nexus-engine/target/debug/build/nexus-redact/52bf734e001279cd/out/nexus_redact-52bf734e001279cd)
+     Running tests/forms.rs (/home/user/nexus-engine/target/debug/build/nexus-redact/c2639362a5c1ca48/out/forms-c2639362a5c1ca48)
+   Doc-tests nexus_redact

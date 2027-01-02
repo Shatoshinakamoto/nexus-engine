@@ -1,0 +1,11 @@
+#!/bin/bash
+# Throwaway: interleaved rounds of three pool kinds, block reading of a short prompt; one line per run.
+set -u
+BIN=${BIN:-/tmp/bml13/lab-poolfix}; T=${T:-120}
+for r in 1 2 3 4 5; do
+  for k in spin off rayon; do
+    env NEXUS_BATCHED_FORWARD=1 NEXUS_KQUANT_NATIVE=1 NEXUS_LAYER_PROFILE=1 LAT_ONLY=prefill LAT_TOKENS=$T NEXUS_MATVEC_POOL=$k "$BIN" /home/user/bml6models/dsv2lite-q4km.gguf 1 > /tmp/bml13/q.out 2> /tmp/bml13/q.err
+    echo "$r $k $(sed -E 's/.*tokens":([0-9]+),"ttft_ms":([0-9]+).*/\1 tokens \2 ms/' /tmp/bml13/q.out) $(grep -a layer_profile /tmp/bml13/q.err | cut -d' ' -f2,4,5)"
+  done
+done
+echo done

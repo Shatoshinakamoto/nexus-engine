@@ -1,0 +1,21 @@
+"""Throwaway: DeepSeek-V2-Lite under a 6 GiB memory group: plain, drafting, drafting with grouped checking."""
+import json, os, subprocess, sys
+group = sys.argv[1]; binary = sys.argv[2]; model = sys.argv[3]
+items = "".join(f"item {i}: the worker read file {i} and reported no fault\n" for i in range(12))
+prompt = "Repeat this log exactly, line by line, without any other words:\n" + items
+base = {k: v for k, v in os.environ.items() if not k.startswith("NEXUS_")}
+base.update(NEXUS_KQUANT_NATIVE="1", NEXUS_LAYER_PROFILE="1")
+settings = {"draft4": {"NEXUS_SPECULATIVE": "prompt-lookup", "NEXUS_SPEC_DRAFT": "4"},
+            "draft4+grouped": {"NEXUS_SPECULATIVE": "prompt-lookup", "NEXUS_SPEC_DRAFT": "4", "NEXUS_BATCHED_VERIFY": "1"}}
+open(f"{group}/memory.limit_in_bytes", "w").write(str(6 << 30))
+for order in (list(settings), list(settings)[::-1]):
+    for name in order:
+        p = subprocess.run([binary, "run", model, "--prompt", prompt, "--chat", "--max-tokens", "64", "--json"],
+                           env={**base, **settings[name]}, capture_output=True, text=True, timeout=1500,
+                           preexec_fn=lambda: open(f"{group}/cgroup.procs", "w").write(str(os.getpid())))
+        if p.returncode:
+            print(name, "exit", p.returncode, p.stderr[-400:]); continue
+        r = json.loads(p.stdout[p.stdout.index("{"):])
+        s = r["speculative"]
+        print(f"{name:14s} ttft {r['ttft_ms']/1000:6.1f} s  total {r['total_ms']/1000:6.1f} s  {r['tokens_per_sec']:.2f} tok/s  "
+              f"gen {r['generated_tokens']} spec {json.dumps({k: v for k, v in s.items() if isinstance(v, (int, float)) and v})}  text {hash(tuple(r['token_ids'])) & 0xffffff:06x}", flush=True)

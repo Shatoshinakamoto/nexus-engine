@@ -1,0 +1,11 @@
+#!/bin/bash
+# Throwaway (BML-13): first token after a cold start with the final program: the reader that starts by itself against none.
+set -euo pipefail
+B=/home/user/nexus-engine/target/release/examples/latency_lab
+M=/home/user/bml6models/dsv2lite-q4km.gguf
+export NEXUS_KQUANT_NATIVE=1 LAT_ONLY=decode LAT_TOKENS=250 LAT_COLD=1
+for s in "1 off" "1 automatic" "2 automatic" "2 off"; do
+  printf '%s ' "$s"
+  if [[ "$s" == *off ]]; then NEXUS_ORDERED_READER=0 "$B" "$M" 1 2>/dev/null; else "$B" "$M" 1 2>/dev/null; fi
+done
+echo "exit $?"

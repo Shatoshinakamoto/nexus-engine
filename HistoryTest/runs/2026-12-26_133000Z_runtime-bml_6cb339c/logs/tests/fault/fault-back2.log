@@ -1,0 +1,68 @@
+Sat Dec 26 13:40:34 UTC 2026
+warning: unused workspace dependency `nexus-ir`
+  --> Cargo.toml:96:1
+   |
+96 | nexus-ir = { path = "crates/nexus-ir" }
+   | ^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_dependencies` is set to `warn` by default
+help: consider removing the workspace dependency `nexus-ir`
+warning: unused workspace dependency `nexus-proxy`
+  --> Cargo.toml:95:1
+   |
+95 | nexus-proxy = { path = "crates/nexus-proxy" }
+   | ^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `nexus-proxy`
+warning: unused field `authors` in `workspace.package`
+  --> Cargo.toml:88:1
+   |
+88 | authors = ["NEXUS Engine Contributors"]
+   | ^^^^^^^
+   |
+   = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
+help: consider removing the field `workspace.package.authors`
+warning: workspace (manifest) generated 3 warnings
+   Compiling nexus-runtime v0.1.0 (/home/user/wt-rustpin/crates/nexus-runtime)
+    Finished `test` profile [unoptimized] target(s) in 2m 12s
+     Running tests/bml13_pool_under_serial_guard.rs (/home/user/nexus-engine/target/debug/build/nexus-runtime/2cce44d934142d03/out/bml13_pool_under_serial_guard-2cce44d934142d03)
+
+running 3 tests
+test a_pool_started_by_an_expert_thread_has_every_worker ... FAILED
+test a_single_shard_stays_on_the_calling_thread ... FAILED
+test single_shard_jobs_of_two_expert_threads_run_at_the_same_time ... FAILED
+
+failures:
+
+---- a_pool_started_by_an_expert_thread_has_every_worker stdout ----
+
+thread 'a_pool_started_by_an_expert_thread_has_every_worker' (8674) panicked at crates/nexus-runtime/tests/bml13_pool_under_serial_guard.rs:104:5:
+assertion `left == right` failed
+  left: 1
+ right: 4
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- a_single_shard_stays_on_the_calling_thread stdout ----
+
+thread 'a_single_shard_stays_on_the_calling_thread' (8675) panicked at crates/nexus-runtime/tests/bml13_pool_under_serial_guard.rs:97:6:
+called `Result::unwrap()` on an `Err` value: Format("ran on another thread")
+
+---- single_shard_jobs_of_two_expert_threads_run_at_the_same_time stdout ----
+
+thread 'single_shard_jobs_of_two_expert_threads_run_at_the_same_time' (8676) panicked at crates/nexus-runtime/tests/bml13_pool_under_serial_guard.rs:81:11:
+called `Result::unwrap()` on an `Err` value: Format("the job of the other thread is waiting behind this one")
+
+
+failures:
+    a_pool_started_by_an_expert_thread_has_every_worker
+    a_single_shard_stays_on_the_calling_thread
+    single_shard_jobs_of_two_expert_threads_run_at_the_same_time
+
+test result: FAILED. 0 passed; 3 failed; 0 ignored; 0 measured; 0 filtered out; finished in 10.00s
+
+error: test failed, to rerun pass `-p nexus-runtime --test bml13_pool_under_serial_guard`
+
+real	2m22.720s
+user	2m59.314s
+sys	0m7.653s
+Sat Dec 26 13:42:57 UTC 2026

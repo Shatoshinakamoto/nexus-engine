@@ -1,0 +1,25 @@
+"""Throwaway: newest result of every nexus-runtime test file and every other package, from the logs."""
+import pathlib, re
+B = pathlib.Path('/tmp/bml13')
+files = {}
+def groups(d, tag):
+    for log in sorted(pathlib.Path(d).glob('group-*.log')):
+        out, _, err = log.read_text(errors='replace').partition('\n--- stderr\n')
+        names = re.findall(r'^\s+Running tests/(\S+)\.rs', err, re.M)
+        res = [tuple(map(int, m)) for m in re.findall(r'test result: \w+\. (\d+) passed; (\d+) failed; (\d+) ignored', out)]
+        if len(names) != len(res): print('mismatch', log, len(names), len(res))
+        for n, r in zip(names, res): files[n] = (r, tag)
+for d in ['runtime', 'runtime-b', 'runtime-c', 'runtime-d', 'runtime-e']: groups(B/'tests/full'/d, 'first')
+groups(B/'replay3/files', 'merged'); groups(B/'replay3/files2', 'merged')
+r = (B/'replay2/real.log').read_text()
+files['fourth_mode_ix_x_real'] = (tuple(map(int, re.search(r'test result: \w+\. (\d+) passed; (\d+) failed; (\d+) ignored', r).groups())), 'release')
+have = {p.stem for p in pathlib.Path('/home/user/wt-rustpin/crates/nexus-runtime/tests').glob('*.rs')}
+s = [sum(v[0][i] for v in files.values()) for i in range(3)]
+print('runtime files', len(files), 'of', len(have), 'missing', sorted(have - set(files))[:12], 'sum', s, 'failing', [n for n, v in files.items() if v[0][1]])
+print('  from the merged code:', sum(v[1] == 'merged' for v in files.values()))
+pk = {}
+for f, tag in [(B/'tests/full/pkgs.out', 'first'), (B/'replay3/pkgs.log', 'merged')]:
+    for m in re.finditer(r'^(nexus-[a-z0-9-]+): build .*?\[(\d+), (\d+), (\d+)\]', f.read_text(), re.M): pk[m[1]] = ((int(m[2]), int(m[3]), int(m[4])), tag)
+print('packages', len(pk), 'sum', [sum(v[0][i] for v in pk.values()) for i in range(3)], 'failing', [n for n, v in pk.items() if v[0][1]])
+for f in [B/'replay3/unit.log']:
+    print('unit', [tuple(map(int, m)) for m in re.findall(r'test result: \w+\. (\d+) passed; (\d+) failed; (\d+) ignored', f.read_text())])

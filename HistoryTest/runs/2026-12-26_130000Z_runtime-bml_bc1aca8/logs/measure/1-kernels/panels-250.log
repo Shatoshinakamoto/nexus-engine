@@ -1,0 +1,4 @@
+1 panel=0 289 tokens 29013 ms attention_s=8.00 attention_kernel_s=0.00 moe_block_s=20.26 routed_experts_s=14.81 dense_ffn_s=0.00 expert_passes=7331
+1 panel=1 289 tokens 17683 ms attention_s=6.21 attention_kernel_s=0.00 moe_block_s=11.02 routed_experts_s=8.02 dense_ffn_s=0.00 expert_passes=7331
+2 panel=1 289 tokens 19507 ms attention_s=6.24 attention_kernel_s=0.00 moe_block_s=12.78 routed_experts_s=9.73 dense_ffn_s=0.00 expert_passes=7331
+2 panel=0 289 tokens 30130 ms attention_s=8.07 attention_kernel_s=0.00 moe_block_s=21.27 routed_experts_s=15.70 dense_ffn_s=0.00 expert_passes=7331

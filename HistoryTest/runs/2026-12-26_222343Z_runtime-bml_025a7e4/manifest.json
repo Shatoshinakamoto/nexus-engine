@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "bb05489f0782daf8da2d7ff86266cef31443e535f673345ea233ab96f3ea88b4",
+   "size": 2374
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "be4566a77d4655d18b43be338ca9a2e51b3e106499bbba53c62bc10b946cc608",
+   "size": 130
+  },
+  "logs/rec2/clippy.log": {
+   "sha256": "8180d4b8e6a6c67f74b7b062d5a80489f095145fe1cd1bdcc96b71e76b403d61",
+   "size": 175
+  },
+  "logs/rec2/tests.log": {
+   "sha256": "057b514193060ebff96e9e9e15bf812ab777ce7a5c1a0ecdc3a50b7a14322266",
+   "size": 149682
+  },
+  "results/summary.txt": {
+   "sha256": "3eedb32e657c9faaf1b36248f810992780fb7286a50282dfe8c1afb74f2a30ed",
+   "size": 259
+  }
+ },
+ "previous": {
+  "manifest_sha256": "c31854efdb67835e5065b5c2896e6eba4bc85d37fa0277efe6758575768f6a95",
+  "run_id": "2026-12-26_221034Z_runtime-bml_fca0249"
+ },
+ "run": {
+  "area": "runtime-bml",
+  "branch_or_pr": "bml7-local (not pushed yet)",
+  "collected_utc": "2026-12-26T22:23:43Z",
+  "commit": "025a7e4ca19db179e88401f3aa448630f6f5340d",
+  "count_unit": "",
+  "date_utc": "2026-12-26T22:23:43Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-26_222343Z_runtime-bml_025a7e4",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 1926,
+  "record": "imported",
+  "redactions": {
+   "logs/rec2/tests.log": {
+    "secret": 54
+   }
+  },
+  "requested_by": "thread: Learn big-model speed tricks from TPU video",
+  "shortened_logs": [],
+  "skipped": 13,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "BML-7: no prompt reuse once callers name tenants or workspaces",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

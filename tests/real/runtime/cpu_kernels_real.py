@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Real-model check of the RTM-5 / RTM-7 CPU kernel modes (docs/roadmap/RUNTIME-METHODS-PLAN.md).
+"""Real-model check of the CPU kernel modes (RTM-5 / RTM-7 in docs/roadmap/RUNTIME-METHODS-PLAN.md, int16 from BML-13).
 
 Purpose
     Runs native NEXUS generation on real GGUF models under each ``NEXUS_CPU_KERNELS`` mode
-    (classic, exact, fast, int8) and reports decode tok/s and whether the greedy token ids
+    (classic, exact, fast, int8, int16) and reports decode tok/s and whether the greedy token ids
     equal the classic kernels' ids. ``exact`` must be token-for-token identical (bit-identical
-    kernels); ``fast`` and ``int8`` may drift and are reported, not required to match.
+    kernels); the others may drift and are reported, not required to match.
     Also records the batched-width cost on one model per mode.
 
 Trust boundaries / security
@@ -27,7 +27,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-MODES = ("classic", "exact", "fast", "int8")
+MODES = ("classic", "exact", "fast", "int8", "int16")
 PROMPT = "Once upon a time there was a little robot who"
 WORDS = "the quick brown fox jumps over the lazy dog and".split()
 
@@ -83,7 +83,7 @@ def main() -> int:
         row["speedup"] = {mode: (round(row[mode] / base, 2) if base and row[mode] else None) for mode in MODES[1:]}
         rows.append(row)
         print(f"{m.name:<40} " + "  ".join(f"{mode} {row[mode]}" for mode in MODES)
-              + f"  exact_same={row['exact_same_tokens']} fast_same={row['fast_same_tokens']} int8_same={row['int8_same_tokens']}")
+              + "  " + " ".join(f"{mode}_same={row[f'{mode}_same_tokens']}" for mode in MODES[1:]))
     width = {}
     wm = next((p for p in models if p.name == a.width_model), None)
     if wm is not None:

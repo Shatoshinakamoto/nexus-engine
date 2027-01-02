@@ -65,6 +65,54 @@ fn run(engine: &NexusEngine, prompt: &str, p: &GenParams) -> (f64, f64, Vec<u32>
     (r.ttft_ms, tps, r.token_ids, r.prompt_tokens)
 }
 
+/// Asks the operating system to forget what it keeps of the file in memory, so that the model comes from the disk again.
+/// Pages that another program uses stay. Works on Linux and Windows; elsewhere it stops the run instead of printing a
+/// number that means nothing.
+fn forget_cached_pages(path: &str) {
+    #[cfg(target_os = "linux")]
+    {
+        use std::os::fd::AsRawFd;
+        let file = std::fs::File::open(path).expect("open the model");
+        // SAFETY: an open descriptor and plain numbers. The call is a hint about the pages of this file and changes no
+        // data. Length 0 means up to the end.
+        let code =
+            unsafe { libc::posix_fadvise(file.as_raw_fd(), 0, 0, libc::POSIX_FADV_DONTNEED) };
+        assert_eq!(code, 0, "posix_fadvise failed");
+    }
+    #[cfg(windows)]
+    {
+        use std::os::windows::fs::OpenOptionsExt;
+        // Windows drops the cached pages of a file when it is opened without buffering and nobody else has it open.
+        const FILE_FLAG_NO_BUFFERING: u32 = 0x2000_0000;
+        std::fs::OpenOptions::new()
+            .read(true)
+            .custom_flags(FILE_FLAG_NO_BUFFERING)
+            .open(path)
+            .expect("open the model");
+    }
+    #[cfg(not(any(target_os = "linux", windows)))]
+    panic!("LAT_COLD works on Linux and Windows only; '{path}' was not touched");
+}
+
+/// Median time in microseconds to read 4 KiB, from 33 places spread over the file. A page that is still in memory takes a
+/// few microseconds, one from an SSD 40 or more. The reads fetch a few MiB, which does not warm up a model.
+fn page_read_us(path: &str) -> f64 {
+    use std::io::{Read, Seek, SeekFrom};
+    let mut file = std::fs::File::open(path).expect("open the model");
+    let step = file.metadata().expect("size of the model").len() / 34;
+    let mut page = [0u8; 4096];
+    let times: Vec<f64> = (1..=33)
+        .map(|place| {
+            file.seek(SeekFrom::Start(place * step)).expect("seek");
+            let t = Instant::now();
+            // Fewer bytes than asked for are fine: only the time counts.
+            let _ = file.read(&mut page).expect("read the model");
+            t.elapsed().as_secs_f64() * 1e6
+        })
+        .collect();
+    median(&times)
+}
+
 /// Median of a small sample (the sample is copied, not modified).
 fn median(v: &[f64]) -> f64 {
     let mut s = v.to_vec();
@@ -245,6 +293,17 @@ fn main() {
         .and_then(|s| s.parse().ok())
         .unwrap_or(3)
         .clamp(1, 10);
+    // LAT_COLD=1: a cold start. Only the first run after it is cold, so there is one repeat. `cold` in the output says
+    // what was measured, not what was asked for: a program that has the model open keeps its pages in memory.
+    let mut cold = std::env::var("LAT_COLD").as_deref() == Ok("1");
+    let reps = if cold { 1 } else { reps };
+    if cold {
+        forget_cached_pages(path);
+        let us = page_read_us(path);
+        cold = us > 20.0;
+        eprintln!("[latency_lab] reading 4 KiB of the model takes {us:.1} microseconds, so it comes from {}",
+            if cold { "the disk" } else { "memory: close every program that uses the file" });
+    }
     let t = Instant::now();
     let engine = NexusEngine::load(path, None).expect("load");
     let load_ms = t.elapsed().as_secs_f64() * 1e3;
@@ -264,27 +323,41 @@ fn main() {
         }
         println!(
             "{}",
-            serde_json::json!({"prompt_tokens": n, "ttft_ms": ttft})
+            serde_json::json!({"prompt_tokens": n, "ttft_ms": ttft, "cold": cold,
+                "reader": engine.ordered_reader_stats()})
         );
         return;
     }
 
-    // LAT_ONLY=decode: greedy decode after a short prompt only (64 tokens, median of REPS), for quick A/B runs.
+    // LAT_ONLY=decode: greedy decode after one prompt only (64 tokens, median of REPS), for quick A/B runs. LAT_TOKENS
+    // sets the length of the prompt (default 16), because attention costs more the longer the context is.
     if std::env::var("LAT_ONLY").as_deref() == Ok("decode") {
-        let short = prompt_of(&engine, 16);
+        // SECURITY: bounded prompt length (CWE-400).
+        let target = std::env::var("LAT_TOKENS")
+            .ok()
+            .and_then(|v| v.parse().ok())
+            .unwrap_or(16usize)
+            .clamp(16, 4096);
+        let prompt = prompt_of(&engine, target);
         let mut tps = Vec::new();
+        let mut ttft = Vec::new();
         let mut ids = Vec::new();
+        let mut prompt_tokens = 0;
         for _ in 0..reps {
-            let (_, r, i, _) = run(&engine, &short, &greedy(64));
+            let (first, r, i, n) = run(&engine, &prompt, &greedy(64));
+            ttft.push(first);
             tps.push(r);
             ids = i;
+            prompt_tokens = n;
         }
         let fnv = ids.iter().fold(0xcbf2_9ce4_8422_2325u64, |h, &id| {
             (h ^ id as u64).wrapping_mul(0x100_0000_01b3)
         });
         println!(
             "{}",
-            serde_json::json!({"decode_short_tok_s": median(&tps), "all": tps, "ids_fnv1a": format!("{fnv:016x}")})
+            serde_json::json!({"decode_short_tok_s": median(&tps), "all": tps, "prompt_tokens": prompt_tokens,
+                "ttft_ms": median(&ttft), "ids_fnv1a": format!("{fnv:016x}"), "cold": cold, "load_ms": load_ms,
+                "reader": engine.ordered_reader_stats()})
         );
         return;
     }

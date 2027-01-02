@@ -1,0 +1,174 @@
+
+running 3 tests
+test lab_expert_passes_for_one_verify_window ... ignored
+test rule_batches_long_chains_and_short_ones_when_asked ... ok
+test short_verify_window_batched_is_bit_identical ... ok
+
+test result: ok. 2 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+
+running 1 test
+test media_prefix_reuses_whole_pictures_only_and_keeps_logits ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.19s
+
+
+running 4 tests
+test real_models_are_batch_invariant ... ok
+test real_models_prefill_chain_matches_token_path ... ok
+test row_bits_do_not_depend_on_batch_width ... ok
+test synthetic_models_are_batch_invariant ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.56s
+
+
+running 1 test
+test public_snapshot_lifecycle_signing_range_rate_limit_and_privacy ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.17s
+
+
+running 3 tests
+test desktop_convert_to_and_from_an_nxdb_model_folder ... ok
+test desktop_convert_to_dbrt_and_repack_between_nexus_containers ... ok
+test catdb_is_opt_in_and_adds_routed_context_to_chats ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.47s
+
+
+running 1 test
+test coordinator_turn_message_changes_a_running_answer ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 1 test
+test cpu_threads_flag_decides_the_thread_count_once_and_refuses_bad_values ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 5 tests
+test mla_session_adapter_merge_is_cached_per_digest ... ok
+test one_batched_pass_serves_mixed_adapters ... ok
+test batching_scheduler_serves_mixed_adapters ... ok
+test session_adapters_equal_engine_wide_adapters ... ok
+test chat_requests_choose_a_library_adapter ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.03s
+
+
+running 3 tests
+test real_models_fold_losslessly ... ok
+test early_exit_falls_back_on_ssm_and_refuses_bad_depths ... ok
+test early_exit_drafts_keep_greedy_output ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.67s
+
+
+running 8 tests
+test batched_injection_misuse_fails_closed ... ok
+test batched_request_cancels_from_another_thread ... ok
+test batched_request_stops_when_its_client_is_gone ... ok
+test injection_does_not_touch_other_sessions ... ok
+test chat_injectable_matches_across_paths_and_a_longer_prompt ... ok
+test injection_misuse_fails_closed ... ok
+test injected_tokens_continue_exactly_like_a_longer_prompt ... ok
+test batched_injection_matches_serial_even_with_preemption ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.39s
+
+
+running 2 tests
+test injection_misuse_is_refused ... ok
+test streamed_chat_takes_an_injection_and_closes_its_session ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.15s
+
+
+running 1 test
+test injected_user_turn_redirects_a_real_chat_and_cannot_forge_markers ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 6 tests
+test moe_batch_misuse_fails_closed ... ok
+test real_models_batch_bit_identically ... ok
+test gated_dense_batches_match_token_path ... ok
+test moe_models_batch_bit_identically ... ok
+test gated_moe_batches_match_token_path ... ok
+test variant_models_batch_bit_identically ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.22s
+
+
+running 4 tests
+test real_models_roll_back_an_injected_turn ... ok
+test rollback_refuses_another_models_checkpoint ... ok
+test fork_branches_without_touching_the_original ... ok
+test rollback_undoes_an_injection_on_every_layer_family ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.58s
+
+
+running 1 test
+test max_sessions_flag_enables_batching_once_and_refuses_bad_values ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 7 tests
+test slice_misuse_fails_closed ... ok
+test slice_plan_covers_all_layers_with_byte_totals ... ok
+test embedding_blocks_slice_like_whole_blocks ... ok
+test directly_loaded_models_slice_like_compiled_ones ... ok
+test sliced_multi_session_tile_matches_forward_batch ... ok
+test sliced_staggered_sessions_match_whole_pass_for_every_layer_family ... ok
+test cube_scheduler_drives_sessions_to_the_same_greedy_output_as_serial_runs ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.33s
+
+
+--- stderr
+warning: unused workspace dependency `nexus-ir`
+  --> Cargo.toml:96:1
+   |
+96 | nexus-ir = { path = "crates/nexus-ir" }
+   | ^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_dependencies` is set to `warn` by default
+help: consider removing the workspace dependency `nexus-ir`
+warning: unused workspace dependency `nexus-proxy`
+  --> Cargo.toml:95:1
+   |
+95 | nexus-proxy = { path = "crates/nexus-proxy" }
+   | ^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `nexus-proxy`
+warning: unused field `authors` in `workspace.package`
+  --> Cargo.toml:88:1
+   |
+88 | authors = ["NEXUS Engine Contributors"]
+   | ^^^^^^^
+   |
+   = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
+help: consider removing the field `workspace.package.authors`
+warning: workspace (manifest) generated 3 warnings
+    Finished `test` profile [unoptimized] target(s) in 0.27s
+     Running tests/bml3_short_chain_verify.rs (/home/user/nexus-engine/target/debug/build/nexus-runtime/d6ece6eaa82b088c/out/bml3_short_chain_verify-d6ece6eaa82b088c)
+     Running tests/bsl17_prefix_media.rs (/home/user/nexus-engine/target/debug/build/nexus-runtime/4f1b83fa6b86ada3/out/bsl17_prefix_media-4f1b83fa6b86ada3)
+     Running tests/bsl19_batch_identity.rs (/home/user/nexus-engine/target/debug/build/nexus-runtime/3980d44d52f5f7b5/out/bsl19_batch_identity-3980d44d52f5f7b5)
+     Running tests/catdb_snapshot_http.rs (/home/user/nexus-engine/target/debug/build/nexus-runtime/b886e62c70b1b824/out/catdb_snapshot_http-b886e62c70b1b824)
+     Running tests/convert_dbrt_catdb_http.rs (/home/user/nexus-engine/target/debug/build/nexus-runtime/baf25e4afbfaf6c9/out/convert_dbrt_catdb_http-baf25e4afbfaf6c9)
+     Running tests/coord_wake_real.rs (/home/user/nexus-engine/target/debug/build/nexus-runtime/ccdf9d4cb761cac9/out/coord_wake_real-ccdf9d4cb761cac9)
+     Running tests/cpu_threads_flag.rs (/home/user/nexus-engine/target/debug/build/nexus-runtime/cb5b351858c722b9/out/cpu_threads_flag-cb5b351858c722b9)
+     Running tests/cube_adapters.rs (/home/user/nexus-engine/target/debug/build/nexus-runtime/05c61ff2e1754b75/out/cube_adapters-05c61ff2e1754b75)
+     Running tests/cube_folding.rs (/home/user/nexus-engine/target/debug/build/nexus-runtime/63c02746de775bca/out/cube_folding-63c02746de775bca)
+     Running tests/cube_inject.rs (/home/user/nexus-engine/target/debug/build/nexus-runtime/e377a03365dfb01f/out/cube_inject-e377a03365dfb01f)
+     Running tests/cube_inject_http.rs (/home/user/nexus-engine/target/debug/build/nexus-runtime/1335d0ba22732204/out/cube_inject_http-1335d0ba22732204)
+     Running tests/cube_inject_real.rs (/home/user/nexus-engine/target/debug/build/nexus-runtime/6e3e9fa01601008c/out/cube_inject_real-6e3e9fa01601008c)
+     Running tests/cube_moe_batch.rs (/home/user/nexus-engine/target/debug/build/nexus-runtime/c486292a393e8e9c/out/cube_moe_batch-c486292a393e8e9c)
+     Running tests/cube_rollback.rs (/home/user/nexus-engine/target/debug/build/nexus-runtime/228ea84a8be5ba68/out/cube_rollback-228ea84a8be5ba68)
+     Running tests/cube_sessions_flag.rs (/home/user/nexus-engine/target/debug/build/nexus-runtime/141633dc9f484cd9/out/cube_sessions_flag-141633dc9f484cd9)
+     Running tests/cube_slices.rs (/home/user/nexus-engine/target/debug/build/nexus-runtime/ed78ba745f9e692e/out/cube_slices-ed78ba745f9e692e)

@@ -1,0 +1,11 @@
+id: 2026-12-26_130000Z_runtime-bml_bc1aca8
+verdict: pass
+verdict_reason: Every on-by-default change is faster in each pair measured one after the other, with the same tokens. The owner's PC has not measured them yet (BML-PC-5).
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: 7200.0
+commit: bc1aca807c439f2a5fc24b30f7fb41da68215398
+machine: cloud

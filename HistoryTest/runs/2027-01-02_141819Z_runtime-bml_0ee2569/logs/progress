@@ -1,0 +1,10 @@
+kernels+ollama exit 0 12:47
+runtime lib exit 101 12:52
+b.aa exit 0 12:56 16G
+b.ab exit 0 13:02 14G
+b.ac exit 0 13:07 14G
+b.ad exit 0 13:08 15G
+b.ae exit 0 13:10 15G
+b.af exit 0 13:12 15G
+b.ag exit 0 13:12 20G
+done

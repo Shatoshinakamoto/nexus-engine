@@ -1407,7 +1407,7 @@ pub fn matvec_q8_0(
     x: &[f32],
     out: &mut [f32],
 ) -> Result<(), TernaryError> {
-    // RTM-5: faster kernels (bit-identical by default; NEXUS_CPU_KERNELS=classic|exact|fast|int8).
+    // RTM-5: faster kernels (bit-identical by default; NEXUS_CPU_KERNELS=classic|exact|fast|int8|int16).
     if let Some(r) = crate::fast_kernels::try_matvec_q8_0(rows, cols, data, x, out) {
         return r;
     }

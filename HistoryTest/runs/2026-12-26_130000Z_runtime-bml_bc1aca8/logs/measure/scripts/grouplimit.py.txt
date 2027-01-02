@@ -1,0 +1,25 @@
+"""Throwaway (BML-15): run a program in a child memory group with a limit and say how it ended.
+Usage: grouplimit.py LIMIT_GIB BINARY MODEL [NAME=VALUE...]"""
+import os, subprocess, sys, time
+limit, binary, model, extra = float(sys.argv[1]), sys.argv[2], sys.argv[3], sys.argv[4:]
+own = "/sys/fs/cgroup/memory" + next(l.split(":")[2].strip() for l in open("/proc/self/cgroup") if ":memory:" in l)
+group = own + "/bml13"
+os.makedirs(group, exist_ok=True)
+def put(name, value):
+    with open(f"{group}/{name}", "w") as f: f.write(str(value))
+def get(name):
+    return open(f"{group}/{name}").read()
+put("memory.limit_in_bytes", int(limit * 2**30))
+fd = os.open(model, os.O_RDONLY); os.posix_fadvise(fd, 0, 0, os.POSIX_FADV_DONTNEED); os.close(fd)
+put("memory.max_usage_in_bytes", 0)
+kills = lambda: next((l.split()[1] for l in get("memory.oom_control").splitlines() if l.startswith("oom_kill ")), "?")
+before = kills()
+env = {k: v for k, v in os.environ.items() if not k.startswith(("NEXUS_", "LAT_"))}
+env.update(LAT_ONLY="decode", LAT_TOKENS="100")
+env.update(e.split("=", 1) for e in extra)
+t = time.time()
+p = subprocess.run([binary, model, "1"], env=env, capture_output=True, text=True, preexec_fn=lambda: put("cgroup.procs", os.getpid()))
+print(f"limit {limit} GiB, {os.path.basename(binary)} {' '.join(extra)}: exit code {p.returncode}, {time.time()-t:.1f} s, "
+      f"peak {int(get('memory.max_usage_in_bytes'))/2**30:.2f} GiB, processes ended by the kernel for memory: {before} -> {kills()}")
+print("  stdout:", " ".join(p.stdout.split())[:600])
+print("  stderr:", "\n          ".join(l for l in p.stderr.splitlines() if "nexus" in l.lower() or "error" in l.lower())[:1200], flush=True)

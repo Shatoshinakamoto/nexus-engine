@@ -32,14 +32,15 @@ use std::sync::{Arc, Mutex};
 use nexus_swarm::exchange::Status;
 use nexus_swarm::stage::{RemoteStage, StageBackend, StageRun, TrainOp};
 
-use crate::engine::{batched_forward_enabled, BatchToken, InferenceState, NexusEngine};
+use crate::engine::{BatchToken, InferenceState, NexusEngine};
 use crate::error::{Result, RuntimeError};
 
 /// Run `positions.len()` residual rows (`hidden`, row-major, `embedding_dim` each) through `layers` of one sequence.
 ///
 /// Several rows take the batched layer pass (`forward_batch_layers`, one weight read per layer for the whole chunk)
-/// when the model supports it and its weights fit in RAM (NRT-4: larger models read from disk faster token by
-/// token); otherwise rows run one by one. Both orders give bit-identical results (`forward_batch` contract).
+/// when the model supports it and there are enough of them to be worth it (BML-13, `prompt_blocks.rs`: a few rows of a
+/// large model with experts are read from the disk faster one by one); otherwise rows run one by one. Both orders give
+/// bit-identical results (`forward_batch` contract).
 ///
 /// # Errors
 /// `InvalidInput` for a shape mismatch, a position at or past the model's context length or RoPE limit, or any
@@ -75,9 +76,7 @@ pub fn run_rows(
     // PRC-35: a state that sends experts to peers runs token by token (the batched MoE pass has no offload).
     if positions.len() > 1
         && !state.has_expert_offload()
-        && batched_forward_enabled()
-        && engine.batched_forward_supported()
-        && engine.batched_prefill_fits_ram()
+        && engine.takes_batched_pass(positions.len())
     {
         // SECURITY: at most `MAX_BATCH_ITEMS` rows per batched call (the engine's own cap, CWE-400); chunks run in
         // position order on the same state, as consecutive prompt chunks do in `forward_batch`.

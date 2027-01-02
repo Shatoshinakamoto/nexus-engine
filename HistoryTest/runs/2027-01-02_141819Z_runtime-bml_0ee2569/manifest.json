@@ -1,0 +1,182 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "3ddf878896a78721607ec0b67a099ad03b4d6cb2852748ac676e8a0154f7f925",
+   "size": 3895
+  },
+  "command.txt": {
+   "sha256": "66720f7f4121b95011f21cc24249ba6f22448175edf979927fe8d12e6e2490cb",
+   "size": 209
+  },
+  "environment.md": {
+   "sha256": "18403bfae09df190e44c8526d0eea5bacc5137593561b54deae33f2835c81d68",
+   "size": 130
+  },
+  "logs/b.aa.log": {
+   "sha256": "39ce8ad2b8822d73105a38a2e9543f10bfaa5e24395a8bf578d51316b1c0dc29",
+   "size": 22669
+  },
+  "logs/b.ab.log": {
+   "sha256": "2196f1bc93ba4d007994d001befba0742db6f4fe291ce3439ced8e4c5faebb70",
+   "size": 79683
+  },
+  "logs/b.ac.log": {
+   "sha256": "4bad2b8660416f65ddc19da3dc3eaacc2a81c10d1122497723ae6c800003693e",
+   "size": 22765
+  },
+  "logs/b.ad.log": {
+   "sha256": "1ed447073fcb72cd55f634ecef84476f496a194642be2c54d112194db4c0eceb",
+   "size": 19245
+  },
+  "logs/b.ae.log": {
+   "sha256": "d20dec6771c8eba8be6c4fed889f1f6a2f6301d145f49ebbdc573056a3dbdef2",
+   "size": 17498
+  },
+  "logs/b.af.log": {
+   "sha256": "f7a1b98fc476e5c0e298e436f97217c933712b683d050df9c6c844a4be1cb03a",
+   "size": 24601
+  },
+  "logs/b.ag.log": {
+   "sha256": "51bcb12a3cf9d0e56ed0e1092541bd65eb3dbd1901ff517932c8e7d5e32c24b3",
+   "size": 2944
+  },
+  "logs/chk_check_local_http.log": {
+   "sha256": "330b68bd7f67ef7973c09acff79314c78cde63fb7e8b073f670b562583061da5",
+   "size": 52
+  },
+  "logs/chk_coverage-audit.log": {
+   "sha256": "588eeab663c7693d0bb640f83a3feab6ebb3e937f13fa3d19c40631a8a7f9412",
+   "size": 80
+  },
+  "logs/chk_docs-tests.log": {
+   "sha256": "eb361f186722e38ccc81ca08ee89abb7f12941b51281e6fdf6c5dc64ae1bc78a",
+   "size": 1237
+  },
+  "logs/chk_history_test.log": {
+   "sha256": "290faf25acb1102458f73b4ba35778a30b360cda5b8cf1c0ada021ec46c81254",
+   "size": 139593
+  },
+  "logs/chk_mend_conflicts.log": {
+   "sha256": "1dd5b2c4b554e6f25d488397e8af6fbe4f9727a8a6c085ee5cbf41d34d831fd8",
+   "size": 46
+  },
+  "logs/chk_rust_toolchain.log": {
+   "sha256": "48033bd39fa2d681d22c53fd67ea93fcbe4c93c83928d01893e29673b943c843",
+   "size": 302
+  },
+  "logs/chk_unused-modules.log": {
+   "sha256": "e40a7cc9d40380dd9db0114a591d953ce1b57c918cd61069c5516ab1b1aaf4ee",
+   "size": 73
+  },
+  "logs/chk_verify-fourth-mode-checklist.log": {
+   "sha256": "6aad1dca1f84a7a60e612db1bd72eea43a38bf870f87cf826f922c01ff94f65e",
+   "size": 162
+  },
+  "logs/e2e.log": {
+   "sha256": "253cd2e0bb81c2642133daff457c92094619455c5286776e6d1d5ca2091af67d",
+   "size": 35329
+  },
+  "logs/e2e_re_3.log": {
+   "sha256": "522fa155889ee65f6a14b525f859ea99b4c065b8941974bcc43225e34691ba13",
+   "size": 3111
+  },
+  "logs/e2e_re_4.log": {
+   "sha256": "ec1275c9ef875a79bf949e3a8bfbb4355311872071852021cf2321fe5f87b161",
+   "size": 1838
+  },
+  "logs/e2e_re_F-18.log": {
+   "sha256": "4ab9d461aa787f06adce58957159753da9fcbdc0ad08a45d650aa9cf65d3866b",
+   "size": 1998
+  },
+  "logs/k.log": {
+   "sha256": "ed88c48f715ab205ff9a81c5b325ddd7a46dda514fdd48776e281966cf31d021",
+   "size": 35988
+  },
+  "logs/lib.log": {
+   "sha256": "8421993139d7ead8b70eb1a90b9426ccd66c43b4ab53ef07b7156313f2070d50",
+   "size": 171566
+  },
+  "logs/new.log": {
+   "sha256": "ff3391e07eefd51c843dac211475c75dad5bf30da88f2ed5f86624ec749b6545",
+   "size": 3545
+  },
+  "logs/progress": {
+   "sha256": "9a922d20a96da9e8105b37cf82fd19a8fd961d2c660524b9422a372a0ba007eb",
+   "size": 214
+  },
+  "logs/py.log": {
+   "sha256": "97e78ae94516cedec3c8d1b38f697d1dfe2635c410785049d09c0b27eee9c348",
+   "size": 1658
+  },
+  "logs/re_desktop_routes.log": {
+   "sha256": "8570ead32608e0c5fb10a6dc8d72f0cf4c5051267c9e93515668a8a94036f4af",
+   "size": 895
+  },
+  "logs/re_desktop_tasks_server.log": {
+   "sha256": "a6536c4b91ce10594f5f64b60a61a2d25aac10157e37c60d0fc76b53ad94a4c6",
+   "size": 891
+  },
+  "logs/re_fuse_native.log": {
+   "sha256": "4c842ce745e68b7056e6edf429f018540eda8787dc36c33ef1ee3c8d375fe07b",
+   "size": 896
+  },
+  "logs/re_lora_native.log": {
+   "sha256": "41f9aa80330c2d188d45461e39396673535a032366a13765d15e22dabcb790ed",
+   "size": 904
+  },
+  "logs/re_native_backends.log": {
+   "sha256": "dca4d8ee3e919dc3fe4100302b1e5d515ee7286e2c271f465cf8ec8db6e4eef1",
+   "size": 911
+  },
+  "logs/re_passive_server.log": {
+   "sha256": "324fdc4c95e76dd277117968ab5becef440b5001d54a8807dde9dbb6d0f8828a",
+   "size": 1007
+  },
+  "logs/re_runtime_integration.log": {
+   "sha256": "e4f3c05271138a5e55e3bb239fc022ae8a1d69a193afcf2e2f0afea9064b6e28",
+   "size": 963
+  },
+  "results/summary.txt": {
+   "sha256": "72dbf073c1c02cfc8dcf3a4e7cfff773b343b0f242026b646ad131c35fbc5f52",
+   "size": 234
+  }
+ },
+ "previous": {
+  "manifest_sha256": "0e282257d20088bb25d54e0a8dd93b3cc5cc12cb05e08b47712e9c0430059c54",
+  "run_id": "2027-01-01_142530Z_fourth-mode-wave2-caps_3e777d5"
+ },
+ "run": {
+  "area": "runtime-bml",
+  "branch_or_pr": "PR 614",
+  "collected_utc": "2027-01-02T14:18:20Z",
+  "commit": "0ee25696199",
+  "count_unit": "",
+  "date_utc": "2027-01-02T14:18:19Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 6,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2027-01-02_141819Z_runtime-bml_0ee2569",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 5118,
+  "record": "imported",
+  "redactions": {
+   "logs/lib.log": {
+    "secret": 54
+   }
+  },
+  "requested_by": "thread: Learn big-model speed tricks from TPU video",
+  "shortened_logs": [],
+  "skipped": 133,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Big-model work (BML-7, 10, 13, 14, 15) on the joint engine merge base 20e336fb5e75",
+  "verdict": "partial",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

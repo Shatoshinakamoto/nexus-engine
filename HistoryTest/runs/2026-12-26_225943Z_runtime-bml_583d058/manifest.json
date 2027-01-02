@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "0870aaed6cd4d1c1fe8e4ad53ae37ea3c6e6e3cc36d16443a597edb0059770ce",
+   "size": 2272
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "1346249d2bf3dc8ad683856ff2f030ce9303ec615800c2ade6204b89c1e7ebbe",
+   "size": 165
+  },
+  "logs/rec5/draft-4.log": {
+   "sha256": "2b22db8dbf3a7f314716679cec882962fda4d0aa8bcb23da25923e4bc978b989",
+   "size": 596
+  },
+  "logs/rec5/draft-default.log": {
+   "sha256": "882ef3618d61073493636c0fb1a501650914ef3bcc77e5829d45768944afa08c",
+   "size": 764
+  },
+  "logs/rec5/run.py.txt": {
+   "sha256": "fa1ba26d8a015c31d35ac79362d391a8cf01177c9ee953d8d070e97bf0b4a541",
+   "size": 1708
+  },
+  "results/summary.txt": {
+   "sha256": "3a8313ede0ba71cbb86ff60c50fddbd5f184fcad6e32437a26b2766ab8b8974e",
+   "size": 256
+  }
+ },
+ "previous": {
+  "manifest_sha256": "970fbf67bf1b7cb2cddbf4dad095d0dee27d59a674490d021860812d2f4efe19",
+  "run_id": "2026-12-26_224010Z_runtime-bml_f3749b5"
+ },
+ "run": {
+  "area": "runtime-bml",
+  "branch_or_pr": "PR 614",
+  "collected_utc": "2026-12-26T22:59:43Z",
+  "commit": "583d058c482ab5c2701e1cc6c03b614c023ebf18",
+  "count_unit": "",
+  "date_utc": "2026-12-26T22:59:43Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-26_225943Z_runtime-bml_583d058",
+  "kind": "bench",
+  "machine": "cloud",
+  "passed": 10,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "thread: Learn big-model speed tricks from TPU video",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "BML-3: grouped checking of drafts on a mixture-of-experts model larger than the memory limit",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

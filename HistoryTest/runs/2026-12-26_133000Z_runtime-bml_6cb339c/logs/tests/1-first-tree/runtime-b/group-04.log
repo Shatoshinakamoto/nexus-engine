@@ -1,0 +1,166 @@
+
+running 1 test
+test site_learning_routes_end_to_end ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.14s
+
+
+running 1 test
+test a_crawl_shared_over_the_swarm_is_imported_once_by_a_trusting_node ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.46s
+
+
+running 1 test
+test storage_reports_are_management_guarded_and_drive_reading_is_opt_in ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+
+
+running 2 tests
+test the_strict_profile_locks_offline_mode_and_a_recorded_switch_does_not ... ok
+test strict_offline_acts_at_once_survives_a_restart_and_leaves_offline_mode_on ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.19s
+
+
+running 2 tests
+test deep_rewind_fails_closed ... ok
+test reclaim_keeps_every_bit_and_frees_pages ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.42s
+
+
+running 3 tests
+test profiles_need_their_own_switch ... ok
+test an_update_only_peer_cannot_read_profiles ... ok
+test shared_profiles_are_used_only_when_signed_by_a_trusted_key_for_the_loaded_base ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.57s
+
+
+running 1 test
+test real_gguf_is_shared_directly_and_through_a_relay ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 3 tests
+test swarm_cli_needs_accept_and_creates_identity_with_tight_permissions ... ok
+test swarm_routes_are_off_by_default_need_consent_and_token_and_kill ... ok
+test swarm_manager_runs_inside_serve_after_consent_and_stops_on_kill ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.61s
+
+
+running 4 tests
+test malformed_expert_calls_are_refused ... ok
+test expert_sharded_stages_match_one_node_and_ask_only_needed_peers ... ok
+test ring_scheduler_interleaves_sessions_and_keeps_their_tokens ... ok
+test several_trainers_of_one_slice_combine_robustly_per_target ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.62s
+
+
+running 16 tests
+test batched_stage_rows_equal_rows_one_at_a_time ... ok
+test a_failed_stage_peer_is_replaced_and_the_tokens_do_not_change ... ok
+test grant_fixes_the_stage_peer_and_refuses_outsiders ... ok
+test gated_split_across_two_nodes_matches_one_gated_node ... ok
+test real_gguf_gated_split_matches_one_gated_node ... ok
+test real_gguf_profile_gated_split_matches_one_profiled_node ... ok
+test real_gguf_split_across_two_nodes_matches_local ... ok
+test real_model_split_lora_training_matches_one_node ... ok
+test manager_finds_a_stage_peer_by_swarm_id ... ok
+test sampled_generation_split_across_two_nodes_matches_local ... ok
+test several_sessions_share_a_stage_peer ... ok
+test split_across_two_peers_gives_the_local_tokens ... ok
+test profile_gated_split_matches_one_profiled_node ... ok
+test split_layers_across_two_nodes_give_the_local_tokens_in_both_scopes ... ok
+test a_slow_stage_peer_is_replaced_and_the_tokens_do_not_change ... ok
+test split_lora_training_matches_one_node ... ok
+
+test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.34s
+
+
+running 1 test
+test sweep_routes_cover_stream_sources_extras_and_model_defaults ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.11s
+
+
+running 1 test
+test tag_routes_are_additive_confined_and_path_free ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.16s
+
+
+running 1 test
+test recent_route_and_tail ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.11s
+
+
+running 1 test
+test share_runs_readonly_calls_asks_for_write_calls_and_refuses_the_rest ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.29s
+
+
+running 3 tests
+test other_chatml_prompt_matches_its_template ... ignored, needs NEXUS_CHAT_GGUF (any GGUF with a ChatML template; only its metadata is read)
+test twil_chat_prompt_matches_its_template ... ignored, needs NEXUS_TWIL_GGUF (real TwIL-8B GGUF; only its metadata is read)
+test twil_gguf_and_dbrt_logits_are_bit_identical ... ignored, needs NEXUS_TWIL_GGUF and NEXUS_TWIL_DBRT (real TwIL-8B files, ~9 GB RAM each, loaded one at a time)
+
+test result: ok. 0 passed; 0 failed; 3 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 2 tests
+test one_entry_point_opens_both_kinds_and_refuses_the_rest ... ok
+test http_routes_use_the_magic_not_the_name ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.18s
+
+
+--- stderr
+warning: unused workspace dependency `nexus-ir`
+  --> Cargo.toml:96:1
+   |
+96 | nexus-ir = { path = "crates/nexus-ir" }
+   | ^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_dependencies` is set to `warn` by default
+help: consider removing the workspace dependency `nexus-ir`
+warning: unused workspace dependency `nexus-proxy`
+  --> Cargo.toml:95:1
+   |
+95 | nexus-proxy = { path = "crates/nexus-proxy" }
+   | ^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `nexus-proxy`
+warning: unused field `authors` in `workspace.package`
+  --> Cargo.toml:88:1
+   |
+88 | authors = ["NEXUS Engine Contributors"]
+   | ^^^^^^^
+   |
+   = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
+help: consider removing the field `workspace.package.authors`
+warning: workspace (manifest) generated 3 warnings
+    Finished `test` profile [unoptimized] target(s) in 0.33s
+     Running tests/sitelearn_http.rs (/home/user/nexus-engine/target/debug/build/nexus-runtime/b03e063f24de7ff0/out/sitelearn_http-b03e063f24de7ff0)
+     Running tests/sitelearn_swarm_lab.rs (/home/user/nexus-engine/target/debug/build/nexus-runtime/1f9c67650610cb4e/out/sitelearn_swarm_lab-1f9c67650610cb4e)
+     Running tests/storage_reports_route.rs (/home/user/nexus-engine/target/debug/build/nexus-runtime/ed2ba1282d2ab7e6/out/storage_reports_route-ed2ba1282d2ab7e6)
+     Running tests/strict_offline_switch.rs (/home/user/nexus-engine/target/debug/build/nexus-runtime/3455e99386c16fea/out/strict_offline_switch-3455e99386c16fea)
+     Running tests/swa_reclaim.rs (/home/user/nexus-engine/target/debug/build/nexus-runtime/66604f046d260384/out/swa_reclaim-66604f046d260384)
+     Running tests/swarm_profile_lab.rs (/home/user/nexus-engine/target/debug/build/nexus-runtime/54580929997e1d84/out/swarm_profile_lab-54580929997e1d84)
+     Running tests/swarm_real_model.rs (/home/user/nexus-engine/target/debug/build/nexus-runtime/47ca41dc2bf05fec/out/swarm_real_model-47ca41dc2bf05fec)
+     Running tests/swarm_routes.rs (/home/user/nexus-engine/target/debug/build/nexus-runtime/abfa98543c636bbe/out/swarm_routes-abfa98543c636bbe)
+     Running tests/swarm_shard_ring_lab.rs (/home/user/nexus-engine/target/debug/build/nexus-runtime/b7522a3948de6ce9/out/swarm_shard_ring_lab-b7522a3948de6ce9)
+     Running tests/swarm_stage_lab.rs (/home/user/nexus-engine/target/debug/build/nexus-runtime/5bdf255f8520aadd/out/swarm_stage_lab-5bdf255f8520aadd)
+     Running tests/sweep_routes_http.rs (/home/user/nexus-engine/target/debug/build/nexus-runtime/a9c35ec094b2ddf3/out/sweep_routes_http-a9c35ec094b2ddf3)
+     Running tests/tag_routes.rs (/home/user/nexus-engine/target/debug/build/nexus-runtime/e355f174023bc148/out/tag_routes-e355f174023bc148)
+     Running tests/telemetry_recent_tail.rs (/home/user/nexus-engine/target/debug/build/nexus-runtime/0ba982c213a4a3bb/out/telemetry_recent_tail-0ba982c213a4a3bb)
+     Running tests/tool_share_flow.rs (/home/user/nexus-engine/target/debug/build/nexus-runtime/b543ce01ebc37b02/out/tool_share_flow-b543ce01ebc37b02)
+     Running tests/twil_dbrt_parity_real.rs (/home/user/nexus-engine/target/debug/build/nexus-runtime/e4da5a8b8d197573/out/twil_dbrt_parity_real-e4da5a8b8d197573)
+     Running tests/unified_loader.rs (/home/user/nexus-engine/target/debug/build/nexus-runtime/cf1669e4ea968554/out/unified_loader-cf1669e4ea968554)

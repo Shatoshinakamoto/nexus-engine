@@ -1,0 +1,11 @@
+id: 2026-12-26_222343Z_runtime-bml_025a7e4
+verdict: pass
+verdict_reason: not recorded
+passed: 1926
+failed: 0
+skipped: 13
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 025a7e4ca19db179e88401f3aa448630f6f5340d
+machine: cloud

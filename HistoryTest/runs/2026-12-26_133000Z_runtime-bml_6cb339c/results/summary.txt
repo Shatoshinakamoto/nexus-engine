@@ -1,0 +1,11 @@
+id: 2026-12-26_133000Z_runtime-bml_6cb339c
+verdict: partial
+verdict_reason: All code checks pass. One documentation check can only pass with this record in place; it is repeated in the next record. Not run here: fuzz smoke (needs the nightly compiler), the Windows job (TypeScript on a Windows runner) and GPU work.
+passed: 7747
+failed: 1
+skipped: 176
+count_unit: not recorded
+exit_code: not recorded
+duration_s: 27000.0
+commit: 6cb339ce83424fd053d8c8daa96ed40e0da79612
+machine: cloud

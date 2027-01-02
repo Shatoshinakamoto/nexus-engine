@@ -1,0 +1,15 @@
+#!/bin/bash
+# Throwaway (BML-14): interleaved rounds of the earlier attention step (NEXUS_MLA_BLOCK=0) and the new one, for the
+# kernels in K. W=prefill|decode, T=prompt tokens, R=rounds.
+set -u
+BIN=${BIN:-/home/user/nexus-engine/target/release/examples/latency_lab}; T=${T:-250}; R=${R:-3}; W=${W:-prefill}
+M=${M:-/home/user/bml6models/dsv2lite-q4km.gguf}; K=${K:-"exact"}; tag=${TAG:-mla4}
+for r in $(seq "$R"); do
+  order="old new"; [ $((r % 2)) = 0 ] && order="new old"
+  for k in $K; do for a in $order; do
+    e="NEXUS_CPU_KERNELS=$k"; [ $k = panel ] && e="NEXUS_PANEL_KERNELS=1"; [ $k = exact ] && e="A=A"
+    b=1; [ $a = old ] && b=0
+    env NEXUS_BATCHED_FORWARD=1 NEXUS_KQUANT_NATIVE=1 NEXUS_LAYER_PROFILE=1 NEXUS_MLA_BLOCK=$b LAT_ONLY=$W LAT_TOKENS=$T $e ${EXTRA:-A=B} "$BIN" "$M" "${REPS:-1}" > /tmp/bml13/$tag.out 2> /tmp/bml13/$tag.err
+    echo "$r $W $T $k $a $(tr -d '\n' < /tmp/bml13/$tag.out | cut -c1-260) $(grep -a layer_profile /tmp/bml13/$tag.err | tail -1 | cut -d' ' -f2- | cut -c1-330)"
+  done; done
+done

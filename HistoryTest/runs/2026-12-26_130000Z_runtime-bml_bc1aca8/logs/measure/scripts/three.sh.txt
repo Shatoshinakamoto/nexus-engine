@@ -1,0 +1,17 @@
+#!/bin/bash
+# Throwaway: interleaved rounds of the default kernels, the same-bits panel kernels and the int16 mode.
+# W=prefill|decode, T=prompt tokens (prefill), R=rounds, M=model, V=variants
+set -u
+BIN=${BIN:-/home/user/nexus-engine/target/release/examples/latency_lab}; T=${T:-250}; R=${R:-3}; W=${W:-prefill}
+M=${M:-/home/user/bml6models/dsv2lite-q4km.gguf}; V=${V:-"off panel int16"}; tag=${TAG:-three}
+for r in $(seq "$R"); do
+  order=$V; [ $((r % 2)) = 0 ] && order=$(echo $V | tr ' ' '\n' | tac | tr '\n' ' ')
+  for k in $order; do
+    case $k in
+      off) e="NEXUS_PANEL_KERNELS=0";; panel) e="NEXUS_PANEL_KERNELS=1";; int16) e="NEXUS_CPU_KERNELS=int16";;
+      fast) e="NEXUS_CPU_KERNELS=fast";; int8) e="NEXUS_CPU_KERNELS=int8";;
+    esac
+    env NEXUS_BATCHED_FORWARD=1 NEXUS_KQUANT_NATIVE=1 NEXUS_LAYER_PROFILE=1 LAT_ONLY=$W LAT_TOKENS=$T $e ${EXTRA:-A=B} "$BIN" "$M" "${REPS:-1}" > /tmp/bml13/$tag.out 2> /tmp/bml13/$tag.err
+    echo "$r $W $k $(tr -d '\n' < /tmp/bml13/$tag.out | cut -c1-260) $(grep -a layer_profile /tmp/bml13/$tag.err | tail -1 | cut -d' ' -f2- | cut -c1-330)"
+  done
+done

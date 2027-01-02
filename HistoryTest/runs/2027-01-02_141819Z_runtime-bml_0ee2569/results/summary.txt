@@ -1,0 +1,11 @@
+id: 2027-01-02_141819Z_runtime-bml_0ee2569
+verdict: partial
+verdict_reason: not recorded
+passed: 5118
+failed: 6
+skipped: 133
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 0ee25696199
+machine: cloud

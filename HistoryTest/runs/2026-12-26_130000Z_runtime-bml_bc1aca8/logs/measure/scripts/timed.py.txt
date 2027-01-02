@@ -1,0 +1,5 @@
+"""Throwaway: run a command, print wall time, processor time and the largest resident memory."""
+import os, resource, subprocess, sys, time
+t = time.time(); p = subprocess.run(sys.argv[1:]); w = time.time() - t
+r = resource.getrusage(resource.RUSAGE_CHILDREN)
+print(f"## {w:.2f} s wall, {r.ru_utime:.1f} s user, {r.ru_stime:.1f} s system, peak {r.ru_maxrss/2**20:.2f} GiB, exit {p.returncode}", flush=True)

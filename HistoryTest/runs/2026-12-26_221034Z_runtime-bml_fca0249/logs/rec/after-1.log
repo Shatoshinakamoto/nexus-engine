@@ -1,0 +1,3 @@
+turn 1 (76.56, 4382, ' the tool read the file number 0')
+turn 2 (1.72, 4388, ' the tool read the file number 1')
+{"cached_bytes": 1005584384, "cached_tokens": 4384, "cold_overlaps": 0, "duplicate_fills": 0, "duplicate_tokens": 0, "entries": 1, "flight_followers": 0, "flight_wait_ticks": 0, "hits": 1, "late_hits": 0, "limit_bytes": 1792278016, "limit_tokens": 131072, "misses": 1, "overlap_tokens": 0, "ready_count": 2, "ready_ms_max": 75263, "ready_ms_total": 75877, "reused_tokens": 4368}

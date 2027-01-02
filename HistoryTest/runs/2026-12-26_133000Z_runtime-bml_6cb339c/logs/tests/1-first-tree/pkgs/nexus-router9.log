@@ -1,0 +1,151 @@
+
+running 59 tests
+test config::tests::default_is_valid_and_local ... ok
+test config::tests::members_plain_or_tagged_and_aliases ... ok
+test config::tests::refuses_key_in_key_env_and_bad_urls ... ok
+test bench::tests::tasks_are_fixed_and_long_task_is_long ... ok
+test gemini::tests::collected_answer_shape ... ok
+test config::tests::duplicate_and_size_checks ... ok
+test bench::tests::verifiers ... ok
+test gemini::tests::gemini_cli_round_trip_translates ... ok
+test gemini::tests::mid_stream_error_is_a_bare_error_object ... ok
+test gemini::tests::paths_are_parsed_and_checked ... ok
+test gemini::tests::plain_text_answer_ends_on_its_last_piece ... ok
+test gemini::tests::responses_without_ids_match_calls_by_name_in_order ... ok
+test gemini::tests::stream_frames_parse_like_the_sdk ... ok
+test gemini::tests::text_with_newlines_cannot_add_frames ... ok
+test gemini::tests::tool_config_modes_map ... ok
+test litellm_catalog::tests::parses_mit_litellm_entries_and_ignores_sample_spec ... ok
+test litellm_catalog::tests::rejects_negative_pricing_and_non_object_root ... ok
+test ollama::tests::ctx_plan_grows_for_agents_and_reuses_loaded ... ok
+test ollama::tests::keep_alive_numbers_are_numbers ... ok
+test ollama::tests::names_match_latest ... ok
+test orchestra::tests::discovery_list_is_loopback_only ... ok
+test orchestra::tests::json_and_think_parsing ... ok
+test orchestra::tests::system_is_added_once ... ok
+test p2p::tests::auto_lane_stays_out_of_route_steps ... ok
+test p2p::tests::distributed_and_climb_routes ... ok
+test p2p::tests::hostile_or_bad_selectors_fail_closed ... ok
+test p2p::tests::model_suffix_wins_over_provider_default ... ok
+test p2p::tests::plain_model_has_no_headers ... ok
+test p2p::tests::route_header_cap ... ok
+test p2p::tests::tiers_and_lane_become_a_custom_route ... ok
+test pool::tests::keeper_parks_after_three_evictions ... ok
+test pool::tests::measured_size_and_parallel_slots_change_the_estimate ... ok
+test pool::tests::meminfo_parses ... ok
+test pool::tests::plan_fits_target_and_gives_roles ... ok
+test pool::tests::small_helpers_survive_candidate_cut ... ok
+test responses::tests::codex_request_translates ... ok
+test pool::tests::windows_cache_counted_separately ... ok
+test responses::tests::stream_events_in_order ... ok
+test server::tests::origins ... ok
+test server::tests::registry_is_valid_json_without_secrets ... ok
+test server::tests::resolve_paths ... ok
+test status::tests::lifecycle_and_log_injection ... ok
+test strategy::tests::needs_reads_last_user_turn_only ... ok
+test strategy::tests::round_robin_rotates_and_warm_only_stops_thrash ... ok
+test strategy::tests::smart_picks_by_tags_and_sticks_per_session ... ok
+test strategy::tests::tools_and_vision_auto_switch ... ok
+test translate::tests::anthropic_request_maps_tools_results_and_images ... ok
+test translate::tests::heartbeat_cannot_inject_sse_fields ... ok
+test translate::tests::ollama_stream_parses_tools_and_done ... ok
+test translate::tests::openai_chunks_accumulate_tool_args ... ok
+test translate::tests::rescue_only_offered_tools_with_object_args ... ok
+test translate::tests::thinking_budgets_are_read_or_refused ... ok
+test upstream::bml11_tests::a_budget_leaves_room_for_the_answer_when_the_limit_is_lowered ... ok
+test upstream::bml11_tests::only_local_providers_get_the_budget ... ok
+test upstream::nti21_tests::output_tokens_are_trimmed_not_raised ... ok
+test upstream::nti21_tests::retry_after_values ... ok
+test translate::tests::anthropic_encoder_emits_valid_sequence ... ok
+test responses::tests::hostile_inputs_are_bounded ... ok
+test gemini::tests::hostile_inputs_are_bounded ... ok
+
+test result: ok. 59 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 4 tests
+test a_provider_with_a_key_or_in_the_network_gets_no_nexus_header ... ok
+test a_gemini_budget_goes_through_and_dynamic_or_off_does_not ... ok
+test nexus_own_field_works_on_the_openai_routes_and_a_broken_value_is_refused ... ok
+test a_claude_style_budget_reaches_both_local_formats ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s
+
+
+running 3 tests
+test config_rules_for_network_providers ... ok
+test bad_selector_is_refused_before_sending ... ok
+test selector_becomes_gateway_headers ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+
+running 3 tests
+test cooled_member_is_still_last_resort ... ok
+test baseline_without_cooldown_hits_limited_member_every_time ... ok
+test rate_limited_member_is_cooled_down ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.42s
+
+
+running 5 tests
+test router_key_goes_in_the_goog_header_never_the_url ... ok
+test non_streaming_answer_and_token_count ... ok
+test bad_paths_and_bodies_get_gemini_errors ... ok
+test streaming_tool_round_trip_like_gemini_cli ... ok
+test upstream_failure_fails_closed ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+
+
+running 2 tests
+test a_network_address_needs_both_secrets ... ok
+test no_route_answers_a_web_page ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.17s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+--- stderr
+warning: unused workspace dependency `nexus-ir`
+  --> Cargo.toml:96:1
+   |
+96 | nexus-ir = { path = "crates/nexus-ir" }
+   | ^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_dependencies` is set to `warn` by default
+help: consider removing the workspace dependency `nexus-ir`
+warning: unused workspace dependency `nexus-proxy`
+  --> Cargo.toml:95:1
+   |
+95 | nexus-proxy = { path = "crates/nexus-proxy" }
+   | ^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `nexus-proxy`
+warning: unused field `authors` in `workspace.package`
+  --> Cargo.toml:88:1
+   |
+88 | authors = ["NEXUS Engine Contributors"]
+   | ^^^^^^^
+   |
+   = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
+help: consider removing the field `workspace.package.authors`
+warning: workspace (manifest) generated 3 warnings
+    Finished `test` profile [unoptimized] target(s) in 0.24s
+     Running unittests src/lib.rs (/home/user/nexus-engine/target/debug/build/nexus-router9/bb3a88c324690b4b/out/nexus_router9-bb3a88c324690b4b)
+     Running unittests src/bin/nexus-router9.rs (/home/user/nexus-engine/target/debug/build/nexus-router9/a3a7ae40f9981d0e/out/nexus_router9-a3a7ae40f9981d0e)
+     Running tests/bml11_think_budget.rs (/home/user/nexus-engine/target/debug/build/nexus-router9/42e76a8b81ca7938/out/bml11_think_budget-42e76a8b81ca7938)
+     Running tests/nsr40_network.rs (/home/user/nexus-engine/target/debug/build/nexus-router9/90f5ac5d1ede0644/out/nsr40_network-90f5ac5d1ede0644)
+     Running tests/nti21_cooldown.rs (/home/user/nexus-engine/target/debug/build/nexus-router9/56f6eced657f2894/out/nti21_cooldown-56f6eced657f2894)
+     Running tests/nti99_gemini.rs (/home/user/nexus-engine/target/debug/build/nexus-router9/6f1a0af06400fae6/out/nti99_gemini-6f1a0af06400fae6)
+     Running tests/request_gate.rs (/home/user/nexus-engine/target/debug/build/nexus-router9/8d30507a2fc6d55f/out/request_gate-8d30507a2fc6d55f)
+   Doc-tests nexus_router9

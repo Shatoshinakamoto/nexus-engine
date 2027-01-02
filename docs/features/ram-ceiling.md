@@ -11,7 +11,8 @@ never has to kill the process.
 
 ## 2. How it works
 1. `available_ram_mb()` reads `avail_phys` from `nexus_ollama::big_model::mem_sample` (Linux
-   `MemAvailable`, Windows `GlobalMemoryStatusEx`).
+   `MemAvailable`, or what is left of [the container's own limit](memory-limits.md) when that is less; Windows
+   `GlobalMemoryStatusEx`).
 2. Ceiling = 0.70 x available. If the OS gives no reading, the ceiling is 0.70 x 1 GiB (fail closed).
 3. While the plan's `total_active_ram_mb` (shared trunk + M arenas + M x 16 MB state, `fourth_mode.rs`) is
    above the ceiling: halve `#B` (core trunk never larger than the slice) down to 0.05B, then lower `M`.

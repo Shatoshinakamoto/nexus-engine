@@ -1,0 +1,26 @@
+#!/usr/bin/env python3
+"""Throwaway (BML-13): like memlimit.py, but reads exactly N tokens (switch_fidelity save). memfid.py LIMIT_GB N... -- MODE..."""
+import json, os, resource, subprocess, sys
+limit = float(sys.argv[1]); cut = sys.argv.index("--")
+sizes, modes = sys.argv[2:cut], sys.argv[cut + 1:]
+model = os.environ.get("M", "/home/user/bml6models/dsv2lite-q4km.gguf")
+binary = "/home/user/nexus-engine/target/release/examples/switch_fidelity"
+own = "/sys/fs/cgroup/memory" + next(l.split(":")[2].strip() for l in open("/proc/self/cgroup") if ":memory:" in l)
+group = own + "/bml13"; os.makedirs(group, exist_ok=True)
+def put(name, value):
+    with open(f"{group}/{name}", "w") as f: f.write(str(value))
+put("memory.limit_in_bytes", int(limit * 2**30))
+for n in sizes:
+    for mode in modes:
+        kind, *extra = mode.split("+")
+        fd = os.open(model, os.O_RDONLY); os.posix_fadvise(fd, 0, 0, os.POSIX_FADV_DONTNEED); os.close(fd)
+        env = {k: v for k, v in os.environ.items() if not k.startswith(("NEXUS_", "LAT_"))}
+        env.update(NEXUS_KQUANT_NATIVE="1", NEXUS_BATCHED_FORWARD="1" if kind == "block" else "0")
+        env.update(e.split("=", 1) for e in extra)
+        a = resource.getrusage(resource.RUSAGE_CHILDREN)
+        p = subprocess.run([binary, model, "/home/user/wt-rustpin/README.md", n, "save", "/dev/null"], env=env,
+                           capture_output=True, text=True, preexec_fn=lambda: put("cgroup.procs", os.getpid()))
+        b = resource.getrusage(resource.RUSAGE_CHILDREN)
+        r = json.loads(p.stdout) if p.stdout else {"read_s": -1, "err": p.stderr[-200:]}
+        print(f"limit {limit} GB, {n} tokens, {mode}: {r['read_s']:.1f} s, disk {(b.ru_inblock-a.ru_inblock)*512/2**30:.1f} GiB, "
+              f"faults that waited {b.ru_majflt-a.ru_majflt} {r.get('err','')}", flush=True)

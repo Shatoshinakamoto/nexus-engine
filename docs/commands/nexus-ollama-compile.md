@@ -41,10 +41,16 @@ Without any of the last five flags the conversion behaves exactly as before. Fro
 
 ## Environment, exit codes and output
 
-Reads no environment variables of its own. Exit code 0 on success, 1 on any error (the message names the cause;
+`NEXUS_LOAD_THREADS` (1 to 256; unset or anything else: one thread for each logical processor) sets how many threads rewrite the
+weights (`BML-10`, since 2026-12-26). The file is the same for every number; a small one leaves processor time for other
+programs. The two ternary policies use one thread. Exit code 0 on success, 1 on any error (the message names the cause;
 `disk-floor:` means the free-space floor stopped it). Standard output is a JSON summary (container format,
 architecture, tensor counts, conversion report); with any write-safeguard flag it also holds `storage_write`
 (bytes written, write speeds, cool-downs, events and the throttle report).
+
+**Time and memory** (Qwen2.5-Coder-1.5B `Q3_K_M` to `q8_0`, cloud, 4 vCPU): 10.6 and 10.8 s and 1.6 GiB, against 24.9 and 25.9 s
+and 2.2 GiB before `BML-10` ([run](../../HistoryTest/runs/2026-12-26_130000Z_runtime-bml_bc1aca8/RUN.md)). The payload is the same, byte for byte. In the manifest the error figures (`cosine_similarity`, `mse`) of tensors with
+more than 16,384 weights differ from the tenth digit on, because their sums are now added in pieces.
 
 ## Examples
 

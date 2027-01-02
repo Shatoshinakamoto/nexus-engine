@@ -32,9 +32,9 @@
 <nav class="eco" aria-label="NEXUS projects"><div class="eco-in"><span class="eco-h">NEXUS projects</span><a class="eco-link is-here" aria-current="true" href="../../index.html">Engine</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Database</a><a class="eco-link" rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">P2P Network</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">IDE</a></div></nav>
 <div class="shell">
 <nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
-<a class="side-link" href="../../reference/features/index.html">Features (233)</a>
+<a class="side-link" href="../../reference/features/index.html">Features (235)</a>
 <details class="side-group" open><summary>Configuration <span class="count">28</span></summary><ul><li><a href="../../reference/configuration/index.html">Configuration: overview</a></li><li><a href="../../reference/configuration/cargo-config.html">.cargo/config.toml (workspace Cargo settings)</a></li><li><a href="../../reference/configuration/ci-workflow.html">.github/workflows/ci.yml - continuous integration for the engin…</a></li><li><a href="../../reference/configuration/claude-desktop-workflow.html">.github/workflows/claude-desktop.yml - installer builds of the …</a></li><li><a href="../../reference/configuration/release-workflow.html">.github/workflows/release.yml</a></li><li><a href="../../reference/configuration/rust-pin-age-workflow.html">.github/workflows/rust-pin-age.yml</a></li><li><a href="../../reference/configuration/site-live-workflow.html">.github/workflows/site-live.yml</a></li><li><a href="../../reference/configuration/workflow-v1-smoke-workflow.html">.github/workflows/workflow-v1-smoke-once.yml</a></li><li><a href="../../reference/configuration/catdb-json.html">catdb.json (category database switch)</a></li><li><a href="../../reference/configuration/claude-desktop-json.html">claude-desktop.json: NEXUS Desktop (redesign) settings</a></li><li><a href="../../reference/configuration/mcp-servers.html">Configuration Reference</a></li><li><a href="../../reference/configuration/environment-variables.html" aria-current="page">Configuration Reference: Environment Variables</a></li><li><a href="../../reference/configuration/direct-load-json.html">direct-load.json (direct model loading setting)</a></li><li><a href="../../reference/configuration/embodb-json.html">embodb.json — embodied databases runtime configuration</a></li><li><a href="../../reference/configuration/growth-limits.html">growth-limits.json</a></li><li><a href="../../reference/configuration/ide-choice-json.html">ide-choice.json: which IDE NEXUS opens</a></li><li><a href="../../reference/configuration/lora-provider-json.html">LoRA provider file</a></li><li><a href="../../reference/configuration/network-training.html">network-training.json: network training policy</a></li><li><a href="../../reference/configuration/nexus-mesh-toml.html">nexus-mesh.toml (private knowledge mesh)</a></li><li><a href="../../reference/configuration/nxdb-json.html">nxdb.json (NXDB store chat context)</a></li><li><a href="../../reference/configuration/passive-training.html">passive-training.json</a></li><li><a href="../../reference/configuration/retrieval-settings.html">retrieval-settings.json</a></li><li><a href="../../reference/configuration/router9-json.html">router9.json — 9router routing configuration</a></li><li><a href="../../reference/configuration/rust-toolchain.html">rust-toolchain.toml (the pinned Rust release)</a></li><li><a href="../../reference/configuration/site-vercel.html">site/vercel.json</a></li><li><a href="../../reference/configuration/sitelearn-json.html">sitelearn.json — site learning configuration</a></li><li><a href="../../reference/configuration/swarm-json.html">swarm.json</a></li><li><a href="../../reference/configuration/claude-rust-tauri-conf.html">tauri.conf.json: claude-rust window and security settings</a></li></ul></details>
-<a class="side-link" href="../../reference/commands/index.html">Commands (145)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (146)</a>
 <a class="side-link" href="../../reference/files/index.html">Files and formats (50)</a>
 <a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
 <a class="side-link" href="../../reference/specs/index.html">Specifications (10)</a>
@@ -92,12 +92,17 @@ Gateway security settings are constructor options, not process environment varia
 <tr>
 <td><code>NEXUS_OLLAMA_URL</code></td>
 <td><code>http://127.0.0.1:11434</code></td>
-<td>Upstream Ollama base URL. In Compose's Ollama profile, the service URL is <code>http://ollama:11434</code>.</td>
+<td>Upstream Ollama base URL. In Compose's Ollama profile, the service URL is <code>http://ollama:11434</code>; Compose sets it, so leave the variable unset there. If you do set it, also set <code>NEXUS_ALLOW_REMOTE_OLLAMA=plain-http</code>.</td>
+</tr>
+<tr>
+<td><code>NEXUS_ALLOW_REMOTE_OLLAMA</code></td>
+<td>unset (only this computer); <code>plain-http</code> in Compose as long as <code>NEXUS_OLLAMA_URL</code> is not set</td>
+<td>nexus-proxy: which addresses beyond this computer may be named in <code>NEXUS_OLLAMA_URL</code>, <code>NEXUS_RUNTIME_URL</code> and <code>NEXUS_REGISTERED_ENGINES</code>. <code>1</code>, <code>true</code> or <code>yes</code>: other computers, <strong>over https only</strong> (since 2026-12-26; before, plain http was accepted too). <code>plain-http</code>: also over unencrypted http; everyone on the way can then read the chats and an engine's token (CWE-319), so use it only for a network that nobody else can read, such as the one between two containers of one computer. Any other value: only this computer. With <code>NEXUS_MOCK_OLLAMA=0</code> the proxy does not start with an address that is not allowed; the mock mode asks no model server and does not check the address. It never follows a redirect of a model server: a chat then ends with HTTP 502 and the server's status.</td>
 </tr>
 <tr>
 <td><code>NEXUS_RUNTIME_URL</code></td>
 <td>unset</td>
-<td>nexus-proxy: optional native NEXUS runtime base URL; chat for the models it lists is routed there (<a href="../commands/nexus-proxy.html">command</a>). Loopback only unless <code>NEXUS_ALLOW_REMOTE_OLLAMA=1</code>.</td>
+<td>nexus-proxy: optional native NEXUS runtime base URL; chat for the models it lists is routed there (<a href="../commands/nexus-proxy.html">command</a>). Loopback only unless <code>NEXUS_ALLOW_REMOTE_OLLAMA</code> allows more.</td>
 </tr>
 <tr>
 <td><code>NEXUS_DB_PATH</code></td>
@@ -581,9 +586,16 @@ variables in this version.</p>
 <tr>
 <td><code>NEXUS_DIRECT_MAX_RAM_MB</code></td>
 <td>same</td>
-<td>unset (the installed memory decides, <code>BML-12</code>)</td>
+<td>unset (the installed memory decides, <code>BML-12</code>; in a container its limit, <code>BML-15</code>)</td>
 <td>positive MiB</td>
 <td>Bounds memory used by re-encoded tensors (CWE-400). A GGUF that would need more runs on its stored blocks, or is refused if its types have no kernel.</td>
+</tr>
+<tr>
+<td><code>NEXUS_LOAD_THREADS</code></td>
+<td>nexus-runtime and <code>nexus-ollama compile</code>, at each load and each conversion</td>
+<td>unset (one thread for each logical processor)</td>
+<td>1..256; anything else = unset</td>
+<td><code>BML-10</code>, 2026-12-26: threads that turn weights into the target format (<a href="../features/direct-model-loading.html">direct loading</a>). Identical results; a smaller number leaves processor time for other programs while a model loads. Security: bounded (CWE-400), allow-list (CWE-20).</td>
 </tr>
 </tbody>
 </table></div>
@@ -782,6 +794,13 @@ variables in this version.</p>
 <td><code>LAT-9</code>: DeepSeek MLA attention heads run on the persistent matvec pool instead of new scoped OS threads for every layer of every token. <code>0</code> restores the old threads (A/B). Identical results. Security: only chooses between two bit-identical paths.</td>
 </tr>
 <tr>
+<td><code>NEXUS_MLA_BLOCK</code></td>
+<td>nexus-runtime, first DeepSeek MLA attention step (read once)</td>
+<td>on (<code>BML-14</code>, 2026-12-26)</td>
+<td><code>0</code>/<code>off</code> turns it off; anything else is on</td>
+<td>Latent attention (DeepSeek-V2 and later, Kimi K2) for all tokens of a block in one step per layer, with vector instructions and with the key and value weights left packed, so no decoded copy of them is kept (216 MiB for DeepSeek-V2-Lite). <code>0</code>, like <code>NEXUS_CPU_KERNELS=classic</code>, goes back to one head of one token at a time. Identical results (<a href="../features/latency-fast-paths.html">latency fast paths</a>). Security: chooses between two bit-identical paths.</td>
+</tr>
+<tr>
 <td><code>NEXUS_PREFILL_ATTN_ITEMS</code></td>
 <td>nexus-runtime, first batched prefill</td>
 <td>on</td>
@@ -880,11 +899,39 @@ variables in this version.</p>
 <td>Attended tokens x query width from which one attention step is split by head over the pool. Identical results. Security: bounded (CWE-400).</td>
 </tr>
 <tr>
+<td><code>NEXUS_BATCHED_FORWARD</code></td>
+<td>nexus-runtime, first forward pass (read once)</td>
+<td>unset: by model and prompt</td>
+<td><code>0</code>/<code>off</code>/<code>false</code> = one token at a time, always; <code>1</code>/<code>on</code>/<code>true</code> = in blocks, also for the shortest prompts of a model larger than half the memory; anything else = unset</td>
+<td>Unset, a model that fits in half the memory reads every prompt in blocks, and a larger one as soon as one pass reads at most half of the expert weights that single tokens would read (<a href="../features/prompt-blocks.html">how prompts are read</a>, <code>BML-13</code>). Identical results in every setting; <code>0</code> is the way back and the switch for comparisons. Security: chooses between bit-identical paths (allow-list, CWE-20).</td>
+</tr>
+<tr>
 <td><code>NEXUS_PREFILL_SUBCHUNK</code></td>
-<td>nexus-runtime, first prefill</td>
-<td>64 (<code>LAT-19</code>)</td>
-<td>8..128 (clamped)</td>
-<td>Prompt tokens per batched prefill pass. Identical results; for A/B timing. Security: bounded by <code>MAX_BATCH_ITEMS</code> (CWE-400).</td>
+<td>nexus-runtime, first prefill of each engine</td>
+<td>by model (<code>BML-13</code>, 2026-12-26): 512 for models with experts and for all models larger than half the memory, 64 for the others (<code>LAT-19</code>)</td>
+<td>8..512 (clamped; at most 128 for a model without experts that fits in memory)</td>
+<td>Most prompt tokens that go through the model in one pass (<a href="../features/prompt-blocks.html">how prompts are read</a>). Identical results; for A/B timing. Security: bounded by <code>MAX_PROMPT_BLOCK</code> (CWE-400).</td>
+</tr>
+<tr>
+<td><code>NEXUS_ORDERED_READER</code></td>
+<td>nexus-runtime, first forward pass of each engine</td>
+<td>by itself on Linux for a model larger than half the memory, with rests while all of it is in memory (<code>BML-13</code>, 2026-12-26); off elsewhere</td>
+<td><code>1</code>/<code>on</code>/<code>true</code> = on, never rests; any other value = off</td>
+<td>Reads the next layer's weights from the disk while the current layer runs (<code>DRV-6</code>, <a href="../features/drive-safeguards.html">drive safeguards</a>). With 6 GB of memory for a 10.4 GB file the first token came after 43 instead of 51 seconds, and writing went from 1.26 to 1.54 tokens per second. In memory a reader that never rests made writing 8 % slower; the one that starts by itself rests and costs nothing that could be measured (<a href="../features/prompt-blocks.html#24-reading-ahead">numbers</a>). Identical results. Security: one thread, bounded queue and job size (CWE-400); allow-list (CWE-20).</td>
+</tr>
+<tr>
+<td><code>NEXUS_ORDERED_READER_MAX_MIBS</code></td>
+<td>same</td>
+<td>unset (no cap)</td>
+<td>1..1000000 MiB per second (larger values are clamped, anything else means no cap)</td>
+<td>Highest rate of that reader, to leave room for other programs on the same drive or to keep the drive cool. Security: bounded (CWE-20).</td>
+</tr>
+<tr>
+<td><code>NEXUS_EXPERT_PREFETCH</code></td>
+<td>nexus-runtime, first layer (read once)</td>
+<td>off</td>
+<td><code>1</code>/<code>on</code>/<code>true</code> = on; anything else = off</td>
+<td>The older way to read ahead (<code>NRT-4</code>): many threads touch the experts that the router picked. It made the 671B run on the PC slower, so it stays off; the ordered reader above takes its place.</td>
 </tr>
 <tr>
 <td><code>NEXUS_NEON_ATTENTION</code></td>
@@ -925,8 +972,15 @@ variables in this version.</p>
 <td><code>NEXUS_CPU_KERNELS</code></td>
 <td>nexus-runtime (any program using <code>nexus-ternary-kernels</code>), first Q8_0/F16 matvec</td>
 <td><code>exact</code></td>
-<td><code>classic</code>, <code>exact</code>, <code>fast</code>, <code>int8</code> (<a href="../features/cpu-kernel-modes.html">feature page</a>, plan <code>RTM-5</code>)</td>
-<td>Which CPU kernels run Q8_0 and F16 weights. <code>exact</code> gives bit-identical results to <code>classic</code> but faster (F16C conversions, each Q8_0 block decoded once per batch). <code>fast</code> (reassociated sums) and <code>int8</code> (activations quantised to 8 bits, llama.cpp-style, lossy) are faster opt-ins that can change answers. Needs AVX2+FMA+F16C, else <code>classic</code> is used. Unknown values use <code>exact</code> with one warning. Secure default: <code>exact</code>.</td>
+<td><code>classic</code>, <code>exact</code>, <code>fast</code>, <code>int8</code>, <code>int16</code> (<a href="../features/cpu-kernel-modes.html">feature page</a>, plans <code>RTM-5</code> and <code>BML-13</code>)</td>
+<td>Which CPU kernels run Q8_0 and F16 weights. <code>exact</code> gives bit-identical results to <code>classic</code> but faster (F16C conversions, each Q8_0 block decoded once per batch). <code>fast</code> (reassociated sums) and <code>int8</code> (activations quantised to 8 bits, llama.cpp-style, lossy) are faster opt-ins that can change answers. <code>int16</code> (<code>BML-13</code>, also for K-quants kept in place) rounds the inputs to 16 bits and calculates with whole numbers: the fastest for long prompts, products off by about 0.003 %, also an opt-in. Needs AVX2+FMA+F16C, else <code>classic</code> is used. Unknown values use <code>exact</code> with one warning. Secure default: <code>exact</code>.</td>
+</tr>
+<tr>
+<td><code>NEXUS_PANEL_KERNELS</code></td>
+<td>nexus-runtime (any program using <code>nexus-ternary-kernels</code>), first matvec (read once)</td>
+<td>off</td>
+<td><code>1</code>, <code>on</code>, <code>true</code> or <code>yes</code> turns it on; anything else is off</td>
+<td><code>BML-13</code>: lays the inputs of a matrix product out for the processor before they meet the weights, for Q4_K, Q5_K and Q6_K kept in place and for Q8_0 with 2 to 6 inputs. Same bits as <code>exact</code>; about twice as fast for prompt blocks on K-quants. Off until the owner's PC has measured it (<a href="../features/cpu-kernel-modes.html">feature page</a>). Has no effect with <code>NEXUS_CPU_KERNELS=int16</code>, <code>fast</code>, <code>int8</code> or <code>classic</code> on Q8_0.</td>
 </tr>
 <tr>
 <td><code>NEXUS_EXACT_TRANSPOSED_HSUM</code></td>
@@ -1045,7 +1099,7 @@ variables in this version.</p>
 <td>nexus-runtime <code>forward_chain</code> (speculative verify windows, short prompts), read once</td>
 <td>off</td>
 <td><code>1</code> = on</td>
-<td>BML-3: for models larger than half the RAM (which otherwise run token by token), chains of 2 to 8 tokens take the batched pass, which reads each distinct routed expert once per window instead of once per token. Outputs are bit-identical either way (<a href="../features/native-lowbit-kernels.html">feature page</a>).</td>
+<td>BML-3: for models larger than half the RAM (which run chains this short token by token), chains of 2 to 8 tokens take the batched pass, which reads each distinct routed expert once per window instead of once per token. Outputs are bit-identical either way (<a href="../features/native-lowbit-kernels.html">feature page</a>).</td>
 </tr>
 <tr>
 <td><code>NEXUS_DIRECT_IDENTITY</code></td>
@@ -1594,10 +1648,10 @@ datasets it has a switch in Settings › Services › NEXUS Runtime (<code>--sha
 <tbody>
 <tr>
 <td><code>NEXUS_REQUIRE_PQ</code></td>
-<td>every verifier of lesson bundles, <code>.dbar</code> archives, catdb snapshot manifests, site bundles and embodied packs (<code>nexus_pq_sign::Policy::from_env</code>, read on each verification): nexus-runtime, nexus-catdb, nexus-sitelearn, nexus-embodb</td>
+<td>every verifier of lesson bundles, <code>.dbar</code> archives, catdb snapshot manifests, site bundles, embodied packs and, since 2026-12-26, <code>.nxu</code> updates (<code>nexus_pq_sign::Policy::from_env</code>, read on each verification): nexus-runtime, nexus-catdb, nexus-sitelearn, nexus-embodb</td>
 <td>unset (off)</td>
 <td><code>1</code>, <code>true</code>, <code>yes</code>, <code>on</code> = on; unset, empty, <code>0</code>, <code>false</code>, <code>no</code>, <code>off</code> = off; <strong>any other value = on</strong> (fail closed)</td>
-<td>On: Ed25519-only (v1) files are refused with <code>pq_required</code>, so only hybrid Ed25519 + ML-DSA-65 files are accepted (FIPS 204, CWE-757). Recommended: on once every peer runs a build from 2026-12-13 or later. A swarm peer that still sends v1 files is ignored, not struck. <code>.nxu</code> updates use their own <code>require_pq</code> setting (<a href="../features/post-quantum-tls.html">post-quantum-tls</a>). <a href="../features/hybrid-signatures.html">Feature page</a>.</td>
+<td>On: Ed25519-only (v1) files are refused with <code>pq_required</code>, so only hybrid Ed25519 + ML-DSA-65 files are accepted (FIPS 204, CWE-757). Recommended: on once every peer runs a build from 2026-12-13 or later. A swarm peer that still sends v1 files is ignored, not struck. For <code>.nxu</code> updates it counts for every command, route and start of the server; <code>require_pq</code> in <code>network-training.json</code> and <code>--require-pq</code> can ask for more but cannot switch it off. An adapter that is enabled from a v1 file is refused then: sign it again. <a href="../features/hybrid-signatures.html">Feature page</a>.</td>
 </tr>
 </tbody>
 </table></div>
@@ -1615,7 +1669,7 @@ datasets it has a switch in Settings › Services › NEXUS Runtime (<code>--sha
 <tbody>
 <tr>
 <td><code>NEXUS_CHILD_SAFETY_BROAD_SCREEN</code></td>
-<td>nexus-runtime, once at start (<code>MediaSafetyState::from_env</code>)</td>
+<td>nexus-runtime, once at start of <code>serve</code>, <code>run</code> and <code>sweep</code> (<code>MediaSafetyState::from_env</code>)</td>
 <td>unset (broad screen <strong>on</strong>)</td>
 <td><code>off</code> (trimmed, any case) = the broad screen starts off; <strong>anything else, including <code>0</code> or <code>false</code>, leaves it on</strong> (fail safe)</td>
 <td>Switches only the broad child-safety word screen (<code>ms-child-safety-broad-screen</code>), which still false-flags ordinary text. The always-on core (<code>ms-child-safety-block</code>: a clear minor word with a clear sexual word in one sentence) <strong>cannot</strong> be switched off by this or any other setting. Starting with it off writes one line with the disclaimer to the runtime log (NIST AU-2). The desktop card and <code>POST /v1/nexus/media/safeguards/toggle</code> change it while the runtime runs. Recommended: unset. <a href="../features/child-safety-broad-screen.html">Feature page</a>.</td>

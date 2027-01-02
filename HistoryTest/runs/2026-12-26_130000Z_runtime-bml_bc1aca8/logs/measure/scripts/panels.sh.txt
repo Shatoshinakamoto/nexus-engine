@@ -1,0 +1,12 @@
+#!/bin/bash
+# Throwaway: interleaved rounds with the panel kernels off and on, block reading of a prompt; one line per run.
+set -u
+BIN=${BIN:-/home/user/nexus-engine/target/release/examples/latency_lab}; T=${T:-120}; R=${R:-4}
+M=${M:-/home/user/bml6models/dsv2lite-q4km.gguf}; tag=${TAG:-p}
+for r in $(seq "$R"); do
+  if [ $((r % 2)) = 1 ]; then order="0 1"; else order="1 0"; fi
+  for k in $order; do
+    env NEXUS_BATCHED_FORWARD=1 NEXUS_KQUANT_NATIVE=1 NEXUS_LAYER_PROFILE=1 LAT_ONLY=prefill LAT_TOKENS=$T NEXUS_PANEL_KERNELS=$k ${EXTRA:-A=B} "$BIN" "$M" 1 > /tmp/bml13/$tag.out 2> /tmp/bml13/$tag.err
+    echo "$r panel=$k $(sed -E 's/.*tokens":([0-9]+),"ttft_ms":([0-9]+).*/\1 tokens \2 ms/' /tmp/bml13/$tag.out) $(grep -a layer_profile /tmp/bml13/$tag.err | cut -d' ' -f2-)"
+  done
+done

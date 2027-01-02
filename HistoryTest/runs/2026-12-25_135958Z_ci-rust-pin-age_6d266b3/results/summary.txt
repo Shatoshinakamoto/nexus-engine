@@ -1,0 +1,11 @@
+id: 2026-12-25_135958Z_ci-rust-pin-age_6d266b3
+verdict: pass
+verdict_reason: The check runs by schedule and reports the new release in time.
+passed: 2
+failed: 0
+skipped: 0
+count_unit: not recorded
+exit_code: not recorded
+duration_s: 14.0
+commit: 6d266b38b918a65d15d5de9acac4f71e80b6f0c7
+machine: ci

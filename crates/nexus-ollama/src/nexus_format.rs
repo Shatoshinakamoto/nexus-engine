@@ -279,6 +279,23 @@ impl NexusTensorDtype {
             Self::LowBit(k) => k.as_str(),
         }
     }
+
+    /// The GGML type with the same bytes, whose rows can be decoded on their own; `None` for the grouped ternary
+    /// format, which keeps its scales apart from the weights.
+    pub fn ggml_type(self) -> Option<GgmlType> {
+        Some(match self {
+            Self::F32 => GgmlType::F32,
+            Self::F16 => GgmlType::F16,
+            Self::Q8_0 => GgmlType::Q8_0,
+            Self::Q4_0 => GgmlType::Q4_0,
+            Self::Q4_K => GgmlType::Q4_K,
+            Self::Q5_K => GgmlType::Q5_K,
+            Self::Q6_K => GgmlType::Q6_K,
+            Self::BF16 => GgmlType::BF16,
+            Self::LowBit(k) => k.ggml_type(),
+            Self::Ternary2BitGrouped => return None,
+        })
+    }
 }
 
 /// Provenance metadata recording what source model produced this `.nexus` file.
@@ -341,6 +358,10 @@ pub struct NexusTokenizer {
     /// Optional default system prompt.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub system_prompt: Option<String>,
+    /// SentencePiece `precompiled_charsmap` (the text normaliser of unigram tokenizers, kind `"t5"`), as lowercase
+    /// hex. Checked by [`crate::charsmap::validate`] before a tokenizer is built from it. Older files omit it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub charsmap_hex: Option<String>,
 }
 
 /// Maximum number of generation stop strings accepted from a source or request.
@@ -985,9 +1006,21 @@ pub enum DirectRegionData {
     /// A RAM buffer holding tensors transcoded at load. Backed by `u64` words so the bytes are 8-byte aligned and
     /// F32 / F16 views never fail their alignment check.
     Owned { words: Box<[u64]>, len: usize },
+    /// The same, in the buffer that the tensor was written to. Only [`DirectRegionData::from_vec`] makes these, after
+    /// it has checked that the bytes are 8-byte aligned.
+    Kept(Vec<u8>),
 }
 
 impl DirectRegionData {
+    /// Keeps `bytes` without a copy when they are 8-byte aligned, which they are with every usual allocator.
+    pub fn from_vec(bytes: Vec<u8>) -> Self {
+        if bytes.as_ptr().cast::<u64>().is_aligned() {
+            Self::Kept(bytes)
+        } else {
+            Self::owned_from(&bytes)
+        }
+    }
+
     /// Copies `bytes` into an 8-byte aligned owned buffer.
     pub fn owned_from(bytes: &[u8]) -> Self {
         let mut words = vec![0u64; bytes.len().div_ceil(8)].into_boxed_slice();
@@ -1004,6 +1037,7 @@ impl DirectRegionData {
         match self {
             Self::Mapped(m) => m,
             Self::Owned { words, len } => &bytemuck_bytes(words)[..*len],
+            Self::Kept(bytes) => bytes,
         }
     }
 }
@@ -1321,7 +1355,7 @@ impl NexusFile {
             Backing::Mapped(_) => 0,
             Backing::Regions(rs) => rs
                 .iter()
-                .filter(|r| matches!(r.data, DirectRegionData::Owned { .. }))
+                .filter(|r| !matches!(r.data, DirectRegionData::Mapped(_)))
                 .map(|r| r.data.bytes().len() as u64)
                 .sum(),
         }
@@ -1537,33 +1571,24 @@ impl NexusFile {
                     entry.name, entry.shape
                 ))
             })?;
-        match entry.dtype {
-            NexusTensorDtype::F32 => dequantize(GgmlType::F32, raw, num_elems),
-            NexusTensorDtype::F16 => dequantize(GgmlType::F16, raw, num_elems),
-            NexusTensorDtype::Q8_0 => dequantize(GgmlType::Q8_0, raw, num_elems),
-            NexusTensorDtype::Q4_0 => dequantize(GgmlType::Q4_0, raw, num_elems),
-            NexusTensorDtype::Q4_K => dequantize(GgmlType::Q4_K, raw, num_elems),
-            NexusTensorDtype::Q5_K => dequantize(GgmlType::Q5_K, raw, num_elems),
-            NexusTensorDtype::Q6_K => dequantize(GgmlType::Q6_K, raw, num_elems),
-            NexusTensorDtype::BF16 => dequantize(GgmlType::BF16, raw, num_elems),
-            NexusTensorDtype::LowBit(k) => dequantize(k.ggml_type(), raw, num_elems),
-            NexusTensorDtype::Ternary2BitGrouped => {
-                if entry.shape.len() != 2 {
-                    return fmt_err(format!(
-                        "Ternary2BitGrouped tensor '{}' must be 2D, got {:?}",
-                        entry.name, entry.shape
-                    ));
-                }
-                let (scales_bytes, packed, group_size) = self.tensor_ternary_slices(entry)?;
-                Ok(dequantize_grouped_bytes(
-                    entry.shape[0],
-                    entry.shape[1],
-                    group_size,
-                    scales_bytes,
-                    packed,
-                )?)
-            }
+        if let Some(ty) = entry.dtype.ggml_type() {
+            return dequantize(ty, raw, num_elems);
         }
+        // Grouped ternary weights: the only dtype without a GGML block layout.
+        if entry.shape.len() != 2 {
+            return fmt_err(format!(
+                "Ternary2BitGrouped tensor '{}' must be 2D, got {:?}",
+                entry.name, entry.shape
+            ));
+        }
+        let (scales_bytes, packed, group_size) = self.tensor_ternary_slices(entry)?;
+        Ok(dequantize_grouped_bytes(
+            entry.shape[0],
+            entry.shape[1],
+            group_size,
+            scales_bytes,
+            packed,
+        )?)
     }
 }
 

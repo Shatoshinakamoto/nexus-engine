@@ -1,0 +1,15 @@
+#!/bin/bash
+# Throwaway: load time old against new. Interleaved; the file is warm (one unmeasured run first).
+set -euo pipefail
+B=/home/user/nexus-engine/target/release/examples/latency_lab
+O=/tmp/bml13/latency_lab_before10
+M="$1"; rounds="$2"; shift 2
+export LAT_ONLY=decode LAT_TOKENS=16
+one() { local name="$1"; shift; printf '%-26s ' "$name"; env "$@" 2>/dev/null | python3 -I -c 'import json,sys; d=json.loads(sys.stdin.readline()); print("load", round(d["load_ms"]/1000,2), "s  ttft", round(d["ttft_ms"]), "ms  hash", d["ids_fnv1a"], " write", round(d["decode_short_tok_s"],2))'; }
+cat "$M" > /dev/null
+one "warm-up, not counted" "$@" "$B" "$M" 1
+for ((r = 1; r <= rounds; r++)); do
+  one "r$r before" "$@" "$O" "$M" 1
+  one "r$r new, 4 threads" "$@" "$B" "$M" 1
+  one "r$r new, 1 thread" "$@" NEXUS_LOAD_THREADS=1 "$B" "$M" 1
+done

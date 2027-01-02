@@ -42,9 +42,28 @@ sequenceDiagram
 - **Transcode the rest once.** K-quants (Q4_K_M and friends), IQ4, BF16, MXFP4, and split or fused tensors are
   decoded and re-encoded into RAM when the model loads (Q8_0 by default, or Q4_0 / F16 by setting). Stage `NFL-2`
   adds native kernels so the common ones stay zero-copy.
+- **All cores rewrite** (`BML-10`, 2026-12-26). The tensors that have to be rewritten are cut into pieces of 16,384 weights. All
+  processor threads take pieces from one queue, decode them, write the new blocks straight to their place and compare both.
+  Each thread needs two buffers of 64 KiB, whatever the size of the tensor. The result does not depend on the number of
+  threads, and the weights are the same bytes as before. `nexus-ollama compile` works the same way; only its `ternary`
+  policies still go tensor by tensor. Code: `crates/nexus-ollama/src/repack.rs`.
 - **No copy that does not fit** (`BML-12`, 2026-12-22). When the copies of one GGUF would take more than the computer can
-  hold (the installed memory less one eighth less 2 GiB) or more than `max_transcoded_mb`, every K-quant, low-bit and
-  BF16 tensor stays zero-copy instead ([both rules](native-lowbit-kernels.md#1-overview)).
+  hold (the installed memory less one eighth less 2 GiB; in a container [its own limit](memory-limits.md) instead of the
+  installed memory) or more than `max_transcoded_mb`, every K-quant, low-bit and BF16 tensor stays zero-copy instead
+  ([both rules](native-lowbit-kernels.md#1-overview)).
+- **BF16 safetensors that would not fit** (`NFL-3`, 2026-12-26). The same rule now covers Hugging Face checkpoints: their
+  BF16 matrices are normally re-encoded to Q8_0 in RAM; when that copy is larger than the computer (or
+  `max_transcoded_mb`) allows, they stay in the mapped file and the BF16 kernel reads them there. Pages come in slice by
+  slice as the model runs, so nothing has to be converted per slice. The fit check of the desktop uses the same rule.
+- **ONNX exports of known models** (`NFL-7`, 2026-12-26). A folder with `config.json`, `tokenizer.json` and `model.onnx`
+  (or `onnx/model.onnx`, or the path of such a file) loads when it has no safetensors. NEXUS reads the weights and runs
+  its own graph; the ONNX graph is only used to find the names of the weights, which exporters replace by numbers, and is
+  never executed. Names from Optimum and from the ONNX Runtime GenAI builder are known. External data files work.
+  Quantised exports are refused by name, and BERT-type encoders are refused with a hint to use their GGUF. The export of
+  SmolLM2-135M-Instruct writes the same tokens as its safetensors folder ([run](../../HistoryTest/runs/2026-12-26_175528Z_runtime_920c0dd/RUN.md)).
+- **whisper.cpp files** (`NFL-7`, 2026-12-26). `ggml-*.bin`, full precision or quantised, in the models folder or in a
+  `whisper*` folder of its own, works for transcription as the Hugging Face folder of the same model does. Sizes, word
+  list and weights come from the one file (`speech_whisper_ggml.rs`).
 - **Region-backed `NexusFile`.** `NexusFile::from_direct_parts` builds the file over a virtual payload made of the
   mapped source files and the RAM buffers. `tensor_bytes` keeps its signature, so the engine, sweeps, batching, the
   LoRA trainer and GPU offload work unchanged.
@@ -69,7 +88,9 @@ sequenceDiagram
 | File changes between parse and map | The mapped length must equal the parsed length (every shard of a split set) | CWE-367 |
 | Split set incomplete or mixed with another set | Every shard must exist, carry `split.no` = its position and the same `split.count`; no tensor name twice; tensor total equal to `split.tensors.count`; at most 4096 shards; a shard linked from outside the models folder hides the set | CWE-754, CWE-345, CWE-59, CWE-400 |
 | A llamafile's program runs, or its ZIP records point outside the file | Only the ZIP records and the stored `.gguf` member are read; offsets checked with checked arithmetic against the file length; directory capped at 16 MiB / 65,536 entries; compressed, encrypted or size-mismatched members refused; member must start with `GGUF`; listing is opt-in | CWE-125, CWE-190, CWE-400, CWE-20 |
-| Pickle code execution | `.bin` / `.pt` are never loaded in-process (sandboxed converter only) | CWE-502 |
+| Threads that rewrite weights read or write outside their piece, or a wrong block count makes them do so | Sizes of every tensor are checked before the first piece is cut; the pieces are slices that cannot overlap; the vector code runs only on whole blocks and only on processors that have it; at most 256 threads; an error in one thread ends the load | CWE-125, CWE-787, CWE-190, CWE-362, CWE-400 |
+| Pickle code execution | `.pt` and PyTorch `.bin` are never loaded in-process (sandboxed converter only); a `.bin` is opened as a whisper.cpp model only when it starts with that format's magic number | CWE-502 |
+| Hostile ONNX or whisper.cpp file | Own bounds-checked readers without recursion; counts, ranks and sizes are capped; a tensor's bytes must match its shape; repeated or unknown names and quantised graphs are refused; external data must be a plain file name in the model's folder, and a link is followed only in a folder whose `.onnx` file is a link too (the Hugging Face cache) | CWE-22, CWE-59, CWE-125, CWE-190, CWE-400, CWE-674 |
 | Unknown architecture runs as garbage | The converter's refusals apply unchanged | CWE-754 |
 | Anyone on the machine changes what files the server opens | `POST /v1/nexus/direct-load` is a management route (token + local origin), body `deny_unknown_fields`, security event recorded; the desktop asks for native confirmation | CWE-306, CWE-20, CWE-915, NIST AC-3, AU-2 |
 | Paths leak through listings or error answers | Listings carry names, labels and sizes; an error answer to a request names the file without its folder. The setting itself holds full folder paths, so reading it needs the management token when one is set. The program's own start and command-line messages do show paths | CWE-200, CWE-209 |
@@ -291,6 +312,33 @@ What the 49-3 number means for use: growing a model costs little and one short r
 the grown model is not better than its source after the same training. Grow when the added layers are to be trained
 further, not to get a better model at once.
 
+#### NXDB-96 the merge check has a command (2026-12-26)
+
+A model built from other models can load and still be worse than the model it came from, or never stop generating.
+`merge_probe::probe_and_record_composed_merge` measured that from the day NXDB-96 was built, but nothing called it:
+only its own unit test did. `nexus-runtime merge-probe` now runs it from the command line, prints the report as JSON
+and exits with code 4 when the composed model scored below its best source or fell into a repeat loop, so a script
+can refuse a bad merge before an hour of benchmarking. Every flag, the held-out file format and the exit codes are
+on [`docs/commands/merge-probe.md`](../commands/merge-probe.md).
+
+The held-out file is operator input: it is read under a 16 MiB cap and parsed with unknown fields refused
+(CWE-400, CWE-20), `--max-stop-tokens` bounds the stop check (CWE-835), and the probe itself reads every partition
+with its SHA-256 checked, so a changed weight is refused rather than measured (NIST SI-7).
+
+### NXDB-78 the evidence names the distillation the model came from
+
+An `EvidenceRec` has carried a `distillation_id` field since NXDB-73, but until 26 December 2026 nothing ever wrote
+one: the probe filled in `None` and only unit tests set a value, so the field was a promise and not a record.
+`--distillation-id ID` now passes the content id of the `nexus-distil` record (`Entry.cid`, the id of the signed
+canonical bytes of that record) into every evidence record the run attaches. A pipeline that distils a teacher into
+training data, grows or merges a model from it, then probes the result, leaves a chain an auditor can walk backwards:
+model -> lineage evidence -> distillation record -> the data and the gate that kept it (NIST SA-10, CM-3).
+
+The id is the caller's word, not a proof: the command checks only that it is 1 to 128 characters of
+`[A-Za-z0-9:._-]`, so nothing can write a newline or a control character into the evidence file that other programs
+read (CWE-20, CWE-117). It does not check that the record exists, and it cannot: the record may live on another
+machine. Treat an id in the evidence as a pointer to look up, and the record's own signature as the proof.
+
 ## 5. Dependencies
 
 No new crates. `memmap2` (already used by every reader in `nexus-ollama`), `serde`, `serde_json`. Live check: see
@@ -305,8 +353,10 @@ the security log entry of 2026-11-30 (`cargo audit` run with the archived eviden
   [native K-quant kernels](native-kquant-kernels.md)); `NFL-3` (slice-wise transcode) is still open. A `Q2_K` file needs
   no such copy since 2026-12-22: on a CPU with AVX2 it runs on its stored blocks by default, in about a third of the memory
   ([native low-bit kernels](native-lowbit-kernels.md)).
-- **Load time** for transcoded models: about 3.5 s for Qwen 2.5 0.5B Q4_K_M on the cloud test machine; zero-copy
-  loads take a fraction of a second.
+- **Load time** for transcoded models depends on the number of weights and of processor threads. Measured on the cloud machine
+  (4 vCPU, file in memory, two runs each): Qwen2.5-Coder 1.5B `Q3_K_M` 1.7 s (13.5 and 13.1 s before `BML-10`),
+  DeepSeek-V2-Lite `Q4_K_M` with its K-quants in place 2.6 and 2.7 s (24.9 and 18.4 s before). A model that is not in memory yet
+  also waits for the drive. Zero-copy loads take a fraction of a second.
 - **Payload digest is opt-in (`NFL-6`, 2026-12-07).** Converted files carry a SHA-256 of their weights. A direct
   GGUF / safetensors model gets one with `identity: digest` (sha256 once, cached by size + mtime, recorded as the
   source digest and shown by `/api/show` as `nexus.source_digest`) or is checked on every load with
@@ -358,6 +408,11 @@ the security log entry of 2026-11-30 (`cargo audit` run with the archived eviden
 - `NXDB-50/60` step 1: `crates/nexus-runtime/tests/nxdb_direct_load.rs` — bit-identical logits to the
   source GGUF for a folder imported with `nxdb model import`, `/api/show` digest, and a non-model folder
   refused (`HistoryTest/runs/2026-12-16_112738Z_runtime_e26a063`).
+- `NXDB-81` prefix bytes and read time: `crates/nexus-runtime/tests/nxdb81_prefix_latent.rs` (ignored, a measurement) over `prefix_disk`, run [`2026-12-26_194759Z_runtime-nxdb81-formats_127a3d0`](../../HistoryTest/runs/2026-12-26_194759Z_runtime-nxdb81-formats_127a3d0/RUN.md)
+  (a DeepSeek-style prefix takes 639 bytes a token a layer in `int8c`, against 4,608 as `f32` before; details in
+  [prefix-disk-cache.md](./prefix-disk-cache.md)).
+- `NXDB-78` the evidence names its distillation: `crates/nexus-runtime/src/merge_probe.rs` unit test (every record of a run carries the id the caller gave, none carries one without it), run [`2026-12-26_170511Z_runtime-nxdb78_ced3e62`](../../HistoryTest/runs/2026-12-26_170511Z_runtime-nxdb78_ced3e62)
+  (1 passed, 0 failed).
 - `NFL-6` identity: unit [`2026-12-07_224122Z_runtime-direct-identity_3ba26a2`](../../HistoryTest/runs/2026-12-07_224122Z_runtime-direct-identity_3ba26a2/RUN.md), real GGUF over the server (digest equals hashlib, cached across restart; verify refuses no pin and a wrong pin) [`2026-12-07_224123Z_runtime-direct-identity_3ba26a2`](../../HistoryTest/runs/2026-12-07_224123Z_runtime-direct-identity_3ba26a2/RUN.md).
 - Real runs (native, in-process, no Ollama / llama.cpp): Qwen 2.5 0.5B Q4_K_M and Q8_0 from an Ollama store,
   SmolLM2 135M Instruct BF16 safetensors, a plain Q8_0 GGUF matching the converted `.nexus` greedy output, and the

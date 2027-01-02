@@ -32,9 +32,9 @@
 <nav class="eco" aria-label="NEXUS projects"><div class="eco-in"><span class="eco-h">NEXUS projects</span><a class="eco-link is-here" aria-current="true" href="../../index.html">Engine</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Database</a><a class="eco-link" rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">P2P Network</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">IDE</a></div></nav>
 <div class="shell">
 <nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
-<a class="side-link" href="../../reference/features/index.html">Features (233)</a>
+<a class="side-link" href="../../reference/features/index.html">Features (235)</a>
 <a class="side-link" href="../../reference/configuration/index.html">Configuration (27)</a>
-<a class="side-link" href="../../reference/commands/index.html">Commands (145)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (146)</a>
 <a class="side-link" href="../../reference/files/index.html">Files and formats (50)</a>
 <a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
 <a class="side-link" href="../../reference/specs/index.html">Specifications (10)</a>
@@ -67,8 +67,12 @@
 <td>Install <a href="https://rustup.rs" rel="noopener noreferrer" class="ext">rustup</a>. It installs the release that <code>rust-toolchain.toml</code> pins on the first <code>cargo</code> call</td>
 </tr>
 <tr>
-<td><strong>Node.js</strong> 22.5+</td>
-<td>Required for the TypeScript MCP Gateway and CLI (native <code>node:sqlite</code>)</td>
+<td><strong>Node.js</strong> 22.13+ (in the 23 line 23.4+)</td>
+<td>Required for the TypeScript MCP Gateway and CLI. From these versions on <code>node:sqlite</code> works without a flag</td>
+</tr>
+<tr>
+<td><strong>Microsoft Visual C++ runtime</strong> (Windows only)</td>
+<td>The programs need its <code>VCRUNTIME140.dll</code>. Install the x64 <a href="https://learn.microsoft.com/cpp/windows/latest-supported-vc-redist" rel="noopener noreferrer" class="ext">Visual C++ Redistributable</a> if it is missing</td>
 </tr>
 <tr>
 <td><strong>Ollama</strong> (optional)</td>
@@ -96,9 +100,16 @@ npm run build</code></pre></div>
 <p>The release binaries will be in <code>target/release/</code>:</p>
 <ul>
 <li><code>nexus-proxy</code></li>
+<li><code>nexus-runtime</code></li>
+<li><code>nexus-ollama</code></li>
 <li><code>nexus-ir</code></li>
 <li><code>nexus-ternary</code> (from the ternary-kernels crate)</li>
 </ul>
+<p>You can also download these five programs without building them, from the
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/releases" rel="noopener noreferrer" class="ext">releases page</a> (pre-releases for Windows x64, Linux x64 and
+macOS on Apple silicon). The Windows archive does not contain the Microsoft Visual C++ runtime named in section 1. A
+NEXUS Desktop installer that you build yourself does not bring it either: the window program has it built in, but the
+services beside it, such as <code>nexus-proxy</code> and <code>nexus-runtime</code>, need it.</p>
 <hr>
 <h2 id="3-run-the-proxy-in-mock-mode-no-gpu-needed">3. Run the Proxy in Mock Mode (no GPU needed)</h2>
 <div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">NEXUS_MOCK_OLLAMA=1 ./target/release/nexus-proxy</code></pre></div>
@@ -109,7 +120,7 @@ npm run build</code></pre></div>
 <div class="code" data-lang="json" data-title="json"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-punctuation">{</span><span class="hljs-attr">&quot;status&quot;</span><span class="hljs-punctuation">:</span><span class="hljs-string">&quot;ok&quot;</span><span class="hljs-punctuation">,</span><span class="hljs-attr">&quot;service&quot;</span><span class="hljs-punctuation">:</span><span class="hljs-string">&quot;nexus-proxy&quot;</span><span class="hljs-punctuation">}</span></code></pre></div>
 <hr>
 <h2 id="4-point-an-openai-compatible-client-at-nexus">4. Point an OpenAI-compatible client at NEXUS</h2>
-<p>The proxy's OpenAI-shaped chat route (<code>/v1/chat/completions</code>) returns a labeled synthetic fixture in mock mode (as started above). In live mode it forwards the request to Ollama's OpenAI-compatible endpoint (<code>&lt;ollama-url&gt;/v1/chat/completions</code>) and fails closed with HTTP 502 when Ollama cannot be reached or answers with an error. Unit tests in <code>crates/nexus-proxy/src/routes/chat.rs</code> cover both paths against a stub server; <code>/api/chat</code> remains the most tested path with live Ollama, so verify each client's required features before relying on them. (Corrected 2026-11-23: this guide used to say that live mode returns HTTP 501. Live forwarding was added on 2026-11-22.) See the <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/reports/20261120-deep-source-followup.md" rel="noopener noreferrer" class="src-link">source audit</a>.</p>
+<p>The proxy's OpenAI-shaped chat route (<code>/v1/chat/completions</code>) returns a labeled synthetic fixture in mock mode (as started above). In live mode it forwards the request to the OpenAI-compatible endpoint (<code>/v1/chat/completions</code>) of the server that has the model: the NEXUS runtime, when the proxy was started with <code>--runtime-url</code> and the runtime lists the model, and Ollama otherwise. It fails closed with HTTP 502 when that server cannot be reached or answers with an error. Unit tests in <code>crates/nexus-proxy/src/routes/chat.rs</code> cover both paths against a stub server; <code>/api/chat</code> remains the most tested path with live Ollama, so verify each client's required features before relying on them. (Corrected 2026-11-23: this guide used to say that live mode returns HTTP 501. Live forwarding was added on 2026-11-22.) See the <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/reports/20261120-deep-source-followup.md" rel="noopener noreferrer" class="src-link">source audit</a>.</p>
 <p><strong>Example with curl (synthetic chat):</strong></p>
 <div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">curl http://127.0.0.1:11435/v1/chat/completions \
   -H <span class="hljs-string">&quot;Content-Type: application/json&quot;</span> \
@@ -126,6 +137,10 @@ npm run build</code></pre></div>
 <li>Start NEXUS without the mock flag:</li>
 </ol>
 <div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">./target/release/nexus-proxy --ollama-url http://127.0.0.1:11434</code></pre></div>
+<p>To use the models of the native NEXUS runtime too, start the runtime first and give the proxy its address. The proxy
+then sends a chat to the runtime when the runtime lists the model, and to Ollama otherwise:</p>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">./target/release/nexus-runtime serve --models-dir ~/models   <span class="hljs-comment"># listens on 127.0.0.1:11436</span>
+./target/release/nexus-proxy --ollama-url http://127.0.0.1:11434 --runtime-url http://127.0.0.1:11436   <span class="hljs-comment"># in a second terminal</span></code></pre></div>
 <ol start="3">
 <li>Point your chat UI / agent framework at <code>http://127.0.0.1:11435</code> instead of the Ollama port.</li>
 </ol>
@@ -207,6 +222,11 @@ nexus-cli status</code></pre></div>
 <td>Install build-essential / Visual Studio Build Tools</td>
 </tr>
 <tr>
+<td>Windows says that <code>VCRUNTIME140.dll</code> was not found</td>
+<td>The Microsoft Visual C++ runtime is not installed</td>
+<td>Install the x64 <a href="https://learn.microsoft.com/cpp/windows/latest-supported-vc-redist" rel="noopener noreferrer" class="ext">Visual C++ Redistributable</a>, then start the program again</td>
+</tr>
+<tr>
 <td>Proxy won’t start</td>
 <td>Port 11435 already in use</td>
 <td>Change with <code>--port</code> or kill the other process</td>
@@ -220,6 +240,11 @@ nexus-cli status</code></pre></div>
 <td>Real model responses empty</td>
 <td>Ollama not running or wrong URL</td>
 <td>Check <code>--ollama-url</code> and <code>ollama list</code></td>
+</tr>
+<tr>
+<td>A chat with a model of the runtime answers HTTP 502</td>
+<td>The proxy does not know the runtime, so it asked Ollama</td>
+<td>Start the proxy with <code>--runtime-url http://127.0.0.1:11436</code> and check that <code>curl http://127.0.0.1:11435/v1/models</code> lists the model</td>
 </tr>
 </tbody>
 </table></div>

@@ -1,0 +1,190 @@
+
+running 6 tests
+test real_model_http_undo_restores_the_plain_answer ... ignored, needs NEXUS_REAL_UNDO_MODEL
+test batched_undo_continues_as_if_never_injected ... ok
+test undo_requests_are_bounded ... ok
+test undo_of_queued_or_missing_injection ... ok
+test serial_undo_continues_as_if_never_injected ... ok
+test http_undo_takes_back_an_injection ... ok
+
+test result: ok. 5 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 2.15s
+
+
+running 12 tests
+test flipped_weight_byte_is_refused_by_the_engine ... ok
+test flipped_manifest_byte_is_refused_at_open ... ok
+test direct_sources_pack_and_match_direct_load ... ok
+test nexus_extension_on_dbrt_bytes_is_refused ... ok
+test other_kinds_and_stray_extents_are_refused ... ok
+test output_never_overwrites_its_input ... ok
+test dense_transformer_every_dtype ... ok
+test gemma4_moe_from_direct_load ... ok
+test state_space_and_hybrid ... ok
+test moe_architectures ... ok
+test transformer_variants ... ok
+test qwen35_gated_delta_variants ... ok
+
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.34s
+
+
+running 4 tests
+test update_aggregate_on_the_command_line_accepts_a_nexus_base ... ok
+test grow_scan_lists_a_model_and_a_grow_job_publishes_a_deeper_one ... ok
+test updates_verify_against_a_model_and_an_aggregate_job_combines_them ... ok
+test lora_job_trains_inspects_and_installs_an_adapter_over_http ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.84s
+
+
+running 1 test
+test desktop_tasks_cover_slices_gpu_updates_and_media ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.50s
+
+
+running 2 tests
+test diagnostics_need_their_own_switch ... ok
+test public_reports_are_collected_under_caps_and_hostile_ones_refused ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.44s
+
+
+running 1 test
+test diagnostics_log_is_opt_in_numbers_only_and_management_guarded ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+
+running 20 tests
+test bml1_split_set_keeps_the_same_types_in_place_as_the_single_file ... ok
+test engine_load_takes_a_gguf_path_directly ... ok
+test incomplete_or_mixed_split_sets_are_refused ... ok
+test links_leading_outside_the_models_folder_are_not_listed ... ok
+test non_model_files_are_not_direct_sources ... ok
+test nti102_incomplete_split_set_is_refused_without_a_path ... ok
+test gguf_direct_zero_copy_uses_source_bytes_and_matches_compiled ... ok
+test nti102_shard_linked_from_another_folder_is_refused ... ok
+test a_model_that_cannot_run_is_named_without_its_folder ... ok
+test nti102_split_set_fit_facts_equal_the_single_file ... ok
+test gguf_direct_transcoded_equals_compiled_file_exactly ... ok
+test ram_cap_refuses_before_allocating ... ok
+test ollama_store_model_loads_directly_with_its_template ... ok
+test server_lists_and_loads_a_gguf_by_name_and_refuses_paths ... ok
+test packed_moe_experts_are_borrowed_per_expert ... ok
+test split_sets_are_listed_once_and_a_linked_shard_hides_the_set ... ok
+test truncated_gguf_is_refused ... ok
+test split_gguf_set_loads_zero_copy_across_shards_and_matches_the_single_file ... ok
+test run_refuses_a_model_whose_licence_is_not_accepted ... ok
+test safetensors_folder_loads_directly_and_matches_compiled ... ok
+
+test result: ok. 20 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.22s
+
+
+running 8 tests
+test a_model_does_not_teach_itself_and_reference_text_needs_probabilities ... ok
+test nothing_trains_when_a_limit_or_a_check_says_no ... ok
+test a_run_without_a_gain_writes_no_adapter ... ok
+test an_unfinished_lesson_uses_up_the_daily_minutes ... ok
+test the_server_takes_orders_for_other_machines ... ok
+test one_step_goes_from_signed_scores_to_a_signed_result_alone ... ok
+test a_teacher_improves_a_student_and_the_adapter_verifies ... ok
+test the_server_gives_lessons_only_after_a_yes ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.42s
+
+
+running 3 tests
+test self_drafts_and_chains_are_refused ... ok
+test an_identical_draft_is_accepted_and_the_output_is_unchanged ... ok
+test a_differing_draft_is_verified_and_rejections_roll_back ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.38s
+
+
+running 2 tests
+test allowlist_is_sorted_and_unique ... ok
+test network_io_surface_matches_reviewed_allowlist ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.24s
+
+
+running 2 tests
+test real_embedding_models_give_meaningful_unit_vectors ... ok
+test chat_model_is_not_an_embedding_model ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+
+running 2 tests
+test off_by_default_and_token_required ... ok
+test agent_flow_over_http ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.22s
+
+
+running 1 test
+test agent_flow_over_http_on_the_nxdb_backend ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 1 test
+test a_learned_app_shared_over_the_swarm_is_imported_by_a_trusting_node ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.48s
+
+
+running 1 test
+test nxdb_bodies_share_packs_over_the_swarm_with_embodb_rules ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 1 test
+test bert_encoder_embeds_natively ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+--- stderr
+warning: unused workspace dependency `nexus-ir`
+  --> Cargo.toml:96:1
+   |
+96 | nexus-ir = { path = "crates/nexus-ir" }
+   | ^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_dependencies` is set to `warn` by default
+help: consider removing the workspace dependency `nexus-ir`
+warning: unused workspace dependency `nexus-proxy`
+  --> Cargo.toml:95:1
+   |
+95 | nexus-proxy = { path = "crates/nexus-proxy" }
+   | ^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `nexus-proxy`
+warning: unused field `authors` in `workspace.package`
+  --> Cargo.toml:88:1
+   |
+88 | authors = ["NEXUS Engine Contributors"]
+   | ^^^^^^^
+   |
+   = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
+help: consider removing the field `workspace.package.authors`
+warning: workspace (manifest) generated 3 warnings
+    Finished `test` profile [unoptimized] target(s) in 0.24s
+     Running tests/cube_undo.rs (/home/user/nexus-engine/target/debug/build/nexus-runtime/9b30dc02013a4fae/out/cube_undo-9b30dc02013a4fae)
+     Running tests/dbrt_load.rs (/home/user/nexus-engine/target/debug/build/nexus-runtime/d41af82b758b4078/out/dbrt_load-d41af82b758b4078)
+     Running tests/desktop_routes.rs (/home/user/nexus-engine/target/debug/build/nexus-runtime/875ed0c38043b6e3/out/desktop_routes-875ed0c38043b6e3)
+     Running tests/desktop_tasks_server.rs (/home/user/nexus-engine/target/debug/build/nexus-runtime/fd8ed9314d994c3c/out/desktop_tasks_server-fd8ed9314d994c3c)
+     Running tests/diag_public_lab.rs (/home/user/nexus-engine/target/debug/build/nexus-runtime/beb88c2073d39b8e/out/diag_public_lab-beb88c2073d39b8e)
+     Running tests/diagnostics_routes.rs (/home/user/nexus-engine/target/debug/build/nexus-runtime/b4548e304d43b501/out/diagnostics_routes-b4548e304d43b501)
+     Running tests/direct_load.rs (/home/user/nexus-engine/target/debug/build/nexus-runtime/c115f0611539aafc/out/direct_load-c115f0611539aafc)
+     Running tests/distil.rs (/home/user/nexus-engine/target/debug/build/nexus-runtime/8ed40bb30f945f24/out/distil-8ed40bb30f945f24)
+     Running tests/draft_model_speculation.rs (/home/user/nexus-engine/target/debug/build/nexus-runtime/f4f7c5a565cb0fc7/out/draft_model_speculation-f4f7c5a565cb0fc7)
+     Running tests/egress_surface_audit.rs (/home/user/nexus-engine/target/debug/build/nexus-runtime/e8af8823f0901150/out/egress_surface_audit-e8af8823f0901150)
+     Running tests/embeddings_native.rs (/home/user/nexus-engine/target/debug/build/nexus-runtime/8fa511fc951732e7/out/embeddings_native-8fa511fc951732e7)
+     Running tests/embodb_http.rs (/home/user/nexus-engine/target/debug/build/nexus-runtime/50c3ccf2cc770706/out/embodb_http-50c3ccf2cc770706)
+     Running tests/embodb_http_nxdb.rs (/home/user/nexus-engine/target/debug/build/nexus-runtime/afb2b5d93e5b0064/out/embodb_http_nxdb-afb2b5d93e5b0064)
+     Running tests/embodb_swarm_lab.rs (/home/user/nexus-engine/target/debug/build/nexus-runtime/2b7ec1117d25f3e9/out/embodb_swarm_lab-2b7ec1117d25f3e9)
+     Running tests/embodb_swarm_lab_nxdb.rs (/home/user/nexus-engine/target/debug/build/nexus-runtime/5f93724e5bbdab68/out/embodb_swarm_lab_nxdb-5f93724e5bbdab68)
+     Running tests/encoder_bert_real.rs (/home/user/nexus-engine/target/debug/build/nexus-runtime/938136cb44a8449c/out/encoder_bert_real-938136cb44a8449c)

@@ -1,3 +1,4 @@
+//! **Not connected (PRC-78):** no program, route or page uses this module yet; only its tests or examples do.
 // =============================================================================
 // File: crates/nexus-runtime/src/native_mcp_dispatch.rs
 // Purpose: Unified clean-room dispatch gate connecting `native_mcp_registry`

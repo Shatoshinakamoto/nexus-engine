@@ -149,7 +149,7 @@ pub fn bf16_to_f32(bits: u16) -> f32 {
 }
 
 #[inline]
-fn reduce_lanes(a: &[f32; 8]) -> f32 {
+pub(crate) fn reduce_lanes(a: &[f32; 8]) -> f32 {
     ((a[0] + a[4]) + (a[2] + a[6])) + ((a[1] + a[5]) + (a[3] + a[7]))
 }
 
@@ -243,7 +243,7 @@ fn with_xsums32<R>(x: &[f32], f: impl FnOnce(&[f32]) -> R) -> R {
 }
 
 /// Lane-reduced sum of each 32-element slice of `x` (Q4_K's min term), computed once per matvec.
-fn xsums32(x: &[f32]) -> Vec<f32> {
+pub(crate) fn xsums32(x: &[f32]) -> Vec<f32> {
     let mut out = Vec::with_capacity(x.len() / 32);
     xsums32_into(x, &mut out);
     out
@@ -635,8 +635,8 @@ mod avx2 {
 }
 
 /// True when the AVX2 forms run (x86-64 with AVX2, unless `NEXUS_KQUANT_PORTABLE=1` forces the portable form,
-/// for A/B checks). Both give the same bits.
-fn use_avx2() -> bool {
+/// for A/B checks). Both give the same bits. Public for callers that choose between these and other kernels.
+pub fn use_avx2() -> bool {
     #[cfg(target_arch = "x86_64")]
     {
         std::env::var("NEXUS_KQUANT_PORTABLE").map_or(true, |v| v != "1")

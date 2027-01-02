@@ -43,6 +43,8 @@ pub mod adapters;
 pub mod adaptive_depth;
 /// NTI-111 & NTI-144: placeholder-echo detection and post-compaction resume prompt framing (library, no caller yet).
 pub mod agent_prompt_guards;
+/// RTM-13: `POST /v1/nexus/alternatives`, several answers from one reading of the prompt.
+mod alternatives_route;
 /// Batch 630: off-hours/holiday UTC credential-ASN pivot & bulk DLP risk scorer.
 pub mod anomaly_audit;
 /// Batch 631: Anthropic Python->Rust anti-Goodhart shadow-parity promotion gate.
@@ -91,6 +93,8 @@ pub mod classical_quantum_math;
 pub mod cogentic;
 pub mod colibri_northpole_scheduler;
 pub mod connector_native;
+// Rubik's Cube runtime: layer-slice lattice and tiles (RCR-1, docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md).
+pub mod cube;
 pub mod diff_explain_outline;
 /// ABLT-01 (Section A-5a): closed-form orthogonal direction projection math (library, no caller yet).
 pub mod direction_ablate;
@@ -213,6 +217,7 @@ pub mod spatial_eval;
 /// U42 (PACK-04): SPEC2PROJ Markdown-only to acyclic task DAG planner and file-ownership verifier.
 pub mod spec_to_project;
 pub mod speculative_branch;
+/// RTM-13: several answers to one prompt in shared decode passes.
 pub mod square_gate;
 /// Batch 639: request-level superposed draft planner (`RTM-13`), deterministic k-way
 /// self-consistency vote (`SWP-R7`), and per-token log-prob stop rule (`SWP-R8`).
@@ -243,14 +248,12 @@ pub mod wait_dag_live_executor;
 pub mod wait_dag_scheduler;
 /// U40 / U42 (WAIT-02..05, PACK-02..04): management-token-gated HTTP routes for waits, starter packs, and SPEC2PROJ.
 pub mod wait_pack_routes;
-/// RCR-9: draft-only width sub-model head/FFN mask planner (library, no caller yet).
+/// RCR-9 (opt-in, `NEXUS_SPECULATIVE=width`): head and FFN masks for drafts from a narrower pass, with promotion.
 pub mod width_submodel;
 /// RTM-15: assembly-line workflow stations with Little's Law WIP sizing (library, no caller yet).
 pub mod workflow_stations;
 /// Batch 640 (`WFR-1/2/5/7`): canonical workflow-v1 ledger transitions, signed worker lease verification & tenant-isolated artifact verifier.
 pub mod workflow_v1_runtime;
-// Rubik's Cube runtime: layer-slice lattice and tiles (RCR-1, docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md).
-pub mod cube;
 // Cube scheduler: ring (mode A) and work-stealing (mode B) over layer slices (RCR-2).
 /// Fits a shared LoRA adapter (three formats) to one model file (CSH-48).
 pub mod adapter_bind;
@@ -268,6 +271,8 @@ pub mod dataset_ledger_export;
 pub(crate) mod day_log;
 pub mod decision;
 pub mod decode_loop;
+// How fast the last answers read the weights, for the Auto panel.
+pub mod decode_rate;
 /// Long-running desktop tasks (slice runs/fuses, GPU checks, `.nxu` signing, music/speech streams), owner 2026-12-01.
 pub mod desktop_tasks;
 pub mod dialects;
@@ -479,6 +484,8 @@ pub mod hub_lookup;
 pub mod image_backend;
 pub mod image_codec;
 pub mod image_diffusion_candle;
+/// LTX-E31 (2026-12-22): native Sana-Sprint, a two-step diffusion transformer; opt-in, not in the default route.
+pub mod image_diffusion_sana;
 pub mod image_diffusion_sd;
 /// PRC-20 (2026-12-12): native SDXL (NEXUS-owned U-Net with the text_time add-embedding); opt-in, not in the default route.
 pub mod image_diffusion_sdxl;
@@ -488,8 +495,13 @@ pub mod image_produce;
 pub mod image_video_production_backend;
 pub mod inject_routes;
 pub mod isolation;
+// BML-13: opt-in matrix kernels that lay their inputs out first (`NEXUS_PANEL_KERNELS=1`, `NEXUS_CPU_KERNELS=int16`).
+mod input_panel;
 pub mod jobs;
 pub mod json_constraint;
+// BML-14: the attention step of DeepSeek-type models for whole prompt blocks (same bits). Its header says how to
+// remove it.
+mod latent_attention;
 pub mod lessons;
 pub mod lora_compare;
 pub mod lora_job;
@@ -536,16 +548,25 @@ pub mod fit_route_http;
 pub mod media_plan;
 // Read-only `POST /v1/nexus/media/plan`; 404 unless NEXUS_MEDIA_PLAN_ROUTE=1.
 pub mod media_plan_route;
+// LTX-E12, LTX-E14 (opt-in, NEXUS_MEDIA_STUDIO=1, 2026-12-26): recipes as data, and numbered jobs for an assistant.
+// Remove these lines, the two files and their routes to drop them.
+pub mod media_recipes;
+pub mod media_turn;
 // LTX-E30 (opt-in, 2026-12-22): the planner around a real SD-Turbo job; off unless NEXUS_MEDIA_PLAN_HOOK is set.
 // Remove this line, media_plan_hook.rs and its one branch in image_produce.rs to drop it.
 pub mod media_plan_hook;
+// LTX-E6 (opt-in with the hook, 2026-12-26): idle engines make room before a picture is refused.
+pub mod media_room;
 // RTM-16 (opt-in, 2026-12-07): Auto settings with reasons. Remove this line and auto_plan.rs to drop it.
 pub mod auto_plan;
 pub mod kv_attention;
 /// MPX-10: hot sessions (a finished answer's KV kept briefly under a random id for the next request).
+pub mod kv_page_select;
 pub mod kv_store;
 /// Batch 632: honest 4-bucket HorizonKV accounting, StrideKV `s=2` planner & Ollama disk KV config hints.
 pub mod kv_tier_accounting;
+/// SWP-W1 / SWP-W5: what each layer already knows about the next token and about the next layer's experts.
+pub mod layer_probe;
 pub mod media_stream_gate;
 pub mod memory_arbiter;
 pub mod memory_release;
@@ -590,6 +611,8 @@ pub mod neuro_trained_predictor;
 pub mod ordered_reader;
 /// BSL-6: opt-in pinning of pool workers one per physical core (`NEXUS_POOL_AFFINITY=physical`).
 pub mod pool_affinity;
+/// BML-13: how many tokens of a prompt go through the model in one pass over its weights.
+pub mod prompt_blocks;
 pub mod sd_blocks;
 /// LAT-5: spinning worker pool behind `NEXUS_MATVEC_POOL=spin` (remove this line and its use in `matvec_pool.rs`).
 mod spin_pool;
@@ -659,6 +682,8 @@ pub mod remote_records;
 pub mod retrieval_settings;
 pub mod reuse_cache;
 pub mod sampler;
+#[cfg(any(windows, test))]
+pub mod sandbox_profile;
 #[cfg(windows)]
 pub mod sandbox_windows;
 pub mod sandboxed_converter;
@@ -679,6 +704,9 @@ pub mod speech_transcribe;
 pub mod speech_tts_worker;
 pub mod speech_vad;
 pub mod speech_voice_clone;
+mod speech_whisper_ggml;
+#[doc(hidden)]
+pub use speech_whisper_ggml::fuzz_whisper_ggml;
 mod stream;
 pub mod structured_ffn;
 pub mod supervised_service;
@@ -700,6 +728,8 @@ pub mod tool_calls;
 pub mod tool_review;
 pub mod tool_share_connector;
 pub mod torch_convert;
+/// PyTorch checkpoints as the source of a normal conversion, through the sandboxed converter.
+pub mod torch_source;
 pub mod train_native;
 pub mod training_consent_link;
 pub mod unx_routes;
@@ -738,20 +768,36 @@ pub mod merge_probe;
 pub mod mesh_routes;
 /// NXDB-39: opt-in NXDB store chat context (`/v1/nexus/nxdb/*`, `nexus_nxdb`), through the `nxdb` binary.
 pub mod nxdb_routes;
+/// The items of a collection, and what of them is here (CSH-53).
+pub mod share_collection;
 /// Fit grades of a listed adapter against the models installed here, and "fits my models" search (CSH-44).
 pub mod share_fit;
+/// Scores of a listed item by kind of computer, from the benchmark records of the swarm (CSH-31).
+pub mod share_hardware;
 /// Community hub client: listings, mirrored packages, publishing and revocations (CSH-10, CSH-18).
 pub mod share_hub;
 /// The files behind the community items installed here: signed manifests, checked copies, the record of uses (CSH-46).
 pub mod share_installed;
 /// Optional public IPFS for community packages (CSH-20/21).
 pub mod share_ipfs;
+/// "Keep this available": promised community items, who else keeps them, and the space for them (CSH-51, CSH-52).
+pub mod share_keep;
 /// Community package seeding and fetching over swarm sessions (community sharing hub, CSH-12b).
 pub mod share_node;
+/// What the signed proof records inside a community package say: benchmark results, training runs, checks (CSH-28).
+pub mod share_proof;
+/// The publishers of community items: the keys a person trusts, notices and one page per key (CSH-54, CSH-57).
+pub mod share_publishers;
+/// A report about a community item to the authority of the person's hub (CSH-55).
+pub mod share_report;
 /// HTTP routes for community package seeding and fetching (community sharing hub, CSH-11).
 pub mod share_routes;
+/// Newer versions of installed community items, and what they change (CSH-47).
+pub mod share_update;
 /// Uses, stops and removes installed community items: adapters, quorums, skills and models (CSH-46, CSH-48).
 pub mod share_use;
+/// "It worked here" and "it did not": signed votes for community items, and what others voted (CSH-50).
+pub mod share_vote;
 /// Opt-in site learning routes (`/v1/nexus/catdb/sites*`) and background updater (crate nexus-sitelearn).
 pub mod sitelearn_routes;
 pub mod sitelearn_share;
@@ -837,6 +883,7 @@ pub use hardware::{
     LayerResidency, LayerTierAssignment, ModelExecutionMode, QualityTier, StorageKind,
     StorageProfile, TierPlan, TierPlanner, TuneVerdict,
 };
+pub use input_panel::panel_matvec_count;
 pub use linger::{LingerStats, MAX_LINGER_SECS};
 pub use sampler::{
     GenParams, LiveParams, Sampler, SplitMix64, MAX_GENERATION_TOKENS, MAX_LOGIT_BIAS,
@@ -868,6 +915,9 @@ pub use tokenizer::{ChatMessageInput, RuntimeTokenizer};
 pub const MATVEC_MAX_THREADS: usize = 64;
 /// Most tokens one batched forward pass may carry (`CWE-400`).
 pub const MAX_BATCH_ITEMS: usize = 128;
+/// BML-13: most tokens in one pass when all of them belong to one sequence (`CWE-400`). Only prompts use passes above
+/// [`MAX_BATCH_ITEMS`], see `prompt_blocks.rs`.
+pub const MAX_PROMPT_BLOCK: usize = 512;
 /// Matrices smaller than this many elements stay serial: thread start-up would cost more than it saves.
 pub const MATVEC_PARALLEL_MIN_ELEMS: usize = 512 * 1024;
 /// LAT-21: the serial threshold when the spinning matvec pool is on (dispatch costs microseconds, not ~50-100 us).
@@ -975,6 +1025,17 @@ pub fn matvec_threads() -> usize {
     if SERIAL_MATVEC.with(|c| c.get()) {
         return 1;
     }
+    configured_matvec_threads()
+}
+
+/// The thread count of this process ([`matvec_threads`] without the per-thread [`SerialMatvecGuard`]).
+///
+/// The worker pools are built once, by whichever thread needs them first, and keep their size for the life of the
+/// process. They must therefore use this value: BML-13 found that the first caller was a guarded expert thread, so
+/// the rayon pool got ONE worker, and every expert of a mixture-of-experts prompt then waited in that one queue.
+///
+/// Security: bounded by [`MATVEC_MAX_THREADS`] (`CWE-400`); never changes the numbers computed.
+pub(crate) fn configured_matvec_threads() -> usize {
     static N: std::sync::OnceLock<usize> = std::sync::OnceLock::new();
     *N.get_or_init(|| {
         if let Some(n) = CLI_MATVEC_THREADS.get() {

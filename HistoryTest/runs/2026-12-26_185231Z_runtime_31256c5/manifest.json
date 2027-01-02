@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "914ca584d9fb76da66c1b27dbc5182efda65514d4684199529a84dfcf7f96ecd",
+   "size": 1589
+  },
+  "command.txt": {
+   "sha256": "52dc8324897ae06c3c8d2b6249a8587777d497dfa9f5185b674697e7ff6083f2",
+   "size": 223
+  },
+  "environment.md": {
+   "sha256": "0d2a48519e78f9cc46bd27df354bf047a50ee44777994f7555863f24b20cb092",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "fea8f792f88754f140af324fff8bc65e14b00dfabca95a55bbc9f3f0d1ce09dc",
+   "size": 146016
+  },
+  "results/summary.txt": {
+   "sha256": "06a33df422d6958b909c5f06a4b746b7f51fb429971ef09f2bee3d0b6c2bed9a",
+   "size": 253
+  }
+ },
+ "previous": {
+  "manifest_sha256": "b8fa1f8585f7277bf0fd31c97e871da093b22392415a86e1ddc375c9c47f6e44",
+  "run_id": "2026-12-26_184713Z_desktop_6816b2b"
+ },
+ "run": {
+  "area": "runtime",
+  "branch_or_pr": "claude/project-thread-1v2ag8",
+  "collected_utc": "",
+  "commit": "31256c534757e9abb85c2a880d133bd9191f7761",
+  "count_unit": "tests",
+  "date_utc": "2026-12-26T18:52:31Z",
+  "dirty": false,
+  "duration_s": 280.2,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-26_185231Z_runtime_31256c5",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 1852,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "secret": 54
+   }
+  },
+  "requested_by": "community-hub",
+  "shortened_logs": [],
+  "skipped": 10,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Runtime library and programs after the merge with #606",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -1,0 +1,4 @@
+1 prefill 250 exact old {"prompt_tokens":289,"ttft_ms":41149.649278} attention_s=8.44 attention_kernel_s=0.00 moe_block_s=31.82 routed_experts_s=26.12 dense_ffn_s=0.00 expert_passes=7331
+1 prefill 250 exact new {"prompt_tokens":289,"ttft_ms":27058.065707} attention_s=4.76 attention_kernel_s=0.00 moe_block_s=21.52 routed_experts_s=15.89 dense_ffn_s=0.00 expert_passes=7331
+2 prefill 250 exact new {"prompt_tokens":289,"ttft_ms":27464.900913} attention_s=4.81 attention_kernel_s=0.00 moe_block_s=21.86 routed_experts_s=16.07 dense_ffn_s=0.00 expert_passes=7331
+2 prefill 250 exact old {"prompt_tokens":289,"ttft_ms":29863.805293999998} attention_s=8.32 attention_kernel_s=0.00 moe_block_s=20.75 routed_experts_s=15.14 dense_ffn_s=0.00 expert_passes=7331

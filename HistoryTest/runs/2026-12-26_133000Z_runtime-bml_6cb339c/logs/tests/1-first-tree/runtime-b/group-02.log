@@ -1,0 +1,158 @@
+
+running 1 test
+test account_sign_in_flow_keeps_tokens_inside_and_refuses_hostile_input ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.38s
+
+
+running 1 test
+test p2p_control_is_off_by_default_then_checks_choices_and_join_files ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.18s
+
+
+running 1 test
+test files_listing_is_closed_names_only_and_bounded ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+
+
+running 1 test
+test the_real_go_node_starts_and_stops_under_the_supervisor ... ignored, needs a built P2P-AI Go node (NEXUS_P2P_NODE_GO_BIN)
+
+test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 1 test
+test node_routes_are_off_by_default_then_prepare_without_echoing_the_token ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+
+running 3 tests
+test p2p_swarm_grant_routes_fail_closed ... ok
+test p2p_profile_conformance ... ok
+test p2p_callers_get_no_database_text_and_no_long_replies ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.66s
+
+
+running 1 test
+test split_status_is_read_only_bounded_and_deny_by_default ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
+
+
+running 10 tests
+test command_line_parsing ... ok
+test certificate_from_another_ca_fails_the_handshake ... ok
+test latent_over_mtls::a_key_that_is_not_the_tls_peers_is_refused ... ok
+test latent_over_mtls::a_stage_frame_on_a_latent_channel_is_refused ... ok
+test latent_over_mtls::packets_arrive_verified_and_in_order ... ok
+test happy_path_and_replay_refusal ... ok
+test latent_over_mtls::replayed_sequence_is_refused ... ok
+test wrong_tls_identity_is_refused_without_consuming_the_plan ... ok
+test expired_wrong_layers_and_forged_open_are_refused ... ok
+test ledger_refuses_replay_after_restart ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s
+
+
+running 1 test
+test passive_enable_run_once_verify_and_disable ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.20s
+
+
+running 1 test
+test the_server_loop_trains_an_enabled_model_when_idle_and_routes_are_guarded has been running for over 60 seconds
+test the_server_loop_trains_an_enabled_model_when_idle_and_routes_are_guarded ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 60.39s
+
+
+running 3 tests
+test real_llamafile_matches_its_gguf_when_provided ... ok
+test runtime_lists_llamafiles_only_when_opted_in ... ok
+test synthetic_llamafile_loads_the_same_weights_and_tokens ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.12s
+
+
+running 1 test
+test measurements_are_bounded_and_seeding_respects_existing_values ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.40s
+
+
+running 1 test
+test a_sweep_that_reads_its_prompt_in_chunks_waits_for_interactive_chat ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+
+
+running 1 test
+test qwen2_audio_matches_reference_and_listens ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 3 tests
+test recurrent_state_resets_and_matches_a_fresh_state ... ok
+test logits_match_the_reference ... ok
+test qwen35_answers_natively ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 4 tests
+test the_recurrent_state_carries_context ... ok
+test compiled_and_direct_loads_agree ... ok
+test layers_convert_and_the_nextn_block_is_left_out ... ok
+test fused_and_separate_layouts_give_identical_logits ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.28s
+
+
+--- stderr
+warning: unused workspace dependency `nexus-ir`
+  --> Cargo.toml:96:1
+   |
+96 | nexus-ir = { path = "crates/nexus-ir" }
+   | ^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_dependencies` is set to `warn` by default
+help: consider removing the workspace dependency `nexus-ir`
+warning: unused workspace dependency `nexus-proxy`
+  --> Cargo.toml:95:1
+   |
+95 | nexus-proxy = { path = "crates/nexus-proxy" }
+   | ^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `nexus-proxy`
+warning: unused field `authors` in `workspace.package`
+  --> Cargo.toml:88:1
+   |
+88 | authors = ["NEXUS Engine Contributors"]
+   | ^^^^^^^
+   |
+   = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
+help: consider removing the field `workspace.package.authors`
+warning: workspace (manifest) generated 3 warnings
+    Finished `test` profile [unoptimized] target(s) in 0.31s
+     Running tests/p2p_account_routes.rs (/home/user/nexus-engine/target/debug/build/nexus-runtime/e9cd22241e9ee8f5/out/p2p_account_routes-e9cd22241e9ee8f5)
+     Running tests/p2p_control_routes.rs (/home/user/nexus-engine/target/debug/build/nexus-runtime/667e5f04c06a1e0a/out/p2p_control_routes-667e5f04c06a1e0a)
+     Running tests/p2p_files_routes.rs (/home/user/nexus-engine/target/debug/build/nexus-runtime/78030ff99a6216bf/out/p2p_files_routes-78030ff99a6216bf)
+     Running tests/p2p_node_live.rs (/home/user/nexus-engine/target/debug/build/nexus-runtime/e3c48cebace64b21/out/p2p_node_live-e3c48cebace64b21)
+     Running tests/p2p_node_routes.rs (/home/user/nexus-engine/target/debug/build/nexus-runtime/cf1b95f00a413abc/out/p2p_node_routes-cf1b95f00a413abc)
+     Running tests/p2p_profile.rs (/home/user/nexus-engine/target/debug/build/nexus-runtime/7bff0e5f1339cf29/out/p2p_profile-7bff0e5f1339cf29)
+     Running tests/p2p_split_routes.rs (/home/user/nexus-engine/target/debug/build/nexus-runtime/d9ffe7f4d4ee1bc2/out/p2p_split_routes-d9ffe7f4d4ee1bc2)
+     Running tests/p2pg_stage.rs (/home/user/nexus-engine/target/debug/build/nexus-runtime/125c8afd50945585/out/p2pg_stage-125c8afd50945585)
+     Running tests/passive_cli.rs (/home/user/nexus-engine/target/debug/build/nexus-runtime/eb11bafdc02fbc0a/out/passive_cli-eb11bafdc02fbc0a)
+     Running tests/passive_server.rs (/home/user/nexus-engine/target/debug/build/nexus-runtime/13b276833c31093b/out/passive_server-13b276833c31093b)
+     Running tests/prc12b_llamafile.rs (/home/user/nexus-engine/target/debug/build/nexus-runtime/683ea3058755a641/out/prc12b_llamafile-683ea3058755a641)
+     Running tests/prc45b_batch_width.rs (/home/user/nexus-engine/target/debug/build/nexus-runtime/b1d82862e80e2d30/out/prc45b_batch_width-b1d82862e80e2d30)
+     Running tests/qos_batched_prefill.rs (/home/user/nexus-engine/target/debug/build/nexus-runtime/28889df4ce584030/out/qos_batched_prefill-28889df4ce584030)
+     Running tests/qwen2_audio_real.rs (/home/user/nexus-engine/target/debug/build/nexus-runtime/2f15c040ea32e5df/out/qwen2_audio_real-2f15c040ea32e5df)
+     Running tests/qwen35_native.rs (/home/user/nexus-engine/target/debug/build/nexus-runtime/25514b807b9b2218/out/qwen35_native-25514b807b9b2218)
+     Running tests/qwen35_synthetic.rs (/home/user/nexus-engine/target/debug/build/nexus-runtime/e3c1326de88de477/out/qwen35_synthetic-e3c1326de88de477)

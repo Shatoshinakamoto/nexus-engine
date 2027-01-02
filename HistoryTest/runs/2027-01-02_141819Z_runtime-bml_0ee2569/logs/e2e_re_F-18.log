@@ -1,0 +1,17 @@
+Starting NEXUS Engine E2E Test Run (14 test(s), run_id=run_1798898835736_28439)...
+[PASS] T1-F18-01 (662.9ms) - Verify compile_weights.py quantizes .safetensors checkpoint to 1.58-bit ternary weights
+[PASS] T1-F18-02 (272.2ms) - Verify analytical Absmean alpha = 0.775 and ternary rounding on known 2x4 matrix
+[PASS] T1-F18-03 (207.4ms) - Verify --calibrate mode performs SVD low-rank analysis and reports per-layer cosine similarity
+[PASS] T1-F18-04 (187.0ms) - Verify --profile-sparsity mode generates 3D Concept Graph domain clusters across 4 domains
+[PASS] T1-F18-05 (284.8ms) - Verify combined --calibrate --profile-sparsity end-to-end export on 4-layer fixture
+[PASS] T2-F18-01 (262.5ms) - Verify all-zero weight matrix boundary (W_ij = 0 -> alpha = 0) succeeds without ZeroDivisionError or NaN
+[PASS] T2-F18-02 (270.9ms) - Verify extreme outlier weight matrix clips ternary values to [-1, +1] and flags low cosine similarity
+[PASS] T2-F18-03 (313.6ms) - Verify non-multiple-of-4 element count ([3, 3] = 9 elements) packs into ceil(9/4) = 3 bytes
+[PASS] T2-F18-04 (307.6ms) - Verify NaN or Inf weight values in .safetensors are rejected cleanly with non-zero exit code
+[PASS] T2-F18-05 (635.1ms) - Verify compile_weights.py rejects non-existent --input file and corrupt binary input cleanly
+[PASS] T3-17 (314.2ms) - Synthetic .safetensors -> compile_weights.py (--calibrate --profile-sparsity) -> nexus-ir inspect & route (2%-15%)
+[PASS] T3-19 (313.9ms) - compile_weights.py Absmean 1.58-bit ternary quantization -> nexus-ternary matmul numerical verification
+[PASS] T4-06 (369.3ms) - Full Track 2 model compilation and ternary runtime pipeline (.safetensors & .gguf -> compile_weights.py -> nexus-ir -> nexus-ternary)
+[PASS] T4-07 (415.7ms) - Track 1 + Track 2 unified helper workflow: ternary helper inference powering tool routing and Airlock
+------------------------------------------------------------------------------
+E2E Run Complete: total=14, passed=14, failed=0, duration=4832.0ms

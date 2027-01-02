@@ -1,0 +1,6 @@
+ok    rust-toolchain.toml pins Rust 1.100.1
+ok    components include rustfmt, clippy
+ok    minimum Rust in Cargo.toml (1.95) is not newer than the pin
+ok    the container files build with the Rust 1.100.1 image: Dockerfile, deploy/nexus-stuns/Containerfile
+ok    rustc in this checkout is 1.100.1
+PASS

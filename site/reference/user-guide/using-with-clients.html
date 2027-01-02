@@ -32,9 +32,9 @@
 <nav class="eco" aria-label="NEXUS projects"><div class="eco-in"><span class="eco-h">NEXUS projects</span><a class="eco-link is-here" aria-current="true" href="../../index.html">Engine</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Database</a><a class="eco-link" rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">P2P Network</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">IDE</a></div></nav>
 <div class="shell">
 <nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
-<a class="side-link" href="../../reference/features/index.html">Features (233)</a>
+<a class="side-link" href="../../reference/features/index.html">Features (235)</a>
 <a class="side-link" href="../../reference/configuration/index.html">Configuration (27)</a>
-<a class="side-link" href="../../reference/commands/index.html">Commands (145)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (146)</a>
 <a class="side-link" href="../../reference/files/index.html">Files and formats (50)</a>
 <a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
 <a class="side-link" href="../../reference/specs/index.html">Specifications (10)</a>
@@ -51,8 +51,20 @@
 <p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/user-guide/index.html">User guide</a><span class="sep">/</span><span>Using NEXUS Engine with Popular Clients</span></p>
 <article class="content prose">
 <h1 id="using-nexus-engine-with-popular-clients">Using NEXUS Engine with Popular Clients</h1>
-<p>Once the proxy is running (see <a href="getting-started.html">Getting Started</a>), use the Ollama chat connection for live forwarding. OpenAI-shaped proxy chat is available only as a labeled mock fixture.</p>
+<p>Once the proxy is running (see <a href="getting-started.html">Getting Started</a>), a client can chat over either of its two APIs:
+the Ollama one (<code>/api/chat</code>) or the OpenAI one (<code>/v1/chat/completions</code>). Both go to a real model. Only a proxy started
+with <code>--mock-ollama</code> or <code>NEXUS_MOCK_OLLAMA=1</code> answers with labeled test text; the Compose file does so by default.</p>
 <p>Default endpoint: <code>http://127.0.0.1:11435</code></p>
+<h3 id="which-models-answer">Which models answer</h3>
+<p>Without other options the proxy asks Ollama (<code>http://127.0.0.1:11434</code>; <code>--ollama-url</code> changes it). To use the models of
+the native NEXUS runtime too, start the runtime and give the proxy its address:</p>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">nexus-runtime serve --models-dir ~/models          <span class="hljs-comment"># listens on 127.0.0.1:11436</span>
+nexus-proxy --runtime-url http://127.0.0.1:11436   <span class="hljs-comment"># listens on 127.0.0.1:11435 (in a second terminal)</span></code></pre></div>
+<p>The proxy then lists the models of both (<code>curl http://127.0.0.1:11435/v1/models</code>). A chat goes to the runtime when the
+runtime lists the model, and to Ollama otherwise. NEXUS Desktop adds <code>--runtime-url</code> to the proxy it starts when its
+runtime service is on.</p>
+<p>Two calls always go to Ollama: <code>/api/embed</code> and <code>/api/ps</code>. For an embedding model of the runtime, give the client the
+runtime's own address, <code>http://127.0.0.1:11436</code> (<a href="../features/native-embeddings.html">native embeddings</a>).</p>
 <hr>
 <h2 id="1-continuedev-vs-code--jetbrains">1. Continue.dev (VS Code / JetBrains)</h2>
 <p>In your Continue config (<code>~/.continue/config.json</code> or the UI settings):</p>
@@ -66,7 +78,7 @@
     <span class="hljs-punctuation">}</span>
   <span class="hljs-punctuation">]</span>
 <span class="hljs-punctuation">}</span></code></pre></div>
-<p>An OpenAI-compatible provider can use this configuration. In mock mode the replies are synthetic; in live mode the proxy forwards them to Ollama's OpenAI-compatible endpoint (HTTP 502 when Ollama cannot be reached):</p>
+<p>An OpenAI-compatible provider can use this configuration. The proxy forwards the chat to the OpenAI-compatible endpoint of the runtime or of Ollama, whichever has the model, and answers HTTP 502 when that one cannot be reached:</p>
 <div class="code" data-lang="json" data-title="json"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-punctuation">{</span>
   <span class="hljs-attr">&quot;models&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span>
     <span class="hljs-punctuation">{</span>
@@ -80,11 +92,11 @@
 <span class="hljs-punctuation">}</span></code></pre></div>
 <hr>
 <h2 id="2-open-webui">2. Open WebUI</h2>
-<p>Use the Ollama connection for live proxy chat (the most tested path). The
-proxy's OpenAI-shaped chat route returns a synthetic fixture with mock mode
-enabled; in live mode it forwards to Ollama's OpenAI-compatible endpoint and
-fails closed with HTTP 502 on upstream errors (corrected 2026-11-23: this page
-used to say live mode returns HTTP 501). See the <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/reports/20261120-deep-source-followup.md" rel="noopener noreferrer" class="src-link">source audit</a>.</p>
+<p>Use the Ollama connection (the most tested path). An OpenAI connection with the
+base URL <code>http://127.0.0.1:11435/v1</code> reaches the same models. Both answer HTTP 502
+when the model's server cannot be reached. The proxy forwards OpenAI-shaped chat
+since 2026-11-22; the <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/reports/20261120-deep-source-followup.md" rel="noopener noreferrer" class="src-link">source audit</a>
+describes the state before that.</p>
 <ol>
 <li>Go to <strong>Admin Panel → Settings → Connections</strong>.</li>
 <li>Add a new Ollama connection.</li>
@@ -94,8 +106,11 @@ used to say live mode returns HTTP 501). See the <a href="https://github.com/Sha
 <p>NEXUS will appear as a normal Ollama instance. Large tool outputs will be airlocked automatically.</p>
 <hr>
 <h2 id="3-curl--scripts">3. curl / scripts</h2>
-<p>With <code>--mock-ollama</code> enabled, the following OpenAI-shaped proxy response is synthetic, not a live model response. Without it, the proxy forwards the request to Ollama and answers HTTP 502 if Ollama cannot be reached:</p>
-<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-comment"># Chat completion (OpenAI style; synthetic in mock mode)</span>
+<p>Use a model name from <code>/v1/models</code>. The <code>Content-Type</code> header is needed: without it the proxy and the runtime refuse the request with HTTP 415. With <code>--mock-ollama</code> the answer is test text and carries <code>&quot;nexus_execution_mode&quot;: &quot;mock&quot;</code>.</p>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-comment"># The models you can ask</span>
+curl http://127.0.0.1:11435/v1/models
+
+<span class="hljs-comment"># Chat completion (OpenAI style)</span>
 curl http://127.0.0.1:11435/v1/chat/completions \
   -H <span class="hljs-string">&quot;Content-Type: application/json&quot;</span> \
   -d <span class="hljs-string">&#x27;{
@@ -108,7 +123,7 @@ curl http://127.0.0.1:11435/v1/chat/completions \
 curl http://127.0.0.1:11435/health</code></pre></div>
 <hr>
 <h2 id="4-custom-agents--langchain--llamaindex">4. Custom agents / LangChain / LlamaIndex</h2>
-<p>Client integration requires route-by-route validation; the following OpenAI client example receives a synthetic proxy response in mock mode and Ollama's forwarded reply in live mode. Verify the client's supported features (streaming, tool calls) separately.</p>
+<p>The following OpenAI client example gets the reply of the model you name, from the runtime or from Ollama (test text in mock mode). Check the features your client needs, such as streaming and tool calls, separately.</p>
 <div class="code" data-lang="python" data-title="python"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-keyword">from</span> openai <span class="hljs-keyword">import</span> OpenAI
 
 client = OpenAI(
@@ -124,7 +139,7 @@ resp = client.chat.completions.create(
 <hr>
 <h2 id="tips">Tips</h2>
 <ul>
-<li>Keep the proxy on loopback (<code>127.0.0.1</code>) unless you intentionally want network access.</li>
+<li>The proxy listens on loopback (<code>127.0.0.1</code>). It accepts another address only with the <a href="../features/p2p-ai-profile.html">P2P-AI profile</a> and its token.</li>
 <li>Use <code>NEXUS_MOCK_OLLAMA=1</code> while developing clients so you don’t need a GPU or real model.</li>
 <li>After tool-heavy sessions, inspect state with <code>nexus-cli status</code> or <code>nexus-cli graph inspect</code>.</li>
 </ul>
@@ -134,7 +149,7 @@ resp = client.chat.completions.create(
 <p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/user-guide/using-with-clients.md"><code>docs/user-guide/using-with-clients.md</code></a> in the public repository.</p>
 <nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/user-guide/getting-started.html"><span>Previous</span>Getting Started with NEXUS Engine</a><span></span></nav>
 </main>
-<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#1-continuedev-vs-code--jetbrains">1. Continue.dev (VS Code / JetBrains)</a></li><li class="toc-l2"><a href="#2-open-webui">2. Open WebUI</a></li><li class="toc-l2"><a href="#3-curl--scripts">3. curl / scripts</a></li><li class="toc-l2"><a href="#4-custom-agents--langchain--llamaindex">4. Custom agents / LangChain / LlamaIndex</a></li><li class="toc-l2"><a href="#tips">Tips</a></li></ul></nav>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l3"><a href="#which-models-answer">Which models answer</a></li><li class="toc-l2"><a href="#1-continuedev-vs-code--jetbrains">1. Continue.dev (VS Code / JetBrains)</a></li><li class="toc-l2"><a href="#2-open-webui">2. Open WebUI</a></li><li class="toc-l2"><a href="#3-curl--scripts">3. curl / scripts</a></li><li class="toc-l2"><a href="#4-custom-agents--langchain--llamaindex">4. Custom agents / LangChain / LlamaIndex</a></li><li class="toc-l2"><a href="#tips">Tips</a></li></ul></nav>
 </div>
 <footer class="foot">
   <div class="foot-in">

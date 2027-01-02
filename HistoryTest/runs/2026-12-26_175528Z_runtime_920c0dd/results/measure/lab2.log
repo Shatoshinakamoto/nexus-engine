@@ -1,0 +1,81 @@
+== exits /tmp/dl/ls.gguf /home/user/nexus-engine/docs/architecture/rubiks-cube-runtime/evolutionary_roadmap_advanced_cube_topologies.md
+[nexus-runtime] loaded 'ls.gguf' directly (gguf-direct): 272 of 272 tensors used in place, 0 MiB transcoded into RAM
+{"mode":"exits","model":"ls.gguf"}
+{"agreement":0.10326086956521739,"depth":0.03333333333333333,"layer":1,"positions":368,"sure_agreement":0.0,"sure_share":0.051630434782608696}
+{"agreement":0.15489130434782608,"depth":0.06666666666666667,"layer":2,"positions":368,"sure_agreement":0.08333333333333333,"sure_share":0.03260869565217391}
+{"agreement":0.13858695652173914,"depth":0.1,"layer":3,"positions":368,"sure_agreement":0.15384615384615385,"sure_share":0.035326086956521736}
+{"agreement":0.16576086956521738,"depth":0.13333333333333333,"layer":4,"positions":368,"sure_agreement":0.35,"sure_share":0.05434782608695652}
+{"agreement":0.1875,"depth":0.16666666666666666,"layer":5,"positions":368,"sure_agreement":0.275,"sure_share":0.10869565217391304}
+{"agreement":0.17119565217391305,"depth":0.2,"layer":6,"positions":368,"sure_agreement":0.38095238095238093,"sure_share":0.057065217391304345}
+{"agreement":0.15217391304347827,"depth":0.23333333333333334,"layer":7,"positions":368,"sure_agreement":0.4666666666666667,"sure_share":0.04076086956521739}
+{"agreement":0.11413043478260869,"depth":0.26666666666666666,"layer":8,"positions":368,"sure_agreement":0.5,"sure_share":0.021739130434782608}
+{"agreement":0.10597826086956522,"depth":0.3,"layer":9,"positions":368,"sure_agreement":0.5,"sure_share":0.016304347826086956}
+{"agreement":0.11413043478260869,"depth":0.3333333333333333,"layer":10,"positions":368,"sure_agreement":0.6666666666666666,"sure_share":0.016304347826086956}
+{"agreement":0.1358695652173913,"depth":0.36666666666666664,"layer":11,"positions":368,"sure_agreement":0.5714285714285714,"sure_share":0.019021739130434784}
+{"agreement":0.14402173913043478,"depth":0.4,"layer":12,"positions":368,"sure_agreement":0.5555555555555556,"sure_share":0.024456521739130436}
+{"agreement":0.14402173913043478,"depth":0.43333333333333335,"layer":13,"positions":368,"sure_agreement":0.5555555555555556,"sure_share":0.024456521739130436}
+{"agreement":0.13858695652173914,"depth":0.4666666666666667,"layer":14,"positions":368,"sure_agreement":0.42857142857142855,"sure_share":0.019021739130434784}
+{"agreement":0.11413043478260869,"depth":0.5,"layer":15,"positions":368,"sure_agreement":0.5,"sure_share":0.010869565217391304}
+{"agreement":0.11141304347826086,"depth":0.5333333333333333,"layer":16,"positions":368,"sure_agreement":0.0,"sure_share":0.002717391304347826}
+{"agreement":0.09782608695652174,"depth":0.5666666666666667,"layer":17,"positions":368,"sure_agreement":0.0,"sure_share":0.002717391304347826}
+{"agreement":0.10054347826086957,"depth":0.6,"layer":18,"positions":368,"sure_agreement":0.0,"sure_share":0.010869565217391304}
+{"agreement":0.06521739130434782,"depth":0.6333333333333333,"layer":19,"positions":368,"sure_agreement":0.0,"sure_share":0.010869565217391304}
+{"agreement":0.07608695652173914,"depth":0.6666666666666666,"layer":20,"positions":368,"sure_agreement":0.0,"sure_share":0.008152173913043478}
+{"agreement":0.06793478260869565,"depth":0.7,"layer":21,"positions":368,"sure_agreement":0.3333333333333333,"sure_share":0.008152173913043478}
+{"agreement":0.09239130434782608,"depth":0.7333333333333333,"layer":22,"positions":368,"sure_agreement":0.1,"sure_share":0.05434782608695652}
+{"agreement":0.09239130434782608,"depth":0.7666666666666667,"layer":23,"positions":368,"sure_agreement":0.12195121951219512,"sure_share":0.11141304347826086}
+{"agreement":0.08423913043478261,"depth":0.8,"layer":24,"positions":368,"sure_agreement":0.1794871794871795,"sure_share":0.10597826086956522}
+{"agreement":0.15489130434782608,"depth":0.8333333333333334,"layer":25,"positions":368,"sure_agreement":1.0,"sure_share":0.002717391304347826}
+{"agreement":0.1793478260869565,"depth":0.8666666666666667,"layer":26,"positions":368,"sure_agreement":0.0,"sure_share":0.0}
+{"agreement":0.26358695652173914,"depth":0.9,"layer":27,"positions":368,"sure_agreement":1.0,"sure_share":0.002717391304347826}
+{"agreement":0.41032608695652173,"depth":0.9333333333333333,"layer":28,"positions":368,"sure_agreement":0.0,"sure_share":0.0}
+{"agreement":0.358695652173913,"depth":0.9666666666666667,"layer":29,"positions":368,"sure_agreement":1.0,"sure_share":0.002717391304347826}
+{"agreement":1.0,"depth":1.0,"layer":30,"positions":368,"sure_agreement":1.0,"sure_share":0.002717391304347826}
+real	0m17.935s
+== experts /tmp/dl/granite-moe.gguf /home/user/nexus-engine/docs/architecture/rubiks-cube-runtime/evolutionary_roadmap_advanced_cube_topologies.md
+[nexus-runtime] loaded 'granite-moe.gguf' directly (gguf-direct): 73 of 2474 tensors used in place, 1351 MiB transcoded into RAM
+{"mode":"experts","model":"granite-moe.gguf"}
+{"guess_hit_rate":0.9221467391304348,"layers":[{"guessed":2448,"layer":1,"repeated":1800,"used":3200},{"guessed":2592,"layer":2,"repeated":1836,"used":3200},{"guessed":2961,"layer":3,"repeated":1505,"used":3200},{"guessed":2968,"layer":4,"repeated":1153,"used":3200},{"guessed":2634,"layer":5,"repeated":1719,"used":3200},{"guessed":2972,"layer":6,"repeated":1560,"used":3200},{"guessed":2982,"layer":7,"repeated":1617,"used":3200},{"guessed":2981,"layer":8,"repeated":1752,"used":3200},{"guessed":2854,"layer":9,"repeated":1658,"used":3200},{"guessed":2997,"layer":10,"repeated":1625,"used":3200},{"guessed":3050,"layer":11,"repeated":1676,"used":3200},{"guessed":3070,"layer":12,"repeated":1718,"used":3200},{"guessed":3042,"layer":13,"repeated":1807,"used":3200},{"guessed":3000,"layer":14,"repeated":1773,"used":3200},{"guessed":3033,"layer":15,"repeated":1648,"used":3200},{"guessed":3064,"layer":16,"repeated":1490,"used":3200},{"guessed":3002,"layer":17,"repeated":1498,"used":3200},{"guessed":3027,"layer":18,"repeated":1460,"used":3200},{"guessed":3098,"layer":19,"repeated":1370,"used":3200},{"guessed":3039,"layer":20,"repeated":1476,"used":3200},{"guessed":3024,"layer":21,"repeated":1560,"used":3200},{"guessed":3057,"layer":22,"repeated":1802,"used":3200},{"guessed":2975,"layer":23,"repeated":1643,"used":3200}],"previous_token_hit_rate":0.5047010869565217,"tokens":400}
+real	0m18.261s
+== shared /root/.cache/nexus-real-models/qwen2.5-0.5b-instruct-gguf/qwen2.5-0.5b-instruct-q8_0.gguf 4096
+[nexus-runtime] loaded 'qwen2.5-0.5b-instruct-q8_0.gguf' directly (gguf-direct): 291 of 291 tensors used in place, 0 MiB transcoded into RAM
+{"mode":"shared","model":"qwen2.5-0.5b-instruct-q8_0.gguf"}
+{"logits_checksum":2315362927114341981,"prefix":4096,"sessions":1,"step_ms":44.704319,"tiles_ran":false}
+{"logits_checksum":10684046839366479250,"prefix":4096,"sessions":2,"step_ms":94.579812,"tiles_ran":true}
+{"logits_checksum":14400994548637456058,"prefix":4096,"sessions":4,"step_ms":110.313436,"tiles_ran":true}
+{"logits_checksum":7857945948187890521,"prefix":4096,"sessions":8,"step_ms":146.198793,"tiles_ran":true}
+real	0m49.811s
+== old attention
+[nexus-runtime] loaded 'qwen2.5-0.5b-instruct-q8_0.gguf' directly (gguf-direct): 291 of 291 tensors used in place, 0 MiB transcoded into RAM
+{"mode":"shared","model":"qwen2.5-0.5b-instruct-q8_0.gguf"}
+{"logits_checksum":2315362927114341981,"prefix":4096,"sessions":1,"step_ms":45.11611,"tiles_ran":false}
+{"logits_checksum":10684046839366479250,"prefix":4096,"sessions":2,"step_ms":105.916359,"tiles_ran":false}
+{"logits_checksum":14400994548637456058,"prefix":4096,"sessions":4,"step_ms":227.24012900000002,"tiles_ran":false}
+{"logits_checksum":7857945948187890521,"prefix":4096,"sessions":8,"step_ms":297.20621600000004,"tiles_ran":false}
+== pages /root/.cache/nexus-real-models/qwen2.5-0.5b-instruct-gguf/qwen2.5-0.5b-instruct-q8_0.gguf 2000
+[nexus-runtime] loaded 'qwen2.5-0.5b-instruct-q8_0.gguf' directly (gguf-direct): 291 of 291 tensors used in place, 0 MiB transcoded into RAM
+{"mode":"pages","model":"qwen2.5-0.5b-instruct-q8_0.gguf"}
+{"ms_per_token":48.87141014432989,"of":12,"percent":100,"right":8,"same_text":12}
+{"ms_per_token":56.63570468041237,"of":12,"percent":50,"right":8,"same_text":12}
+{"ms_per_token":42.482149717171716,"of":12,"percent":25,"right":8,"same_text":11}
+{"ms_per_token":34.64053934065934,"of":12,"percent":10,"right":7,"same_text":9}
+real	0m47.833s
+== width /root/.cache/nexus-real-models/qwen2.5-coder-1.5b-instruct-gguf/qwen2.5-coder-1.5b-instruct-q8_0.gguf
+[nexus-runtime] loaded 'qwen2.5-coder-1.5b-instruct-q8_0.gguf' directly (gguf-direct): 339 of 339 tensors used in place, 0 MiB transcoded into RAM
+{"mode":"width","model":"qwen2.5-coder-1.5b-instruct-q8_0.gguf"}
+{"plain_ms_per_token":81.2879588585366,"tokens":205}
+{"acceptance":0.5525291828793775,"accepted":142,"ffn":0.25,"heads":1.0,"pages":25,"proposed":257,"same_tokens":true,"speedup":0.4791830905941701}
+{"acceptance":0.7416267942583732,"accepted":155,"ffn":0.5,"heads":1.0,"pages":0,"proposed":209,"same_tokens":true,"speedup":0.5849189689594233}
+{"acceptance":0.5461538461538461,"accepted":142,"ffn":0.5,"heads":0.5,"pages":0,"proposed":260,"same_tokens":true,"speedup":0.48301798249000255}
+{"acceptance":0.0,"accepted":0,"ffn":1.0,"heads":0.67,"pages":0,"proposed":0,"same_tokens":true,"speedup":1.181345294395863}
+{"acceptance":0.35909090909090907,"accepted":79,"ffn":0.1,"heads":1.0,"pages":25,"proposed":220,"same_tokens":true,"speedup":0.49625213648431715}
+real	3m3.415s
+== pages /root/.cache/nexus-real-models/qwen2.5-coder-1.5b-instruct-gguf/qwen2.5-coder-1.5b-instruct-q8_0.gguf 2000
+[nexus-runtime] loaded 'qwen2.5-coder-1.5b-instruct-q8_0.gguf' directly (gguf-direct): 339 of 339 tensors used in place, 0 MiB transcoded into RAM
+{"mode":"pages","model":"qwen2.5-coder-1.5b-instruct-q8_0.gguf"}
+{"ms_per_token":102.3748916777778,"of":12,"percent":100,"right":12,"same_text":12}
+{"ms_per_token":77.82094062222221,"of":12,"percent":50,"right":12,"same_text":12}
+{"ms_per_token":83.96780637777778,"of":12,"percent":25,"right":12,"same_text":12}
+{"ms_per_token":91.16595049999998,"of":12,"percent":10,"right":12,"same_text":12}
+real	2m4.172s
+ALLDONE

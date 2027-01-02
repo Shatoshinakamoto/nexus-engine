@@ -1,0 +1,77 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "d993488a98cfa93ae798f474eae30837bdd3361e010d1950f87e264994ad2368",
+   "size": 2070
+  },
+  "command.txt": {
+   "sha256": "f973f6bdee800cc52c51089feca681b94ebcd651ecfeddf758f066c727153b4d",
+   "size": 67
+  },
+  "environment.md": {
+   "sha256": "f73ad75a16d1e022d232eb6c7ad20326dc2daf6774dc987885a31bdeffffd845",
+   "size": 128
+  },
+  "logs/pinlogs/first-2026-12-22/job.json": {
+   "sha256": "ce3d5838aa53ef2a1baf864f2be4cbeb6715cc4e6eb1b04f297fe9483650487e",
+   "size": 266
+  },
+  "logs/pinlogs/first-2026-12-22/job.log": {
+   "sha256": "1cb2f59eaea827f97253222306643298e904e943f3f2d952f0dbffbbc7658959",
+   "size": 17811
+  },
+  "logs/pinlogs/scheduled-2026-12-25/job.json": {
+   "sha256": "70421fc461795f6a1183290fe3a8e438d296913f9fc7cecf3002fad06486b73e",
+   "size": 1920
+  },
+  "logs/pinlogs/scheduled-2026-12-25/job.log": {
+   "sha256": "4570d434d62efab21d38ce15fdeaa9ef249ae4b1f1c3694b1c40638716d36555",
+   "size": 17322
+  },
+  "results/summary.txt": {
+   "sha256": "042ebbc9550eeb7184550b0e1ed8e82922a1048397e616b1dffef8c370eca62a",
+   "size": 299
+  }
+ },
+ "previous": {
+  "manifest_sha256": "1c6fce156ccb5c8b1936a688c658f8bd2e31764f5e45bcc5dadf7ba9886bd91e",
+  "run_id": "2026-12-26_183610Z_scan_c10647e"
+ },
+ "run": {
+  "area": "ci-rust-pin-age",
+  "branch_or_pr": "main",
+  "collected_utc": "2026-12-26T20:19:14Z",
+  "commit": "6d266b38b918a65d15d5de9acac4f71e80b6f0c7",
+  "count_unit": "",
+  "date_utc": "2026-12-25T13:59:58Z",
+  "dirty": false,
+  "duration_s": 14.0,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-25_135958Z_ci-rust-pin-age_6d266b3",
+  "kind": "integration",
+  "machine": "ci",
+  "passed": 2,
+  "record": "imported",
+  "redactions": {
+   "logs/pinlogs/first-2026-12-22/job.log": {
+    "username": 22
+   },
+   "logs/pinlogs/scheduled-2026-12-25/job.log": {
+    "username": 22
+   }
+  },
+  "requested_by": "thread: Learn big-model speed tricks from TPU video",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "The weekly check of the pinned Rust release: its first run on GitHub and its first run by schedule",
+  "verdict": "pass",
+  "verdict_reason": "The check runs by schedule and reports the new release in time."
+ },
+ "schema": 1
+}

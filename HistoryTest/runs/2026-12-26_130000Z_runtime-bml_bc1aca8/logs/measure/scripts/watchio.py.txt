@@ -1,0 +1,25 @@
+"""Throwaway: run latency_lab and print, twice a second, the bytes it read from the disk and its memory."""
+import os, subprocess, sys, time
+env = {k: v for k, v in os.environ.items() if not k.startswith(("NEXUS_", "LAT_"))}
+env.update(NEXUS_KQUANT_NATIVE="1", LAT_ONLY="decode", LAT_TOKENS="250")
+env.update(e.split("=", 1) for e in sys.argv[1:])
+b = "/home/user/nexus-engine/target/release/examples/latency_lab"
+p = subprocess.Popen([b, "/home/user/bml6models/dsv2lite-q4km.gguf", "1"], env=env, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
+t = time.time(); rows = []
+def cg(name):
+    own = "/sys/fs/cgroup/memory" + next(l.split(":")[2].strip() for l in open("/proc/self/cgroup") if ":memory:" in l)
+    return dict(l.split() for l in open(own + "/memory.stat"))
+while p.poll() is None:
+    try:
+        io = dict(l.strip().split(": ") for l in open(f"/proc/{p.pid}/io"))
+        st = dict(l.strip().split(":", 1) for l in open(f"/proc/{p.pid}/status") if l.startswith(("VmRSS", "RssFile", "RssAnon")))
+        cpu = sum(int(x) for x in open(f"/proc/{p.pid}/stat").read().rsplit(") ", 1)[1].split()[11:13]) / 100
+        c = cg("")
+        rows.append((time.time() - t, int(io["read_bytes"]) / 1e9, int(st["RssAnon"].split()[0]) / 1e6, int(st["RssFile"].split()[0]) / 1e6, cpu, int(c["total_cache"]) / 1e9))
+    except Exception: pass
+    time.sleep(0.5)
+last = -9
+for r in rows:
+    if r[0] - last >= 2.0:
+        last = r[0]; print("t %5.1f s  disk read %6.2f GB  anon %5.2f GB  file mapped %5.2f GB  cpu %6.1f s  cache %5.2f GB" % r)
+print(p.stdout.read().replace("\n", ""))

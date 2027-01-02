@@ -1,0 +1,98 @@
+
+running 17 tests
+test fold::tests::terms_drop_stop_words_and_keep_identifiers ... ok
+test fold::tests::keeps_hits_and_folds_the_rest ... ok
+test tests::test_bmp_magic_and_dimensions ... ok
+test fold::tests::budget_is_respected ... ok
+test tests::test_binary_payload_lossless_interception ... ok
+test tests::test_ec01_passthrough_at_and_below_250_tokens ... ok
+test tests::test_data_uri_base64_png_magic_and_dimensions ... ok
+test tests::test_ec01_intercept_above_250_tokens_and_concept_map_budget ... ok
+test tests::test_deterministic_sha256_hashing ... ok
+test tests::test_ec06_not_found_expired_and_non_json_handling ... ok
+test tests::test_estimate_tokens_empty_and_short ... ok
+test tests::test_markdown_structure_and_section_extraction ... ok
+test tests::test_json_structure_analysis_and_jsonpath_queries ... ok
+test utf8_boundary_tests::test_data_uri_header_handles_multibyte_utf8_at_64_byte_boundary ... ok
+test tests::test_vision_image_magic_bytes_and_dimensions_extraction ... ok
+test tests::test_lines_query_1_indexed_inclusive_and_bounds ... ok
+test tests::test_regex_query_and_redos_protection ... ok
+
+test result: ok. 17 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+
+
+running 7 tests
+test nx_p5_caps_pathological_error_flood_at_max_retained_lines ... ok
+test nx_p5_seeded_go_test_log_preserves_failures_and_file_lines_verbatim ... ok
+test nx_p5_seeded_gcc_clang_log_preserves_errors_verbatim ... ok
+test nx_p5_seeded_msvc_log_preserves_errors_verbatim_and_marks_untrusted ... ok
+test nx_p5_seeded_pytest_log_preserves_failed_summary_and_exception_lines_verbatim ... ok
+test nx_p5_seeded_rustc_log_preserves_error_codes_and_file_spans_verbatim ... ok
+test nx_p5_stateful_intercept_archives_raw_log_and_keeps_prompt_injection_untrusted ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+
+
+running 4 tests
+test audit_sec02_builds_podman_and_ephemeral_microvm_argv ... ok
+test sbx05_refuses_privilege_and_shell_escape ... ok
+test sbx05_refuses_filesystem_escape_and_builds_bwrap_argv ... ok
+test sbx05_refuses_network_when_disabled ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 6 tests
+test cap252_four_mode_slicing_engine ... ok
+test cap251_content_addressed_dedup_and_incremental_ttl_gc ... ok
+test cap381_poisoned_tool_output_quarantined_at_airlock ... ok
+test cap272_l1_hot_artifact_arc_cache ... ok
+test cap273_log_and_stack_trace_structural_parser ... ok
+test cap441_binary_interception_magic_headers_and_dimensions ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.29s
+
+
+running 1 test
+test nti8_fold_vs_concept_map ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.50s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+--- stderr
+warning: unused workspace dependency `nexus-ir`
+  --> Cargo.toml:96:1
+   |
+96 | nexus-ir = { path = "crates/nexus-ir" }
+   | ^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_dependencies` is set to `warn` by default
+help: consider removing the workspace dependency `nexus-ir`
+warning: unused workspace dependency `nexus-proxy`
+  --> Cargo.toml:95:1
+   |
+95 | nexus-proxy = { path = "crates/nexus-proxy" }
+   | ^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `nexus-proxy`
+warning: unused field `authors` in `workspace.package`
+  --> Cargo.toml:88:1
+   |
+88 | authors = ["NEXUS Engine Contributors"]
+   | ^^^^^^^
+   |
+   = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
+help: consider removing the field `workspace.package.authors`
+warning: workspace (manifest) generated 3 warnings
+    Finished `test` profile [unoptimized] target(s) in 0.17s
+     Running unittests src/lib.rs (/home/user/nexus-engine/target/debug/build/nexus-airlock/90a182b5818c96ec/out/nexus_airlock-90a182b5818c96ec)
+     Running tests/build_log_airlock.rs (/home/user/nexus-engine/target/debug/build/nexus-airlock/58c5752d9994c2e9/out/build_log_airlock-58c5752d9994c2e9)
+     Running tests/execution_boundary.rs (/home/user/nexus-engine/target/debug/build/nexus-airlock/4acb6810682d6b54/out/execution_boundary-4acb6810682d6b54)
+     Running tests/fourth_mode_cap_contracts.rs (/home/user/nexus-engine/target/debug/build/nexus-airlock/b489fb1d82f1e081/out/fourth_mode_cap_contracts-b489fb1d82f1e081)
+     Running tests/nti8_fold_study.rs (/home/user/nexus-engine/target/debug/build/nexus-airlock/e073fe920c319a83/out/nti8_fold_study-e073fe920c319a83)
+   Doc-tests nexus_airlock

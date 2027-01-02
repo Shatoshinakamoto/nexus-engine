@@ -1,0 +1,16 @@
+lfm2_native
+library_dirs
+load_singleflight
+lora_deepseek
+lora_dp
+lora_moe_gemma
+lora_native
+lora_service
+media_plan_route
+memory_arbiter_engine_loads
+ministral3_real
+mla_kv_compressed
+mla_native
+mpi_inject_families
+mpi_inject_http
+mpi_inject_image

@@ -1,3 +1,4 @@
+//! **Not connected (PRC-78):** no program, route or page uses this module yet; only its tests or examples do.
 // =============================================================================
 // File: crates/nexus-runtime/src/cap_seg6_dmabuf_ingestion.rs
 // Purpose: Pure-Rust descriptor, pre-execution invariant gate, SHA-256/Ed25519

@@ -1,0 +1,202 @@
+
+running 3 tests
+test pack::cross_language_vectors::signed_head_text_matches_shared_cross_language_vectors ... ok
+test skills::cross_language_vectors::skill_body_shape_matches_shared_cross_language_vectors ... ok
+test federation::tests::emb40_to_emb47_end_to_end_security_contracts ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 8 tests
+test picture_states_match_within_radius ... ok
+test password_names_do_not_change_state ... ok
+test same_structure_same_state_and_digits_masked ... ok
+test plans_most_reliable_route_and_labels ... ok
+test bounds_and_allow_lists ... ok
+test symlinked_atlas_refused ... ok
+test privacy_no_screen_text_in_file ... ok
+test simulated_app_route_vs_exploration ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+
+
+running 8 tests
+test js_study_fixes ... ok
+test concurrent_change_refused_and_stale_read_refreshed ... ok
+test outline_find_read_refs_replace_undo ... ok
+test scans_python_ts_go ... ok
+test scans_rust ... ok
+test line_endings_backslashes_and_missing_files ... ok
+test root_confinement ... ok
+test bench_on_own_crates ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 41.09s
+
+
+running 9 tests
+test bounds ... ok
+test deleted_event_detected ... ok
+test cycles_refused ... ok
+test dependency_order_and_parent_finish ... ok
+test inherited_cycles_refused ... ok
+test inherited_dependencies ... ok
+test leases_recovery_retries_and_blocking ... ok
+test retry_then_success ... ok
+test hash_chain_detects_edits ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+
+
+running 4 tests
+test deny_by_default ... ok
+test cli_stdio_server ... ok
+test agent_flow_over_all_faculties ... ok
+test competence_trails_vox_tools ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s
+
+
+running 8 tests
+test enw29_intent_tagged_pack_from_nxdb ... ok
+test local_evidence_wins_and_labels_only_on_request ... ok
+test nxdb101_bad_app_id_rejected_and_peer_edges_not_local_proof ... ok
+test peer_uses_pack_without_exploring ... ok
+test trusted_but_hostile_content_refused_whole ... ok
+test signatures_publishers_and_merkle_root ... ok
+test hybrid_packs_need_both_signatures_and_old_packs_still_verify ... ok
+test files_keys_and_cli ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.17s
+
+
+running 5 tests
+test recipes_with_values_are_refused ... ok
+test vector_is_stable_and_verifies ... ok
+test voice_derived_items_need_a_valid_sharing_consent ... ok
+test fingerprints_and_format_rules ... ok
+test v2_content_packs_can_be_hybrid_signed ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+
+
+running 7 tests
+test emb18_saga_irreversible_gate_and_reverse_rollback ... ok
+test emb19_prospective_signed_triggers_and_rate_limits ... ok
+test emb20_affordance_and_emb21_rehearsal ... ok
+test emb27_to_emb34_remaining_faculties_and_mcp_gate ... ok
+test emb22_preferences_and_emb23_receipts ... ok
+test emb34_explain_asks_competence_for_the_app_domain ... ok
+test emb24_effector_emb25_doctwin_emb26_demo_capture ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+
+running 5 tests
+test competence_is_conservative_and_decays ... ok
+test competence_seeded_from_atlas_and_skills ... ok
+test keyframes_only_when_surprising ... ok
+test sound_events_recognised ... ok
+test associative_recall_and_trails ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+
+
+running 10 tests
+test hostile_paths_and_overwrites_refused ... ok
+test irreversible_actions_need_an_exact_approval_and_compensations_are_listed ... ok
+test large_files_become_irreversible_and_gated ... ok
+test mcp_saga_record_refuses_model_self_approval ... ok
+test mcp_journal_tools_never_include_approval ... ok
+test undo_since_walks_across_sagas ... ok
+test undo_restores_files_and_settings_exactly ... ok
+test undo_stops_at_the_persons_later_change ... ok
+test journal_file_reopens_and_refuses_other_kinds ... ok
+test bench_small_run_undoes_everything_and_keeps_the_persons_edit ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.56s
+
+
+running 5 tests
+test divergence_stops_and_replans ... ok
+test export_import_digest ... ok
+test compile_only_proven_routes ... ok
+test mcp_skill_tools ... ok
+test full_run_and_privacy ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+
+
+running 4 tests
+test hostile_input_refused ... ok
+test blind_fill_policies_and_log ... ok
+test encrypted_at_rest_tamper_and_key_file ... ok
+test mcp_never_returns_values_and_cli_reads_value_from_stdin ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
+
+
+running 9 tests
+test extended_range_reported ... ok
+test contour_vibrato_glide ... ok
+test consent_is_required_and_checked ... ok
+test note_names ... ok
+test timeline_and_melisma ... ok
+test validation ... ok
+test cli_render_refuses_overwrite ... ok
+test guide_tone_round_trip ... ok
+test measure_fit_revoke_and_no_audio_stored ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.59s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+--- stderr
+warning: unused workspace dependency `nexus-ir`
+  --> Cargo.toml:96:1
+   |
+96 | nexus-ir = { path = "crates/nexus-ir" }
+   | ^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_dependencies` is set to `warn` by default
+help: consider removing the workspace dependency `nexus-ir`
+warning: unused workspace dependency `nexus-proxy`
+  --> Cargo.toml:95:1
+   |
+95 | nexus-proxy = { path = "crates/nexus-proxy" }
+   | ^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `nexus-proxy`
+warning: unused field `authors` in `workspace.package`
+  --> Cargo.toml:88:1
+   |
+88 | authors = ["NEXUS Engine Contributors"]
+   | ^^^^^^^
+   |
+   = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
+help: consider removing the field `workspace.package.authors`
+warning: workspace (manifest) generated 3 warnings
+    Finished `test` profile [unoptimized] target(s) in 0.22s
+     Running unittests src/lib.rs (/home/user/nexus-engine/target/debug/build/nexus-embodb/eb538a62a02dd2f6/out/nexus_embodb-eb538a62a02dd2f6)
+     Running unittests src/bin/nexus_embodb.rs (/home/user/nexus-engine/target/debug/build/nexus-embodb/9f7beaca0ffb401c/out/nexus_embodb-9f7beaca0ffb401c)
+     Running tests/atlas.rs (/home/user/nexus-engine/target/debug/build/nexus-embodb/6573c380862c3f98/out/atlas-6573c380862c3f98)
+     Running tests/codegraph.rs (/home/user/nexus-engine/target/debug/build/nexus-embodb/414045141ee51b62/out/codegraph-414045141ee51b62)
+     Running tests/ledger.rs (/home/user/nexus-engine/target/debug/build/nexus-embodb/009b95535532af77/out/ledger-009b95535532af77)
+     Running tests/mcp.rs (/home/user/nexus-engine/target/debug/build/nexus-embodb/d142f20e120d02b5/out/mcp-d142f20e120d02b5)
+     Running tests/pack.rs (/home/user/nexus-engine/target/debug/build/nexus-embodb/301355d459d2fa10/out/pack-301355d459d2fa10)
+     Running tests/pack_v2.rs (/home/user/nexus-engine/target/debug/build/nexus-embodb/b3e1bd96813a6f08/out/pack_v2-b3e1bd96813a6f08)
+     Running tests/part2.rs (/home/user/nexus-engine/target/debug/build/nexus-embodb/f90c31d0235a1cda/out/part2-f90c31d0235a1cda)
+     Running tests/perception.rs (/home/user/nexus-engine/target/debug/build/nexus-embodb/e3c33bfca2988f01/out/perception-e3c33bfca2988f01)
+     Running tests/saga_fs.rs (/home/user/nexus-engine/target/debug/build/nexus-embodb/4f327fc0d8b2224f/out/saga_fs-4f327fc0d8b2224f)
+     Running tests/skills.rs (/home/user/nexus-engine/target/debug/build/nexus-embodb/4a317d5021107dc5/out/skills-4a317d5021107dc5)
+     Running tests/vault.rs (/home/user/nexus-engine/target/debug/build/nexus-embodb/8022c512b79da6ce/out/vault-8022c512b79da6ce)
+     Running tests/voice.rs (/home/user/nexus-engine/target/debug/build/nexus-embodb/40491ff8adee7490/out/voice-40491ff8adee7490)
+   Doc-tests nexus_embodb

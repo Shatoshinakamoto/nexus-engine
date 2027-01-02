@@ -154,7 +154,7 @@ pub fn run_until_interrupt<'e, F: FnMut(u32, &str) -> bool>(
             }));
         }
         if session.needs_prefill() {
-            session.prefill(64)?;
+            session.prefill(session.prefill_chunk(64))?;
             continue;
         }
         if session.is_done() {

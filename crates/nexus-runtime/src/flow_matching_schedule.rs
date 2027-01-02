@@ -1,3 +1,4 @@
+//! **Not connected (PRC-78):** no program, route or page uses this module yet; only its tests or examples do.
 // =============================================================================
 // File: crates/nexus-runtime/src/flow_matching_schedule.rs
 // Purpose: OGEC-8 — rectified-flow Euler / midpoint timestep schedules and DiT

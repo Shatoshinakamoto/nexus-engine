@@ -1,0 +1,7 @@
+#!/bin/bash
+# Throwaway (BML-13): writing 64 tokens with and without the ordered reader, model from the disk and in memory.
+set -u
+off="one+LAT_ONLY=decode"; on="one+LAT_ONLY=decode+NEXUS_ORDERED_READER=1"
+python3 -I memlimit.py 6 20 "$off" "$on" "$off" "$on"
+cat /home/user/bml6models/dsv2lite-q4km.gguf > /dev/null
+python3 -I memlimit.py 13 20 "$off" "$off" "$on" "$off" "$on" "$off" "$on"

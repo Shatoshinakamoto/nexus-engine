@@ -1,0 +1,60 @@
+  duration_ms: 458.542284
+  type: 'suite'
+  ...
+# Subtest: cancel, approve and verdict send the path and the fields that the proxy accepts
+ok 596 - cancel, approve and verdict send the path and the fields that the proxy accepts
+  ---
+  duration_ms: 1.629121
+  type: 'test'
+  ...
+# Subtest: a verdict on the whole job names no task, and an empty digest is left out
+ok 597 - a verdict on the whole job names no task, and an empty digest is left out
+  ---
+  duration_ms: 0.126647
+  type: 'test'
+  ...
+# Subtest: tasks are read carefully: odd entries are dropped and an unknown need counts as a need
+ok 598 - tasks are read carefully: odd entries are dropped and an unknown need counts as a need
+  ---
+  duration_ms: 0.23508
+  type: 'test'
+  ...
+# Subtest: the Workflows page claims no routing, budget or isolation that nothing enforces
+ok 599 - the Workflows page claims no routing, budget or isolation that nothing enforces
+  ---
+  duration_ms: 1.071067
+  type: 'test'
+  ...
+# Subtest: convertRequest sends a policy and format the runtime accepts
+ok 600 - convertRequest sends a policy and format the runtime accepts
+  ---
+  duration_ms: 2.04699
+  type: 'test'
+  ...
+# Subtest: convertRequest builds an NXDB model folder body (NXDB-51)
+ok 601 - convertRequest builds an NXDB model folder body (NXDB-51)
+  ---
+  duration_ms: 2.819423
+  type: 'test'
+  ...
+# Subtest: fuseRequest builds the real /v1/nexus/jobs/fuse body
+ok 602 - fuseRequest builds the real /v1/nexus/jobs/fuse body
+  ---
+  duration_ms: 0.596612
+  type: 'test'
+  ...
+# Subtest: job endpoints: fuse is confirmed, job ids are strict
+ok 603 - job endpoints: fuse is confirmed, job ids are strict
+  ---
+  duration_ms: 0.344534
+  type: 'test'
+  ...
+1..603
+# tests 807
+# suites 90
+# pass 804
+# fail 0
+# cancelled 0
+# skipped 3
+# todo 0
+# duration_ms 30600.131865

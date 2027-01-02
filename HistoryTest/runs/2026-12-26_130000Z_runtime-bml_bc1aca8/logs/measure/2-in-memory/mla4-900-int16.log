@@ -1,0 +1,2 @@
+1 prefill 900 int16 old {"prompt_tokens":949,"ttft_ms":53663.205818999995} attention_s=31.58 attention_kernel_s=0.00 moe_block_s=21.30 routed_experts_s=16.01 dense_ffn_s=0.00 expert_passes=22903
+1 prefill 900 int16 new {"prompt_tokens":949,"ttft_ms":34657.472678} attention_s=8.36 attention_kernel_s=0.00 moe_block_s=25.36 routed_experts_s=18.99 dense_ffn_s=0.00 expert_passes=22903

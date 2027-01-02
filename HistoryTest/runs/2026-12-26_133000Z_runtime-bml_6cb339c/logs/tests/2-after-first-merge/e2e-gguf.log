@@ -1,0 +1,17 @@
+test_describe_reports_quantizability (__main__.ReaderTests.test_describe_reports_quantizability) ... ok
+test_f32_and_f16_dequantise_exactly (__main__.ReaderTests.test_f32_and_f16_dequantise_exactly) ... ok
+test_parses_header_metadata_and_tensor_table (__main__.ReaderTests.test_parses_header_metadata_and_tensor_table) ... ok
+test_q4_0_nibble_order (__main__.ReaderTests.test_q4_0_nibble_order) ... ok
+test_q4_k_superblock_layout (__main__.ReaderTests.test_q4_k_superblock_layout) ... ok
+test_q8_0_block_scaling (__main__.ReaderTests.test_q8_0_block_scaling) ... ok
+test_rejects_non_gguf_and_truncated_files (__main__.ReaderTests.test_rejects_non_gguf_and_truncated_files) ... ok
+test_unsupported_type_is_explicit (__main__.ReaderTests.test_unsupported_type_is_explicit) ... ok
+test_absmean_thresholds_match_the_definition (__main__.TernaryTests.test_absmean_thresholds_match_the_definition) ... ok
+test_convert_file_reports_sparsity_and_skips (__main__.TernaryTests.test_convert_file_reports_sparsity_and_skips) ... ok
+test_fidelity_is_one_for_a_perfect_match (__main__.TernaryTests.test_fidelity_is_one_for_a_perfect_match) ... ok
+test_pack_unpack_round_trip (__main__.TernaryTests.test_pack_unpack_round_trip) ... ok
+
+----------------------------------------------------------------------
+Ran 12 tests in 0.006s
+
+OK

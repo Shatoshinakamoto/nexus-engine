@@ -1,0 +1,9 @@
+metadata exit 0 0s
+fmt exit 0 21s
+clippy exit 0 89s
+wasi exit 0 154s
+unit exit 0 211s
+pkgs exit 0 333s
+files exit 0 121s
+release exit 0 408s
+done

@@ -1,9 +1,9 @@
-//! tests/bml3_short_chain_verify.rs -- BML-3: short speculative-verify chains take the batched pass.
+//! tests/bml3_short_chain_verify.rs -- BML-3 and BML-13: which chains of tokens take the batched pass.
 //!
-//! Purpose: for models larger than RAM/2, `forward_chain` runs token by token (measured faster for long 671B
-//! prefills). A speculative verify window of k tokens then reads every routed expert k times. With
-//! `NEXUS_BATCHED_VERIFY=1`, chains of 2..=8 tokens take the batched pass instead, which groups items by expert and
-//! reads each distinct expert once. This file checks:
+//! Purpose: one pass over the weights for k tokens reads each distinct routed expert once, while token by token reads
+//! every routed expert k times. For models larger than RAM/2 a chain must be long enough for that to pay off (BML-13,
+//! `prompt_blocks.rs`); with `NEXUS_BATCHED_VERIFY=1`, the short chains of speculative verification (2..=8 tokens) take
+//! the batched pass as well (BML-3). This file checks:
 //! 1. the decision rule (`chain_takes_batched_pass`) for every input combination that matters;
 //! 2. on a synthetic packed MoE GGUF loaded directly, a short chain through the batched pass gives BIT-IDENTICAL
 //!    logits to token by token, so switching the read order cannot change outputs;
@@ -39,26 +39,31 @@ const PROMPT: [u32; 6] = [1, 17, 42, 5, 99, 3];
 const DRAFT: [u32; 4] = [64, 8, 120, 33];
 
 #[test]
-fn rule_batches_short_chains_only_when_asked() {
-    // Model fits: every chain batches (unchanged behaviour), switch or not.
+fn rule_batches_long_chains_and_short_ones_when_asked() {
+    // Model fits: a pass pays off from the first token, so every chain batches, switch or not.
     for len in [1, 2, 8, 9, 512] {
-        assert!(chain_takes_batched_pass(len, true, true, true, false));
-        assert!(chain_takes_batched_pass(len, true, true, true, true));
+        assert!(chain_takes_batched_pass(len, true, true, 1, false));
+        assert!(chain_takes_batched_pass(len, true, true, 1, true));
     }
-    // Model larger than RAM/2, switch off: token by token (unchanged behaviour).
-    for len in [1, 2, 8, 9] {
-        assert!(!chain_takes_batched_pass(len, true, true, false, false));
+    // Model larger than RAM/2 for which a pass pays off from 18 tokens (6 of 64 experts per token), switch off.
+    for len in [1, 2, 8, 9, 17] {
+        assert!(!chain_takes_batched_pass(len, true, true, 18, false));
     }
-    // Switch on: only 2..=8 batch; a single token and long prefills stay token by token.
-    assert!(!chain_takes_batched_pass(1, true, true, false, true));
-    assert!(chain_takes_batched_pass(2, true, true, false, true));
-    assert!(chain_takes_batched_pass(8, true, true, false, true));
-    assert!(!chain_takes_batched_pass(9, true, true, false, true));
-    assert!(!chain_takes_batched_pass(4096, true, true, false, true));
-    // The switch never overrides an architecture without a batched pass or NEXUS_BATCHED_FORWARD=0.
-    assert!(!chain_takes_batched_pass(4, true, false, false, true));
-    assert!(!chain_takes_batched_pass(4, false, true, false, true));
-    assert!(!chain_takes_batched_pass(4, false, true, true, true));
+    for len in [18, 64, 4096] {
+        assert!(chain_takes_batched_pass(len, true, true, 18, false));
+    }
+    // Switch on: 2..=8 batch as well; a single token and the lengths between stay token by token.
+    assert!(!chain_takes_batched_pass(1, true, true, 18, true));
+    assert!(chain_takes_batched_pass(2, true, true, 18, true));
+    assert!(chain_takes_batched_pass(8, true, true, 18, true));
+    assert!(!chain_takes_batched_pass(9, true, true, 18, true));
+    assert!(chain_takes_batched_pass(4096, true, true, 18, true));
+    // Neither length nor switch overrides an architecture without a batched pass or NEXUS_BATCHED_FORWARD=0.
+    for len in [4, 4096] {
+        assert!(!chain_takes_batched_pass(len, true, false, 18, true));
+        assert!(!chain_takes_batched_pass(len, false, true, 18, true));
+        assert!(!chain_takes_batched_pass(len, false, true, 1, true));
+    }
 }
 
 /// Prompt token by token, then the draft window through `forward_chain` (batched on this small model).

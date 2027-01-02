@@ -505,7 +505,8 @@ impl NexusEngine {
             .take(layers.end - layers.start)
         {
             crate::qos::layer_boundary();
-            self.prefetch_layer_dense(layer);
+            let next = manifest.layers[..layers.end].get(layer_pos + 1);
+            self.prefetch_layer(layer, next, false);
             self.gemma3n_layer(layer, layer_pos, pos, &mut streams, state)?;
         }
         if layers.end == manifest.layers.len() {

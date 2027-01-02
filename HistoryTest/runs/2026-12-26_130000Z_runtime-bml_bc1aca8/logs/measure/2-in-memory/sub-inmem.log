@@ -1,0 +1,4 @@
+sub 64: attention_s=7.52 routed_experts_s=24.73 "prompt_tokens":454,"ttft_ms":42190.734233999996} 
+sub 512: attention_s=6.25 routed_experts_s=16.31 "prompt_tokens":454,"ttft_ms":31137.414804} 
+sub 64: attention_s=6.78 routed_experts_s=21.58 "prompt_tokens":454,"ttft_ms":37441.518802} 
+sub 512: attention_s=5.03 routed_experts_s=11.91 "prompt_tokens":454,"ttft_ms":23729.832413} 

@@ -354,10 +354,29 @@ fn scale_min_k4(j: usize, q: &[u8]) -> (u8, u8) {
     }
 }
 
-#[allow(clippy::needless_range_loop)] // RRB-071: style lint accepted, rewriting this code is out of scope for a formatting pass
 /// Dequantizes `n` elements of type `ty` from `data` to f32.
 pub fn dequantize(ty: GgmlType, data: &[u8], n: usize) -> Result<Vec<f32>> {
+    // SECURITY: refuse before the output is allocated, so a bad size never costs memory (CWE-400).
+    check_dequant(ty, data, n)?;
+    let mut out = vec![0f32; n];
+    dequantize_into(ty, data, &mut out)?;
+    Ok(out)
+}
+
+/// Whether [`dequantize_into`] decodes `ty` with vector instructions on this processor. Callers that would decode the
+/// same weights again and again (latent attention, BML-14) keep a decoded copy when the answer is `false`.
+pub fn decodes_fast(ty: GgmlType) -> bool {
     use GgmlType::*;
+    match ty {
+        BF16 | Q8_0 | Q4_0 => nexus_ternary_kernels::has_avx2(),
+        // The K-quant block readers also need FMA and F16C (`panel.rs`).
+        Q4_K | Q5_K | Q6_K => nexus_ternary_kernels::fast_kernels::features_ok(),
+        _ => false,
+    }
+}
+
+/// Checks that `ty` can be decoded and that `data` holds at least `n` elements of it.
+pub(crate) fn check_dequant(ty: GgmlType, data: &[u8], n: usize) -> Result<()> {
     let need = ty.byte_size(n)?;
     if data.len() < need {
         return fmt_err(format!(
@@ -372,13 +391,28 @@ pub fn dequantize(ty: GgmlType, data: &[u8], n: usize) -> Result<Vec<f32>> {
             ty.name()
         )));
     }
-    let mut out = vec![0f32; n];
+    Ok(())
+}
+
+#[allow(clippy::needless_range_loop)] // RRB-071: style lint accepted, rewriting this code is out of scope for a formatting pass
+/// [`dequantize`] into a buffer of the caller: fills `out` with the first `out.len()` elements of `data`.
+///
+/// # Errors
+/// A type without a decoder, a length that is not a whole number of blocks, or `data` that is too short. `out` keeps
+/// its old numbers then.
+///
+/// # Security
+/// `data` is checked against the overflow-checked byte size before anything is read (CWE-125, CWE-190).
+pub fn dequantize_into(ty: GgmlType, data: &[u8], out: &mut [f32]) -> Result<()> {
+    use GgmlType::*;
+    let n = out.len();
+    check_dequant(ty, data, n)?;
     #[cfg(target_arch = "x86_64")]
     if std::arch::is_x86_feature_detected!("avx2") {
         // SAFETY: `is_x86_feature_detected!("avx2")` guarantees AVX2 support; `data.len() >= ty.byte_size(n)` checked above.
-        let handled = unsafe { simd_x86::try_dequant_avx2(ty, data, n, &mut out) };
+        let handled = unsafe { simd_x86::try_dequant_avx2(ty, data, n, out) };
         if handled {
-            return Ok(out);
+            return Ok(());
         }
     }
     let (be, bb) = ty.block();
@@ -426,7 +460,7 @@ pub fn dequantize(ty: GgmlType, data: &[u8], n: usize) -> Result<Vec<f32>> {
             }
         }
     }
-    Ok(out)
+    Ok(())
 }
 
 /// BML-1: decodes ONE block of a block-quantized GGML type into `y`, without allocating. `b` must be exactly
@@ -873,29 +907,78 @@ pub fn quantize_tq2_0(x: &[f32]) -> Result<Vec<u8>> {
 
 /// Quantizes f32 values (length multiple of 32) into Q8_0 blocks.
 pub fn quantize_q8_0(x: &[f32]) -> Result<Vec<u8>> {
-    if x.len() & 31 != 0 {
+    let mut out = vec![0u8; x.len() / 32 * 34];
+    quantize_q8_0_into(x, &mut out)?;
+    Ok(out)
+}
+
+/// [`quantize_q8_0`] into a buffer of the caller, with AVX2 where the processor has it. The bits are the same with and
+/// without it.
+///
+/// # Errors
+/// `x` is not a whole number of blocks, or `out` does not have exactly 34 bytes per block.
+///
+/// # Security
+/// Both lengths are checked before anything is written (CWE-787). Numbers that are not finite give 0 or the largest
+/// step, never an undefined conversion (CWE-681).
+pub fn quantize_q8_0_into(x: &[f32], out: &mut [u8]) -> Result<()> {
+    let (blocks, rest) = x.as_chunks::<32>();
+    if !rest.is_empty() {
         return fmt_err("Q8_0 needs a multiple of 32 elements");
     }
-    let mut out = Vec::with_capacity(x.len() / 32 * 34);
-    for blk in x.chunks(32) {
-        let amax = blk.iter().fold(0f32, |m, v| m.max(v.abs()));
-        let d = amax / 127.0;
-        let id = if d != 0.0 { 1.0 / d } else { 0.0 };
-        out.extend_from_slice(&f32_to_f16(d).to_le_bytes());
-        for v in blk {
-            out.push(((v * id).round().clamp(-127.0, 127.0) as i8) as u8);
-        }
+    let (out, rest) = out.as_chunks_mut::<34>();
+    if !rest.is_empty() || out.len() != blocks.len() {
+        return fmt_err("Q8_0 needs 34 bytes of output per 32 elements");
     }
-    Ok(out)
+    #[cfg(target_arch = "x86_64")]
+    if std::arch::is_x86_feature_detected!("avx2") {
+        for (x, out) in blocks.iter().zip(out) {
+            // SAFETY: the processor has AVX2 (checked above).
+            unsafe { simd_x86::quantize_q8_0_block(x, out) };
+        }
+        return Ok(());
+    }
+    for (x, out) in blocks.iter().zip(out) {
+        quantize_q8_0_block(x, out);
+    }
+    Ok(())
+}
+
+/// One Q8_0 block: the scale as a half, then 32 steps of -127..=127, rounded half away from zero as ggml does.
+fn quantize_q8_0_block(x: &[f32; 32], out: &mut [u8; 34]) {
+    let amax = x.iter().fold(0f32, |m, v| m.max(v.abs()));
+    let d = amax / 127.0;
+    let id = if d != 0.0 { 1.0 / d } else { 0.0 };
+    out[..2].copy_from_slice(&f32_to_f16(d).to_le_bytes());
+    for (q, v) in out[2..].iter_mut().zip(x) {
+        *q = ((v * id).round().clamp(-127.0, 127.0) as i8) as u8;
+    }
 }
 
 /// Quantizes f32 values (length multiple of 32) into Q4_0 blocks.
 pub fn quantize_q4_0(x: &[f32]) -> Result<Vec<u8>> {
-    if x.len() & 31 != 0 {
+    let mut out = vec![0u8; x.len() / 32 * 18];
+    quantize_q4_0_into(x, &mut out)?;
+    Ok(out)
+}
+
+/// [`quantize_q4_0`] into a buffer of the caller.
+///
+/// # Errors
+/// `x` is not a whole number of blocks, or `out` does not have exactly 18 bytes per block.
+///
+/// # Security
+/// Both lengths are checked before anything is written (CWE-787).
+pub fn quantize_q4_0_into(x: &[f32], out: &mut [u8]) -> Result<()> {
+    let (blocks, rest) = x.as_chunks::<32>();
+    if !rest.is_empty() {
         return fmt_err("Q4_0 needs a multiple of 32 elements");
     }
-    let mut out = Vec::with_capacity(x.len() / 32 * 18);
-    for blk in x.chunks(32) {
+    let (out, rest) = out.as_chunks_mut::<18>();
+    if !rest.is_empty() || out.len() != blocks.len() {
+        return fmt_err("Q4_0 needs 18 bytes of output per 32 elements");
+    }
+    for (blk, out) in blocks.iter().zip(out) {
         let mut amax = 0f32;
         let mut mx = 0f32;
         for &v in blk {
@@ -906,19 +989,20 @@ pub fn quantize_q4_0(x: &[f32]) -> Result<Vec<u8>> {
         }
         let d = mx / -8.0;
         let id = if d != 0.0 { 1.0 / d } else { 0.0 };
-        out.extend_from_slice(&f32_to_f16(d).to_le_bytes());
+        out[..2].copy_from_slice(&f32_to_f16(d).to_le_bytes());
         for j in 0..16 {
             let a = ((blk[j] * id + 8.5) as i32).clamp(0, 15) as u8;
             let b = ((blk[j + 16] * id + 8.5) as i32).clamp(0, 15) as u8;
-            out.push(a | (b << 4));
+            out[2 + j] = a | (b << 4);
         }
     }
-    Ok(out)
+    Ok(())
 }
 
 #[cfg(target_arch = "x86_64")]
 mod simd_x86 {
     use super::{h, GgmlType};
+    use nexus_ternary_kernels::panel::{decode_blocks, PanelKind};
     use std::arch::x86_64::*;
 
     #[target_feature(enable = "avx2")]
@@ -936,12 +1020,21 @@ mod simd_x86 {
                 dequant_q4_0_avx2(data, n, out);
                 true
             }
-            GgmlType::Q4_K => {
-                dequant_q4_k_avx2(data, n, out);
-                true
-            }
+            // BML-14: one vectorised block reader for the K-quants, shared with the matrix kernels.
+            GgmlType::Q4_K => k_blocks(PanelKind::Q4K, data, n, out),
+            GgmlType::Q5_K => k_blocks(PanelKind::Q5K, data, n, out),
+            GgmlType::Q6_K => k_blocks(PanelKind::Q6K, data, n, out),
             _ => false,
         }
+    }
+
+    /// The first `n` elements of K-quant data; `false` when `panel::decode_blocks` cannot do it (no FMA or F16C).
+    /// `data` may be longer than `n` elements, as in [`super::dequantize`].
+    fn k_blocks(kind: PanelKind, data: &[u8], n: usize, out: &mut [f32]) -> bool {
+        // SECURITY: `get` refuses a length outside `data` (CWE-125); `n` is a whole number of blocks (`byte_size`).
+        n.checked_mul(kind.block_bytes())
+            .and_then(|b| data.get(..b / kind.block_elems()))
+            .is_some_and(|data| decode_blocks(kind, data, out))
     }
 
     #[target_feature(enable = "avx2")]
@@ -975,6 +1068,52 @@ mod simd_x86 {
         }
     }
 
+    /// One Q8_0 block, with the bits of [`super::quantize_q8_0_block`].
+    #[target_feature(enable = "avx2")]
+    pub fn quantize_q8_0_block(x: &[f32; 32], out: &mut [u8; 34]) {
+        let no_sign = _mm256_set1_ps(f32::from_bits(0x7fff_ffff));
+        let mut parts = [_mm256_setzero_ps(); 4];
+        let mut most = _mm256_setzero_ps();
+        for (part, x) in parts.iter_mut().zip(x.as_chunks::<8>().0) {
+            // SAFETY: `x` is 8 numbers; the load needs no alignment.
+            *part = unsafe { _mm256_loadu_ps(x.as_ptr()) };
+            // When the first operand is not a number the second one is the result, as with `f32::max`.
+            most = _mm256_max_ps(_mm256_and_ps(*part, no_sign), most);
+        }
+        let mut lanes = [0f32; 8];
+        // SAFETY: `lanes` has room for the 8 numbers.
+        unsafe { _mm256_storeu_ps(lanes.as_mut_ptr(), most) };
+        let d = lanes.iter().fold(0f32, |m, v| m.max(*v)) / 127.0;
+        let id = if d != 0.0 { 1.0 / d } else { 0.0 };
+        out[..2].copy_from_slice(&super::f32_to_f16(d).to_le_bytes());
+
+        let id = _mm256_set1_ps(id);
+        // The largest number below one half. Adding it with the sign of the number and cutting off the fraction rounds
+        // half away from zero, like `f32::round`; one half itself would round 0.49999997 up.
+        let half = _mm256_set1_ps(0.5f32.next_down());
+        let (low, high) = (_mm256_set1_ps(-127.0), _mm256_set1_ps(127.0));
+        let mut steps = [_mm256_setzero_si256(); 4];
+        for (steps, part) in steps.iter_mut().zip(parts) {
+            let v = _mm256_mul_ps(part, id);
+            let half = _mm256_or_ps(_mm256_andnot_ps(no_sign, v), half);
+            let v = _mm256_round_ps::<{ _MM_FROUND_TO_ZERO | _MM_FROUND_NO_EXC }>(_mm256_add_ps(
+                v, half,
+            ));
+            let v = _mm256_min_ps(high, _mm256_max_ps(low, v));
+            // Not a number becomes 0, as with `as i8`.
+            let v = _mm256_and_ps(v, _mm256_cmp_ps::<_CMP_ORD_Q>(v, v));
+            *steps = _mm256_cvttps_epi32(v);
+        }
+        let bytes = _mm256_packs_epi16(
+            _mm256_packs_epi32(steps[0], steps[1]),
+            _mm256_packs_epi32(steps[2], steps[3]),
+        );
+        // The packs work inside each half of the register, so the groups of four bytes come out as 0 2 4 6 1 3 5 7.
+        let bytes = _mm256_permutevar8x32_epi32(bytes, _mm256_setr_epi32(0, 4, 1, 5, 2, 6, 3, 7));
+        // SAFETY: `out[2..]` is 32 bytes.
+        unsafe { _mm256_storeu_si256(out[2..].as_mut_ptr().cast(), bytes) };
+    }
+
     #[target_feature(enable = "avx2")]
     unsafe fn dequant_q4_0_avx2(data: &[u8], n: usize, out: &mut [f32]) {
         let mask_lo = _mm_set1_epi8(0x0f);
@@ -996,66 +1135,6 @@ mod simd_x86 {
             let hi1 = _mm256_sub_epi32(_mm256_cvtepu8_epi32(_mm_srli_si128(hi, 8)), bias);
             _mm256_storeu_ps(y.add(16), _mm256_mul_ps(_mm256_cvtepi32_ps(hi0), vd));
             _mm256_storeu_ps(y.add(24), _mm256_mul_ps(_mm256_cvtepi32_ps(hi1), vd));
-        }
-    }
-
-    #[target_feature(enable = "avx2")]
-    unsafe fn dequant_q4_k_avx2(data: &[u8], n: usize, out: &mut [f32]) {
-        let mask_lo = _mm256_set1_epi8(0x0f);
-        for bi in 0..n / 256 {
-            let b = &data[bi * 144..(bi + 1) * 144];
-            let d = h(b, 0);
-            let dmin = h(b, 2);
-            let scales = &b[4..16];
-            let qs = &b[16..144];
-            let y = out.as_mut_ptr().add(bi * 256);
-            let mut is = 0usize;
-            for j in (0..256).step_by(64) {
-                let (sc1, m1) = super::scale_min_k4(is, scales);
-                let (sc2, m2) = super::scale_min_k4(is + 1, scales);
-                is += 2;
-                let vd1 = _mm256_set1_ps(d * sc1 as f32);
-                let vm1 = _mm256_set1_ps(-(dmin * m1 as f32));
-                let vd2 = _mm256_set1_ps(d * sc2 as f32);
-                let vm2 = _mm256_set1_ps(-(dmin * m2 as f32));
-
-                let q = _mm256_loadu_si256(qs.as_ptr().add(j / 2) as *const __m256i);
-                let lo = _mm256_and_si256(q, mask_lo);
-                let hi = _mm256_and_si256(_mm256_srli_epi16(q, 4), mask_lo);
-
-                let lo_low = _mm256_castsi256_si128(lo);
-                let lo_high = _mm256_extracti128_si256(lo, 1);
-                let hi_low = _mm256_castsi256_si128(hi);
-                let hi_high = _mm256_extracti128_si256(hi, 1);
-
-                for (k, v128) in [
-                    lo_low,
-                    _mm_srli_si128(lo_low, 8),
-                    lo_high,
-                    _mm_srli_si128(lo_high, 8),
-                ]
-                .into_iter()
-                .enumerate()
-                {
-                    let f = _mm256_cvtepi32_ps(_mm256_cvtepu8_epi32(v128));
-                    _mm256_storeu_ps(y.add(j + k * 8), _mm256_add_ps(_mm256_mul_ps(f, vd1), vm1));
-                }
-                for (k, v128) in [
-                    hi_low,
-                    _mm_srli_si128(hi_low, 8),
-                    hi_high,
-                    _mm_srli_si128(hi_high, 8),
-                ]
-                .into_iter()
-                .enumerate()
-                {
-                    let f = _mm256_cvtepi32_ps(_mm256_cvtepu8_epi32(v128));
-                    _mm256_storeu_ps(
-                        y.add(j + 32 + k * 8),
-                        _mm256_add_ps(_mm256_mul_ps(f, vd2), vm2),
-                    );
-                }
-            }
         }
     }
 }
@@ -1081,6 +1160,63 @@ mod tests {
         assert_eq!(f16_to_f32(f32_to_f16(1e9)), f32::INFINITY);
         assert_eq!(f16_to_f32(0x3c00), 1.0);
         assert_eq!(f32_to_f16(1.0), 0x3c00);
+    }
+
+    #[test]
+    fn q8_0_encoder_gives_the_same_bits_with_and_without_avx2() {
+        let mut state = 0x9e37_79b9_7f4a_7c15u64;
+        let mut next = || {
+            state ^= state << 13;
+            state ^= state >> 7;
+            state ^= state << 17;
+            state
+        };
+        let special = [
+            0.0,
+            -0.0,
+            f32::NAN,
+            f32::INFINITY,
+            f32::NEG_INFINITY,
+            f32::MIN_POSITIVE,
+            1e-45,
+            -1e-40,
+            f32::MAX,
+        ];
+        for round in 0..20_000u32 {
+            let mut x = [0f32; 32];
+            for v in &mut x {
+                *v = match round % 4 {
+                    // Any bits at all.
+                    0 => f32::from_bits(next() as u32),
+                    // Numbers of one size.
+                    1 => (next() % 20_001) as f32 / 10_000.0 - 1.0,
+                    // Halves between two steps and their neighbours, where rounding decides.
+                    2 => {
+                        let half = (next() % 254) as f32 - 127.0 + 0.5;
+                        match next() % 3 {
+                            0 => half,
+                            1 => half.next_up(),
+                            _ => half.next_down(),
+                        }
+                    }
+                    _ => (next() % 255) as f32 * 1e-3,
+                };
+            }
+            match round % 4 {
+                // The largest magnitude is 127, so the step is exactly 1.
+                2 => x[(next() % 32) as usize] = 127.0,
+                3 => x[(next() % 32) as usize] = special[(next() % special.len() as u64) as usize],
+                _ => {}
+            }
+            let mut want = [0u8; 34];
+            quantize_q8_0_block(&x, &mut want);
+            assert_eq!(quantize_q8_0(&x).unwrap(), want, "{x:?}");
+        }
+        for (numbers, bytes) in [(31, 34), (32, 33), (32, 68), (64, 34)] {
+            let (x, mut out) = (vec![1f32; numbers], vec![0u8; bytes]);
+            assert!(quantize_q8_0_into(&x, &mut out).is_err());
+            assert!(quantize_q4_0_into(&x, &mut out).is_err());
+        }
     }
 
     #[test]

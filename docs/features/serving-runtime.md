@@ -111,7 +111,11 @@ streaming), so the output text and finish reason are the same.
 `NEXUS_SPEC_DRAFT` (1..=64 draft length); invalid values keep the defaults. While `NEXUS_SPECULATIVE` is not set, the
 saved setting `speculative_decoding` (`POST /v1/nexus/runtime/config`, or the desktop's Auto panel) turns
 `prompt-lookup` on or off from the next request on; `NEXUS_SPECULATIVE=off` wins over it. It does nothing while
-continuous batching is on, because the batching scheduler never drafts. Responses and `run --json` carry a
+continuous batching is on, because the batching scheduler never drafts. It drafts only for answers at temperature 0.
+The Auto panel turns it on when the computer waits for its memory: the runtime notes how fast its last answers were
+written (three answers of 17 tokens or more, on the CPU, by a model that reads 256 MiB or more per token), measures the
+memory bandwidth once, and compares both. From 65 % of the bandwidth on, drafting is switched on. Before that the panel says
+what is still missing. Only numbers are kept, in memory, until the runtime stops (`crates/nexus-runtime/src/decode_rate.rs`). Responses and `run --json` carry a
 `speculative` object: `rounds`, `proposed`, `accepted`, `rolled_back`, `auto_off`.
 
 **Auto-off (AR-10, 2026-12-06).** After a session has proposed 24 draft tokens, if fewer than 15% were accepted it
@@ -193,7 +197,7 @@ budget).
 | `NEXUS_BATCH_MAX_RUNNING` | 8 | requests advanced per tick (1..=128) |
 | `NEXUS_BATCH_MAX_QUEUED` | 128 | waiting requests before new ones are refused (1..=1024) |
 | `NEXUS_BATCH_KV_TOKENS` | 65536 | total KV budget in tokens, rounded to 16-token pages (64..=4194304) |
-| `NEXUS_BATCH_PREFILL_CHUNK` | 32 | prompt tokens prefilled per request per tick (1..=4096) |
+| `NEXUS_BATCH_PREFILL_CHUNK` | 32 | prompt tokens prefilled per request per tick (1..=4096). A model larger than half the memory reads at least one whole pass per tick, up to 512 tokens, because every pass may read its weights from the disk again ([how prompts are read](prompt-blocks.md)) |
 | `NEXUS_BATCH_PREFILL_BUDGET` | 0 (off) | AR-18, opt-in: prompt tokens prefilled per tick across ALL requests, first come first served (0..=65536; 0 = only the per-request chunk). Measured with 4 long prompts arriving while one answer streams (Qwen2.5-0.5B, 4 vCPU), budget 32: the streaming answer took 41 s instead of 71 s, its longest stall fell from 51 s to 15 s, and the 4 prompts finished one after another (19/37/53/68 s, mean 44 s) instead of all at 67 s ([before](../../HistoryTest/runs/2026-12-06_111822Z_runtime-ar18-probe_bfe25cd/RUN.md), [after](../../HistoryTest/runs/2026-12-06_112426Z_runtime-ar18-probe_6e732fd/RUN.md)). Outputs unchanged (test `global_prefill_budget_keeps_outputs`). Security: bounds work per tick (CWE-400). |
 
 | `NEXUS_BATCH_ADMIT` | shortest | R9 (2026-12-07): which waiting request gets the next free slot. `shortest` (default): the shortest prompt, except that a preempted request, or one passed over 8 times, goes first in queue order (no starvation). `fifo`: arrival order (the old behaviour). Measured with 2 running slots, 4 long prompts then 8 short ones (Qwen2.5-0.5B, 4 vCPU): short requests finished in 11.3-11.5 s on average instead of 73-78 s (p95 20-21 s instead of 75-79 s); long requests and total time unchanged ([A/B](../../HistoryTest/runs/2026-12-07_080500Z_runtime-admission_6d02d02/RUN.md); confirmed on the default build: 14.6 s against 89.4 s, [run](../../HistoryTest/runs/2026-12-07_082800Z_runtime-admission_777042b/RUN.md)). |
@@ -303,12 +307,15 @@ decoding requests).
 the batch while it is hot in cache, using the same per-row kernels as the single-vector path, so every output is
 bit-identical to `forward_token`. Threads split disjoint row ranges as in section 1. Items of the same sequence appear
 in position order and share its KV cache: the Q/K/V of all items are computed first, then each item appends its key and
-attends over the prefix (`attn_post_qkv`, the same code the single-token path uses). Models that are not dense attention
-(MoE, SSM) or use the GPU path fall back to one `forward_token` per item. `GenSession::step` is split into
+attends over the prefix (`attn_post_qkv`, the same code the single-token path uses). Mixture-of-experts models group the
+items by expert, so each chosen expert is read once ([how prompts are read](prompt-blocks.md)). Models with recurrent layers
+other than Gated DeltaNet (Mamba, short convolutions), or with tensors on a GPU, fall back to one `forward_token` per
+item. `GenSession::step` is split into
 `begin_step` / `complete_step` so the scheduler can run many sessions' steps in one `forward_batch`.
 
 ### How it is secure
-Batch size is capped (`MAX_BATCH_ITEMS` = 128, CWE-400); token ids, positions and state indices are validated before any
+Batch size is capped (`MAX_BATCH_ITEMS` = 128, and `MAX_PROMPT_BLOCK` = 512 for the prompt of one sequence, CWE-400); token
+ids, positions and state indices are validated before any
 work (CWE-20, CWE-125, ASVS V5.1); results equal the serial path bit for bit, so batching cannot change an answer or
 leak one request's data into another (each item only touches its own state; tested). `NEXUS_BATCHED_FORWARD=0` switches
 it off.
@@ -367,8 +374,8 @@ Runs: [`2026-11-28_164451Z_runtime-health-probe_d74bd20`](../../HistoryTest/runs
 Chat requests often start with the same long system prompt. Recomputing its KV for every request wastes the most
 expensive part of a short answer. With `NEXUS_PREFIX_CACHE=<entries>` (0..=64) the engine keeps the KV
 pages of recent prompts and a new session whose prompt starts the same way **shares** those pages and prefills only the
-rest. `NEXUS_PREFIX_CACHE_TOKENS` (default 16384) caps the total cached prompt tokens and `NEXUS_PREFIX_CACHE_MIB`
-(default 512, 16..=65536) caps their bytes (counted as f32 keys and values, an upper bound). A prompt beginning over
+rest. `NEXUS_PREFIX_CACHE_TOKENS` caps the total cached prompt tokens and `NEXUS_PREFIX_CACHE_MIB`
+(16..=65536) caps their bytes (counted as f32 keys and values, an upper bound). A prompt beginning over
 one of these limits is not kept, so the next request with it reads it again. The runtime writes this to its log once per
 loaded model, with the sizes and the limit and without any prompt text.
 
@@ -379,6 +386,26 @@ every turn, so without the cache every turn re-ran the system prompt and all ear
 Q8_0 (cloud, 4 vCPU), a 5-turn chat after a ~870-token system prompt: time to first token of turns 2-5 went from
 7.4-9.0 s to 0.44-0.56 s, same tokens ([run](../../HistoryTest/runs/2026-12-07_082137Z_runtime-latency_f2a6568/RUN.md)).
 Changing the KV page format (`set_kv_store`) drops cached prefixes. `NEXUS_PREFIX_CACHE=0` turns it off.
+
+**Room for long agent sessions (`BML-7`).** A coding agent sends its whole history again with every turn, and 512 MiB
+holds only about 2,300 tokens of Qwen3-0.6B or 9,300 tokens of Qwen2.5-1.5B. A longer history was read again each time.
+The server now sizes the two limits itself, unless the variables set them:
+
+| Case | Byte limit | Token limit |
+|---|---|---|
+| The model's weights are at most half of the memory | one eighth of the memory, 512 MiB to 8 GiB | 131,072 |
+| The weights are over half of the memory, or the memory size is unknown | 512 MiB | 131,072 |
+| Library use | 512 MiB | 16,384 |
+
+The memory size is the one of the container or service where there is a smaller limit ([memory limits](memory-limits.md)).
+While the computer has less than 2 GiB of free memory, the cache goes back to 512 MiB at its next change. The limits are
+per loaded model: several loaded models can each use their own. The free memory is only looked at when the cache changes,
+so memory taken by another program in between is not given back before the next request. `NEXUS_PREFIX_CACHE_MIB=512`
+gives the old limit. `/api/ps` shows `cached_bytes`, `limit_bytes` and `limit_tokens`.
+
+Measured on the cloud machine with Qwen3-0.6B Q8_0 and a history of 4,382 tokens: the second turn took 58 to 106 seconds
+before (nothing was kept) and 1.4 to 1.7 seconds after, with the same answers
+([run](../../HistoryTest/runs/2026-12-26_221034Z_runtime-bml_fca0249/RUN.md)).
 
 **Callers that must stay apart.** Kept prompts are matched by their tokens alone. Someone who can time an answer could
 learn from a fast one that another caller sent the same beginning (CWE-524, CWE-208).
@@ -409,7 +436,7 @@ cache (an `Arc` clone per page, no copy). `begin_session` finds the entry with t
 prefilling after it. Appending to a shared page copies it first (copy-on-write), so no session can change another's
 cache. Only attention-only models take part (an SSM state cannot be shared page-wise). Works in the serial path, in
 the batching scheduler and after a preemption restart. Counters: `/api/ps` -> `nexus_serving.prefix_cache`
-(`entries`, `cached_tokens`, `hits`, `misses`, `reused_tokens`, `late_hits`, and the AR-20 counters below).
+(`entries`, `cached_tokens`, `cached_bytes`, `limit_bytes`, `limit_tokens`, `hits`, `misses`, `reused_tokens`, `late_hits`, and the AR-20 counters below).
 
 **Late lookup (`AR-02`, 2026-12-06, from Arena's `arena-nexus-engine` chapter 53 patch B).** When two requests with
 the same long prompt start together, both miss the cache at creation. A session that missed now checks the cache once
@@ -481,6 +508,24 @@ AR-20: [`2026-12-07_074000Z_runtime-prefix-instrumentation_bb30674`](../../Histo
 (counters on a cold burst), [`2026-12-07_075000Z_runtime-prefix-flights_e2383b9`](../../HistoryTest/runs/2026-12-07_075000Z_runtime-prefix-flights_e2383b9/RUN.md)
 (flights off 84.8/87.6 s, on 12.7/13.8 s), [`2026-12-07_075221Z_runtime-prefix-flights_e2383b9`](../../HistoryTest/runs/2026-12-07_075221Z_runtime-prefix-flights_e2383b9/RUN.md)
 (runtime_integration 65 passed, 0 failed, 3 ignored).
+
+### Attention over the shared prefix is computed once (RTM-10, 2026-12-26)
+
+Sessions that share prefix pages used to read those pages once per session in every decode step. For a small batch the
+runtime judged the work too small for its shared path, because it counted only the new tokens. It now counts the tokens
+each session already holds. With enough work, all sessions of a step go through one pass that reads each shared page
+once for all of them. Every number is the same, bit for bit.
+
+Qwen2.5-0.5B Q8_0, 4,096 shared tokens, one decode step, cloud, 4 vCPU ([run](../../HistoryTest/runs/2026-12-26_175528Z_runtime_920c0dd/RUN.md)):
+
+| Sessions | Before | Now | Faster |
+|---|---|---|---|
+| 1 | 45.1 ms | 44.7 ms | 1.0x |
+| 2 | 105.9 ms | 94.6 ms | 1.1x |
+| 4 | 227.2 ms | 110.3 ms | 2.1x |
+| 8 | 297.2 ms | 146.2 ms | 2.0x |
+
+On by default. `NEXUS_PREFILL_ATTN_ITEMS=0` gives the old path for comparison.
 
 ## 9. Supervisor isolation profiles and the orphan sweep - implemented, tested with real processes
 

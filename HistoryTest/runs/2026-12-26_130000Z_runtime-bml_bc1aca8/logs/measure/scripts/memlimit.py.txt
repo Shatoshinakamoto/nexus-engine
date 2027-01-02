@@ -1,0 +1,35 @@
+#!/usr/bin/env python3
+"""Throwaway (BML-13): read one prompt with limited memory, one token at a time against in blocks.
+
+Each run starts with the model file dropped from the page cache and runs in a child memory group of our own group, so
+that the program and the file pages it reads share LIMIT_GB. Prints seconds, disk bytes and page faults that waited for
+the disk. Usage: memlimit.py LIMIT_GB LAT_TOKENS MODE... (mode: one|block, optionally +ENV=VALUE)
+"""
+import json, os, resource, subprocess, sys, time
+limit, tokens, modes = float(sys.argv[1]), sys.argv[2], sys.argv[3:]
+model = os.environ.get("M", "/home/user/bml6models/dsv2lite-q4km.gguf")
+binary = os.environ.get("BIN", "/home/user/nexus-engine/target/release/examples/latency_lab")
+own = "/sys/fs/cgroup/memory" + next(l.split(":")[2].strip() for l in open("/proc/self/cgroup") if ":memory:" in l)
+group = own + "/bml13"
+os.makedirs(group, exist_ok=True)
+def put(name, value):
+    with open(f"{group}/{name}", "w") as f: f.write(str(value))
+put("memory.limit_in_bytes", int(limit * 2**30))
+for mode in modes:
+    kind, *extra = mode.split("+")
+    fd = os.open(model, os.O_RDONLY); os.posix_fadvise(fd, 0, 0, os.POSIX_FADV_DONTNEED); os.close(fd)
+    env = {k: v for k, v in os.environ.items() if not k.startswith(("NEXUS_", "LAT_"))}
+    env.update(NEXUS_KQUANT_NATIVE="1", NEXUS_LAYER_PROFILE="1", LAT_ONLY="prefill", LAT_TOKENS=tokens,
+               NEXUS_BATCHED_FORWARD="1" if kind == "block" else "0")
+    env.update(e.split("=", 1) for e in extra)
+    put("memory.max_usage_in_bytes", 0)
+    before = resource.getrusage(resource.RUSAGE_CHILDREN)
+    t = time.time()
+    p = subprocess.run([binary, model, "1"], env=env, capture_output=True, text=True,
+                       preexec_fn=lambda: put("cgroup.procs", os.getpid()))
+    after = resource.getrusage(resource.RUSAGE_CHILDREN)
+    line = p.stdout.replace("\n", "") or p.stderr[-300:]
+    prof = [l for l in p.stderr.splitlines() if "layer_profile" in l]
+    peak = int(open(f"{group}/memory.max_usage_in_bytes").read()) / 2**30
+    print(f"limit {limit} GB, {mode}: {line} wall {time.time()-t:.0f}s disk {(after.ru_inblock-before.ru_inblock)*512/2**30:.1f} GiB "
+          f"majflt {after.ru_majflt-before.ru_majflt} peak {peak:.1f} GiB {prof[0][16:120] if prof else ''}", flush=True)

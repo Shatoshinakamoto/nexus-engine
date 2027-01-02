@@ -11,7 +11,7 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { CAPABILITY_OPTIONS, cleanSavedSearches, priceText, FORMAT_OPTIONS, isNewSince, loadAcceptedLicences, loadSavedSearches, paramsText, parseBillions, SORT_OPTIONS, storeAcceptedLicences, storeSavedSearches, DISCOVER_SOURCES, mergeSourceResults, sourceLabel, exactFitText, FIT_CONTEXTS, MAX_MODEL_YAML_BYTES, modelYamlFacts, fitTone, formFromSettings, gb, jobActions, jobText, settingsChips, settingsFromForm } from "../src/lib/hubModels.ts";
+import { CAPABILITY_OPTIONS, cleanSavedSearches, priceText, FORMAT_OPTIONS, isNewSince, loadAcceptedLicences, loadSavedSearches, paramsText, parseBillions, SORT_OPTIONS, storeAcceptedLicences, storeSavedSearches, chatSettings, savedFor, DISCOVER_SOURCES, mergeSourceResults, sourceLabel, exactFitText, FIT_CONTEXTS, MAX_MODEL_YAML_BYTES, modelYamlFacts, fitTone, formFromSettings, gb, jobActions, jobText, settingsChips, settingsFromForm } from "../src/lib/hubModels.ts";
 import { MIN_FREE_OS_RAM_BYTES, cpuText, extractBuildSha, memText, ramFloorStatus, soonestUnloadMinutes } from "../src/layout/StatusBar.tsx";
 import { DEVELOPER_ONLY_VIEWS, normalizeLayoutPrefs, showsAdvanced, showsDeveloper, visibleNavItems } from "../src/lib/layoutPrefs.ts";
 import { createMockHub, readLinkDemo } from "../src/bridge/mockHub.ts";
@@ -404,6 +404,26 @@ test("Kaggle source is search-only and links out to an allow-listed page", async
   assert.ok(!isAllowedExternal("https://kaggle.com.evil.example/models/x"));
   const src = (await import("node:fs")).readFileSync(new URL("../src/components/ModelDiscover.tsx", import.meta.url), "utf8");
   assert.match(src, /s\.value !== "cloud" && s\.value !== "kaggle"/, "Kaggle is excluded from the All search");
+});
+
+// The settings saved per model in My Models reach the chat (they were saved and never used).
+test("the chat uses the model's saved settings until the person types others", () => {
+  const none = { temperature: null, topP: null, systemPrompt: null };
+  const saved = { temperature: 0.1, topP: 0.5, systemPrompt: "Answer in French." };
+  assert.deepEqual(chatSettings(none, saved, 0.7), { temperature: 0.1, topP: 0.5, systemPrompt: "Answer in French." });
+  assert.deepEqual(chatSettings(none, undefined, 0.7), { temperature: 0.7, topP: 0.92, systemPrompt: "" });
+  // Typed values win, also an emptied system prompt; 0 is a real temperature.
+  assert.deepEqual(chatSettings({ temperature: "0", topP: "1", systemPrompt: "" }, saved, 0.7), { temperature: 0, topP: 1, systemPrompt: "" });
+  // Out of range or no number: the temperature falls back, top-p is left out of the request.
+  assert.deepEqual(chatSettings({ temperature: "9", topP: "abc", systemPrompt: null }, saved, 0.7), { temperature: 0.1, topP: undefined, systemPrompt: "Answer in French." });
+});
+
+test("saved settings are found under the names the lists use, never on the object itself", () => {
+  const all = { "tiny.nxm": { temperature: 0.2 }, "llama3.2:latest": { topP: 0.4 } };
+  assert.equal(savedFor(all, "tiny")?.temperature, 0.2);
+  assert.equal(savedFor(all, "llama3.2")?.topP, 0.4);
+  assert.equal(savedFor(all, "other"), undefined);
+  assert.equal(savedFor(all, "constructor"), undefined);
 });
 
 // The texts next to the source buttons must say what the search does: "All sources" asks three catalogs, not every

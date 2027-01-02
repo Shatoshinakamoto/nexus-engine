@@ -1,0 +1,9 @@
+baseline f32 against f16:
+ context  depth  baseline  candidate  kv_bytes
+    2000    50%       yes        yes     50.2%
+baseline found 1, candidate found 1, lost 0
+baseline f32 against int8c:
+ context  depth  baseline  candidate  kv_bytes
+    2000    50%       yes        yes     27.3%
+baseline found 1, candidate found 1, lost 0
+PASS

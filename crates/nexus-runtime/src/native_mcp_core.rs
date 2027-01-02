@@ -1,3 +1,4 @@
+//! **Not connected (PRC-78):** no program, route or page uses this module yet; only its tests or examples do.
 // =============================================================================
 // File: crates/nexus-runtime/src/native_mcp_core.rs
 // Purpose: NMCP-04 (U37) — clean-room core native Rust MCP tool pack handlers:

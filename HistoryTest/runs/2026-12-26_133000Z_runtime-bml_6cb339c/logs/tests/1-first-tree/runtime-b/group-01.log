@@ -1,0 +1,147 @@
+
+running 1 test
+test nxdb48_one_round_scores_caps_and_rollback ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 1 test
+test distilled_pages_answer_repeats_instead_of_the_teacher ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 1 test
+test quick_model_heal_vs_best_source_and_scratch ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 1 test
+test nxdb80_repack_keeps_kquant_and_lowbit_when_switch_on_and_preserves_default ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.36s
+
+
+running 1 test
+test api_chat_gets_nxdb_store_context ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+
+running 4 tests
+test non_model_folder_is_refused ... ok
+test nxdb75_bench_pick_discovers_nxdb_model_folder_without_hashing_layers ... ok
+test nxdb_model_folder_loads_bit_identical_to_source_gguf ... ok
+test open_if_direct_accepts_nxdb_model_folder ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s
+
+
+running 5 tests
+test dense_every_transcode_policy ... ok
+test gemma4_moe ... ok
+test moe_architectures ... ok
+test transformer_variants ... ok
+test qwen35_gated_delta_variants ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.01s
+
+
+running 2 tests
+test a_model_loads_from_an_nxdb_component_of_an_nxm_with_identical_logits ... ok
+test a_real_nexus_file_reads_as_nxdb_extents ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 1 test
+test an_nxdb_folder_keeps_the_vision_projector ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 1 test
+test vision_answers_match_and_the_encoder_runs_once_per_picture ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 1 test
+test update_sign_verify_inspect_and_refusals ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.54s
+
+
+running 1 test
+test pack_unpack_round_trips_round_deltas_shrink_and_tampering_is_refused ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.26s
+
+
+running 1 test
+test streamed_text_carries_a_monotonic_clock_only_when_asked ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.48s
+
+
+running 1 test
+test direct_models_show_and_load_unload_like_ollama ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
+
+
+running 1 test
+test a_streamed_chat_with_tools_is_answered_when_the_turn_is_complete ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.66s
+
+
+running 1 test
+test ordered_reader_is_off_by_default_reads_ahead_and_changes_nothing ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s
+
+
+--- stderr
+warning: unused workspace dependency `nexus-ir`
+  --> Cargo.toml:96:1
+   |
+96 | nexus-ir = { path = "crates/nexus-ir" }
+   | ^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_dependencies` is set to `warn` by default
+help: consider removing the workspace dependency `nexus-ir`
+warning: unused workspace dependency `nexus-proxy`
+  --> Cargo.toml:95:1
+   |
+95 | nexus-proxy = { path = "crates/nexus-proxy" }
+   | ^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `nexus-proxy`
+warning: unused field `authors` in `workspace.package`
+  --> Cargo.toml:88:1
+   |
+88 | authors = ["NEXUS Engine Contributors"]
+   | ^^^^^^^
+   |
+   = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
+help: consider removing the field `workspace.package.authors`
+warning: workspace (manifest) generated 3 warnings
+    Finished `test` profile [unoptimized] target(s) in 0.28s
+     Running tests/nxdb48_selftrain_round_real.rs (/home/user/nexus-engine/target/debug/build/nexus-runtime/ae0dc16639a72051/out/nxdb48_selftrain_round_real-ae0dc16639a72051)
+     Running tests/nxdb49_distil_savings_real.rs (/home/user/nexus-engine/target/debug/build/nexus-runtime/f88040d884cfc91b/out/nxdb49_distil_savings_real-f88040d884cfc91b)
+     Running tests/nxdb49_heal_vs_scratch_real.rs (/home/user/nexus-engine/target/debug/build/nexus-runtime/e6994f13be255e6a/out/nxdb49_heal_vs_scratch_real-e6994f13be255e6a)
+     Running tests/nxdb80_repack_lowbit.rs (/home/user/nexus-engine/target/debug/build/nexus-runtime/6a7685fcc042d554/out/nxdb80_repack_lowbit-6a7685fcc042d554)
+     Running tests/nxdb_api_chat_http.rs (/home/user/nexus-engine/target/debug/build/nexus-runtime/bbccc8928552e09a/out/nxdb_api_chat_http-bbccc8928552e09a)
+     Running tests/nxdb_direct_load.rs (/home/user/nexus-engine/target/debug/build/nexus-runtime/46162326f2195a89/out/nxdb_direct_load-46162326f2195a89)
+     Running tests/nxdb_model_families.rs (/home/user/nexus-engine/target/debug/build/nexus-runtime/f068de90740eb175/out/nxdb_model_families-f068de90740eb175)
+     Running tests/nxdb_nxm_real.rs (/home/user/nexus-engine/target/debug/build/nexus-runtime/68475cadd83bc140/out/nxdb_nxm_real-68475cadd83bc140)
+     Running tests/nxdb_projector_real.rs (/home/user/nexus-engine/target/debug/build/nexus-runtime/eb8c925ed1c33a83/out/nxdb_projector_real-eb8c925ed1c33a83)
+     Running tests/nxdb_vision_cache_real.rs (/home/user/nexus-engine/target/debug/build/nexus-runtime/40e3dd83c4759af4/out/nxdb_vision_cache_real-40e3dd83c4759af4)
+     Running tests/nxu_cli.rs (/home/user/nexus-engine/target/debug/build/nexus-runtime/10afe366bce9059d/out/nxu_cli-10afe366bce9059d)
+     Running tests/nxz_cli.rs (/home/user/nexus-engine/target/debug/build/nexus-runtime/f34952a96195d71a/out/nxz_cli-f34952a96195d71a)
+     Running tests/ogec_text_clock_http.rs (/home/user/nexus-engine/target/debug/build/nexus-runtime/657334af46799b07/out/ogec_text_clock_http-657334af46799b07)
+     Running tests/ollama_direct_compat.rs (/home/user/nexus-engine/target/debug/build/nexus-runtime/6410511608df0089/out/ollama_direct_compat-6410511608df0089)
+     Running tests/ollama_tools_stream_http.rs (/home/user/nexus-engine/target/debug/build/nexus-runtime/f90d0d7bd2e9f68c/out/ollama_tools_stream_http-f90d0d7bd2e9f68c)
+     Running tests/ordered_reader.rs (/home/user/nexus-engine/target/debug/build/nexus-runtime/c4e6ca02ca78a966/out/ordered_reader-c4e6ca02ca78a966)

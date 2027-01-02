@@ -1,0 +1,4 @@
+session 143c23d3c3dd803a (resume with: nexus --resume 143c23d3c3dd803a)
+step 1: Run { argv: ["where.exe", "whoami"] }
+  refused: no sandbox is available on this computer (Linux needs bubblewrap at /usr/bin/bwrap; on Windows NEXUS only has
+ a Job Object, which limits processes and memory, not files or network); --sandbox
