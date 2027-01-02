@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "53298eb35283008eb0d5f9ef5064ec5add10bb8556f6836a9ea761d5533ed49b",
+   "size": 1799
+  },
+  "command.txt": {
+   "sha256": "b98e4bc12e77e83f9a55a5f66acf62f8b2ebf3ab8c0087237a163e307767d8b8",
+   "size": 527
+  },
+  "environment.md": {
+   "sha256": "ad60ac17bf65c12d9f998e98e83182042438b552d7b5db740cc382b60c4905c2",
+   "size": 193
+  },
+  "logs/output.log": {
+   "sha256": "1928f24f53214571d505edeb81a737ebdcc3a2ccdee433e9beb224d0aeb60748",
+   "size": 61618
+  },
+  "results/summary.txt": {
+   "sha256": "5daa8c900aab5d3a08427f19f3e5ad456d5474319e479737f1ca284cd77c2ddc",
+   "size": 246
+  }
+ },
+ "previous": {
+  "manifest_sha256": "18a752c5fc4fe72e5ae4778352b02d16d8ee76e2bb03a5582dba77c592763c24",
+  "run_id": "2026-12-26_183606Z_e2e_85fcc6b"
+ },
+ "run": {
+  "area": "e2e",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "fdb4fbfc1933cdbfd80f9807997504fce15a8e8e",
+  "count_unit": "tests",
+  "date_utc": "2026-12-26T18:38:03Z",
+  "dirty": false,
+  "duration_s": 50.9,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-26_183803Z_e2e_fdb4fbf",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 121,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Update all project sites and visual labs",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Rest of the js job and the four end-to-end tiers, after the roadmap link and the contract test were repaired",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

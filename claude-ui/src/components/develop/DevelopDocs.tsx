@@ -106,6 +106,17 @@ export default function DevelopDocs(props: DevPanelProps) {
             <Input aria-label="Folder path" value={attachPath} maxLength={4096} onChange={(e) => setAttachPath(e.target.value)} placeholder="Full path of the project folder" />
             <Button
               size="sm"
+              variant="ghost"
+              icon="folder"
+              onClick={async () => {
+                const r = await bridge.dialog.pickFolder();
+                if (!r.cancelled && r.paths[0]) setAttachPath(r.paths[0]);
+              }}
+            >
+              Browse…
+            </Button>
+            <Button
+              size="sm"
               disabled={!attachPath.trim()}
               onClick={async () => {
                 // SECURITY: the app asks in a native dialog before the folder is attached (workspace.attach).
@@ -337,7 +348,7 @@ export default function DevelopDocs(props: DevPanelProps) {
             </div>
           </Card>
 
-          <Card title={`Layout check: ${view.findingCount} finding${view.findingCount === 1 ? "" : "s"}`} subtitle="What is missing or out of date in the docs layout (DK-C01..DK-C09).">
+          <Card title={`Layout check: ${view.findingCount} finding${view.findingCount === 1 ? "" : "s"}`} subtitle="What is missing or out of date in the docs layout.">
             {view.findings.length ? (
               <ul className="small" aria-label="Findings">
                 {view.findings.slice(0, 100).map((f, i) => (

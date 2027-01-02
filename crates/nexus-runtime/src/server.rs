@@ -100,13 +100,36 @@ impl Default for ServerConfig {
     }
 }
 
+/// Fields of [`RuntimeTuningConfig`] that are saved and shown but that no code reads when a model runs. Every answer
+/// that returns the settings lists them, so nobody takes a stored number for a working limit.
+pub const RUNTIME_SETTINGS_NOT_USED_YET: [&str; 8] = [
+    "compute_backend",
+    "kv_cache_dtype",
+    "context_tokens",
+    "batch_size",
+    "ram_budget_mb",
+    "gpu_offload_pct",
+    "mmap_lookahead_horizon_k",
+    "zero_skipping_enabled",
+];
+
+/// The runtime settings a person can save (`/v1/nexus/runtime/config`). What they change today: the `default_*` fields
+/// fill in what a request leaves out, `threads` and `speculative_decoding` do what is written at them, `active_mode`
+/// and `quality_tier` are labels in answers, and `model_size_b_hint` is the size the suggestions are made for. The
+/// rest is saved and nothing reads it: [`RUNTIME_SETTINGS_NOT_USED_YET`].
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct RuntimeTuningConfig {
     pub active_mode: crate::ModelExecutionMode,
     pub quality_tier: String,
     pub compute_backend: String,
     pub kv_cache_dtype: String,
+    /// Threads one calculation shares, from the next start on ([`crate::set_saved_matvec_threads`]); it counts only
+    /// when `threads_set` is true and neither `--cpu-threads` nor the environment gives a count.
     pub threads: usize,
+    /// True once a person saved a thread count, by hand or with suggested settings. State files written before this
+    /// field existed read as `false`, so the example value 4 in them never slows a computer down.
+    #[serde(default)]
+    pub threads_set: bool,
     pub context_tokens: usize,
     pub batch_size: usize,
     pub ram_budget_mb: u64,
@@ -117,6 +140,8 @@ pub struct RuntimeTuningConfig {
     pub default_top_p: f32,
     pub default_max_tokens: usize,
     pub default_repetition_penalty: f32,
+    /// Prompt-lookup drafting for greedy answers from the next request on, while `NEXUS_SPECULATIVE` is not set
+    /// ([`NexusEngine::set_saved_speculation`]). The answer is the same with it on or off.
     pub speculative_decoding: bool,
     pub zero_skipping_enabled: bool,
     pub model_size_b_hint: Option<f64>,
@@ -131,6 +156,7 @@ impl Default for RuntimeTuningConfig {
             compute_backend: "auto".to_string(),
             kv_cache_dtype: "q8_0".to_string(),
             threads: 4,
+            threads_set: false,
             context_tokens: 4096,
             batch_size: 128,
             ram_budget_mb: 2048,
@@ -260,6 +286,15 @@ impl Drop for LoadTurn<'_> {
     }
 }
 
+/// What an unload did (see `RuntimeAppState::unload_engine`).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub(crate) struct Unloaded {
+    /// The model was in memory.
+    pub was_loaded: bool,
+    /// A request still holds it; its memory is freed when that request ends.
+    pub in_use: bool,
+}
+
 /// Shared runtime state held by the Axum router.
 pub struct RuntimeAppState {
     pub models_dir: PathBuf,
@@ -271,7 +306,7 @@ pub struct RuntimeAppState {
     pub(crate) load_flights: std::sync::Mutex<HashMap<String, Arc<tokio::sync::Mutex<()>>>>,
     /// AR-01 counters: loads actually started, and requests that waited for another request's load.
     pub(crate) load_flight_counts: (std::sync::atomic::AtomicU64, std::sync::atomic::AtomicU64),
-    /// RTM-9: one memory budget across loaded models (`NEXUS_RESIDENCY_BUDGET_MB`, off by default).
+    /// RTM-9: one memory budget across loaded models (`NEXUS_RESIDENCY_BUDGET_MB`, by default 60 % of the RAM).
     pub residency: crate::residency::ResidencyState,
     pub cognitive_git: RwLock<crate::fourth_mode::CognitiveGitRepo>,
     /// Fourth mode cognitive workspace (CAP-401/527..529): branchable SQLite database and KV
@@ -281,6 +316,8 @@ pub struct RuntimeAppState {
         tokio::sync::Mutex<Option<crate::cognitive_workspace::CognitiveWorkspace>>,
     /// Binary latent thought bus (CAP-543): in-memory mailboxes for `POST /v1/nexus/latent/exchange`.
     pub latent_bus: std::sync::Mutex<crate::latent_bus::LatentBus>,
+    /// U40 (WAIT-01..05): bounded non-interrupting parallel wait board.
+    pub wait_board: std::sync::Mutex<crate::wait_board::WaitBoard>,
     pub dataset_ledger: RwLock<crate::fourth_mode::NxDatasetLedger>,
     /// Exported ledger rows as a training source (`UNX-FMT-19` / `UNX-D17`);
     /// bounded, in memory only, with the withdraw / output registry.
@@ -385,6 +422,10 @@ pub struct RuntimeAppState {
     /// Passive training (roadmap NT-03b): request activity for the idle gate,
     /// the background loop's latch and its recent outcomes.
     pub passive: Arc<crate::passive_scheduler::PassiveRuntime>,
+    /// Autonomous lessons between the person's models (DST-7): one step at a time, only while the server is idle.
+    pub lessons: Arc<crate::lessons::Lessons>,
+    /// LoRA jobs for other machines (LTS-8): signed here, carried by the person or `p2pai`, checked here.
+    pub lora_orders: Arc<crate::lora_orders::Orders>,
     /// Domain XIV cross-cutting API qualities (idempotency, dry run, receipts, budgets, traces); opt-in per request.
     pub xiv_layer: Arc<crate::xiv_layer::LayerState>,
     /// Domain XIV API-shape columns 1 (schema validation), 13 (SSE / WebSocket progress), 23 (SDK compatibility).
@@ -609,6 +650,15 @@ impl RuntimeAppState {
             cognitive_git: RwLock::new(cognitive_git),
             cognitive_workspace: tokio::sync::Mutex::new(None),
             latent_bus: std::sync::Mutex::new(crate::latent_bus::LatentBus::new()),
+            wait_board: std::sync::Mutex::new(
+                state_file
+                    .as_ref()
+                    .and_then(|p| p.parent())
+                    .map(|dir| dir.join("wait-board.json"))
+                    .filter(|p| p.is_file())
+                    .and_then(|p| crate::wait_board::WaitBoard::load_from_file(&p).ok())
+                    .unwrap_or_default(),
+            ),
             dataset_ledger: RwLock::new(dataset_ledger),
             ledger_exports: RwLock::new(crate::dataset_ledger_export::LedgerExportRegistry::new()),
             produced_components: RwLock::new(
@@ -649,6 +699,17 @@ impl RuntimeAppState {
                 crate::passive_scheduler::PassiveRuntime::disabled()
             } else {
                 crate::passive_scheduler::PassiveRuntime::from_env()
+            }),
+            // Unit tests never read the developer's configuration.
+            lessons: Arc::new(if cfg!(test) {
+                crate::lessons::Lessons::new(None)
+            } else {
+                crate::lessons::Lessons::from_env()
+            }),
+            lora_orders: Arc::new(if cfg!(test) {
+                crate::lora_orders::Orders::new(None)
+            } else {
+                crate::lora_orders::Orders::from_env()
             }),
             retrieval_settings: RwLock::new(initial_retrieval.0),
             retrieval_settings_path: RwLock::new(initial_retrieval.1),
@@ -768,9 +829,12 @@ impl RuntimeAppState {
     /// Loads (or retrieves from cache) a validated `.nexus` model by name.
     pub async fn get_or_load_engine(&self, model_name: &str) -> Result<Arc<NexusEngine>> {
         let clean = validate_model_name(model_name)?;
+        // The saved setting is handed to the engine at every use, so a change counts from the next request on.
+        let draft = self.runtime_config.read().await.speculative_decoding;
         {
             let guard = self.engines.read().await;
             if let Some(eng) = guard.get(&clean) {
+                eng.set_saved_speculation(draft);
                 self.residency.touch(&clean);
                 self.arbiter_touch(&clean);
                 // NTI-34: a use resets the model's idle TTL clock.
@@ -793,6 +857,7 @@ impl RuntimeAppState {
         {
             let guard = self.engines.read().await;
             if let Some(eng) = guard.get(&clean) {
+                eng.set_saved_speculation(draft);
                 self.load_flight_counts
                     .1
                     .fetch_add(1, std::sync::atomic::Ordering::Relaxed);
@@ -803,7 +868,9 @@ impl RuntimeAppState {
         self.load_flight_counts
             .0
             .fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-        self.load_engine_uncached(model_name, clean).await
+        let eng = self.load_engine_uncached(model_name, clean).await?;
+        eng.set_saved_speculation(draft);
+        Ok(eng)
     }
 
     /// UNX-RUN-25: bumps a loaded engine's last-use order in the memory arbiter (the LRU input).
@@ -927,17 +994,134 @@ impl RuntimeAppState {
         Ok(())
     }
 
-    /// Unloads a cached engine (Ollama `keep_alive: 0`, a re-convert under the same name) and releases its
-    /// memory-arbiter reservation (UNX-RUN-25). A model that is not loaded is a no-op.
-    pub(crate) async fn unload_engine(&self, clean: &str) {
-        let removed = self.engines.write().await.remove(clean).is_some();
-        if removed {
-            let _ = self
-                .memory_arbiter
-                .write()
-                .await
-                .release(&engine_arbiter_owner(clean));
+    /// Unloads a cached engine (Ollama `keep_alive: 0`, a re-convert under the same name), releases its
+    /// memory-arbiter reservation (UNX-RUN-25) and gives its memory back to the OS before returning.
+    ///
+    /// `name` may carry a container suffix (`foo.nxm`), as the model lists show it; engines are kept under the name
+    /// without it. Until 2026-12-26 such a name unloaded nothing and the caller was told it had.
+    /// A model that is not loaded is a no-op. A model that is answering leaves the list now and its memory is freed
+    /// when the answer ends.
+    pub(crate) async fn unload_engine(&self, name: &str) -> Unloaded {
+        let clean = validate_model_name(name).unwrap_or_else(|_| name.to_string());
+        let gone = {
+            let mut guard = self.engines.write().await;
+            self.take_engine(&mut guard, &clean).await
+        };
+        crate::model_ttl::forget(&clean);
+        let Some(engine) = gone else {
+            return Unloaded::default();
+        };
+        let in_use = Arc::strong_count(&engine) > 1;
+        crate::memory_release::drop_and_trim(engine).await;
+        Unloaded {
+            was_loaded: true,
+            in_use,
         }
+    }
+
+    /// Takes one engine out of the cache with its bookkeeping. The caller holds the engines write lock and drops the
+    /// engine after releasing it, because freeing gigabytes takes time.
+    async fn take_engine(
+        &self,
+        guard: &mut HashMap<String, Arc<NexusEngine>>,
+        clean: &str,
+    ) -> Option<Arc<NexusEngine>> {
+        let engine = guard.remove(clean)?;
+        self.residency.forget(clean);
+        // An engine loaded while no ceiling was set has no reservation; that is not an error.
+        let _ = self
+            .memory_arbiter
+            .write()
+            .await
+            .release(&engine_arbiter_owner(clean));
+        Some(engine)
+    }
+
+    /// Names of the models that a request holds right now.
+    pub(crate) async fn engines_in_use(&self) -> Vec<String> {
+        let guard = self.engines.read().await;
+        guard
+            .iter()
+            .filter(|(_, e)| Arc::strong_count(e) > 1)
+            .map(|(n, _)| n.clone())
+            .collect()
+    }
+
+    /// Unloads the least recently used model that nobody holds, that is not pinned and that has been idle for at least
+    /// `min_idle`. Returns its name, or `None` when there is none.
+    ///
+    /// SECURITY: chosen and removed under one write lock, so a request cannot take the model in between (CWE-362).
+    pub async fn unload_least_recent_idle(&self, min_idle: std::time::Duration) -> Option<String> {
+        let pinned = self.residency.policy().pinned;
+        let mut guard = self.engines.write().await;
+        let name = guard
+            .iter()
+            .filter(|(n, e)| {
+                Arc::strong_count(e) == 1
+                    && !pinned.contains(*n)
+                    && self.residency.idle_for(n).is_none_or(|d| d >= min_idle)
+            })
+            .map(|(n, _)| (self.residency.last_used(n), n.clone()))
+            .min()?
+            .1;
+        let engine = self.take_engine(&mut guard, &name).await;
+        self.residency.evicted(&name);
+        drop(guard);
+        crate::model_ttl::forget(&name);
+        crate::memory_release::drop_and_trim(engine).await;
+        Some(name)
+    }
+
+    /// RTM-9: takes the idle models out of the cache that must go so that `clean` with `need` bytes fits the shared
+    /// budget. The caller holds the engines write lock and drops what is returned.
+    ///
+    /// SECURITY: a budget that the operator set refuses instead of loading past it (CWE-400 / CWE-770); the default
+    /// budget is soft (`residency.rs`).
+    async fn make_room(
+        &self,
+        guard: &mut HashMap<String, Arc<NexusEngine>>,
+        clean: &str,
+        need: u64,
+    ) -> Result<Vec<Arc<NexusEngine>>> {
+        let policy = self.residency.policy();
+        if policy.budget_bytes.is_none() {
+            return Ok(Vec::new());
+        }
+        let residents: Vec<crate::residency::Resident> = guard
+            .iter()
+            .map(|(n, e)| crate::residency::Resident {
+                name: n.clone(),
+                bytes: e.tier_plan().estimated_ram_footprint_bytes,
+                last_used: self.residency.last_used(n),
+                // The cache holds one handle; any other handle is a request in flight.
+                in_use: Arc::strong_count(e) > 1,
+            })
+            .collect();
+        let evict = policy
+            .plan_evictions(&residents, clean, need)
+            .map_err(|no_room| RuntimeError::Security(no_room.to_string()))?;
+        let mut gone = Vec::with_capacity(evict.len());
+        for n in evict {
+            gone.extend(self.take_engine(guard, &n).await);
+            self.residency.evicted(&n);
+            crate::model_ttl::forget(&n);
+            // Names are validated model names (no paths, CWE-532).
+            eprintln!("[nexus-runtime] residency budget: unloaded idle model {n} to load {clean}");
+        }
+        Ok(gone)
+    }
+
+    /// Makes room BEFORE the weights of `clean` are read, so the old and the new model are never in memory together.
+    /// `weights` is an estimate of what the model will hold; the exact figure is checked again after the load.
+    async fn make_room_before_load(&self, clean: &str, weights: u64) -> Result<()> {
+        let need = crate::hardware::footprint_estimate(weights);
+        let mut guard = self.engines.write().await;
+        let gone = self.make_room(&mut guard, clean, need).await?;
+        drop(guard);
+        if !gone.is_empty() {
+            crate::memory_release::drop_and_trim(gone).await;
+        }
+        Ok(())
     }
 
     /// AR-01: `(loads started, requests that reused another request's load)` since start (tests, diagnostics).
@@ -963,6 +1147,8 @@ impl RuntimeAppState {
         let generation_base: crate::served_model::ServedModel;
         // NXDB-32: the file the model came from, to pick its persistent prefix folder.
         let source_path: Option<PathBuf>;
+        // The source's own name of a directly loaded model, for the list of loaded models.
+        let mut label: Option<String> = None;
         let engine = match resolve_model_path(&self.models_dir, model_name) {
             Ok(path) => {
                 source_path = Some(path.clone());
@@ -976,11 +1162,16 @@ impl RuntimeAppState {
                 // UNX-RUN-25: pre-load fit check against the arbiter's cpu ceiling, before any weight is read.
                 let estimate = std::fs::metadata(&path).map(|m| m.len()).unwrap_or(1);
                 self.arbiter_precheck(&clean, estimate).await?;
-                tokio::task::spawn_blocking(move || NexusEngine::load_universal(&path, budget))
-                    .await
-                    .map_err(|e| {
-                        RuntimeError::InvalidInput(format!("engine load task panicked: {e}"))
-                    })??
+                self.make_room_before_load(&clean, estimate).await?;
+                tokio::task::spawn_blocking(move || {
+                    // SECURITY: the reader's message names the file with its whole path; a client sees the file
+                    // name only (CWE-209).
+                    NexusEngine::load_universal(&path, budget).map_err(|e| e.without_folders(&path))
+                })
+                .await
+                .map_err(|e| {
+                    RuntimeError::InvalidInput(format!("engine load task panicked: {e}"))
+                })??
             }
             // NFL-1: a name that is not a `.nexus` / `.nxm` file may be a GGUF, safetensors, Ollama or LM Studio
             // model listed for direct loading. SECURITY: the name is matched against that listing only, never
@@ -998,8 +1189,17 @@ impl RuntimeAppState {
                 .ok_or(RuntimeError::ModelNotFound(msg))?;
                 let estimate = std::fs::metadata(&m.path).map(|md| md.len()).unwrap_or(1);
                 source_path = Some(m.path.clone());
+                label = Some(m.label.clone());
                 generation_base = crate::served_model::ServedModel::Direct(m.clone());
                 self.arbiter_precheck(&clean, estimate).await?;
+                // A quantised GGUF may be copied into a wider type, so the file size alone can be far too small.
+                let held = {
+                    let m = m.clone();
+                    tokio::task::spawn_blocking(move || crate::direct_load::memory_estimate(&m))
+                        .await
+                        .unwrap_or(estimate)
+                };
+                self.make_room_before_load(&clean, held).await?;
                 tokio::task::spawn_blocking(move || -> Result<NexusEngine> {
                     // LIC-6 (opt-in): same licence gate for direct models; Ollama models by their licence layer.
                     let is_ollama = matches!(m.source, crate::direct_load::DirectSource::Ollama);
@@ -1011,8 +1211,10 @@ impl RuntimeAppState {
                             is_ollama,
                         ),
                     )?;
-                    let file = crate::direct_load::open_direct_model(&dir, &m)?;
-                    NexusEngine::from_direct_file(file, budget)
+                    // SECURITY: as above, no folder of this computer in the answer (CWE-209).
+                    crate::direct_load::open_direct_model(&dir, &m)
+                        .and_then(|file| NexusEngine::from_direct_file(file, budget))
+                        .map_err(|e| e.without_folders(&m.path))
                 })
                 .await
                 .map_err(|e| {
@@ -1029,40 +1231,11 @@ impl RuntimeAppState {
         if let Some(existing) = guard.get(&clean) {
             return Ok(Arc::clone(existing));
         }
-        // RTM-9: keep every loaded model inside one memory budget. Idle (no request holds it), unpinned models are
-        // unloaded least recently used first; if that cannot make room the new model is refused, not loaded past
-        // the budget. SECURITY: CWE-400 / CWE-770; decided under the engines write lock (CWE-362).
-        let policy = self.residency.policy();
-        if policy.budget_bytes.is_some() {
-            let residents: Vec<crate::residency::Resident> = guard
-                .iter()
-                .map(|(n, e)| crate::residency::Resident {
-                    name: n.clone(),
-                    bytes: e.tier_plan().estimated_ram_footprint_bytes,
-                    last_used: self.residency.last_used(n),
-                    // The cache holds one handle; any other handle is a request in flight.
-                    in_use: Arc::strong_count(e) > 1,
-                })
-                .collect();
-            let need = arc.tier_plan().estimated_ram_footprint_bytes;
-            match policy.plan_evictions(&residents, &clean, need) {
-                Ok(evict) => {
-                    for n in evict {
-                        guard.remove(&n);
-                        self.residency.evicted(&n);
-                        // UNX-RUN-25: the unloaded engine's arbiter reservation goes with it.
-                        let _ = self
-                            .memory_arbiter
-                            .write()
-                            .await
-                            .release(&engine_arbiter_owner(&n));
-                        // Names are validated model names (no paths, CWE-532).
-                        eprintln!("[nexus-runtime] residency budget: unloaded idle model {n} to load {clean}");
-                    }
-                }
-                Err(no_room) => return Err(RuntimeError::Security(no_room.to_string())),
-            }
-        }
+        // RTM-9: keep every loaded model inside one memory budget, now with the engine's own figure. Idle (no request
+        // holds it), unpinned models are unloaded least recently used first. SECURITY: CWE-400 / CWE-770; decided
+        // under the engines write lock (CWE-362).
+        let need = arc.tier_plan().estimated_ram_footprint_bytes;
+        let evicted = self.make_room(&mut guard, &clean, need).await?;
         // UNX-RUN-25: the memory arbiter admits the engine (or refuses it) with the engine's own RAM estimate.
         self.arbiter_admit(
             &mut guard,
@@ -1073,10 +1246,14 @@ impl RuntimeAppState {
         // Continuous batching (`NEXUS_BATCHING=1`): requests to this engine go through the KV-budgeted scheduler.
         let batching = crate::serving::BatchingConfig::from_env();
         // LC-40: chats re-send their whole history every turn; reuse the earlier turns' KV (bounded by entries,
-        // tokens and NEXUS_PREFIX_CACHE_MIB). SECURITY: off in the p2p-ai profile, where a hit would leak another
-        // user's prompt prefix through timing (CWE-208); an explicit NEXUS_PREFIX_CACHE wins.
+        // NEXUS_PREFIX_CACHE_TOKENS and NEXUS_PREFIX_CACHE_MIB). SECURITY: off in the p2p-ai profile, where a hit would leak another
+        // user's prompt prefix through timing (CWE-208); an explicit NEXUS_PREFIX_CACHE wins. Ephemeral mode keeps
+        // it off whatever the environment says.
         if crate::engine::server_prefix_cache_default(batching.enabled) {
-            arc.enable_prefix_cache(crate::engine::PREFIX_CACHE_DEFAULT_ENTRIES, 16_384);
+            arc.enable_prefix_cache(
+                crate::engine::PREFIX_CACHE_DEFAULT_ENTRIES,
+                crate::engine::prefix_cache_tokens_from_env(),
+            );
         }
         // NXDB-32 (opt-in, NEXUS_PREFIX_DISK_DIR): keep reused prompt prefixes of this model on disk across restarts.
         // Only where the prefix cache is on; never in the p2p-ai profile (`prefix_disk::forbid`). A folder that
@@ -1103,8 +1280,17 @@ impl RuntimeAppState {
             arc.enable_batching(batching)?;
         }
         guard.insert(clean.clone(), Arc::clone(&arc));
-        drop(guard);
         self.residency.touch(&clean);
+        if let Some(l) = &label {
+            self.residency.set_label(&clean, l);
+        }
+        if let Some(idle) = crate::memory_release::default_idle() {
+            crate::model_ttl::set_default(&clean, idle);
+        }
+        drop(guard);
+        if !evicted.is_empty() {
+            crate::memory_release::drop_and_trim(evicted).await;
+        }
         self.apply_enabled_generation(&clean, generation_base, &arc)
             .await;
         Ok(arc)
@@ -1492,6 +1678,9 @@ pub fn is_management_request(method: &Method, path: &str) -> bool {
 /// nothing that is kept. Whole paths; every other write is management.
 const OPEN_WRITES: &[&str] = &[
     // The APIs of Ollama, LM Studio, OpenAI, Anthropic and the image web UI; their programs know no such token.
+    // `/api/generate` without a prompt loads a model, and with `keep_alive: 0` unloads it. That stays open on purpose:
+    // it is Ollama's way to do it, a caller of this route can load models anyway, and the next request loads the model
+    // again (docs/features/local-request-gate.md, section 6). `/api/v1/models/unload` needs the token.
     "/api/chat",
     "/api/embed",
     "/api/generate",
@@ -1631,10 +1820,15 @@ const MANAGEMENT_READ_EXACT: &[&str] = &[
     "/v1/nexus/adapters/draft",
     // NT-08: network training status shows subscriptions, inbox counters and published update ids.
     "/v1/nexus/network/training",
+    // SECURITY: LTS-8 the orders name the person's models, the machines they trust and one folder (CWE-200).
+    "/v1/nexus/training/orders",
     // NT-05: the generations listing shows which updates each model keeps and which one is enabled.
     "/v1/nexus/adapters/generations",
     // SECURITY: the listing scans the Ollama and LM Studio folders of this machine (CWE-200).
     "/v1/nexus/direct-load/models",
+    // SECURITY: the setting names the person's extra model folders with their full paths, which the settings form
+    // needs to show and save them (CWE-200).
+    "/v1/nexus/direct-load",
     "/v1/nexus/tasks",
     // SECURITY: OGEC-7 generator status shows free memory and usage times; owner's app only (CWE-200).
     "/v1/nexus/generators",
@@ -1661,6 +1855,17 @@ const MANAGEMENT_READ_EXACT: &[&str] = &[
     "/v1/nexus/bench/pick",
     // KNOW-04 (Section A-8): read-only bundled open-knowledge catalog metadata.
     "/v1/nexus/open-knowledge/sources",
+    // U40 / U42: management-gated wait timer reads and starter pack catalog metadata.
+    "/v1/nexus/waits",
+    "/v1/nexus/waits/mcp-tools",
+    "/v1/nexus/packs",
+    "/v1/nexus/packs/llms-txt",
+    "/v1/nexus/toolchains",
+    "/v1/nexus/media-packs",
+    "/v1/nexus/heretic/descriptor",
+    "/v1/nexus/kv-umfs/consent",
+    "/v1/nexus/storage/audit-policy",
+    "/v1/nexus/engine/info",
 ];
 
 /// Management route families for writes (`UNX-API-06`). Since 2026-12-26 every write is management by default, so a new
@@ -1754,6 +1959,10 @@ const MANAGEMENT_PREFIXES: &[&str] = &[
     "/v1/nexus/self-train/",
     // SECURITY: turning passive training on or off for a model is a policy change (CWE-306).
     "/v1/nexus/training/passive",
+    // SECURITY: autonomous lessons train and sign with the person's key, so switching them on needs the token (CWE-306).
+    "/v1/nexus/training/lessons",
+    // SECURITY: an order signs with the person's key and a release sends their data to another machine (CWE-306, AC-4).
+    "/v1/nexus/training/orders",
     // SECURITY: joining a model to network training changes what this machine receives and shares (CWE-306, NT-08).
     "/v1/nexus/network/",
     // SECURITY: swarm settings and the kill switch change what this machine exposes to the internet (CWE-306,
@@ -1789,6 +1998,13 @@ const MANAGEMENT_PREFIXES: &[&str] = &[
     "/v1/nexus/diagnostics/",
     // KNOW-04 (Section A-8): management-gated open-knowledge search/plan preview and read-only SQL check.
     "/v1/nexus/open-knowledge/",
+    // U40 / U42: management-gated wait timers, dynamic pack validation, and SPEC2PROJ DAG planning.
+    "/v1/nexus/waits/",
+    "/v1/nexus/wait-dag/",
+    "/v1/nexus/resilience/",
+    "/v1/nexus/openlife/",
+    "/v1/nexus/packs/",
+    "/v1/nexus/spec2proj/",
     "/v1/nexus/speculative/preview",
     "/v1/nexus/state/",
     // SECURITY: state-patch streams write a SQLite store, the debugger pauses/edits generations and the tuner
@@ -1851,7 +2067,7 @@ pub async fn body_limit_middleware(request: Request, next: Next) -> Response {
                     [(header::CONNECTION, "close")],
                     Json(serde_json::json!({
                         "error": format!(
-                            "the request body is {} B, over the route's {} B cap (UNX-API-14)",
+                            "the request body is {} B, over the route's {} B cap",
                             len, limit
                         )
                     })),
@@ -1899,6 +2115,19 @@ fn gate_refused(service: &'static str, cause: &'static str) {
         cause,
         "",
     );
+}
+
+/// A request that names a tenant or a workspace closes the default prompt prefix cache for the whole process
+/// ([`crate::engine::keep_callers_apart`]), before the request reaches a model.
+///
+/// Security: callers that must stay apart never share cached prompts (CWE-524, CWE-208, NIST AC-4). A caller can only
+/// switch reuse off with these headers, never on.
+async fn keep_callers_apart_middleware(req: Request, next: Next) -> Response {
+    let headers = req.headers();
+    if headers.contains_key("x-nexus-tenant") || headers.contains_key("x-nexus-workspace") {
+        crate::engine::keep_callers_apart();
+    }
+    next.run(req).await
 }
 
 /// Management-route guard (`UNX-API-06`): management requests are refused
@@ -2953,6 +3182,298 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
             "/v1/nexus/open-knowledge/sql-check",
             post(crate::open_knowledge_routes::handle_sql_check),
         )
+        // U40 / U42: live management-gated WaitBoard, Starter Packs, and SPEC2PROJ routes.
+        .route(
+            "/v1/nexus/waits",
+            get(crate::wait_pack_routes::handle_waits_list)
+                .post(crate::wait_pack_routes::handle_waits_register),
+        )
+        .route(
+            "/v1/nexus/waits/:id",
+            axum::routing::delete(crate::wait_pack_routes::handle_waits_cancel),
+        )
+        .route(
+            "/v1/nexus/waits/event",
+            post(crate::wait_pack_routes::handle_waits_event),
+        )
+        .route(
+            "/v1/nexus/waits/ready",
+            post(crate::wait_pack_routes::handle_waits_ready),
+        )
+        .route(
+            "/v1/nexus/waits/mcp-tools",
+            get(crate::wait_pack_routes::handle_waits_mcp_tools),
+        )
+        .route(
+            "/v1/nexus/waits/mcp-call",
+            post(crate::wait_pack_routes::handle_waits_mcp_call),
+        )
+        .route(
+            "/v1/nexus/packs",
+            get(crate::wait_pack_routes::handle_packs),
+        )
+        .route(
+            "/v1/nexus/packs/validate-custom",
+            post(crate::wait_pack_routes::handle_packs_validate_custom),
+        )
+        .route(
+            "/v1/nexus/spec2proj/plan",
+            post(crate::wait_pack_routes::handle_spec2proj_plan),
+        )
+        .route(
+            "/v1/nexus/spec2proj/scaffold",
+            post(crate::wait_pack_routes::handle_spec2proj_scaffold),
+        )
+        // Batch 630: OWASP LLM06 canary scan, MPA k-of-n export gate, off-hours anomaly audit,
+        // Blood contracts/llms.txt/affected-tests, and H100/B200 GPU TEE profile validation.
+        .route(
+            "/v1/nexus/packs/llms-txt",
+            get(crate::batch630_routes::handle_packs_llms_txt),
+        )
+        .route(
+            "/v1/nexus/packs/validate-contract",
+            post(crate::batch630_routes::handle_packs_validate_contract),
+        )
+        .route(
+            "/v1/nexus/spec2proj/affected-tests",
+            post(crate::batch630_routes::handle_spec2proj_affected_tests),
+        )
+        .route(
+            "/v1/nexus/security/mcp-poison-scan",
+            post(crate::batch630_routes::handle_mcp_poison_scan),
+        )
+        .route(
+            "/v1/nexus/security/mpa-verify",
+            post(crate::batch630_routes::handle_mpa_verify),
+        )
+        .route(
+            "/v1/nexus/security/anomaly-eval",
+            post(crate::batch630_routes::handle_anomaly_eval),
+        )
+        .route(
+            "/v1/nexus/tee/validate-profile",
+            post(crate::batch630_routes::handle_tee_validate_profile),
+        )
+        // Batch 631: Phase 1 opt-in Blood/FTLC toolchains, dual-compiler release gate, Anti-Goodhart & Rattle.
+        .route(
+            "/v1/nexus/toolchains",
+            get(crate::batch631_routes::handle_toolchains),
+        )
+        .route(
+            "/v1/nexus/toolchains/check-release",
+            post(crate::batch631_routes::handle_toolchains_check_release),
+        )
+        .route(
+            "/v1/nexus/bench/anti-goodhart-gate",
+            post(crate::batch631_routes::handle_anti_goodhart_gate),
+        )
+        .route(
+            "/v1/nexus/rattle/validate-contract",
+            post(crate::batch631_routes::handle_rattle_validate_contract),
+        )
+        // Batch 632: OpenLife safety invariants, StrideKV, honest 4-bucket HorizonKV, SmolSwarm & media packs.
+        .route(
+            "/v1/nexus/openlife/evaluate",
+            post(crate::batch632_routes::handle_openlife_evaluate),
+        )
+        .route(
+            "/v1/nexus/kv/stride-plan",
+            post(crate::batch632_routes::handle_kv_stride_plan),
+        )
+        .route(
+            "/v1/nexus/kv/validate-receipt",
+            post(crate::batch632_routes::handle_kv_validate_receipt),
+        )
+        .route(
+            "/v1/nexus/swarm/validate-board",
+            post(crate::batch632_routes::handle_swarm_validate_board),
+        )
+        .route(
+            "/v1/nexus/media-packs",
+            get(crate::batch632_routes::handle_media_packs),
+        )
+        // Batch 633: NEXUS-UMFS-v1 validator, opt-in AGPL-3.0 Heretic CLI adapter & 3-axis HW/k-pool/Möbius matrix.
+        .route(
+            "/v1/nexus/umfs/validate",
+            post(crate::batch633_routes::handle_umfs_validate),
+        )
+        .route(
+            "/v1/nexus/heretic/descriptor",
+            get(crate::batch633_routes::handle_heretic_descriptor),
+        )
+        .route(
+            "/v1/nexus/heretic/plan",
+            post(crate::batch633_routes::handle_heretic_plan),
+        )
+        .route(
+            "/v1/nexus/hw/evaluate-placement",
+            post(crate::batch633_routes::handle_hw_evaluate_placement),
+        )
+        // Batch 634: Octopus-SI-OS grants/storage policy, NTI-117 model.yaml, NTI-111/144 framing.
+        .route(
+            "/v1/nexus/grants/recompute",
+            post(crate::batch634_routes::handle_grants_recompute),
+        )
+        .route(
+            "/v1/nexus/model-yaml/validate",
+            post(crate::batch634_routes::handle_model_yaml_validate),
+        )
+        .route(
+            "/v1/nexus/prompts/frame",
+            post(crate::batch634_routes::handle_prompts_frame),
+        )
+        .route(
+            "/v1/nexus/storage/audit-policy",
+            get(crate::batch634_routes::handle_storage_audit_policy),
+        )
+        // Batch 635: Whitepaper v5/v6 self-cost, fair-economics & KV/UMFS/Heretic consent (<=16 KiB).
+        .route(
+            "/v1/nexus/black-hole/self-cost",
+            post(crate::batch634_routes::handle_black_hole_self_cost).layer(DefaultBodyLimit::max(
+                crate::batch634_routes::MAX_BATCH635_BODY_BYTES,
+            )),
+        )
+        .route(
+            "/v1/nexus/fair-economics/check",
+            post(crate::batch634_routes::handle_fair_economics_check).layer(DefaultBodyLimit::max(
+                crate::batch634_routes::MAX_BATCH635_BODY_BYTES,
+            )),
+        )
+        .route(
+            "/v1/nexus/kv-umfs/consent",
+            get(crate::batch634_routes::handle_kv_umfs_consent_get)
+                .post(crate::batch634_routes::handle_kv_umfs_consent_post)
+                .layer(DefaultBodyLimit::max(
+                    crate::batch634_routes::MAX_BATCH635_BODY_BYTES,
+                )),
+        )
+        .route(
+            "/v1/nexus/square-gate/evaluate",
+            post(crate::batch637_routes::handle_square_gate_evaluate).layer(DefaultBodyLimit::max(
+                crate::batch637_routes::MAX_BATCH637_BODY_BYTES,
+            )),
+        )
+        .route(
+            "/v1/nexus/engine/conformance",
+            post(crate::batch637_routes::handle_engine_conformance).layer(DefaultBodyLimit::max(
+                crate::batch637_routes::MAX_BATCH637_BODY_BYTES,
+            )),
+        )
+        .route(
+            "/v1/nexus/approval-surface/audit",
+            post(crate::batch637_routes::handle_approval_surface_audit).layer(
+                DefaultBodyLimit::max(crate::batch637_routes::MAX_BATCH637_BODY_BYTES),
+            ),
+        )
+        .route(
+            "/v1/nexus/diff-explain/outline",
+            post(crate::batch637_routes::handle_diff_explain_outline).layer(DefaultBodyLimit::max(
+                crate::batch637_routes::MAX_BATCH637_BODY_BYTES,
+            )),
+        )
+        .route(
+            "/v1/nexus/wait-dag/select",
+            post(crate::batch637_routes::handle_wait_dag_select).layer(DefaultBodyLimit::max(
+                crate::batch637_routes::MAX_BATCH637_BODY_BYTES,
+            )),
+        )
+        // Batch 638: external model containment, UNX-QA-12 fidelity, WaitDAG planner,
+        // ALR-1/ALR-8 engine info & tagging, NTI-99/125 translators, NTI-150/151/154 helpers.
+        .route(
+            "/v1/nexus/external-models/audit",
+            post(crate::batch637_routes::handle_external_model_audit).layer(DefaultBodyLimit::max(
+                crate::batch637_routes::MAX_BATCH637_BODY_BYTES,
+            )),
+        )
+        .route(
+            "/v1/nexus/conversion-fidelity/evaluate",
+            post(crate::batch637_routes::handle_conversion_fidelity_evaluate).layer(
+                DefaultBodyLimit::max(crate::batch637_routes::MAX_BATCH637_BODY_BYTES),
+            ),
+        )
+        .route(
+            "/v1/nexus/wait-dag/plan",
+            post(crate::batch637_routes::handle_wait_dag_plan).layer(DefaultBodyLimit::max(
+                crate::batch637_routes::MAX_BATCH637_BODY_BYTES,
+            )),
+        )
+        .route(
+            "/v1/nexus/wait-dag/validate-state",
+            post(crate::batch637_routes::handle_wait_dag_validate_state).layer(
+                DefaultBodyLimit::max(crate::batch637_routes::MAX_BATCH637_BODY_BYTES),
+            ),
+        )
+        .route(
+            "/v1/nexus/engine/info",
+            get(crate::batch637_routes::handle_engine_info),
+        )
+        .route(
+            "/v1/nexus/engine/benchmark-tag",
+            post(crate::batch637_routes::handle_benchmark_matrix_tag).layer(DefaultBodyLimit::max(
+                crate::batch637_routes::MAX_BATCH637_BODY_BYTES,
+            )),
+        )
+        .route(
+            "/v1/nexus/gemini/translate",
+            post(crate::batch637_routes::handle_gemini_translate).layer(DefaultBodyLimit::max(
+                crate::batch637_routes::MAX_BATCH637_BODY_BYTES,
+            )),
+        )
+        .route(
+            "/v1/nexus/openrouter/validate-catalog",
+            post(crate::batch637_routes::handle_openrouter_validate_catalog).layer(
+                DefaultBodyLimit::max(crate::batch637_routes::MAX_BATCH637_BODY_BYTES),
+            ),
+        )
+        .route(
+            "/v1/nexus/safety/broad-screen-eval",
+            post(crate::batch637_routes::handle_broad_screen_eval).layer(DefaultBodyLimit::max(
+                crate::batch637_routes::MAX_BATCH637_BODY_BYTES,
+            )),
+        )
+        .route(
+            "/v1/nexus/frontmatter/ground-signers",
+            post(crate::batch637_routes::handle_frontmatter_ground_signers).layer(
+                DefaultBodyLimit::max(crate::batch637_routes::MAX_BATCH637_BODY_BYTES),
+            ),
+        )
+        // Batch 639 (Wave N4): live WaitDAG v2 MCP execution, repro capsules, canary demotion & OpenLife.
+        .route(
+            "/v1/nexus/wait-dag/live-step",
+            post(crate::batch639_routes::handle_wait_dag_live_step).layer(DefaultBodyLimit::max(
+                crate::batch639_routes::MAX_BATCH639_BODY_BYTES,
+            )),
+        )
+        .route(
+            "/v1/nexus/wait-dag/live-wake",
+            post(crate::batch639_routes::handle_wait_dag_live_wake).layer(DefaultBodyLimit::max(
+                crate::batch639_routes::MAX_BATCH639_BODY_BYTES,
+            )),
+        )
+        .route(
+            "/v1/nexus/wait-dag/mcp-call",
+            post(crate::batch639_routes::handle_wait_dag_mcp_call).layer(DefaultBodyLimit::max(
+                crate::batch639_routes::MAX_BATCH639_BODY_BYTES,
+            )),
+        )
+        .route(
+            "/v1/nexus/resilience/repro-capsule",
+            post(crate::batch639_routes::handle_resilience_repro_capsule).layer(
+                DefaultBodyLimit::max(crate::batch639_routes::MAX_BATCH639_BODY_BYTES),
+            ),
+        )
+        .route(
+            "/v1/nexus/resilience/canary-probe",
+            post(crate::batch639_routes::handle_resilience_canary_probe).layer(
+                DefaultBodyLimit::max(crate::batch639_routes::MAX_BATCH639_BODY_BYTES),
+            ),
+        )
+        .route(
+            "/v1/nexus/openlife/controller-evaluate",
+            post(crate::batch639_routes::handle_openlife_evaluate).layer(DefaultBodyLimit::max(
+                crate::batch639_routes::MAX_BATCH639_BODY_BYTES,
+            )),
+        )
         // Desktop parity part 2 (2026-12-01, desktop_task_routes.rs): command-line-only tools as polled tasks.
         .route(
             "/v1/nexus/slices/plan",
@@ -3172,9 +3693,21 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
             post(handle_v1_nexus_slices_configure),
         )
         // Real sweep execution over data slices (owner 2026-11-30): full, cycles, until_answered, incremental.
-        .route("/v1/nexus/sweep/run", post(handle_v1_nexus_sweep_run))
+        // SECURITY: the declared cap of these two routes (`api_surface::LIMIT_SWEEP_BYTES`) also holds for a body that
+        // comes in chunks without a Content-Length, which `body_limit_middleware` cannot measure (CWE-400).
+        .route(
+            "/v1/nexus/sweep/run",
+            post(handle_v1_nexus_sweep_run).layer(DefaultBodyLimit::max(
+                crate::api_surface::LIMIT_SWEEP_BYTES as usize,
+            )),
+        )
         // SWP-14: the same sweep streamed as Server-Sent Events (one event per cycle).
-        .route("/v1/nexus/sweep/stream", post(handle_v1_nexus_sweep_stream))
+        .route(
+            "/v1/nexus/sweep/stream",
+            post(handle_v1_nexus_sweep_stream).layer(DefaultBodyLimit::max(
+                crate::api_surface::LIMIT_SWEEP_BYTES as usize,
+            )),
+        )
         // SWP-C6: write a new model file with retrieval defaults (management token).
         .route(
             "/v1/nexus/retrieval/model-defaults",
@@ -3793,6 +4326,14 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
             get(handle_v1_nexus_training_passive_get).post(handle_v1_nexus_training_passive_post),
         )
         .route(
+            "/v1/nexus/training/lessons",
+            get(crate::lessons::handle_get).post(crate::lessons::handle_post),
+        )
+        .route(
+            "/v1/nexus/training/orders",
+            get(crate::lora_orders::handle_get).post(crate::lora_orders::handle_post),
+        )
+        .route(
             "/v1/nexus/training/runs",
             get(handle_v1_nexus_training_runs),
         )
@@ -4180,6 +4721,8 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
             Arc::clone(&state.passive),
             crate::passive_scheduler::activity_middleware,
         ))
+        // Tenant and workspace headers switch the shared prompt cache off.
+        .layer(middleware::from_fn(keep_callers_apart_middleware))
         // `UNX-API-06`: management routes refuse unauthorised and cross-origin calls.
         .layer(middleware::from_fn_with_state(
             Arc::clone(&state),
@@ -4214,9 +4757,18 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
 
 /// Starts the `nexus-runtime` Axum HTTP/SSE server bound to `config.host:config.port`.
 ///
+/// Prints "listening on" once the port is open, so the line is never shown for an address that is refused or in use.
+///
 /// # Security
-/// Binds to `127.0.0.1:11436` by default (`NIST SC-7`).
+/// Binds to `127.0.0.1:11436` by default (`NIST SC-7`). Another address than loopback is refused before a folder is
+/// made or a background task starts.
 pub async fn serve_runtime(config: ServerConfig) -> Result<()> {
+    let addr: SocketAddr = format!("{}:{}", config.host, config.port)
+        .parse()
+        .map_err(|e| RuntimeError::InvalidInput(format!("invalid bind address: {e}")))?;
+    // SECURITY: loopback only, unless the P2P-AI profile with its token is on (backend idea 13, NIST SC-7).
+    nexus_p2p_profile::check_bind(&config.host, nexus_p2p_profile::active().is_some())
+        .map_err(RuntimeError::InvalidInput)?;
     if !config.models_dir.exists() {
         fs::create_dir_all(&config.models_dir)?;
     }
@@ -4229,6 +4781,12 @@ pub async fn serve_runtime(config: ServerConfig) -> Result<()> {
         config.ram_budget_mb,
         Some(state_path),
     );
+    // A thread count saved in the runtime settings is the default of this process. Set before any model loads;
+    // --cpu-threads, NEXUS_MATVEC_THREADS and NEXUS_ECO=1 win over it.
+    let saved = app_state.runtime_config.get_mut();
+    if saved.threads_set {
+        crate::set_saved_matvec_threads(saved.threads);
+    }
     // `UNX-API-06`: an optional management token from the environment; when
     // set, management routes refuse unauthorised calls.
     app_state.management_token = std::env::var("NEXUS_MANAGEMENT_TOKEN")
@@ -4241,6 +4799,8 @@ pub async fn serve_runtime(config: ServerConfig) -> Result<()> {
     // NT-03b: the passive training loop (does nothing until a model is enabled
     // in passive-training.json; NEXUS_PASSIVE_SCHEDULER=0 turns it off).
     tokio::spawn(crate::passive_scheduler::run_loop(Arc::clone(&state)));
+    // DST-7: autonomous lessons (nothing happens without distil-auto.json, or while its level is "off").
+    tokio::spawn(crate::lessons::run_loop(Arc::clone(&state)));
     // OGEC-7: releases idle generator engines (NEXUS_GEN_IDLE_SECS, NEXUS_GEN_FREE_FLOOR_MB; 0 turns a rule off).
     tokio::spawn(crate::ogec_lazy::run_loop(Arc::clone(&state)));
     // SWM-20: a swarm folder outside the usual place (a NEXUS Desktop copy with its own data folder) is made private
@@ -4275,6 +4835,8 @@ pub async fn serve_runtime(config: ServerConfig) -> Result<()> {
     crate::idle_suspend::spawn_idle_task(Arc::clone(&state));
     // NTI-34: unloads models whose idle TTL (set by a NEXUS load request) has passed.
     crate::model_ttl::spawn_sweep(Arc::clone(&state));
+    // Unloads idle models while the computer is short of memory (NEXUS_MODEL_FREE_FLOOR_MB, 0 = off).
+    tokio::spawn(crate::memory_release::run_loop(Arc::clone(&state)));
     let router = build_router_with_limit(state, config.max_body_bytes);
     // CAP-435: opt-in ring listener (NEXUS_IPC_RING_DIR) answering through this same router; kept alive until exit.
     #[cfg(unix)]
@@ -4290,18 +4852,15 @@ pub async fn serve_runtime(config: ServerConfig) -> Result<()> {
         None => None,
     };
 
-    let addr: SocketAddr = format!("{}:{}", config.host, config.port)
-        .parse()
-        .map_err(|e| RuntimeError::InvalidInput(format!("invalid bind address: {e}")))?;
-
-    // SECURITY: loopback only, unless the P2P-AI profile with its token is on (backend idea 13, NIST SC-7).
-    nexus_p2p_profile::check_bind(&config.host, nexus_p2p_profile::active().is_some())
-        .map_err(RuntimeError::InvalidInput)?;
     let listener = tokio::net::TcpListener::bind(addr).await?;
     // NTI-107: remember the bound port so in-process features (the catdb notebook) can reach this runtime's own
     // chat route over loopback. Only the port is kept; nothing is exposed.
     if let Ok(a) = listener.local_addr() {
         let _ = SELF_PORT.set(a.port());
+        eprintln!(
+            "[nexus-runtime] listening on http://{a} (models_dir={})",
+            config.models_dir.display()
+        );
     }
     // Graceful shutdown on SIGTERM / Ctrl-C (backend idea 59): in-flight requests finish first.
     // LAT-B7: TCP_NODELAY on accepted sockets, so each small SSE / NDJSON token frame is sent at once instead of
@@ -4395,8 +4954,13 @@ pub async fn shutdown_signal() {
 
 async fn handle_health(State(state): State<Arc<RuntimeAppState>>) -> impl IntoResponse {
     let loaded = state.loaded_count().await;
-    let available = state.discover_models().len()
-        + crate::direct_load::list_direct_models(&state.models_dir).len();
+    let st = Arc::clone(&state);
+    let available = tokio::task::spawn_blocking(move || {
+        st.discover_models().len()
+            + crate::direct_load::list_direct_models_cached(&st.models_dir).len()
+    })
+    .await
+    .unwrap_or(0);
     Json(serde_json::json!({
         "status": "ok",
         "service": "nexus-runtime",
@@ -4428,7 +4992,14 @@ async fn handle_v1_models(State(state): State<Arc<RuntimeAppState>>) -> impl Int
         .collect();
     let mut data = data;
     // NFL-1: models the runtime loads directly (GGUF, safetensors, Ollama, LM Studio), when that is on.
-    for m in crate::direct_load::list_direct_models(&state.models_dir) {
+    // HWOPT-01: TTL-cached inside `spawn_blocking` so async workers never block on disk scans.
+    let models_dir = state.models_dir.clone();
+    let direct_models = tokio::task::spawn_blocking(move || {
+        crate::direct_load::list_direct_models_cached(&models_dir)
+    })
+    .await
+    .unwrap_or_default();
+    for m in direct_models {
         data.push(serde_json::json!({
             "id": m.name,
             "object": "model",
@@ -4863,8 +5434,10 @@ impl StopInput {
 ///
 /// SECURITY: the locked child-safety rule applies to plain text too
 /// (`ms-child-safety-block`, kind `all`); the switchable intimate rule does not
-/// (its kind is `image+video`). Streamed output cannot be un-sent, so streaming
-/// is gated on the prompt only; see docs/features/real-media-production.md.
+/// (its kind is `image+video`). This function checks a whole text. Streamed
+/// output goes through `media_stream_gate::StreamGate`, which checks it in
+/// windows before each part is sent and once more as a whole at the end; see
+/// docs/features/real-media-production.md.
 pub(crate) async fn gate_chat_text(
     state: &RuntimeAppState,
     text: &str,
@@ -5169,7 +5742,7 @@ pub(crate) async fn handle_v1_chat_completions(
     check_think_cap_format(req.nexus_max_think_tokens, json_schema.is_some())?;
     // `UNX-API-05`: `content` may be a plain string (every existing client,
     // flattened unchanged) or typed parts (text parts joined; image parts
-    // counted and reported as received-not-grounded - never decoded).
+    // counted here, and decoded below only for a model with a vision encoder).
     let (mut messages, vision, data_urls, audio_parts, video_parts) =
         crate::embed_rerank::flatten_chat_messages_with_media(req.messages)?;
     let mut vision_json = vision.response_json();
@@ -5209,14 +5782,17 @@ pub(crate) async fn handle_v1_chat_completions(
     let pictures = if engine.supports_vision() && vision.image_parts > 0 {
         if vision.remote_references > 0 {
             return Err(ApiError(RuntimeError::InvalidInput(
-                "remote image URLs are not fetched; send each picture as a data:image/png;base64, URL".into(),
+                "remote image URLs are not fetched; send each picture as a data:image/png;base64, or data:image/jpeg;base64, URL".into(),
             )));
         }
         let pics = crate::vision_input::pictures_from_data_urls(&messages, &data_urls)?;
+        // The name of the encoder this model was loaded with (Gemma 3, Idefics3, Qwen-VL or Pixtral).
+        let vision_spec = engine.manifest().architecture.variant.vision.as_ref();
+        let encoder = vision_spec.map(|v| crate::vision_input::vision_encoder_name(&v.projector));
         vision_json = Some(serde_json::json!({
             "image_parts": vision.image_parts,
             "status": "grounded",
-            "encoder": "native gemma3 siglip",
+            "encoder": encoder,
             "tokens_per_image": engine.image_tokens(),
         }));
         pics
@@ -5265,7 +5841,7 @@ pub(crate) async fn handle_v1_chat_completions(
             "frames_total": pictures.len(),
         }));
     }
-    // NRT-8: a model with a native audio encoder LISTENS to `input_audio` WAV parts. A model without one refuses
+    // NRT-8: a model with a native audio encoder LISTENS to `input_audio` parts. A model without one refuses
     // them instead of answering from the text alone (CWE-754).
     let clips = if audio_parts.is_empty() {
         Vec::new()
@@ -5281,10 +5857,13 @@ pub(crate) async fn handle_v1_chat_completions(
             )));
         }
         let clips = crate::vision_input::clips_from_base64_wav(&messages, &audio_parts)?;
+        // The name of the encoder this model was loaded with (Voxtral, Qwen2-Audio or Gemma 3n).
+        let audio_spec = engine.manifest().architecture.variant.audio.as_ref();
+        let encoder = audio_spec.map(|a| crate::vision_input::audio_encoder_name(&a.projector));
         vision_json = Some(serde_json::json!({
             "audio_parts": clips.len(),
             "status": "grounded",
-            "encoder": "native voxtral whisper",
+            "encoder": encoder,
         }));
         clips
     };
@@ -5926,9 +6505,26 @@ async fn handle_api_embed(
     .into_response())
 }
 
-/// `GET /api/ps` (Ollama shape): the models currently loaded in this process. `expires_at` is empty unless a NEXUS
-/// client loaded the model with an idle TTL (`nexus_ttl_secs`, NTI-34); `size_vram` is 0 (CPU path).
+/// The names under which the model lists show a loaded engine: its own name, that name with the container's suffix
+/// (`foo.nxm`), and the source's name of a directly loaded model (`llama3.2:3b`).
+fn listed_names(state: &RuntimeAppState, name: &str, path: &Path) -> Vec<String> {
+    let mut names = vec![name.to_string()];
+    if let Some(ext @ ("nxm" | "nexus" | "dbrt")) = path.extension().and_then(|e| e.to_str()) {
+        names.push(format!("{name}.{ext}"));
+    }
+    names.extend(state.residency.label(name));
+    names
+}
+
+/// `GET /api/ps` (Ollama shape): the models currently loaded in this process. `expires_at` is empty when the model
+/// stays until it is ejected; otherwise it is when the idle time ends (`nexus_ttl_secs`, NTI-34, or the default of
+/// `memory_release.rs`); `size_vram` is 0 (CPU path).
+///
+/// The `nexus_*` fields are for NEXUS clients and unknown to Ollama clients: memory per model, whether it is in use,
+/// the names the lists use, and, apart from `models`, the loaded image / music / speech engines and the memory totals.
 async fn handle_api_ps(State(state): State<Arc<RuntimeAppState>>) -> impl IntoResponse {
+    let components = crate::memory_release::components(&state).await;
+    let memory = crate::memory_release::memory_json(state.residency.policy().budget_bytes);
     let guard = state.engines.read().await;
     let mut names: Vec<&String> = guard.keys().collect();
     names.sort();
@@ -5946,6 +6542,16 @@ async fn handle_api_ps(State(state): State<Arc<RuntimeAppState>>) -> impl IntoRe
                 // NTI-34: set when a NEXUS client loaded the model with an idle TTL.
                 "expires_at": crate::model_ttl::expires_at(name).unwrap_or_default(),
                 "size_vram": 0,
+                "nexus_kind": "text",
+                "nexus_names": listed_names(&state, name, &eng.file().path),
+                "nexus_in_use": Arc::strong_count(eng) > 1,
+                "nexus_idle_secs": state.residency.idle_for(name).map(|d| d.as_secs()),
+                "nexus_memory": {
+                    // The figure the shared budget counts: weights plus working memory.
+                    "estimated_bytes": eng.tier_plan().estimated_ram_footprint_bytes,
+                    // The part that is a private copy; the rest is the model file, which the OS can drop.
+                    "private_bytes": eng.file().owned_bytes(),
+                },
                 // Serving counters (RRW1-09): batching scheduler and row-sharded matvec activity.
                 "nexus_serving": {
                     "batching": eng.batching_stats().map(|b| b.snapshot()),
@@ -5966,7 +6572,11 @@ async fn handle_api_ps(State(state): State<Arc<RuntimeAppState>>) -> impl IntoRe
             })
         })
         .collect();
-    Json(serde_json::json!({ "models": models }))
+    Json(serde_json::json!({
+        "models": models,
+        "nexus_components": components,
+        "nexus_memory": memory,
+    }))
 }
 
 #[derive(Debug, Deserialize)]
@@ -6077,7 +6687,7 @@ async fn handle_v1_rerank(
         "nexus": {
             "method": "bi-encoder-cosine",
             "embedding_space": query_space,
-            "note": "no cross-encoder backend is wired; scores are cosine similarities in the model's embedding space (query variant vs passage variant)",
+            "note": "this model has no cross-encoder head, so each score is the cosine similarity of two embeddings (query variant and passage variant); a reranker model scores each query and document together",
         },
     }))
     .into_response())
@@ -6285,88 +6895,112 @@ async fn handle_v1_completions(
     .into_response())
 }
 
+/// The `GET /api/tags` entry of one container file. Opening a compiled `.nxm` reads the whole file, so callers go through
+/// `listing_cache`.
+fn container_tag(name: &str, path: &Path) -> serde_json::Value {
+    let size = fs::metadata(path).map(|m| m.len()).unwrap_or(0);
+    // Listing label from the magic (`UNX-FMT-02`); opening below still fails closed.
+    let is_nxm = listing_kind(path) == ContainerKind::NxmV2;
+    let default_display = if is_nxm {
+        format!("{name}.nxm")
+    } else {
+        name.to_string()
+    };
+    let (fmt, family, policy, digest, display_name) = match UniversalContainer::open(path) {
+        Ok(UniversalContainer::NxmV2(opened)) => {
+            // A v2.1 composite has the same magic as a v2 file; the list says which one it is.
+            let nxm_format = nexus_ollama::composite_v21::nxm_format_name(path);
+            if let Some(ref nf) = opened.embedded_nexus {
+                (
+                    nxm_format,
+                    nf.manifest().architecture.family.clone(),
+                    nf.manifest().source.quant_policy.clone(),
+                    hex::encode(opened.global_merkle_root),
+                    format!("{name}.nxm"),
+                )
+            } else {
+                let super_val: serde_json::Value =
+                    serde_json::from_str(&opened.seg0_superblock_json)
+                        .unwrap_or_else(|_| serde_json::json!({}));
+                (
+                    nxm_format,
+                    super_val["family"]
+                        .as_str()
+                        .unwrap_or("nexus-nxm-v2")
+                        .to_string(),
+                    superblock_str(&super_val, "quant_policy"),
+                    hex::encode(opened.global_merkle_root),
+                    format!("{name}.nxm"),
+                )
+            }
+        }
+        Ok(UniversalContainer::NexusV1 { file: nf, .. }) => (
+            "nexus-v1",
+            nf.manifest().architecture.family.clone(),
+            nf.manifest().source.quant_policy.clone(),
+            hex::encode(nf.header().manifest_sha256),
+            name.to_string(),
+        ),
+        Ok(UniversalContainer::SafetensorsNx { .. }) => (
+            "safetensors-nx",
+            "safetensors-nx".to_string(),
+            "safetensors-nx".to_string(),
+            String::new(),
+            default_display,
+        ),
+        // DBRT-NX-1: `.dbrt` database-runtime container; identity = SHA-256 of its embedded manifest.
+        Ok(UniversalContainer::Dbrt(m)) => (
+            "dbrt",
+            m.file().manifest().architecture.family.clone(),
+            m.file().manifest().source.quant_policy.clone(),
+            hex::encode(m.manifest_sha256()),
+            format!("{name}.dbrt"),
+        ),
+        Err(_) => (
+            if is_nxm { "nxm-v2" } else { "nexus-v1" },
+            "unknown".into(),
+            "unknown".into(),
+            String::new(),
+            default_display,
+        ),
+    };
+    serde_json::json!({
+        "name": display_name,
+        "model": display_name,
+        "size": size,
+        "digest": digest,
+        "details": {
+            "format": fmt,
+            "family": family,
+            "quantization_level": policy,
+        }
+    })
+}
+
 async fn handle_api_tags(State(state): State<Arc<RuntimeAppState>>) -> impl IntoResponse {
-    let mut models = Vec::new();
-    for (name, path) in state.discover_models() {
-        let size = fs::metadata(&path).map(|m| m.len()).unwrap_or(0);
-        // Listing label from the magic (`UNX-FMT-02`); opening below still fails closed.
-        let is_nxm = listing_kind(&path) == ContainerKind::NxmV2;
-        let default_display = if is_nxm {
-            format!("{name}.nxm")
-        } else {
-            name.clone()
-        };
-        let (fmt, family, policy, digest, display_name) = match UniversalContainer::open(&path) {
-            Ok(UniversalContainer::NxmV2(opened)) => {
-                if let Some(ref nf) = opened.embedded_nexus {
-                    (
-                        "nxm-v2",
-                        nf.manifest().architecture.family.clone(),
-                        nf.manifest().source.quant_policy.clone(),
-                        hex::encode(opened.global_merkle_root),
-                        format!("{name}.nxm"),
-                    )
-                } else {
-                    let super_val: serde_json::Value =
-                        serde_json::from_str(&opened.seg0_superblock_json)
-                            .unwrap_or_else(|_| serde_json::json!({}));
-                    (
-                        "nxm-v2",
-                        super_val["family"]
-                            .as_str()
-                            .unwrap_or("nexus-nxm-v2")
-                            .to_string(),
-                        superblock_str(&super_val, "quant_policy"),
-                        hex::encode(opened.global_merkle_root),
-                        format!("{name}.nxm"),
-                    )
-                }
-            }
-            Ok(UniversalContainer::NexusV1 { file: nf, .. }) => (
-                "nexus-v1",
-                nf.manifest().architecture.family.clone(),
-                nf.manifest().source.quant_policy.clone(),
-                hex::encode(nf.header().manifest_sha256),
-                name.clone(),
-            ),
-            Ok(UniversalContainer::SafetensorsNx { .. }) => (
-                "safetensors-nx",
-                "safetensors-nx".to_string(),
-                "safetensors-nx".to_string(),
-                String::new(),
-                default_display,
-            ),
-            // DBRT-NX-1: `.dbrt` database-runtime container; identity = SHA-256 of its embedded manifest.
-            Ok(UniversalContainer::Dbrt(m)) => (
-                "dbrt",
-                m.file().manifest().architecture.family.clone(),
-                m.file().manifest().source.quant_policy.clone(),
-                hex::encode(m.manifest_sha256()),
-                format!("{name}.dbrt"),
-            ),
-            Err(_) => (
-                if is_nxm { "nxm-v2" } else { "nexus-v1" },
-                "unknown".into(),
-                "unknown".into(),
-                String::new(),
-                default_display,
-            ),
-        };
-        models.push(serde_json::json!({
-            "name": display_name,
-            "model": display_name,
-            "size": size,
-            "digest": digest,
-            "details": {
-                "format": fmt,
-                "family": family,
-                "quantization_level": policy,
-            }
-        }));
-    }
+    let found = state.discover_models();
+    // Off the async workers: a file that is not in the cache yet may take seconds to read.
+    let mut models: Vec<serde_json::Value> = tokio::task::spawn_blocking(move || {
+        found
+            .iter()
+            .map(|(name, path)| {
+                crate::listing_cache::entry(crate::listing_cache::List::Tags, path, || {
+                    container_tag(name, path)
+                })
+            })
+            .collect()
+    })
+    .await
+    .unwrap_or_default();
     // NFL-1: models the runtime loads directly (GGUF, safetensors, Ollama, LM Studio), when that is on. The
     // format says "direct" so clients can tell them from converted files.
-    for m in crate::direct_load::list_direct_models(&state.models_dir) {
+    let models_dir = state.models_dir.clone();
+    let direct_models = tokio::task::spawn_blocking(move || {
+        crate::direct_load::list_direct_models_cached(&models_dir)
+    })
+    .await
+    .unwrap_or_default();
+    for m in direct_models {
         models.push(serde_json::json!({
             "name": m.name,
             "model": m.name,
@@ -7479,20 +8113,38 @@ async fn handle_api_generate(
         if unload {
             // SECURITY: only the validated name is used as the cache key (CWE-20); a model that is not loaded is a
             // no-op, not an error, as in Ollama.
-            state.unload_engine(&clean_model).await;
-            crate::model_ttl::forget(&clean_model);
-        } else {
-            state.get_or_load_engine(&clean_model).await?;
-            if let Some(t) = ttl {
-                crate::model_ttl::set(&clean_model, t);
+            let mut done = state.unload_engine(&clean_model).await;
+            if !done.was_loaded {
+                // Not a text model: an image, music or speech engine that `GET /api/ps` lists. A working one stays.
+                match crate::memory_release::eject_component(&state, &clean_model).await {
+                    Some(true) => done.was_loaded = true,
+                    Some(false) => done.in_use = true,
+                    None => {}
+                }
             }
+            return Ok(Json(serde_json::json!({
+                "model": clean_model,
+                "created_at": crate::native_work::utc_now(),
+                "response": "",
+                "done": true,
+                "done_reason": "unload",
+                // Whether something was taken out of memory, and whether a request was using it.
+                "nexus_unloaded": done.was_loaded,
+                "nexus_in_use": done.in_use,
+            }))
+            .into_response());
+        }
+        state.get_or_load_engine(&clean_model).await?;
+        if let Some(t) = ttl {
+            // The TTL is kept under the engine's name, which has no container suffix.
+            crate::model_ttl::set(&validate_model_name(&clean_model)?, t);
         }
         return Ok(Json(serde_json::json!({
             "model": clean_model,
             "created_at": crate::native_work::utc_now(),
             "response": "",
             "done": true,
-            "done_reason": if unload { "unload" } else { "load" },
+            "done_reason": "load",
         }))
         .into_response());
     }
@@ -7842,14 +8494,16 @@ fn map_container_error(e: nexus_ollama::Error) -> RuntimeError {
 /// # Security
 /// `path` must already be resolved inside `models_dir` (`resolve_model_path`, CWE-22).
 /// The loader refuses unknown magic and name/content mismatches (CWE-20, CWE-436) and
-/// caps `.nxm` reads at [`MAX_NXM_INSPECT_BYTES`] (CWE-400).
+/// caps `.nxm` reads at [`MAX_NXM_INSPECT_BYTES`] (CWE-400). An error names the file without its folders (CWE-209).
 fn open_model_container(path: &Path) -> Result<OpenedContainer> {
-    open_container(path, MAX_NXM_INSPECT_BYTES).map_err(map_container_error)
+    open_container(path, MAX_NXM_INSPECT_BYTES)
+        .map_err(|e| map_container_error(e).without_folders(path))
 }
 
-/// The container kind of a resolved model file, read from its magic (`UNX-FMT-02`).
+/// The container kind of a resolved model file, read from its magic (`UNX-FMT-02`). An error names the file without
+/// its folders (CWE-209).
 fn container_kind(path: &Path) -> Result<ContainerKind> {
-    sniff_container_file(path).map_err(map_container_error)
+    sniff_container_file(path).map_err(|e| map_container_error(e).without_folders(path))
 }
 
 /// Kind used only to label a file in a listing: its magic when readable, else what its
@@ -7861,75 +8515,26 @@ fn listing_kind(path: &Path) -> ContainerKind {
     })
 }
 
-async fn handle_nexus_models_list(State(state): State<Arc<RuntimeAppState>>) -> impl IntoResponse {
-    let mut items = Vec::new();
-    for (name, path) in state.discover_models() {
-        let tag_summary = state
-            .tag_cache
-            .summary(&state.models_dir, &relative_name(&path));
-        match UniversalContainer::open(&path) {
-            Ok(UniversalContainer::NxmV2(opened)) => {
-                if let Some(ref nf) = opened.embedded_nexus {
-                    let m = nf.manifest();
-                    let tier = TierPlanner::plan(&state.hardware, state.ram_budget_mb, m);
-                    items.push(NexusModelSummary {
-                        name: format!("{name}.nxm"),
-                        format: "nxm-v2".to_string(),
-                        file_size_bytes: opened.file_size_bytes,
-                        architecture_kind: format!("{:?}", m.architecture.kind),
-                        family: m.architecture.family.clone(),
-                        quant_policy: m.source.quant_policy.clone(),
-                        compression_ratio: Some(m.conversion_report.compression_ratio),
-                        mean_cosine_similarity: Some(m.conversion_report.mean_cosine_similarity),
-                        num_layers: m.layers.len(),
-                        vocab_size: m.architecture.vocab_size,
-                        hidden_size: m.architecture.hidden_size,
-                        active_param_ratio: Some(tier.active_param_ratio),
-                        tag_summary,
-                    });
-                } else {
-                    let super_val: serde_json::Value =
-                        serde_json::from_str(&opened.seg0_superblock_json)
-                            .unwrap_or_else(|_| serde_json::json!({}));
-                    let family = super_val["family"]
-                        .as_str()
-                        .unwrap_or("nexus-nxm-v2")
-                        .to_string();
-                    let layers = super_val["num_layers"].as_u64().unwrap_or(0) as usize;
-                    let vocab = super_val["vocab_size"].as_u64().unwrap_or(0) as usize;
-                    let hidden = super_val["hidden_size"].as_u64().unwrap_or(0) as usize;
-                    items.push(NexusModelSummary {
-                        name: format!("{name}.nxm"),
-                        format: "nxm-v2".to_string(),
-                        file_size_bytes: opened.file_size_bytes,
-                        // Page 09 section 6, change 2 (UNX-DOC-07): file-derived or "unknown"/null, not constants.
-                        architecture_kind: superblock_str(&super_val, "architecture_kind"),
-                        family,
-                        quant_policy: superblock_str(&super_val, "quant_policy"),
-                        compression_ratio: superblock_ratio(&super_val, "compression_ratio"),
-                        mean_cosine_similarity: superblock_ratio(
-                            &super_val,
-                            "mean_cosine_similarity",
-                        ),
-                        num_layers: layers,
-                        vocab_size: vocab,
-                        hidden_size: hidden,
-                        active_param_ratio: superblock_ratio(&super_val, "active_param_ratio"),
-                        tag_summary,
-                    });
-                }
-            }
-            Ok(UniversalContainer::NexusV1 {
-                file: nf,
-                file_size_bytes,
-                ..
-            }) => {
+/// The `GET /nexus/models` entry of one container file; `None` when it cannot be opened. Callers go through
+/// `listing_cache`, as for [`container_tag`].
+fn container_summary(
+    state: &RuntimeAppState,
+    name: String,
+    path: &Path,
+) -> Option<NexusModelSummary> {
+    let tag_summary = state
+        .tag_cache
+        .summary(&state.models_dir, &relative_name(path));
+    match UniversalContainer::open(path) {
+        Ok(UniversalContainer::NxmV2(opened)) => {
+            let nxm_format = nexus_ollama::composite_v21::nxm_format_name(path);
+            if let Some(ref nf) = opened.embedded_nexus {
                 let m = nf.manifest();
                 let tier = TierPlanner::plan(&state.hardware, state.ram_budget_mb, m);
-                items.push(NexusModelSummary {
-                    name,
-                    format: "nexus-v1".to_string(),
-                    file_size_bytes,
+                return Some(NexusModelSummary {
+                    name: format!("{name}.nxm"),
+                    format: nxm_format.to_string(),
+                    file_size_bytes: opened.file_size_bytes,
                     architecture_kind: format!("{:?}", m.architecture.kind),
                     family: m.architecture.family.clone(),
                     quant_policy: m.source.quant_policy.clone(),
@@ -7941,50 +8546,125 @@ async fn handle_nexus_models_list(State(state): State<Arc<RuntimeAppState>>) -> 
                     active_param_ratio: Some(tier.active_param_ratio),
                     tag_summary,
                 });
-            }
-            Ok(UniversalContainer::SafetensorsNx {
-                file_size_bytes,
-                model,
-                ..
-            }) => {
-                items.push(NexusModelSummary {
-                    name,
-                    format: "safetensors-nx".to_string(),
-                    file_size_bytes,
-                    architecture_kind: "SafetensorsNx".to_string(),
-                    family: "safetensors-nx".to_string(),
-                    quant_policy: "safetensors-nx".to_string(),
-                    compression_ratio: Some(1.0),
-                    mean_cosine_similarity: Some(1.0),
-                    num_layers: model.tensors.len(),
-                    vocab_size: 0,
-                    hidden_size: 0,
-                    active_param_ratio: Some(1.0),
+            } else {
+                let super_val: serde_json::Value =
+                    serde_json::from_str(&opened.seg0_superblock_json)
+                        .unwrap_or_else(|_| serde_json::json!({}));
+                let family = super_val["family"]
+                    .as_str()
+                    .unwrap_or("nexus-nxm-v2")
+                    .to_string();
+                let layers = super_val["num_layers"].as_u64().unwrap_or(0) as usize;
+                let vocab = super_val["vocab_size"].as_u64().unwrap_or(0) as usize;
+                let hidden = super_val["hidden_size"].as_u64().unwrap_or(0) as usize;
+                return Some(NexusModelSummary {
+                    name: format!("{name}.nxm"),
+                    format: nxm_format.to_string(),
+                    file_size_bytes: opened.file_size_bytes,
+                    // Page 09 section 6, change 2 (UNX-DOC-07): file-derived or "unknown"/null, not constants.
+                    architecture_kind: superblock_str(&super_val, "architecture_kind"),
+                    family,
+                    quant_policy: superblock_str(&super_val, "quant_policy"),
+                    compression_ratio: superblock_ratio(&super_val, "compression_ratio"),
+                    mean_cosine_similarity: superblock_ratio(&super_val, "mean_cosine_similarity"),
+                    num_layers: layers,
+                    vocab_size: vocab,
+                    hidden_size: hidden,
+                    active_param_ratio: superblock_ratio(&super_val, "active_param_ratio"),
                     tag_summary,
                 });
             }
-            Ok(UniversalContainer::Dbrt(dm)) => {
-                let m = dm.file().manifest();
-                let tier = TierPlanner::plan(&state.hardware, state.ram_budget_mb, m);
-                items.push(NexusModelSummary {
-                    name: format!("{name}.dbrt"),
-                    format: "dbrt".to_string(),
-                    file_size_bytes: dm.file_size(),
-                    architecture_kind: format!("{:?}", m.architecture.kind),
-                    family: m.architecture.family.clone(),
-                    quant_policy: m.source.quant_policy.clone(),
-                    compression_ratio: Some(m.conversion_report.compression_ratio),
-                    mean_cosine_similarity: Some(m.conversion_report.mean_cosine_similarity),
-                    num_layers: m.layers.len(),
-                    vocab_size: m.architecture.vocab_size,
-                    hidden_size: m.architecture.hidden_size,
-                    active_param_ratio: Some(tier.active_param_ratio),
-                    tag_summary,
-                });
-            }
-            Err(_) => {}
         }
+        Ok(UniversalContainer::NexusV1 {
+            file: nf,
+            file_size_bytes,
+            ..
+        }) => {
+            let m = nf.manifest();
+            let tier = TierPlanner::plan(&state.hardware, state.ram_budget_mb, m);
+            return Some(NexusModelSummary {
+                name,
+                format: "nexus-v1".to_string(),
+                file_size_bytes,
+                architecture_kind: format!("{:?}", m.architecture.kind),
+                family: m.architecture.family.clone(),
+                quant_policy: m.source.quant_policy.clone(),
+                compression_ratio: Some(m.conversion_report.compression_ratio),
+                mean_cosine_similarity: Some(m.conversion_report.mean_cosine_similarity),
+                num_layers: m.layers.len(),
+                vocab_size: m.architecture.vocab_size,
+                hidden_size: m.architecture.hidden_size,
+                active_param_ratio: Some(tier.active_param_ratio),
+                tag_summary,
+            });
+        }
+        Ok(UniversalContainer::SafetensorsNx {
+            file_size_bytes,
+            model,
+            ..
+        }) => {
+            return Some(NexusModelSummary {
+                name,
+                format: "safetensors-nx".to_string(),
+                file_size_bytes,
+                architecture_kind: "SafetensorsNx".to_string(),
+                family: "safetensors-nx".to_string(),
+                quant_policy: "safetensors-nx".to_string(),
+                compression_ratio: Some(1.0),
+                mean_cosine_similarity: Some(1.0),
+                num_layers: model.tensors.len(),
+                vocab_size: 0,
+                hidden_size: 0,
+                active_param_ratio: Some(1.0),
+                tag_summary,
+            });
+        }
+        Ok(UniversalContainer::Dbrt(dm)) => {
+            let m = dm.file().manifest();
+            let tier = TierPlanner::plan(&state.hardware, state.ram_budget_mb, m);
+            return Some(NexusModelSummary {
+                name: format!("{name}.dbrt"),
+                format: "dbrt".to_string(),
+                file_size_bytes: dm.file_size(),
+                architecture_kind: format!("{:?}", m.architecture.kind),
+                family: m.architecture.family.clone(),
+                quant_policy: m.source.quant_policy.clone(),
+                compression_ratio: Some(m.conversion_report.compression_ratio),
+                mean_cosine_similarity: Some(m.conversion_report.mean_cosine_similarity),
+                num_layers: m.layers.len(),
+                vocab_size: m.architecture.vocab_size,
+                hidden_size: m.architecture.hidden_size,
+                active_param_ratio: Some(tier.active_param_ratio),
+                tag_summary,
+            });
+        }
+        Err(_) => {}
     }
+    None
+}
+
+async fn handle_nexus_models_list(State(state): State<Arc<RuntimeAppState>>) -> impl IntoResponse {
+    let st = Arc::clone(&state);
+    let items: Vec<serde_json::Value> = tokio::task::spawn_blocking(move || {
+        st.discover_models()
+            .into_iter()
+            .filter_map(|(name, path)| {
+                let mut v =
+                    crate::listing_cache::entry(crate::listing_cache::List::Models, &path, || {
+                        container_summary(&st, name, &path)
+                            .and_then(|s| serde_json::to_value(s).ok())
+                            .unwrap_or_default()
+                    });
+                // The tag summary is not part of the file: it changes when the model is inspected.
+                let tags = st.tag_cache.summary(&st.models_dir, &relative_name(&path));
+                let o = v.as_object_mut()?;
+                o.insert("tag_summary".into(), serde_json::to_value(tags).ok()?);
+                Some(v)
+            })
+            .collect()
+    })
+    .await
+    .unwrap_or_default();
     // Provider-declared remote entries (`UNX-DET-16`): shown while online,
     // hidden while Offline Mode is on. The local items above are bytes on
     // disk and are never filtered by this.
@@ -8025,7 +8705,10 @@ async fn handle_nexus_models_inspect(
         Ok(e) => serde_json::to_value(&e.record).unwrap_or(serde_json::Value::Null),
         Err(e) => serde_json::json!({ "error": e.message() }),
     };
-    match UniversalContainer::open(&path).map_err(map_container_error)? {
+    // SECURITY: a refusal names the file without its folders (CWE-209).
+    match UniversalContainer::open(&path)
+        .map_err(|e| map_container_error(e).without_folders(&path))?
+    {
         UniversalContainer::NxmV2(opened) => {
             let superblock: serde_json::Value = serde_json::from_str(&opened.seg0_superblock_json)
                 .unwrap_or_else(|_| serde_json::json!({ "raw": opened.seg0_superblock_json }));
@@ -8035,7 +8718,7 @@ async fn handle_nexus_models_inspect(
             .unwrap_or_else(|_| serde_json::json!({ "raw": opened.seg1_execution_dag_json }));
             let mut body = serde_json::json!({
                 "model": clean,
-                "format": "nxm-v2",
+                "format": nexus_ollama::composite_v21::nxm_format_name(&path),
                 "file_size_bytes": opened.file_size_bytes,
                 "extension_mismatch": opened.extension_mismatch,
                 "encrypted_segments_mask": opened.encrypted_segments_mask,
@@ -8235,7 +8918,8 @@ async fn handle_nexus_models_convert(
 
     let policy = match req.policy.as_deref() {
         Some(p) => QuantPolicy::from_str(p).map_err(RuntimeError::from)?,
-        None => QuantPolicy::TernaryHybrid,
+        // The same default as `nexus-ollama compile`: a ternary policy must be asked for by name.
+        None => QuantPolicy::Q8_0,
     };
     let requested_fmt = match req.format.as_deref() {
         Some(f) => OutputContainerFormat::from_str(f).map_err(RuntimeError::from)?,
@@ -8613,6 +9297,20 @@ fn check_download_job(
     Ok(Some(id.to_string()))
 }
 
+/// Lets a component of a composite pack only files that are inside the models folder, for the `create`, `add` and
+/// `replace` ops of `POST /v1/nexus/composites/operate`. The paths become the real paths of the files.
+///
+/// # Security
+/// The packed bytes go into a container that the caller can read back, so a path to any other file of the computer
+/// would give that file away (CWE-22, CWE-59, CWE-73). See `models_folder_file`.
+fn confine_packed_files(
+    models_dir: &Path,
+    input: &mut nexus_ollama::composite_v21::ComponentAddInput,
+) -> std::result::Result<(), ApiError> {
+    crate::models_folder_file::confine_component(models_dir, &mut input.source)
+        .map_err(|e| ApiError(RuntimeError::Security(e.to_string())))
+}
+
 /// `POST /v1/nexus/composites/operate` (`UNX-CMP-02`): one compose operation on
 /// a `.nxm` v2.1 composite. The composite is resolved inside `models_dir`
 /// (`CWE-22`); the component store lives at `models_dir/.nexus-composite-store`
@@ -8678,7 +9376,7 @@ async fn handle_composites_operate(
             let uuid = req.uuid.as_deref().ok_or_else(|| {
                 ApiError(RuntimeError::InvalidInput("create needs `uuid`".into()))
             })?;
-            let inputs: Vec<cv21::ComponentAddInput> =
+            let mut inputs: Vec<cv21::ComponentAddInput> =
                 serde_json::from_value(req.components.ok_or_else(|| {
                     ApiError(RuntimeError::InvalidInput(
                         "create needs a `components` array".into(),
@@ -8689,6 +9387,9 @@ async fn handle_composites_operate(
                         "invalid component input: {e}"
                     )))
                 })?;
+            for input in &mut inputs {
+                confine_packed_files(&state.models_dir, input)?;
+            }
             let opened = cv21::create_composite(
                 &path,
                 uuid,
@@ -8708,7 +9409,7 @@ async fn handle_composites_operate(
         }
         "add" => {
             let path = resolve(&req.model)?;
-            let input: cv21::ComponentAddInput =
+            let mut input: cv21::ComponentAddInput =
                 serde_json::from_value(req.components.ok_or_else(|| {
                     ApiError(RuntimeError::InvalidInput(
                         "add needs a `components` object".into(),
@@ -8719,6 +9420,7 @@ async fn handle_composites_operate(
                         "invalid component input: {e}"
                     )))
                 })?;
+            confine_packed_files(&state.models_dir, &mut input)?;
             let opened = cv21::add_component(&path, input, None, &store, None)?;
             Ok(Json(serde_json::json!({
                 "op": "add",
@@ -8747,7 +9449,7 @@ async fn handle_composites_operate(
                     "replace needs `component_id`".into(),
                 ))
             })?;
-            let input: cv21::ComponentAddInput =
+            let mut input: cv21::ComponentAddInput =
                 serde_json::from_value(req.components.ok_or_else(|| {
                     ApiError(RuntimeError::InvalidInput(
                         "replace needs a `components` object".into(),
@@ -8758,6 +9460,7 @@ async fn handle_composites_operate(
                         "invalid component input: {e}"
                     )))
                 })?;
+            confine_packed_files(&state.models_dir, &mut input)?;
             let opened = cv21::replace_component(&path, id, input, None, &store, None)?;
             Ok(Json(serde_json::json!({
                 "op": "replace",
@@ -9360,7 +10063,7 @@ async fn handle_jobs_production_post(
         StatusCode::ACCEPTED,
         Json(serde_json::json!({
             "job": record,
-            "note": "a production job runs under the supervisor with the UNX-SR-24 isolation and bounds; poll GET /v1/nexus/jobs/:job_id for progress",
+            "note": "the production job is in the queue and runs under the supervisor; poll GET /v1/nexus/jobs/:job_id for progress",
         })),
     )
         .into_response()
@@ -9903,10 +10606,14 @@ async fn handle_jobs_native_post(
         device: req.device,
         confirmed: req.confirmed,
     };
-    // SECURITY: growth limits cover native training too (storage cap, free-disk floor).
+    // SECURITY: growth limits cover native training (storage cap, free-disk floor) and native merges
+    // (parameter cap, storage cap, free-disk floor).
     if let Some(refused) =
         training_growth_refusal(&state, submit.job_kind, submit.caps.as_ref()).await
     {
+        return refused;
+    }
+    if let Some(refused) = merge_growth_refusal(&state, &req.job.work).await {
         return refused;
     }
     let record = match crate::production_job::submit_production_job_with(
@@ -9940,7 +10647,7 @@ async fn handle_jobs_native_post(
         .into_response()
 }
 
-/// `POST /v1/nexus/jobs/fuse` body: the desktop's "Fuse & merge" step
+/// `POST /v1/nexus/jobs/fuse` body: the Merge step of the desktop's Model Workshop
 /// (mock audit MA-05). The runtime resolves the models, computes their
 /// digests and sizes the caps, then submits a native `fuse` job.
 #[derive(Debug, Deserialize)]
@@ -10063,6 +10770,10 @@ async fn handle_jobs_fuse_post(
     if let Err(e) = work.validate() {
         return refuse(e.to_string());
     }
+    // SECURITY: the growth limits are asked first, so a refused fuse does not hash many gigabytes (CWE-770).
+    if let Some(refused) = merge_growth_refusal(&state, &work).await {
+        return refused;
+    }
     // Digests and sizes: the runner re-hashes every byte before it fuses.
     let all: Vec<String> = paths.iter().cloned().chain(base.iter().cloned()).collect();
     let measured = tokio::task::spawn_blocking(
@@ -10143,11 +10854,6 @@ async fn handle_jobs_fuse_post(
         device: "cpu".into(),
         confirmed: req.confirmed,
     };
-    if let Some(refused) =
-        training_growth_refusal(&state, submit.job_kind, submit.caps.as_ref()).await
-    {
-        return refused;
-    }
     let record = match crate::production_job::submit_production_job_with(
         &state.jobs,
         &state.models_dir,
@@ -10473,7 +11179,7 @@ async fn handle_jobs_preview_post(
         StatusCode::ACCEPTED,
         Json(serde_json::json!({
             "job": record,
-            "note": "the render refuses honestly until a backend serves it (UNX-D6); the queue, the scheduling and the record are real (UNX-RUN-08)",
+            "note": "the job waits in the queue; without an installed backend for this kind it ends with a refusal and makes no preview",
         })),
     ))
 }
@@ -10557,7 +11263,7 @@ async fn handle_jobs_array_post(
         Json(serde_json::json!({
             "job": record,
             "children": children,
-            "note": "each child is a real conversion job reported individually; the parent completes when all children are terminal (UNX-RUN-08)",
+            "note": "each child is a real conversion job reported individually; the parent completes when every child has ended",
         })),
     ))
 }
@@ -11226,7 +11932,8 @@ async fn handle_speech_generate_stream_post(
 
 /// `GET /v1/nexus/realtime/contract` (`UNX-RUN-11`): the realtime voice
 /// transport contract - the event vocabulary, the server-VAD settings,
-/// the barge-in rule with its flush budget, and the measured delay fields.
+/// the barge-in rule with its flush budget, the measured delay fields, and
+/// the socket with what it needs before it opens.
 async fn handle_realtime_contract_get(
     State(state): State<Arc<RuntimeAppState>>,
 ) -> Json<serde_json::Value> {
@@ -11234,14 +11941,11 @@ async fn handle_realtime_contract_get(
     Json(crate::realtime::contract_json())
 }
 
-/// `POST /v1/nexus/realtime/channel` (`UNX-RUN-11`): open a realtime
-/// voice channel. Refused honestly until a conformant speech backend
-/// serves it (`UNX-D6`) - never a fake conversation; the event
-/// contract, the barge-in semantics and the delay measurement are real.
-///
-/// Since 2026-12-08 the channel is served when both speech halves are installed
-/// (a Whisper folder and a native voice): the answer names the WebSocket path.
-/// Without them the honest refusal stands.
+/// `POST /v1/nexus/realtime/channel` (`UNX-RUN-11`): how to open a realtime
+/// voice channel. When both speech halves are installed (a Whisper folder and a
+/// native voice), the answer names the WebSocket path, the audio format and the
+/// client events. Without them it is refused (`UNX-D6`) - never a fake
+/// conversation.
 async fn handle_realtime_channel_post(
     State(state): State<Arc<RuntimeAppState>>,
 ) -> std::result::Result<Json<serde_json::Value>, ApiError> {
@@ -11355,7 +12059,7 @@ async fn handle_jobs_image_post(
         StatusCode::ACCEPTED,
         Json(serde_json::json!({
             "job": record,
-            "note": "the image job reports progress per stage and can be cancelled (UNX-API-08); a text-to-image job renders through the installed native image backend and the finished record names the stored output (output_id); with no backend the render refuses honestly (UNX-D6)",
+            "note": "the image job reports progress per stage and can be cancelled; a text-to-image job renders through the installed native image backend and the finished record names the stored output (output_id); without an installed backend the job ends with a refusal and no picture is made",
         })),
     ))
 }
@@ -11500,7 +12204,7 @@ async fn handle_jobs_video_post(
         StatusCode::ACCEPTED,
         Json(serde_json::json!({
             "job": record,
-            "note": "the video job reports progress per stage and can be cancelled (UNX-API-09); the completed artifact is a digest-keyed file handle with its generation record (UNX-SEC-08); the render refuses honestly until a backend serves it (UNX-D6)",
+            "note": "the video job reports progress per stage and can be cancelled; the completed artifact is a digest-keyed file handle with its generation record; without an installed backend the job ends with a refusal and no clip is made",
         })),
     ))
 }
@@ -11555,7 +12259,7 @@ async fn handle_jobs_audio_post(
         StatusCode::ACCEPTED,
         Json(serde_json::json!({
             "job": record,
-            "note": "the audio job reports progress per stage and can be cancelled (UNX-API-09); the completed artifact is a digest-keyed file handle with its generation record (UNX-SEC-08); the render refuses honestly until a backend serves it (UNX-D6)",
+            "note": "the audio job reports progress per stage and can be cancelled; the completed artifact is a digest-keyed file handle with its generation record; without an installed backend the job ends with a refusal and no sound is made",
         })),
     ))
 }
@@ -11600,9 +12304,9 @@ pub(crate) async fn start_embed_job(
         "previous_space": previous,
         "reindex": reindex,
         "note": if reindex {
-            "the embedder changed: every stored vector is dropped and re-embedded (UNX-RUN-26)"
+            "the embedder changed: every stored vector is dropped and re-embedded"
         } else {
-            "texts without a vector are embedded with the runtime's embedder (UNX-RUN-14)"
+            "texts without a vector are embedded with the runtime's embedder"
         },
     }))
 }
@@ -12638,6 +13342,7 @@ fn growth_limits_view(
                 "POST /v1/nexus/grow/determined-size (live sweep growth)",
                 "POST /v1/nexus/distributed/grow (live distributed growth)",
                 "train and fine-tune production jobs (checkpoint disk budget)",
+                "merge, fuse and LoRA-merge jobs, and the big-model fuse (size of the result, before the write)",
             ],
         }),
         // SECURITY: the reason is a fixed validation message (no paths, CWE-209).
@@ -12748,13 +13453,19 @@ async fn handle_v1_nexus_training_passive_get(
     let now = crate::nxu::unix_now();
     let view = tokio::task::spawn_blocking(move || {
         use crate::passive_train as pt;
+        // One reading for the numbers below and for `waiting_for`, so that they agree.
+        let inputs = pt::GateInputs {
+            idle_secs: rt.idle_secs(now),
+            on_ac_power: pt::on_ac_power(),
+            requests_in_flight: rt.in_flight(),
+        };
         let sched = serde_json::json!({
             "loop_enabled": rt.loop_enabled,
             "tick_seconds": crate::passive_scheduler::tick_seconds(),
             "running": rt.is_running(),
-            "idle_seconds": rt.idle_secs(now),
-            "requests_in_flight": rt.in_flight(),
-            "on_ac_power": pt::on_ac_power(),
+            "idle_seconds": inputs.idle_secs,
+            "requests_in_flight": inputs.requests_in_flight,
+            "on_ac_power": inputs.on_ac_power,
         });
         let Some(path) = rt.policy_path.clone() else {
             return serde_json::json!({"ok": true, "scheduler": sched, "policy": null, "models": []});
@@ -12771,6 +13482,8 @@ async fn handle_v1_nexus_training_passive_get(
                             "id": m.id, "enabled": m.enabled, "kind": m.kind,
                             "runs": st.runs, "generations": st.generations,
                             "minutes_used_today": st.minutes_used_on(now.div_euclid(86_400)),
+                            // Why the loop does not start this model now; null when it may start.
+                            "waiting_for": pt::waiting_for(&p, &st, &m.id, now, inputs),
                         })
                     })
                     .collect();
@@ -12855,9 +13568,39 @@ async fn handle_v1_nexus_training_runs(
     Json(serde_json::json!({"runs": state.passive.recent()}))
 }
 
+/// Refuses a merge, fuse or LoRA merge whose result does not fit the growth
+/// limits, before the job exists. Parameters and bytes come from the tensor
+/// table of the first input, so nothing large is read.
+///
+/// An input that cannot be read is no refusal here: the submit step and the
+/// runner refuse it with their own reason. `run_native_job` repeats this check
+/// for every route (`CWE-770`, NIST SC-5).
+async fn merge_growth_refusal(
+    state: &RuntimeAppState,
+    work: &crate::native_work::NativeWork,
+) -> Option<Response> {
+    let work = work.clone();
+    let limits = state.growth_limits.read().await.clone();
+    let models_dir = state.models_dir.clone();
+    let checked = tokio::task::spawn_blocking(move || match work.planned_model_size() {
+        Ok(Some(size)) => crate::native_work::check_merge_limits(size, &limits, &models_dir),
+        _ => Ok(()),
+    })
+    .await
+    .unwrap_or_else(|_| Err("merge refused: the models could not be read".into()));
+    checked.err().map(|e| {
+        (
+            StatusCode::UNPROCESSABLE_ENTITY,
+            Json(serde_json::json!({ "error": e })),
+        )
+            .into_response()
+    })
+}
+
 /// Refuses a train / fine-tune job whose checkpoint disk budget does not fit
 /// the growth storage cap or the free-disk floor on the models drive
 /// (owner 2026-11-30: background training must respect the same caps).
+/// Merges are checked by `merge_growth_refusal`.
 async fn training_growth_refusal(
     state: &RuntimeAppState,
     kind: crate::production_job::ProductionJobKind,
@@ -13691,6 +14434,13 @@ async fn handle_v1_nexus_neuro_set(
         )
         .into());
     }
+    // SECURITY: fail closed for the same reason (CWE-754): `tpred` without predictors runs the full model, yet it was
+    // accepted and shown as on.
+    if matches!(mode, Some(crate::neuro_gate::GateMode::TrainedPredict(_)))
+        && eng.trained_predictor_layers() == 0
+    {
+        return Err(RuntimeError::InvalidInput(crate::neuro_gate::TPRED_UNTRAINED.into()).into());
+    }
     if let Some(mode) = mode {
         let mut g = eng.activation_gate();
         g.mode = mode;
@@ -13726,6 +14476,8 @@ async fn handle_v1_nexus_safeguards_toggle(
     let total_safeguards = reg.safeguards.len();
     let latest_audit = reg.audit_log.last().cloned();
     drop(reg);
+    // Strict Offline Mode may just have been switched on.
+    crate::remote_records::keep_offline_when_strict(&state).await;
     let _ = state.persist_fourth_mode_state().await;
     Ok(Json(serde_json::json!({
         "status": "updated",
@@ -13761,6 +14513,8 @@ async fn handle_v1_nexus_safeguards_profile(
         "audit_log": reg.audit_log,
     });
     drop(reg);
+    // The strict profile switches Strict Offline Mode on.
+    crate::remote_records::keep_offline_when_strict(&state).await;
     let _ = state.persist_fourth_mode_state().await;
     Ok(Json(payload))
 }
@@ -13814,6 +14568,27 @@ struct RuntimeConfigUpdateRequest {
     model_size_b_hint: Option<f64>,
 }
 
+/// What the saved settings do in this process, for every answer that returns them: the fields nothing reads yet, the
+/// thread count and the drafter in use now, and whether a saved thread count still waits for the next start.
+///
+/// Security: numbers and fixed names only; no paths and no environment text (CWE-200).
+fn runtime_config_effects(cfg: &RuntimeTuningConfig) -> serde_json::Value {
+    let threads = crate::matvec_threads();
+    // The batching scheduler never drafts, whatever the settings say.
+    let drafter = if crate::serving::BatchingConfig::from_env().enabled {
+        "off"
+    } else {
+        crate::engine::speculation_in_use(cfg.speculative_decoding)
+    };
+    serde_json::json!({
+        "saved_not_used_yet": RUNTIME_SETTINGS_NOT_USED_YET,
+        "threads_in_use": threads,
+        "threads_after_restart": cfg.threads_set
+            && cfg.threads.min(crate::MATVEC_MAX_THREADS) != threads,
+        "speculative_decoding_in_use": drafter,
+    })
+}
+
 async fn handle_v1_nexus_runtime_config_get(
     State(state): State<Arc<RuntimeAppState>>,
 ) -> Json<serde_json::Value> {
@@ -13822,6 +14597,7 @@ async fn handle_v1_nexus_runtime_config_get(
     Json(serde_json::json!({
         "ok": true,
         "hardware": state.hardware,
+        "effects": runtime_config_effects(&cfg),
         "runtime_config": cfg,
         "auto_matrix": matrix,
     }))
@@ -13831,7 +14607,9 @@ async fn handle_v1_nexus_runtime_config_post(
     State(state): State<Arc<RuntimeAppState>>,
     Json(req): Json<RuntimeConfigUpdateRequest>,
 ) -> std::result::Result<Json<serde_json::Value>, ApiError> {
-    let mut cfg = state.runtime_config.write().await;
+    let mut stored = state.runtime_config.write().await;
+    // Changes go to a copy first, so a request with one bad value changes nothing (CWE-20).
+    let mut cfg = stored.clone();
     if let Some(mode) = req.active_mode {
         cfg.active_mode = mode;
     }
@@ -13874,6 +14652,7 @@ async fn handle_v1_nexus_runtime_config_post(
             );
         }
         cfg.threads = threads;
+        cfg.threads_set = true;
     }
     if let Some(ctx) = req.context_tokens {
         if !(256..=1_048_576).contains(&ctx) {
@@ -13981,11 +14760,13 @@ async fn handle_v1_nexus_runtime_config_post(
     }
 
     let updated = cfg.clone();
-    drop(cfg);
+    *stored = cfg;
+    drop(stored);
     let persisted = state.persist_fourth_mode_state().await?.is_some();
     Ok(Json(serde_json::json!({
         "ok": true,
         "persisted": persisted,
+        "effects": runtime_config_effects(&updated),
         "runtime_config": updated,
     })))
 }
@@ -14066,6 +14847,7 @@ async fn handle_v1_nexus_auto_plan(
                     if let Ok(n) = v.parse::<usize>() {
                         if (1..=512).contains(&n) {
                             cfg.threads = n;
+                            cfg.threads_set = true;
                             applied_fields.push("threads");
                         }
                     }
@@ -14098,6 +14880,7 @@ async fn handle_v1_nexus_auto_plan(
         "settings": settings,
         "applied_fields": applied_fields,
         "env_lines": env_lines,
+        "effects": runtime_config_effects(&current),
         "runtime_config": current,
     })))
 }
@@ -14127,6 +14910,7 @@ async fn handle_v1_nexus_auto_configure(
         cfg.compute_backend = recommended.compute_backend.clone();
         cfg.kv_cache_dtype = recommended.kv_cache_dtype.clone();
         cfg.threads = recommended.threads;
+        cfg.threads_set = true;
         cfg.context_tokens = recommended.context_tokens;
         cfg.batch_size = recommended.batch_size;
         cfg.ram_budget_mb = recommended.ram_budget_mb;
@@ -14150,6 +14934,7 @@ async fn handle_v1_nexus_auto_configure(
         "persisted": persisted,
         "hardware": state.hardware,
         "recommended": recommended,
+        "effects": runtime_config_effects(&current),
         "runtime_config": current,
         "matrix": matrix,
     })))
@@ -14171,6 +14956,7 @@ async fn handle_v1_nexus_runtime_config_reset(
         "ok": true,
         "reset": true,
         "persisted": persisted,
+        "effects": runtime_config_effects(&cfg),
         "runtime_config": cfg,
     })))
 }
@@ -14249,6 +15035,7 @@ async fn handle_v1_nexus_tune_for_device(
             cfg.compute_backend = rec.compute_backend.clone();
             cfg.kv_cache_dtype = rec.kv_cache_dtype.clone();
             cfg.threads = rec.threads;
+            cfg.threads_set = true;
             cfg.context_tokens = rec.context_tokens;
             cfg.batch_size = rec.batch_size;
             cfg.ram_budget_mb = rec.ram_budget_mb;
@@ -14273,6 +15060,7 @@ async fn handle_v1_nexus_tune_for_device(
         "persisted": persisted,
         "hardware": state.hardware,
         "plan": plan,
+        "effects": runtime_config_effects(&current),
         "runtime_config": current,
     })))
 }
@@ -14679,7 +15467,9 @@ async fn handle_v1_nexus_format_verify(
                 "unified_capabilities": derived,
             })));
         }
-        let nf = NexusFile::open(&path).map_err(RuntimeError::from)?;
+        // SECURITY: a refusal names the file without its folders (CWE-209).
+        let nf =
+            NexusFile::open(&path).map_err(|e| RuntimeError::from(e).without_folders(&path))?;
         let derived = explained_opt
             .as_ref()
             .map(|ex| nexus_detect::lineage_and_fit::derive_legacy_nexus_capabilities(&ex.record))
@@ -14699,7 +15489,7 @@ async fn handle_v1_nexus_format_verify(
     // Synthetic universal .nexus + SafeTensors-NX + .nxm v2 conversion & integrity pipeline self-check
     let policy = match req.policy.as_deref() {
         Some(p) => QuantPolicy::from_str(p).map_err(RuntimeError::from)?,
-        None => QuantPolicy::TernaryHybrid,
+        None => QuantPolicy::Q8_0,
     };
     let group_size = req.group_size.unwrap_or(128).clamp(32, 256);
 
@@ -15000,6 +15790,9 @@ mod tests {
             "/v1/nexus/datasets/ledger",
             // Consent records name real people (2026-12-13).
             "/v1/nexus/media/consent",
+            // The direct-load setting holds full folder paths, its listing names installed models.
+            "/v1/nexus/direct-load",
+            "/v1/nexus/direct-load/models",
             // The fit grades and the installed items show what is on this computer (CSH-44, CSH-46).
             "/v1/nexus/swarm/share/fit",
             "/v1/nexus/swarm/share/installed",
@@ -15806,6 +16599,19 @@ mod tests {
         )
         .await;
         assert!(bad_threads.is_err());
+        // One bad value among good ones: the whole request is refused and nothing changes.
+        let before = state.runtime_config.read().await.clone();
+        let half_bad = handle_v1_nexus_runtime_config_post(
+            State(Arc::clone(&state)),
+            Json(RuntimeConfigUpdateRequest {
+                threads: Some(2),
+                default_top_p: Some(9.0),
+                ..Default::default()
+            }),
+        )
+        .await;
+        assert!(half_bad.is_err());
+        assert_eq!(*state.runtime_config.read().await, before);
 
         let Json(manual_res) = handle_v1_nexus_runtime_config_post(
             State(Arc::clone(&state)),
@@ -15831,6 +16637,29 @@ mod tests {
             manual_res["runtime_config"]["context_tokens"],
             serde_json::json!(12_288)
         );
+        // The answer says which saved fields nothing uses, and what is in use now.
+        assert_eq!(
+            manual_res["runtime_config"]["threads_set"],
+            serde_json::json!(true)
+        );
+        let effects = &manual_res["effects"];
+        let unused = effects["saved_not_used_yet"].as_array().unwrap();
+        assert!(unused.contains(&serde_json::json!("gpu_offload_pct")));
+        for name in unused {
+            let field = name.as_str().unwrap();
+            assert!(
+                !manual_res["runtime_config"][field].is_null(),
+                "{field} is not a settings field"
+            );
+        }
+        for used in ["threads", "speculative_decoding", "default_temperature"] {
+            assert!(!unused.contains(&serde_json::json!(used)), "{used}");
+        }
+        assert_eq!(
+            effects["threads_in_use"],
+            serde_json::json!(crate::matvec_threads())
+        );
+        assert!(effects["speculative_decoding_in_use"].is_string());
 
         // Reload fresh RuntimeAppState and confirm persistence
         let restored = Arc::new(RuntimeAppState::with_persistence(
@@ -15855,6 +16684,17 @@ mod tests {
         );
 
         let _ = fs::remove_dir_all(&base_dir);
+    }
+
+    /// The thread count of a state file that was written before `threads_set` existed is the built-in example value 4
+    /// unless somebody changed it, so it must not limit the computer after an update.
+    #[test]
+    fn an_older_saved_thread_count_is_not_applied() {
+        let mut old = serde_json::to_value(RuntimeTuningConfig::default()).unwrap();
+        old.as_object_mut().unwrap().remove("threads_set");
+        let read: RuntimeTuningConfig = serde_json::from_value(old).unwrap();
+        assert_eq!(read.threads, 4);
+        assert!(!read.threads_set);
     }
 
     #[tokio::test]
@@ -16077,6 +16917,7 @@ mod tests {
     fn provider_remote_record_json(tail: u64) -> serde_json::Value {
         let sniff = nexus_detect::sniff::SniffReport {
             format: Some("safetensors".into()),
+            format_version: None,
             trust: Some(nexus_detect::sniff::Trust::Derived),
             safety_class: Some(nexus_detect::registry::SafetyClass::S0),
             default_action: None,
@@ -16673,7 +17514,10 @@ mod tests {
                 "image-adapters"
             ]
         );
-        assert!(contract["done_when"].as_str().unwrap().contains("G1 to G4"));
+        assert!(contract["done_when"]
+            .as_str()
+            .unwrap()
+            .contains("four declared tasks"));
         assert!(contract["worker_dialect"]["api"]
             .as_str()
             .unwrap()
@@ -17535,7 +18379,7 @@ mod tests {
         assert!(contract["honest_boundary"]
             .as_str()
             .unwrap()
-            .contains("UNX-D6"));
+            .contains("loaded speech backend"));
         assert!(contract["done_when"]
             .as_str()
             .unwrap()
@@ -17559,7 +18403,7 @@ mod tests {
         assert!(refused_json["error"]["message"]
             .as_str()
             .unwrap()
-            .contains("barge-in semantics"));
+            .contains("no audio was handled"));
 
         server_task.abort();
         let _ = server_task.await;
@@ -17612,7 +18456,7 @@ mod tests {
             start_json["note"]
                 .as_str()
                 .unwrap()
-                .contains("generation record (UNX-SEC-08)"),
+                .contains("with its generation record"),
             "{start_json}"
         );
         let done = wait_job_terminal(&client, &base_url, &video_id).await;
@@ -18348,6 +19192,47 @@ mod tests {
         );
         let created_json: serde_json::Value = created.json().await.unwrap();
         assert_eq!(created_json["components"], 2, "{created_json}");
+
+        // A component can only pack files of the models folder: any other
+        // file would come out again inside the container (CWE-22, CWE-73).
+        let before = fs::read(&dir_path).unwrap();
+        let (outside, bad_paths) = paths_outside_the_models_folder("sec14", &base_dir, b"private");
+        for path in &bad_paths {
+            let component = |source: serde_json::Value| {
+                serde_json::json!({
+                    "id": "leak", "name": "Leak", "role": "adapter",
+                    "format": "safetensors", "required": false,
+                    "view": null, "props": {}, "tag-record": null,
+                    "license": null, "source": source
+                })
+            };
+            let one = component(serde_json::json!({ "packed-file": path }));
+            let files = serde_json::json!({ "packed-file-set": ["sketch.safetensors", path] });
+            let set = component(files);
+            for body in [
+                serde_json::json!({ "op": "add", "model": "sec14_comp.nxm", "components": one }),
+                serde_json::json!({ "op": "add", "model": "sec14_comp.nxm", "components": set }),
+                serde_json::json!({
+                    "op": "replace", "model": "sec14_comp.nxm", "component_id": "sketch",
+                    "components": one
+                }),
+                serde_json::json!({
+                    "op": "create", "output_name": "sec14_comp.nxm",
+                    "uuid": "01234567-89ab-4cde-8f01-314141000002", "components": [one]
+                }),
+            ] {
+                let refused = operate(body, &client, base_url.clone()).await;
+                assert_eq!(refused.status(), reqwest::StatusCode::BAD_REQUEST, "{path}");
+                let answer = refused.text().await.unwrap();
+                assert!(answer.contains("inside the models folder"), "{answer}");
+            }
+        }
+        assert_eq!(
+            fs::read(&dir_path).unwrap(),
+            before,
+            "the container is unchanged"
+        );
+        let _ = fs::remove_dir_all(&outside);
 
         // Export the bill from the live route (create starts with no
         // bindings or pipelines; the structural rows are exercised in the
@@ -19199,6 +20084,44 @@ mod tests {
         let _ = fs::remove_dir_all(&base_dir);
     }
 
+    /// Makes a file with `bytes` beside the models folder and gives the paths a caller could use to reach it or
+    /// another place outside: a full path, `..`, network paths, a missing file, and on Unix two links.
+    ///
+    /// Returns the folder to delete afterwards and the paths.
+    fn paths_outside_the_models_folder(
+        tag: &str,
+        models_dir: &Path,
+        bytes: &[u8],
+    ) -> (PathBuf, Vec<String>) {
+        let outside = std::env::temp_dir().join(format!(
+            "nexus_rt_outside_{tag}_{}_{}",
+            std::process::id(),
+            now_unix_secs()
+        ));
+        let _ = fs::remove_dir_all(&outside);
+        fs::create_dir_all(&outside).unwrap();
+        let file = outside.join("outside.bin");
+        fs::write(&file, bytes).unwrap();
+        let folder_name = outside.file_name().unwrap().to_str().unwrap().to_string();
+        #[allow(unused_mut)] // only Unix adds the two links
+        let mut paths = vec![
+            file.to_string_lossy().into_owned(),
+            outside.join("no-such-file").to_string_lossy().into_owned(),
+            format!("../{folder_name}/outside.bin"),
+            r"\\files.example\share\outside.bin".to_string(),
+            "//files.example/share/outside.bin".to_string(),
+            models_dir.to_string_lossy().into_owned(),
+        ];
+        #[cfg(unix)]
+        {
+            std::os::unix::fs::symlink(&file, models_dir.join("file-link")).unwrap();
+            std::os::unix::fs::symlink(&outside, models_dir.join("folder-link")).unwrap();
+            paths.push("file-link".to_string());
+            paths.push("folder-link/outside.bin".to_string());
+        }
+        (outside, paths)
+    }
+
     #[tokio::test]
     async fn test_cmp12_produced_component_http() {
         // `UNX-CMP-12`: a produced output enters the store as a new component
@@ -19392,6 +20315,46 @@ mod tests {
         .unwrap();
         assert_eq!(r.status(), reqwest::StatusCode::UNPROCESSABLE_ENTITY);
 
+        // 6b. Only a file inside the models folder is taken (CWE-22, CWE-73).
+        // The file outside has the right bytes, so only its place can be the
+        // reason; nothing of it may be in the store afterwards.
+        let (outside, bad_paths) = paths_outside_the_models_folder("cmp12", &base_dir, out_bytes);
+        let mut refusals = std::collections::BTreeSet::new();
+        for path in &bad_paths {
+            let r = register(serde_json::json!({
+                "record": record(vec!["commercial-allowed".to_string()]),
+                "output_path": path,
+                "component_id": "comp-outside",
+            }))
+            .await
+            .unwrap();
+            assert_eq!(
+                r.status(),
+                reqwest::StatusCode::UNPROCESSABLE_ENTITY,
+                "{path}"
+            );
+            let body: serde_json::Value = r.json().await.unwrap();
+            refusals.insert(body["error"].as_str().unwrap().to_string());
+        }
+        // SECURITY: one text for all of them, so a caller cannot find out which files exist (CWE-203).
+        assert_eq!(refusals.len(), 1, "{refusals:?}");
+        assert!(!state
+            .produced_components
+            .read()
+            .await
+            .components
+            .contains_key("comp-outside"));
+        // A name inside the models folder is enough.
+        let r = register(serde_json::json!({
+            "record": record(vec!["commercial-allowed".to_string()]),
+            "output_path": "adapter.bin",
+            "component_id": "comp-by-name",
+        }))
+        .await
+        .unwrap();
+        assert_eq!(r.status(), reqwest::StatusCode::OK);
+        let _ = fs::remove_dir_all(&outside);
+
         // 7. The component routes are management-guarded.
         assert!(is_management_request(
             &Method::POST,
@@ -19511,6 +20474,30 @@ mod tests {
         let body: serde_json::Value = r.json().await.unwrap();
         let binding_id = body["binding"]["binding_id"].as_str().unwrap().to_string();
         assert_eq!(body["binding"]["status"], "bound");
+
+        // 1b. A merged file outside the models folder is refused and nothing
+        // is copied into the store (CWE-22, CWE-73); the pair stays bound.
+        let (outside, bad_paths) = paths_outside_the_models_folder("cmp13", &base_dir, out_bytes);
+        for path in &bad_paths {
+            let r = post(
+                "/v1/nexus/adapters/merge",
+                serde_json::json!({
+                    "binding_id": binding_id, "output_path": path, "record": record,
+                }),
+            )
+            .await
+            .unwrap();
+            assert_eq!(
+                r.status(),
+                reqwest::StatusCode::UNPROCESSABLE_ENTITY,
+                "{path}"
+            );
+            let body: serde_json::Value = r.json().await.unwrap();
+            let error = body["error"].as_str().unwrap();
+            assert!(error.contains("inside the models folder"), "{error}");
+        }
+        assert!(!base_dir.join(".nexus-composite-store").exists());
+        let _ = fs::remove_dir_all(&outside);
 
         // 2. Merge the adapter into a new component with a production record.
         let r = post(
@@ -21370,7 +22357,7 @@ struct SweepRunRequest {
     /// SWP-15/16: sweep stored data or a confined folder instead of sending text.
     #[serde(default)]
     source: Option<SweepSourceSpec>,
-    /// Slice size for `text` (200..=16000, default 1500).
+    /// Slice size for `text` (200..=16000). Default: 1500, or larger when the text would make too many slices.
     #[serde(default)]
     slice_chars: Option<usize>,
     /// Request-level options (merged over runtime settings and model defaults).
@@ -21460,10 +22447,14 @@ async fn prepare_sweep(
         (None, Some(t), None) => {
             if t.len() > crate::sweep_exec::MAX_TOTAL_BYTES {
                 return Err(ApiError(RuntimeError::InvalidInput(
-                    "text is too large".into(),
+                    "text is too large: one sweep takes at most 8 MiB".into(),
                 )));
             }
-            crate::sweep_exec::chunk_text("text", &t, req.slice_chars.unwrap_or(1500))?
+            // Without a chosen size the slices grow with the text, so 8 MiB still fits the slice count.
+            let size = req
+                .slice_chars
+                .unwrap_or_else(|| crate::sweep_exec::slice_chars_for(&t));
+            crate::sweep_exec::chunk_text("text", &t, size)?
         }
         (None, None, Some(SweepSourceSpec::Document(id))) => {
             let idx = state.documents.read().await;
@@ -21505,14 +22496,9 @@ async fn prepare_sweep(
         }
     };
     crate::sweep_exec::validate_corpus(&req.question, &slices)?;
-    gate_chat_text(
-        state,
-        &req.question,
-        crate::media_content_gate::Stage::Prompt,
-    )
-    .await?;
-    for s in &slices {
-        gate_chat_text(state, &s.text, crate::media_content_gate::Stage::Prompt).await?;
+    // SECURITY: before the model is loaded, everything that will reach it (CWE-693).
+    for text in crate::sweep_exec::prompt_texts(&req.question, &slices, req.state.as_ref()) {
+        gate_chat_text(state, &text, crate::media_content_gate::Stage::Prompt).await?;
     }
     let runtime = current_retrieval_settings(state).await?;
     let engine = state.get_or_load_engine(&clean_model).await?;
@@ -21640,16 +22626,9 @@ async fn sweep_outcome_json(
         SweepOutcome::Single(r, _) => vec![r],
         SweepOutcome::Merged(m) => m.shards.iter().map(|s| &s.report).collect(),
     };
-    for report in reports {
-        if let Some(a) = &report.answer {
-            gate_chat_text(state, &a.text, crate::media_content_gate::Stage::Output).await?;
-        }
-        if let Some(c) = &report.unverified_candidate {
-            gate_chat_text(state, c, crate::media_content_gate::Stage::Output).await?;
-        }
-        for c in &report.cycles {
-            gate_chat_text(state, &c.raw, crate::media_content_gate::Stage::Output).await?;
-        }
+    // The merged answer of a parallel sweep is a copy of one shard's answer, so the shards cover it.
+    for text in reports.iter().flat_map(|r| r.model_texts()) {
+        gate_chat_text(state, &text, crate::media_content_gate::Stage::Output).await?;
     }
     Ok(match outcome {
         SweepOutcome::Single(report, extras) => {
@@ -21710,12 +22689,10 @@ async fn handle_v1_nexus_sweep_stream(
         let mut refused = false;
         while let Some(rec) = rec_rx.recv().await {
             // SECURITY: gate the cycle's model text before it leaves the server (W5-F6).
-            let mut ok = gate_chat_text(&st, &rec.raw, crate::media_content_gate::Stage::Output)
-                .await
-                .is_ok();
-            if let Some(a) = &rec.answer {
+            let mut ok = true;
+            for text in rec.model_texts() {
                 ok = ok
-                    && gate_chat_text(&st, a, crate::media_content_gate::Stage::Output)
+                    && gate_chat_text(&st, &text, crate::media_content_gate::Stage::Output)
                         .await
                         .is_ok();
             }
@@ -21836,8 +22813,10 @@ async fn handle_v1_nexus_retrieval_model_defaults(
     })))
 }
 
-/// `GET /v1/nexus/retrieval/settings`: runtime settings and whether they are saved to a file.
-/// `GET /v1/nexus/direct-load`: the direct-load setting (NFL-1).
+/// `GET /v1/nexus/direct-load` (management read): the direct-load setting (NFL-1).
+///
+/// Security: it holds the full paths of the extra model folders, so it needs the management token when one is set and
+/// refuses other web pages (CWE-200, CWE-306; see `MANAGEMENT_READ_EXACT`).
 async fn handle_v1_nexus_direct_load_get() -> Json<serde_json::Value> {
     Json(serde_json::json!({ "ok": true, "settings": crate::direct_load::settings() }))
 }
@@ -21895,6 +22874,7 @@ async fn handle_v1_nexus_direct_load_models(
     )
 }
 
+/// `GET /v1/nexus/retrieval/settings`: runtime settings and whether they are saved to a file.
 async fn handle_v1_nexus_retrieval_settings_get(
     State(state): State<Arc<RuntimeAppState>>,
 ) -> Json<serde_json::Value> {

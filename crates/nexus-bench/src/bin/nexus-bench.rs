@@ -32,8 +32,8 @@ use ring::signature::{Ed25519KeyPair, KeyPair};
 
 use nexus_bench::cli::{self, USAGE};
 use nexus_bench::connectome_jepa::{
-    benchmark_sparse_connectome_graph, import_malecns_subgraph, MaleCNSNeuronRecord, SynapseEdge,
-    MAX_CONNECTOME_NEURONS, MAX_SIMULATION_TICKS,
+    benchmark_sparse_connectome_graph, ConnectomeSubgraph, SynapseEdge, MAX_CONNECTOME_NEURONS,
+    MAX_SIMULATION_TICKS,
 };
 use nexus_bench::decentral;
 use nexus_bench::importers::{import_epoch, import_huggingface, import_lmarena, SourceMap};
@@ -389,6 +389,8 @@ fn main() {
         "evidence-check" => cmd_evidence_check(&a), // NBS-48: the reference reader of those lines
         "connectome" => cmd_connectome(&a),
         "router-compare" => cmd_router_compare(&a),
+        "meta-metrics" => cmd_meta_metrics(&a),
+        "distill-gate" => cmd_distill_gate(&a),
         "queue" => cmd_queue(&a), // NBS-32/33: decentralized queue records and rules (decentral.rs)
         "reviews" => {
             let (src, _) = REVIEWS.get().unwrap_or_else(|| usage());
@@ -534,6 +536,33 @@ fn main() {
                 (None, None) => print!("{md}"),
                 _ => usage(),
             }
+        }
+        "sheet" => {
+            // OMS-E2: the runs, their mean and spread, targets and dated published numbers as one `.nxs` file.
+            let targets = a.one("--target").map_or_else(Default::default, |t| {
+                nexus_bench::sheet::parse_targets(&t).unwrap_or_else(|e| fail(&e))
+            });
+            let out = a.req("--out");
+            let p = policy(&a);
+            let (mut results, mut imports, mut refused) = (Vec::new(), Vec::new(), 0usize);
+            for f in expand(&a.pos) {
+                match load_record(&f, p) {
+                    Ok(Loaded::Result(v)) => results.push(v),
+                    Ok(Loaded::Import(v)) => imports.push(v),
+                    Err(_) => refused += 1,
+                }
+            }
+            let model = a.one("--model");
+            let text = nexus_bench::sheet::build(
+                &Registry::builtin(),
+                &results,
+                &imports,
+                model.as_deref(),
+                &targets,
+            )
+            .unwrap_or_else(|e| fail(&e));
+            write_new(Path::new(&out), text.as_bytes());
+            print_json(&serde_json::json!({"written": out, "refused": refused}));
         }
         "cite" => {
             let f = a.pos.first().cloned().unwrap_or_else(|| usage());
@@ -1374,8 +1403,8 @@ fn int_flag(a: &Args, flag: &str, def: i64, lo: i64, hi: i64) -> i64 {
 }
 
 /// The weight files and NXDB model folders directly in `dir` as pick candidates:
-/// - plain `.gguf` / `.safetensors` files: name = file name, CID = UnixFS content id (`ipfs add --cid-version=1`),
-///   bytes = file size;
+/// - plain weight files (`nexus_bench::host::WEIGHT_EXTENSIONS`, the list the runtime's own pick uses too): name =
+///   file name, CID = UnixFS content id (`ipfs add --cid-version=1`), bytes = file size;
 /// - verified NXDB model folders (`<dir>/<sub >/model.nxdbp`): name = folder name, CID = raw CIDv1 derived from the
 ///   verified `model.root` catalog digest (`nexus_bench::host::nxdb_root_cid`), bytes = `schema.source.bytes`. Nothing
 ///   in the NXDB folder's layers is hashed again (NXDB-75 / NBS-47).
@@ -1390,8 +1419,7 @@ fn installed_models(dir: &Path) -> Vec<nexus_bench::host::Candidate> {
     let mut files: Vec<PathBuf> = entries
         .iter()
         .filter(|p| {
-            let ext = p.extension().and_then(|e| e.to_str()).unwrap_or("");
-            matches!(ext, "gguf" | "safetensors")
+            nexus_bench::host::is_weight_file_name(p)
                 && std::fs::symlink_metadata(p).is_ok_and(|m| m.is_file())
         })
         .cloned()
@@ -1873,6 +1901,10 @@ fn cmd_evidence_check(a: &Args) {
     );
 }
 
+/// `nexus-bench connectome`: speed of the sparse spiking-network simulator on a ring that this command makes itself.
+///
+/// No connectome data set is read, so the output names the graph (`"graph": "synthetic_ring"`): the numbers must not
+/// be quoted as a result on real brain data.
 fn cmd_connectome(a: &Args) {
     let neurons: usize = a
         .one("--neurons")
@@ -1889,16 +1921,7 @@ fn cmd_connectome(a: &Args) {
     {
         fail("connectome_bounds");
     }
-    let records: Vec<MaleCNSNeuronRecord> = (0..neurons)
-        .map(|i| MaleCNSNeuronRecord {
-            body_id: 10_000 + i as u64,
-            cell_type: format!("DN{:02}", i % 16),
-            neuropil: "GNG".into(),
-            pre_synapses: 4,
-            post_synapses: 4,
-            attribution: "MaleCNS (HHMI Janelia / Google Research, CC-BY-4.0)".into(),
-        })
-        .collect();
+    // Every neuron drives the next one. The ring is plain and invented, so it carries no data set's name.
     let edges: Vec<SynapseEdge> = (0..neurons)
         .map(|i| SynapseEdge {
             pre: i,
@@ -1907,14 +1930,20 @@ fn cmd_connectome(a: &Args) {
         })
         .collect();
     let mut net =
-        import_malecns_subgraph(&records, edges, 0.5, 1.0).unwrap_or_else(|_| fail("bad_subgraph"));
+        ConnectomeSubgraph::new(neurons, edges, 0.5, 1.0).unwrap_or_else(|_| fail("bad_subgraph"));
     let mut drive = vec![0.0f32; neurons];
     drive[0] = 1.5;
     let res = benchmark_sparse_connectome_graph(&mut net, &drive, ticks)
         .unwrap_or_else(|_| fail("sim_failed"));
-    print_json(&res);
+    let mut out = serde_json::json!(res);
+    out["graph"] = "synthetic_ring".into();
+    out["note"] = "A ring this command makes itself. No connectome data set was read.".into();
+    print_json(&out);
 }
 
+/// `nexus-bench router-compare`: the order in which three routers would take turns in a fair comparison.
+///
+/// It starts and tests no router. The output says so (`"measured": false`), so that the plan cannot pass for a result.
 fn cmd_router_compare(a: &Args) {
     let repetitions: usize = a
         .one("--repetitions")
@@ -1940,10 +1969,83 @@ fn cmd_router_compare(a: &Args) {
         .collect();
     print_json(&serde_json::json!({
         "ok": true,
-        "repetitions": repetitions,
+        "measured": false,
+        "note": "Only a plan of turns. No router was started or tested.",
+        "planned_rounds": names.len(),
         "seed": seed,
-        "schedule_sample": names.iter().take(6).collect::<Vec<_>>(),
-        "total_trials": names.len()
+        "schedule_sample": names.iter().take(6).collect::<Vec<_>>()
+    }));
+}
+
+/// `nexus-bench meta-metrics` (`U41`, `RUBRIC-01..03`): compute calibrated `w_judge` and emit
+/// typo/ambiguity warnings for `MEA` and `MRA` without mixing meta-metrics into task scores.
+fn cmd_meta_metrics(a: &Args) {
+    let cal_items: usize = a
+        .one("--cal-items")
+        .map(|v| v.parse().unwrap_or_else(|_| usage()))
+        .unwrap_or(0);
+    let mae_micro: i64 = a
+        .one("--mae-micro")
+        .map(|v| v.parse().unwrap_or_else(|_| usage()))
+        .unwrap_or(0);
+    let agreement_micro: i64 = a
+        .one("--agreement-micro")
+        .map(|v| v.parse().unwrap_or_else(|_| usage()))
+        .unwrap_or(0);
+    let alias = a.one("--alias").unwrap_or_default();
+    let weight =
+        nexus_bench::meta_metrics::judge_weight_micro(cal_items, mae_micro, agreement_micro)
+            .unwrap_or_else(|_| fail("bad_meta_metrics"));
+    let warning = nexus_bench::meta_metrics::alias_warning(&alias);
+    print_json(&serde_json::json!({
+        "ok": true,
+        "cal_items": cal_items,
+        "mae_micro": mae_micro,
+        "agreement_micro": agreement_micro,
+        "w_judge_micro": weight,
+        "calibrated": weight > 0,
+        "alias_warning": warning,
+        "rubrics_v2_count": nexus_bench::meta_metrics::rubrics_v2().len(),
+    }));
+}
+
+/// `nexus-bench distill-gate` (`U41`, `RUBRIC-04`): evaluate one candidate teacher/SFT sample
+/// against a calibrated v2 rubric (`w_judge` from MAE + Multi-Rater Agreement, CAD draft cap).
+fn cmd_distill_gate(a: &Args) {
+    let rubric_id = a.req("--rubric");
+    let raw_score: i64 = a.req("--score").parse().unwrap_or_else(|_| usage());
+    let has_draft_banner = a.has("--draft-banner");
+    let cal_items: usize = a
+        .one("--cal-items")
+        .map(|v| v.parse().unwrap_or_else(|_| usage()))
+        .unwrap_or(0);
+    let judge_mae_micro: i64 = a
+        .one("--mae-micro")
+        .map(|v| v.parse().unwrap_or_else(|_| usage()))
+        .unwrap_or(0);
+    let agreement_micro: i64 = a
+        .one("--agreement-micro")
+        .map(|v| v.parse().unwrap_or_else(|_| usage()))
+        .unwrap_or(0);
+    let min_score: Option<i64> = a
+        .one("--min-score")
+        .map(|v| v.parse().unwrap_or_else(|_| usage()));
+    let decision = nexus_bench::rubric_distill_gate::evaluate_distill_sample(
+        &nexus_bench::rubric_distill_gate::DistillGateRequest {
+            rubric_id: rubric_id.clone(),
+            raw_score,
+            has_draft_banner,
+            cal_items,
+            judge_mae_micro,
+            agreement_micro,
+            min_score,
+        },
+    )
+    .unwrap_or_else(|_| fail("bad_distill_gate_input"));
+    print_json(&serde_json::json!({
+        "ok": true,
+        "rubric_id": rubric_id,
+        "decision": decision,
     }));
 }
 
@@ -2150,6 +2252,43 @@ fn cmd_queue(a: &Args) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// `host pick` looks at the same file types as the runtime's own pick.
+    #[test]
+    fn installed_models_takes_every_weight_file_type() {
+        let base = std::env::temp_dir().join(format!("nexus-bench-types-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&base);
+        std::fs::create_dir_all(base.join("folder.nexus")).unwrap();
+        for name in [
+            "a.gguf",
+            "b.safetensors",
+            "c.nexus",
+            "d.nxm",
+            "e.dbrt",
+            "f.GGUF",
+            "notes.txt",
+        ] {
+            std::fs::write(base.join(name), name).unwrap();
+        }
+        #[cfg(unix)]
+        std::os::unix::fs::symlink(base.join("c.nexus"), base.join("link.nexus")).unwrap();
+        let names: Vec<String> = installed_models(&base)
+            .into_iter()
+            .map(|c| c.name)
+            .collect();
+        assert_eq!(
+            names,
+            [
+                "a.gguf",
+                "b.safetensors",
+                "c.nexus",
+                "d.nxm",
+                "e.dbrt",
+                "f.GGUF"
+            ]
+        );
+        let _ = std::fs::remove_dir_all(&base);
+    }
 
     #[test]
     fn nxdb75_installed_models_reads_nxdb_folder_catalog_without_hashing_weights() {

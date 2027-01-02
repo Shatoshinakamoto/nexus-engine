@@ -24,6 +24,7 @@ pub const USAGE: &str = "usage:
   nexus-bench sign-import FILE --key-dir DIR --out FILE [--pq]
   nexus-bench verify PATH... [--require-pq]
   nexus-bench score PATH... [--model KEY] [--view all|network] [--rounds N] [--require-pq]
+  nexus-bench sheet PATH... --out FILE [--model KEY] [--target ID=N[,ID=N]] [--require-pq]
   nexus-bench cite FILE [--require-pq]
   nexus-bench block PATH... --model KEY [--base KEY] [--compare N] [--view all|network] [--rounds N]
                     [--readme FILE --out FILE] [--require-pq]
@@ -68,11 +69,13 @@ pub const USAGE: &str = "usage:
   nexus-bench evidence-check FILE
   nexus-bench connectome [--neurons N] [--ticks N]
   nexus-bench router-compare [--repetitions N] [--seed N]
+  nexus-bench meta-metrics [--cal-items N] [--mae-micro N] [--agreement-micro N] [--alias LABEL]
+  nexus-bench distill-gate --rubric ID --score N [--draft-banner] [--cal-items N] [--mae-micro N] [--agreement-micro N] [--min-score N]
 PATH is a file or a folder (its *.json files, not its sub-folders).
-Review lists for published scores: verify, score, cite, block, export, hf-eval-results, irt fit, irt estimate, quality
-take [--reviews FILE --reviews-key HEX [--reviewed-only]] (NBS-23): imports that the master's signed list rejected are
+Review lists for published scores: verify, score, sheet, cite, block, export, hf-eval-results, irt fit, irt estimate, quality
+take [--reviews FILE --reviews-key HEX [--reviewed-only]]: imports that the master's signed list rejected are
 refused, and with --reviewed-only unreviewed imports too; or
-[--reviews FILE]... --reviews-trust TRUST [--reviewed-only] (NBS-37): several reviewers' lists, your own trusted
+[--reviews FILE]... --reviews-trust TRUST [--reviewed-only]: several reviewers' lists, your own trusted
 reviewer keys and quorums (docs/files/bench-review-trust.md).
 An option that a command does not take, an option without its value or given twice, and a wrong number of arguments
 stop the tool with exit code 2 before any file is read. Write ./-name for a file whose name starts with a dash.";
@@ -85,6 +88,7 @@ pub const SWITCHES: &[&str] = &[
     "--reviewed-only",
     "--confident",
     "--cards-only",
+    "--draft-banner",
 ];
 
 /// Extra options of the commands that read import records (review lists, NBS-23/37).
@@ -155,6 +159,12 @@ pub const COMMANDS: &[Command] = &[
         1,
         MANY,
         &["--model", "--view", "--rounds", "--require-pq"],
+    ),
+    reading(
+        "sheet",
+        1,
+        MANY,
+        &["--out", "--model", "--target", "--require-pq"],
     ),
     reading("cite", 1, 1, &["--require-pq"]),
     reading(
@@ -404,6 +414,26 @@ pub const COMMANDS: &[Command] = &[
     row("evidence-check", 1, 1, &[]),
     row("connectome", 0, 0, &["--neurons", "--ticks"]),
     row("router-compare", 0, 0, &["--repetitions", "--seed"]),
+    row(
+        "meta-metrics",
+        0,
+        0,
+        &["--cal-items", "--mae-micro", "--agreement-micro", "--alias"],
+    ),
+    row(
+        "distill-gate",
+        0,
+        0,
+        &[
+            "--rubric",
+            "--score",
+            "--draft-banner",
+            "--cal-items",
+            "--mae-micro",
+            "--agreement-micro",
+            "--min-score",
+        ],
+    ),
 ];
 
 /// The options of a command line in the order given, each with its value.

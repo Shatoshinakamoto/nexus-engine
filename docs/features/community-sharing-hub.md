@@ -10,7 +10,7 @@ Also built: block stores, the block request protocol and a resumable multi-peer 
 provider leases with availability counts (CSH-13). Runtime seeding/fetch over live swarm sessions (CSH-12b), the
 gateway hub routes (P2P-AI CSH-14..17) and the model-kind licence checks (CSH-22: registry lookup, licence file for
 attribution licences, pointer-only for unknown or no-redistribute licences, no seeding of pointer-only items, size
-limits from the signed file sizes) are built, and so are datasets (CSH-26: off unless `NEXUS_SHARE_DATASETS=on`,
+limits from the signed file sizes) are built, and so are datasets (CSH-26: off unless you turn them on, see section 6,
 JSONL/CSV/TSV plus a datasheet, personal-data screen, same licence rules as models). The optional public IPFS
 client (CSH-20/21) is built too: off unless `NEXUS_SHARE_IPFS=on`, it finds trustless gateways through Delegated
 Routing V1, fetches CARs and verifies them locally, and pins on the person's own pinning service or local Kubo
@@ -193,6 +193,10 @@ target/debug/nexus-share verify ./pkg --require-pq
 target/debug/nexus-share install ./pkg --to ./installed-adapter
 ```
 
+An adapter from your own lesson or from a [LoRA job](lora-training-service.md#sharing-an-accepted-adapter): let
+`nexus-distil share` write the folder first. It adds the README with the signed numbers, the licence text and the records,
+and asks again when the training data was not public.
+
 `./pkg` then holds `manifest.json` (signed), `content.car` (what providers serve) and `redaction-report.json`.
 The staged `content/` copy is removed after packing unless `--keep-staged` is given (it is unsigned and never
 read by `verify` or `install`).
@@ -228,11 +232,11 @@ land in `swarm/share/installed/<manifest CID>/`:
 ```bash
 nexus-share pack ./my-adapter --out ~/.config/nexus/swarm/share/packages/my-adapter --kind lora ...   # as above
 curl -s -H "Authorization: Bearer $NEXUS_TOKEN" -H 'Content-Type: application/json' \
-  -d '{"package":"my-adapter"}' http://127.0.0.1:11435/v1/nexus/swarm/share/seed
+  -d '{"package":"my-adapter"}' http://127.0.0.1:11436/v1/nexus/swarm/share/seed
 # On another node: hand over the signed manifest text exactly as published.
 jq -Rs '{manifest: .}' manifest.json | curl -s -H "Authorization: Bearer $NEXUS_TOKEN" \
-  -H 'Content-Type: application/json' -d @- http://127.0.0.1:11435/v1/nexus/swarm/share/fetch   # 202
-curl -s -H "Authorization: Bearer $NEXUS_TOKEN" http://127.0.0.1:11435/v1/nexus/swarm/share/status
+  -H 'Content-Type: application/json' -d @- http://127.0.0.1:11436/v1/nexus/swarm/share/fetch   # 202
+curl -s -H "Authorization: Bearer $NEXUS_TOKEN" http://127.0.0.1:11436/v1/nexus/swarm/share/status
 ```
 
 | Route | Body | Answer |
@@ -296,13 +300,13 @@ Routes (management token):
 
 ```bash
 H="Authorization: Bearer $NEXUS_API_KEY"
-curl -s -H "$H" http://127.0.0.1:11434/v1/nexus/swarm/share/ipfs/status
+curl -s -H "$H" http://127.0.0.1:11436/v1/nexus/swarm/share/ipfs/status
 # Fetch a package by its signed manifest from IPFS gateways (202; result in status "last").
 jq -Rs '{manifest: .}' manifest.json | curl -s -H "$H" -H 'Content-Type: application/json' \
-  --data-binary @- http://127.0.0.1:11434/v1/nexus/swarm/share/ipfs/fetch
+  --data-binary @- http://127.0.0.1:11436/v1/nexus/swarm/share/ipfs/fetch
 # Pin a packed package from swarm/share/packages/<name> (pinning service and/or local Kubo import + provide).
 curl -s -H "$H" -H 'Content-Type: application/json' -d '{"package":"my-adapter"}' \
-  http://127.0.0.1:11434/v1/nexus/swarm/share/ipfs/pin
+  http://127.0.0.1:11436/v1/nexus/swarm/share/ipfs/pin
 ```
 
 The fetch looks up providers of the package root, tries the configured gateways and then those routing found (at
@@ -370,7 +374,7 @@ and whether it worked. Each sync asks the hub's `GET /v1/embodied/hub` and keeps
 worked". The desktop collects no second vote for these kinds. A hub without a commons is not an error.
 
 ```bash
-H="Authorization: Bearer $NEXUS_API_KEY"; B=http://127.0.0.1:11434/v1/nexus/swarm/share/hub
+H="Authorization: Bearer $NEXUS_API_KEY"; B=http://127.0.0.1:11436/v1/nexus/swarm/share/hub
 curl -s -H "$H" -H 'Content-Type: application/json' -d '{"url":"https://hub.example.org"}' "$B/settings"
 curl -s -H "$H" -H 'Content-Type: application/json' -d '{}' "$B/sync"
 curl -s -H "$H" "$B/status"
@@ -426,7 +430,7 @@ The closed button says how many filters are set ("More filters (2 set)"), so a n
 everything.
 
 ```bash
-H="Authorization: Bearer $NEXUS_API_KEY"; B=http://127.0.0.1:11434/v1/nexus/swarm/share
+H="Authorization: Bearer $NEXUS_API_KEY"; B=http://127.0.0.1:11436/v1/nexus/swarm/share
 # Basic: adapters for the models I have, smallest first.
 curl -s -H "$H" "$B/search?fits=mine&sort=smallest"
 # Common: MIT adapters under 64 MiB.
@@ -626,7 +630,7 @@ workspace OSV check of 2026-12-21 applies. Using installed items (section 4g) ad
   dishonest hub could show a wrong number; the pack itself is still verified when installed.
 - Uploading files to a hub needs an admin key of that hub. With a user key only the listing is published; others
   then get the files from peers or IPFS.
-- Secret cleaning is pattern matching (rule set `nxred2`). It finds known token shapes, keys, e-mail addresses, home
+- Secret cleaning is pattern matching (rule set `nxred3`). It finds known token shapes, keys, e-mail addresses, home
   paths and private addresses; it can miss a password in plain words. Pictures, weights and other binary files are
   not scanned: the review lists them. Read the review before you sign.
 - Seeding, fetching and search work through the runtime routes, `nexus share` and the desktop Community card
@@ -658,7 +662,10 @@ workspace OSV check of 2026-12-21 applies. Using installed items (section 4g) ad
   lineage graph (CSH-6) is fed from Discover metadata and NEXUS's own conversions; the graph code exists, the
   feeding is the desktop/runtime wiring row.
 - `.nxm` models have no header reader here yet: their profile is `unknown` (shapes not checked).
-- The `dataset` kind (CSH-26) is off unless `NEXUS_SHARE_DATASETS=on`. Its personal-data screen catches phone
+- The `dataset` kind (CSH-26) is off unless you turn it on: in NEXUS Desktop with **Settings › Services › NEXUS Runtime ›
+  Datasets in community sharing** (it adds `--share-datasets` to the runtime's start options and applies at the next
+  start), for a runtime you start by hand with `nexus-runtime serve --share-datasets` or `NEXUS_SHARE_DATASETS=on`, and for
+  `nexus-share` with the variable. Its personal-data screen catches phone
   numbers, US social security numbers, payment cards and e-mails only; names, postal addresses and free-text
   personal details are not detected, so the publisher still owns the datasheet's privacy statement. Parquet is
   not accepted yet, and the redaction pass reads each text file whole (very large JSONL files need that much RAM).
@@ -734,7 +741,8 @@ workspace OSV check of 2026-12-21 applies. Using installed items (section 4g) ad
 - `licence_pointer_only:licence_unknown` / `licence_pointer_only:licence_no_host` when packing a model: the licence
   does not allow full copies. Publish with `--pointer-only --source-url https://...` instead.
 - `licence_file_missing`: an attribution licence needs `LICENSE` or `NOTICE` at the package root.
-- `kind_not_enabled` for a dataset: set `NEXUS_SHARE_DATASETS=on` (both when packing and installing).
+- `kind_not_enabled` for a dataset: turn datasets on (section 6), both where you pack and where you install. The desktop
+  does not pass on `NEXUS_SHARE_DATASETS` from its own environment.
 - `dataset_pii:<file>:<line>:<what>`: remove or mask that personal data and pack again; there is no override.
 - `pointer_only` from `seed`: pointer-only listings have no content to seed; the original source serves it.
 

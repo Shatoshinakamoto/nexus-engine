@@ -1,0 +1,20 @@
+
+running 1 test
+test desktop_tasks_cover_slices_gpu_updates_and_media ... FAILED
+
+failures:
+
+---- desktop_tasks_cover_slices_gpu_updates_and_media stdout ----
+
+thread 'desktop_tasks_cover_slices_gpu_updates_and_media' (17548) panicked at crates/nexus-runtime/tests/desktop_tasks_server.rs:230:5:
+assertion `left == right` failed: {"chunk_count":0,"chunks":[],"elapsed_ms":8,"error":"merge refused: needs 0.00 GiB plus 10.00 GiB kept free, but only 6.54 GiB is free on the output drive","id":"task_f8c77aeb58c1047a50261f34","kind":"slice-fuse","next":0,"progress":{"done":0,"note":"","total":null},"result":null,"state":"failed"}
+  left: String("failed")
+ right: "done"
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    desktop_tasks_cover_slices_gpu_updates_and_media
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.34s
+

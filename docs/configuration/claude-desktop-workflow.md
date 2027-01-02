@@ -1,7 +1,8 @@
 # `.github/workflows/claude-desktop.yml` - installer builds of the redesigned NEXUS Desktop
 
 **Location and format.** GitHub Actions workflow (YAML) at `.github/workflows/claude-desktop.yml`, added in plan PR 5
-(section 10.1) on 2026-11-24. The older `release.yml` and `ci.yml` are unchanged. Changes take effect on the next run.
+(section 10.1) on 2026-11-24. [`release.yml`](release-workflow.md) builds the terminal programs. A pushed tag uses the copy
+of this file in that tag, a start by hand the copy of the chosen branch.
 
 **What it does.** On a manual run or a pushed tag `desktop-v*`, two jobs build the installers of the Tauri app (the
 universal app; the Electron variant was removed on 2026-11-24) with
@@ -9,17 +10,23 @@ universal app; the Electron variant was removed on 2026-11-24) with
 
 | Job | Runner | Builds | Checks |
 |---|---|---|---|
-| `linux` | `ubuntu-24.04` | Tauri deb + rpm | the installed deb in a real window (`tauri-smoke.mjs`) |
+| `linux` | `ubuntu-24.04` | Tauri deb + rpm | the installed deb in a real window (`tauri-smoke.mjs`); every installed program starts with glibc 2.39 or newer ([`check_glibc.py`](../commands/check-glibc.md), 2026-12-26) |
 | `windows` | `windows-2025` | Tauri NSIS | none beyond the package script's own checks |
 | `windows-signpath` (only when `SIGNPATH_ENABLED` is `true`; added 2026-11-24) | `windows-2025` | Tauri MSI, then signed by SignPath | [`external-signing.mjs verify`](../commands/external-signing.md): signatures, publisher, contents, versions |
 
 Each job keeps its output folders (installers, SBOMs, `package-manifest.json`, `SHA256SUMS`) as a workflow artifact
 for 14 days (the unsigned MSI sent to SignPath for 1 day). Nothing is published and no release is created.
 
+**2026-12-26.** The crate `nexus-nxdb` takes its code from the repository nexus-database beside the checkout, and none of the
+three jobs had fetched it, so `cargo` would have stopped with "failed to load manifest for dependency nxdb". Nobody saw it,
+because no `desktop-v*` tag exists yet. Each job clones it now, as `ci.yml` does.
+
 ## Settings and their security effect
 
 | Setting | Value | Security effect |
 |---|---|---|
+| nexus-database | `git clone --depth 1` of its `main` beside the checkout | Its third-party crates are fixed by this repository's `Cargo.lock` (`--locked`), its own code is not. |
+| `runs-on` | `ubuntu-24.04`, `windows-2025` | Fixed images. The Linux one decides which systems can start the files ([list](release-workflow.md)); never use `ubuntu-latest` here, a test refuses it. |
 | `on` | `workflow_dispatch`, `push.tags: desktop-v*` | No run on pull requests, so forked code never runs with this workflow's token. |
 | `permissions` | `contents: read`; the `windows-signpath` job adds `actions: read` | Least privilege for `GITHUB_TOKEN` (NIST AC-6). `actions: read` lets SignPath read the run and download the artifact with the job's token. |
 | `concurrency` | per ref, cancel in progress | One build per ref. |
@@ -27,7 +34,7 @@ for 14 days (the unsigned MSI sent to SignPath for 1 day). Nothing is published 
 | `persist-credentials` | `false` | Later steps cannot push with the checkout token. |
 | installs | `npm ci --ignore-scripts` from lock files; `cargo --locked` | Only locked, hash-checked code is installed (CWE-494). |
 | `NODE_VERSION` | `22` | Node.js 22.13+ is needed by the gateway (`node:sqlite`). |
-| `timeout-minutes` | 90 (`windows-signpath`: 225: about 90 to build, up to 120 waiting for approval in SignPath, the rest to check) | A hung build does not hold a runner. |
+| `timeout-minutes` | `linux` 120, `windows` 150 (`windows-signpath`: 285: up to 150 to build, up to 120 waiting for approval in SignPath, the rest to check). The engine's release build takes about three times as long on Windows as on Linux. | A hung build does not hold a runner. |
 | `retention-days` | 14 | Unsigned test installers do not linger. |
 
 Secrets: none in `linux` and `windows`; their `package-manifest.json` says `"signed": false`, and those installers

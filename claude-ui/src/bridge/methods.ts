@@ -106,6 +106,8 @@ export const BRIDGE_METHODS = [
   // Documenter panel (plan DOC-10, 2026-12-07).
   "docs.get",
   "docs.act",
+  // Sheets panel (plan OMS-E8): text in, text out.
+  "sheets.calc",
   "roster.get",
   // A2A desktop entries (Develop › Agents & swarm › Outside agents), opt-in, 2026-12-22.
   "a2a.list",
@@ -156,6 +158,12 @@ export const BRIDGE_METHODS = [
   // NTI-86: the MCP gateway's held tool calls (list, decline, approve after the native dialog).
   "gatewayApprovals.list",
   "gatewayApprovals.decide",
+  // "Choose your IDE" (plan FQK-3, FQK-4): the tiles, the choice, the program's place, and Open.
+  "ide.get",
+  "ide.select",
+  "ide.setShowOther",
+  "ide.pickPath",
+  "ide.open",
 ] as const;
 export type BridgeMethod = (typeof BRIDGE_METHODS)[number];
 

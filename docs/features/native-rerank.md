@@ -67,7 +67,8 @@ No new dependencies, no `unsafe`, no network access at run time.
 # 1. Put a reranker GGUF in the models folder (direct load, no conversion), e.g. made with llama.cpp's converter:
 #    python convert_hf_to_gguf.py ms-marco-MiniLM-L6-v2 --outtype f32 --outfile ms-marco-MiniLM-L6-v2.f32.gguf
 # 2. Serve and rerank (Cohere / Jina shape):
-curl -s localhost:11434/v1/rerank -H 'content-type: application/json' -d '{
+nexus-runtime serve --models-dir ~/models &
+curl -s localhost:11436/v1/rerank -H 'content-type: application/json' -d '{
   "model": "ms-marco-MiniLM-L6-v2.f32",
   "query": "What is the capital of France?",
   "documents": ["Paris is the capital of France.", "Bananas are rich in potassium."],
@@ -95,8 +96,10 @@ Test tools only (not shipped): transformers 5.27.1 + torch 2.15.0 CPU for the fl
   tanh before the classifier, but llama.cpp's converters drop the pooler weights, so such a GGUF computes
   `tanh(classifier(h0))`. NEXUS runs the GGUF exactly as written (matches that graph to 1e-6); its ranking agreed with
   the full model on all 36 pair comparisons of the test set, but its scores are not the published model's scores.
-- `nomic-bert-moe` (nomic-embed-text v2) is still refused (PRC-14b). Jina v2 and ModernBERT *embedding* models
-  (no head) go through the same encoder but have no archived reference run yet (PRC-14b).
+- The published nomic-embed-text v2 files (`nomic-bert-moe`) are still refused: the encoder has a graph for the family,
+  but the files have another tensor layout and a tokenizer that is not supported
+  ([native-embeddings.md, section 6](native-embeddings.md#6-limitations-and-known-risks)). Jina v2 and ModernBERT
+  *embedding* models (no head) go through the same encoder but have no archived reference run yet.
 - Rerank of `n` documents runs `n` encoder passes one after another on the CPU (MiniLM ~0.04 s per pair,
   ModernBERT-base ~0.15-0.5 s per short pair on 4 vCPU). Attention is O(n^2) per head.
 - Quantised (Q8_0 and lower) reranker files were not measured against the reference.
@@ -110,7 +113,7 @@ Test tools only (not shipped): transformers 5.27.1 + torch 2.15.0 CPU for the fl
 | `classifier pooling type N is not supported` | Only CLS (2) and mean (1) heads run. |
 | `encoder geometry: classification head out of range` | Unknown `classifier.activation` (tanh, gelu, silu, identity are accepted) or too many labels. |
 | `embedding encoder tokenizer 'gpt2' is not supported ...` | A BPE encoder tokenizer other than `jina-v1-en` / `modern-bert`. |
-| `'<family>' encoder: tensor '...' is not part of the supported encoder graph` | A variant with extra tensors (QK norms of Jina code models, MoE experts). |
+| `'<family>' encoder: tensor '...' is not part of the supported encoder graph` | A variant with extra tensors (QK norms of Jina code models, or MoE experts in a family without them). |
 
 ## 8. Test evidence
 

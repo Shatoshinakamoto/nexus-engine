@@ -3,12 +3,794 @@
 ### Added
 - Native LoRA training of Mamba-1 layers, alone or mixed with attention layers (PRC-22c, partial). `tests/lora_ssm.rs`
   compares logits with the engine, checks gradients against finite differences and trains in both modes.
-- `.gitattributes`: pages under `docs/project-memory/` keep LF line ends, so their recorded hashes are right on Windows.
 
 ### Fixed
 - The LoRA trainer refused every state-space layer, although its page of 2026-12-25 said the code was in use, and its Mamba-1
   formula differed from the engine's. Mamba-2, Gated DeltaNet and short-conv layers are still refused.
 - Three stale hashes in `docs/project-memory/manifest.json`.
+
+## 2026-12-30 - Shared-prefix GQA (`LAT-10`, `RTM-10`, `SWP-R6`) and adaptive-depth helpers (`SWP-W1/W2/W3/W5`)
+
+### Added
+- `crates/nexus-runtime/src/shared_prefix_gqa.rs`: opt-in `gqa_group_scores`, numerically stable `hydragen_lse_merge`, and `quest_select_pages` ([page](features/shared-prefix-and-adaptive-depth.md)).
+- `crates/nexus-runtime/src/adaptive_depth.rs`: opt-in `calm_should_exit`, `layerskip_verify`, `mod_select_tokens`, and RAM-bounded `moe_prefetch_plan`.
+
+## 2026-12-30 - Parallel `WaitBoard` (`U40`), rubric meta-metrics (`U41`), external model aliases & starter packs (`U42`)
+
+### Added
+- `crates/nexus-runtime/src/wait_board.rs` (`WAIT-01..03`): bounded (`1..=900 s`, max `16` active) session-isolated parallel wait timers with `tokio::sync::Notify` wakeups and ready-task filtering ([page](features/wait-rubrics-and-starter-packs.md)).
+- `crates/nexus-bench/src/meta_metrics.rs` & `crates/nexus-bench/data/rubrics-v2.json` (`RUBRIC-01..04`): deterministic integer micro-unit `MAE`, `MRR@k`, exact/within-1 agreement, Cohen's `κ`, Spearman's `ρ`, `MEA`/`MRA` alias warnings, calibrated `w_judge` decay, 4 validated v2 domain rubrics (code security, CAD/blueprint draft-only, game-dev asset readiness, grounded citation faithfulness), `weighted_judge_axis_score_micro`, and `distil_accept_row` quarantine gate.
+- `crates/nexus-runtime/src/domain_packs.rs` (`PACK-02`): 8 declarative starter packs across 5 hardware profiles (`default_enabled = false`, `silent_download_allowed = false`, real `default_native_mcp_catalog()` IDs).
+- `crates/nexus-runtime/src/spec_to_project.rs` (`PACK-04`): Markdown-only task extractor and Kahn DAG validator rejecting cycles, traversal paths (`CWE-22`), and concurrent file-ownership overlaps.
+
+### Fixed
+- `crates/nexus-runtime/src/direct_load.rs` (`PACK-01`): accept exact `lmstudio:<id>` and `ollama:<ref>` prefixes strictly against the scanned allow-list in `find_listed` without weakening `validate_model_name` or touching disk with caller text (`CWE-22`).
+
+## 2026-12-30 - Unified native MCP dispatch gate (`U37`) and `package.mjs` `CARGO_TARGET_DIR` fix
+
+### Added
+- `crates/nexus-runtime/src/native_mcp_dispatch.rs`: single authoritative fail-closed gate connecting `native_mcp_registry`, `native_mcp_schema_loader`, `native_mcp_creative`, and `native_mcp_ecosystem` ([page](features/native-mcp-unified-dispatch.md)).
+
+### Fixed
+- `claude-rust/scripts/package.mjs`: resolve `bundleRoot` from `process.env.CARGO_TARGET_DIR` when set so packaging never copies a stale installer from `claude-rust/target/release/bundle/`.
+
+## 2026-12-30 - Creative/Ecosystem MCP validators (`NMCP-06/07`), deferred schema loader, and `Spatial-LoRA` eval gate (`SPATIAL-07`)
+
+### Added
+- `crates/nexus-runtime/src/native_mcp_creative.rs` (`NMCP-06`): clean-room `3dcraft`, headless Blender (`GPLv3` CLI + SHA-256 pin), OpenSCAD (`GPLv2` CLI), Godot 4, Unity 6, and UE5 loopback JSON-RPC validators ([page](features/native-mcp-creative-and-ecosystem.md)).
+- `crates/nexus-runtime/src/native_mcp_ecosystem.rs` (`NMCP-07`): fail-closed policy gates for Data, Scraping, Cloud/Observability, Productivity, Search/Science, Browser, Design, Mobile/IoT, and Swarm (`WFR-5` leases).
+- `crates/nexus-runtime/src/native_mcp_schema_loader.rs` (`NMCP-02` deferred loader): compact turn-0 index capped under `TURN0_TOKEN_BUDGET` (`500` tokens) and deterministic `mcp.search_tools` capped at `5` enabled results.
+- `crates/nexus-runtime/src/spatial_eval.rs` (`SPATIAL-07`): base vs. `Spatial-LoRA` promotion gate reporting cold/warm medians separately and failing closed on missing draft stamp, regressions, or `< 10` fixtures ([page](features/spatial-eval-gate.md)).
+
+## 2026-12-30 - Core native MCP tools (`NMCP-04/05`), watertight CAD exports (`SPATIAL-04`), and `EMB-9/12`/`LRN-10` helpers
+
+### Added
+- `crates/nexus-runtime/src/native_mcp_core.rs` (`NMCP-04`): allow-listed fs read, ignore-aware bounded search, `markitdown`-style HTML→Markdown stripper, secret-skipping `repomix`-style packer, SELECT-only SQL guard, and SSRF URL validator ([page](features/native-mcp-core-and-os.md)).
+- `crates/nexus-runtime/src/native_mcp_os.rs` (`NMCP-05`): cross-OS `OsControlBackend` trait (Windows UIA, Linux AT-SPI2, macOS AX/TCC) with consent TTL, visible indicator, `AtomicBool` kill-switch, `CCR-1` foreground yield, and password-field block.
+- `crates/nexus-runtime/src/spatial_cad_export.rs` (`SPATIAL-04`): pure-Rust watertight ASCII STL/OBJ exporters round-tripping through `spatial_core::verify_spatial_artifact`, XML-escaped URDF emitter, and sandboxed `build123d`/`OpenSCAD` CLI-only planner ([page](features/spatial-cad-and-emb-helpers.md)).
+- `crates/nexus-runtime/src/blackboard_cliche.rs` (`LRN-10`, `EMB-9`, `EMB-12`): normalized error clustering, confidence-checked blackboard hypothesis table, and test/license-gated cliché library.
+
+## 2026-12-29 - Native MCP tool registry (`NMCP-02`) and `Nexus-Spatial-Core` blueprint/critic foundation (`SPATIAL-01..03`)
+
+### Added
+- `crates/nexus-runtime/src/native_mcp_registry.rs`: deny-by-default toggleable catalog for `nexus-native-mcp-tools`, `CCR-2` precedence resolver, license isolation (`GPLv3`/`AGPL-3.0`/`FSL-1.1`/`MPL-2.0`), sandbox gate (`CCR-6`), and deferred `mcp.search_tools` lookup keeping turn-0 prompt overhead under 500 tokens ([page](features/native-mcp-registry.md)).
+- `crates/nexus-runtime/src/spatial_core.rs`: `SpatialDagV1` IR with exact rational millimeter geometry (`i128`-checked) and 63-bit Z-order Morton indexing (`nexus_bench::hyperbolic_3d`), deterministic layer-separated SVG/DXF blueprint emitters with XSS/group-code guards, and fail-closed critic returning structured clash/manifold/budget residuals ([page](features/spatial-core.md)).
+- `claude-ui/src/components/NativeMcpCatalogCard.tsx` and `claude-ui/src/components/SpatialBlueprintCard.tsx` mounted on the **Research** view (`CCR-3` picker-first, zero GPU probes or idle timers, mandatory PE/architect draft-only banner).
+- `crates/nexus-runtime/src/mcp_benchmark.rs` (`NMCP-03`), `crates/nexus-runtime/src/spatial_engine_bridges.rs` (`SPATIAL-05` validator), and `crates/nexus-runtime/src/spatial_datasets.rs` (`SPATIAL-06` license gate) ([page](features/mcp-benchmark-and-spatial-bridges.md)).
+
+### Fixed
+- Added `NIST SP 800-53` / `OWASP ASVS` citations to `docs/features/spatial-core.md` so `T1-F20-02` passes.
+
+## 2026-12-29 - SAM 3D, generative 3D, and parametric CAD/BIM interchange contract (`3DCAD-01..03`), CI golden path fix, and philosophy guide
+
+### Added
+- `crates/nexus-runtime/src/cad_3d_interchange.rs`: clean-room registry, license/region/GPU consent gates, GPL/LGPL subprocess-only enforcement, sandbox boundary check (`CCR-6`), path/magic-byte validation, and argv-only preview for Meta SAM 3D Body/Objects, `TRELLIS.2`, `Hunyuan3D`, `build123d`, `CadQuery`, `OpenSCAD`, `IfcOpenShell`, and Blender CLI ([page](features/sam3d-generative-cad.md)).
+- Read-only upstream metadata pins in `third_party/{sam-3d-body,sam-3d-objects,trellis2,build123d,ifcopenshell}.UPSTREAM.json` (no code vendored, no weights bundled).
+- `claude-ui/src/components/Cad3DStudioCard.tsx` mounted on the **Research** view (`CCR-3` picker-first preset/backend/file selector with explicit consent & sandbox badges; zero GPU probe or idle timers).
+- `CLAUDE.md` Section 9 referencing the Hybrid Universal Engineering Philosophy (strictly subordinate to Sections 1–3).
+
+### Fixed
+- `.github/workflows/ci.yml`: pass `--bins "$CARGO_TARGET_DIR/release"` instead of hardcoded `target/release` to `scripts/cli_golden.py` so `main` CI finds `nexus-sheet` and `nexus-bench` when `/mnt/cargo-target` is used.
+
+## 2026-12-26 - `update` and `train-lora` keep the free-space floor
+
+### Fixed
+- `nexus-runtime update sign`, `update aggregate`, `update pack`, `update unpack` and `train-lora` did not check the
+  free space of the drive before they wrote their file. They now keep the floor of `nexus-runtime growth-limits`
+  (10 GiB unless you change it, 0 turns it off) and refuse with `disk-floor:`, without leaving a file. `train-lora`
+  also refuses before it starts when the drive is at the floor already. The earlier entry about an output without a
+  folder held for jobs only.
+
+## 2026-12-26 - NEXUS Desktop shows and ejects every loaded model, and models give their memory back
+
+### Added
+- **Models > Loaded** in NEXUS Desktop: all models in memory, from the runtime and from Ollama, with an Eject button on every
+  row, "Eject all", the time until each one is unloaded, and a memory bar. The status bar opens it, also when RAM is not low
+  ([page](features/lm-studio-model-management.md)).
+- The runtime unloads a model after 30 minutes without use (`NEXUS_MODEL_IDLE_SECS`) and unloads idle models when the
+  computer runs short of RAM (`NEXUS_MODEL_FREE_FLOOR_MB`) ([page](features/model-residency-budget.md)).
+- `GET /api/ps` of the runtime: names, memory, use and idle time of each model, the loaded image, music and speech engines,
+  and memory totals (`nexus_*` fields). An unload answers `nexus_unloaded` and `nexus_in_use`.
+
+### Changed
+- `NEXUS_RESIDENCY_BUDGET_MB` is on by default: loaded models share 60 % of the RAM. An invalid value keeps this default
+  (before: no limit). `0` or `off` removes the budget.
+- Old models are unloaded before the new one is read, not after.
+- `GET /api/ps` of the proxy lists the runtime's models together with Ollama's.
+
+### Fixed
+- Ejecting a model under its listed name (`foo.nxm`) answered "done" but unloaded nothing, and a time limit set under that
+  name had no effect.
+- No Eject button appeared for models whose listed name differs from their loaded name.
+- "Loaded in memory" asked only Ollama, and kept showing an old model when a refresh failed.
+- The weight pages of idle models were never released while the desktop was open, because its own status questions counted
+  as use ([page](features/idle-suspension.md)).
+- Freed memory stayed with the process after an eject. Three small models left 539 MiB behind; now 63 MiB.
+- Each model planned its private copy as if no other model was loaded.
+- Every model list read every `.nxm` file completely from the disk.
+- A picture in a chat reached the model only with the first question. The proxy left it out of every later request, also in a
+  new chat. Every request sends its pictures now; a picture that is in one request several times still goes once
+  ([page](features/nexus-proxy.md)).
+- Saving a quorum from the designer failed with 422, because the desktop sent `seats` and the runtime reads `members`. The
+  designer and the import now also say which ids and members the runtime accepts.
+
+## 2026-12-26 - Plain-text sheets in results, settings, reports, the agent and the Develop tab (OMS-E2 to OMS-E10)
+
+### Added
+- **Result sheets.** `nexus-bench sheet` ([page](commands/nexus-bench.md#sheet-results-that-anyone-can-recalculate)) writes signed
+  records as an `.nxs` sheet with targets; `history_test.py run --repeat N --target-seconds X` ([page](commands/history-test.md))
+  writes `results/summary.nxs`. `nexus-sheet print` recalculates every mean and standard error.
+- **Reports.** `nexus-sheet render` ([page](commands/nexus-sheet.md)) fills Markdown templates from sheets; `--check` finds a stale
+  page. First page: [the speed predictor against measured runs](reports/fit-predictor-measured.md).
+- **Checkers.** `nexus check` ([page](features/file-checkers.md)), and the `nexus` agent cannot finish while a structured
+  file it wrote has a problem.
+- **Sheets panel** in Develop › Quality ([page](features/nxs-sheets.md#the-sheets-panel)): inputs can be edited, formulas are
+  read-only and show what they read; saving asks in the native dialog.
+- **Golden outputs** of `nexus-sheet print`, `nexus-bench block` and `nexus explain`: `scripts/cli_golden.py`
+  ([page](commands/cli-golden.md)), also in CI.
+- **Dated catalogs.** `nexus-catalog lists` and `update` ([page](commands/nexus-catalog.md)); the shipped lists are compiled in.
+- `nexus-sheet`: `--concise`, `--json`.
+
+### Changed
+- Seven size and time settings of the runtime and the proxy accept a unit (`24GiB`, `10min`) and refuse a value of another
+  kind ([table](configuration/environment-variables.md#sizes-and-times-with-units)). A bare number means what it meant before.
+- The MCP unit check of the proxy uses the same table of units and exact conversion: 0.1 s is 100 ms, not
+  100.00000000000001.
+- Imported benchmark scores, the provider list on the Connections page and `nexus-catalog search` say the day the data was
+  taken.
+- Debug builds leave out the debug information of outside crates: 1.97 GB instead of 2.98 GB and 126 s instead of 140 s for
+  `cargo build -p nexus-proxy` (one clean build each, 2026-12-26).
+
+Run: [`2026-12-26_164643Z_sheets_0ad2ec0`](../HistoryTest/runs/2026-12-26_164643Z_sheets_0ad2ec0/RUN.md).
+
+## 2026-12-26 - Proofs, commands, key files and addresses: the checks hold on every way in
+
+Items 81 to 89, 105 to 109, 121 to 126, 130, 131, 133, 135, 136, 139 and 140 of the review list. Every sentence that
+was corrected was compared with the code first.
+
+### Added
+- `nexus-embodb vault-rules`: state the rules of a stored fact again after an update, without typing its value a second
+  time. It prints the old and the new rules, and needs `--loosen` before a fact stops asking first or may be used more
+  often per day.
+- The licence text of models.dev (MIT), whose provider data NEXUS Desktop contains, in `third_party/licenses/` and
+  `NOTICE`.
+- `vault-scan` names the facts that it could not look for (`unchecked_fields`, `too_short_fields`).
+- `NEXUS_ALLOW_REMOTE_OLLAMA=plain-http` for model servers of another computer over unencrypted HTTP, for a network that
+  nobody else can read.
+- `GET /v1/nexus/realtime/contract` has an object `socket` that names the voice socket `GET /v1/nexus/realtime/ws` and
+  what it needs.
+
+### Changed
+- The Lean checker (`nexus-lean-check/2`) compares every definition, inductive type and structure that a statement speaks
+  of, and refuses a solution that gives a library's name a meaning of its own. The kernel gets terms that the checker
+  builds from plain text; it no longer opens the solution's compiled file. An open `example` in a challenge is refused.
+  Check proofs again that you accepted with an older version.
+- Every command and route of `nexus-runtime` that hands out text of a model passes the same content check as the chats: `nexus-runtime run`,
+  `sweep`, `bench`, `stage`, `distil` and `distil-auto`; the token debugger, the wire stream, the replay capsule, the GPU
+  benchmark, text recognition, and the harvest and lesson routes.
+- `NEXUS_REQUIRE_PQ=1` counts for `.nxu` update files in every command and route. Before, the variable had no effect on
+  them; only the option of `update verify` and the setting `require_pq` of network training asked for the second signature. A peer that sends an update with one signature gets no strike for it,
+  because the rule is yours.
+- A swarm identity, a tenancy key, a Content Credentials key, the key of the agent key safe and the signing keys of
+  catdb, sitelearn and embodb are refused by name when another account of the computer can read or change them, on Unix
+  and on Windows. The program does not repair the rights by itself, because the key may already be copied; the pages say
+  what to do.
+- `diagnostics.jsonl` and the workspaces folder can be read by their owner only. Those of an older version are tightened
+  when they are used next: the log at the start of the server, the folder when a workspace is made.
+- `NEXUS_ALLOW_REMOTE_OLLAMA=1` allows other computers over HTTPS only. **If you use a model server of another computer
+  over plain HTTP, set the value to `plain-http`.** The compose file does so for its own `ollama` container, whose traffic
+  stays on this computer. With an address of your own in `NEXUS_OLLAMA_URL` it asks you to choose.
+- `nexus-proxy` does not follow a redirect of a model server. The chat ends with HTTP 502 and the server's status.
+- The rules of a fact in the agent key safe (allowed targets, ask first, uses per day) are sealed with its value. Facts
+  that were stored by an older version are refused (`rules_not_sealed`) until you state their rules once with
+  `vault-rules`.
+- "Search model catalogs" in Settings and in the first setup names every site that gets your search words, and Discover
+  says which sites it asked.
+- The diagnostic report of the desktop leaves out the values in the start arguments of tool servers, the folder of their
+  programs and the path of their addresses. The list of registered engines is left out as well, also where a log line
+  repeats it; the rest of the log lines is masked by patterns, as before.
+- `POST /v1/nexus/converter/sandboxed` refuses the labels `torchscript` and `keras-h5` with `format-not-readable`, and a
+  TorchScript file that comes under another label with a plain reason. Before, a Keras file failed after it had been read
+  completely, and a TorchScript file could be converted in part without a word.
+- `nexus share` looks for the runtime on port 11436 when no address is given, where the runtime listens.
+- The commands that ask a model server accept its address with or without `/v1`: `nexus --endpoint` (also with `--auto`
+  and `--live`), `nexus pack --tokenizer`, the media commands, `nexus explain --summarize`, `nexus schedule` and
+  `nexus-develop work`.
+- Update files that arrive from the training network are written through the drive guard, like the other files. When the
+  drive has too little free space for another update, none is taken in (`drive_full`) and the waiting ones stay.
+- An update over your own `max_rel_norm_milli` costs its sender a strike only when it is over the largest value that
+  anyone can set (50 %).
+- `vault-put` on a fact that exists needs `--loosen`, too, before the fact stops asking first or may be used more often
+  per day. `vault-scan` ends with exit code 1 when it found a value or could not look for one.
+- `NEXUS_PREFIX_CACHE_TOKENS` also counts for the prefix cache that the server turns on by itself. Before, it had an
+  effect only together with `NEXUS_PREFIX_CACHE`.
+- The programs need Node.js 22.13 or newer in the 22 line, or 23.4 or newer; `package.json`, the setup script, the
+  release check and the gateway build say the same.
+- `nexus_vision.encoder` in the answer to a chat with a picture names the encoder that was used. The note of
+  `/v1/rerank`, the help of `--image` and `--audio`, the text about remote pictures and the texts of two safeguards say
+  what the program does.
+- Plan numbers are gone from the help texts and messages of the programs and scripts.
+
+### Fixed
+- The free-space check of a job holds for an output that is named without a folder, too. (The commands of the line did
+  not check at all; see the entry above.)
+- A workflow step that waits for approval is stored with its state. The run paused before as well, but the answer said
+  that it could not be stored.
+- `workflow-v1` names the reason of a refusal. Before, a wrong tenant was reported as a cross-origin request.
+- `GET /v1/nexus/memory/state` says that models load without a limit as long as none is set. It said that every load is
+  refused.
+- A broken `NEXUS_REGISTERED_ENGINES` is reported once.
+- About 80 pages: example calls with the wrong port or without `Content-Type`, commands that do not exist, measurements that
+  were rounded in one's favour, and parts described as missing that exist by now. The page about clients says how to
+  start the runtime behind the proxy.
+- `scripts/qa05-image-reproducibility.py` had a check that could never fail.
+- Four desktop tests hold on Windows when the temporary folder lies on a drive that other accounts may change: they close
+  their folder first. The check of the IDE's program did not change; it refuses a program in such a folder.
+- `scripts/verify-run11-requirements.py` accepted one date only.
+- README and the install page name the Visual C++ runtime that the Windows programs need.
+
+### Security
+- `hono` 4.13.23 to 4.13.28 in `package-lock.json` (GHSA-fchq-xxfc-3c5m, low). See the [security log](SECURITY-LOG.md).
+
+## 2026-12-26 - Kept prompts are not reused across tenants
+
+### Fixed
+- A runtime used with `x-nexus-tenant` or `x-nexus-workspace` headers reused kept prompts across them, which shows in the
+  answer time. The first such request now ends the default reuse until restart
+  ([rules](features/serving-runtime.md#8-prefix-sharing-nexus_prefix_cache---implemented-tested-with-a-real-model)).
+
+## 2026-12-26 - Public site: pages follow the texts, switches and limits of main
+
+### Added
+- Guide "Training on other computers" (`site/content/learn/training-on-other-computers.page`): order a LoRA training, offer a
+  computer for it, check the result and take it in, with a complete job file. The whole way was run with the programs and
+  a tiny test model on Linux.
+- The roadmap page says that 53 source modules are built and tested but not used by any program yet
+  ([list](qa/unused-modules-2026-12-26.md)).
+
+### Changed
+- The pages about distillation, model production, network training, the desktop and the community hub follow the automatic
+  lessons (#606), and the runtime tutorial says which Linux systems the next release will start on (#592).
+- 63 guides, tutorials, examples and overview pages and 13 labs of the public site were compared with the entry below and
+  corrected: approval at the proxy, the boxes on Windows, saved runtime settings, sweeps, Strict Offline Mode, sharing in
+  the swarm, second signatures, passive training, growth limits, job records and what the desktop shows. A second reader
+  tried the changed commands with programs built from main. Where the public download still behaves in the old way, the
+  page says so.
+- Reference, API pages and search index are built from the current documents and routes.
+
+### Fixed
+- The example page `runtime-inspector` sends the management token also for `GET /v1/nexus/direct-load`, which asks for it
+  now. The token goes only to the checked address on this computer (CWE-200, CWE-312).
+- `packages/mcp-gateway/tests/workflow-contract.test.ts`: its six tests did not run, because the schema was refused while
+  they were being listed, and `npm test` still ended with exit code 0. They run and pass now, and a schema that cannot be
+  compiled ends the file with an error (CWE-20).
+- The page of the Teams view is linked from the master roadmap, so `scripts/master-roadmap-check.py` passes again.
+
+Runs: [whole site, js job and first end-to-end tier after the last merge](../HistoryTest/runs/2026-12-26_201125Z_site_5a5ac4f/RUN.md),
+[whole site at both sizes](../HistoryTest/runs/2026-12-26_183121Z_site_85fcc6b/RUN.md),
+[workflow steps, stopped at the missing link](../HistoryTest/runs/2026-12-26_183606Z_e2e_85fcc6b/RUN.md), 
+[the rest after the two repairs](../HistoryTest/runs/2026-12-26_183803Z_e2e_fdb4fbf/RUN.md)
+
+## 2026-12-26 - Release files start on Linux systems from 2024 on, and the desktop workflow can build
+
+### Added
+- `scripts/check_glibc.py` ([page](commands/check-glibc.md)): stops a release when a Linux program needs a newer glibc than
+  the promised 2.39. Tests: `tests/test_check_glibc.py`.
+- Manuals for [`release.yml`](configuration/release-workflow.md) and
+  [`workflow-v1-smoke-once.yml`](configuration/workflow-v1-smoke-workflow.md).
+- Five runs of the PC test pass of 2026-12-22 are archived. They close PRC-19b, PRC-27b, PRC-62b and SHP-PC-N1.
+- Roadmap rows [PRC-75 to PRC-77](roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md): signals of a sandboxed helper, speech and voice
+  helpers with a real program, and a suggestion in the first-run setup.
+- [List of engine modules that nothing uses yet](qa/unused-modules-2026-12-26.md), with row PRC-78: several rows say
+  "built" because of a module that no program, route or page calls.
+
+### Changed
+- `release.yml`: Linux programs are built on Ubuntu 24.04. Only the publishing job may write, actions are pinned to commits,
+  crates come from the lock file, nothing comes from a cache, and a release gets a `SHA256SUMS.txt`.
+- p521 0.14.1 in the C2PA checker and Vite 6.4.6 in the retired desktop frontend, both because of published faults
+  ([SECURITY-LOG.md](SECURITY-LOG.md)).
+- `workflow-v1-smoke-once.yml` is started by hand only. `ci.yml` tests the same crates on every pull request.
+
+### Fixed
+- The Linux programs of `v0.1.0-alpha.4` need glibc 2.43 and start only on the newest systems, because GitHub moved
+  `ubuntu-latest` to Ubuntu 26.04. The next release has the repaired files; published ones are unchanged.
+- NEXUS Desktop: the sidebar was cut off below "Fourth mode" in the default window size, so Activity, Help and Settings
+  could not be reached with the mouse. Its entries scroll now. The page test checks that the mouse wheel reaches
+  every entry; it had missed the fault, because a scripted click also scrolls what a person cannot scroll.
+- `claude-desktop.yml` could not build: its three jobs did not fetch nexus-database, which the engine needs.
+- The scheduled smoke check failed every time, because it also checked the format of nexus-database.
+- The federation tests gave MariaDB 20 seconds and Postgres 10 seconds to start, too little on a busy CI machine. They wait
+  up to 120 seconds, try another port when the server ends by itself, and show the end of its log.
+
+## 2026-12-26 - The generated roadmap check list is 1 MB instead of 63 MB
+
+### Changed
+- `docs/roadmap/MASTER-ROADMAP-CHECKLIST.txt` folds the checked rows of the 16 documents with more than 1,000 rows into one
+  line each, with their number and a SHA-256. Open and partly done rows are all still listed, the totals are the same, and
+  `--check` still fails for each change. The file was over the size at which GitHub warns (50 MB) and would have reached the
+  one at which it refuses a push (100 MB).
+
+### Added
+- `scripts/master-roadmap-inventory.py --full FILE` writes the list with every row
+  ([command page](commands/master-roadmap-inventory.md)).
+
+## 2026-12-26 - Lessons between models inside the server, LoRA jobs for other machines from the desktop, a second machine checks a job, benchmarks before and after, sharing an adapter (DST-7, DST-8, LTS-5, LTS-7, LTS-8)
+
+### Added
+- `nexus-runtime serve` lets the better model of a computer teach the weaker one by itself while nobody uses it (off until you set it up). A lesson waits while the server answers requests. New configuration key `idle_minutes` and route `/v1/nexus/training/lessons` ([how to](commands/distil-auto.md#inside-the-server)).
+- NEXUS Desktop: card **Lessons between your models** in Model Workshop › Passive training. It shows the running lesson, the last results and the benchmarks that are missing, and changes the level after a system dialog.
+- NEXUS Desktop: **Where to train** in Model Workshop › Train LoRA: this computer, machines I trust, or the network, with a table of who can read the training data. A job is signed, shows its offers, sends the encrypted data only after a second yes, and checks the returned adapter on rows that never left ([how it works](features/lora-training-service.md#from-nexus-desktop)). New route `/v1/nexus/training/orders` and variable `NEXUS_LORA_ORDERS`. `p2pai train carry` in nexus-p2p-network moves the files over a gateway.
+- `nexus-distil repeat` draws whether an accepted LoRA job is trained again by another machine, and signs that second job. The first job of a provider is always repeated, later ones less often, never under 1 in 20. A provider cannot foresee the draw ([how it works](features/lora-training-service.md#repeating-a-job)).
+- [`nexus-runtime lora-compare`](commands/lora-compare.md) measures how far the two adapters are apart and signs whether they agree. A job whose machines disagree counts for neither of them.
+- `nexus-distil effect` compares benchmark runs of a model without and with an adapter, question by question, on the taught skill and at least one other, and signs `better`, `worse` or `no_clear_difference`. `audit --effect` recomputes it ([how to](commands/nexus-distil.md#before-and-after)).
+- `nexus-distil share` prepares an accepted adapter for the community hub: README with the signed numbers, licence text and records. It warns that training text can be read back out of an adapter and asks for a second yes unless the data was public.
+- Gate [`dst_effect_real.sh`](commands/dst-effect-real.md). Its first full run found that the kept pilot lesson of 2026-12-22 made
+  the student worse: GSM8K 51 of 100 right before, 38 after, although the loss had fallen by 14 %
+  ([numbers](features/autonomous-distillation.md#measured)). Plan row DST-16 (open): lessons that make answers better.
+- `distil-auto` and the lessons in the server can take the skill first that a gateway is asked for most: `demand_file` names what `p2pai train demand` wrote ([how to](commands/distil-auto.md#what-a-gateway-is-asked-for-most)).
+
+### Changed
+- `nexus-distil claims` and `release` no longer give a job to a machine that already delivered an adapter for the same training (`trained_it_before`); `--again` allows it.
+- `standing` has a third count, `disputed`. Ledgers with the new records `nexus-lora-replay-v1` and `nexus-distil-effect-v1` need this version on every machine that shares them.
+
+### Fixed
+- On Windows a virus scanner or another reader could make replacing a ledger or outbox file fail for a moment ("the outbox cannot be written"). The replacement is now tried again for about half a second.
+
+## 2026-12-26 - Texts, switches and pages say what the code does
+
+Second pass over the changes of 23 to 26 December: every sentence that promises a protection, a limit, a measurement or
+an effect was compared with the code. Either the code now does it, or the text no longer says it.
+
+### Added
+- `nexus-runtime serve --cpu-threads N`, and one CPU threads field in Settings that works.
+- Workflows › Job records in the desktop, with real approve, cancel and verdict calls. The proxy must be started by
+  hand with a management token.
+- The test history of the golden container files: why the test failed from 2026-12-08 to 2026-12-19.
+- `nexus-runtime swarm grants` and the Peer swarm card say when every grant is refused because no ML-DSA-65 key is
+  pinned.
+- The Piper worker may use at most 8 GiB and the voice cloning worker at most 16 GiB of address space.
+- `GET /v1/nexus/isolation` lists in `helpers` whether each helper program is confined, not confined or refused on
+  this computer.
+- Documentation of the approval gate, `NEXUS_MCP_NX_EXEC`, `NEXUS_MCP_NX_APPROVER_TOKEN`,
+  `NEXUS_MCP_NX_ALLOW_DESTRUCTIVE` and `NEXUS_BROWSER_AGENT`.
+- Every safeguard in `GET /v1/nexus/safeguards` and in the answers of `toggle`, `profile` and `evaluate` has a field
+  `enforcement` that says whether the runtime acts on it (`enforced`), only stores it (`recorded_only`) or has it
+  built in (`built_in`).
+- Answers with the runtime settings have a field effects that names the saved settings nothing uses yet and shows the
+  thread count and the drafter in use.
+- The runtime log says once per loaded model when a prompt beginning is too large for the prefix cache, with the sizes
+  and without the text.
+- The runtime log says once when early-exit drafting is replaced by prompt lookup on a model with recurrent layers.
+- A sweep that ends at its cycle limit says in the answer (stopped_early) and in the desktop how many slices were not
+  read.
+- The command line, the job report (`dp_loss_note`) and the desktop say that the loss values of a private run carry no
+  noise and are not covered by epsilon.
+- The passive training status (route, command and desktop) shows with `waiting_for` why a model does not train now.
+- `nexus-runtime update aggregate` accepts a `.nexus` base model and refuses it when `--arch` names another family.
+- Board changes in Plan mode and connector calls of an answer that ended while its chat was closed wait in that chat.
+  The chat has an exclamation mark in the rail, and you are asked when you open it.
+- `trusted_pq_keys` in `network-training.json` and `nexus-runtime update verify --trusted-pq-key`: accept only update
+  files signed with an ML-DSA-65 key that you named. `update inspect` and `update verify` print the value to use as
+  `pq_key_sha256`.
+- Documentation page for Develop › Teams.
+- `nexus-proxy` `--router9` turns on the 9router endpoint under /r9; Settings › Services › NEXUS Proxy has a switch
+  for it, off by default.
+- `nexus-runtime serve` `--bench-pick-key` and `--bench-pick-results` set up "Score on this computer"; Settings ›
+  Services › NEXUS Runtime has a field for each.
+- `nexus-runtime serve` `--share-datasets` allows packages with training or test data in community sharing; Settings ›
+  Services › NEXUS Runtime has a switch for it, off by default.
+- Windows tests that a code block cannot read the user's files, write outside its folder, connect to this computer,
+  start a program or leave a file for the next block.
+
+### Changed
+- Develop › Teams, Chat and Settings show no sandbox, peer or budget label that nothing enforces.
+- The page about workflow-v1 job records is new: rights, routes, limits, and what is stored but not enforced. All
+  fields of `NEXUS_WORKFLOW_PRINCIPALS` are described.
+- The headers and plan rows of the libraries that no program uses yet say so.
+- `GET /v1/nexus/direct-load` needs the management token when one is set and refuses other web pages, because it holds
+  full folder paths.
+- Network folders are refused as extra model folders in the desktop form, the desktop shell and the runtime. A network
+  folder that is already saved in `direct-load.json` is ignored with a warning. `NEXUS_DIRECT_DIRS` is not changed.
+- The question before a direct-loading change lists every value that changes, each folder that is added or removed,
+  and each file check that is switched off.
+- The desktop app, nexus `--version` and `nexus-develop` `--version` show the commit they were built from behind the
+  version.
+- Voice cloning answers 503 with a plain reason before any work where its workers cannot be isolated (everything
+  except Linux x86_64).
+- `nexus-proxy --registered-engines` refuses an entry with a token; set the environment variable
+  `NEXUS_REGISTERED_ENGINES` for engines that need one. A broken list in that variable now stops the start.
+- The texts about Windows say what the code does since 2026-12-25: Python and JavaScript code blocks and the document
+  converter run in an AppContainer, shell blocks and Lean checks under `--sandbox on` are refused. The
+  sandbox held in two runs by hand on a Windows PC on 2026-12-26; no archived run exists yet.
+- When a document cannot be taught because the converter is missing, the desktop says that the installers do not
+  include it yet instead of "runs on Linux only".
+- With `NEXUS_MCP_NX_EXEC=1` and no `NEXUS_MCP_NX_APPROVER_TOKEN` (or one equal to `NEXUS_MANAGEMENT_TOKEN`),
+  `nexus-proxy` refuses every tool call that writes or deletes. Read-only calls go on. The proxy says so once at
+  start.
+- While the gate is on, `POST /nexus/workflows/execute` checks the Origin and `NEXUS_MANAGEMENT_TOKEN` like `POST
+  /nexus/tools/execute`.
+- A tool call that the gate holds is answered in the same form as a call that the MCP gateway holds, and it is sent
+  again with `mcp_nx_approval: {"id": ...}`.
+- The proxy's browser-agent route and tool answer 501 `not_started` and say that the person has to type the task in
+  Tools, Browser agent. Before, they answered as if a request were waiting in NEXUS Desktop.
+- NEXUS Desktop makes a new approver token before every start of the gateway and of the proxy.
+- `nexus-bench router-compare` says `measured: false` and `planned_rounds`; the old key `total_trials` is gone.
+- Models are converted with `q8_0` when no policy is named, in the command line, the convert route, convert jobs and
+  the library; the ternary policies must be named, because they suit only models that were trained for ternary
+  weights.
+- The part of the IDE / ADE page with folders and addresses says what it is: values to copy into a terminal or an IDE.
+- The card for offering your computer says that it is a preview: nothing is saved, sent or enforced, and no address is
+  contacted.
+- The ICM folder card and the texts it makes say that the stages are a convention that no program enforces.
+- Refusals and notes for pictures, clips, sound, speech, ZIP and pickle files give the reason in plain words and no
+  internal plan number.
+- Page titles, labels, hints and the help texts of `nexus` and `nexus-develop` no longer show internal plan numbers.
+- The settings inventory says which variables the desktop really sets, that it sets no management token, that the
+  shared memory cap is off by default, and which file formats the default weight check covers.
+- Eleven safeguard rules that the runtime only stores now say so in their texts, in the confirmation dialog and with
+  the badge "Recorded only" on the Safeguards page. Saved choices are kept.
+- The safety profiles "Standard (Default)" and "Strict Offline (Everything On)" have new names, and the texts of all
+  four profiles describe what they really change.
+- In ephemeral mode a request that asks to keep or resume a session is answered as usual, without a session id.
+- The browser preview's Safeguards page answers with the runtime's own rules and refuses to go online while Strict
+  Offline Mode is on.
+- A request to `/v1/nexus/runtime/config` with one bad value now changes nothing.
+- Runtime, Overview shows the settings the runtime uses apart from the settings it only saves.
+- The gate setting tpred is refused when the model has no trained predictors, because it did nothing.
+- When no slice size is chosen, the slices of a sweep grow with the text, so 8 MiB fits the limit of 4,096 slices.
+- The Swarm card Launch sliced swarm is now called Plan a sliced swarm, because it only calculates a plan.
+- The Convert choice for .nxm says that it writes a v2 file with checksums and without a signature.
+- The hint for Chats served at once says what an empty field does: chats run side by side, each with its own pass over
+  the model.
+- The hint for the gate setting sffn gives the measured loss of quality.
+- Uploading model slices to other peers (`seed`) is off by default. A saved setting keeps its value; a settings file
+  without the key no longer uploads.
+- With uploading off, a node still joins the swarms of its models when shared inference or training is on, and refuses
+  requests for slices.
+- The page about building from existing models lists only routes and commands that exist, and says that a merge does
+  not check licence conflicts.
+- The pages about `.nxu` updates, the peer swarm, passive training, network training and the growth limits say what
+  the program does today, including which files move with `NEXUS_GROWTH_LIMITS`.
+- `nexus image`, `music`, `voice` and `video` check the ending of `--out` before the runtime starts to work.
+- `POST /v1/nexus/mcp/wasi/synthesize` answers with `approval_id` and `summary` instead of `approval_card`; the signed
+  card is never given to the caller.
+- The credits name LiteLLM, OmniRoute, FreeLLMAPI, Decepticon and OpenSandbox, and say that provider data from
+  models.dev is in the repository.
+- The page about the low-bit kernels says that its Windows numbers have no archived run.
+- The pages about tool calls, `decide`, decision primitives and benchmark scores describe the current behaviour (tools
+  with streaming on the Ollama endpoint, and model folders in the NXDB format as candidates).
+- A board change in an answer that names another project than the chat's is skipped and listed as skipped.
+- The merge chat in Develop › Teams opens with the files that the finished chats proposed and names those that more
+  than one chat proposed. A merge chat is no longer offered for merging itself.
+- `nexus-develop work` shows its threads on the project's board, links each item to the thread that did it, and closes
+  threads and items when the run ends, also after an error.
+- The pages for tool sharing, the security audit console, ARTEX, gateway administration, compute sharing, nxdb and
+  site learning now say which settings only work with a service that you start by hand, because the app never passes
+  NEXUS_ variables on.
+- The browser agent takes a task of up to 4,000 characters everywhere; the page and the desktop program stopped at
+  2,000 before.
+- Command help, error messages, log lines, API descriptions and page texts no longer show internal plan numbers. Ids
+  that programs compare are unchanged.
+- The text files in the SBOM export of composite models no longer carry plan numbers, so a new export differs from an
+  older one of the same model.
+- Discover shows an error when the built-in LocalAI collection does not match its reviewed digest, and no longer an
+  empty list.
+- Every code block on Windows runs in an app container of its own, which is deleted with its folder after the run;
+  before, all blocks shared one that was never deleted.
+- The help of nexus-docconv says that the isolated conversion works on Linux x86_64 and on Windows.
+- The tests of the p2p profile and many tests of the desktop core now also run on Windows.
+- Settings no longer offers the similarity value of the tool answer cache, because only exact repeats share an answer.
+  The key `semantic_cache_threshold` is still accepted.
+- The memory field for model layers in Settings, the help of `--ram-budget-mb` and the pages about it say that it is a
+  planning value and does not limit memory.
+- The Router page names its preview "Prompt packing preview"; it named five stages that the proxy does not have.
+- The headers and pages of the output shortener, the packing budget, layer schedules, `.dbrt` expert files and screen
+  comparison by picture say that no program uses them yet.
+- A section in the fit predictor page explains why four places can judge differently whether a model fits.
+- The pages about lessons and the task ledger say that `lessons compact` runs only when you start it, and that a late
+  report is accepted while the step was not given back.
+
+### Fixed
+- In workflow-v1 the job record itself checks leases, rights, approvals and verdicts. An end-to-end test covers the
+  refused shortcuts to a finished job.
+- The daily workflow-v1 check in CI no longer checks the formatting of the neighbouring nexus-database checkout, and
+  it no longer starts every five minutes.
+- Pages about sweeps, GPU backends, the cube scheduler, media, the neuro-synaptic gate, QoS lanes, direct loading and
+  the desktop said things that the code does not do, or left out things that it does.
+- The refusal for a GGUF or safetensors model while direct loading is off now says how to turn it on.
+- The model name in a request is only compared with the models the runtime lists. A file outside the model folders, a
+  missing file and a malformed name get the same answer, and a network path in a request is never opened.
+- Error answers about a model name the file without the folders above it.
+- `nexus-runtime run` follows `NEXUS_LICENCE_ACCEPTED` and refuses a model with another licence before it is opened.
+- `nexus-runtime serve` prints "listening on" only when the port is open. An address that is not allowed is refused
+  before a folder is made or a task starts.
+- On Windows, a missing Python or Node is reported before the question to run a code block, not after it.
+- With post-quantum signatures required for swarm grants and no ML-DSA-65 key pinned, every grant is refused; before,
+  a grant could bring its own unknown ML-DSA key.
+- New tenancy, safeguards receipt and Content Credentials key files are readable by their owner only on Windows too.
+- Where an external voice cannot be isolated, `/v1/audio/speech` answers with the built-in voice and the header
+  `x-nexus-speech-note` instead of an error 500.
+- The isolation report no longer says that Windows and macOS layers are enforced when no code applies them.
+- The help text of `nexus-proxy` no longer prints the value of `NEXUS_REGISTERED_ENGINES`.
+- The caller of a held tool call no longer receives the signed approval card. It gets an id and a summary, and the
+  answer to an approval decision holds no card either.
+- Workflow steps go through the same approval gate as single tool calls, with and without an MCP gateway. A held step
+  pauses the run.
+- NEXUS Desktop shows a call that the proxy holds as waiting for approval, not as finished.
+- Activity shows the held calls that could be read when one of the two lists fails, and says which list is missing.
+- NEXUS Desktop sends its approver tokens only to a gateway or proxy that it started itself, and explains why the held
+  calls of another one cannot be shown.
+- The OmniRoute page showed scores, times and passed security checks that nobody had measured; every value now reads
+  "Not tested", and the page says that NEXUS does not start or contact OmniRoute.
+- `nexus-bench connectome` no longer labels its invented ring with the name of a real data set; the output says
+  `synthetic_ring`.
+- The GPU placement plan counts a GPU as one that draws the screen when this is not known, and gives it no layers.
+- The page Runtime, GPU shows the real number of CPU layers instead of always 0.
+- `/v1/models` of the proxy also lists the models of registered engines, each name once, without the engine's address
+  or token.
+- The IDE / ADE page shows the saved proxy port (11435 by default) instead of port 4000, where no NEXUS program
+  listens.
+- The switch "Strict Offline Mode" under Runtime › Safeguards now works. It puts the runtime's Offline Mode on at
+  once, counts again after a restart, and Offline Mode cannot be switched off while it is on (the request answers
+  409).
+- Zero-retention ephemeral mode keeps no prompt or answer after a request. The prompt cache in memory and on disk,
+  kept sessions, the reuse caches and the local run log stay off whatever the environment variables say.
+- The text of the Offline Mode switch in Settings › Privacy no longer says that catalog search, update checks and
+  connections are refused while it is on.
+- A thread count saved in the runtime settings is now used from the next start, unless `--cpu-threads`,
+  `NEXUS_MATVEC_THREADS` or `NEXUS_ECO=1` sets the count.
+- The saved setting speculative_decoding now turns prompt-lookup drafting on or off from the next request on, unless
+  `NEXUS_SPECULATIVE` is set or continuous batching is on. The answers stay the same.
+- The second copy of the weights that the Neuro-Synaptic gate builds is freed when the gate is switched off.
+- Background sweeps now step aside for chat also while they read a prompt in chunks.
+- The two sweep routes accept 8 MiB of text; before, a request body over 4 MiB was refused.
+- The desktop can send documents of up to 8 MiB to a sweep and waits up to 120 seconds; before, it refused more than
+  256 KiB and stopped waiting after 30 seconds.
+- The memory check says Fit unknown for files of an unknown kind, for an unknown size and for an unknown amount of
+  memory, instead of Fits in memory or Needs offload.
+- Model lists show nxm-v2.1 for a composite instead of nxm-v2.
+- Combining 3 or 4 updates with the trimmed mean or the median now leaves at least one update out; before, the default
+  trim rounded down to nothing and one bad update could pull the result.
+- A training run with differential privacy is written to the privacy ledger before its first step, so a run that is
+  refused, fails or is killed also counts against the budget of the data.
+- Merge, fuse, LoRA-merge and big-model fuse jobs obey the growth limits (parameter cap, storage cap, free disk space)
+  before they write.
+- The growth limits messages name the real highest values, 1e15 parameters or 1e6 billions.
+- Passive training starts on Windows with the default policy, because the runtime now reads the power state there; on
+  Linux the batteries of a mouse or headset no longer count.
+- Changing a swarm switch or the trusted peers takes effect at once; before, the old access stayed until the swarm was
+  restarted.
+- Updates made by training jobs of the server, the aggregate job, the passive training loop and signing in the desktop
+  now also carry the ML-DSA-65 signature.
+- The child-safety word screen no longer refuses plain English in which "kind" stands beside "explicitly" ("the kind
+  is explicitly named"); every other signal in the text still refuses it, and the locked core rule is unchanged.
+- `nexus-bench host pick --models-dir` now looks at the same weight files as the runtime's own pick: .gguf,
+  .safetensors, .nexus, .nxm and .dbrt.
+- `POST /v1/nexus/adapters/merge` and `POST /v1/nexus/production/components` take only a file inside the models folder
+  as `output_path`; any other file is refused with 422 and nothing is copied.
+- `POST /v1/nexus/composites/operate` (create, add, replace) packs only files that are inside the models folder; any
+  other file is refused with 400.
+- `GET /v1/nexus/handoff/plan` no longer tells the size of a file outside the models folder.
+- The output name of a production job may not contain a colon, which on Windows could lead outside the job folder.
+- `nexus video` saves the clip as an animated GIF; before, it ended with an error although the runtime had made the
+  clip.
+- An answer in a Develop chat that ends while the chat is not open is no longer lost. Its board changes are applied
+  once to the chat's own project, a Compact finishes, and a message says what happened.
+- Opening another Develop chat no longer resets the limit on tool rounds, and a tool result, a Compact or a
+  coordinator message no longer throws away board changes you have not decided on.
+- Develop › Teams shows a chat as answering while its model writes, counts a chat that is done on the board as done,
+  and shows the current name of a renamed chat.
+- `nexus-develop work` no longer takes the coordinator role from the project's own chat.
+- A settings export no longer carries start options that fit only one computer (processor threads, memory budget, GPU
+  share, number of models at once, benchmark key and results folder). An import ignores them and names them in the
+  preview.
+- The terminal agent shows a tool call that the proxy or the tool gateway holds for approval as waiting, with the
+  approval id, and sends it again only after a yes.
+- The media rules now describe what revoking consent does: it puts the affected outputs and training jobs in
+  quarantine.
+- The documentation says that sharing learned sites and skills is set only by editing the settings file; there is no
+  switch for it.
+- A desktop built from a Windows checkout with CRLF line ends had an empty model shelf and settings codes that other
+  computers could not read; the files now keep LF, and the program also accepts CRLF.
+- On Windows, checks, `nexus explain` and the documentation tools now start their programs in the plain form of the
+  folder (C:\...), because npm, batch files and git do not accept the long \\?\ form.
+- A local connector can no longer be given a whole drive or a whole network share on Windows; a saved connector with
+  such a folder is dropped when the list is loaded.
+- On Windows the document converter gets a private temporary folder for each call, which is removed afterwards.
+- On Windows, git clone and the jailed programs of the site learner get SystemRoot and a private temporary folder.
+- On Windows the version check of a NEXUS program passes SystemRoot, without which many programs cannot start.
+- New nexus-mesh key files on Windows are readable by the current user only.
+- A tool call that the MCP gateway did not run, because too many approvals or calls were waiting or the server was not
+  connected, no longer counts as a failed call. Before, failure memory refused the same call for the rest of the
+  session.
+- `readonly_cache_ttl_ms` works up to its limit of 24 hours; every value above 60 seconds was cut to 60 seconds. A tool
+  call that may change something now removes all stored read-only answers, and an answer that overlaps with such a call
+  is not stored.
+- The time shown for learning a site counts with the pause that the host asks for in robots.txt, when it is known.
+
+### Removed
+- The Settings fields for a GPU share and for concurrent models, and the load meter. These runtime options never
+  existed, so the runtime refused to start with them.
+- The folder field and the example server addresses on the card for offering your computer, because they had no
+  effect.
+- The GPU offload percentage is no longer shown on the Overview, because no code uses it.
+- A temporary diagnostic in the sweep code that wrote answer text to the debug log.
+- The Model Workshop no longer mentions a Heal step, which does not exist.
+
+Runs: [`2026-12-26_170049Z_engine_1b55740`](../HistoryTest/runs/2026-12-26_170049Z_engine_1b55740/RUN.md), [`2026-12-26_170050Z_claude-desktop_1b55740`](../HistoryTest/runs/2026-12-26_170050Z_claude-desktop_1b55740/RUN.md)
+
+## 2026-12-26 - Changes that had no entry yet
+
+### Added
+- A catalogue of 35 open-knowledge sources with routes and a desktop panel, pickers for files and folders, a card for
+  the capacity of providers, and an ICM blueprint wizard.
+- `nexus-bench` parts for hyperbolic distance and recall and for a Morton lattice.
+- Libraries with unit tests that no program uses yet: `direction_ablate`, `ablation_adapter`, `ablation_eval`,
+  `agent_prompt_guards` and `engine_allowlist`.
+
+## 2026-12-25 - Changes that had no entry yet
+
+### Added
+- Workflow-v1: files, approvals, verdicts, cancelling and taking a lease away, with calls from the desktop.
+- Settings for the registered engines of the proxy.
+- On Windows, the document converter and the code runner start in an AppContainer.
+- Approval routes for tool calls in `nexus-proxy` with a token of their own (`NEXUS_MCP_NX_APPROVER_TOKEN`).
+- `NEXUS_BROWSER_AGENT=1` shows a browser-agent route and tool in `nexus-proxy`. The route only answers; it starts no
+  browser.
+- Swarm grants with a second, post-quantum signature (ML-DSA-65), with settings on the Swarm page. The node itself
+  still signs with Ed25519 only.
+- LoRA training for models with state-space layers, for Gemma 4 E2B/E4B and MoE models, and for models whose layers
+  share their KV cache.
+- A read-only card "Devices & placement" on the Runtime GPU page, and the common model picker on more pages.
+- A JSON Schema for the engine protocol, and a list of the runtime's variables and flags.
+- Libraries with unit tests that no program uses yet: superposed drafts, workflow stations, NUMA pools, width
+  sub-models, farm placement, merge probe, swarm manifests for `.nxm` and safetensors, and the Kaggle download.
+
+## 2026-12-24 - Changes that had no entry yet
+
+### Added
+- Settings: switches for the P2P control routes, for zero-retention mode and for Keep warm.
+- Workflow-v1: callers with their own token, tenants and projects (`NEXUS_WORKFLOW_PRINCIPALS`), and routes to claim,
+  renew, complete and expire a lease.
+- Develop › Teams: an overview, a choice of the way of working, a Sync & Merge stage and a tool allow-list.
+- Libraries that no program uses yet: `execution_boundary` (command lines for bwrap, Podman and QEMU), a gate that
+  lets foreground work go first, `workflow_guard`, and grouping of near-duplicate errors.
+- `nexus-proxy` sends a chat to other registered engines by model name (`NEXUS_REGISTERED_ENGINES`).
+- OmniRoute page and `nexus-bench router-compare`: a plan for comparing three routers. Nothing is measured yet.
+- `nexus-bench connectome`: times a simulator of spiking neurons on a synthetic ring.
+
+### Changed
+- Background services that the desktop starts run with a lower priority of the operating system.
+
+## 2026-12-23 - Changes that had no entry yet
+
+### Added
+- `workflow-v1`: a JSON Schema for jobs with several tasks, a strict reader that refuses duplicate keys, unknown
+  fields and too deep nesting, and a lasting record of jobs, tasks and events in `nexus-store`.
+- `nexus-proxy` routes to submit a workflow-v1 job and to read its status and events. The proxy stores jobs; no NEXUS
+  program works on the tasks.
+- CI checks the workflow-v1 schema with shared valid and invalid examples.
+- A build number in the desktop and the runtime, more model folders for direct loading (`extra_dirs`), and a model
+  picker on the Fourth mode page.
+
+### Fixed
+- Two submissions of the same job at the same time answer 409 for the second one. A malformed `Origin` header is
+  refused. A change of state and its event are written in one transaction.
+- Embodied-memory packs: skill steps and actions must be objects, unknown action fields are refused, and the command
+  line can check a pack with the default policy.
+
+## 2026-12-26 - Public site: every lab, tutorial and example written from the code, and 13 new guides
+
+### Added
+- **13 new guides** for parts that the site did not mention or only touched: quick decisions, will it run, connect other programs,
+  search by meaning, pictures and sound, the model library, better answers, encryption and signatures, extras of the
+  terminal program, sheets, when something goes wrong, teams, and open knowledge (`site/content/learn/`).
+- **13 new Visual Labs**: audit chain, batching, conversation memory, fit check, graphics card safety, held tool calls, model
+  fusion, private updates, quantised weights, quick decisions, remembered answers, share codes, site learning.
+- `site/examples/scripts/inspect-nexus.mjs` reads the head of a `.nexus`, `.nxm` or `.dbrt` file without a running program.
+
+### Changed
+- **All 41 Visual Labs** show only numbers that are worked out from a rule of named code, with worked examples that the site check
+  runs. The two old engines that drew the same animation with made-up numbers (`_claude_studio.js`, `_gemini_studio.js`) are
+  deleted, and the site check fails for a lab without a spec (`LAB_STRICT` in `site/tools/check.mjs`,
+  [files/site-lab-specs.md](files/site-lab-specs.md)).
+- **All 19 tutorials and 12 examples** are written again. Every step was run with a build of the current source on Linux and shows the
+  real answer; a second reader ran them again. The list of pages that the page check had to skip is empty.
+- 16 more guides follow the code of 26 December, with the hand-off folder and the choice of an IDE (FQK-6, FQK-42). The pages about web addresses, tokens and the router follow the new check on who may call
+  the local services ([features/local-request-gate.md](features/local-request-gate.md)), and the guide to distillation explains
+  [LoRA training on another computer](features/lora-training-service.md).
+- `site/tools/serve.mjs` does the slash step before the redirects, as the public host does, and a test follows every old
+  address in `site/vercel.json` to a page.
+- `site/tools/capture.mjs` refuses an unknown option or entry, and an error reply no longer replaces a good recording. The recordings
+  that the site shows are new, from a runtime built from the main branch of 26 December, and `--commit` writes down which build answered
+  ([commands/site-tools.md](commands/site-tools.md)).
+- The page check refuses a `:::tabs` box whose samples have no title, and a line that begins with `@`. In 15 tutorials such a line stood on
+  the page as text, and the tabs were called "sh" and "powershell" ([commands/site-check-pages.md](commands/site-check-pages.md)).
+- `site/tools/browse.mjs --live` opens one page every two seconds and stops after three refusals in a row
+  ([commands/site-browse.md](commands/site-browse.md)).
+
+### Fixed
+- Old addresses without `.html`, such as `/architecture` or `/wiki`, ended at "not found": the host adds a slash before it
+  looks at the redirects, and the redirects did not allow it. `/architecture` also named a page that does not exist. They
+  lead to the new pages again ([configuration/site-vercel.md](configuration/site-vercel.md)).
+- The site map listed addresses without `.html`, which the public host answers with "not found". Two tests check that every address
+  in it is a page and that every page has a title and a description. `site/robots.txt` names the site map.
+- Example programs: `inject.sh` and `stream_chat.py` no longer send the question through a web proxy
+  ([SECURITY-LOG.md](SECURITY-LOG.md)). An answer that breaks off is shown as an error in the chat page and in `stream_chat.py`. The
+  console page no longer stops at an empty line of the stream. The sweep page sends the number of cycles that the mode
+  `cycles` needs, and the router page offers the modes and the number of tools that the programs accept. It also sends the
+  management token to the two addresses of the proxy that ask for one.
+
+Runs: [whole site at both sizes](../HistoryTest/runs/2026-12-26_164041Z_site_1b4a4da/RUN.md), [steps of the GitHub job and the end-to-end tiers](../HistoryTest/runs/2026-12-26_163921Z_e2e_1b4a4da/RUN.md),
+[example programs](../HistoryTest/runs/2026-12-26_162312Z_site_188fe3e/RUN.md).
+
+## 2026-12-26 - A Develop project can be written as a hand-off folder and read back (FQK-6, FQK-42)
+
+### Added
+- [Hand-off folder](features/handoff-folder.md): NEXUS Desktop writes one Develop project as a plain folder, `<project>.nexus-handoff`, and imports such a folder after a preview. The card **Share this project** in the
+  IDE / ADE tab does both. It shows every text that the import would add or change, asks about every record that
+  differs, and says afterwards what was done.
+- [Format page](files/nexus-handoff-format.md) for `nexus-handoff/v1` and its board `develop-export/v2`. Any program may read and write the format.
+- Actions `handoffPreview`, `handoffExport`, `handoffOpen` and `handoffApply` of `develop.act`, for the person only.
+- Items, checks and notes have a revision, a mark when their text came from a file, and room for fields of another program. Deleted records leave an id without any text ([board file](files/develop-board.md)).
+
+### Changed
+- For a model, imported items and checks stand in a block marked as imported data, not instructions. The full JSON of the board starts with a sentence that says which records are imported.
+- A model can no longer approve a check that came from an imported file, not even with [Bypass permissions](features/develop-tab.md#bypass-permissions). The person approves it in Checks.
+- The approval window says when a check came from an imported file.
+- Records imported with `boardImport` (`develop-export/v1`) are marked as imported. The import itself gives the same result as before.
+
+## 2026-12-26 - Outside agents: read-only switch, notes that wait for you, and a secret check (FQK-7, FQK-13)
+
+### Added
+- `nexus-develop mcp --read-only`: offers only the read tools and refuses every change (FQK-7). It is a guard rail, not a wall: an agent that can start programs can still run `nexus-develop act`.
+- `budgetTokens` (32 to 32000) for `develop_read` and `coord_read` (FQK-7). Whole lines are shown, and the last line says how many were left out. Only a line longer than its whole share is cut, at a word, with `[...]`.
+- `coord act memoryAccept` and `memoryDecline`; `coord show` lists the rules and notes that wait for you, with the whole text of a note and its hash. `memoryAccept` needs that hash, so you accept the text you read.
+- The help text and the command page explain how to use the NEXUS board from any IDE or terminal.
+- The Coordinator tab lists the memory notes of outside agents that wait, with the whole text and Accept and Decline. A
+  suggested rule shows where it came from.
+
+### Changed
+- Rule suggestions and memory notes that an agent sends over MCP wait for the person and are in no prompt and no export until accepted. At most 50 of each wait per project, and 3 MiB in all projects together.
+- A thread title that an agent sets over MCP is no longer in that thread's prompt.
+- The coordinator refuses a text that holds a key, a token or a password, and does not repeat it in the answer (FQK-13).
+- One list of secret shapes in `nexus-redact` for the coordinator, exports, the settings share and share packages (`nxred3`). It knows more token kinds, tokens in pasted logs and links, keys without an end line, and passwords in links, tables and Markdown.
+- At most 60 changes a minute over MCP and 20 for one channel, counted on disk.
+- `coord export` cleans private exports too, and `manifest.json` names the rules that ran.
+- Project instructions that are too long for a prompt now end with `[...]` instead of in the middle of a word.
+
+### Fixed
+- Many suggestions or notes in one project can no longer block another project or the person's own rules.
+- A damaged rate-limit file or a clock that goes back no longer lifts the limit.
+- On Windows, `git checkout` with a path such as `/etc/hosts` now counts as a command that can lose work, as on Linux.
+- `ui-smoke` knows the new tab names and checks that sandboxed runs are off until the person switches them on.
+
+Runs of the three entries of this day: [Linux](../HistoryTest/runs/2026-12-26_152115Z_claude-rust_28b1a30/RUN.md), [the window](../HistoryTest/runs/2026-12-26_152115Z_claude-ui_28b1a30/RUN.md), Windows PC
+[1](../HistoryTest/runs/2026-12-26_150133Z_claude-rust_2ccec09/RUN.md),
+[2](../HistoryTest/runs/2026-12-26_150906Z_claude-rust_dd4477c/RUN.md) and
+[3](../HistoryTest/runs/2026-12-26_150906Z_claude-rust_dd4477c-2/RUN.md).
+
+## 2026-12-26 - NEXUS Desktop: choose your IDE
+
+### Added
+- The **IDE / ADE** tab has a page [Choose your IDE](features/ide-chooser.md) (plan row FQK-3). It shows which IDE NEXUS
+  opens for you, says whether the program is on this computer, and starts it after your yes. It looks in one fixed place
+  for each system, or at the file that you pick in the system's file dialog.
+- `ide-choice.json` ([page](configuration/ide-choice-json.md)): your choice, the picked file and the program that you
+  allowed. Only the page writes it, and only after a system pop-up. A settings import, a share code, an agent or a tool
+  cannot change it.
+- Builds made for testing (Cargo feature `experimental-external-ide`) have a switch for a second tile: Kairos, a separate
+  program by haelyra under AGPL-3.0-only (FQK-4). NEXUS cannot open it yet. Public builds do not have the switch.
+- The rules of the [external IDE contract](files/external-ide-contract.md) that do not depend on Windows, with tests that
+  compare the code with the page (FQK-43). No IDE is registered, so nothing uses them yet.
+- Two test programs: `fqk_ide_start` starts a stand-in program and checks its arguments, environment and folder on Linux
+  and Windows; `fqk_external_ide` fails when a normal build shows the switch for other IDEs.
+
+### Changed
+- The tab is no longer marked "Soon" and now also shows at the Power level. The Simple level still hides it. The panel that connects an IDE to workspaces and
+  endpoints is now at the end of the page.
+- [Plan](roadmap/FOCUSQUEUE-KAIROS-CONCEPTS-PLAN.md): status of the rows, the owner's decision of 2026-12-26, how the
+  first version came about, and launch rule 7 (our own IDE needs more names in its environment).
 
 ## 2026-12-26 - LoRA training on another machine: a provider that works by its owner's limits, a requester that measures itself
 

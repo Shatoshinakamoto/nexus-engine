@@ -99,6 +99,7 @@ tests already exist).
 | `BML-10` | **Parallel multi-file load + threaded repack** for sharded GGUF / safetensors | Shorter time to first token on 100+ GB models | Load time on A: before/after |
 | `BML-11` | **Serving**: keep-alive pings during long tool-call generation and a thinking budget that forces an answer, on `/v1/messages` and `/v1/chat/completions` (check what nexus-proxy / router9 already do first) | Fewer dropped agent calls behind tunnels | Check existing code; test through a Cloudflare tunnel |
 | `BML-12` | **No copy that does not fit**: when the Q8_0 copy of a K-quant or low-bit GGUF is larger than the computer can hold, run the file in place instead of failing (found while doing `BML-1`) | A 100-billion-weight `Q4_K_M` file loads on a 96 GB PC without a switch; it needs its own size in page cache instead of a 106 GB copy | A real model whose copy does not fit in the test computer |
+| `BML-16` | **Kept prompts per tenant**: store each kept prompt under the tenant and workspace of its request, so that each caller reuses only its own | Today the first request that names a tenant ends reuse for every caller until restart | The tenant travels with the request into every session path (serial, batched, pictures); a second tenant gets no reuse, the first still does |
 
 ## 5. Cross-repo notes
 
@@ -164,7 +165,8 @@ inflated to 8.5 bits, and speculative verification of MoE models reads too many 
 
 ### BML-PC-1 result
 
-Reported by the PC test pass on 2026-12-22 (Ryzen 5900X, Windows 11, engine `089cf17a`, quiet, two rounds). Every output
+Reported by the PC test pass on 2026-12-22 (Ryzen 5900X, Windows 11, engine `089cf17a`, quiet, two rounds), run
+[`162617Z`](../../HistoryTest/runs/2026-12-22_162617Z_runtime-lowbit-pc_089cf17/RUN.md). Every output
 is byte for byte the output of the first run at `9cc0d4cb8`.
 
 | | Decode, copy | Decode, in place | Peak memory, copy / in place |

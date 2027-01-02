@@ -88,7 +88,7 @@ network reasons is retried up to 3 times with back-off.
   (`pages_per_user_per_day`); a crawl whose requester is over budget waits until the next day while other people's
   crawls go on.
 - **Sharing a crawl (SL-7).** `op: "export"` signs a bundle of a learned site (pages, passages, provenance, the
-  crawl's time) with this node's Ed25519 key (`sitelearn-signing.key`, 0600). Another node imports it with
+  crawl's time) with this node's Ed25519 key (`sitelearn-signing.key`, for its owner only). Another node imports it with
   `op: "import"` **only if the publisher's key is in its `trusted_bundle_keys`**; the site then counts as learned
   from the publisher's crawl time, so the same window applies network-wide and nobody re-crawls it. Import fetches
   nothing (it works offline). Every page is re-checked against the scope and the URL rules, passages against catdb's
@@ -325,7 +325,7 @@ Following these controls does not by itself make the system compliant with any s
 
    ```sh
    curl -sS -H "Authorization: Bearer $NEXUS_MANAGEMENT_TOKEN" -H 'content-type: application/json' \
-     http://127.0.0.1:11434/v1/nexus/catdb/sites/op \
+     http://127.0.0.1:11436/v1/nexus/catdb/sites/op \
      -d '{"op":"learn","learn":{"url":"https://docs.example.org/guide/","requested_by":"pheonix","catdb":"research"}}'
    ```
 
@@ -385,8 +385,8 @@ No new third-party crate was downloaded; all were already in `Cargo.lock`.
 - **Passages per page are capped at 64**: beyond that the tail of a very long page is not learned. The same cap
   applies to a crawled document (a long PDF manual keeps its first 64 passages; teach it with `nexus-catdb teach`,
   which takes up to 1,024).
-- **Documents need the helper** (`NTI-71`): Linux x86_64 only until `NTI-70`; without it document links are skipped
-  silently (not queued). Image-only PDF pages need OCR first (`document_needs_ocr`).
+- **Documents need the helper** (`NTI-71`): it runs on Linux x86_64 and Windows, and no installer contains it yet;
+  without it document links are skipped silently (not queued). Image-only PDF pages need OCR first (`document_needs_ocr`).
 - **Background pacing is per runtime**: two runtimes on one machine with separate model folders each have their own
   hourly budget.
 - robots.txt answers of 401/403 mean "no rules" per RFC 9309; a site that blocks robots.txt but not pages is crawled
@@ -423,6 +423,7 @@ No new third-party crate was downloaded; all were already in `Cargo.lock`.
 | Site `failed`, `last_error: http_status` | The seed page answered an error (e.g. 403 from a proxy or bot wall) | Check the link in a browser; ask again (no window applies to failed sites) |
 | Site `blocked`, `crawl_delay_too_long` | robots.txt asks for more than one hour between requests | Respect it; the site does not want crawling |
 | `untrusted_publisher` (403) | The bundle's key is not in `trusted_bundle_keys` | Add the publisher's key (from its `op: "key"`) if you trust it |
+| `key_not_private` on export | Another account can read or change `sitelearn-signing.key`, or owns it | See [the steps](hybrid-signatures.md#7-troubleshooting) |
 | `bad_bundle` | Signature, format, scope, time or size check failed | Export again on the publisher; never edit a bundle by hand |
 | `not_learned` on export | The site never finished a crawl | Wait for `idle` |
 | `local_is_newer` on import | Our copy is as new or newer | Nothing to do |

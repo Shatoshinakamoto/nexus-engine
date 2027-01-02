@@ -111,4 +111,4 @@ checked = {(g["model"], g["kind"]) for g in r["gaps"]}
 assert (names["honest"], "sealed_gap") in checked and (names["honest"], "dated_gap") in checked, checked
 print(f"Part B (CLI, TEST pack): flagged {sorted(k for _, k in flags)}; honest model checked twice, not flagged")
 PY
-echo "NBS-28 quality gate: PASS"
+echo "Benchmark quality gate: PASS"

@@ -1,0 +1,1 @@
+cargo test --locked -p claude-rust-core; npm --prefix claude-ui test; npm --prefix claude-ui run build; npm --prefix claude-ui run ui-smoke; NEXUS_TEST_LEAN=... cargo test --locked -p claude-rust-core --lib -- --include-ignored lean_check

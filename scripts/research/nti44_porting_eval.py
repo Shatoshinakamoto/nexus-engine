@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""NTI-44 real-model porting eval: NEXUS coder models as fast-anything's porting agent, scored like LiveCodeBench.
+"""Real-model porting eval: NEXUS coder models as fast-anything's porting agent, scored like LiveCodeBench.
 
 File: scripts/research/nti44_porting_eval.py
 Purpose: docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md row NTI-44 (owner rule 2026-12-12: LiveCodeBench-style scoring is

@@ -70,8 +70,7 @@ pub fn load_master(blob_path: &std::path::Path, sealer: &dyn Sealer) -> Result<[
             ring::rand::SecureRandom::fill(&ring::rand::SystemRandom::new(), &mut k)
                 .map_err(|_| MeshError("rng"))?;
             let blob = sealer.seal(&k)?;
-            crate::write_atomic(blob_path, &blob)?;
-            crate::restrict_file(blob_path);
+            crate::write_private(blob_path, &blob)?;
             Ok(k)
         }
         Err(_) => Err(MeshError("master_key_unreadable")),

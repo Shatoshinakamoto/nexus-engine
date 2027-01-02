@@ -110,13 +110,15 @@ echo
 
 GATE0_FAIL=0
 command -v cargo  >/dev/null 2>&1 || { bad "cargo not found (install Rust stable)"; GATE0_FAIL=1; }
-command -v node   >/dev/null 2>&1 || { bad "node not found (need >= 22.5)"; GATE0_FAIL=1; }
+command -v node   >/dev/null 2>&1 || { bad "node not found (22.13 or newer is needed)"; GATE0_FAIL=1; }
 command -v python3 >/dev/null 2>&1 || { bad "python3 not found"; GATE0_FAIL=1; }
 
 if command -v node >/dev/null 2>&1; then
-  NODE_OK="$(node -p 'const [a,b]=process.versions.node.split(".").map(Number); (a>22||(a===22&&b>=5))?"yes":"no"')"
+  # node:sqlite works without a flag from 22.13, 23.4 and 24 on. The app checks the same rule (node_runs_gateway in
+  # claude-rust/core/src/supervisor.rs).
+  NODE_OK="$(node -p 'const [a,b]=process.versions.node.split(".").map(Number); (a>=24||(a===23&&b>=4)||(a===22&&b>=13))?"yes":"no"')"
   if [[ "${NODE_OK}" != "yes" ]]; then
-    bad "Node $(node --version) is too old; 22.5+ required (node:sqlite)"
+    bad "Node $(node --version) cannot run the MCP gateway; 22.13 or newer is needed, and 23.4 or newer in the 23 line (node:sqlite)"
     GATE0_FAIL=1
   else
     ok "Node $(node --version)"

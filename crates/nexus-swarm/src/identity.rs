@@ -15,6 +15,9 @@
 //!   `nexus_pq_sign::key_file`). Until SWM-20 the Windows side relied on the user profile, which does not cover a
 //!   settings folder on another drive. Atomic create through a temporary file and `hard_link`, so a concurrent start
 //!   never overwrites a key.
+//! - CWE-732 / CWE-345: a key file that another account can read or change is refused at every start
+//!   (`swarm-key-not-private`), like the signing keys. Its rights are not tightened quietly: whoever had access may
+//!   already hold a copy of the identity, and the person has to know that.
 //! - A present but unreadable or malformed key is an error and is never silently replaced (that would change the
 //!   node's identity and break every trust entry peers hold for it).
 //! - Key bytes never appear in errors or logs (CWE-532); errors are fixed reason codes.
@@ -62,7 +65,7 @@ impl NodeIdentity {
     /// Load the key at `path`, creating it (and its folder) on first use.
     ///
     /// # Errors
-    /// A fixed reason code: `swarm-key-unreadable`, `swarm-key-malformed`, `swarm-key-path-invalid`,
+    /// A fixed reason code: `swarm-key-unreadable`, `swarm-key-not-private`, `swarm-key-malformed`, `swarm-key-path-invalid`,
     /// `swarm-key-folder-unavailable`, `swarm-key-folder-permissions`, `swarm-key-generation-failed`,
     /// `swarm-key-write-failed`, `swarm-key-permissions`.
     ///
@@ -109,7 +112,17 @@ impl NodeIdentity {
     }
 
     /// Load an existing key; never creates one.
+    ///
+    /// # Errors
+    /// `swarm-key-not-private` when another account can read or change the file, `swarm-key-unreadable`,
+    /// `swarm-key-malformed`.
     pub fn load(path: &Path) -> Result<Self, &'static str> {
+        // SECURITY: checked before the key is read, on Unix (mode bits and owner) and on Windows (owner and access
+        // list). A copied node identity can speak for this node to every peer that trusts it (CWE-732, CWE-345).
+        key_file::check_private(path).map_err(|e| match e.as_str() {
+            key_file::ACL_TOO_OPEN => "swarm-key-not-private",
+            _ => "swarm-key-unreadable",
+        })?;
         let bytes = std::fs::read(path).map_err(|_| "swarm-key-unreadable")?;
         let pair = Ed25519KeyPair::from_pkcs8(&bytes).map_err(|_| "swarm-key-malformed")?;
         Ok(Self { pair })
@@ -153,7 +166,8 @@ pub fn verify(public_key: &[u8; 32], msg: &[u8], sig: &[u8; 64]) -> bool {
         .is_ok()
 }
 
-/// Optional hybrid Ed25519 + ML-DSA-65 node identity (`NTI-106` part 2).
+/// Hybrid Ed25519 + ML-DSA-65 node identity (`NTI-106` part 2). Library with unit tests: the running node signs with
+/// [`NodeIdentity`] only, and no program creates or checks a hybrid identity yet.
 ///
 /// Keeps the classical `identity.pk8` untouched while pairing it with a sibling owner-only
 /// `mldsa65.pk8` key file so nodes can sign and verify hybrid identity statements without
@@ -272,6 +286,35 @@ mod tests {
             "swarm-key-malformed"
         );
         assert_eq!(std::fs::read(&path).unwrap(), b"not a key");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// A key that other accounts of this computer can read or change is refused by name and left as it is; made
+    /// private again, it is the same identity.
+    #[cfg(unix)]
+    #[test]
+    fn a_key_that_others_can_read_is_refused() {
+        use std::os::unix::fs::PermissionsExt;
+        let dir = std::env::temp_dir().join(format!("nexus-swarm-open-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let path = dir.join("identity.pk8");
+        let id = NodeIdentity::load_or_create(&path).unwrap().node_id();
+        for mode in [0o644, 0o620, 0o604] {
+            std::fs::set_permissions(&path, std::fs::Permissions::from_mode(mode)).unwrap();
+            assert_eq!(
+                NodeIdentity::load_or_create(&path).unwrap_err(),
+                "swarm-key-not-private",
+                "mode {mode:o}"
+            );
+            let now = std::fs::metadata(&path).unwrap().permissions().mode() & 0o777;
+            assert_eq!(now, mode, "never tightened quietly");
+        }
+        std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o600)).unwrap();
+        assert_eq!(NodeIdentity::load_or_create(&path).unwrap().node_id(), id);
+        assert_eq!(
+            NodeIdentity::load(&dir.join("missing.pk8")).unwrap_err(),
+            "swarm-key-unreadable"
+        );
         let _ = std::fs::remove_dir_all(&dir);
     }
 

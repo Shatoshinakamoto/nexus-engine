@@ -1,0 +1,179 @@
+===== 14:22:16 Tauri installers
+package: no in-app updater (no --update-pubkey)
+package: building the shared interface (claude-ui)
+
+> @nexus-engine/claude-ui@1.0.0 build
+> npm run typecheck && vite build
+
+
+> @nexus-engine/claude-ui@1.0.0 typecheck
+> tsc -p tsconfig.json --noEmit
+
+[36mvite v8.3.8 [32mbuilding client environment for production...[36m[39m
+transforming...
+✓ 258 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                               1.65 kB │ gzip:   0.84 kB
+dist/assets/index-GihUpolH.css               56.86 kB │ gzip:  11.44 kB
+dist/assets/core-0_kFspMt.js                  0.19 kB │ gzip:   0.14 kB
+dist/assets/canonical-5L9tChRR.js             0.63 kB │ gzip:   0.38 kB
+dist/assets/redact-CF4bTjjV.js                0.68 kB │ gzip:   0.45 kB
+dist/assets/PathPicker-CZVdPXue.js            0.97 kB │ gzip:   0.53 kB
+dist/assets/images-DSwx7QaV.js                0.98 kB │ gzip:   0.55 kB
+dist/assets/event-CfcUJN_e.js                 1.06 kB │ gzip:   0.55 kB
+dist/assets/links-Bx5Q7oOu.js                 1.23 kB │ gzip:   0.69 kB
+dist/assets/catdb-BsOr3Sfg.js                 1.91 kB │ gzip:   1.06 kB
+dist/assets/TaskStatus-ozAJloaN.js            2.38 kB │ gzip:   1.13 kB
+dist/assets/UsagePanel-taI-_8mw.js            2.85 kB │ gzip:   1.00 kB
+dist/assets/mention-Dn70v1Pm.js               3.15 kB │ gzip:   1.62 kB
+dist/assets/DevelopAgents-C5GEpVEr.js         3.30 kB │ gzip:   1.33 kB
+dist/assets/voice-D0ZhAL8w.js                 3.86 kB │ gzip:   1.82 kB
+dist/assets/localConnectors-D_XFC7wm.js       4.05 kB │ gzip:   1.96 kB
+dist/assets/mcpRouting-Cw6frfdm.js            4.17 kB │ gzip:   1.56 kB
+dist/assets/DevelopNotes-DJXKw_kc.js          4.27 kB │ gzip:   1.75 kB
+dist/assets/DevelopRouting-l3rQ9yBG.js        4.65 kB │ gzip:   1.86 kB
+dist/assets/AgentLibrary-D0xQIcTo.js          4.74 kB │ gzip:   2.10 kB
+dist/assets/Api-C6JzNhA4.js                   5.04 kB │ gzip:   2.24 kB
+dist/assets/types-Cnv_zjMD.js                 5.05 kB │ gzip:   1.72 kB
+dist/assets/config-diff-Br1xWmMK.js           5.06 kB │ gzip:   1.99 kB
+dist/assets/retrieval-CzCrPq3E.js             5.07 kB │ gzip:   2.15 kB
+dist/assets/DevelopChecks-DanijtDz.js         5.23 kB │ gzip:   2.05 kB
+dist/assets/markdown-onsxe4qR.js              5.68 kB │ gzip:   2.43 kB
+dist/assets/Artex-ClZxY1pf.js                 6.38 kB │ gzip:   2.46 kB
+dist/assets/bridge-context-BmgbAB-3.js        6.96 kB │ gzip:   2.90 kB
+dist/assets/OutsideAgents-Css6orKB.js         7.46 kB │ gzip:   2.43 kB
+dist/assets/DirectLoad-B5hfPCQi.js            8.13 kB │ gzip:   3.04 kB
+dist/assets/Research-CZvvGFty.js              8.32 kB │ gzip:   2.39 kB
+dist/assets/desktopTasks-Wn1BZJN2.js          8.64 kB │ gzip:   3.41 kB
+dist/assets/FourthMode-BqHxPmgy.js            8.73 kB │ gzip:   3.12 kB
+dist/assets/DevelopFast-Cy7ps8Bx.js           9.11 kB │ gzip:   3.24 kB
+dist/assets/DevelopCredits-DET6Eud2.js        9.14 kB │ gzip:   3.06 kB
+dist/assets/OmniRoute-BeueZ_Uu.js             9.28 kB │ gzip:   3.33 kB
+dist/assets/DevelopProject-C6eF7Pnp.js       10.52 kB │ gzip:   4.19 kB
+dist/assets/Studio-BlR29IM2.js               11.49 kB │ gzip:   4.31 kB
+dist/assets/Router-BWAe5MJm.js               11.57 kB │ gzip:   4.15 kB
+dist/assets/DevelopCoordinator-Domxmop3.js   11.58 kB │ gzip:   3.74 kB
+dist/assets/DevelopDocs-DJR1tq6C.js          11.60 kB │ gzip:   3.98 kB
+dist/assets/Activity-Cv7cg9qJ.js             12.39 kB │ gzip:   4.29 kB
+dist/assets/NetworkTraining-AEenrVik.js      12.84 kB │ gzip:   4.84 kB
+dist/assets/DevelopTeams-CBo6CHj0.js         14.08 kB │ gzip:   4.67 kB
+dist/assets/Memory-ShJGgnkJ.js               14.84 kB │ gzip:   4.88 kB
+dist/assets/config-5TUyo3YF.js               18.07 kB │ gzip:   6.49 kB
+dist/assets/macros-GmAleEvQ.js               18.59 kB │ gzip:   6.64 kB
+dist/assets/DevelopQuality-BFF2GWed.js       18.69 kB │ gzip:   6.48 kB
+dist/assets/DevelopHome-BvILFzF0.js          20.99 kB │ gzip:   6.12 kB
+dist/assets/Develop-B_wic4jF.js              21.19 kB │ gzip:   7.09 kB
+dist/assets/RuntimeRetrieval-BqAAKHje.js     22.69 kB │ gzip:   7.20 kB
+dist/assets/ui-l8H7DSXy.js                   23.85 kB │ gzip:   8.87 kB
+dist/assets/develop-DxXx-WYj.js              25.49 kB │ gzip:  10.35 kB
+dist/assets/Setup-kJ9R0ndt.js                26.74 kB │ gzip:   8.69 kB
+dist/assets/DevelopQueue-Dklyx-Xr.js         31.28 kB │ gzip:   9.02 kB
+dist/assets/playground-B_oiJips.js           31.28 kB │ gzip:   8.00 kB
+dist/assets/Router9-BKv6ZC3V.js              35.77 kB │ gzip:  10.30 kB
+dist/assets/Workflows-CNXkCn1p.js            38.28 kB │ gzip:  12.07 kB
+dist/assets/DevelopThreads-Bo_ayx4O.js       55.25 kB │ gzip:  17.98 kB
+dist/assets/Chat-BN9ftLqw.js                 57.84 kB │ gzip:  18.33 kB
+dist/assets/Settings--77262H3.js             64.44 kB │ gzip:  20.13 kB
+dist/assets/Tools-DH4hBSkp.js                67.15 kB │ gzip:  19.62 kB
+dist/assets/Connections-BVjdBotD.js          89.25 kB │ gzip:  24.08 kB
+dist/assets/Swarm-DISj1Ldm.js                98.12 kB │ gzip:  31.04 kB
+dist/assets/Runtime-DtYsQM0N.js             114.49 kB │ gzip:  35.18 kB
+dist/assets/mock-B0C4gHB4.js                193.87 kB │ gzip:  65.09 kB
+dist/assets/Models-Be_G5tfX.js              218.57 kB │ gzip:  62.21 kB
+dist/assets/index-CUY9HDl8.js               336.44 kB │ gzip: 105.11 kB
+dist/assets/Help-DwMgn-uY.js                352.30 kB │ gzip: 118.77 kB
+
+[32m✓ built in 463ms[39m
+package: bundling the MCP gateway
+78259296ea78debd4c19d7691f34646d1ef8adbb65a7f2870f99e14e173aa196  gateway.js (1566136 bytes)
+79e025a30d20157807add5e7d01acefe700f06721f4a56669b0bad5d00995e72  re2.wasm (858542 bytes)
+70b01f2fdcb5664ff1969b6d3fcfafaa50b24b7808732ce59ed840eb16be7b1d  gateway-packages.json (5432 bytes)
+ee187e761ba6b137e1003463a8d1d8274a9d97e3f3cf23f345cf772271065c56  THIRD-PARTY-NOTICES.txt (33024 bytes)
+build-gateway-bundle: 18 packages bundled: @modelcontextprotocol/sdk@1.32.2, ajv@8.20.0, ajv-formats@3.0.1, cross-spawn@7.1.2, eventsource@3.0.7, eventsource-parser@3.1.1, fast-deep-equal@3.1.3, fast-uri@3.1.9, isexe@2.0.0, json-schema-traverse@1.0.0, path-key@3.1.1, pkce-challenge@5.0.2, re2-wasm@1.0.2, shebang-command@2.0.0, shebang-regex@3.0.0, which@2.0.2, zod@4.6.7, zod-to-json-schema@3.25.2
+package: making the single-executable gateway (Node.js inside)
+package: nexus-gateway 09271be9c770b52693a052f27d4b84cb2d0eb5eb0edd1fd2160b530284fed46c (Node.js 22.23.5)
+package: adding the service programs from <checkout>/target/release
+package: running the Tauri CLI (deb, rpm)
+        Info `tauri-build` dependency has workspace inheritance enabled. The features array won't be automatically rewritten. Expected features: []
+        Info `tauri` dependency has workspace inheritance enabled. The features array won't be automatically rewritten. Expected features: []
+        Info Looking up installed tauri packages to check mismatched versions...
+   Compiling claude-rust v0.1.0 (<checkout>/claude-rust/src-tauri)
+    Finished `release` profile [optimized] target(s) in 4m 06s
+       Built application at: <checkout>/claude-rust/target/release/nexus-desktop
+        Info Patching <checkout>/claude-rust/target/release/nexus-desktop with bundle type information: deb
+    Bundling NEXUS Desktop_0.1.0_amd64.deb (<checkout>/claude-rust/target/release/bundle/deb/NEXUS Desktop_0.1.0_amd64.deb)
+        Info Patching <checkout>/claude-rust/target/release/nexus-desktop with bundle type information: rpm
+    Bundling NEXUS Desktop-0.1.0-1.x86_64.rpm (<checkout>/claude-rust/target/release/bundle/rpm/NEXUS Desktop-0.1.0-1.x86_64.rpm)
+    Finished 2 bundles at:
+        <checkout>/claude-rust/target/release/bundle/deb/NEXUS Desktop_0.1.0_amd64.deb (110.64 MiB)
+        <checkout>/claude-rust/target/release/bundle/rpm/NEXUS Desktop-0.1.0-1.x86_64.rpm (110.64 MiB)
+
+package: writing the SBOM
+package: nexus-desktop_0.1.0_amd64.deb 107138a199358955f8106a0d5eec472861d9306e1cfa440ad289e2eea3ec5476
+package: nexus-desktop-0.1.0-1.x86_64.rpm 13108675403ec58d08a1e2c1136ec0deb8bd2bde9ccc73717e7a14b84a5aac3d
+package: done: out-tauri/SHA256SUMS and package-manifest.json written
+===== Tauri installers : exit 0 after 270 s
+===== 14:26:47 Check the installed Tauri app in a real window
+Reading package lists...
+Building dependency tree...
+Reading state information...
+The following NEW packages will be installed:
+  nexus-desktop
+0 upgraded, 1 newly installed, 0 to remove and 181 not upgraded.
+Need to get 0 B/116 MB of archives.
+After this operation, 339 MB of additional disk space will be used.
+Get:1 <runner temp>/out-tauri/nexus-desktop_0.1.0_amd64.deb nexus-desktop amd64 0.1.0 [116 MB]
+debconf: delaying package configuration, since apt-utils is not installed
+Selecting previously unselected package nexus-desktop.
+(Reading database ... (Reading database ... 5%(Reading database ... 10%(Reading database ... 15%(Reading database ... 20%(Reading database ... 25%(Reading database ... 30%(Reading database ... 35%(Reading database ... 40%(Reading database ... 45%(Reading database ... 50%(Reading database ... 55%(Reading database ... 60%(Reading database ... 65%(Reading database ... 70%(Reading database ... 75%(Reading database ... 80%(Reading database ... 85%(Reading database ... 90%(Reading database ... 95%(Reading database ... 100%(Reading database ... 61273 files and directories currently installed.)
+Preparing to unpack .../nexus-desktop_0.1.0_amd64.deb ...
+Unpacking nexus-desktop (0.1.0) ...
+Setting up nexus-desktop (0.1.0) ...
+Processing triggers for hicolor-icon-theme (0.17-2) ...
+dbus-daemon[29965]: [session uid=0 pid=29965] org.freedesktop.DBus.Error.AccessDenied: Failed to set fd limit to 65536: Operation not permitted
+ok 1 - the window shows the shared UI from tauri://localhost
+ok 2 - the page has no Tauri API, no Node.js and frozen prototypes
+ok 3 - tauri:// responses carry the strict CSP and the security headers
+ok 4 - the page runs in WebKit's sandbox (bubblewrap, seccomp, no new privileges)
+ok 5 - the app starts nexus-proxy on its own port and reports it running
+ok 6 - the bundled single-executable MCP gateway runs without any Node.js on PATH and answers on loopback
+ok 7 - a proxy call goes through the bridge to the running proxy
+ok 8 - a chat reply streams from the real proxy (mock upstream) as meta, deltas and done
+ok 9 - settings import: NEXUS Studio's and the earlier app's settings are previewed from their real files, security switches are not carried over, and nothing is saved by previewing
+ok 10 - every view opens from the sidebar
+ok 11 - the settings export is saved in Downloads under its name, owner-only, without replacing a file
+ok 12 - a sensitive action asks over the window; Return and Escape both decline it
+ok 13 - moving to the allow button and pressing Return runs the action once; all decisions are audited
+ok 14 - no errors, rejections or CSP violations during normal use
+ok 15 - unknown and prototype method names are refused
+ok 16 - payloads are capped per method and malformed calls are refused
+ok 17 - commands outside the app's capability are refused
+ok 18 - catalog search is refused while the privacy switch is off
+ok 19 - eval and injected inline scripts are blocked
+ok 20 - the page cannot reach the internet, the local services, Tauri's Windows IPC origin or files outside the app
+ok 21 - navigation, new windows and frames to other sites are blocked
+ok 22 - web permissions are denied (notifications, location, clipboard read, camera)
+ok 23 - a second launch hands over to the running app and exits
+ok 24 - the data folder and everything in it is owner-only
+ok 25 - closing the window quits the app and stops the services it started
+ok 26 - started without automation, the page also runs without network access (own network namespace)
+ok 27 - SIGTERM quits through the same stop sequence
+ok 28 - a fresh install opens the setup wizard and starts nothing by itself
+ok 29 - skipping the setup saves only that it is done, then starts the proxy and the gateway
+ok 30 - closing the window after the setup stops what it started, with no page errors
+ok 31 - nothing was sent to an outside host or the environment's proxy, and nothing listened outside loopback
+1..31
+# tests 31
+# pass 31
+# fail 0
+===== Check the installed Tauri app in a real window : exit 0 after 31 s
+===== 14:27:18 The installed programs start with the glibc we promise
+ok      /usr/bin/nexus-desktop: needs glibc 2.38
+ok      /usr/lib/NEXUS Desktop/bin/nexus-browse: needs glibc 2.38
+ok      /usr/lib/NEXUS Desktop/bin/nexus-proxy: needs glibc 2.38
+ok      /usr/lib/NEXUS Desktop/bin/nexus-runtime: needs glibc 2.38
+ok      /usr/lib/NEXUS Desktop/bin/nexus-s2-converter: needs glibc 2.38
+ok      /usr/lib/NEXUS Desktop/gateway/nexus-gateway: needs glibc 2.38
+0 of 6 files need a newer glibc than 2.39
+===== The installed programs start with the glibc we promise : exit 0 after 0 s

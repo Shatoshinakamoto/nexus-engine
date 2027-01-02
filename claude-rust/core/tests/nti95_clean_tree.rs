@@ -7,7 +7,9 @@
 //! each. When the check answers "normal", the test also runs the command and verifies that no file changed, so a
 //! wrong "normal" fails here instead of losing someone's work.
 //! Security: git runs only on folders these tests just created, with a cleared environment, an empty HOME and no
-//! system config (no user or system setting, hook or filter applies; CWE-94). Unix only, like the check itself.
+//! system config (no user or system setting, hook or filter applies; CWE-94).
+//! Unix only, like the check itself: on Windows no folder is ever called clean. The test
+//! `without_unix_stat_fields_no_folder_is_called_clean` in src/git_index.rs covers that side.
 //! Dependencies: claude-rust-core, libc (set a link's own timestamp), the system git (tests skip without it).
 #![cfg(unix)]
 

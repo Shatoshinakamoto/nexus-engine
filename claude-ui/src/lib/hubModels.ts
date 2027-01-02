@@ -124,12 +124,20 @@ export const DISCOVER_SOURCES: { value: "huggingface" | "modelscope" | "dockerhu
   { value: "huggingface", label: "Hugging Face", hint: "Search Hugging Face, or paste a huggingface.co address", placeholder: "qwen coder, Qwen/Qwen3-8B-GGUF, or https://huggingface.co/…" },
   { value: "dockerhub", label: "Docker Hub", hint: "Docker's ready-to-run models (ai/ namespace). Each tag is one download option; every file is checked against its registry digest.", placeholder: "smollm2, ai/qwen3, or https://hub.docker.com/r/ai/…" },
   { value: "ollama", label: "Ollama (by name)", hint: "Type an Ollama model name such as qwen2.5:0.5b; NEXUS pulls it from Ollama's registry and checks every file against its digest. ollama.com itself is not searched (its terms do not allow automated access).", placeholder: "qwen2.5:0.5b, llama3.2:1b, or https://ollama.com/library/…" },
-  { value: "civitai", label: "Civitai (images)", hint: "Image models (checkpoints, LoRA, embeddings) from Civitai, safetensors only. Mature content is always hidden and cannot be turned on. Every file is checked against the SHA-256 Civitai lists.", placeholder: "watercolor, pixel art, or https://civitai.com/models/…" },
+  { value: "civitai", label: "Civitai (images)", hint: "Image models (checkpoints, LoRA, embeddings) from Civitai, safetensors only. Mature (18+) models are hidden unless you turn on 'Show mature (18+) models' in Settings › Privacy. Models that sexualise minors or are marked as showing real people are never shown. Every file is checked against the SHA-256 Civitai lists.", placeholder: "watercolor, pixel art, or https://civitai.com/models/…" },
   { value: "localai", label: "LocalAI gallery", hint: "A reviewed copy of the LocalAI model gallery, searched offline. Each entry opens on Hugging Face at a pinned commit; its SHA-256 was checked against both LocalAI and Hugging Face.", placeholder: "qwen, embedding, whisper…" },
   { value: "cloud", label: "Cloud (OpenRouter)", hint: "Cloud models from OpenRouter's public catalog, with context length and price. Use one through a Connection (your OpenRouter key stays in the OS key store); open-weight models also link to their local download.", placeholder: "claude, qwen, gemini…" },
   { value: "kaggle", label: "Kaggle (search only)", hint: "Search Kaggle Models and see each model's licence, frameworks and GGUF sizes. Download on Kaggle itself: Kaggle publishes no SHA-256 for its files and needs a sign-in, so NEXUS does not download from it.", placeholder: "gemma, llama, gguf…" },
   { value: "modelscope", label: "ModelScope", hint: "Search ModelScope, or paste a modelscope.cn address. Every file carries a SHA-256 that NEXUS checks.", placeholder: "qwen, Qwen/Qwen3-0.6B-GGUF, or https://www.modelscope.cn/models/…" },
 ];
+
+/**
+ * What the privacy switch "Search model catalogs" lets out of this computer, in the words of Settings and of the first
+ * setup. One text for both places, so that they cannot differ. A test keeps every catalog of [`DISCOVER_SOURCES`] in it.
+ * SECURITY: the person decides on this sentence, so it names every receiver of the search words (CWE-359, NIST PT-5).
+ */
+export const CATALOG_SEARCH_SENDS =
+  "Sends the words you type in Models › Get models and Discover to the catalogs you search there: Hugging Face (or your mirror of it), Docker Hub, ModelScope, Civitai, Kaggle and Ollama's registry. For cloud models it loads OpenRouter's whole list, without your words. The LocalAI gallery is searched on this computer. Each service you search also sees your internet address, as with any website. Nothing about your chats, files or settings is sent.";
 
 /**
  * NTI-118: merges result lists from several sources into one list. Rows keep their own `source` tag, so the same

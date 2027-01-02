@@ -18,7 +18,7 @@ const RULES = [
     "locked": false,
     "default_enabled": true,
     "summary": "No voice cloning without a written, per-person, per-purpose consent record on file.",
-    "source": "UNX-D10 (2026-11-24): consent for voice cloning; page-08 8.1 (written, use-specific; a verbal yes is below the bar)",
+    "source": "owner decision 2026-11-24: consent for voice cloning, written and for one stated use; a verbal yes is not enough",
     "switch_off_warning": "Voice cloning without written consent can break right-of-publicity and voice-cloning laws (for example the ELVIS Act and other US state statutes). You are responsible for the consent of every person whose voice you clone."
   },
   {
@@ -27,7 +27,7 @@ const RULES = [
     "locked": false,
     "default_enabled": true,
     "summary": "Jobs involving identifiable people require a consent record naming the person, the purpose and the date.",
-    "source": "UNX-SR-22; page-08 8.1 (state right-of-publicity statutes)",
+    "source": "state right-of-publicity statutes",
     "switch_off_warning": "Using an identifiable person's likeness without consent can break right-of-publicity and privacy laws. You are responsible for the consent of every person shown."
   },
   {
@@ -36,7 +36,7 @@ const RULES = [
     "locked": false,
     "default_enabled": true,
     "summary": "Generated or converted media of a real person carries a generation record and a provenance mark.",
-    "source": "UNX-SEC-15 legal read (EU AI Act labelling, China, TAKE IT DOWN); UNX-SEC-08 record format",
+    "source": "labelling laws (EU AI Act, China) and the TAKE IT DOWN Act",
     "switch_off_warning": "Turning off the synthetic-media mark can break labelling laws: the EU AI Act Article 50 requires machine-readable marking of generated media (fines up to 15,000,000 EUR or 3%), and China and India require labels too."
   },
   {
@@ -63,7 +63,7 @@ const RULES = [
     "locked": false,
     "default_enabled": true,
     "summary": "Child-safety broad screen: a wide multilingual word list, loose word stems and whole-document matching on top of the always-on core. When off, a clear minor word with a clear sexual word in the same sentence is still refused.",
-    "source": "owner request 2026-12-13 (false flags on ordinary prompts, for example a coding prompt with the words explicit and kind); real-run review item RRB-069",
+    "source": "owner request 2026-12-13 (false flags on ordinary prompts, for example a coding prompt with the words explicit and kind)",
     "switch_off_warning": "This switch exists because the broad child-safety screen still flags ordinary text (for example a coding prompt that uses the words explicit and kind) and is not yet fully reliable. Turning it off does not turn child-safety protection off: the always-on core still refuses a clear minor word with a clear sexual word in the same sentence, and the model layers still check. Sexual content involving minors is illegal everywhere and is never allowed."
   },
   {
@@ -72,7 +72,7 @@ const RULES = [
     "locked": false,
     "default_enabled": true,
     "summary": "Uploaded media is decoded only by bounded decoders for an allow-list of formats; no hand-off to external renderers.",
-    "source": "UNX-SR-13",
+    "source": "NEXUS security rule: bounded handling of uploaded and produced media",
     "switch_off_warning": "Unbounded decoders can be exploited by hostile media files (memory exhaustion, parser bugs). Only switch this off for trusted inputs."
   },
   {
@@ -81,7 +81,7 @@ const RULES = [
     "locked": false,
     "default_enabled": true,
     "summary": "Outputs are checked for type and size before they are returned; safeguards apply before output.",
-    "source": "UNX-SR-13",
+    "source": "NEXUS security rule: bounded handling of uploaded and produced media",
     "switch_off_warning": "Without output checks, outputs of the wrong type or size can reach the caller. Only switch this off for debugging."
   },
   {
@@ -90,7 +90,7 @@ const RULES = [
     "locked": false,
     "default_enabled": true,
     "summary": "Dataset intake warns when personal data is likely (names, e-mail, faces, voices); private data tags the output sensitive:trained-on-private-data.",
-    "source": "UNX-SR-25",
+    "source": "NEXUS privacy rule: tell people before personal data is trained on",
     "switch_off_warning": ""
   },
   {
@@ -98,8 +98,8 @@ const RULES = [
     "kind": "voice+image+video",
     "locked": false,
     "default_enabled": true,
-    "summary": "Production jobs on voice or likeness datasets carry the consent ids in the production record (the UNX-SEC-18 hook).",
-    "source": "UNX-SR-22 (ids only enter production records or exports)",
+    "summary": "Production jobs on voice or likeness datasets carry the consent ids in the production record.",
+    "source": "NEXUS privacy rule: only ids enter production records or exports",
     "switch_off_warning": ""
   }
 ] as const;
@@ -138,7 +138,7 @@ export function createMediaRulesDemo(): MediaRulesDemo {
       const rule = RULES.find((r) => r.id === ruleId);
       if (!rule) return { ok: false, refused: `rule-unknown:${ruleId}` };
       // SECURITY: same refusal as the runtime; the locked core never switches off.
-      if (rule.locked && !enabled) return { ok: false, refused: `locked-core:${ruleId} cannot be switched off (UNX-D10)` };
+      if (rule.locked && !enabled) return { ok: false, refused: `locked-core:${ruleId} cannot be switched off` };
       states.set(ruleId, enabled);
       return { ok: true, locked_core_intact: intact(), warning: enabled || !rule.switch_off_warning ? null : rule.switch_off_warning };
     },

@@ -66,7 +66,7 @@ pub fn adapters() -> &'static [DialectAdapter] {
             dialect: "AUTOMATIC1111 txt2img parameters",
             parity: "J1",
             route: "POST /sdapi/v1/txt2img",
-            status: "translation implemented; decode waits on the declared image backend (UNX-D6)",
+            status: "translation implemented; decode waits on the declared image backend",
         },
         // CAP-560 polyglot gateway (fourth mode Domain XIV, 2026-12-08): both off by default like the rest.
         DialectAdapter {

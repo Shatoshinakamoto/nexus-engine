@@ -4,7 +4,7 @@
 
 Users ask "which model should I run on my machine, and how fast will it be?" The fit predictor answers from one
 short memory-bandwidth probe and the model file's header, without loading or running the model. It is the
-measured base for a future "Auto" mode ([runtime methods plan](../roadmap/RUNTIME-METHODS-PLAN.md)). The Q8
+measured base of the Auto settings in section 2c ([runtime methods plan](../roadmap/RUNTIME-METHODS-PLAN.md)). The Q8
 kernel lab measures how close the engine's main CPU kernel gets to the machine's memory ceiling.
 
 Both are **experimental and opt-in**: `crates/nexus-runtime/src/bin/nexus-fit.rs` (a separate binary) and
@@ -41,6 +41,9 @@ flowchart LR
 * **Recommendation (normative, stated).** Among models that fit and reach the speed floor (default 8 tok/s), the
   one with the most parameters. A quality probe replaces "most parameters" in `RTM-3`.
 
+**How good is it?** [Measured against real runs](../reports/fit-predictor-measured.md): a page calculated from one
+[sheet](../sheets/fit-predictor.nxs) that states the uncertainty and that you can fill with your own computer's row.
+
 ### 2b. Predict-then-confirm recommender (`RTM-3`, arena `AR-19`)
 
 `crates/nexus-runtime/src/fit_recommend.rs`, driven by `nexus-fit --recommend` and `nexus-fit --confirm`. It works
@@ -74,10 +77,11 @@ flowchart LR
 ### 2c. Auto settings (`RTM-16`)
 
 `crates/nexus-runtime/src/auto_plan.rs` turns facts (physical cores, bandwidth knee, RAM, kernel pick, measured
-efficiency) and the three knobs into settings, each with its reason: threads = physical cores (speed >= 0.5) or the
-bandwidth knee; the timed exact kernel; prompt-lookup drafting only when speed >= 0.5 and measured eta >= 0.65
-(it measured 0.94-0.97x on the 4 vCPU cloud VM, 1.0-1.42x on the memory-bound PC); a 60 % RAM residency budget when
-memory >= 0.5. Missing facts leave the engine default and say so. `nexus-fit --auto --emit env` prints them.
+efficiency) and the three knobs into settings, each with its reason: with speed >= 0.5 one thread per physical core,
+minus one above 4 cores and never more than 8, otherwise the bandwidth knee; the timed exact kernel; prompt-lookup
+drafting only when speed >= 0.5 and measured eta >= 0.65 (it measured 0.94-0.97x on the 4 vCPU cloud VM, 1.0-1.42x on
+the memory-bound PC); a 60 % RAM residency budget when memory >= 0.5. Missing facts leave the engine default and say
+so. `nexus-fit --auto --emit env` prints them.
 
 ### 2d. Read-only HTTP route `GET /v1/nexus/fit` (2026-12-08)
 
@@ -98,6 +102,19 @@ containers use an embedded fit model card when one is present and verifies (`bas
 `.nexus` manifest they embed (`basis: nxm-manifest`, PRC-39b, after the container's Merkle check); a card that fails
 its checks, an `.nxm` with no `.nexus` payload and unreadable files use the file or folder size with KV 0
 (`basis: file-size`). Errors: 400 bad name or `ctx` outside 1..=1,048,576; 404 not listed (or route off).
+
+### 2e. Why two places can give different answers for the same model
+
+Four places answer "does this model fit". They ask different questions, so their numbers differ:
+
+| Where | Question | Memory needed | Limit |
+|---|---|---|---|
+| `GET /v1/nexus/fit` and the badge in Discover (`fit_facts.rs`, `hub::fit_verdict`) | Does it fit next to the programs open now? | weights x 1.10 + chat memory (KV) + 256 MiB | 70 % (`fits`) and 85 % (`tight`) of the memory that is **free now** |
+| `nexus-fit MODEL...` | Does it fit now, and is it fast enough? | the same | 85 % of the memory that is free now; `--floor-tps` 8 tokens per second marks a fitting model as slow |
+| `nexus-fit --recommend` (`fit_recommend.rs`) | Which of my models should I use? | from the model cards | `--ram-gb`, else half of the memory; `--floor-tps` 5 tokens per second, reached with a probability of 0.9 |
+| Model details (`lineage_and_fit.rs` in `nexus-detect`, `/nexus/models/explain` and `/nexus/models/fit`) | Could this computer run it, if need be with weights read from the drive? | weights + chat memory (KV) + the larger of 128 MiB and 1/12 of the weights | 85 % of the memory that is free now (and 90 % of the graphics memory, when its size is known; the server does not pass one); up to 115 % counts as "needs offload", above that as "too large" |
+
+All of them are estimates from the file header; none loads the model.
 
 ## 3. How it is secure
 
@@ -152,12 +169,17 @@ No new third-party crates. `nexus-detect` (workspace, bounded GGUF reader), `ser
 
 ## 6. Limitations and known risks
 
-* Measured on one 4 vCPU cloud VM: one `eta` predicts other models with median error 16 to 18 % but up to 2.1x off
-  (hybrid Mamba and MoE models, very small models with high fixed per-token cost). Use it to screen, then measure.
+* How far a prediction can be off, measured on one 4 vCPU cloud VM with 8 model files: `eta` was taken from one model
+  and used to predict the other seven. The median error was 16 to 43 %, depending on the model that `eta` came from
+  (16 to 19 % for the Qwen files and Granite 4.0 H 1B, 36 to 43 % for the two SmolLM2-135M files). The worst single
+  prediction was 112 % too high, which is 2.1 times the measured speed (SmolLM2-135M, predicted from Phi-4-mini).
+  Very small models have a high fixed cost per token. The F16 file was left out because it used a slower kernel. On
+  the owner's PC the same test with 4 files stayed within 5.2 %. Use a prediction to screen, then measure.
 * Recommender (cloud, 7 small models): 19 of 21 measurements fell inside the 80 % interval; held-out point error
   mean 15.5 to 28 %, worst 51 % (SmolLM2-135M F16, a tiny model that is not memory-bound, is underpredicted). The
-  quality axis is a parameter-count proxy until a quality probe exists. The `RTM-3` bar (pick equals the best
-  measured pick on 8 models under three knob settings) still needs the PC pass.
+  quality axis is a parameter-count proxy until a quality probe exists. On the owner's PC the recommended model was
+  the best measured one in 9 of 9 cases (21 December 2026, row `PRC-40` of the
+  [closure page](../roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md); that record is not in `HistoryTest/`).
 * Header facts cover GGUF, safetensors and `.nexus` (2026-12-12). `.nxm` v2 containers use an embedded model card
   when there is one, else the embedded `.nexus` manifest (2026-12-13); only `.nxm` files without a `.nexus` payload
   (metadata-only Micro-Cell containers) fall back to file size. The function stays in `nexus-runtime`, not `nexus-detect`: it needs the `nexus-ollama` readers, and
@@ -174,12 +196,13 @@ No new third-party crates. `nexus-detect` (workspace, bounded GGUF reader), `ser
 |---|---|
 | `skip: NAME: not a readable GGUF file` | Not a GGUF, a v1 GGUF, or truncated. Use the original file. |
 | `kv_bytes_per_token` is 0 | Architecture without `attn_k`/`attn_v`/`attn_qkv` tensors (pure SSM) or unknown fused naming. |
-| Roofline far above the measured speed | Expected today (`eta` about 0.2): the CPU kernel is the bottleneck (`RTM-5`). |
+| Roofline far above the measured speed | Expected when the CPU, not the memory, is the limit. Measured `eta`: about 0.2 on the cloud VM on 5 December 2026, 0.54 there on 7 December, and 0.71 to 0.75 on the owner's PC. Take `--eta` from a run on your own machine. |
 | Probe numbers jump between runs | Shared VM or background load; use `--bw-gbs` with a quiet-machine value. |
 
 ## 8. Test evidence
 
-* [`2026-12-05_142513Z_runtime-fit_66f341b`](../../HistoryTest/runs/2026-12-05_142513Z_runtime-fit_66f341b/RUN.md): 9 model files, predictions vs native decode, leave-one-out, width curve.
+* [`2026-12-05_142513Z_runtime-fit_66f341b`](../../HistoryTest/runs/2026-12-05_142513Z_runtime-fit_66f341b/RUN.md): 9 model files, predictions vs native decode, leave-one-out on 8 of them, width curve.
+* [`2026-12-07_193650Z_runtime-pc-pass_975f1bb`](../../HistoryTest/runs/2026-12-07_193650Z_runtime-pc-pass_975f1bb/RUN.md): the same test on the owner's PC (step 7 of the log): `eta` 0.71 to 0.75, worst leave-one-out error 5.2 %.
 * [`2026-12-07_223442Z_runtime-recommend_5eb6b2d`](../../HistoryTest/runs/2026-12-07_223442Z_runtime-recommend_5eb6b2d/RUN.md): recommender on 7 real models (3 discovery sets), frozen confirmation honest run plus 4 tamper cases (all kept the baseline).
 * [`2026-12-07_224417Z_runtime-fitfacts_a53e1e7`](../../HistoryTest/runs/2026-12-07_224417Z_runtime-fitfacts_a53e1e7/RUN.md): header-only resident and KV bytes equal the engine's after a real load on 9 GGUF files.
 * [`2026-12-07_231548Z_runtime-auto_eb32c5b`](../../HistoryTest/runs/2026-12-07_231548Z_runtime-auto_eb32c5b/RUN.md): Auto settings A/B on 3 models (0.99-1.20x after gating drafting; 0.94-0.97x before), same tokens.

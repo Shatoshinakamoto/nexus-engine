@@ -118,7 +118,8 @@ async fn fetch_ollama_tags(state: &AppState) -> Result<Value, ProxyError> {
     Ok(val)
 }
 
-/// `GET /v1/models` handler providing OpenAI model listing parity over live Ollama/OpenAI upstreams or labeled mock fixtures.
+/// `GET /v1/models`: the models of the runtime, of the registered engines and of Ollama in OpenAI shape, or labeled
+/// mock fixtures.
 pub async fn openai_models_handler(
     State(state): State<AppState>,
 ) -> Result<impl IntoResponse, ProxyError> {
@@ -143,40 +144,64 @@ pub async fn openai_models_handler(
         })));
     }
 
+    // The operator's registered engines are part of the catalog here too, as in `/api/tags`; a broken engine list
+    // fails closed with the same error.
+    let registered = crate::upstream::registered_models()?;
     let ollama = ollama_openai_models(&state).await;
     // NXDB-PC-26: with a runtime configured its models are listed too (as `/api/tags` already does), so
-    // `/v1/models` keeps working while Ollama is off. Without a runtime the answer is exactly Ollama's, as before.
+    // `/v1/models` keeps working while Ollama is off. With Ollama alone the answer is exactly Ollama's, as before.
     let runtime = crate::upstream::runtime_models(&state).await;
-    if runtime.is_empty() {
+    if runtime.is_empty() && registered.is_empty() {
         return ollama.map(Json);
     }
-    let mut data: Vec<Value> = runtime
-        .iter()
-        .filter_map(|m| m.get("name").and_then(Value::as_str))
-        .map(|id| json!({ "id": id, "object": "model", "created": 1763424000u64, "owned_by": "nexus-runtime" }))
-        .collect();
-    // SECURITY: when only Ollama is down, its error is not passed on (CWE-209); the runtime's models still serve
-    // (availability, NIST SC-5). Names the runtime lists win, as in `/api/tags`.
-    if let Ok(val) = ollama {
-        let taken: std::collections::HashSet<String> = data
+    // SECURITY: when only Ollama is down, its error is not passed on (CWE-209); the other upstreams' models still
+    // serve (availability, NIST SC-5).
+    let merged = merge_openai_models(&runtime, &registered, ollama.ok().as_ref());
+    Ok(Json(merged))
+}
+
+/// The model list in OpenAI shape over all upstreams, in the order in which requests are routed
+/// (`crate::upstream::for_model_checked`): the runtime, then the registered engines, then Ollama.
+///
+/// `runtime` and `registered` hold catalog entries with a checked `name`; `ollama` is Ollama's own list, or `None`
+/// when it did not answer. A name that is listed already is not listed again.
+/// SECURITY: a registered engine shows up only as `owned_by: "registered-engine"`; its address and its token are not
+/// part of the answer (CWE-200).
+fn merge_openai_models(runtime: &[Value], registered: &[Value], ollama: Option<&Value>) -> Value {
+    let mut taken = std::collections::HashSet::new();
+    let mut data: Vec<Value> = Vec::new();
+    for (entries, owner) in [
+        (runtime, "nexus-runtime"),
+        (registered, "registered-engine"),
+    ] {
+        for id in entries
             .iter()
-            .filter_map(|m| m["id"].as_str().map(str::to_string))
-            .collect();
-        for m in val
-            .get("data")
-            .and_then(Value::as_array)
-            .into_iter()
-            .flatten()
+            .filter_map(|m| m.get("name").and_then(Value::as_str))
         {
-            if m.get("id")
-                .and_then(Value::as_str)
-                .is_some_and(|id| !taken.contains(id))
-            {
-                data.push(m.clone());
+            if taken.insert(id.to_string()) {
+                data.push(json!({
+                    "id": id,
+                    "object": "model",
+                    "created": 1763424000u64,
+                    "owned_by": owner
+                }));
             }
         }
     }
-    Ok(Json(json!({ "object": "list", "data": data })))
+    for m in ollama
+        .and_then(|v| v.get("data"))
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+    {
+        if m.get("id")
+            .and_then(Value::as_str)
+            .is_some_and(|id| taken.insert(id.to_string()))
+        {
+            data.push(m.clone());
+        }
+    }
+    json!({ "object": "list", "data": data })
 }
 
 /// Ollama's model list in OpenAI shape: its own `/v1/models`, else built from `/api/tags` (fails closed with a
@@ -333,7 +358,70 @@ pub async fn api_show_handler(
     Ok(Json(val))
 }
 
-/// `GET /api/ps` handler listing currently resident models on live Ollama or labeled mock fixture.
+/// Most loaded models kept from one upstream's `/api/ps` (CWE-400).
+const MAX_LOADED_MODELS: usize = 256;
+/// Largest `/api/ps` body read from an upstream (CWE-400).
+const MAX_PS_BYTES: usize = 4 * 1024 * 1024;
+/// Time allowed for one upstream's `/api/ps`, so that a hanging service cannot hide the other one's models.
+const PS_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(5);
+
+/// Asks one upstream for its loaded models. `label` names it in the error text.
+///
+/// Security: `base` is an operator-configured upstream and passes the same egress gate as every other call (CWE-918);
+/// the body is size-capped (CWE-400) and errors carry no upstream text (CWE-209).
+async fn upstream_ps(state: &AppState, base: &str, label: &str) -> Result<Value, ProxyError> {
+    let upstream_url = format!("{}/api/ps", base.trim_end_matches('/'));
+    state.gate_upstream(&upstream_url).await?;
+    let resp = state
+        .http_client
+        .get(&upstream_url)
+        .timeout(PS_TIMEOUT)
+        .send()
+        .await
+        .map_err(|_| ProxyError::Upstream(format!("Upstream {label} /api/ps unavailable")))?;
+    if !resp.status().is_success() {
+        return Err(ProxyError::Upstream(format!(
+            "Upstream {label} /api/ps returned HTTP {}",
+            resp.status().as_u16()
+        )));
+    }
+    let val = crate::upstream::read_capped(resp, MAX_PS_BYTES)
+        .await
+        .and_then(|b| serde_json::from_slice::<Value>(&b).ok())
+        .ok_or_else(|| {
+            ProxyError::Upstream(format!("Upstream {label} /api/ps returned invalid JSON"))
+        })?;
+    if val.get("models").and_then(Value::as_array).is_none() {
+        return Err(ProxyError::Upstream(format!(
+            "Upstream {label} /api/ps returned invalid models list"
+        )));
+    }
+    Ok(val)
+}
+
+/// The models of one `/api/ps` body, each marked with the upstream that holds it.
+/// Security: the mark is set here, whatever the upstream sent, and the count is capped (CWE-20, CWE-400).
+fn marked_models(body: &Value, upstream: &str) -> Vec<Value> {
+    body["models"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter(|m| m["name"].as_str().is_some_and(|n| !n.is_empty()))
+        .take(MAX_LOADED_MODELS)
+        .cloned()
+        .map(|mut m| {
+            m["nexus_upstream"] = json!(upstream);
+            m
+        })
+        .collect()
+}
+
+/// `GET /api/ps`: the models in memory now.
+///
+/// Without a native runtime this is Ollama's answer as it is (or the labeled mock fixture). With one, it is the
+/// runtime's models followed by Ollama's, each with `nexus_upstream`; a service that does not answer is left out and
+/// named in `nexus_unavailable`. It fails only when neither answers. Until 2026-12-26 only Ollama was asked, so models
+/// loaded in the runtime never appeared here.
 pub async fn api_ps_handler(
     State(state): State<AppState>,
 ) -> Result<impl IntoResponse, ProxyError> {
@@ -343,29 +431,35 @@ pub async fn api_ps_handler(
             "models": []
         })));
     }
-    let upstream_url = format!("{}/api/ps", state.config.ollama_url.trim_end_matches('/'));
-    state.gate_upstream(&upstream_url).await?;
-    let resp = state
-        .http_client
-        .get(&upstream_url)
-        .send()
-        .await
-        .map_err(|_| ProxyError::Upstream("Upstream Ollama /api/ps unavailable".to_string()))?;
-    if !resp.status().is_success() {
-        return Err(ProxyError::Upstream(format!(
-            "Upstream Ollama /api/ps returned HTTP {}",
-            resp.status().as_u16()
-        )));
-    }
-    let val = resp.json::<Value>().await.map_err(|_| {
-        ProxyError::Upstream("Upstream Ollama /api/ps returned invalid JSON".to_string())
-    })?;
-    if val.get("models").and_then(Value::as_array).is_none() {
-        return Err(ProxyError::Upstream(
-            "Upstream Ollama /api/ps returned invalid models list".to_string(),
+    let Some(runtime_url) = state.config.runtime_url.as_deref() else {
+        return Ok(Json(
+            upstream_ps(&state, &state.config.ollama_url, "Ollama").await?,
         ));
+    };
+    let (runtime, ollama) = tokio::join!(
+        upstream_ps(&state, runtime_url, "NEXUS runtime"),
+        upstream_ps(&state, &state.config.ollama_url, "Ollama"),
+    );
+    let mut unavailable = Vec::new();
+    let mut out = match (&runtime, &ollama) {
+        (Err(_), Err(_)) => return runtime.map(Json),
+        // The runtime's other fields (memory, media engines) stay as they are.
+        (Ok(body), _) => body.clone(),
+        _ => {
+            unavailable.push("runtime");
+            json!({})
+        }
+    };
+    let mut models = runtime.map_or_else(|_| Vec::new(), |b| marked_models(&b, "runtime"));
+    match ollama {
+        Ok(b) => models.extend(marked_models(&b, "ollama")),
+        Err(_) => unavailable.push("ollama"),
     }
-    Ok(Json(val))
+    out["models"] = Value::Array(models);
+    if !unavailable.is_empty() {
+        out["nexus_unavailable"] = json!(unavailable);
+    }
+    Ok(Json(out))
 }
 
 #[cfg(test)]
@@ -446,6 +540,43 @@ mod tests {
         assert!(response.get("models").is_none());
     }
 
+    /// `/v1/models` lists the registered engines' models too, in routing order, each name once and without the
+    /// engine's label, address or token.
+    #[test]
+    fn openai_list_holds_runtime_then_registered_then_ollama() {
+        let runtime = [json!({"name": "native-qwen"})];
+        let registered = [
+            json!({"name": "native-qwen", "nexus_upstream": "local-vllm"}),
+            json!({"name": "custom-coder-7b", "nexus_upstream": "local-vllm"}),
+        ];
+        let ollama = json!({"object": "list", "data": [
+            {"id": "custom-coder-7b", "object": "model", "owned_by": "library"},
+            {"id": "llama3.2:latest", "object": "model", "owned_by": "library"},
+            {"object": "model"}
+        ]});
+        let got = merge_openai_models(&runtime, &registered, Some(&ollama));
+        assert_eq!(got["object"], "list");
+        let rows: Vec<(&str, &str)> = got["data"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|m| (m["id"].as_str().unwrap(), m["owned_by"].as_str().unwrap()))
+            .collect();
+        assert_eq!(
+            rows,
+            [
+                ("native-qwen", "nexus-runtime"),
+                ("custom-coder-7b", "registered-engine"),
+                ("llama3.2:latest", "library")
+            ]
+        );
+        assert!(!got.to_string().contains("local-vllm"));
+
+        // Ollama does not answer: the engines' models are still listed.
+        let without = merge_openai_models(&[], &registered, None);
+        assert_eq!(without["data"].as_array().unwrap().len(), 2);
+    }
+
     #[tokio::test]
     async fn mock_catalog_is_labeled() {
         let (code, response) = invoke(test_state(true, "http://127.0.0.1:1".to_string())).await;
@@ -502,5 +633,82 @@ mod tests {
         rt_task.abort();
         assert_eq!(code, StatusCode::OK);
         assert_eq!(response["models"].as_array().unwrap().len(), 1);
+    }
+
+    /// Serves a fixed `/api/ps` answer on a free loopback port.
+    async fn ps_service(body: &'static str) -> (String, tokio::task::JoinHandle<()>) {
+        let app = Router::new().route("/api/ps", get(move || async move { body }));
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let url = format!("http://{}", listener.local_addr().unwrap());
+        let task = tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
+        (url, task)
+    }
+
+    async fn ps(ollama: &str, runtime: Option<&str>) -> (StatusCode, Value) {
+        let mut st = test_state(false, ollama.to_string());
+        st.config.runtime_url = runtime.map(str::to_string);
+        let response = match api_ps_handler(State(st)).await {
+            Ok(r) => r.into_response(),
+            Err(e) => e.into_response(),
+        };
+        let status = response.status();
+        let bytes = axum::body::to_bytes(response.into_body(), 65536)
+            .await
+            .unwrap();
+        (status, serde_json::from_slice(&bytes).unwrap())
+    }
+
+    /// Owner report 2026-12-26: models loaded in the native runtime were missing from the loaded list.
+    #[tokio::test]
+    async fn loaded_models_of_the_runtime_and_ollama_are_one_list() {
+        const DOWN: &str = "http://127.0.0.1:1";
+        let (rt, rt_task) = ps_service(
+            r#"{"models":[{"name":"qwen","nexus_upstream":"forged"},{"size":1}],"nexus_components":[{"name":"music-musicgen"}]}"#,
+        )
+        .await;
+        let (ol, ol_task) = ps_service(r#"{"models":[{"name":"llama3.2:latest"}]}"#).await;
+        let names = |v: &Value| -> Vec<String> {
+            v["models"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|m| {
+                    format!(
+                        "{}={}",
+                        m["nexus_upstream"].as_str().unwrap_or("-"),
+                        m["name"].as_str().unwrap()
+                    )
+                })
+                .collect()
+        };
+        let (code, v) = ps(&ol, Some(&rt)).await;
+        assert_eq!(code, StatusCode::OK);
+        assert_eq!(names(&v), ["runtime=qwen", "ollama=llama3.2:latest"]);
+        assert_eq!(v["nexus_components"][0]["name"], "music-musicgen");
+        assert!(v.get("nexus_unavailable").is_none());
+
+        // One service down: the other one's models stay, and the answer says who is missing.
+        let (_, v) = ps(DOWN, Some(&rt)).await;
+        assert_eq!(
+            (names(&v), &v["nexus_unavailable"]),
+            (vec!["runtime=qwen".to_string()], &json!(["ollama"]))
+        );
+        let (_, v) = ps(&ol, Some(DOWN)).await;
+        assert_eq!(
+            (names(&v), &v["nexus_unavailable"]),
+            (
+                vec!["ollama=llama3.2:latest".to_string()],
+                &json!(["runtime"])
+            )
+        );
+        // Both down: an error, never an empty list that looks like "nothing is loaded".
+        assert!(!ps(DOWN, Some(DOWN)).await.0.is_success());
+
+        // Without a runtime the answer is Ollama's own, unchanged.
+        let (_, v) = ps(&ol, None).await;
+        assert_eq!(v, json!({"models":[{"name":"llama3.2:latest"}]}));
+        assert!(!ps(DOWN, None).await.0.is_success());
+        rt_task.abort();
+        ol_task.abort();
     }
 }

@@ -1,0 +1,8 @@
+lesson: Qwen2.5-1.5B-Instruct Q4_K_M taught Qwen2.5-0.5B-Instruct Q4_K_M math, held-out loss 0.8418 -> 0.7226
+math: 100 questions, 6 now better, 19 now worse, mean -13.0 points: worse
+reasoning: 100 questions, 9 now better, 9 now worse, mean +0.0 points: no clear difference
+improved: False
+audit: the record follows from the signed runs
+the plain model's score is the same with and without the adapter's runs
+PASS: dst_effect_real
+exit 0

@@ -35,6 +35,10 @@ export function WorkspacePicker({ props, value, onChange }: { props: DevPanelPro
       setPath("");
     }
   };
+  const browse = async () => {
+    const r = await bridge.dialog.pickFolder();
+    if (!r.cancelled && r.paths[0]) setPath(r.paths[0]);
+  };
   return (
     <div className="row">
       {props.workspaces.length ? (
@@ -42,6 +46,9 @@ export function WorkspacePicker({ props, value, onChange }: { props: DevPanelPro
       ) : (
         <>
           <Input aria-label="Folder to attach" value={path} onChange={(e) => setPath(e.target.value)} placeholder="Full path of the project folder" style={{ minWidth: 260 }} />
+          <Button size="sm" variant="ghost" icon="folder" onClick={() => void browse()}>
+            Browse…
+          </Button>
           <Button size="sm" icon="folder" disabled={!path.trim()} onClick={() => void attach()}>
             Attach folder
           </Button>
@@ -102,7 +109,7 @@ export default function DevelopChecks(props: DevPanelProps) {
                 <div className="row">
                   <Badge tone={c.passed ? "ok" : c.lastRun ? "danger" : "neutral"}>{c.passed ? "passed" : c.lastRun ? (c.lastRun.timedOut ? "timed out" : "failed") : "not run"}</Badge>
                   <strong>{c.name}</strong>
-                  <Badge tone={c.source === "model" ? "info" : "neutral"}>{c.source}</Badge>
+                  <Badge tone={c.source === "model" ? "info" : "neutral"}>{c.origin || c.source === "imported" ? "from a file" : c.source}</Badge>
                   {c.approved ? <Badge tone="ok">approved</Badge> : <Badge tone="warn">needs approval</Badge>}
                   <span style={{ marginLeft: "auto" }} className="row">
                     {c.approved ? (

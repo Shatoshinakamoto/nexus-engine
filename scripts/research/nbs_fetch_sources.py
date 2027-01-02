@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""NBS-21: download published benchmark data for the `nexus-bench import` importers.
+"""Download published benchmark data for the `nexus-bench import` importers.
 
 Purpose
     The Rust importers in crates/nexus-bench/src/importers.rs never touch the

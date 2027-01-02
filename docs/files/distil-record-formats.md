@@ -11,7 +11,7 @@ canonical is refused, so one record has one content id.
 
 | Field | Content |
 |---|---|
-| `format` | One of the seven record names below; also the signature's domain, so a signature never fits another kind |
+| `format` | One of the nine record names below; also the signature's domain, so a signature never fits another kind |
 | `chain` | `seq` (0, 1, 2, ...), `prev` (content id of the signer's record before it, absent at 0), `created_at` (UTC) |
 | `body` | See below |
 | `sig` | Ed25519, optionally with ML-DSA-65 (FIPS 204) |
@@ -132,7 +132,35 @@ Every claimed job whose data arrived gets a result, failures included.
 | `accepted`, `reason` | `accepted` is refused when the numbers do not pass the gate. Otherwise a [fixed code](../commands/lora-accept.md#output) |
 
 A provider's standing is the count of accepted and rejected results, one verdict per result, signed by requesters the reader
-believes.
+believes. A result whose repeat disagrees counts as `disputed` instead, see the next record.
+
+## `nexus-lora-replay-v1`: two machines, the same training
+
+Signed by the requester with [`nexus-runtime lora-compare`](../commands/lora-compare.md) (plan row LTS-7).
+
+| Field | Meaning |
+|---|---|
+| `result_cid`, `second_cid` | The two results. Both must be accepted by the signer, answer jobs of the signer for the same model, data and settings, and come from different providers; otherwise the record says nothing about anybody's standing |
+| `same_weights` | Every number is the same; `distance_micro` is then 0 |
+| `distance_micro` | How far the two weight changes are apart in the matrix where it is most, relative to the larger change of that matrix. 0 to 2,000,000 |
+| `agrees` | True exactly when `distance_micro` is at most 20,000 (`bad_agrees`) |
+
+A result is `disputed` while every comparison of it disagrees, and settled by the first one that agrees.
+
+## `nexus-distil-effect-v1`: benchmark scores without and with an adapter
+
+Signed with [`nexus-distil effect`](../commands/nexus-distil.md#before-and-after) (plan row DST-8).
+
+| Field | Meaning |
+|---|---|
+| `result_cid` | The distillation or LoRA job result that made the adapter |
+| `base_cid`, `adapter_cid` | Model id of the runs before and of the runs after. The adapter's own content id is the model id of its runs, so they never count for the plain model |
+| `taught` | The taught skill: `axis`, `runs` (per benchmark `benchmark`, `items`, `before_result`, `after_result`), `items`, `wins`, `losses`, `gain_micro`, `change` |
+| `others` | The same for every other skill that was measured, at least one, sorted by name |
+| `improved` | True exactly when `taught` is `better` and none of `others` is `worse` |
+
+`change` is `better`, `worse` or `no_clear_difference` and has to follow from the counts (`bad_change`); a gain needs at least
+100 questions. `nexus-distil audit --effect` recomputes the counts from the cited benchmark records.
 
 ## `nexus-lora-datakey-v1`: a provider's data key
 
@@ -214,7 +242,8 @@ The header is readable by anyone who holds the package: it shows the job and bot
 
 A new field needs a new format name, because old readers refuse unknown fields. `heldout_rows` is the one exception so far:
 it was added to `nexus-lora-job-v1` before the first program existed that trains a job of another machine. A program from before 2026-12-26
-refuses a job that carries it, and a ledger folder that holds a claim, a result or a verdict (`unknown_format`): update
+refuses a job that carries it, and a ledger folder that holds a claim, a result, a verdict, a replay or an effect
+(`unknown_format`): update
 every program that shares a ledger. Keep the shared test vectors of the Go
 reader (plan row DST-10) in step. A new set of algorithms for the hand-over gets a new `suite` name next to the old one;
 readers refuse a suite they do not know and never fall back to a weaker one (CWE-757).

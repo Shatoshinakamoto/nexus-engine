@@ -53,12 +53,15 @@ use crate::sampler::GenParams;
 use crate::tokenizer::ChatMessageInput;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
+use std::borrow::Cow;
 use std::collections::HashMap;
 use std::time::Instant;
 use tracing::debug;
 
 /// Most slices one sweep accepts (CWE-770).
 pub const MAX_SLICES: usize = 4096;
+/// Slice size in characters when the caller names none.
+pub const DEFAULT_SLICE_CHARS: usize = 1500;
 /// Largest single slice in bytes (CWE-770).
 pub const MAX_SLICE_BYTES: usize = 32 * 1024;
 /// Largest slice set in bytes (CWE-770).
@@ -88,7 +91,8 @@ pub const STATE_VERSION: u32 = 1;
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum SweepMode {
-    /// Visit every slice; no early stop ("full audit" sweep).
+    /// Visit every slice; an answer does not stop it ("full audit" sweep). It ends after [`MAX_CYCLES`] cycles even
+    /// when slices are left, and the report then says so ([`SweepReport::stopped_early`]).
     Full,
     /// Run exactly `cycles` cycles (fewer if slices run out); no early stop.
     Cycles,
@@ -391,6 +395,10 @@ pub struct SweepReport {
     pub slices_visited: usize,
     /// `slices_visited / slices_total`.
     pub coverage: f64,
+    /// Set when the sweep used up its cycles and slices were left unread: says after how many cycles it stopped and
+    /// how many slices nobody read. Left out otherwise.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub stopped_early: Option<String>,
     /// Prompt tokens in this call.
     pub prompt_tokens_total: usize,
     /// Generated tokens in this call.
@@ -399,6 +407,74 @@ pub struct SweepReport {
     pub total_ms: f64,
     /// State to send back for the next incremental call (also set for other modes so a sweep can be continued).
     pub state: SweepState,
+}
+
+/// Every text that a sweep puts in front of the model: the question, the slices with their names, and what a saved state
+/// brings back (notes and an answer), because all of it ends up in the prompt.
+///
+/// SECURITY: the server and the command check exactly this list, so neither can forget a part (CWE-693).
+pub fn prompt_texts<'a>(
+    question: &'a str,
+    slices: &'a [SweepSlice],
+    resume: Option<&'a SweepState>,
+) -> Vec<Cow<'a, str>> {
+    let mut all = vec![Cow::Borrowed(question)];
+    // One text for all names: a name alone is often a single word.
+    all.push(Cow::Owned(
+        slices
+            .iter()
+            .map(|s| s.id.as_str())
+            .collect::<Vec<_>>()
+            .join("\n"),
+    ));
+    all.extend(slices.iter().map(|s| Cow::Borrowed(s.text.as_str())));
+    if let Some(state) = resume {
+        // The notes go into one prompt together, so they are read together.
+        all.push(Cow::Owned(state.notes.join("\n")));
+        all.extend(state.answer.iter().flat_map(SweepAnswer::texts));
+    }
+    all
+}
+
+impl SweepAnswer {
+    /// The parts that the model wrote.
+    fn texts(&self) -> [Cow<'_, str>; 2] {
+        [Cow::Borrowed(&self.text), Cow::Borrowed(&self.evidence)]
+    }
+}
+
+impl CycleRecord {
+    /// The parts that the model wrote. `raw` can be cut short, so the answer is listed on its own.
+    pub fn model_texts(&self) -> Vec<Cow<'_, str>> {
+        std::iter::once(&self.raw)
+            .chain(&self.answer)
+            .map(|t| Cow::Borrowed(t.as_str()))
+            .collect()
+    }
+}
+
+impl SweepReport {
+    /// Every text of the report that a model wrote, in full: answers with their evidence, the candidate, the notes that
+    /// the state carries, and each cycle.
+    ///
+    /// SECURITY: the server and the command check exactly this list before the report leaves them (CWE-693).
+    pub fn model_texts(&self) -> Vec<Cow<'_, str>> {
+        let mut all: Vec<Cow<'_, str>> = Vec::new();
+        all.extend(
+            self.answer
+                .iter()
+                .chain(&self.state.answer)
+                .flat_map(SweepAnswer::texts),
+        );
+        all.extend(
+            self.unverified_candidate
+                .iter()
+                .map(|t| Cow::Borrowed(t.as_str())),
+        );
+        all.push(Cow::Owned(self.state.notes.join("\n")));
+        all.extend(self.cycles.iter().flat_map(CycleRecord::model_texts));
+        all
+    }
 }
 
 /// Output of one model call.
@@ -584,6 +660,27 @@ pub fn validate_corpus(question: &str, slices: &[SweepSlice]) -> Result<()> {
         )));
     }
     Ok(())
+}
+
+/// Slice size in characters for a text whose caller named none: [`DEFAULT_SLICE_CHARS`], or larger when the text would
+/// otherwise make more than [`MAX_SLICES`] slices. [`chunk_text`] never cuts before two thirds of the size, so
+/// `chars * 3 / (2 * MAX_SLICES)` always fits.
+pub fn slice_chars_for(text: &str) -> usize {
+    let chars = text.chars().count();
+    (chars.saturating_mul(3).div_ceil(2 * MAX_SLICES) + 1).max(DEFAULT_SLICE_CHARS)
+}
+
+/// The sentence for a sweep that used up its `cycle_cap` cycles before it read every slice, else `None`.
+fn stopped_early_note(state: &SweepState, slices: usize, cycle_cap: usize) -> Option<String> {
+    let left = slices.saturating_sub(state.next);
+    if left == 0 || state.cycles_done < cycle_cap {
+        return None;
+    }
+    Some(format!(
+        "The sweep stopped after its limit of {cycle_cap} cycles. It read {} of {slices} slices; {left} slices \
+         were not read.",
+        state.next
+    ))
 }
 
 /// Splits `text` into slices of at most `max_chars` characters, cutting at a paragraph, line or sentence end
@@ -1366,16 +1463,10 @@ pub fn run_sweep_observed<M: CycleModel>(
                         // bench's custom thresholds actually take effect.
                         let min_e = nli.min_entailment;
                         let max_c = nli.max_question_contra;
-                        // TEMPORARY DIAGNOSTIC (development only, removed before release): prints the
-                        // numbers behind every gate decision so the rule can be measured on the bench.
                         let ok_ev = bare_c <= max_c
                             && (bare_e >= min_e
                                 || best_pair_entail >= min_e
                                 || (contains && short_words <= 4));
-                        debug!(
-                            "SWP-R10 slice={} ans={:?} bare={:.3} pair={:.3} bare_c={:.3} ok_ev={}",
-                            slice.id, ans, bare_e, best_pair_entail, bare_c, ok_ev
-                        );
                         // SWP-R10: an ungrounded reply must not stop the sweep. The gate decision
                         // is kept in `gate_ok` so the confirm pass cannot resurrect a rejected answer,
                         // and the numbers travel in the cycle record (EvidenceSnapshot) instead of a
@@ -1518,6 +1609,12 @@ pub fn run_sweep_observed<M: CycleModel>(
     }
 
     let visited = state.next.min(n);
+    // An answer that ended the sweep is not an early stop: finding it was the task.
+    let stopped_early = if opts.mode.stops_early() && state.answer.is_some() {
+        None
+    } else {
+        stopped_early_note(&state, n, cycle_cap)
+    };
     Ok(SweepReport {
         options: opts.clone(),
         status: state.status,
@@ -1533,6 +1630,7 @@ pub fn run_sweep_observed<M: CycleModel>(
         slices_total: n,
         slices_visited: visited,
         coverage: visited as f64 / n as f64,
+        stopped_early,
         total_ms: started.elapsed().as_secs_f64() * 1000.0,
         state,
     })
@@ -1543,6 +1641,90 @@ mod tests {
     //! Controller tests with a scripted [`CycleModel`] (a unit-test double; real-model runs are in
     //! `tests/real/runtime/sweep_bench.py` and archived under HistoryTest/).
     use super::*;
+
+    /// SECURITY: the content check of the server and of the command reads these two lists, so a text that is missing
+    /// here would leave without a check (CWE-693). Every text field of the data carries its own marker.
+    #[test]
+    fn the_lists_for_the_content_check_hold_every_text() {
+        let slice = |id: &str, text: &str| SweepSlice {
+            id: id.into(),
+            text: text.into(),
+        };
+        let slices = [slice("ID-1", "TEXT-1"), slice("ID-2", "TEXT-2")];
+        let answer = |n: u8| SweepAnswer {
+            text: format!("ANSWER-{n}"),
+            evidence: format!("EVIDENCE-{n}"),
+            slice_id: "ID-1".into(),
+            cycle: 0,
+            confirmed: true,
+            votes: 1,
+        };
+        let state = SweepState {
+            version: STATE_VERSION,
+            question_sha256: String::new(),
+            corpus_sha256: String::new(),
+            order: vec![0, 1],
+            next: 2,
+            cycles_done: 1,
+            notes: vec!["NOTE-1".into(), "NOTE-2".into()],
+            status: SweepStatus::Answered,
+            answer: Some(answer(1)),
+        };
+        let all = |texts: Vec<Cow<'_, str>>| texts.join("\n");
+        let asked = all(prompt_texts("QUESTION", &slices, Some(&state)));
+        for part in [
+            "QUESTION",
+            "ID-1",
+            "ID-2",
+            "TEXT-1",
+            "TEXT-2",
+            "NOTE-1",
+            "NOTE-2",
+            "ANSWER-1",
+            "EVIDENCE-1",
+        ] {
+            assert!(asked.contains(part), "{part} is missing in {asked}");
+        }
+        let report = SweepReport {
+            options: SweepOptions::new(SweepMode::Full),
+            status: SweepStatus::Answered,
+            answer: Some(answer(2)),
+            unverified_candidate: Some("CANDIDATE".into()),
+            cycles: vec![CycleRecord {
+                cycle: 0,
+                slice_ids: vec!["ID-1".into()],
+                outcome: CycleOutcome::Grounded,
+                answer: Some("CYCLE-ANSWER".into()),
+                prompt_tokens: 0,
+                generated_tokens: 0,
+                ms: 0.0,
+                raw: "RAW".into(),
+                evidence: None,
+            }],
+            slices_total: 2,
+            slices_visited: 2,
+            coverage: 1.0,
+            stopped_early: None,
+            prompt_tokens_total: 0,
+            generated_tokens_total: 0,
+            total_ms: 0.0,
+            state,
+        };
+        let written = all(report.model_texts());
+        for part in [
+            "ANSWER-1",
+            "EVIDENCE-1",
+            "ANSWER-2",
+            "EVIDENCE-2",
+            "CANDIDATE",
+            "CYCLE-ANSWER",
+            "RAW",
+            "NOTE-1",
+            "NOTE-2",
+        ] {
+            assert!(written.contains(part), "{part} is missing in {written}");
+        }
+    }
 
     /// RR-SWEEP-01 regression: a quoted sentence followed by an excerpt citation must still ground.
     #[test]
@@ -1695,6 +1877,59 @@ mod tests {
         assert_eq!(r.cycles.len(), 4);
         assert_eq!(r.coverage, 1.0);
         assert_eq!(r.status, SweepStatus::Answered);
+        assert_eq!(r.stopped_early, None);
+    }
+
+    /// "Full" cannot run more than `MAX_CYCLES` cycles. The report must say so, also when it holds an answer.
+    #[test]
+    fn full_mode_says_when_the_cycle_limit_stopped_it() {
+        let mut o = SweepOptions::new(SweepMode::Full);
+        o.slices_per_cycle = 1;
+        o.order = SliceOrder::Sequential;
+        for answer_at in [2, MAX_CYCLES + 5] {
+            let c = corpus(MAX_CYCLES + 10, answer_at);
+            let r = run_sweep(&mut model(false), Q, &c, &o, None).unwrap();
+            assert_eq!(r.cycles.len(), MAX_CYCLES);
+            assert_eq!(r.answer.is_some(), answer_at < MAX_CYCLES);
+            let note = r.stopped_early.unwrap();
+            assert!(note.contains("256 cycles"), "{note}");
+            assert!(note.contains("10 slices were not read"), "{note}");
+        }
+    }
+
+    /// The other modes: an answer or a chosen number of cycles is not an early stop, the cycle limit is.
+    #[test]
+    fn stopped_early_is_only_the_cycle_limit() {
+        let mut o = SweepOptions::new(SweepMode::UntilAnswered);
+        o.slices_per_cycle = 1;
+        o.order = SliceOrder::Sequential;
+        o.max_cycles = 3;
+        let found = run_sweep(&mut model(false), Q, &corpus(10, 2), &o, None).unwrap();
+        assert_eq!(found.stopped_early, None, "the answer ended it");
+        let missed = run_sweep(&mut model(false), Q, &corpus(10, 8), &o, None).unwrap();
+        assert_eq!(missed.status, SweepStatus::CycleLimit);
+        assert!(missed
+            .stopped_early
+            .unwrap()
+            .contains("7 slices were not read"));
+        o.mode = SweepMode::Cycles;
+        o.cycles = Some(2);
+        let asked = run_sweep(&mut model(false), Q, &corpus(10, 8), &o, None).unwrap();
+        assert_eq!(asked.stopped_early, None, "two cycles were asked for");
+    }
+
+    /// 8 MiB of text must fit the slice count when the caller names no slice size, wherever the cuts fall.
+    #[test]
+    fn the_default_slice_size_fits_the_largest_text() {
+        assert_eq!(slice_chars_for("short"), DEFAULT_SLICE_CHARS);
+        // The most slices come from sentences that end right after two thirds of the window (2,049 characters here).
+        let sentence = format!(" {}.", "x".repeat(2047));
+        let text = sentence.repeat(MAX_TOTAL_BYTES / sentence.len());
+        for t in [text, "y".repeat(MAX_TOTAL_BYTES)] {
+            let slices = chunk_text("text", &t, slice_chars_for(&t)).unwrap();
+            assert!(slices.len() <= MAX_SLICES);
+            validate_corpus(Q, &slices).unwrap();
+        }
     }
 
     #[test]

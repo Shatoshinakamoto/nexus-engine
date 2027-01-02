@@ -12,7 +12,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { CAPABILITY_OPTIONS, cleanSavedSearches, priceText, FORMAT_OPTIONS, isNewSince, loadAcceptedLicences, loadSavedSearches, paramsText, parseBillions, SORT_OPTIONS, storeAcceptedLicences, storeSavedSearches, DISCOVER_SOURCES, mergeSourceResults, sourceLabel, exactFitText, FIT_CONTEXTS, MAX_MODEL_YAML_BYTES, modelYamlFacts, fitTone, formFromSettings, gb, jobActions, jobText, settingsChips, settingsFromForm } from "../src/lib/hubModels.ts";
-import { cpuText, memText, soonestUnloadMinutes } from "../src/layout/StatusBar.tsx";
+import { MIN_FREE_OS_RAM_BYTES, cpuText, extractBuildSha, memText, ramFloorStatus, soonestUnloadMinutes } from "../src/layout/StatusBar.tsx";
 import { DEVELOPER_ONLY_VIEWS, normalizeLayoutPrefs, showsAdvanced, showsDeveloper, visibleNavItems } from "../src/lib/layoutPrefs.ts";
 import { createMockHub, readLinkDemo } from "../src/bridge/mockHub.ts";
 import type { HubJob } from "../src/bridge/hub-types.ts";
@@ -84,8 +84,23 @@ test("status bar text: memory, CPU and the soonest TTL unload", () => {
   assert.equal(cpuText({ memTotal: 1, memAvailable: 1, cpuPercent: 12.6, cores: 8 }), "CPU 13 %");
   assert.equal(cpuText({ memTotal: 1, memAvailable: 1, cpuPercent: null, cores: 8 }), "CPU …");
   const now = Date.parse("2026-12-12T10:00:00Z");
-  assert.equal(soonestUnloadMinutes([{ expires_at: "2026-12-12T10:30:00Z" }, { expires_at: "2026-12-12T10:05:00Z" }, { expires_at: "0001-01-01T00:00:00Z" }], now), 5);
-  assert.equal(soonestUnloadMinutes([{ expires_at: "not a date" }], now), null);
+  assert.equal(soonestUnloadMinutes(["2026-12-12T10:30:00Z", "2026-12-12T10:05:00Z", "0001-01-01T00:00:00Z"].map((t) => ({ expiresAt: Date.parse(t) })), now), 5);
+  assert.equal(soonestUnloadMinutes([{ expiresAt: null }], now), null);
+});
+
+test("NXH-W5-10: FLM-05 RAM-floor readout and build SHA extractor", () => {
+  assert.equal(MIN_FREE_OS_RAM_BYTES, 1024 * 1024 * 1024);
+  assert.deepEqual(ramFloorStatus(null), { belowFloor: false, label: "Floor: n/a" });
+  assert.deepEqual(ramFloorStatus({ memTotal: 16 * MIN_FREE_OS_RAM_BYTES, memAvailable: null, cpuPercent: null, cores: 8 }), { belowFloor: false, label: "Floor: n/a" });
+  assert.deepEqual(ramFloorStatus({ memTotal: 16 * MIN_FREE_OS_RAM_BYTES, memAvailable: MIN_FREE_OS_RAM_BYTES - 1, cpuPercent: 10, cores: 8 }), { belowFloor: true, label: "FLM-05: <1.0 GiB free" });
+  assert.deepEqual(ramFloorStatus({ memTotal: 16 * MIN_FREE_OS_RAM_BYTES, memAvailable: MIN_FREE_OS_RAM_BYTES, cpuPercent: 10, cores: 8 }), { belowFloor: false, label: "FLM-05: OK" });
+  assert.equal(extractBuildSha("1.0.0 (a1b2c3d)"), "a1b2c3d");
+  assert.equal(extractBuildSha("0.1.0 (0123456789abcdef0123456789abcdef01234567)"), "0123456789abcdef0123456789abcdef01234567");
+  assert.equal(extractBuildSha("1.0.0"), null);
+  assert.equal(extractBuildSha("1.0.0 (123456)"), null);
+  assert.equal(extractBuildSha("1.0.0 (not-hex-sha)"), null);
+  assert.equal(extractBuildSha(null), null);
+  assert.equal(extractBuildSha(undefined), null);
 });
 
 test("experience levels: Simple hides advanced, Power hides developer-only views, Developer shows all", () => {
@@ -389,4 +404,34 @@ test("Kaggle source is search-only and links out to an allow-listed page", async
   assert.ok(!isAllowedExternal("https://kaggle.com.evil.example/models/x"));
   const src = (await import("node:fs")).readFileSync(new URL("../src/components/ModelDiscover.tsx", import.meta.url), "utf8");
   assert.match(src, /s\.value !== "cloud" && s\.value !== "kaggle"/, "Kaggle is excluded from the All search");
+});
+
+// The texts next to the source buttons must say what the search does: "All sources" asks three catalogs, not every
+// one, and mature Civitai models can be switched on (Settings › Privacy), so a hint that says "always hidden" is wrong.
+test("Discover texts match what the search does", async () => {
+  const { DISCOVER_SOURCES } = await import("../src/lib/hubModels.ts");
+  const src = (await import("node:fs")).readFileSync(new URL("../src/components/ModelDiscover.tsx", import.meta.url), "utf8");
+  assert.doesNotMatch(src, /every source at once/i);
+  assert.match(src, /title=\{`Search \$\{ALL_SEARCH_NAMES\} at once`\}/, "the button names the catalogs it asks");
+  const civitai = DISCOVER_SOURCES.find((s) => s.value === "civitai");
+  assert.ok(civitai && /hidden unless you turn on 'Show mature \(18\+\) models'/.test(civitai.hint));
+  assert.ok(civitai && !/cannot be turned on/.test(civitai.hint));
+});
+
+// CWE-359: the person decides about the catalog search on one sentence in Settings and in the first setup. It must name
+// every catalog that receives the search words, and both places must show the same sentence.
+test("the privacy text of the catalog search names every catalog that gets the words", async () => {
+  const { CATALOG_SEARCH_SENDS, DISCOVER_SOURCES } = await import("../src/lib/hubModels.ts");
+  const { readFileSync } = await import("node:fs");
+  for (const s of DISCOVER_SOURCES) {
+    const name = s.value === "cloud" ? "OpenRouter" : s.label.replace(/ \(.*\)$/, "").replace(/ gallery$/, "");
+    assert.ok(CATALOG_SEARCH_SENDS.includes(name), `${s.value} is missing in the privacy text`);
+  }
+  assert.match(CATALOG_SEARCH_SENDS, /internet address/);
+  for (const view of ["Settings", "Setup"]) {
+    const src = readFileSync(new URL(`../src/views/${view}.tsx`, import.meta.url), "utf8");
+    assert.match(src, /title="Search model catalogs" description=\{CATALOG_SEARCH_SENDS\}/, view);
+    assert.doesNotMatch(src, /Nothing else is sent/, view);
+    assert.doesNotMatch(src, /Once a day, asks github\.com/, `${view}: updates are only looked up on a press`);
+  }
 });

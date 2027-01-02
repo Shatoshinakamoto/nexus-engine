@@ -1,13 +1,17 @@
 //! File: claude-rust/core/src/foreground_yield.rs
-//! Purpose: Foreground-yield scheduling gate (NED-12, CCR-1). Throttles background inference
-//!          and P2P worker concurrency whenever the desktop window has active input or focus.
+//! Purpose: Rule for how many background jobs may run while the person uses the window: none for a moment after an
+//!          input, one while the window has the focus, else the full number.
+//! State: wired to Tauri `WindowEvent::Focused` (window.rs) and authenticated `App::call` UI input (app.rs)
+//!        as part of HWOPT-02 (CCR-1). Exposes `App::background_slot_budget(base_slots)` for background workers.
+//! Inputs: focus and input times that a caller reports. Outputs: a number of slots. Trust boundary: none.
 //! Security references: NIST SP 800-53 SC-6 (Resource Availability), CWE-400.
+//! Dependencies: std only.
 
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 
 pub const DEFAULT_YIELD_WINDOW_MS: u64 = 250;
 
-/// Coordinates foreground UI input/focus with background inference/P2P slot budgets (NED-12).
+/// Holds the last input time and the focus, and answers how many background jobs may run. Nothing uses it yet.
 pub struct ForegroundYieldGate {
     focused: AtomicBool,
     last_input_ms: AtomicU64,

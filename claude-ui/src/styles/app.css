@@ -101,6 +101,14 @@ kbd,
   overflow: hidden;
 }
 
+/* The part of the sidebar with the entries (layout/Shell.tsx). */
+.nav-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
 .brand {
   display: flex;
   align-items: center;
@@ -2744,6 +2752,11 @@ button.unstyled {
   align-items: center;
   color: var(--text-3);
 }
+/* An answer that ended waits for the person: board changes to apply, or tool calls to allow. */
+.dev-mark.waiting {
+  font-weight: 700;
+  color: var(--warn);
+}
 .dev-mark.unread {
   width: 8px;
   height: 8px;
@@ -3547,6 +3560,22 @@ button.unstyled {
 .statusbar .spacer {
   flex: 1;
 }
+/* The loaded-models text is a button (opens Models > Loaded) that looks like the text around it. */
+.statusbar-link {
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+.statusbar-link:hover {
+  color: var(--text);
+  text-decoration: underline;
+}
 
 /* NTI-31/32/33: Discover page layout (results list beside the detail pane). */
 .discover-grid {
@@ -3600,3 +3629,11 @@ button.unstyled {
 .split-pane-body { padding: 8px 10px; overflow: auto; flex: 1; }
 .msg-actions { opacity: 0.75; }
 @media (max-width: 900px) { .split-grid { grid-template-columns: 1fr; } }
+
+/* ---------- Choose your IDE (views/IdeChooser.tsx) ---------- */
+.ide-page p,
+.ide-page h3,
+.ide-page h4 {
+  /* The stack already sets the distance. */
+  margin: 0;
+}

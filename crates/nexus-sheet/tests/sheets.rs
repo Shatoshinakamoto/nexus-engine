@@ -6,13 +6,13 @@
 // Security: covers CWE-20, CWE-400, CWE-674 and CWE-116 controls in src/.
 // =============================================================================
 
-use nexus_sheet::{print, Book};
+use nexus_sheet::{print, Book, Style};
 
 fn run(src: &str) -> (String, Vec<String>) {
     let mut b = Book::parse(src);
     let diags = b.calculate();
     (
-        print(&mut b, false),
+        print(&mut b, Style::Plain),
         diags.iter().map(|d| d.render("t.nxs")).collect(),
     )
 }

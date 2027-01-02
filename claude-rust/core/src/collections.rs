@@ -8,13 +8,14 @@
 //! Inputs: the embedded collection file; search words and filters from the window (checked by crate::hub first).
 //! Outputs: Discover rows (source `huggingface`, plus `collection`, `revision`, `file`, `sizeBytes`).
 //! Security:
-//!  - The file is compiled in and its SHA-256 is pinned below; a different file is refused and the collection is
-//!    empty (NIST SI-7, CWE-494). Every entry is re-checked with the Hub patterns (repository, 40-hex commit,
-//!    paths, 64-hex SHA-256), so a bad build cannot name a path outside the models folder (CWE-22).
+//!  - The file is compiled in and its SHA-256 is pinned below; a different file is refused, Discover says so and
+//!    shows no row of it (NIST SI-7, CWE-494). CRLF line ends count as LF (crate::fsutil::lf_text). Every entry is
+//!    re-checked with the Hub patterns (repository, 40-hex commit, paths, 64-hex SHA-256), so a bad build cannot name
+//!    a path outside the models folder (CWE-22).
 //!  - Searching needs no network; opening a row reads Hugging Face like any other row (privacy switch applies).
 //!  - Texts are capped and control characters dropped before they reach the window (CWE-400, CWE-116).
 //!
-//! Dependencies: sha2, serde_json, crate::hub, crate::discover_filters (licence registry).
+//! Dependencies: sha2, serde_json, crate::hub, crate::discover_filters (licence registry), crate::fsutil.
 
 use std::sync::OnceLock;
 
@@ -111,9 +112,11 @@ fn check_entry(v: &Value) -> Option<Entry> {
     })
 }
 
-/// Reads a collection text after checking its digest.
+/// Reads a collection text after checking its digest. CRLF line ends are read as LF (a Windows checkout).
 /// @returns the checked entries, or an error when the digest differs or the file does not parse.
 pub fn parse(raw: &str, pinned: &str) -> Result<Vec<Entry>, String> {
+    // SECURITY: the text that is hashed is the text that is read below, so the digest covers all of it (NIST SI-7).
+    let raw = crate::fsutil::lf_text(raw);
     let got: String = Sha256::digest(raw.as_bytes())
         .iter()
         .map(|b| format!("{b:02x}"))
@@ -122,7 +125,7 @@ pub fn parse(raw: &str, pinned: &str) -> Result<Vec<Entry>, String> {
     if got != pinned {
         return Err("The collection file does not match its reviewed digest.".into());
     }
-    let v: Value = serde_json::from_str(raw).map_err(|_| "The collection file does not parse.".to_string())?;
+    let v: Value = serde_json::from_str(&raw).map_err(|_| "The collection file does not parse.".to_string())?;
     let list = v
         .get("entries")
         .and_then(Value::as_array)
@@ -131,9 +134,13 @@ pub fn parse(raw: &str, pinned: &str) -> Result<Vec<Entry>, String> {
 }
 
 /// The LocalAI collection, checked once.
-pub fn localai() -> &'static [Entry] {
-    static CELL: OnceLock<Vec<Entry>> = OnceLock::new();
-    CELL.get_or_init(|| parse(LOCALAI_COLLECTION, LOCALAI_COLLECTION_SHA256).unwrap_or_default())
+/// @returns the checked entries, or the reason why the file was refused. The caller shows the reason: an empty list
+///          would look like "nothing found" while the program was built wrongly.
+pub fn localai() -> Result<&'static [Entry], &'static str> {
+    static CELL: OnceLock<Result<Vec<Entry>, String>> = OnceLock::new();
+    CELL.get_or_init(|| parse(LOCALAI_COLLECTION, LOCALAI_COLLECTION_SHA256))
+        .as_deref()
+        .map_err(String::as_str)
 }
 
 /// Tags that stand for a capability in LocalAI's gallery.
@@ -211,7 +218,7 @@ mod tests {
 
     #[test]
     fn nti124_shipped_collection_is_pinned_and_checked() {
-        let all = localai();
+        let all = localai().expect("the shipped collection matches its pinned digest");
         assert!(all.len() >= 500, "shipped collection has {} entries", all.len());
         let raw: Value = serde_json::from_str(LOCALAI_COLLECTION).unwrap();
         assert_eq!(
@@ -224,6 +231,18 @@ mod tests {
             parse(LOCALAI_COLLECTION, &"0".repeat(64)).is_err(),
             "a different digest is refused"
         );
+    }
+
+    /// A Windows checkout can turn LF into CRLF; the shipped file must still be accepted, and a changed one must
+    /// still be refused with CRLF too.
+    #[test]
+    fn crlf_line_ends_do_not_empty_the_collection() {
+        let crlf = LOCALAI_COLLECTION.replace("\r\n", "\n").replace('\n', "\r\n");
+        assert_ne!(digest(&crlf), LOCALAI_COLLECTION_SHA256, "the raw bytes differ");
+        let all = parse(&crlf, LOCALAI_COLLECTION_SHA256).unwrap();
+        assert_eq!(all.len(), localai().unwrap().len());
+        let edited = crlf.replacen("gguf", "gguX", 1);
+        assert!(parse(&edited, LOCALAI_COLLECTION_SHA256).is_err());
     }
 
     #[test]

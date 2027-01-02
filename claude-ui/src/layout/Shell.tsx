@@ -29,7 +29,7 @@ import { NAV, SHORTCUTS, navItem } from "./nav";
 import { P2pMenu, P2pStatusPill, WorkspaceSwitch } from "../p2p/P2pWorkspace";
 import { p2pPage } from "../p2p/model";
 import { t } from "../strings/en";
-import { StatusBar } from "./StatusBar";
+import { StatusBar, extractBuildSha } from "./StatusBar";
 import type { ServiceStatus } from "../bridge/types";
 
 export function serviceTone(s: ServiceStatus["state"]): "ok" | "warn" | "danger" | "neutral" {
@@ -75,42 +75,46 @@ function Sidebar() {
       </div>
       {/* X5 option A: the switch sits above both menus, so one click returns to the other. */}
       <WorkspaceSwitch />
-      {workspace === "p2p" ? <P2pMenu /> : null}
-      {workspace === "p2p" ? null : groups.map((g) => {
-        const items = visible.filter((n) => n.group === g);
-        if (items.length === 0) return null;
-        return (
-          <div key={g}>
-            <div className="nav-group-label">{g}</div>
-            {items.map((n) => {
-              const index = visible.indexOf(n) + 1;
-              return (
-                <button
-                  key={n.id}
-                  type="button"
-                  className="nav-item"
-                  aria-current={view === n.id ? "page" : undefined}
-                  title={collapsed ? n.label : `${n.description}${index <= 9 ? ` (Ctrl+${index})` : ""}`}
-                  onClick={() => navigate(n.id)}
-                >
-                  <Icon name={n.icon} />
-                  <span className="nav-label">{n.label}</span>
-                  {n.badge ? (
-                    <span className="nav-badge">
-                      <Badge tone={n.badge === "Planned" ? "neutral" : "warn"}>{n.badge === "Planned" ? "Soon" : "Exp"}</Badge>
-                    </span>
-                  ) : null}
-                  {n.id === "activity" && auditCount > 0 ? (
-                    <span className="nav-badge">
-                      <Badge tone="accent">{auditCount}</Badge>
-                    </span>
-                  ) : null}
-                </button>
-              );
-            })}
-          </div>
-        );
-      })}
+      {/* The entries scroll by themselves; brand, switch and footer stay. All entries need more height than the
+          default window has, so without this the last ones (Settings) could not be reached with the mouse. */}
+      <div className="nav-scroll">
+        {workspace === "p2p" ? <P2pMenu /> : null}
+        {workspace === "p2p" ? null : groups.map((g) => {
+          const items = visible.filter((n) => n.group === g);
+          if (items.length === 0) return null;
+          return (
+            <div key={g}>
+              <div className="nav-group-label">{g}</div>
+              {items.map((n) => {
+                const index = visible.indexOf(n) + 1;
+                return (
+                  <button
+                    key={n.id}
+                    type="button"
+                    className="nav-item"
+                    aria-current={view === n.id ? "page" : undefined}
+                    title={collapsed ? n.label : `${n.description}${index <= 9 ? ` (Ctrl+${index})` : ""}`}
+                    onClick={() => navigate(n.id)}
+                  >
+                    <Icon name={n.icon} />
+                    <span className="nav-label">{n.label}</span>
+                    {n.badge ? (
+                      <span className="nav-badge">
+                        <Badge tone={n.badge === "Planned" ? "neutral" : "warn"}>{n.badge === "Planned" ? "Soon" : "Exp"}</Badge>
+                      </span>
+                    ) : null}
+                    {n.id === "activity" && auditCount > 0 ? (
+                      <span className="nav-badge">
+                        <Badge tone="accent">{auditCount}</Badge>
+                      </span>
+                    ) : null}
+                  </button>
+                );
+              })}
+            </div>
+          );
+        })}
+      </div>
       <div className="sidebar-footer">
         <button type="button" className="mode-ribbon" onClick={() => navigate("settings")} title="Active model mode and quality tier (Settings › Engine tuning)">
           <span className="truncate">{activeMode}</span>
@@ -165,12 +169,28 @@ function OfflinePill() {
 }
 
 function ServicePills() {
+  const bridge = useBridge();
   const services = useApp((s) => s.services);
+  const info = useAsync(async () => ({ ok: true as const, data: await bridge.app.info() }), [bridge]);
+  const runtimeService = services.find((s) => s.id === "runtime");
+  const buildSha = extractBuildSha(info.data?.version) ?? extractBuildSha(runtimeService?.version);
   const order = ["proxy", "runtime", "gateway", "ollama"];
   const short: Record<string, string> = { proxy: "Proxy", runtime: "Runtime", gateway: "Gateway", ollama: "Ollama" };
   return (
     <>
       <OfflinePill />
+      {buildSha ? (
+        <div className="status-pills" aria-label="Build version">
+          <button
+            type="button"
+            className="status-pill"
+            onClick={() => navigate("help")}
+            title={`App: ${info.data?.version ?? "unknown"}${runtimeService?.version ? ` · Runtime: ${runtimeService.version}` : ""}`}
+          >
+            {`Build ${buildSha}`}
+          </button>
+        </div>
+      ) : null}
       <div className="status-pills" role="group" aria-label="P2P-AI status">
         <P2pStatusPill />
       </div>

@@ -290,7 +290,7 @@ def main() -> int:
     if only_nti1:
         make_nti1(out, made)
         n = write_manifest(out, made, keep_existing=True)
-        print(f"{len(made)} NTI-1 fixtures written ({n} in the manifest)")
+        print(f"{len(made)} HTML and JSON fixtures written ({n} in the manifest)")
         return 0
     with open(os.path.join(out, "source.md"), "w") as f:
         f.write(SOURCE)

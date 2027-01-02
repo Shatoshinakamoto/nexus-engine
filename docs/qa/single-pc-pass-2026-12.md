@@ -73,7 +73,7 @@ The fourth mode contract tests run in the cloud on Linux only. On the PC (Window
       chat to `/v1/chat/completions` mid-sweep, and read `qos::stats()` yield latency from the test log
       (`cargo test --release -p nexus-runtime --test fourth_mode_cap_contracts cap424 -- --nocapture` too).
 - [ ] FM-PC-XI-6: CAP-421 on Windows: run the runtime with a large model, leave it idle for 60 s, and compare
-      the process working set in Task Manager before and after (the log shows "CAP-421 idle suspension");
+      the process working set in Task Manager before and after (the log shows "idle suspension");
       then send a chat and note the first-token time.
 - [ ] FM-PC-XI-7: CAP-423 on the PC: with a large model, post a 64 x 8B plan to `/v1/nexus/slices/configure` and
       check the `x-nexus-ram-ceiling` header against Task Manager's available memory; then start a real sweep
@@ -81,7 +81,7 @@ The fourth mode contract tests run in the cloud on Linux only. On the PC (Window
 - [ ] FM-PC-XI-8: CAP-411 wiring: once the desktop Stop button / CLI Ctrl+C call `interrupt::run_until_interrupt`,
       stop an answer mid-way, add a correction and check the answer continues without re-reading the prompt.
 - [ ] FM-PC-XI-9: CAP-430 stagnation escape: run the desktop agent with `NEXUS_STAGNATION_ESCAPE=1` on a task that loops on one search; check the third repeat is refused and the agent changes tool (the agent loop must first read `pivot:*`).
-- [ ] FM-PC-XI-10: power-budget scaling on Windows: `power_budget::read_headroom` reads nothing there yet (`measured: false`); build the Windows reading (GlobalMemoryStatusEx, battery via GetSystemPowerStatus) and check the factor drops on battery below 20 %.
+- [ ] FM-PC-XI-10: power-budget scaling on Windows: the Windows reading is built (`power_budget::read_headroom`: RAM through GlobalMemoryStatusEx, battery through GetSystemPowerStatus; no temperature). Still to do on the PC: run the test `windows_live_headroom_measures_ram` and check that the factor drops to 0.50 on battery at 20 % or less.
 - [ ] FM-PC-XI-11: tenant root key in hardware: seal `tenancy.key` with the TPM (Windows CNG Platform Crypto Provider) and check `ScopeKeys` derive the same keys after reboot; until then it is a 0600 file.
 - [ ] FM-PC-XI-13: dream verifier on Windows: today the verifier refuses to spawn outside Linux x86_64 (no seccomp). Build/run a Job Object + restricted token verifier and check a dream cycle consolidates on the PC, and that the child cannot open files.
 - [ ] FM-PC-XI-12: desktop telemetry view: open the desktop (Electron and Tauri), Runtime > **Live telemetry** tab, run a cognitive git merge, a latent exchange and a mesh sync, and check the tab shows the events (topic filter, quick filters, coalesced counts, counters, Pause/Clear) without UI stutter; also run `nexus-runtime telemetry tail --topics mesh.sync --stats` in a terminal and `curl -N` against `/v1/nexus/telemetry/stream` with the management token (at most 60 events per second per id). Built 2026-12-08 by the knowledge mesh thread.

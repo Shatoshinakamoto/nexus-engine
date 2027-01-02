@@ -57,6 +57,6 @@ assert any("Epoch" in p for p in pubs) and any("DeepSeek" in p for p in pubs) an
 l3 = reports["name:metallama38binstruct"]
 assert len({b["source"].split(",")[0] for b in l3["benchmarks"]}) >= 2, l3["benchmarks"]
 assert "name:llama38binstruct" not in reports
-print("NBS-24 joins checked")
+print("alias joins checked")
 PY
-echo "NBS-24 alias gate: PASS"
+echo "Model alias gate: PASS"

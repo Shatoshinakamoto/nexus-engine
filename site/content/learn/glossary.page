@@ -22,6 +22,7 @@ If you read only six entries, take **model**, **token**, **context window**, **q
 | Agent | A model that works in several steps and uses tools, instead of giving one answer | [Terminal agent](terminal-agent.html) |
 | Airlock | The part of the proxy that stores a long tool result and gives the model only a short summary. The model can then ask for the piece it needs | [Tool calls](tool-calls.html) |
 | API | The agreed form in which one program asks another for something. NEXUS understands the forms of OpenAI and Ollama | [HTTP API](../api/runtime.html) |
+| AppContainer | A cage that Windows itself offers for a program. A program in it cannot, for example, read your personal files. On Windows, NEXUS uses it for Python and JavaScript code blocks and for the document converter (main branch since 25 December 2026) | [Sandbox guide](sandbox-and-mcp-security.html) |
 | Archived run | A test whose description and results are kept in the folder `HistoryTest/runs` of the source code. The numbers on this site link to such runs | [Benchmark scores](benchmark-scores.html) |
 | Batching | Answering several questions in the same round of work instead of one after the other. Off until you start the runtime with `--max-sessions` or `NEXUS_BATCHING=1` | [Batching tutorial](../tutorials/speculative-decoding-and-batching.html) |
 | Benchmark | A fixed set of tasks that makes two models or two settings comparable | [Benchmark scores](benchmark-scores.html) |
@@ -29,7 +30,7 @@ If you read only six entries, take **model**, **token**, **context window**, **q
 | Bundle | One `.nxm` file that holds or links several model parts. It can carry a signature | [File formats](file-formats.html) |
 | `catdb` | A NEXUS database of knowledge, sorted by topic. A chat can get fitting passages from it | [Memory and learning](memory-and-learning.html) |
 | Checkpoint | A saved state: of a model during training, or of a task that can be continued later | [Rubik's Cube runtime](rubiks-cube-runtime.html) |
-| Content gate | A check of prompts and answers in the runtime. Its rule against sexual content about minors cannot be switched off. Streamed text is checked before it is sent | [Streaming](../tutorials/streaming-chat.html) |
+| Content gate | A check of the prompts and answers that go through the web addresses of the runtime. Its rule against sexual content about minors cannot be switched off. Streamed text is checked before it is sent | [Streaming](../tutorials/streaming-chat.html) |
 | Context window | How many tokens a model can look at at once. What does not fit, it does not see | [First chat](../tutorials/first-chat.html) |
 | CORS | A rule in web browsers that decides which pages may read the answers of a server | [First web page](../tutorials/web-page-hello.html) |
 | Crate | A piece of a program in the language Rust that other programs can use | [Engineers' map](full-stack-architecture.html) |
@@ -65,7 +66,7 @@ If you read only six entries, take **model**, **token**, **context window**, **q
 | Lesson | An error message together with its known fix, kept in a `catdb`. Off by default | [Memory and learning](memory-and-learning.html) |
 | Loopback | The address `127.0.0.1`: a computer talking to itself. Other computers cannot reach it | [How NEXUS fits together](engine.html) |
 | LoRA | A small add-on that changes how a model answers. The model file itself stays as it is | [Network training](network-training.html) |
-| Management token | A secret that you may set in `NEXUS_MANAGEMENT_TOKEN`. The management routes of the runtime, and some routes of the proxy, then ask for it | [Settings](configuration-master-guide.html) |
+| Management token | A secret that you may set in `NEXUS_MANAGEMENT_TOKEN`. The management routes of the runtime, and all routes of the proxy except health and model calls, then ask for it | [Settings](configuration-master-guide.html) |
 | MCP | Model Context Protocol, an open standard for offering tools to a model | [Tool calls](tool-calls.html) |
 | MCP gateway | The NEXUS program that starts tool servers and lets through only the tools you allowed | [Tool calls](tool-calls.html) |
 | Memory map | Reading a file as if it were memory. The computer fetches only the parts that are touched | [Native formats tutorial](../tutorials/direct-native-formats.html) |
@@ -82,7 +83,7 @@ If you read only six entries, take **model**, **token**, **context window**, **q
 
 | Term | Plain meaning | Read more |
 |---|---|---|
-| Offline Mode | A switch of the runtime. While it is on, the runtime refuses its own searches and downloads on the internet. It is on again after every start of the runtime | [NEXUS Desktop](desktop-cogentic-and-safeguards.html) |
+| Offline Mode | A switch of the runtime. While it is on, the runtime refuses its own searches and downloads on the internet. It is on again after every start of the runtime. While the safety switch **Strict Offline Mode** is on, it cannot be switched off (main branch since 26 December 2026) | [NEXUS Desktop](desktop-cogentic-and-safeguards.html) |
 | Ollama | Another program that runs models on your computer. NEXUS can use its files and pass questions on to it | [Direct loading](direct-loading.html) |
 | Parameter | One of the numbers in a model, also called weight. "8B" in a name means about eight billion of them | [Less memory](low-bit-and-experts.html) |
 | Peer | Another computer that runs NEXUS and talks to yours directly | [Peer swarm](peer-swarm.html) |
@@ -101,6 +102,7 @@ If you read only six entries, take **model**, **token**, **context window**, **q
 
 | Term | Plain meaning | Read more |
 |---|---|---|
+| Safeguard | A rule in a list of 24 in the runtime, most with a switch. The runtime acts on some of them by itself. Others it only stores, to answer a program that asks | [NEXUS Desktop](desktop-cogentic-and-safeguards.html) |
 | safetensors | A file format that holds only numbers and no program code. Models on Hugging Face often use it | [File formats](file-formats.html) |
 | Sandbox | A cage for a program: it may touch only a few files and functions. How strong it is depends on the operating system | [Sandbox guide](sandbox-and-mcp-security.html) |
 | seccomp | A filter in Linux that forbids a program certain requests to the system. The sandbox guide calls it the filter. It is one part of a sandbox, not a whole one | [Sandbox guide](sandbox-and-mcp-security.html) |
@@ -109,7 +111,7 @@ If you read only six entries, take **model**, **token**, **context window**, **q
 | Speculative decoding | Guessing several tokens cheaply and letting the model check them in one step. This can save time | [Speculative decoding tutorial](../tutorials/speculative-decoding-and-batching.html) |
 | SSE | Server-Sent Events: an answer that arrives piece by piece in lines that begin with `data:` | [Streaming](../tutorials/streaming-chat.html) |
 | STUN | A way for a computer to learn its own public internet address | [Peer swarm](peer-swarm.html) |
-| Swarm | Computers that share pieces of the same model with each other. Off by default | [Peer swarm](peer-swarm.html) |
+| Swarm | Computers that share pieces of the same model with each other or work on it together. Off by default. Offering your own model files has a switch of its own | [Peer swarm](peer-swarm.html) |
 | Sweep | Reading a long document in several rounds, each with other pieces, until the answer is found | [Sweeps](sweep-modes.html) |
 | Temperature | How much chance plays a part in the choice of the next word. With 0 the model always takes the most likely one | [First chat](../tutorials/first-chat.html) |
 | Tensor | One table of numbers inside a model | [File formats](file-formats.html) |

@@ -16,6 +16,7 @@ usage:
   nexus-bench sign-import FILE --key-dir DIR --out FILE [--pq]
   nexus-bench verify PATH... [--require-pq]
   nexus-bench score PATH... [--model KEY] [--view all|network] [--rounds N] [--require-pq]
+  nexus-bench sheet PATH... --out FILE [--model KEY] [--target ID=N[,ID=N]] [--require-pq]
   nexus-bench cite FILE [--require-pq]
   nexus-bench block PATH... --model KEY [--base KEY] [--compare N] [--view all|network] [--rounds N]
                     [--readme FILE --out FILE] [--require-pq]
@@ -60,11 +61,13 @@ usage:
   nexus-bench evidence-check FILE
   nexus-bench connectome [--neurons N] [--ticks N]
   nexus-bench router-compare [--repetitions N] [--seed N]
+  nexus-bench meta-metrics [--cal-items N] [--mae-micro N] [--agreement-micro N] [--alias LABEL]
+  nexus-bench distill-gate --rubric ID --score N [--draft-banner] [--cal-items N] [--mae-micro N] [--agreement-micro N] [--min-score N]
 PATH is a file or a folder (its *.json files, not its sub-folders).
-Review lists for published scores: verify, score, cite, block, export, hf-eval-results, irt fit, irt estimate, quality
-take [--reviews FILE --reviews-key HEX [--reviewed-only]] (NBS-23): imports that the master's signed list rejected are
+Review lists for published scores: verify, score, sheet, cite, block, export, hf-eval-results, irt fit, irt estimate, quality
+take [--reviews FILE --reviews-key HEX [--reviewed-only]]: imports that the master's signed list rejected are
 refused, and with --reviewed-only unreviewed imports too; or
-[--reviews FILE]... --reviews-trust TRUST [--reviewed-only] (NBS-37): several reviewers' lists, your own trusted
+[--reviews FILE]... --reviews-trust TRUST [--reviewed-only]: several reviewers' lists, your own trusted
 reviewer keys and quorums (docs/files/bench-review-trust.md).
 An option that a command does not take, an option without its value or given twice, and a wrong number of arguments
 stop the tool with exit code 2 before any file is read. Write ./-name for a file whose name starts with a dash.
@@ -103,8 +106,9 @@ text.
 |---|---|---|---|---|
 | `--axis` | axis name | all | `registry` | Only benchmarks on this axis (`coding`, `math`, `perception`, ...) |
 | `--signature` | model type | all | `registry` | Only benchmarks that score this type (`t2t`, `it2t`, `t2i`, ...) |
+| `--target` | `ID=N[,ID=N]`, repeatable by comma | none | `sheet` | Adds a Targets sheet: for each benchmark id, whether the mean reaches N in the direction that is better for it |
 | `--key-dir` | folder | required | `sign-*`, `import`, `pack build` | Holds `bench-ed25519.pk8` (created owner-only on first use) and, with `--pq`, `mldsa65.pk8` beside it |
-| `--out` | file | required | `sign-*`, `block` with `--readme` | Where the signed record / filled README is written; never overwrites an existing file |
+| `--out` | file | required | `sign-*`, `sheet`, `block` with `--readme` | Where the signed record / sheet / filled README is written; never overwrites an existing file |
 | `--pq` | switch | off | `sign-*`, `import`, `pack build` | Adds an ML-DSA-65 signature (hybrid, FIPS 204) |
 | `--require-pq` | switch | off (or `NEXUS_REQUIRE_PQ`) | every command that reads signed files (see the synopsis) | Refuse records without the ML-DSA-65 signature. Not the same as `--pq`, which signs: each is refused where only the other has a meaning |
 | `--model` | model key | all (`score`), required (`block`) | `score`, `block` | Score only this model / render its block (artefact CID, `name:<name key>` or `id:<vendor id>`; `score` prints the keys) |
@@ -316,7 +320,7 @@ card is needed: a computer does not need a card to believe its own records.
 | Option | Argument | Default | What it does and its security effect |
 |---|---|---|---|
 | `--key` | 64 hex | required | This computer's result-signing public key (`sign-result` prints it as `key`). **Only results signed by it count**, so a record copied from another computer never lifts a model (CWE-345) |
-| `--models-dir` | folder | one of the two is required | Every plain `.gguf` or `.safetensors` file directly in the folder is a candidate. Each file is hashed to its content id (the value `nexus-share cid` and `p2pbench own` give), so a file name alone never stands for a model. Links, folders and other files are skipped (CWE-59); at most 1,000 files. Hashing reads every file once: about 6 seconds per GB |
+| `--models-dir` | folder | one of the two is required | Every plain weight file directly in the folder is a candidate: `.gguf`, `.safetensors`, `.nexus`, `.nxm` and `.dbrt`, the same types as the runtime's own pick. Each file is hashed to its content id (the value `nexus-share cid` and `p2pbench own` give), so a file name alone never stands for a model. A model folder in the NXDB format (with a `model.nxdbp` file) is a candidate too; its id comes from its checked catalog, and its layers are not hashed again. Links, other folders and other files are skipped (CWE-59); at most 1,000 candidates. Hashing reads every weight file once: about 6 seconds per GB |
 | `--candidates` | file | one of the two is required | JSON list `[{"name": "...", "model_cid": "bafy...", "bytes": N}]` from a caller that already knows the content ids. Names of 1..200 characters without control characters; unknown fields, bad ids and more than 10,000 entries are refused (`bad_candidates`, `too_many_candidates`). **The caller vouches for these ids**: use `--models-dir` when in doubt |
 | `--benchmark`, `--min`, `--min-items`, `--max-age-days`, `--confident`, `--now`, `--require-pq` | | as `host check` | Same meaning as in `host check` |
 | `--hardware` | text | any | Count only results measured on this hardware text (for a computer that changed its GPU) |
@@ -443,6 +447,29 @@ nexus-bench evidence-check evidence.jsonl
 nexus-bench evidence run-gsm8k.json run-mmlu-pro.json --model-file merged.gguf --require-pq >> lineage.evidence.jsonl
 ```
 
+## Two commands that measure no model and no router
+
+**`router-compare [--repetitions N] [--seed N]`** prints a plan: the order in which the NEXUS proxy, 9router and
+OmniRoute would take turns in a fair comparison (1 to 1,000 rounds, 30 by default; the same seed, 42 by default, gives
+the same order). It starts and tests no router. The output says `"measured": false` and `"planned_rounds"`;
+`schedule_sample` shows the first six rounds. No program runs the comparison yet, so the desktop page "OmniRoute"
+shows "Not tested" for all three.
+
+**`meta-metrics [--cal-items N] [--mae-micro N] [--agreement-micro N] [--alias LABEL]`** computes the calibrated judge
+trust multiplier `w_judge_micro` (`U41`, `RUBRIC-01..03`), reports the compiled-in `rubrics-v2` count, and emits
+clarifications when callers pass `MEA` (typo for `MAE`) or `MRA` (`MRR` vs Multi-Rater Agreement). It never mixes
+grader meta-metrics into candidate task scores.
+
+**`distill-gate --rubric ID --score N [--draft-banner] [--cal-items N] [--mae-micro N] [--agreement-micro N] [--min-score N]`**
+evaluates one candidate distillation/SFT training sample against a calibrated v2 rubric (`w_judge` from MAE +
+Multi-Rater Agreement, refusing uncalibrated judges and capping `spatial-cad-blueprint-v2` at `3` when the draft-only
+PE disclaimer banner is missing).
+
+**`connectome [--neurons N] [--ticks N]`** times the sparse simulator of spiking neurons (1 to 100,000 neurons, 64 by
+default; 1 to 10,000 ticks, 32 by default). The network is a plain ring that the command makes itself. It reads no
+connectome data set, and the output says `"graph": "synthetic_ring"`. Do not quote its numbers as a result on brain
+data.
+
 ## Output and exit codes
 
 JSON on stdout (`score` prints `reports`, `notes` and `refused`; `cite` prints one line; `block` prints Markdown, or
@@ -502,4 +529,18 @@ nexus-bench judge commit --rubric answer-correctness-v1 --judge-model JUDGE_CID 
 nexus-bench judge reveal --commit item-1.commit.json --secret item-1.secret.json --candidate MODEL_CID \
   --candidate-family llama3 --key-dir ~/.config/nexus/bench --out item-1.reveal.json
 nexus-bench judge calibrate cal/ --gold cal/gold.jsonl
+```
+
+## `sheet`: results that anyone can recalculate
+
+`nexus-bench sheet PATH... --out FILE.nxs [--model KEY] [--target ID=N]` (row OMS-E2) verifies the records like `score` does and
+writes their raw values as an [`.nxs` sheet](../files/nxs-sheet-format.md): one table per model and benchmark with each
+run, a Summary with mean and standard error (`mean(se)` with `nexus-sheet print --concise`), the targets, and imported
+scores with the day they were read. The tool writes no derived number, only the formula, so a reader does not have to
+trust the average. Records that fail verification are counted as refused and left out. Names and citations are written
+as text, never as formulas (CWE-94).
+
+```sh
+nexus-bench sheet results/ --out results.nxs --target gsm8k=0.8
+nexus-sheet print results.nxs --concise
 ```

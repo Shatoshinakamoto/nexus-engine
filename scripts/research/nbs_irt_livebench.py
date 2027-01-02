@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""scripts/research/nbs_irt_livebench.py -- real-data check helper for NBS-14 (IRT fitter + Quick items).
+"""scripts/research/nbs_irt_livebench.py -- real-data check helper for the IRT fitter and the Quick items.
 
-Purpose: turns LiveBench's public per-question judgments (Hugging Face dataset `livebench/model_judgment`, one
+Purpose (plan row NBS-14): turns LiveBench's public per-question judgments (Hugging Face dataset `livebench/model_judgment`, one
 parquet file, pinned by commit and SHA-256 in scripts/real/nbs_irt_real.sh) into unsigned nexus-bench result
 records, so the real `nexus-bench irt fit / select / estimate` commands can be checked on many real models:
 fit on a training share of models, choose Quick items, then estimate the held-out models' full scores from the

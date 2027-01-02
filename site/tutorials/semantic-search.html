@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Search by meaning with embeddings · NEXUS Engine</title>
-<meta name="description" content="Turn text into vectors with /v1/embeddings, rank by cosine similarity in the browser, and learn when a chat model&#39;s embeddings are good enough.">
+<title>Search your own notes by meaning · NEXUS Engine</title>
+<meta name="description" content="Turn notes and a question into lists of numbers with a small search model on your own computer, and let a web page show the notes that fit best.">
 <meta name="color-scheme" content="dark light">
 <meta name="theme-color" content="#0b0f17">
-<meta property="og:title" content="Search by meaning with embeddings">
-<meta property="og:description" content="Turn text into vectors with /v1/embeddings, rank by cosine similarity in the browser, and learn when a chat model&#39;s embeddings are good enough.">
+<meta property="og:title" content="Search your own notes by meaning">
+<meta property="og:description" content="Turn notes and a question into lists of numbers with a small search model on your own computer, and let a web page show the notes that fit best.">
 <meta property="og:type" content="website">
 <link rel="icon" href="../favicon.png" type="image/png">
 <link rel="icon" href="../favicon.ico" sizes="any">
@@ -33,134 +33,153 @@
 <div class="shell">
 <nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Tutorials <span class="count">1</span></summary><ul><li><a href="../tutorials/index.html">Overview</a></li></ul></details>
 <details class="side-group" open><summary>First steps <span class="count">2</span></summary><ul><li><a href="../tutorials/run-the-runtime.html">Start the NEXUS runtime</a></li><li><a href="../tutorials/first-chat.html">Your first chat request</a></li></ul></details>
-<details class="side-group" open><summary>Build with the API <span class="count">6</span></summary><ul><li><a href="../tutorials/web-page-hello.html">Your first web page that calls NEXUS</a></li><li><a href="../tutorials/streaming-chat.html">Stream answers into a web page</a></li><li><a href="../tutorials/fullstack-web-dashboard.html">Build a full-stack web dashboard (HTML + JS)</a></li><li><a href="../tutorials/mcp-airlock-and-sandbox.html">Route MCP tools &amp; slice huge outputs with the Data Airlock</a></li><li><a href="../tutorials/mid-prompt-injection.html">Change the question mid-answer</a></li><li><a href="../tutorials/semantic-search.html" aria-current="page">Search by meaning with embeddings</a></li></ul></details>
-<details class="side-group" open><summary>Run and shape models <span class="count">4</span></summary><ul><li><a href="../tutorials/sweep-long-documents.html">Answer questions over long documents</a></li><li><a href="../tutorials/direct-native-formats.html">Run native GGUF, safetensors, Ollama &amp; LM Studio models without converting</a></li><li><a href="../tutorials/model-workshop-lora-and-fusion.html">Model Workshop — native growth, fusion, DP-SGD LoRA, and Byzantine aggregation</a></li><li><a href="../tutorials/dbrt-and-embodied-databases.html">.dbrt Database Containers &amp; Embodied Memory</a></li></ul></details>
-<details class="side-group" open><summary>Advanced runtime <span class="count">6</span></summary><ul><li><a href="../tutorials/rubiks-and-sliced-runtime.html">Dynamic big-model slicing, cycle modes &amp; Rubik's Cube scheduling</a></li><li><a href="../tutorials/mid-prompt-extensions-and-omnimodal.html">Mid-prompt extensions (MPX): context updates, queued follow-ups &amp; budget extension</a></li><li><a href="../tutorials/speculative-decoding-and-batching.html">Speculative decoding, continuous batching, and roofline tuning</a></li><li><a href="../tutorials/quorums-cogentic-and-provenance.html">Quorums, Cogentic proof sessions, domain safeguards, and signed media provenance</a></li><li><a href="../tutorials/fact-vault-and-blind-form-filling.html">Blind Fact Vault &amp; Embodied Faculties (EMB-17..34)</a></li><li><a href="../tutorials/sandboxed-conversion-and-desktop-parity.html">Sandboxed Model Conversion &amp; Desktop Parity</a></li></ul></details>
-<details class="side-group" open><summary>The peer network <span class="count">1</span></summary><ul><li><a href="../tutorials/peer-swarm-and-network-training.html">Inspect peer swarms &amp; federated network training (.nxu / .nxz)</a></li></ul></details></nav>
+<details class="side-group" open><summary>Build with the API <span class="count">6</span></summary><ul><li><a href="../tutorials/web-page-hello.html">Your first web page that calls NEXUS</a></li><li><a href="../tutorials/streaming-chat.html">Stream answers into a web page</a></li><li><a href="../tutorials/fullstack-web-dashboard.html">Build a page that shows the state of NEXUS and answers questions</a></li><li><a href="../tutorials/mcp-airlock-and-sandbox.html">Connect a tool, say yes to a change and read a long result in parts</a></li><li><a href="../tutorials/mid-prompt-injection.html">Change the question while the answer is being written</a></li><li><a href="../tutorials/semantic-search.html" aria-current="page">Search your own notes by meaning</a></li></ul></details>
+<details class="side-group" open><summary>Run and shape models <span class="count">4</span></summary><ul><li><a href="../tutorials/sweep-long-documents.html">Ask a question about a very long document</a></li><li><a href="../tutorials/direct-native-formats.html">Use the model files you already have</a></li><li><a href="../tutorials/model-workshop-lora-and-fusion.html">Make a tiny model bigger and teach it a sentence</a></li><li><a href="../tutorials/dbrt-and-embodied-databases.html">Pack a model as .dbrt and give a model its own notes</a></li></ul></details>
+<details class="side-group" open><summary>Advanced runtime <span class="count">6</span></summary><ul><li><a href="../tutorials/rubiks-and-sliced-runtime.html">Run a model that is larger than your memory</a></li><li><a href="../tutorials/mid-prompt-extensions-and-omnimodal.html">More ways to change a running answer</a></li><li><a href="../tutorials/speculative-decoding-and-batching.html">Serve several people at once</a></li><li><a href="../tutorials/quorums-cogentic-and-provenance.html">Votes, proof sessions, safeguards and signed records</a></li><li><a href="../tutorials/fact-vault-and-blind-form-filling.html">Fill in a form without showing the model your data</a></li><li><a href="../tutorials/sandboxed-conversion-and-desktop-parity.html">Open a PyTorch model safely, and what the desktop app can do</a></li></ul></details>
+<details class="side-group" open><summary>The peer network <span class="count">1</span></summary><ul><li><a href="../tutorials/peer-swarm-and-network-training.html">Look at the peer network on one computer</a></li></ul></details></nav>
 <main id="main" class="main">
 <button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
-<p class="crumbs"><a href="../tutorials/index.html">Tutorials</a><span class="sep">/</span><span>Build with the API</span><span class="sep">/</span><span>Search by meaning with embeddings</span></p>
+<p class="crumbs"><a href="../tutorials/index.html">Tutorials</a><span class="sep">/</span><span>Build with the API</span><span class="sep">/</span><span>Search your own notes by meaning</span></p>
 <article class="content prose">
-<h1 id="search-by-meaning-with-embeddings">Search by meaning with embeddings</h1>
-<p>An embedding is a list of numbers that stands for the meaning of a piece of text. Texts about the same thing get
-vectors that point in similar directions. You will embed notes, embed a question, and rank the notes. The finished
-page is the <a href="../examples/semantic-search.html">semantic search example</a>.</p>
+<h1 id="search-your-own-notes-by-meaning">Search your own notes by meaning</h1>
+<div class="page-meta"><p class="meta-status"><span class="status status-partial" title="Some of the done-when text is built; the rest is missing or blocked.">partial</span> <span class="meta-note">All steps ran on Linux with a fresh build and Chromium, the requests also with the public download. The PowerShell line ran on Linux. Windows and Mac were not tried.</span></p><p class="meta-links"><a class="pill" href="../reference/features/native-embeddings.html">Full reference: Native embeddings: real embedding models inside NEXUS</a></p></div>
+
 <aside class="callout plain"><p class="callout-title">In plain English</p><div class="callout-body">
-<p>Imagine every sentence as an arrow in a space with hundreds of directions. Sentences that mean similar things point
-roughly the same way. To search, you draw the arrow for your question and pick the notes whose arrows point closest to
-it, even if they use different words.</p>
+<p>A normal search looks for the same letters. A search by meaning finds the note about an unpaid bill when you ask for late
+payments. A small model gives every text a place, like a pin on a map: texts about similar things lie close together.
+Your question gets a pin too, and the nearest notes win. At the end you have a web page that does this with your own
+notes, and nothing leaves your computer.</p>
 </div></aside>
-<section class="step" id="step-1" data-step="1"><h3 class="step-title"><span class="step-num">1</span>Embed some text<label class="step-done"><input type="checkbox" data-step-check> done</label></h3><div class="step-body">
-<div class="live" data-live="{&quot;method&quot;:&quot;POST&quot;,&quot;target&quot;:&quot;runtime&quot;,&quot;path&quot;:&quot;/v1/embeddings&quot;,&quot;id&quot;:&quot;embeddings&quot;,&quot;stream&quot;:false,&quot;token&quot;:false,&quot;body&quot;:&quot;{\n  \&quot;model\&quot;: \&quot;qwen2.5-0.5b-instruct-q4_k_m\&quot;,\n  \&quot;input\&quot;: [\&quot;The invoice is overdue.\&quot;, \&quot;Water the tomato plants.\&quot;]\n}&quot;}"><div class="live-head"><span class="verb verb-post">POST</span><span class="live-url"><code class="live-base" data-live-base="runtime">http://127.0.0.1:11436</code><input class="live-path" type="text" value="/v1/embeddings" spellcheck="false" autocomplete="off" aria-label="Request path"></span><span class="live-tags"></span></div><label class="live-label">Request body (edit it, then run)</label><textarea class="live-body" spellcheck="false" rows="5">{
-  "model": "qwen2.5-0.5b-instruct-q4_k_m",
-  "input": ["The invoice is overdue.", "Water the tomato plants."]
-}</textarea><div class="live-actions"><button type="button" class="btn btn-primary" data-live-run>Run against my engine</button><button type="button" class="btn" data-live-curl>Copy as curl</button><span class="live-status" role="status" aria-live="polite"></span></div><div class="live-out"><div class="live-pane" data-live-pane="recorded"><p class="live-meta">Recorded 2026-12-01T15:20:37Z · engine commit 0b7c3a04 · model qwen2.5-0.5b-instruct-q4_k_m · HTTP 200 in 5 ms</p><p class="live-meta">Shortened for display: a vector of 896 numbers is shown as its first 6.</p><pre><code class="hljs"><span class="hljs-punctuation">{</span>
-  <span class="hljs-attr">&quot;data&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span>
-    <span class="hljs-punctuation">{</span>
-      <span class="hljs-attr">&quot;embedding&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span>
-        <span class="hljs-number">0.0013469667173922062</span><span class="hljs-punctuation">,</span>
-        <span class="hljs-number">0.006038825027644634</span><span class="hljs-punctuation">,</span>
-        <span class="hljs-number">-0.076882004737854</span><span class="hljs-punctuation">,</span>
-        <span class="hljs-number">-0.03313745558261871</span><span class="hljs-punctuation">,</span>
-        <span class="hljs-number">-0.008539055474102497</span><span class="hljs-punctuation">,</span>
-        <span class="hljs-number">-0.036527398973703384</span><span class="hljs-punctuation">,</span>
-        <span class="hljs-string">&quot;… 890 more numbers&quot;</span>
-      <span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span>
-      <span class="hljs-attr">&quot;index&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">0</span><span class="hljs-punctuation">,</span>
-      <span class="hljs-attr">&quot;object&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;embedding&quot;</span>
-    <span class="hljs-punctuation">}</span><span class="hljs-punctuation">,</span>
-    <span class="hljs-punctuation">{</span>
-      <span class="hljs-attr">&quot;embedding&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span>
-        <span class="hljs-number">0.029590662568807602</span><span class="hljs-punctuation">,</span>
-        <span class="hljs-number">0.024900171905755997</span><span class="hljs-punctuation">,</span>
-        <span class="hljs-number">-0.040446579456329346</span><span class="hljs-punctuation">,</span>
-        <span class="hljs-number">0.007924054749310017</span><span class="hljs-punctuation">,</span>
-        <span class="hljs-number">0.05072644352912903</span><span class="hljs-punctuation">,</span>
-        <span class="hljs-number">-0.02442222088575363</span><span class="hljs-punctuation">,</span>
-        <span class="hljs-string">&quot;… 890 more numbers&quot;</span>
-      <span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span>
-      <span class="hljs-attr">&quot;index&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">1</span><span class="hljs-punctuation">,</span>
-      <span class="hljs-attr">&quot;object&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;embedding&quot;</span>
-    <span class="hljs-punctuation">}</span>
-  <span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span>
-  <span class="hljs-attr">&quot;model&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;qwen2.5-0.5b-instruct-q4_k_m&quot;</span><span class="hljs-punctuation">,</span>
-  <span class="hljs-attr">&quot;nexus_embedding_space&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span>
-    <span class="hljs-attr">&quot;dimension&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">896</span><span class="hljs-punctuation">,</span>
-    <span class="hljs-attr">&quot;l2_normalized&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">true</span></span><span class="hljs-punctuation">,</span>
-    <span class="hljs-attr">&quot;model_sha256&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;unpinned-source&quot;</span><span class="hljs-punctuation">,</span>
-    <span class="hljs-attr">&quot;pooling&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;mean&quot;</span><span class="hljs-punctuation">,</span>
-    <span class="hljs-attr">&quot;prompt_variant&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;passage&quot;</span><span class="hljs-punctuation">,</span>
-    <span class="hljs-attr">&quot;space_id&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;embspace-5a8c1ed00b9709d5641387a4&quot;</span>
-  <span class="hljs-punctuation">}</span><span class="hljs-punctuation">,</span>
-  <span class="hljs-attr">&quot;object&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;list&quot;</span><span class="hljs-punctuation">,</span>
-  <span class="hljs-attr">&quot;usage&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span>
-    <span class="hljs-attr">&quot;prompt_tokens&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">10</span><span class="hljs-punctuation">,</span>
-    <span class="hljs-attr">&quot;total_tokens&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">10</span>
-  <span class="hljs-punctuation">}</span>
-<span class="hljs-punctuation">}</span></code></pre></div><div class="live-pane" data-live-pane="yours" hidden><p class="live-meta">Your engine answered:</p><pre><code class="hljs"></code></pre></div></div></div>
-<p>Each item in <code>data</code> has an <code>embedding</code> of 896 numbers for this model (its hidden size). The recorded block shows the
-first 6 of each to keep the page readable. <code>nexus_embedding_space</code> names the space (model, pooling, normalisation),
-so you never compare vectors from two different models by mistake.</p>
+<h2 id="what-you-need">What you need</h2>
+<ul>
+<li>A running runtime and the folder <code>models</code>, from <a href="run-the-runtime.html">Start the NEXUS runtime</a>.</li>
+<li>Python 3 and a browser, as in <a href="web-page-hello.html">Your first web page</a>.</li>
+</ul>
+<section class="step" id="step-1" data-step="1"><h3 class="step-title"><span class="step-num">1</span>Get a model made for search<label class="step-done"><input type="checkbox" data-step-check> done</label></h3><div class="step-body">
+<p>A chat model writes text. An <strong>embedding model</strong> only turns text into numbers. This one, all-MiniLM-L6-v2, has only 25 MB
+and was made for English:</p>
+<div class="tabs" data-tabs>
+<div class="code" data-lang="sh" data-title="Linux or macOS"><div class="code-title">Linux or macOS</div><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">curl -L -o ~/models/all-MiniLM-L6-v2-Q8_0.gguf https://huggingface.co/second-state/All-MiniLM-L6-v2-Embedding-GGUF/resolve/main/all-MiniLM-L6-v2-Q8_0.gguf</code></pre></div>
+<div class="code" data-lang="powershell" data-title="Windows (PowerShell)"><div class="code-title">Windows (PowerShell)</div><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">curl.exe <span class="hljs-literal">-L</span> <span class="hljs-literal">-o</span> <span class="hljs-variable">$HOME</span>\models\all<span class="hljs-literal">-MiniLM-L6-v2-Q8_0</span>.gguf https://huggingface.co/second<span class="hljs-literal">-state</span>/All<span class="hljs-literal">-MiniLM-L6-v2-Embedding-GGUF</span>/resolve/main/all<span class="hljs-literal">-MiniLM-L6-v2-Q8_0</span>.gguf</code></pre></div>
+</div>
+<p>The runtime finds the new file by itself, without a restart. <code>http://127.0.0.1:11436/v1/models</code> now lists
+<code>all-MiniLM-L6-v2-Q8_0</code>.</p>
 </div></section>
-<section class="step" id="step-2" data-step="2"><h3 class="step-title"><span class="step-num">2</span>Queries and passages<label class="step-done"><input type="checkbox" data-step-check> done</label></h3><div class="step-body">
-<p>Some embedding models expect a different prefix for questions and for documents. Send <code>&quot;prompt_variant&quot;: &quot;query&quot;</code> for
-the question and <code>&quot;passage&quot;</code> (the default) for the notes; the runtime applies the model's own prefixes when it has
-them, and the answer's <code>nexus_embedding_space.prompt_variant</code> tells you which was used.</p>
+<section class="step" id="step-2" data-step="2"><h3 class="step-title"><span class="step-num">2</span>Turn text into numbers<label class="step-done"><input type="checkbox" data-step-check> done</label></h3><div class="step-body">
+<div class="tabs" data-tabs>
+<div class="code" data-lang="sh" data-title="Linux or macOS"><div class="code-title">Linux or macOS</div><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">curl http://127.0.0.1:11436/v1/embeddings -H <span class="hljs-string">&quot;Content-Type: application/json&quot;</span> -d <span class="hljs-string">&#x27;{
+  &quot;model&quot;: &quot;all-MiniLM-L6-v2-Q8_0&quot;,
+  &quot;input&quot;: [&quot;The invoice is overdue.&quot;, &quot;Water the tomato plants.&quot;]
+}&#x27;</span></code></pre></div>
+<div class="code" data-lang="powershell" data-title="Windows (PowerShell)"><div class="code-title">Windows (PowerShell)</div><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-variable">$body</span> = <span class="hljs-string">&#x27;{&quot;model&quot;: &quot;all-MiniLM-L6-v2-Q8_0&quot;, &quot;input&quot;: [&quot;The invoice is overdue.&quot;, &quot;Water the tomato plants.&quot;]}&#x27;</span>
+<span class="hljs-variable">$answer</span> = <span class="hljs-built_in">Invoke-RestMethod</span> http://<span class="hljs-number">127.0</span>.<span class="hljs-number">0.1</span>:<span class="hljs-number">11436</span>/v1/embeddings <span class="hljs-literal">-Method</span> Post <span class="hljs-literal">-ContentType</span> <span class="hljs-string">&quot;application/json&quot;</span> <span class="hljs-literal">-Body</span> <span class="hljs-variable">$body</span>
+<span class="hljs-variable">$answer</span>.data[<span class="hljs-number">0</span>].embedding.Count</code></pre></div>
+</div>
+<p>You get a long list of numbers for each text, 384 with this model. This list is the <strong>embedding</strong>, the place of the pin. On
+Windows you see only the count. We got:</p>
+<div class="code" data-lang="text" data-title="text"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">{"data":[{"embedding":[-0.079571433365345,0.034190043807029724,0.07829758524894714, ... ],"index":0, ...},
+         {"embedding":[ ... ],"index":1, ...}],
+ "model":"all-MiniLM-L6-v2-Q8_0", ... "usage":{"prompt_tokens":17,"total_tokens":17}}</code></pre></div>
+<p>First the runtime cuts the text into tokens (words or parts of words). It does that with the <strong>tokenizer</strong>, a table that each model
+brings along. <code>usage</code> counts them.</p>
 </div></section>
-<section class="step" id="step-3" data-step="3"><h3 class="step-title"><span class="step-num">3</span>Rank in the browser<label class="step-done"><input type="checkbox" data-step-check> done</label></h3><div class="step-body">
-<div class="code code-file" data-lang="javascript" data-title="examples/apps/semantic-search/app.js"><div class="code-title">examples/apps/semantic-search/app.js <span class="muted">lines 37 to 68</span></div><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-comment">/** Scales a vector to length 1 so cosine similarity becomes a dot product. */</span>
+<section class="step" id="step-3" data-step="3"><h3 class="step-title"><span class="step-num">3</span>Open the search page<label class="step-done"><input type="checkbox" data-step-check> done</label></h3><div class="step-body">
+<p>With the source code you have the page in <code>site/examples/apps/semantic-search</code>. Without it, make an empty folder and copy
+<a href="../examples/semantic-search.html">the source on the example page</a> into <code>index.html</code> and <code>app.js</code>. Save
+<a href="../examples/apps/semantic-search/style.css">style.css</a> beside them. Start a web server in the folder:</p>
+<div class="code" data-lang="sh" data-title="sh"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">python3 -m http.server 8080 --<span class="hljs-built_in">bind</span> 127.0.0.1</code></pre></div>
+<p>(On Windows: <code>py</code> in place of <code>python3</code>.) Open <code>http://127.0.0.1:8080/</code>, choose <code>all-MiniLM-L6-v2-Q8_0</code>, press <strong>Embed notes</strong>, then <strong>Search</strong>. The page
+comes with eight notes. For the question &quot;Which payments are late?&quot; it showed us:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Score</th>
+<th>Note</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0.474</td>
+<td>The quarterly bill from the supplier has not been paid yet.</td>
+</tr>
+<tr>
+<td>0.410</td>
+<td>The invoice for March is overdue by two weeks.</td>
+</tr>
+<tr>
+<td>0.116</td>
+<td>Book a table for four on Friday night.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Neither of the first two notes contains &quot;payments&quot; or &quot;late&quot;. Now write your own notes, one per line.</p>
+</div></section>
+<section class="step" id="step-4" data-step="4"><h3 class="step-title"><span class="step-num">4</span>See how the page ranks<label class="step-done"><input type="checkbox" data-step-check> done</label></h3><div class="step-body">
+<p>The page sends all notes in one request, then the question. For each note it works out how much the two lists of
+numbers point in the same direction. That is the score:</p>
+<div class="code code-file" data-lang="javascript" data-title="examples/apps/semantic-search/app.js"><div class="code-title">examples/apps/semantic-search/app.js <span class="muted">lines 37 to 44</span></div><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-comment">/** Scales a vector to length 1 so cosine similarity becomes a dot product. */</span>
 <span class="hljs-keyword">function</span> <span class="hljs-title function_">normalise</span>(<span class="hljs-params">v</span>) {
   <span class="hljs-keyword">let</span> s = <span class="hljs-number">0</span>;
   <span class="hljs-keyword">for</span> (<span class="hljs-keyword">const</span> x <span class="hljs-keyword">of</span> v) s += x * x;
   <span class="hljs-keyword">const</span> n = <span class="hljs-title class_">Math</span>.<span class="hljs-title function_">sqrt</span>(s) || <span class="hljs-number">1</span>;
   <span class="hljs-keyword">return</span> <span class="hljs-title class_">Float32Array</span>.<span class="hljs-title function_">from</span>(v, <span class="hljs-function">(<span class="hljs-params">x</span>) =&gt;</span> x / n);
 }
-<span class="hljs-keyword">function</span> <span class="hljs-title function_">dot</span>(<span class="hljs-params">a, b</span>) { <span class="hljs-keyword">let</span> s = <span class="hljs-number">0</span>; <span class="hljs-keyword">for</span> (<span class="hljs-keyword">let</span> i = <span class="hljs-number">0</span>; i &lt; a.<span class="hljs-property">length</span>; i += <span class="hljs-number">1</span>) s += a[i] * b[i]; <span class="hljs-keyword">return</span> s; }
-
-<span class="hljs-comment">/**
- * Calls /v1/embeddings.
- * <span class="hljs-doctag">@param</span> {<span class="hljs-type">string</span>} base  checked base URL
- * <span class="hljs-doctag">@param</span> {<span class="hljs-type">string</span>} model model name
- * <span class="hljs-doctag">@param</span> {<span class="hljs-type">string[]</span>} input texts
- * <span class="hljs-doctag">@param</span> {<span class="hljs-type">&#x27;passage&#x27;|&#x27;query&#x27;</span>} <span class="hljs-variable">variant</span>
- * <span class="hljs-doctag">@returns</span> {<span class="hljs-type">Promise&lt;{vecs: Float32Array[], body: object, ms: number</span>}&gt;}
- */</span>
-<span class="hljs-keyword">async</span> <span class="hljs-keyword">function</span> <span class="hljs-title function_">embed</span>(<span class="hljs-params">base, model, input, variant</span>) {
-  <span class="hljs-keyword">const</span> t0 = performance.<span class="hljs-title function_">now</span>();
-  <span class="hljs-keyword">const</span> res = <span class="hljs-keyword">await</span> <span class="hljs-title function_">fetch</span>(<span class="hljs-string">`<span class="hljs-subst">${base}</span>/v1/embeddings`</span>, {
-    <span class="hljs-attr">method</span>: <span class="hljs-string">&#x27;POST&#x27;</span>,
-    <span class="hljs-attr">headers</span>: { <span class="hljs-string">&#x27;Content-Type&#x27;</span>: <span class="hljs-string">&#x27;application/json&#x27;</span> },
-    <span class="hljs-attr">body</span>: <span class="hljs-title class_">JSON</span>.<span class="hljs-title function_">stringify</span>({ model, input, <span class="hljs-attr">prompt_variant</span>: variant }),
-    <span class="hljs-attr">signal</span>: <span class="hljs-title class_">AbortSignal</span>.<span class="hljs-title function_">timeout</span>(<span class="hljs-number">180000</span>), <span class="hljs-comment">// SECURITY: bounded wait (CWE-400)</span>
-  });
-  <span class="hljs-keyword">const</span> text = <span class="hljs-keyword">await</span> res.<span class="hljs-title function_">text</span>();
-  <span class="hljs-keyword">if</span> (!res.<span class="hljs-property">ok</span>) <span class="hljs-keyword">throw</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">Error</span>(<span class="hljs-string">`HTTP <span class="hljs-subst">${res.status}</span>: <span class="hljs-subst">${text.slice(<span class="hljs-number">0</span>, <span class="hljs-number">300</span>)}</span>`</span>);
-  <span class="hljs-keyword">const</span> body = <span class="hljs-title class_">JSON</span>.<span class="hljs-title function_">parse</span>(text);
-  <span class="hljs-keyword">const</span> rows = [...(body.<span class="hljs-property">data</span> || [])].<span class="hljs-title function_">sort</span>(<span class="hljs-function">(<span class="hljs-params">a, b</span>) =&gt;</span> a.<span class="hljs-property">index</span> - b.<span class="hljs-property">index</span>);
-  <span class="hljs-keyword">if</span> (rows.<span class="hljs-property">length</span> !== input.<span class="hljs-property">length</span>) <span class="hljs-keyword">throw</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">Error</span>(<span class="hljs-string">&#x27;The runtime returned a different number of vectors.&#x27;</span>);
-  <span class="hljs-keyword">return</span> { <span class="hljs-attr">vecs</span>: rows.<span class="hljs-title function_">map</span>(<span class="hljs-function">(<span class="hljs-params">r</span>) =&gt;</span> <span class="hljs-title function_">normalise</span>(r.<span class="hljs-property">embedding</span>)), body, <span class="hljs-attr">ms</span>: performance.<span class="hljs-title function_">now</span>() - t0 };
-}</code></pre></div><p class="src-note">This is the real file <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/site/examples/apps/semantic-search/app.js#L37-L68"><code>site/examples/apps/semantic-search/app.js</code></a>, read at build time.</p>
-</div></section>
-<h2 id="the-math">The math</h2>
-<div class="math-block" role="math"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mtext>score</mtext><mo stretchy="false">(</mo><mi>q</mi><mo separator="true">,</mo><mi>d</mi><mo stretchy="false">)</mo><mo>=</mo><mi>cos</mi><mo>⁡</mo><mo stretchy="false">(</mo><msub><mi mathvariant="bold">e</mi><mi>q</mi></msub><mo separator="true">,</mo><msub><mi mathvariant="bold">e</mi><mi>d</mi></msub><mo stretchy="false">)</mo><mo>=</mo><mfrac><mrow><msub><mi mathvariant="bold">e</mi><mi>q</mi></msub><mo>⋅</mo><msub><mi mathvariant="bold">e</mi><mi>d</mi></msub></mrow><mrow><mo stretchy="false">∥</mo><msub><mi mathvariant="bold">e</mi><mi>q</mi></msub><mo stretchy="false">∥</mo><mtext> </mtext><mo stretchy="false">∥</mo><msub><mi mathvariant="bold">e</mi><mi>d</mi></msub><mo stretchy="false">∥</mo></mrow></mfrac></mrow><annotation encoding="application/x-tex">\text{score}(q, d) = \cos(\mathbf e_q, \mathbf e_d) = \frac{\mathbf e_q \cdot \mathbf e_d}{\lVert \mathbf e_q\rVert\,\lVert \mathbf e_d\rVert}</annotation></semantics></math></span></div>
-<p>The runtime builds each vector by <strong>mean pooling</strong>: it runs the text through the model and averages the last
-layer's hidden state over the <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>T</mi></mrow><annotation encoding="application/x-tex">T</annotation></semantics></math></span> tokens, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="bold">e</mi><mo>=</mo><mfrac><mn>1</mn><mi>T</mi></mfrac><msub><mo>∑</mo><mi>t</mi></msub><msub><mi mathvariant="bold">h</mi><mi>t</mi></msub></mrow><annotation encoding="application/x-tex">\mathbf e = \frac{1}{T}\sum_t \mathbf h_t</annotation></semantics></math></span>, then scales it to length 1. With
-unit vectors the cosine is a plain dot product, which is what the page computes.</p>
-<figure class="diagram"><a class="only-dark" href="../diagrams/697da1622e5e9812-dark.svg" title="Open the diagram at full size"><img src="../diagrams/697da1622e5e9812-dark.svg" alt="Embedding pipeline" loading="lazy"></a><a class="only-light" href="../diagrams/697da1622e5e9812-light.svg" title="Open the diagram at full size"><img src="../diagrams/697da1622e5e9812-light.svg" alt="Embedding pipeline" loading="lazy"></a></figure>
-<h2 id="our-result">Our result</h2>
-<p>Question &quot;Which payments are late?&quot; over eight notes: the two notes about unpaid bills scored 0.302 and 0.271; the
-next note scored 0.190. Neither top note contains the words &quot;payments&quot; or &quot;late&quot;.</p>
-<aside class="callout honest"><p class="callout-title">Limits</p><div class="callout-body">
-<p>The runtime's embeddings come from whatever model you load. A small chat model gives rough rankings with scores close
-together; a model trained for embeddings (for example a sentence-transformers model) separates topics far better.
-Cosine scores from different models are not comparable.</p>
+<span class="hljs-keyword">function</span> <span class="hljs-title function_">dot</span>(<span class="hljs-params">a, b</span>) { <span class="hljs-keyword">let</span> s = <span class="hljs-number">0</span>; <span class="hljs-keyword">for</span> (<span class="hljs-keyword">let</span> i = <span class="hljs-number">0</span>; i &lt; a.<span class="hljs-property">length</span>; i += <span class="hljs-number">1</span>) s += a[i] * b[i]; <span class="hljs-keyword">return</span> s; }</code></pre></div><p class="src-note">This is the real file <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/site/examples/apps/semantic-search/app.js#L37-L44"><code>site/examples/apps/semantic-search/app.js</code></a>, read at build time.</p>
+<aside class="callout formula"><p class="callout-title">The score</p><div class="callout-body">
+<div class="math-block" role="math"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mtext>score</mtext><mo stretchy="false">(</mo><mi>q</mi><mo separator="true">,</mo><mi>d</mi><mo stretchy="false">)</mo><mo>=</mo><mfrac><mrow><mi>q</mi><mo>⋅</mo><mi>d</mi></mrow><mrow><mo stretchy="false">∥</mo><mi>q</mi><mo stretchy="false">∥</mo><mtext> </mtext><mo stretchy="false">∥</mo><mi>d</mi><mo stretchy="false">∥</mo></mrow></mfrac></mrow><annotation encoding="application/x-tex">\text{score}(q, d) = \frac{q \cdot d}{\lVert q\rVert\,\lVert d\rVert}</annotation></semantics></math></span></div>
+<p>This is the <strong>cosine similarity</strong> of the question <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>q</mi></mrow><annotation encoding="application/x-tex">q</annotation></semantics></math></span> and the note <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>d</mi></mrow><annotation encoding="application/x-tex">d</annotation></semantics></math></span>. 1 means the same direction, 0 means unrelated, and numbers a
+little below 0 occur too. The runtime already scales every list to length 1, so multiplying and adding is enough.</p>
 </div></aside>
+<p>The page marks the question with <code>&quot;prompt_variant&quot;: &quot;query&quot;</code> and the notes with <code>&quot;passage&quot;</code>. Some embedding models, for example
+nomic-embed-text, want a different lead-in for the two, and the runtime then adds it. For MiniLM it changes nothing.</p>
+</div></section>
+<h2 id="why-not-simply-use-the-chat-model">Why not simply use the chat model?</h2>
+<p>The runtime also answers with a chat model, but then the model does not really run. It only takes the stored numbers of each
+token and averages them. That is quick and rough. We asked both &quot;What should I do in the garden?&quot;:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Model</th>
+<th>First note</th>
+<th>Score of the note about the tomato plants</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>all-MiniLM-L6-v2</td>
+<td>Remember to water the tomato plants every evening.</td>
+<td>0.382, first place</td>
+</tr>
+<tr>
+<td>Qwen2.5 0.5B, a chat model</td>
+<td>The flight to Lisbon leaves at 7:40 from gate 12.</td>
+<td>0.413, seventh of eight</td>
+</tr>
+</tbody>
+</table></div>
+<p>In small tests on Linux with 16 pairs of question and text, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-05_201737Z_runtime-embed_8576f21/RUN.md" rel="noopener noreferrer" class="src-link">MiniLM</a>
+put the right text first each time. The averaged numbers of
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-30_074833Z_runtime-embeddings_4bf28a3/RUN.md" rel="noopener noreferrer" class="src-link">Gemma 3 4B</a>, a much bigger chat model, did so 11 times. The results stand in the
+logs of the two runs.</p>
+<h2 id="limits-in-the-code">Limits in the code</h2>
+<div class="table-wrap"><table class="fields"><thead><tr><th>Constant</th><th>Value in the code</th><th>Meaning (from the source comment)</th><th>File</th></tr></thead><tbody><tr><td><code>MAX_BATCH_TEXTS</code></td><td><code>128</code></td><td>Maximum number of texts in one embeddings/rerank call (<code>CWE-400</code>).</td><td><a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-runtime/src/embed_rerank.rs#L41"><code>nexus-runtime/src/embed_rerank.rs</code></a></td></tr><tr><td><code>MAX_TEXT_BYTES</code></td><td><code>32 * 1024</code></td><td>Maximum bytes for one text input (<code>CWE-400</code>).</td><td><a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-runtime/src/embed_rerank.rs#L43"><code>nexus-runtime/src/embed_rerank.rs</code></a></td></tr></tbody></table></div>
+<aside class="callout honest"><p class="callout-title">What to know</p><div class="callout-body">
+<ul>
+<li><strong>Long texts are cut without a warning.</strong> MiniLM reads only the first 512 tokens of a text. Split long notes.</li>
+<li><strong>Compare only lists made by the same model.</strong> Scores of different models mean different things.</li>
+<li>The page takes at most 64 notes with 1,000 characters each and stores nothing. After a reload you embed again.</li>
+<li>MiniLM was made for English and ignores capital letters. For other languages you need another model.</li>
+<li>An embedding model cannot chat. The runtime refuses such a question.</li>
+</ul>
+</div></aside>
+<p>Next: <a href="../examples/semantic-search.html">the example page with the whole source</a>, or
+<a href="../learn/memory-and-learning.html">search with memory and documents</a>.</p>
 
 </article>
 
-<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../tutorials/mid-prompt-injection.html"><span>Previous</span>Change the question mid-answer</a><a class="pager-next" href="../tutorials/sweep-long-documents.html"><span>Next</span>Answer questions over long documents</a></nav>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../tutorials/mid-prompt-injection.html"><span>Previous</span>Change the question while the answer is being written</a><a class="pager-next" href="../tutorials/sweep-long-documents.html"><span>Next</span>Ask a question about a very long document</a></nav>
 </main>
-<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l3"><a href="#step-1">1. Embed some text</a></li><li class="toc-l3"><a href="#step-2">2. Queries and passages</a></li><li class="toc-l3"><a href="#step-3">3. Rank in the browser</a></li><li class="toc-l2"><a href="#the-math">The math</a></li><li class="toc-l2"><a href="#our-result">Our result</a></li></ul></nav>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#what-you-need">What you need</a></li><li class="toc-l3"><a href="#step-1">1. Get a model made for search</a></li><li class="toc-l3"><a href="#step-2">2. Turn text into numbers</a></li><li class="toc-l3"><a href="#step-3">3. Open the search page</a></li><li class="toc-l3"><a href="#step-4">4. See how the page ranks</a></li><li class="toc-l2"><a href="#why-not-simply-use-the-chat-model">Why not simply use the chat model?</a></li><li class="toc-l2"><a href="#limits-in-the-code">Limits in the code</a></li></ul></nav>
 </div>
 <footer class="foot">
   <div class="foot-in">
@@ -179,6 +198,5 @@ Cosine scores from different models are not comparable.</p>
   <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
 </dialog>
 <script type="module" src="../assets/site.js"></script>
-<script type="module" src="../assets/live.js"></script>
 </body>
 </html>

@@ -188,6 +188,18 @@ function renderKvTable(tbody, pairs) {
 
 /* ---------------------------------------------------------------- 1-3. Five Runtime GET Probes */
 
+/**
+ * Request headers with the management token, when the reader typed one.
+ * SECURITY: the token is read into memory only for this one request, goes to the checked loopback address only, and is
+ * never stored, shown or put into a URL (CWE-312, CWE-598).
+ * @param {Record<string,string>} base headers that are sent in any case
+ * @returns {Record<string,string>}
+ */
+function withToken(base = {}) {
+  const tok = $('mgmtToken').value.trim();
+  return tok ? { ...base, Authorization: `Bearer ${tok}` } : base;
+}
+
 /** Queries /api/version, /api/tags, /v1/nexus/direct-load, /v1/nexus/retrieval/settings, and /v1/nexus/swarm/status. */
 async function inspectAllRuntimeEndpoints() {
   const connEl = $('connStatus');
@@ -205,7 +217,8 @@ async function inspectAllRuntimeEndpoints() {
   const [verRes, tagsRes, dlRes, retRes, swarmRes] = await Promise.allSettled([
     requestJson(`${base}/api/version`),
     requestJson(`${base}/api/tags`),
-    requestJson(`${base}/v1/nexus/direct-load`),
+    // This answer names folders of the computer, so a runtime with a management token asks for it (CWE-200).
+    requestJson(`${base}/v1/nexus/direct-load`, { headers: withToken() }),
     requestJson(`${base}/v1/nexus/retrieval/settings`),
     requestJson(`${base}/v1/nexus/swarm/status`),
   ]);
@@ -422,10 +435,7 @@ $('runTune').addEventListener('click', async () => {
     body.preferred_mode = modeRaw;
   }
 
-  const headers = { 'Content-Type': 'application/json' };
-  // SECURITY: token is read into memory only for the request header and never stored or printed (CWE-312).
-  const tok = $('mgmtToken').value.trim();
-  if (tok) headers.Authorization = `Bearer ${tok}`;
+  const headers = withToken({ 'Content-Type': 'application/json' });
 
   $('runTune').disabled = true;
   say(statusEl, `Posting roofline preflight (${modelSizeB}B @ ${targetTps} tok/s, ${ramGb} GB RAM budget)…`);
@@ -455,13 +465,13 @@ $('runTune').addEventListener('click', async () => {
 
 /* ---------------------------------------------------------------- Localhost Origin Guard */
 
-// nexus-runtime only answers browser pages from http://127.0.0.1 or http://localhost (NIST SC-7).
-// When opened on the public site or from file://, instruct the user clearly instead of failing silently.
+// The runtime's CORS header allows only pages served from http://127.0.0.1 or http://localhost (NIST SC-7). On any other
+// origin (the public website, or a file:// page) the browser keeps the answers from the page, so explain how to run it.
 const servedLocally = ['127.0.0.1', 'localhost'].includes(location.hostname) && location.protocol === 'http:';
 if (!servedLocally) {
   say(
     $('connStatus'),
-    'This copy is not served from your own computer, so nexus-runtime will refuse browser CORS requests. Serve this folder locally (for example: python3 -m http.server 8080 --bind 127.0.0.1) and open http://127.0.0.1:8080/.',
+    "This copy of the page is not served from your own computer, so the browser will not show it the runtime's answers. Download this folder and serve it locally, for example: python3 -m http.server 8080 --bind 127.0.0.1, then open http://127.0.0.1:8080/",
     'bad',
   );
 } else {

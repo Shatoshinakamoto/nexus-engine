@@ -160,7 +160,7 @@ impl AppOptions {
         AppOptions {
             data_root,
             separate_data_dir: false,
-            version: format!("{} ({})", env!("CARGO_PKG_VERSION"), env!("NEXUS_BUILD_ID")),
+            version: format!("{} ({})", env!("CARGO_PKG_VERSION"), crate::BUILD_ID),
             shell_version: String::new(),
             versions: json!({}),
             extra_program_dirs: Vec::new(),
@@ -636,6 +636,12 @@ impl Fetcher for OfflineFetcher {
 
 /* ------------------------------------------------------------------ the app */
 
+fn yield_now_ms() -> u64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |d| u64::try_from(d.as_millis()).unwrap_or(u64::MAX))
+}
+
 /// The running app: stores, services, chat, downloads and the bridge.
 pub struct App {
     layout: DataLayout,
@@ -653,6 +659,8 @@ pub struct App {
     /// The supervisor's host, kept for tests that call it directly.
     #[cfg(test)]
     host: Arc<AppHost>,
+    /// HWOPT-02 (CCR-1): tracks window focus and UI input timestamps so background work yields.
+    foreground_yield: crate::foreground_yield::ForegroundYieldGate,
     closed: AtomicBool,
 }
 
@@ -849,6 +857,7 @@ impl App {
             home: opts.home.clone(),
             #[cfg(test)]
             host,
+            foreground_yield: crate::foreground_yield::ForegroundYieldGate::default(),
             closed: AtomicBool::new(false),
         }))
     }
@@ -883,10 +892,30 @@ impl App {
         method: &str,
         payload: Value,
     ) -> Result<Value, String> {
+        // HWOPT-02 (CCR-1): only count authenticated app-window calls as UI input.
+        if sender_ok {
+            self.notify_ui_input();
+        }
         self.bridge
             .dispatch(sender_ok, method, payload)
             .await
             .map_err(|e| e.message)
+    }
+
+    /// Records whether the main window currently has OS focus (HWOPT-02, CCR-1).
+    pub fn set_window_focused(&self, focused: bool) {
+        self.foreground_yield.set_window_focused(focused);
+    }
+
+    /// Records a UI interaction timestamp so background slots yield immediately (HWOPT-02, CCR-1).
+    pub fn notify_ui_input(&self) {
+        self.foreground_yield.notify_ui_input(yield_now_ms());
+    }
+
+    /// Returns the allowed background concurrency slots at the current time (HWOPT-02, CCR-1).
+    pub fn background_slot_budget(&self, base_slots: usize) -> usize {
+        self.foreground_yield
+            .background_slot_budget(yield_now_ms(), base_slots)
     }
 
     /// Slows health checks while the window is hidden or minimised.

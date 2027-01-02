@@ -131,7 +131,8 @@ request, so a recompute after preemption reuses it again. Unlike the prefix cach
 id, so one client cannot reuse or time another's conversation. Entries expire, are bounded by count
 (`NEXUS_LINGER_SESSIONS`, default 4, at most 16) and tokens (`NEXUS_LINGER_TOKENS`, default 65536), and are dropped
 whenever weights, adapters or gates change. SSM and hybrid models, session adapters and picture prompts do not
-linger (their state cannot be cut back to a shared prefix).
+linger (their state cannot be cut back to a shared prefix). In zero-retention ephemeral mode nothing lingers: the
+request is answered as usual, without `nexus_linger`.
 
 **Rewind and branch (`MPX-11`).** `POST /v1/nexus/sessions/{id}/rewind` takes `messages` (rendered with the
 model's chat template) or `prompt` (raw text). The route tokenizes it and queues a rewind; at the next step boundary
@@ -202,10 +203,12 @@ This follows the project's secure-coding rules; it is not a formal compliance as
 
 ## 4. How to use it
 
+Every request with a JSON body needs the header `Content-Type: application/json`; without it the runtime answers 415.
 Open an injectable stream (any of `/v1/chat/completions`, `/api/chat`, `/api/generate`) as before:
 
 ```bash
-curl -N http://127.0.0.1:11436/api/chat -d '{"model":"qwen","stream":true,"nexus_inject":true,
+curl -N http://127.0.0.1:11436/api/chat -H 'Content-Type: application/json' \
+  -d '{"model":"qwen","stream":true,"nexus_inject":true,
   "messages":[{"role":"user","content":"Reply with only the word HELLO."}]}'
 # first line: {"nexus_session":"<32 hex>", ...}
 ```
@@ -213,7 +216,7 @@ curl -N http://127.0.0.1:11436/api/chat -d '{"model":"qwen","stream":true,"nexus
 Queue a follow-up that is answered after this answer, in the same stream:
 
 ```bash
-curl http://127.0.0.1:11436/v1/nexus/sessions/<id>/inject \
+curl http://127.0.0.1:11436/v1/nexus/sessions/<id>/inject -H 'Content-Type: application/json' \
   -d '{"content":"Now reply with only the word BANANA.","when":"after_answer"}'
 # -> 202 {"queued_tokens":n,"when":"after_answer","extend_tokens":0}
 # stream: ...HELLO, then {"nexus_follow_up":{"tokens":2,"at_bytes":5,"at_chars":5}}, then BANANA
@@ -222,9 +225,9 @@ curl http://127.0.0.1:11436/v1/nexus/sessions/<id>/inject \
 Add context and keep going (fresh budget), or just let the answer run longer:
 
 ```bash
-curl http://127.0.0.1:11436/v1/nexus/sessions/<id>/inject \
+curl http://127.0.0.1:11436/v1/nexus/sessions/<id>/inject -H 'Content-Type: application/json' \
   -d '{"content":"Also cover the Windows case.","as":"context"}'
-curl http://127.0.0.1:11436/v1/nexus/sessions/<id>/inject \
+curl http://127.0.0.1:11436/v1/nexus/sessions/<id>/inject -H 'Content-Type: application/json' \
   -d '{"content":" (continued)","as":"text","extend_tokens":512}'
 ```
 
@@ -283,7 +286,7 @@ the composer without rolling back already-emitted tokens.
 Late tool result (`MPX-8`): the model answers with a tool call, the client runs the tool and queues the result:
 
 ```bash
-curl http://127.0.0.1:11436/v1/nexus/sessions/<id>/inject \
+curl http://127.0.0.1:11436/v1/nexus/sessions/<id>/inject -H 'Content-Type: application/json' \
   -d '{"content":"{\"city\": \"Paris\", \"temp_c\": 21}","as":"tool_result","when":"after_answer"}'
 # stream: <tool_call>{"name": "get_weather", ...}</tool_call>, then nexus_follow_up, then
 # "The current temperature in Paris is 21 degrees Celsius."
@@ -295,7 +298,7 @@ Ollama `tool` message after the answer so far.
 Live parameter update (`MPX-9`): while the list is being written, end it after item 5 and ban a token:
 
 ```bash
-curl http://127.0.0.1:11436/v1/nexus/sessions/<id>/params \
+curl http://127.0.0.1:11436/v1/nexus/sessions/<id>/params -H 'Content-Type: application/json' \
   -d '{"stop":["\n6."],"logit_bias":{"18":-100},"temperature":0.7}'
 # 202 {"params":"queued","when":"now"}; fields: temperature, top_k, top_p, repetition_penalty (or
 # repeat_penalty), stop ([] clears), logit_bias ({} clears), when ("now" | "boundary")
@@ -311,10 +314,12 @@ mode) streams refuse it with `400 unsupported_in_restart_mode`. An update can be
 Hot session (`MPX-10`): keep the answer's KV, then resume it with the next turn:
 
 ```bash
-curl http://127.0.0.1:11436/api/chat -d '{"model":"qwen2.5-0.5b","stream":false,"nexus_linger_secs":120,
+curl http://127.0.0.1:11436/api/chat -H 'Content-Type: application/json' \
+  -d '{"model":"qwen2.5-0.5b","stream":false,"nexus_linger_secs":120,
   "messages":[{"role":"user","content":"<long text> Which station logged the most rain?"}]}'
 # ... "nexus_linger":{"id":"3f9c...","tokens":674,"expires_in_secs":120}
-curl http://127.0.0.1:11436/api/chat -d '{"model":"qwen2.5-0.5b","stream":false,"nexus_resume":"3f9c...",
+curl http://127.0.0.1:11436/api/chat -H 'Content-Type: application/json' \
+  -d '{"model":"qwen2.5-0.5b","stream":false,"nexus_resume":"3f9c...",
   "messages":[{"role":"user","content":"<long text> ..."},{"role":"assistant","content":"<answer>"},
               {"role":"user","content":"And which was the warmest?"}]}'
 # ... "nexus_resumed_tokens":674   (time to first token 0.55 s instead of 14 s on Qwen 2.5 0.5B, same answer)
@@ -333,7 +338,8 @@ Rewind (`MPX-11`): edit the question while it is being answered. The stream's fi
 `nexus_rewind_url` and `nexus_branch_url`:
 
 ```bash
-curl http://127.0.0.1:11436/v1/nexus/sessions/<id>/rewind -d '{"messages":[
+curl http://127.0.0.1:11436/v1/nexus/sessions/<id>/rewind -H 'Content-Type: application/json' \
+  -d '{"messages":[
   {"role":"user","content":"<long text> Which station was the warmest?"}]}'
 # 202 {"rewind":"queued","prompt_tokens":648}
 # stream: {"nexus_rollback":{"tokens":0,...}} then the new answer; final frame "nexus_rewinds":1
@@ -342,7 +348,8 @@ curl http://127.0.0.1:11436/v1/nexus/sessions/<id>/rewind -d '{"messages":[
 Branch: try an addition without disturbing the running answer:
 
 ```bash
-curl http://127.0.0.1:11436/v1/nexus/sessions/<id>/branch -d '{"content":"Answer in French.","as":"user_turn"}'
+curl http://127.0.0.1:11436/v1/nexus/sessions/<id>/branch -H 'Content-Type: application/json' \
+  -d '{"content":"Answer in French.","as":"user_turn"}'
 # 200 {"response":"...","done":true,"done_reason":"stop","nexus_branch":{"from_tokens":653,"resumed_tokens":653}}
 ```
 
@@ -357,15 +364,18 @@ Through the proxy, use `/api/nexus/sessions/<id>/rewind` and `/branch` (runtime 
 Several authors and a context feed (`MPX-12`). The stream's first line carries `nexus_authors_url`:
 
 ```bash
-curl http://127.0.0.1:11436/v1/nexus/sessions/<id>/authors -d '{"label":"Ana"}'
+curl http://127.0.0.1:11436/v1/nexus/sessions/<id>/authors -H 'Content-Type: application/json' \
+  -d '{"label":"Ana"}'
 # 201 {"author_id":"9be1...","label":"Ana","feed":false,"inject_url":"/v1/nexus/authors/9be1.../inject"}
-curl http://127.0.0.1:11436/v1/nexus/sessions/<id>/authors -d '{"label":"notes","feed":true}'
+curl http://127.0.0.1:11436/v1/nexus/sessions/<id>/authors -H 'Content-Type: application/json' \
+  -d '{"label":"notes","feed":true}'
 # Ana (given only her id) asks a question for after the answer:
-curl http://127.0.0.1:11436/v1/nexus/authors/9be1.../inject \
+curl http://127.0.0.1:11436/v1/nexus/authors/9be1.../inject -H 'Content-Type: application/json' \
   -d '{"content":"What is the capital of France? Answer in one word.","when":"after_answer"}'
 # 202 {"queued_tokens":25,"when":"after_answer","author":"Ana","as":"user_turn"}
 # The feed adds context while the model writes:
-curl http://127.0.0.1:11436/v1/nexus/authors/<feed id>/inject -d '{"content":"The reader only needs the numbers up to ten."}'
+curl http://127.0.0.1:11436/v1/nexus/authors/<feed id>/inject -H 'Content-Type: application/json' \
+  -d '{"content":"The reader only needs the numbers up to ten."}'
 # Revoke Ana:
 curl -X DELETE http://127.0.0.1:11436/v1/nexus/sessions/<id>/authors/9be1...    # 204
 ```
@@ -376,7 +386,8 @@ for runtime and Ollama-served streams.
 Context compaction (`MPX-13`), on any chat or generate route of the runtime, or through the proxy for runtime models:
 
 ```bash
-curl -N http://127.0.0.1:11436/api/generate -d '{"model":"qwen2.5-0.5b","stream":true,
+curl -N http://127.0.0.1:11436/api/generate -H 'Content-Type: application/json' \
+  -d '{"model":"qwen2.5-0.5b","stream":true,
   "prompt":"<a long text>","options":{"num_predict":4000},
   "nexus_compact":{"keep_head":256,"keep_tail":8192}}'
 # ... {"nexus_compacted":{"tokens":<answer tokens so far>,"dropped":<n>,"kept":8448,"lossy":true}, ...}
@@ -392,7 +403,8 @@ for (at, c) in inj.compactions() { /* at = answer tokens so far, c.dropped / c.k
 Think longer (`MPX-7`), on any chat or generate route of the runtime, or through the proxy for runtime models:
 
 ```bash
-curl -N http://127.0.0.1:11436/api/chat -d '{"model":"qwen3-0.6b","stream":true,
+curl -N http://127.0.0.1:11436/api/chat -H 'Content-Type: application/json' \
+  -d '{"model":"qwen3-0.6b","stream":true,
   "nexus_min_think_tokens":1024,"options":{"num_predict":2048},
   "messages":[{"role":"user","content":"How many r are in strawberry?"}]}'
 # ... <think> ... \nWait, ... </think> answer; last line: {"done":true, ..., "nexus_think":{"tokens":1031,"cues":2}}
@@ -401,17 +413,20 @@ curl -N http://127.0.0.1:11436/api/chat -d '{"model":"qwen3-0.6b","stream":true,
 Thinking cap (`BML-11`), same routes; here the model must answer after at most 256 thinking tokens:
 
 ```bash
-curl -N http://127.0.0.1:11436/v1/chat/completions -d '{"model":"qwen3-0.6b","stream":true,
+curl -N http://127.0.0.1:11436/v1/chat/completions -H 'Content-Type: application/json' \
+  -d '{"model":"qwen3-0.6b","stream":true,
   "nexus_max_think_tokens":256,"max_tokens":1024,
   "messages":[{"role":"user","content":"How many minutes from 9:40 to 13:15?"}]}'
 # final chunk: "nexus_think":{"tokens":256,"cues":0,"capped":1}
 ```
 
 The same for a client that speaks Anthropic's Messages API and sends a fixed thinking budget. The route is off until it
-is enabled (`POST /v1/nexus/dialects`, see [nexus-runtime](nexus-runtime.md)):
+is enabled (`POST /v1/nexus/dialects`, with the management token when the runtime has one; see
+[nexus-runtime](nexus-runtime.md)):
 
 ```bash
-curl http://127.0.0.1:11436/v1/messages -d '{"model":"qwen3-0.6b","max_tokens":1024,
+curl http://127.0.0.1:11436/v1/messages -H 'Content-Type: application/json' \
+  -d '{"model":"qwen3-0.6b","max_tokens":1024,
   "thinking":{"type":"enabled","budget_tokens":256},
   "messages":[{"role":"user","content":"How many minutes from 9:40 to 13:15?"}]}'
 # "nexus_think":{"tokens":256,"cues":0,"capped":1} in a reply that is not streamed; absent when nothing could be capped
@@ -427,7 +442,8 @@ A gateway in front of the runtime sends the same wish as a header on `/v1/chat/c
 [9router gateway](router9.md) does this for its Claude-style, Gemini and OpenAI-style clients:
 
 ```bash
-curl http://127.0.0.1:11436/api/chat -H 'x-nexus-think-budget: 256' -d '{"model":"qwen3-0.6b","stream":false,
+curl http://127.0.0.1:11436/api/chat -H 'Content-Type: application/json' \
+  -H 'x-nexus-think-budget: 256' -d '{"model":"qwen3-0.6b","stream":false,
   "options":{"num_predict":1024},
   "messages":[{"role":"user","content":"How many minutes from 9:40 to 13:15?"}]}'
 # "nexus_think":{"tokens":256,"cues":0,"capped":1}
