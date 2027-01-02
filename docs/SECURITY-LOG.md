@@ -20,6 +20,16 @@
 - **Dependencies:** no crate added or raised. Two model files, pinned by SHA-256, safetensors only.
 - **Verification:** [`2026-12-26_205813Z`](../HistoryTest/runs/2026-12-26_205813Z_media-tools_d7255f7/RUN.md) (library and code audit), [`2026-12-26_210743Z`](../HistoryTest/runs/2026-12-26_210743Z_media-tools-real_d7255f7/RUN.md) (real models), [`2026-12-26_212432Z`](../HistoryTest/runs/2026-12-26_212432Z_media-tools_d31b180/RUN.md) (with the provider switch)
 
+## 2027-01-02 - The desktop window can run media tools
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (CWE-22, CWE-79, CWE-400, CWE-915 considered)
+- **Severity:** not applicable
+- **Affected:** `claude-ui`, `claude-rust` bridge: four new actions that reach `/v1/nexus/media/*` of the local runtime
+- **What changed:** the window may list the tools and start, read and cancel a job
+- **Why it is secure now:** only documented keys are passed on, a job id has one shape, files are the ones the person
+  picked (16 MiB), and the runtime checks the whole flow, marks results and gates pictures and text as before
+- **Verification:** see the run in the changelog's folder list (`HistoryTest/`)
+
 ## 2026-12-26 — NEXUS Desktop: updates wait for work, a daily look that is off until turned on, stored files come through a fixed list of kinds (LTX-X6, LTX-D2)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-22, CWE-79, CWE-359, CWE-367

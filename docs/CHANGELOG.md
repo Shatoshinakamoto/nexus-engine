@@ -9,6 +9,13 @@
   The one that searches the folder only after the person agrees is kept, which is the one the setup page uses.
 - Two imports of the model hub tests, and the security reference in the first lines of four files.
 
+## 2027-01-02 - Studio can edit sound and pictures (DSV-50 to DSV-57)
+
+### Added
+- NEXUS Desktop, Studio page: a card for the [media tools](features/media-tools.md). Pick a tool, choose the file, run it
+  on this computer. Four bridge actions (`mediaTools`, `mediaFlowRun`, `mediaFlowJob`, `mediaFlowCancel`) in both
+  `claude-ui` and `claude-rust`.
+
 ## 2026-12-26 - Media tools: edit sound, speech and pictures on your own computer (DSV-50, DSV-51, DSV-53 to DSV-57)
 
 ### Added

@@ -135,6 +135,11 @@ nexus-runtime serve --models-dir "$NEXUS_REAL_MODELS"
 
 `whisper-tiny` is small and makes mistakes. A larger Whisper folder (`whisper-...`) gives better text and better dubbing.
 
+**In NEXUS Desktop:** open **Studio**, card **Edit sound and pictures**. Pick a tool, choose the file, press Run. The
+result is in the stored files at the end of the page; texts (words with their numbers, captions, clips, cut list) appear
+in the card. The card is not shown while the runtime is stopped. Files can have 16 MiB together. Tools that need words
+write them down first, and "Edit by text" also gives its cut list.
+
 Run a flow:
 
 ```bash
@@ -192,7 +197,8 @@ Both are safetensors files, so no Python pickle is read. They are written in Rus
 - Word times come from the attention of the model and are usually within 0.1 s; a word next to a long pause can be worse.
 - Sound can be up to 10 minutes long. A video file is not edited: use the cut list in a video editor.
 - `mix`, `level` and `clean` work on the whole recording, not on a part of it.
-- There is no page in NEXUS Desktop yet.
+- The desktop card runs one tool at a time. Joined flows of your own still go through the routes above. Dubbing with
+  your own lines has no form in the card.
 - A provider computer can run these tools for others: start the runtime with `--profile p2p-ai --p2p-media`
   ([P2P-AI profile](p2p-ai-profile.md)). There the files travel inside the request and no result is kept.
 
