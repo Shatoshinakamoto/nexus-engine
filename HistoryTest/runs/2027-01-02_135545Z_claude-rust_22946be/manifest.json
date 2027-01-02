@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "df73e301c05ddf1804b20a969f3de707ac91f07d2abd3d25eed2a1dae52975aa",
+   "size": 1559
+  },
+  "command.txt": {
+   "sha256": "4f08df7cb692f869ebd51118725bac6b44eeb9d7aaa707bc91658dd1ccf61adc",
+   "size": 83
+  },
+  "environment.md": {
+   "sha256": "4c65459321bfec9835530533cbefcda02e5eccd65538f1666b39fcdadc201389",
+   "size": 201
+  },
+  "logs/output.log": {
+   "sha256": "755ad0f6d1e242badb510447dc1ed3bbcfdd6b999b87849d22d4f9853235b78f",
+   "size": 94032
+  },
+  "results/summary.nxs": {
+   "sha256": "481463335021eb9938947dc3cfc1a7abc1f0b318b93f4c9da831f7d9c161d8fd",
+   "size": 413
+  },
+  "results/summary.txt": {
+   "sha256": "b7dc36fcdfa109805452a8844de2434703273a004f56d4456d2f71890ca4026e",
+   "size": 254
+  }
+ },
+ "previous": {
+  "manifest_sha256": "2b7c7a23f08077700adef511fbc57e3abac8d2622d7e9253f6fa6220836127dc",
+  "run_id": "2027-01-02_134937Z_claude-ui_6897a1a"
+ },
+ "run": {
+  "area": "claude-rust",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "22946becaba60ed1d78abd26fd7e0a5c670753d4",
+  "count_unit": "tests",
+  "date_utc": "2027-01-02T13:55:45Z",
+  "dirty": false,
+  "duration_s": 112.7,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2027-01-02_135545Z_claude-rust_22946be",
+  "kind": "other",
+  "machine": "cloud",
+  "passed": 51,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "secret": 1
+   }
+  },
+  "requested_by": "easy-use-ui",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Desktop job on the corrected joint base, after fixes",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

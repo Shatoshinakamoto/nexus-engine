@@ -3099,3 +3099,6 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2027-01-02_134736Z_claude-ui_6897a1a,2027-01-02T13:47:36Z,claude-ui,6897a1a,,cloud container,pass,1039,0,2,Interface tests after waves 625-637
 2027-01-02_134816Z_claude-ui_6897a1a,2027-01-02T13:48:16Z,claude-ui,6897a1a,,cloud container,fail,0,1,0,Browser test after waves 625-637
 2027-01-02_134937Z_claude-ui_6897a1a,2027-01-02T13:49:37Z,claude-ui,6897a1a,,cloud container,pass,,,,Keyboard walk after waves 625-637
+2027-01-02_135545Z_claude-rust_22946be,2027-01-02T13:55:45Z,claude-rust,22946be,,cloud container,pass,51,0,0,"Desktop job on the corrected joint base, after fixes"
+2027-01-02_135738Z_claude-ui_22946be,2027-01-02T13:57:38Z,claude-ui,22946be,,cloud container,pass,,,,"Browser test, light flows again"
+2027-01-02_150816Z_e2e_22946be,2027-01-02T15:08:16Z,e2e,22946be,,cloud container,pass,,,,End-to-end tiers 1 and 2 on the corrected joint base
