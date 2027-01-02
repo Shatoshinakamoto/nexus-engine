@@ -395,7 +395,9 @@ impl HardwareFile {
                         // `UsageFacts::check` guarantees 0 < wall_ms and bounded counts, so this is finite. The
                         // same definition as `score::UsageView::tokens_per_second`.
                         #[allow(clippy::cast_precision_loss)]
-                        speeds.push(u.completion_tokens as f64 * 1000.0 / u.wall_ms as f64);
+                        if !u.repeated_prompt() {
+                            speeds.push(u.completion_tokens as f64 * 1000.0 / u.wall_ms as f64);
+                        }
                         if let Some(m) = u.peak_memory_mib {
                             let p = peak.entry(v.key).or_default();
                             *p = (*p).max(m);
@@ -631,6 +633,9 @@ mod tests {
             completion_tokens: tokens,
             first_token_ms_p50: None,
             peak_memory_mib: peak,
+            run_state: None,
+            cached_prompt_tokens: None,
+            min_free_memory_mib: None,
         })
     }
     fn card(seed: u8, class: &str, expires: &str, rs: &[&HostResult]) -> Verified<HostCard> {

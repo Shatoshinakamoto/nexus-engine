@@ -9,6 +9,12 @@
   The one that searches the folder only after the person agrees is kept, which is the one the setup page uses.
 - Two imports of the model hub tests, and the security reference in the first lines of four files.
 
+## 2027-01-02 — Benchmark records say when speed came from the prompt cache (VID-7)
+
+- `nexus-bench` result records may carry `run_state`, `cached_prompt_tokens` and `min_free_memory_mib`. A run with
+  more than half of its prompt from the cache is marked and left out of median speeds; a "cold" run that claims cached
+  tokens is refused. Older records are unchanged. No runner fills these fields in yet.
+
 ## 2026-12-26 - Media recipes, a media queue for the assistant, a recipe gallery in Studio, licence checks for media models, and room for a picture before it is refused (LTX-D1, E6, E7, E12 to E15, E26, E34)
 
 ### Added

@@ -24,7 +24,7 @@ use sha2::{Digest, Sha256};
 
 use crate::normalize::gap_closed;
 use crate::profile::Profiles;
-use crate::record::{from_micro, ImportTier, UsageFacts, VerifiedImport, VerifiedResult};
+use crate::record::{from_micro, ImportTier, RunState, UsageFacts, VerifiedImport, VerifiedResult};
 use crate::registry::{MetricKind, Registry};
 
 /// Most observations one model may bring to one scoring run (CWE-400).
@@ -131,6 +131,13 @@ pub struct UsageView {
     pub first_token_ms_p50: Option<u64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub peak_memory_mib: Option<u64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub run_state: Option<RunState>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub min_free_memory_mib: Option<u64>,
+    /// The run mostly measured the prompt cache (see [`UsageFacts::repeated_prompt`]).
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub repeated_prompt: bool,
 }
 
 impl UsageView {
@@ -165,6 +172,9 @@ impl UsageView {
                 .map(|s| toks / s),
             first_token_ms_p50: facts.first_token_ms_p50,
             peak_memory_mib: facts.peak_memory_mib,
+            run_state: facts.run_state,
+            min_free_memory_mib: facts.min_free_memory_mib,
+            repeated_prompt: facts.repeated_prompt(),
         })
     }
 }
@@ -452,8 +462,9 @@ pub struct ValueView {
     /// Type score points per GiB of that peak memory, one decimal.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub score_per_gib: Option<f64>,
-    /// Median generated tokens per second over the runs.
-    pub tokens_per_second: f64,
+    /// Median generated tokens per second over the runs that did not repeat a cached prompt.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub tokens_per_second: Option<f64>,
     /// Median generated tokens per solved item over the runs that report it.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub tokens_per_solved: Option<f64>,
@@ -488,7 +499,11 @@ fn value_view(benchmarks: &[BenchmarkScore], types: &[TypeScore]) -> Option<Valu
     let per_gib = peak
         .filter(|m| *m > 0)
         .map(|m| (f64::from(t.score) / (m as f64 / 1024.0) * 10.0).round() / 10.0);
-    let mut tps: Vec<f64> = used.iter().map(|u| u.tokens_per_second).collect();
+    let mut tps: Vec<f64> = used
+        .iter()
+        .filter(|u| !u.repeated_prompt)
+        .map(|u| u.tokens_per_second)
+        .collect();
     let mut solved: Vec<f64> = used.iter().filter_map(|u| u.tokens_per_solved).collect();
     let hardware: BTreeSet<String> = used.iter().map(|u| u.hardware.clone()).collect();
     Some(ValueView {
@@ -497,7 +512,7 @@ fn value_view(benchmarks: &[BenchmarkScore], types: &[TypeScore]) -> Option<Valu
         hardware: hardware.into_iter().collect(),
         peak_memory_mib: peak,
         score_per_gib: per_gib,
-        tokens_per_second: median(&mut tps)?,
+        tokens_per_second: median(&mut tps),
         tokens_per_solved: median(&mut solved),
     })
 }

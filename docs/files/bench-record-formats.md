@@ -29,7 +29,7 @@ the signing domain. A signed result can travel with its model or adapter in a co
 | `item_scores_micro` | int array, optional | ≤ 20,000 and exactly `n_items` long when present |
 | `hardware` | string | hardware class id (`cpu-avx2-16g`, `gpu-24g`) |
 | `created_at` | string | `YYYY-MM-DDTHH:MM:SSZ` |
-| `usage` | object, optional | speed and usage facts (NBS-12), signed with the record, never scored: `wall_ms` 1..30 days in ms, `prompt_tokens` and `completion_tokens` ≤ 10^12, optional `first_token_ms_p50` ≤ 30 days, optional `peak_memory_mib` 1..64 TiB; unknown keys refused |
+| `usage` | object, optional | speed and usage facts (NBS-12), signed with the record, never scored: `wall_ms` 1..30 days in ms, `prompt_tokens` and `completion_tokens` ≤ 10^12, optional `first_token_ms_p50` ≤ 30 days, optional `peak_memory_mib` 1..64 TiB; VID-7, all optional: `run_state` (`cold` or `warm`), `cached_prompt_tokens` (at most `prompt_tokens`, and 0 in a cold run), `min_free_memory_mib`; unknown keys refused, so a build older than VID-7 refuses a record that carries them. A run with more than half of its prompt from the cache is marked "cached prompt" and left out of the median speeds. These are the runner's claims: NEXUS does not fill them in itself yet |
 | `sig` | object | hybrid signature |
 
 ## `nexus-bench-host-v1` (host card: a node's own results on its hardware; NBS-43)

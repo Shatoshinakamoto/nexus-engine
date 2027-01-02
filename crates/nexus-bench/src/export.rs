@@ -123,7 +123,7 @@ impl ScoresFile {
                     })
                     .collect(),
                 score_per_gib: all.value.as_ref().and_then(|v| v.score_per_gib),
-                tokens_per_second: all.value.as_ref().map(|v| v.tokens_per_second),
+                tokens_per_second: all.value.as_ref().and_then(|v| v.tokens_per_second),
             });
         }
         Ok(Self {

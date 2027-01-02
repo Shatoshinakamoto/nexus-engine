@@ -188,10 +188,15 @@ pub fn block(reg: &Registry, r: &Report, nearest: &[&Report]) -> String {
                 .get(&b.benchmark)
                 .map_or(b.benchmark.as_str(), |x| x.title.as_str());
             s.push_str(&format!(
-                "| {} | {} | {:.1} | {:.0} | {} | {:.0} s |\n",
+                "| {} | {} | {:.1}{} | {:.0} | {} | {:.0} s |\n",
                 esc(title, 80),
                 esc(&u.hardware, 48),
                 u.tokens_per_second,
+                if u.repeated_prompt {
+                    " (cached prompt)"
+                } else {
+                    ""
+                },
                 u.tokens_per_item,
                 u.tokens_per_solved
                     .map_or("-".into(), |t| format!("{t:.0}")),
@@ -202,7 +207,7 @@ pub fn block(reg: &Registry, r: &Report, nearest: &[&Report]) -> String {
         if let Some(v) = &r.value {
             // Value view (NBS-12): score against memory and speed, never part of the score.
             s.push_str(&format!(
-                "Value: type score {} ({}){}, median {:.1} tokens per second on {}.\n\n",
+                "Value: type score {} ({}){}{} on {}.\n\n",
                 v.score,
                 esc(&v.signature, 16),
                 match (v.score_per_gib, v.peak_memory_mib) {
@@ -210,7 +215,9 @@ pub fn block(reg: &Registry, r: &Report, nearest: &[&Report]) -> String {
                         format!(" = {g:.1} points per GiB of peak memory ({m} MiB)"),
                     _ => String::new(),
                 },
-                v.tokens_per_second,
+                v.tokens_per_second.map_or(String::new(), |t| format!(
+                    ", median {t:.1} tokens per second"
+                )),
                 esc(&v.hardware.join(", "), 96)
             ));
         }
@@ -478,6 +485,9 @@ mod tests {
             completion_tokens: 24_000,
             first_token_ms_p50: None,
             peak_memory_mib: Some(900),
+            run_state: None,
+            cached_prompt_tokens: None,
+            min_free_memory_mib: None,
         };
         let mk = |usage: Option<crate::score::UsageView>| {
             let o = Observation {
@@ -507,7 +517,7 @@ mod tests {
         assert_eq!(v.peak_memory_mib, Some(900));
         let want = (f64::from(v.score) / (900.0 / 1024.0) * 10.0).round() / 10.0;
         assert_eq!(v.score_per_gib, Some(want));
-        assert!((v.tokens_per_second - 200.0).abs() < 1e-9);
+        assert!((v.tokens_per_second.unwrap() - 200.0).abs() < 1e-9);
         assert_eq!(v.tokens_per_solved, Some(480.0));
         assert!(
             md.contains("points per GiB of peak memory (900 MiB)"),

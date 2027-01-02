@@ -73,6 +73,16 @@ pub struct RunConfig {
     pub harness_version: String,
 }
 
+/// Whether the model was freshly loaded for a run (VID-7).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum RunState {
+    /// Nothing of the model or prompt was held from earlier work.
+    Cold,
+    /// The model was already loaded.
+    Warm,
+}
+
 /// Speed and resource facts of one run (NBS-12, plan section 6.9).
 ///
 /// Shown beside the capability score and never folded into it (owner triangle rule 2026-12-13: Speed,
@@ -96,6 +106,15 @@ pub struct UsageFacts {
     /// Peak resident memory of the model process, in MiB, when the runner measured it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub peak_memory_mib: Option<u64>,
+    /// VID-7: cold or warm run, as the runner saw it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub run_state: Option<RunState>,
+    /// VID-7: prompt tokens the runtime answered from its prompt cache (`prompt_cache_hit_tokens`), over all items.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cached_prompt_tokens: Option<u64>,
+    /// VID-7: lowest free memory the operating system reported during the run, in MiB.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub min_free_memory_mib: Option<u64>,
 }
 
 /// Upper bound for a run's wall time: 30 days.
@@ -104,6 +123,14 @@ const MAX_WALL_MS: u64 = 30 * 24 * 3_600_000;
 const MAX_TOKENS: u64 = 1_000_000_000_000;
 
 impl UsageFacts {
+    /// True when more than half of the prompt tokens came from the prompt cache. Such a run mostly measured the
+    /// cache, so its speed is shown with a mark and left out of the speed figures that compare models (VID-7).
+    #[must_use]
+    pub fn repeated_prompt(&self) -> bool {
+        self.cached_prompt_tokens
+            .is_some_and(|c| c > self.prompt_tokens / 2)
+    }
+
     /// Range checks.
     ///
     /// # Errors
@@ -115,7 +142,11 @@ impl UsageFacts {
             && self.completion_tokens <= MAX_TOKENS
             && self.first_token_ms_p50.is_none_or(|v| v <= MAX_WALL_MS)
             // SECURITY: 64 TiB cap keeps the value meaningful and bounded (CWE-20).
-            && self.peak_memory_mib.is_none_or(|v| v > 0 && v <= 64 * 1024 * 1024);
+            && self.peak_memory_mib.is_none_or(|v| v > 0 && v <= 64 * 1024 * 1024)
+            && self.min_free_memory_mib.is_none_or(|v| v <= 64 * 1024 * 1024)
+            && self.cached_prompt_tokens.is_none_or(|v| v <= self.prompt_tokens)
+            // A cold run has no cached prompt: a record claiming both contradicts itself.
+            && (self.run_state != Some(RunState::Cold) || self.cached_prompt_tokens.unwrap_or(0) == 0);
         if ok {
             Ok(())
         } else {
@@ -721,6 +752,28 @@ pub(crate) mod tests {
     }
 
     #[test]
+    fn a_repeated_prompt_run_is_flagged_and_a_cold_cached_one_refused() {
+        let facts = |run_state, cached| UsageFacts {
+            wall_ms: 1_000,
+            prompt_tokens: 4_000,
+            completion_tokens: 100,
+            first_token_ms_p50: None,
+            peak_memory_mib: None,
+            run_state,
+            cached_prompt_tokens: cached,
+            min_free_memory_mib: Some(512),
+        };
+        assert!(facts(Some(RunState::Warm), Some(3_900)).repeated_prompt());
+        // A shared system prompt (half or less) is normal reuse, not a repeat.
+        assert!(!facts(Some(RunState::Warm), Some(2_000)).repeated_prompt());
+        assert!(!facts(None, None).repeated_prompt());
+        assert!(facts(Some(RunState::Warm), Some(3_900)).check().is_ok());
+        assert!(facts(Some(RunState::Cold), Some(0)).check().is_ok());
+        assert!(facts(Some(RunState::Cold), Some(1)).check().is_err());
+        assert!(facts(None, Some(4_001)).check().is_err());
+    }
+
+    #[test]
     fn usage_facts_are_signed_and_checked() {
         let k = key();
         let mut r = result("livecodebench", 0.25);
@@ -730,6 +783,9 @@ pub(crate) mod tests {
             completion_tokens: 1_200,
             first_token_ms_p50: Some(180),
             peak_memory_mib: None,
+            run_state: None,
+            cached_prompt_tokens: None,
+            min_free_memory_mib: None,
         });
         let bytes = r.sign(&k, None).unwrap();
         let v = verify_result(&bytes, Policy::default()).unwrap();
@@ -748,6 +804,9 @@ pub(crate) mod tests {
             completion_tokens: 0,
             first_token_ms_p50: None,
             peak_memory_mib: None,
+            run_state: None,
+            cached_prompt_tokens: None,
+            min_free_memory_mib: None,
         });
         assert_eq!(r.sign(&k, None).unwrap_err(), "bad_usage");
         let mut r = result("livecodebench", 0.25);
@@ -757,6 +816,9 @@ pub(crate) mod tests {
             completion_tokens: 0,
             first_token_ms_p50: None,
             peak_memory_mib: Some(u64::MAX),
+            run_state: None,
+            cached_prompt_tokens: None,
+            min_free_memory_mib: None,
         });
         assert_eq!(r.sign(&k, None).unwrap_err(), "bad_usage");
         // Unknown usage fields are refused, not ignored.
@@ -767,6 +829,9 @@ pub(crate) mod tests {
             completion_tokens: 1,
             first_token_ms_p50: None,
             peak_memory_mib: None,
+            run_state: None,
+            cached_prompt_tokens: None,
+            min_free_memory_mib: None,
         });
         let b = String::from_utf8(r.sign(&k, None).unwrap())
             .unwrap()
