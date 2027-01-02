@@ -5,7 +5,8 @@ Written 2027-01-02, checked against branch `main` plus this guide's branch. Rows
 [BUILD-GUIDE.md](../BUILD-GUIDE.md) sections 0 and 1.
 
 **Do not build these: a Claude thread has them** (built and unmerged, or being built): `NTI-78`, `101`, `110`, `133`,
-`134`, `144`, `155` to `159`, `165`.
+`134`, `144`, `155` to `160`, `164`, `165`, and `VID-2` (model import checks the whole file). `NTI-161`, `162`, `163` and
+`166` are not started; their steps come with the plan rows once those are on `main`.
 
 Every gate below is measured on a held-out set: never tune on the questions you report. A gate that fails is written into
 the row with its number, and the feature stays opt-in.

@@ -72,3 +72,18 @@ For each: **reproduce it first** (several may be fixed since it was written), wr
 | 6, not yet tested | `RRB-015`, `044`, `045`, `055`, `065`, `066`, `067` | run what is listed as not run, and archive it |
 
 `RRB-022` and `RRB-034` need an owner decision first; ask once with a recommendation.
+
+## Goals the audit reopened (2027-01-02)
+
+The code exists and no program calls it. The job is the connecting step. The goals are listed on the audit page
+(`AUDIT-GOALS.md`, kept by another thread: do not edit it). A test of the function alone is not enough.
+
+| Goal | Connect it like this | Check through that way |
+|---|---|---|
+| `U15` sandbox boundary (`SBX-01..05`) | `crates/nexus-airlock/src/execution_boundary.rs` has `validate_exec_request`, `build_bwrap_args`, `build_podman_args` and `build_qemu_microvm_args`. Add a command that runs one argument list (never a shell string) inside the boundary, off by default; then let the agent's command runner use it when the person switches it on | the command refuses a path outside the workspace and a network call; no backend installed means a clear refusal, never running unboxed |
+| `U24` world-model profile (`JEPA-01..02`) | `WorldModelProfileV1::validate` is in `crates/nexus-bench/src/connectome_jepa.rs`. Add a `nexus-bench` command that reads a profile file with a size cap and unknown fields refused | a bad licence for a commercial bundle is refused with its reason |
+| `U26` cost ledger and stage model (`WFL-COST-01..02`) | `WorkflowCostLedger` is in `crates/nexus-proxy/src/workflow_guard.rs`. The workflow run in the proxy records each step's cost, picks the stage model from settings, stops at the budget, and one read route shows the ledger | an over-budget run stops; the route shows the same totals after a restart |
+| `U28` ablation evaluation (`ABLT-03`, `05`) | `evaluate_variant_promotion` is in `crates/nexus-runtime/src/ablation_eval.rs` (also `ablation_adapter`). Run it at the end of the conversion job and show the result on the card; do not promote a variant that fails | the job with a worse variant reports "not promoted"; archived on a real model on the owner's PC |
+
+`NMCP-04`, `NMCP-05` and the dispatch gate (`U37`) have no caller; the native-tools thread recommends removing them and
+builds `nexus mcp` on the functions in use. Do not build them.
