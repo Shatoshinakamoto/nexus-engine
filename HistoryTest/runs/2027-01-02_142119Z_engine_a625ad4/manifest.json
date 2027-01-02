@@ -1,0 +1,94 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "8645de5acc810032ea8800fdf39d3d5d08a6f1560e9cb12bbbacc10986ba3fcc",
+   "size": 2318
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "0c7eb04470e15c894de590fa79151447e98df641e90c0171a22601a27203a1f9",
+   "size": 125
+  },
+  "logs/a.out": {
+   "sha256": "27598f0ef894777801a3107190b674992c927f8a47764e7b69d81fdd78cfe109",
+   "size": 98
+  },
+  "logs/core.log": {
+   "sha256": "d6472830be752be166d25d4f1cf4499ca101d8f8b124cd6c4bacabafc3fdbfa4",
+   "size": 76549
+  },
+  "logs/e1.log": {
+   "sha256": "2cbd49c64dda25726ec371cbc485395c3fa74e45c6d8d36eb6f27a86daa270b1",
+   "size": 11763
+  },
+  "logs/e2.log": {
+   "sha256": "83e63f0c6b345f80056c6cbf9dc46091cb9b306b7b8c58f38a98e7f29114fe86",
+   "size": 11900
+  },
+  "logs/e3.log": {
+   "sha256": "cef8fe8f147b23e7b4c27b4b28254c4a04fb51e4f7c2bc993dd1e8f5a7b9ebcd",
+   "size": 3114
+  },
+  "logs/e4.log": {
+   "sha256": "767d87d245c4c989752b0c1e8ee640bcdc939d19974fd9f80c97ee06b87865b5",
+   "size": 1839
+  },
+  "logs/engine.log": {
+   "sha256": "97653104e121d5f78f866343cf4246e25faa2e44a51cf8c5d599a0f05fbd98c7",
+   "size": 58971
+  },
+  "logs/py.log": {
+   "sha256": "f0dd1c820a2c86bde1e497470893aef093c0d5b5217b2a3fc8839ca5c4dca430",
+   "size": 1671
+  },
+  "logs/ui.log": {
+   "sha256": "9b9850d368a9e3b9aaf1733c4cdcae567853ab483c8899b461d439048346ba08",
+   "size": 207562
+  },
+  "results/summary.txt": {
+   "sha256": "b847dd4f62952cf1bcb14b051fb1441205344465e29024a8b4e06f5ae7f33719",
+   "size": 312
+  }
+ },
+ "previous": {
+  "manifest_sha256": "0e282257d20088bb25d54e0a8dd93b3cc5cc12cb05e08b47712e9c0430059c54",
+  "run_id": "2027-01-01_142530Z_fourth-mode-wave2-caps_3e777d5"
+ },
+ "run": {
+  "area": "engine",
+  "branch_or_pr": "588",
+  "collected_utc": "2027-01-02T14:21:20Z",
+  "commit": "a625ad4d46fd8c07df29cde033a831f48a8d951b",
+  "count_unit": "",
+  "date_utc": "2027-01-02T14:21:19Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 1,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2027-01-02_142119Z_engine_a625ad4",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 2882,
+  "record": "imported",
+  "redactions": {
+   "logs/core.log": {
+    "secret": 1
+   }
+  },
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 9,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "PR 588 on the second joint engine base 20e336fb5: format, lock, clippy, Rust tests, claude-ui, E2E tiers",
+  "verdict": "partial",
+  "verdict_reason": "The only failure is a generated file that this branch must not edit."
+ },
+ "schema": 1
+}

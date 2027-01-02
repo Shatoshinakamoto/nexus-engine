@@ -1,0 +1,11 @@
+id: 2027-01-02_142119Z_engine_a625ad4
+verdict: partial
+verdict_reason: The only failure is a generated file that this branch must not edit.
+passed: 2882
+failed: 1
+skipped: 9
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: a625ad4d46fd8c07df29cde033a831f48a8d951b
+machine: cloud
