@@ -1,0 +1,4 @@
+cut killed after 213 s {'lessons.log': 271321, 'lock': 0}
+cut killed after 2313 s {'lessons.log': 878165, 'lock': 0, 'loss-before.log': 596, 'train-0.state': 52789368, 'unseen.log': 1197132}
+cut killed after 161 s {'answers.log': 301, 'lessons.log': 878165, 'lock': 0, 'loss-after.log': 596, 'loss-before.log': 596, 'train-0.state': 52789368, 'train-1.state': 52789368, 'unseen.log': 1197132}
+cut ended 0 248 s

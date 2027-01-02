@@ -1,0 +1,3 @@
+run.json fields: 30  different: {'adapter_cid': ('bafkreicm7ppthhf5svuttltodtn4o3k3d3hwcz74vd74g45quapfdzklc4', 'bafkreiaupn3fxm2mk6jxrgne64dwmalmlwdhhfx6eol7dxb7kigxgleftm'), 'wall_ms': (1512494, 2853401)}
+body_sha256 d95cfe49fbf41f6c2434d47aa275b13c75091df724c84192b2851a42af07dfad d95cfe49fbf41f6c2434d47aa275b13c75091df724c84192b2851a42af07dfad EQUAL
+sizes 8850032 8850032

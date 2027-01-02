@@ -69,7 +69,9 @@ The cheap checks come first: a lesson that fails the loss or the size check cost
 ## Going on after a restart
 
 With `--checkpoint DIR` the same command continues where the last one stopped, after a power cut, a restart or a kill. The
-result is the same, bit for bit, as from a run without a stop on the same machine and program.
+result is the same, bit for bit, as from a run without a stop on the same machine and program. Shown with real models on
+2027-01-02: a lesson killed three times and one that ran through ended with the same adapter body
+([run](../../HistoryTest/runs/2027-01-02_130500Z_distil_2ba04ca/RUN.md)); the files differ only in the signing key.
 
 | Kept in the folder | When | Lost by a cut |
 |---|---|---|

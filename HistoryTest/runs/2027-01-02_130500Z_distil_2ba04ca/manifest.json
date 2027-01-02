@@ -1,0 +1,90 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "db8fd9c59bc085cdb1cdcf68602ec7b4489a5252570a1a91d43b21315508eba2",
+   "size": 2470
+  },
+  "artifacts/cmp.py": {
+   "sha256": "b7e2df4a3f8331f0f9d5a5e74226ba0712ae3e7edb896b3804d86cb0d694b390",
+   "size": 623
+  },
+  "artifacts/proof.py": {
+   "sha256": "aae66dbc7dbd4b83791f5b7af93b2e54feba6a556da21d53e912c3cd0e990ada",
+   "size": 1755
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "4405e0e06af03443826806c4c9130d9e8ca76a7654b0bdd592277d08bbadc4f0",
+   "size": 125
+  },
+  "logs/pf/compare.txt": {
+   "sha256": "0e8a13278417eda420e7b8e91aab632446a1ddef631be1225935237d630d3157",
+   "size": 377
+  },
+  "logs/pf/cut.json": {
+   "sha256": "8b8a67bc8d77abc5d21cffbdb07d900e795d03086707324c9aad4987d9b4be4e",
+   "size": 984
+  },
+  "logs/pf/cut.out": {
+   "sha256": "f575bf6c4991174f08027b990bd72ff528cf0571dfcb8b918d6cdf81f44af47f",
+   "size": 2598
+  },
+  "logs/pf/one.json": {
+   "sha256": "b1bbae9c32d832712b2b354b8f7991612229f74c659b2b51bc2f771c1788adba",
+   "size": 984
+  },
+  "logs/pf/one.out": {
+   "sha256": "3e8cd82dc860257bf6495701530b17f49cffc060693050aaeb6b6f8de903dc31",
+   "size": 1643
+  },
+  "logs/pf/proof-cut.log": {
+   "sha256": "8450117fafe3c49100274b50eb95280d93cd84d1d2efd0000bd9db01af7e78a8",
+   "size": 411
+  },
+  "logs/pf/proof-one.log": {
+   "sha256": "a6bf3e174566bda492b696379fb35f80108db7393404968583f457bce6efa408",
+   "size": 19
+  },
+  "results/summary.txt": {
+   "sha256": "a8415aed1de4449486c1aa6fc5b6bbd82b593bbdf0a188928265541c4a75aa56",
+   "size": 284
+  }
+ },
+ "previous": {
+  "manifest_sha256": "35abfb56dce92a72dc35ff5abed82d7eaa9357e7240e0ad8eabdc4aaf652959e",
+  "run_id": "2027-01-02_130331Z_desktop_666c0cf"
+ },
+ "run": {
+  "area": "distil",
+  "branch_or_pr": "",
+  "collected_utc": "2027-01-02T13:31:27Z",
+  "commit": "2ba04cac6236ee7c77cae050e0aa37105801fb70",
+  "count_unit": "",
+  "date_utc": "2027-01-02T13:05:00Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2027-01-02_130500Z_distil_2ba04ca",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 1,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "Plan autonomous decentralized distillation training",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "A real lesson killed three times ends with the same adapter as one that ran through (DST-17)",
+  "verdict": "pass",
+  "verdict_reason": "The bodies are equal byte for byte."
+ },
+ "schema": 1
+}

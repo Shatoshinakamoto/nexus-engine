@@ -1,0 +1,8 @@
+[nexus-runtime] loaded 'qwen2.5-0.5b-instruct-q4_k_m.gguf' directly (gguf-direct): 134 of 291 tensors used in place, 499 MiB transcoded into RAM
+[nexus-runtime] loaded 'qwen2.5-1.5b-instruct-q4_k_m.gguf' directly (gguf-direct): 141 of 339 tensors used in place, 1800 MiB transcoded into RAM
+[nexus-runtime] distil: teacher 10/12
+[nexus-runtime] distil: train 10/30
+[nexus-runtime] distil: train 20/30
+[nexus-runtime] distil: train 30/30
+[nexus-runtime] distil: answers 12/12
+{"run":{"mode":"logits","teacher_base":"6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e","student_base":"74a4da8c9fdbcd15bd1f6d01d621410d31c6fc00986f5eb687824e7b93d7a9db","train_sha256":"7c533a7a8327c0cffe9ea606185f8959a1e7fc3c247d6670e703deeaeed47cd6","heldout_sha256":"cc6bf4516fb22d6dff4508f6589a732b84a6d03cf6b61d60b25357d4540d17dc","train_rows":7,"heldout_rows":12,"settings":{"steps":30,"batch":1,"rank":8,"alpha_milli":16000,"lr_nano":200000,"max_seq":512,"seed":1,"top_k":64,"text":"teacher"},"loss_before_micro":291441,"loss_after_micro":265236,"answers":{"n":12,"before":9,"after":6,"wins":0,"losses":3},"kept":true,"reason":"kept","adapter_cid":"bafkreicm7ppthhf5svuttltodtn4o3k3d3hwcz74vd74g45quapfdzklc4","overlap_checked":true,"rows_removed":0,"hardware":"x86_64 cpu, 4 threads","wall_ms":1512494},"update_id":"4cfbdf339cbd956939ae6e1cdbc76d5b1ecf6167fca8ffc373b0a01e51e54b17","answers_dropped":3,"too_long":0,"first_loss":0.24143804082852352,"last_loss":0.2211441507584242,"teacher_seconds":884.479584818,"train_seconds":286.617095818,"earlier_seconds":0.0,"answers_verdict":"no_clear_difference","largest_change":0.014451296687376521}

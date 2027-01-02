@@ -1,0 +1,11 @@
+id: 2027-01-02_130500Z_distil_2ba04ca
+verdict: pass
+verdict_reason: The bodies are equal byte for byte.
+passed: 1
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 2ba04cac6236ee7c77cae050e0aa37105801fb70
+machine: cloud
