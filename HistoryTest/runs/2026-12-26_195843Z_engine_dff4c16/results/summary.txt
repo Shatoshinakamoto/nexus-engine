@@ -1,0 +1,11 @@
+id: 2026-12-26_195843Z_engine_dff4c16
+verdict: partial
+verdict_reason: Two tests could not run here because their database program is missing.
+passed: 1368
+failed: 2
+skipped: 9
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: dff4c165c476a9446ec4d90dbbf5d7c5b127b259
+machine: cloud

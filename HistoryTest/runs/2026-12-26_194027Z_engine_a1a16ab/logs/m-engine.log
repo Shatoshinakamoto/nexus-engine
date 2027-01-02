@@ -1,0 +1,1640 @@
+warning: unused workspace dependency `nexus-ir`
+  --> Cargo.toml:98:1
+   |
+98 | nexus-ir = { path = "crates/nexus-ir" }
+   | ^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_dependencies` is set to `warn` by default
+help: consider removing the workspace dependency `nexus-ir`
+warning: unused workspace dependency `nexus-proxy`
+  --> Cargo.toml:97:1
+   |
+97 | nexus-proxy = { path = "crates/nexus-proxy" }
+   | ^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `nexus-proxy`
+warning: unused field `authors` in `workspace.package`
+  --> Cargo.toml:90:1
+   |
+90 | authors = ["NEXUS Engine Contributors"]
+   | ^^^^^^^
+   |
+   = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
+help: consider removing the field `workspace.package.authors`
+warning: workspace (manifest) generated 3 warnings
+   Compiling unicode-ident v1.0.27
+   Compiling proc-macro2 v1.0.107
+   Compiling quote v1.0.47
+   Compiling libc v0.2.191
+   Compiling cfg-if v1.0.5
+   Compiling shlex v2.0.1
+   Compiling find-msvc-tools v0.1.15
+   Compiling typenum v1.20.1
+   Compiling bitflags v2.13.2
+   Compiling version_check v0.9.5
+   Compiling serde_core v1.0.230
+   Compiling syn v3.0.10
+   Compiling syn v2.0.119
+   Compiling smallvec v1.16.6
+   Compiling jobserver v0.1.35
+   Compiling cc v1.11.2
+   Compiling log v0.4.35
+   Compiling pkg-config v0.3.34
+   Compiling memchr v2.8.3
+   Compiling itoa v1.0.19
+   Compiling once_cell v1.21.4
+   Compiling serde v1.0.230
+   Compiling subtle v2.6.1
+   Compiling generic-array v0.14.7
+   Compiling zmij v1.0.23
+   Compiling serde_json v1.0.157
+   Compiling libm v0.2.16
+   Compiling crypto-common v0.1.7
+   Compiling block-buffer v0.10.4
+   Compiling digest v0.10.7
+   Compiling getrandom v0.2.17
+   Compiling cpufeatures v0.2.17
+   Compiling serde_derive v1.0.230
+   Compiling zerocopy v0.8.66
+   Compiling zerocopy-derive v0.8.66
+   Compiling ring v0.17.14
+   Compiling stable_deref_trait v1.2.1
+   Compiling zeroize_derive v1.5.0
+   Compiling zeroize v1.9.2
+   Compiling sha2 v0.10.9
+   Compiling cmake v0.1.58
+   Compiling dunce v1.0.5
+   Compiling untrusted v0.9.0
+   Compiling autocfg v1.5.1
+   Compiling num-traits v0.2.19
+   Compiling aws-lc-sys v0.48.0
+   Compiling equivalent v1.0.3
+   Compiling foldhash v0.2.0
+   Compiling aws-lc-rs v1.20.0
+   Compiling parking_lot_core v0.9.12
+   Compiling allocator-api2 v0.2.22
+   Compiling scopeguard v1.2.0
+   Compiling strsim v0.11.1
+   Compiling lock_api v0.4.14
+   Compiling bytes v1.12.2
+   Compiling parking_lot v0.12.5
+   Compiling hashbrown v0.17.1
+   Compiling ppv-lite86 v0.2.21
+   Compiling hex v0.4.3
+   Compiling rustls-pki-types v1.16.0
+   Compiling bytemuck_derive v1.12.1
+   Compiling synstructure v0.14.0
+   Compiling rustls v0.23.46
+   Compiling pin-project-lite v0.2.19
+   Compiling aho-corasick v1.1.5
+   Compiling zerofrom-derive v0.1.8
+   Compiling bytemuck v1.25.2
+   Compiling yoke-derive v0.8.4
+   Compiling zerofrom v0.1.8
+   Compiling regex-syntax v0.8.12
+   Compiling yoke v0.8.4
+   Compiling utf8parse v0.2.2
+   Compiling anstyle-parse v1.0.0
+   Compiling http v1.5.0
+   Compiling displaydoc v0.2.7
+   Compiling is_terminal_polyfill v1.70.2
+   Compiling anstyle v1.0.14
+   Compiling anstyle-query v1.1.5
+   Compiling colorchoice v1.0.5
+   Compiling heck v0.5.0
+   Compiling anstream v1.0.0
+   Compiling futures-core v0.3.34
+   Compiling clap_lex v1.1.2
+   Compiling clap_derive v4.6.8
+   Compiling regex-automata v0.4.19
+   Compiling clap_builder v4.6.7
+   Compiling errno v0.3.15
+   Compiling socket2 v0.6.5
+   Compiling httparse v1.10.1
+   Compiling signal-hook-registry v1.4.8
+   Compiling tracing-attributes v0.1.31
+   Compiling regex v1.13.2
+   Compiling clap v4.6.8
+   Compiling tokio-macros v2.7.2
+   Compiling zerovec-derive v0.11.7
+   Compiling tracing-core v0.1.36
+   Compiling mio v1.2.5
+   Compiling rustversion v1.0.23
+   Compiling thiserror v1.0.69
+   Compiling zerovec v0.11.9
+   Compiling tokio v1.54.1
+   Compiling tracing v0.1.44
+   Compiling thiserror-impl v1.0.69
+   Compiling hybrid-array v0.4.15
+   Compiling slab v0.4.12
+   Compiling percent-encoding v2.3.2
+   Compiling futures-sink v0.3.34
+   Compiling getrandom v0.3.4
+   Compiling futures-macro v0.3.34
+   Compiling futures-task v0.3.34
+   Compiling crypto-common v0.2.2
+   Compiling futures-util v0.3.34
+   Compiling tinystr v0.8.5
+   Compiling http-body v1.1.0
+   Compiling zstd-sys v2.2.0+zstd.1.6.0
+   Compiling writeable v0.6.4
+   Compiling base64 v0.23.1
+   Compiling utf_types v1.0.0
+   Compiling ryu v1.0.23
+   Compiling litemap v0.8.3
+   Compiling icu_locale_core v2.4.0
+   Compiling utf8_iter v1.1.0
+   Compiling rand_core v0.9.5
+   Compiling potential_utf v0.1.6
+   Compiling zerotrie v0.2.5
+   Compiling tower-service v0.3.3
+   Compiling icu_normalizer_data v2.4.0
+   Compiling icu_properties_data v2.4.0
+   Compiling vcpkg v0.2.15
+   Compiling icu_provider v2.4.0
+   Compiling icu_collections v2.4.0
+   Compiling libsqlite3-sys v0.40.0
+   Compiling rand_chacha v0.9.0
+   Compiling try-lock v0.2.5
+   Compiling want v0.3.2
+   Compiling rand v0.9.5
+   Compiling form_urlencoded v1.2.3
+   Compiling sync_wrapper v1.0.2
+   Compiling atomic-waker v1.1.2
+   Compiling thiserror v2.0.21
+   Compiling tower-layer v0.3.3
+   Compiling httpdate v1.0.3
+   Compiling hyper v1.12.0
+   Compiling icu_properties v2.4.0
+   Compiling icu_normalizer v2.4.0
+   Compiling futures-channel v0.3.34
+   Compiling webpki-roots v1.0.12
+   Compiling hashlink v0.12.2
+   Compiling thiserror-impl v2.0.21
+   Compiling byteorder v1.5.0
+   Compiling ipnet v2.12.2
+   Compiling fallible-iterator v0.3.0
+   Compiling fallible-streaming-iterator v0.1.9
+   Compiling rand_core v0.10.1
+   Compiling cfg_aliases v0.2.2
+   Compiling hyper-util v0.1.21
+   Compiling idna_adapter v1.2.2
+   Compiling tower v0.5.3
+   Compiling rand_distr v0.5.1
+   Compiling http-body-util v0.1.5
+   Compiling block-buffer v0.12.2
+   Compiling num-complex v0.4.6
+   Compiling memmap2 v0.9.12
+   Compiling base64 v0.22.1
+   Compiling half v2.7.1
+   Compiling idna v1.1.0
+   Compiling serde_urlencoded v0.7.1
+   Compiling rusqlite v0.43.0
+   Compiling rand_core v0.6.4
+   Compiling getrandom v0.4.3
+   Compiling cpufeatures v0.3.1
+   Compiling rand_chacha v0.3.1
+   Compiling url v2.5.9
+   Compiling nexus-redact v0.1.0 (/home/user/nexus-engine/crates/nexus-redact)
+   Compiling data-encoding v2.11.1
+   Compiling tower-http v0.6.11
+   Compiling rand v0.8.8
+   Compiling tokio-util v0.7.20
+   Compiling sha1 v0.10.7
+   Compiling utf-8 v0.7.6
+   Compiling inout v0.2.6
+   Compiling async-trait v0.1.92
+   Compiling mime v0.3.18
+   Compiling tungstenite v0.24.0
+   Compiling cmov v0.5.4
+   Compiling ctutils v0.4.9
+   Compiling axum-macros v0.4.2
+   Compiling axum-core v0.4.5
+   Compiling tokio-tungstenite v0.24.0
+   Compiling serde_path_to_error v0.1.20
+   Compiling crossbeam-utils v0.8.23
+   Compiling matchit v0.7.3
+   Compiling cipher v0.5.2
+   Compiling nexus-codescan v0.1.0 (/home/user/nexus-engine/crates/nexus-codescan)
+   Compiling crossbeam-epoch v0.9.21
+   Compiling unicode-width v0.2.3
+   Compiling axum v0.7.9
+   Compiling crossbeam-deque v0.8.8
+   Compiling indexmap v2.14.2
+   Compiling rayon-core v1.13.0
+   Compiling either v1.19.0
+   Compiling paste v1.0.15
+   Compiling zstd-safe v8.4.0
+   Compiling static_assertions v1.1.0
+   Compiling chacha20 v0.10.2
+   Compiling lazy_static v1.5.1
+   Compiling semver v1.0.28
+   Compiling rustc_version v0.4.1
+   Compiling rayon v1.12.0
+   Compiling universal-hash v0.6.1
+   Compiling hashbrown v0.16.1
+   Compiling pulp v0.22.3
+   Compiling zstd-safe v7.4.2
+   Compiling rustls-webpki v0.103.17
+   Compiling nexus-pq-sign v0.1.0 (/home/user/nexus-engine/crates/nexus-pq-sign)
+   Compiling nexus-p2p-profile v0.1.0 (/home/user/nexus-engine/crates/nexus-p2p-profile)
+   Compiling nexus-embodb v0.1.0 (/home/user/nexus-engine/crates/nexus-embodb)
+   Compiling zstd v0.14.5
+   Compiling symphonia-core v0.6.1
+   Compiling digest v0.11.3
+   Compiling raw-cpuid v11.6.0
+   Compiling reborrow v0.5.5
+   Compiling dyn-stack-macros v0.1.3
+   Compiling cpubits v0.1.1
+   Compiling adler2 v2.0.1
+   Compiling pulp-wasm-simd-flag v0.1.1
+   Compiling rustc-hash v1.1.0
+   Compiling minimal-lexical v0.2.1
+   Compiling naga-types v30.0.2
+   Compiling miniz_oxide v0.9.1
+   Compiling tokio-rustls v0.26.6
+   Compiling hyper-rustls v0.27.10
+   Compiling reqwest v0.12.28
+   Compiling nom v7.1.3
+   Compiling nexus-tls v0.1.0 (/home/user/nexus-engine/crates/nexus-tls)
+   Compiling nxdb v0.1.0 (/home/user/nexus-database/crates/nxdb)
+   Compiling nexus-router9 v0.1.0 (/home/user/nexus-engine/crates/nexus-router9)
+   Compiling dyn-stack v0.13.2
+   Compiling rand v0.10.4
+   Compiling naga v30.0.2
+   Compiling seq-macro v0.3.6
+   Compiling ident_case v1.0.1
+   Compiling fnv v1.0.7
+   Compiling bit-vec v0.9.1
+   Compiling ash v0.38.0+1.3.281
+   Compiling arrayvec v0.7.8
+   Compiling bit-set v0.10.0
+   Compiling darling_core v0.20.11
+   Compiling zstd v0.13.6
+   Compiling gemm-common v0.19.0
+   Compiling polyval v0.7.3
+   Compiling blake2 v0.11.0
+   Compiling curve25519-dalek v5.1.0
+   Compiling codespan-reporting v0.13.1
+   Compiling aead v0.6.1
+   Compiling ureq-proto v0.7.1
+   Compiling spirv v0.4.0+sdk-1.4.341.0
+   Compiling libloading v0.8.9
+   Compiling utf8-zero v0.8.1
+   Compiling regex-lite v0.1.9
+   Compiling raw-window-handle v0.6.2
+   Compiling wgpu-types v30.0.2
+   Compiling symphonia-metadata v0.6.1
+   Compiling ureq v3.5.2
+   Compiling nexus-store v0.1.0 (/home/user/nexus-engine/crates/nexus-store)
+   Compiling ghash v0.6.0
+   Compiling darling_macro v0.20.11
+   Compiling aes v0.9.4
+   Compiling poly1305 v0.9.1
+   Compiling snow v0.10.3
+   Compiling ctr v0.10.1
+   Compiling nexus-audit v0.1.0 (/home/user/nexus-engine/crates/nexus-audit)
+   Compiling wgpu-hal v30.0.2
+   Compiling curve25519-dalek-derive v0.1.1
+   Compiling winnow v1.0.5
+   Compiling wasmi_ir v2.0.6
+   Compiling wasmparser v0.228.0
+   Compiling io-uring v0.7.17
+   Compiling presser v0.3.1
+   Compiling gpu-allocator v0.28.0
+   Compiling toml_parser v1.1.7+spec-1.1.0
+   Compiling aes-gcm v0.11.1
+   Compiling chacha20poly1305 v0.11.0
+   Compiling darling v0.20.11
+   Compiling wgpu-naga-bridge v30.0.2
+   Compiling nexus-airlock v0.1.0 (/home/user/nexus-engine/crates/nexus-airlock)
+   Compiling sha2 v0.11.3
+   Compiling constant_time_eq v0.6.2
+   Compiling ordered-float v5.5.1
+   Compiling wasmi_core v2.0.6
+   Compiling onig_sys v69.9.3
+   Compiling toml_datetime v1.1.3+spec-1.1.0
+   Compiling serde_spanned v1.1.3
+   Compiling renderdoc-sys v1.1.0
+   Compiling bit-vec v0.8.0
+   Compiling profiling v1.0.18
+   Compiling rustix v1.1.6
+   Compiling toml_writer v1.2.0+spec-1.1.0
+   Compiling wasmi v2.0.6
+   Compiling leb128fmt v0.1.0
+   Compiling crc32fast v1.5.6
+   Compiling wasm-encoder v0.264.0
+   Compiling toml v1.2.3+spec-1.1.0
+   Compiling bit-set v0.8.0
+   Compiling derive_builder_core v0.20.2
+   Compiling nexus-catdb v0.1.0 (/home/user/nexus-engine/crates/nexus-catdb)
+   Compiling symphonia-common v0.6.1
+   Compiling blahaj v0.7.0
+   Compiling wgpu-core v30.0.2
+   Compiling ahash v0.8.15
+   Compiling num-conv v0.2.2
+   Compiling wasmi_collections v2.0.6
+   Compiling time-core v0.1.9
+   Compiling linux-raw-sys v0.12.1
+   Compiling esaxx-rs v0.1.10
+   Compiling spin v0.9.9
+   Compiling bumpalo v3.20.4
+   Compiling nexus-nxdb v0.1.0 (/home/user/nexus-engine/crates/nexus-nxdb)
+   Compiling nexus-share v0.1.0 (/home/user/nexus-engine/crates/nexus-share)
+   Compiling nexus-bench v0.1.0 (/home/user/nexus-engine/crates/nexus-bench)
+   Compiling litrs v1.0.1
+   Compiling document-features v0.2.12
+   Compiling wast v264.0.0
+   Compiling time-macros v0.2.32
+   Compiling nexus-mesh v0.1.0 (/home/user/nexus-engine/crates/nexus-mesh)
+   Compiling nexus-fm-sys v0.1.0 (/home/user/nexus-engine/crates/nexus-fm-sys)
+   Compiling derive_builder_macro v0.20.2
+   Compiling wgpu-core-deps-windows-linux-android v30.0.2
+   Compiling nexus-packer v0.1.0 (/home/user/nexus-engine/crates/nexus-packer)
+   Compiling gemm-f32 v0.19.0
+   Compiling itertools v0.14.0
+   Compiling wgpu v30.0.2
+   Compiling castaway v0.2.4
+   Compiling monostate-impl v0.1.18
+   Compiling synstructure v0.13.2
+   Compiling fastrand v2.5.0
+   Compiling powerfmt v0.2.1
+   Compiling pastey v0.2.3
+   Compiling deranged v0.5.9
+   Compiling base64 v0.13.1
+   Compiling macro_rules_attribute-proc_macro v0.2.3
+   Compiling unicode-segmentation v1.13.3
+   Compiling nexus-proxy v0.1.0 (/home/user/nexus-engine/crates/nexus-proxy)
+   Compiling macro_rules_attribute v0.2.3
+   Compiling rayon-cond v0.4.0
+   Compiling time v0.3.55
+   Compiling spm_precompiled v0.1.4
+   Compiling asn1-rs-derive v0.6.0
+   Compiling tempfile v3.27.0
+   Compiling monostate v0.1.18
+   Compiling compact_str v0.9.1
+   Compiling gemm-f16 v0.19.0
+   Compiling derive_builder v0.20.2
+   Compiling onig v6.5.3
+   Compiling wat v1.264.0
+   Compiling nexus-distil v0.1.0 (/home/user/nexus-engine/crates/nexus-distil)
+   Compiling fancy-regex v0.17.0
+   Compiling gemm-f64 v0.19.0
+   Compiling gemm-c32 v0.19.0
+   Compiling gemm-c64 v0.19.0
+   Compiling rusticata-macros v4.1.0
+   Compiling quinn-udp v0.5.16
+   Compiling dary_heap v0.3.9
+   Compiling asn1-rs-impl v0.2.0
+   Compiling unicode-normalization-alignments v0.1.12
+   Compiling unicode_categories v0.1.1
+   Compiling daachorse v3.0.3
+   Compiling typed-path v0.13.0
+   Compiling tokenizers v0.23.2
+   Compiling zip v9.9.0
+   Compiling asn1-rs v0.7.2
+   Compiling gemm v0.19.0
+   Compiling safetensors v0.8.0
+   Compiling float8 v0.7.0
+   Compiling quinn v0.11.12
+   Compiling rand_pcg v0.10.3
+   Compiling num-integer v0.1.47
+   Compiling inout v0.1.4
+   Compiling num_cpus v1.17.0
+   Compiling rustc-hash v2.1.3
+   Compiling tinyvec v1.13.3
+   Compiling pollster v0.3.0
+   Compiling lru-slab v0.1.3
+   Compiling oid-registry v0.8.1
+   Compiling quinn-proto v0.11.19
+   Compiling nexus-ternary-kernels v0.1.0 (/home/user/nexus-engine/crates/nexus-ternary-kernels)
+   Compiling candle-core v0.11.1
+   Compiling cipher v0.4.4
+   Compiling num-bigint v0.4.8
+   Compiling blake3 v1.8.9
+   Compiling ciborium-io v0.2.2
+   Compiling extended v0.1.0
+   Compiling symphonia-format-riff v0.6.1
+   Compiling ciborium-ll v0.2.2
+   Compiling der-parser v10.0.0
+   Compiling symphonia-format-isomp4 v0.6.1
+   Compiling symphonia-codec-vorbis v0.6.1
+   Compiling symphonia-format-ogg v0.6.1
+   Compiling symphonia-bundle-flac v0.6.1
+   Compiling symphonia-codec-aac v0.6.1
+   Compiling fancy-regex v0.19.2
+   Compiling symphonia-codec-pcm v0.6.1
+   Compiling symphonia-bundle-mp3 v0.6.1
+   Compiling candle-nn v0.11.1
+   Compiling nexus-codeingest v0.1.0 (/home/user/nexus-engine/crates/nexus-codeingest)
+   Compiling nexus-detect v0.1.0 (/home/user/nexus-engine/crates/nexus-detect)
+   Compiling serde_plain v1.0.2
+   Compiling zune-core v0.5.4
+   Compiling nexus-runtime v0.1.0 (/home/user/nexus-engine/crates/nexus-runtime)
+   Compiling weezl v0.1.12
+   Compiling gif v0.14.2
+   Compiling zune-jpeg v0.5.15
+   Compiling candle-transformers v0.11.1
+   Compiling nexus-ollama v0.1.0 (/home/user/nexus-engine/crates/nexus-ollama)
+   Compiling nexus-sitelearn v0.1.0 (/home/user/nexus-engine/crates/nexus-sitelearn)
+   Compiling symphonia v0.6.1
+   Compiling x509-parser v0.18.1
+   Compiling nexus-swarm v0.1.0 (/home/user/nexus-engine/crates/nexus-swarm)
+   Compiling ciborium v0.2.2
+   Compiling aes v0.8.4
+   Compiling xts-mode v0.5.1
+   Compiling nexus-gpu-backends v0.1.0 (/home/user/nexus-engine/crates/nexus-gpu-backends)
+   Compiling nexus-p2pg v0.1.0 (/home/user/nexus-engine/crates/nexus-p2pg)
+   Compiling nexus-p2p-core v0.1.0 (/home/user/nexus-engine/crates/nexus-p2p-core)
+   Compiling minijinja v3.1.0
+   Compiling hmac v0.12.1
+    Finished `test` profile [unoptimized] target(s) in 5m 00s
+     Running unittests src/lib.rs (target/debug/build/nexus-audit/aad106a857f2296b/out/nexus_audit-aad106a857f2296b)
+
+running 21 tests
+test catalog::tests::catalogue_bytes_are_the_pinned_ones ... ok
+test catalog::tests::markers_match_names_endings_and_folders ... ok
+test kernel::tests::option_lines_cannot_carry_other_text ... ok
+test builtin::tests::elf_reader_survives_damaged_files ... ok
+test kernel::tests::start_image_has_the_newc_layout ... ok
+test kernel::tests::the_same_report_is_recognised_in_another_boot ... ok
+test kernel::tests::serial_reports_become_findings_and_silence_is_a_failure ... ok
+test kernel::tests::touched_files_refuse_paths_outside_the_tree ... ok
+test parse::tests::fingerprints_survive_moved_lines_and_tell_twins_apart ... ok
+test parse::tests::sarif_reads_rules_levels_and_refuses_outside_paths ... ok
+test parse::tests::secrets_in_scanner_messages_are_redacted ... ok
+test report::tests::comparison_does_not_call_an_unfinished_step_a_repair ... ok
+test report::tests::markdown_escapes_hostile_text_and_names_what_did_not_run ... ok
+test parse::tests::cppcheck_xml_and_gcc_text ... ok
+test report::tests::verification_needs_a_second_party_and_a_control ... ok
+test sandbox::tests::container_command_is_locked_down ... ok
+test sandbox::tests::images_need_a_digest_and_a_plain_name ... ok
+test sandbox::tests::programs_come_only_from_absolute_path_entries ... ok
+test builtin::tests::patch_review_finds_removed_checks_and_new_risks ... ok
+test catalog::tests::catalogue_is_consistent ... ok
+test sandbox::tests::bubblewrap_hides_network_environment_and_home ... ok
+
+test result: ok. 21 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.46s
+
+     Running unittests src/main.rs (target/debug/build/nexus-audit/7c2ccc4a3d3f144e/out/nexus_audit-7c2ccc4a3d3f144e)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/audit_flow.rs (target/debug/build/nexus-audit/d0da8a7987aadf83/out/audit_flow-d0da8a7987aadf83)
+
+running 6 tests
+test kernel_patch_with_a_planted_fault_is_caught_and_the_repaired_one_passes ... ok
+test planning_needs_a_statement_and_pinned_images ... ok
+test a_changed_project_or_a_changed_plan_stops_the_run ... ok
+test project_code_runs_only_with_a_fresh_approval_for_this_plan ... ok
+test hostile_links_and_names_do_not_escape ... ok
+test many_project_types_are_found_and_checked_without_any_installed_tool ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.58s
+
+     Running unittests src/lib.rs (target/debug/build/nexus-distil/8fd8628fba8a61f9/out/nexus_distil-8fd8628fba8a61f9)
+
+running 96 tests
+test answers::tests::better_needs_the_proof_a_teacher_needs ... ok
+test answers::tests::one_answer_of_twenty_decides_nothing ... ok
+test answers::tests::rows_for_a_gain_follow_the_paired_test ... ok
+test answers::tests::the_integer_rule_is_the_wilson_bound ... ok
+test advert::tests::fields_outside_their_range_are_not_signed ... ok
+test auto::tests::demand_moves_the_order_between_axes ... ok
+test answers::tests::a_simulation_agrees_with_the_row_counts ... ok
+test auto::tests::licences_block_and_never_reorder_silently ... ok
+test claim::tests::a_job_with_a_score_only_goes_to_a_machine_that_showed_it ... ok
+test auto::tests::the_largest_saving_comes_first_and_the_mode_follows_the_vocabulary ... ok
+test claim::tests::a_result_or_verdict_cannot_contradict_its_numbers ... ok
+test auto::tests::finished_lessons_are_not_repeated_unless_a_stranger_claims_them ... ok
+test claim::tests::the_last_rows_are_held_out_and_the_first_keep_their_bytes ... ok
+test claim::tests::a_result_must_come_from_the_machine_that_claimed ... ok
+test demand::tests::a_gateways_answer_becomes_shares_of_skills ... ok
+test demand::tests::anything_else_is_refused ... ok
+test claim::tests::only_a_live_claim_of_an_allowed_machine_holds ... ok
+test effect::tests::a_lora_job_names_base_and_adapter ... ok
+test advert::tests::an_advert_opens_as_signed_and_not_after_a_change ... ok
+test files::tests::a_file_is_replaced_whole ... ok
+test files::tests::a_short_lock_is_waited_out_and_nothing_else_is ... ok
+test effect::tests::a_better_taught_axis_counts_only_when_nothing_else_got_worse ... ok
+test effect::tests::a_record_cannot_say_more_than_its_counts ... ok
+test handover::tests::a_weak_one_time_key_is_refused ... ok
+test handover::tests::a_huge_header_length_is_refused_before_it_is_read ... ok
+test handover::tests::a_package_for_another_key_job_or_sender_is_refused ... ok
+test claim::tests::the_provider_with_the_best_record_gets_the_job ... ok
+test handover::tests::data_that_is_not_what_the_job_signed_is_never_sealed_or_kept ... ok
+test handover::tests::statements_for_the_go_reader ... ok
+test handover::tests::the_data_key_file_is_private_whole_and_tied_to_its_statement ... ok
+test handover::tests::hybrid_signatures_work_and_the_pq_policy_is_enforced ... ok
+test handover::tests::the_key_depends_on_both_secrets_and_on_the_header ... ok
+test handover::tests::the_job_rules_hold_on_the_provider_side_too ... ok
+test handover::tests::every_changed_byte_region_is_refused_and_leaves_nothing ... ok
+test handover::tests::two_packages_of_the_same_data_share_no_key ... ok
+test handover::tests::wipe_only_removes_the_data_of_its_job ... ok
+test handover::tests::the_requester_refuses_before_reading_the_data ... ok
+test ledger::tests::a_gap_waits_and_does_not_count ... ok
+test ledger::tests::a_wrong_predecessor_or_backdated_record_breaks_the_chain ... ok
+test ledger::tests::lineage_counts_generations_and_ends_on_circles ... ok
+test ledger::tests::only_other_admitted_keys_confirm_a_result ... ok
+test ledger::tests::edited_or_renamed_files_are_skipped_and_stop_signing ... ok
+test ledger::tests::records_merge_in_any_order ... ok
+test ledger::tests::rewriting_history_is_proven_the_same_way_everywhere ... ok
+test handover::tests::round_trip_at_every_chunk_edge ... ok
+test licence::tests::gemma_terms_travel_and_need_a_yes ... ok
+test licence::tests::llama_and_qwen_keep_their_naming_rule ... ok
+test licence::tests::open_licences_share_and_keep_notices ... ok
+test licence::tests::every_listed_licence_gets_a_decision ... ok
+test licence::tests::restricted_weights_stay_local ... ok
+test licence::tests::unknown_or_hosted_teachers_are_refused ... ok
+test offers::tests::a_job_that_asks_for_a_score_takes_no_offer_without_proof ... ok
+test overlap::tests::copies_are_found_despite_case_punctuation_and_wrapping ... ok
+test offers::tests::data_goes_only_to_a_machine_whose_whole_offer_holds ... ok
+test overlap::tests::questions_come_from_the_usual_shapes_or_the_file_is_refused ... ok
+test overlap::tests::languages_without_spaces_are_checked ... ok
+test overlap::tests::similar_topics_are_not_copies ... ok
+test overlap::tests::word_borders_count ... ok
+test priority::tests::bad_numbers_are_refused ... ok
+test overlap::tests::rows_are_reported_by_number_and_size_is_capped ... ok
+test ledger::tests::a_lock_held_for_an_instant_does_not_fail_the_open ... ok
+test priority::tests::cost_matches_a_hand_calculation ... ok
+test priority::tests::small_models_and_busy_task_classes_come_first ... ok
+test priority::tests::the_best_student_wins_not_the_best_teacher ... ok
+test publish::tests::data_that_was_not_public_needs_a_second_yes ... ok
+test publish::tests::an_own_lesson_carries_its_plan_and_the_checks_of_others ... ok
+test publish::tests::licences_and_names_are_checked_before_anything_is_written ... ok
+test publish::tests::only_the_requester_shares_and_only_what_it_accepted ... ok
+test record::tests::a_check_cannot_contradict_its_numbers ... ok
+test record::tests::a_plan_must_be_proven_by_its_own_numbers ... ok
+test record::tests::an_audit_recomputes_the_choice ... ok
+test record::tests::chain_fields_are_checked ... ok
+test publish::tests::other_bytes_links_and_old_folders_are_refused ... ok
+test record::tests::kept_needs_a_passed_gate ... ok
+test publish::tests::an_accepted_adapter_becomes_a_package_that_the_hub_takes ... ok
+test record::tests::row_by_row_answers_decide_the_gate ... ok
+test record::tests::records_round_trip_and_carry_their_kind_in_the_signature ... ok
+test replay::tests::a_comparison_cannot_contradict_its_number ... ok
+test replay::tests::a_named_job_goes_only_to_the_machines_that_are_left ... ok
+test record::tests::vectors_for_the_go_reader ... ok
+test replay::tests::a_result_is_repeated_elsewhere_and_a_third_machine_settles_a_dispute ... ok
+test replay::tests::only_fitting_comparisons_count ... ok
+test select::tests::a_small_lead_or_an_even_split_is_too_close ... ok
+test select::tests::different_setups_or_data_are_not_compared ... ok
+test select::tests::each_axis_has_its_own_teacher ... ok
+test select::tests::few_items_never_choose_a_teacher ... ok
+test select::tests::network_decisions_need_a_second_agreeing_producer ... ok
+test select::tests::proof_rule_edges ... ok
+test select::tests::tampered_records_never_load ... ok
+test select::tests::the_better_model_teaches_whatever_order_records_arrive_in ... ok
+test service::tests::bad_fields_are_refused ... ok
+test service::tests::only_the_right_machine_may_train ... ok
+test service::tests::the_data_class_decides_where_a_job_may_go ... ok
+test record::tests::every_edited_byte_is_refused ... ok
+test replay::tests::new_providers_are_repeated_always_and_proven_ones_seldom ... ok
+test ledger::tests::the_store_survives_a_restart_and_a_clock_set_back ... ok
+
+test result: ok. 96 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.82s
+
+     Running unittests src/bin/nexus-distil.rs (target/debug/build/nexus-distil/41a902ef91b5edba/out/nexus_distil-41a902ef91b5edba)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/cli.rs (target/debug/build/nexus-distil/60e220ec7fd93e5a/out/cli-60e220ec7fd93e5a)
+
+running 9 tests
+test a_teacher_whose_terms_forbid_it_never_teaches ... ok
+test hostile_input_and_wrong_usage_are_refused ... ok
+test the_rows_for_a_gain_are_named_before_the_lesson ... ok
+test too_few_wins_plan_nothing ... ok
+test a_pair_goes_from_scores_to_a_confirmed_result_on_two_machines ... ok
+test training_text_that_repeats_the_benchmark_is_found ... ok
+test an_accepted_adapter_is_repeated_measured_and_shared_only_on_a_second_yes ... ok
+test claims_decide_which_provider_gets_the_data ... ok
+test training_data_reaches_one_named_provider_sealed_and_is_wiped_after ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.33s
+
+     Running unittests src/lib.rs (target/debug/build/nexus-proxy/171a6d18c39400f7/out/nexus_proxy-171a6d18c39400f7)
+
+running 212 tests
+test artex::tests::debug_never_prints_token ... ok
+test artex::tests::api_url_blocks_traversal_and_offhost ... ok
+test artex::tests::config_requires_token_and_authorization ... ok
+test artex::tests::config_rejects_bad_endpoint ... ok
+test artex::tests::from_env_master_switch ... ok
+test artex::tests::engagement_body_requires_scope_and_auth ... ok
+test artex::tests::install_url_is_fixed_host_and_validated ... ok
+test artex::tests::redact_scrubs_bearer ... ok
+test artex::tests::verify_sha256_matches_and_rejects ... ok
+test decepticon::tests::is_private_ip_classifies_ranges ... ok
+test decepticon::tests::opplan_enforces_human_approval_and_rejects_ip_literals ... ok
+test decepticon::tests::validate_endpoint_rejects_public_resolving_hostnames ... ok
+test artex::tests::download_disabled_without_optin ... ok
+test engine_registry::tests::alr2_registry_validates_loopback_redacts_tokens_and_routes_by_model ... ok
+test engine_registry::tests::a_token_is_refused_on_the_command_line_only ... ok
+test events::tests::labels_lose_control_characters_and_are_capped ... ok
+test events::tests::slots_are_capped ... ok
+test events::tests::events_reach_a_subscriber_in_order_and_carry_no_content ... ok
+test events::tests::take_below_stops_at_the_cap_even_when_raced ... ok
+test executor::filesystem_sandbox_tests::filesystem_path_resolution_rejects_absolute_paths_outside_root ... ok
+test executor::filesystem_sandbox_tests::filesystem_path_resolution_stays_inside_configured_root ... ok
+test executor::filesystem_sandbox_tests::math_calculator_enforces_precedence_parentheses_and_rejects_invalid_inputs ... ok
+test executor::nti8_fold_tests::ask_wins_then_args_stand_in_and_length_is_capped ... ok
+test executor::nti8_fold_tests::folded_view_keeps_the_answer_line_byte_exact ... ok
+test decepticon::tests::config_rejects_public_host_and_redacts_token ... ok
+test failure_memory::lrn10_tests::lrn10_clusters_near_duplicate_errors_ignoring_line_and_hex_noise ... ok
+test ledger::tests::counts_saturate ... ok
+test ledger::tests::full_map_drops_the_oldest_entry ... ok
+test ledger::tests::totals_add_up_per_session_and_model ... ok
+test executor::failure_lessons_tests::fix_recorded_after_the_failure_shows_on_the_blocked_retry ... ok
+test mcp_nx::browser_agent::tests::a_typed_password_is_found_in_every_form_an_address_can_give_it ... ok
+test mcp_nx::browser_agent::tests::a_typed_password_is_masked_in_every_field_of_the_report ... ok
+test mcp_nx::browser_agent::tests::card_approver_binds_cards_to_one_action ... ok
+test mcp_nx::browser_agent::tests::nti132_addresses_normalize_and_stay_on_one_site ... ok
+test mcp_nx::browser_agent::tests::nti132_loop_guards ... ok
+test mcp_nx::browser_agent::tests::nti132_missing_pages_are_short_error_pages ... ok
+test mcp_nx::browser_agent::tests::nti132_password_fields_show_filled_never_the_value ... ok
+test mcp_nx::browser_agent::tests::page_state_is_recapped_and_renumbered_and_never_carries_a_password ... ok
+test mcp_nx::browser_agent::tests::page_text_loses_control_and_invisible_characters ... ok
+test mcp_nx::browser_agent::tests::parses_actions_with_prose_fences_and_aliases ... ok
+test mcp_nx::browser_agent::tests::planner_endpoint_is_loopback_only ... ok
+test mcp_nx::browser_agent::tests::refuses_bad_actions_with_fixed_codes ... ok
+test mcp_nx::browser_agent::tests::relative_links_resolve_on_the_same_site_only ... ok
+test mcp_nx::browser_agent::tests::risk_classification ... ok
+test mcp_nx::browser_agent::tests::typed_passwords_are_redacted_in_the_log ... ok
+test executor::failure_lessons_tests::blocked_call_carries_known_fix_and_success_verifies_lesson ... ok
+test executor::tuning_honored_tests::execute_tool_pipeline_honors_cache_failure_guard_and_airlock_tuning ... ok
+test mcp_nx::browser_memory::tests::app_ids_are_hashed_hosts_and_allow_listed ... ok
+test mcp_nx::browser_memory::tests::nothing_readable_is_stored_in_the_tree_or_keys ... ok
+test mcp_nx::browser_memory::tests::nti133_route_memory_replays_same_page_extract ... ok
+test mcp_nx::browser_memory::tests::replay_finds_the_same_element_by_hash_and_refuses_ambiguity ... ok
+test mcp_nx::decepticon::tests::active_probes_reach_only_this_computer ... ok
+test mcp_nx::browser_memory::tests::a_learnt_route_is_planned_and_a_task_goal_survives_reopen ... ok
+test mcp_nx::decepticon::tests::decepticon_session_runs_passive_gates_active_and_stops_workloads ... ok
+test mcp_nx::engagement::tests::active_intent_cannot_run_via_passive_path ... ok
+test mcp_nx::engagement::tests::active_intent_needs_approval_then_runs ... ok
+test mcp_nx::engagement::tests::approval_threshold_clamped_to_destructive ... ok
+test mcp_nx::engagement::tests::empty_approval_is_rejected ... ok
+test mcp_nx::engagement::tests::engagement_requires_authorization ... ok
+test mcp_nx::engagement::tests::out_of_scope_active_refused_even_with_approval ... ok
+test mcp_nx::engagement::tests::passive_in_scope_runs_in_dry_run ... ok
+test mcp_nx::engagement::tests::passive_out_of_scope_refused ... ok
+test mcp_nx::browser_memory::tests::hostile_files_and_folders_are_refused ... ok
+test mcp_nx::exec_gate::tests::a_call_that_cannot_be_shown_is_refused_not_held ... ok
+test mcp_nx::exec_gate::tests::destructive_refused_without_opt_in ... ok
+test mcp_nx::exec_gate::tests::a_caller_cannot_approve_its_own_call ... ok
+test mcp_nx::exec_gate::tests::pending_cards_list_decline_release_and_expire ... ok
+test mcp_nx::exec_gate::tests::readonly_proceeds ... ok
+test mcp_nx::exec_gate::tests::unknown_level_fails_closed ... ok
+test mcp_nx::exec_gate::tests::without_an_approver_token_a_write_is_refused_and_nothing_waits ... ok
+test mcp_nx::guardrail::tests::approval_threshold ... ok
+test mcp_nx::guardrail::tests::argv_prefix_matching_is_token_exact ... ok
+test mcp_nx::exec_gate::tests::write_needs_card_then_runs_once ... ok
+test mcp_nx::guardrail::tests::audit_trail_is_chained_and_verifiable ... ok
+test mcp_nx::guardrail::tests::empty_scope_denies_everything ... ok
+test mcp_nx::guardrail::tests::ip_literals_never_in_scope ... ok
+test mcp_nx::guardrail::tests::host_scope_exact_and_suffix ... ok
+test mcp_nx::guardrail::tests::model_cannot_downgrade_destructive_tool ... ok
+test mcp_nx::guardrail::tests::noise_governor_limits_one_host ... ok
+test mcp_nx::guardrail::tests::normalize_path_cases ... ok
+test mcp_nx::guardrail::tests::side_effect_budget ... ok
+test mcp_nx::guardrail::tests::path_scope_blocks_traversal ... ok
+test mcp_nx::guardrail::tests::token_budget_not_spent_on_refusal ... ok
+test mcp_nx::guardrail::tests::turn_budget_counts_even_refusals ... ok
+test mcp_nx::loop_engine::tests::loop_audit_catches_main_branch_and_same_model ... ok
+test mcp_nx::loop_engine::tests::ralph_loop_council_to_kanban_with_recovery ... ok
+test mcp_nx::rustyfiles::tests::exec_rejects_path_programs_that_share_a_stem_with_the_allowlist ... ok
+test mcp_nx::rustyfiles::tests::recursive_rules_and_denied_override ... ok
+test mcp_nx::rustyfiles::tests::resolve_access_rejects_symlink_escape_out_of_root ... ok
+test mcp_nx::rustyfiles::tests::write_only_atomic_and_structured_patch ... ok
+test mcp_nx::tool_gate::tests::level_mapping ... ok
+test mcp_nx::tool_gate::tests::malformed_tool_id_refused ... ok
+test mcp_nx::tool_gate::tests::needs_approval_is_treated_as_proceed ... ok
+test mcp_nx::tool_gate::tests::readonly_calls_pass_and_are_audited ... ok
+test mcp_nx::tool_gate::tests::side_effect_budget_enforced ... ok
+test offline::tests::allow_lan_p2p_is_carried_but_not_yet_enforced_here ... ok
+test offline::tests::loopback_detection_is_strict ... ok
+test offline::tests::offline_off_allows_everything ... ok
+test offline::tests::offline_on_allows_only_loopback ... ok
+test offline::tests::refusal_message_never_echoes_the_path_or_query ... ok
+test power_budget::tests::absurd_temperature_ignored ... ok
+test power_budget::tests::battery_below_20_drops_width_factor ... ok
+test power_budget::tests::meminfo_parse ... ok
+test routes::artex::tests::error_mapping_codes_and_statuses ... ok
+test routes::artex::tests::token_eq_is_length_safe ... ok
+test routes::authors::tests::labels_and_rate_limit ... ok
+test mcp_nx::rustyfiles::tests::exec_requires_exec_allowed_and_allowlisted_program ... ok
+test routes::chat::tests::chat_goes_to_the_runtime_for_its_models_and_to_ollama_for_the_rest ... ok
+test routes::chat::tests::compact_field_is_checked_and_refused_for_ollama ... ok
+test routes::chat::tests::confidence_field_is_checked_and_refused_for_ollama ... ok
+test routes::chat::tests::context_store_fields_are_checked_and_refused_for_ollama ... ok
+test routes::chat::tests::generate_without_prompt_only_loads_the_model ... ok
+test mcp_nx::decepticon::tests::steps_that_would_do_nothing_are_not_reported_as_performed ... ok
+test routes::chat::tests::inject_flag_needs_a_live_stream ... ok
+test routes::chat::tests::authors_inject_labelled_turns_and_are_revocable ... ok
+test mcp_nx::browser::tests::the_websocket_port_refuses_and_cuts_when_the_gate_closes ... ok
+test routes::chat::tests::inject_before_the_runtime_session_line_waits_and_is_relayed ... ok
+test routes::chat::tests::inject_restart_mode_reprompts_ollama_with_the_partial_answer_and_the_new_turn ... ok
+test routes::chat::tests::licence_pool_is_checked_and_refused_for_ollama ... ok
+test routes::chat::tests::linger_fields_are_checked_and_refused_for_ollama ... ok
+test routes::chat::tests::live_api_chat_fails_closed_and_defers_vision_cache_until_success ... ok
+test routes::chat::tests::inject_restart_mode_attaches_follow_ups_and_context_updates ... ok
+test routes::chat::tests::ollama_mock_labels_json_and_streaming ... ok
+test routes::chat::tests::openai_live_fails_closed_for_json_and_streaming ... ok
+test routes::chat::tests::openai_live_forwards_and_emits_telemetry_headers ... ok
+test routes::chat::tests::openai_mock_labels_json_and_streaming ... ok
+test routes::chat::tests::packer_preview_is_read_only_and_returns_six_sections ... ok
+test routes::chat::tests::inject_native_mode_relays_to_the_runtime_and_hides_its_session_id ... ok
+test routes::chat::tests::native_inject_forwards_boundary_when ... ok
+test routes::chat::tests::plain_stream_stalled_upstream_is_dropped_after_idle_limit ... ok
+test routes::chat::tests::inject_stream_outlives_the_whole_request_upstream_timeout ... ok
+test routes::chat::tests::runtime_store_refusal_and_models_without_ollama ... ok
+test routes::chat::tests::runtime_store_refusal_passes_only_an_allow_listed_code ... ok
+test routes::chat::tests::synthetic_signals_are_not_sent_as_system_instructions ... ok
+test routes::chat::tests::think_budget_is_checked_and_refused_for_ollama ... ok
+test routes::chat::tests::params_are_relayed_for_native_streams_only ... ok
+test routes::chat::tests::upstream_preserves_budgeted_chat_roles_and_separates_context ... ok
+test routes::chat::tests::vision_airlock_deduplicates_repeated_images_and_emits_headers ... ok
+test routes::decepticon::tests::decepticon_routes_full_lifecycle_works ... ok
+test routes::embed::tests::empty_embedding_batch_is_rejected_in_both_modes ... ok
+test routes::embed::tests::live_embedding_passthrough_and_failures_are_never_mock_vectors ... ok
+test routes::embed::tests::mock_embeddings_are_explicitly_labeled ... ok
+test routes::health::tests::health_reports_version_and_nothing_else ... ok
+test routes::inject::tests::ids_are_allow_listed_and_random ... ok
+test routes::inject::tests::restart_tool_result_becomes_a_tool_message ... ok
+test routes::loop_engine::tests::loop_state_starts_empty ... ok
+test routes::mcp_nx::nti103_nti110_tests::a_browser_run_request_is_never_reported_as_waiting ... ok
+test routes::mcp_nx::nti103_nti110_tests::approver_guard_fails_closed_without_secret_and_checks_token ... ok
+test routes::mcp_nx::nti103_nti110_tests::browser_agent_validation_refuses_approval_arguments_and_bad_urls ... ok
+test routes::rustyfiles::tests::default_policy_starts_deny_by_default ... ok
+test routes::swarm::tests::token_compare_is_exact ... ok
+test routes::tags::tests::live_catalog_passthrough_and_fail_closed ... ok
+test routes::tags::tests::mock_catalog_is_labeled ... ok
+test routes::tags::tests::openai_list_holds_runtime_then_registered_then_ollama ... ok
+test routes::tags::tests::runtime_models_are_listed_and_survive_an_ollama_outage ... ok
+test routes::chat::tests::rewind_and_branch_are_relayed_for_native_streams ... ok
+test routes::tools::approval_tests::approval_ids_are_exact ... ok
+test routes::tools::approval_tests::a_held_workflow_step_pauses_the_run_and_takes_its_id_back ... ok
+test routes::workflows::workflow_ingress_auth_tests::desktop_calls_fit_the_request_types ... ok
+test routes::workflows::workflow_ingress_auth_tests::management_token_is_required_and_compared_exactly ... ok
+test routes::workflows::workflow_ingress_auth_tests::principals_reach_only_their_own_scope_and_the_operator_reaches_all ... ok
+test server::gateway_registry_tests::rejects_ambiguous_and_invalid_policy_ids ... ok
+test server::gateway_registry_tests::requires_exact_complete_unique_registry_and_policy ... ok
+test routes::tools::approval_tests::held_calls_wait_for_approval_and_run_with_the_id ... ok
+test session_roots::tests::roots_must_be_existing_folders_inside_an_allowed_parent ... ok
+test session_roots::tests::session_ids_are_checked ... ok
+test session_roots::tests::the_file_tools_read_inside_the_session_folder_only ... ok
+test stagnation::tests::orthogonal_pick_prefers_smallest_abs_cosine ... ok
+test stagnation::tests::units_normalise_whitespace ... ok
+test tests::readonly_cache_keeps_a_long_lifetime_and_can_be_emptied ... ok
+test tests::test_canonical_json_args_hash_is_order_independent ... ok
+test tests::test_declarative_workflow_execution ... ok
+test tests::test_default_proxy_config_is_loopback_bound ... ok
+test tests::test_failure_memory_blocks_exact_and_allows_changed_args ... ok
+test server::router_inspector_tests::inspector_maintenance_cors_and_compat_routes_work_end_to_end ... ok
+test tests::test_readonly_cache_ttl_and_version_invalidation ... ok
+test tests::test_verifier_provenance_check_on_completed_subgoal ... ok
+test tests::test_readonly_cache_default_ttl_and_capacity ... ok
+test tests::test_verifier_schema_validation ... ok
+test tests::test_verifier_side_effect_permissions ... ok
+test upstream::tests::catalog_keeps_only_valid_names_and_marks_the_runtime ... ok
+test upstream::tests::merge_puts_runtime_first_and_drops_ollama_duplicates ... ok
+test tests::tier5_adversarial_caller_risk_and_approval_fields_cannot_grant_execution ... ok
+test verifier::provenance_tests::test_verify_task_update_enforces_session_provenance_and_allows_memory ... ok
+test workflow_contract::tests::accepts_shared_read_only_workflow_fixture ... ok
+test workflow_contract::tests::accepts_valid_dag ... ok
+test verifier::schema_upgrade_tests::enforces_pattern_boolean_schema_combinators_and_collection_bounds ... ok
+test workflow_contract::tests::rejects_cycles ... ok
+test workflow_contract::tests::rejects_duplicate_json_struct_fields ... ok
+test workflow_contract::tests::rejects_duplicate_task_ids ... ok
+test workflow_contract::tests::rejects_invalid_deadline ... ok
+test workflow_contract::tests::rejects_invalid_metadata_and_unbounded_values ... ok
+test workflow_contract::tests::rejects_missing_dependencies ... ok
+test workflow_contract::tests::rejects_shared_invalid_workflow_fixtures ... ok
+test workflow_contract::tests::rejects_unknown_fields ... ok
+test workflow_contract::tests::strict_parser_allows_scalar_metadata_null ... ok
+test workflow_contract::tests::strict_parser_rejects_duplicate_keys_at_every_depth ... ok
+test workflow_contract::tests::strict_parser_rejects_excessive_nesting ... ok
+test workflow_contract::tests::strict_parser_rejects_null_outside_metadata ... ok
+test workflow_contract::tests::validates_rfc3339_timestamp_offsets_and_fraction ... ok
+test workflow_guard::tests::u26_stage_model_routing_and_cost_ledger_budget_guard ... ok
+test workflow_guard::tests::wfr7_tenant_isolated_artifact_store_and_digest_verification ... ok
+test workflow_guard::tests::wfr8_worker_policy_enforces_lease_model_budget_and_no_shell ... ok
+test workflow_guard::tests::wfr9_approval_binding_and_honest_verification_outcomes ... ok
+test xiv_api_shape::tests::depth_scan_ignores_strings ... ok
+test workflow_contract::tests::persists_only_validated_jobs_and_initial_readiness ... ok
+test xiv_api_shape::tests::patch_round_trip ... ok
+test xiv_engine::tests::art_names ... ok
+test xiv_api_shape::tests::trace_records_fields_types_and_required ... ok
+test xiv_engine::tests::fixed_point_is_exact_and_platform_free ... ok
+test routes::chat::tests::plain_stream_outlives_the_whole_request_upstream_timeout ... ok
+test routes::chat::tests::undo_is_relayed_for_native_streams_only ... ok
+
+test result: ok. 212 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.62s
+
+     Running unittests src/bin/nexus-artex.rs (target/debug/build/nexus-proxy/003acba15d3b0a8a/out/nexus_artex-003acba15d3b0a8a)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/bin/nexus-browse.rs (target/debug/build/nexus-proxy/7c5fef10afca1028/out/nexus_browse-7c5fef10afca1028)
+
+running 2 tests
+test tests::a_failed_start_says_why ... ok
+test tests::windows_is_named_as_the_reason ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/main.rs (target/debug/build/nexus-proxy/92db708f10dd35a2/out/nexus_proxy-92db708f10dd35a2)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/bin/nexus-render.rs (target/debug/build/nexus-proxy/9defa5f1f57880af/out/nexus_render-9defa5f1f57880af)
+
+running 1 test
+test tests::requests_are_checked_before_anything_starts ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/alr2_registered_engines.rs (target/debug/build/nexus-proxy/6696ab2d01e4bb5d/out/alr2_registered_engines-6696ab2d01e4bb5d)
+
+running 1 test
+test alr2_registered_engines_route_models_refuse_ssrf_and_isolate_failures ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/artex_adapter_e2e.rs (target/debug/build/nexus-proxy/ee9cdf833ff3cdf8/out/artex_adapter_e2e-ee9cdf833ff3cdf8)
+
+running 5 tests
+test health_sends_bearer_and_parses_ok ... ok
+test non_2xx_status_fails_closed_without_body ... ok
+test findings_parses_list ... ok
+test create_engagement_sends_expected_body ... ok
+test oversized_response_is_rejected ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s
+
+     Running tests/chat_stays_local.rs (target/debug/build/nexus-proxy/660f7500f5bb9664/out/chat_stays_local-660f7500f5bb9664)
+
+running 2 tests
+test a_proxy_setting_never_receives_the_chat ... ok
+test a_redirect_never_receives_the_chat ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+
+     Running tests/events_tokens_tuning.rs (target/debug/build/nexus-proxy/81131acb563c3b20/out/events_tokens_tuning-81131acb563c3b20)
+
+running 1 test
+test events_tokens_and_persisted_tuning ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.67s
+
+     Running tests/fourth_mode_cap_contracts.rs (target/debug/build/nexus-proxy/62b40cd4da689825/out/fourth_mode_cap_contracts-62b40cd4da689825)
+
+running 7 tests
+test cap323_bounded_arithmetic_coprocessor ... ok
+test cap430_stagnation_escape_pivots_after_two_zero_progress_steps ... ok
+test cap555_context_pack_route_is_deterministic_with_prefix_hash ... ok
+test cap363_ec05_completion_requires_live_provenance ... ok
+test cap539_540_sqlite_nx_db_routes_over_http ... ok
+test cap556_raw_airlock_ingest_is_lossless_with_concept_map ... ok
+test cap541_artifact_slice_modes_and_byte_pointers ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.18s
+
+     Running tests/fourth_mode_mcp_nx_caps.rs (target/debug/build/nexus-proxy/f49000ff7e2c9e31/out/fourth_mode_mcp_nx_caps-f49000ff7e2c9e31)
+
+running 34 tests
+test cap1331_1335_deterministic_pre_execution_gate ... ok
+test cap1323_1327_binary_frames_per_topic ... ok
+test cap1355_1359_savepoint_rollback_and_crash_recovery ... ok
+test cap1339_1343_ed25519_provenance_receipts ... ok
+test cap284_schema_pinning_blocks_rug_pull ... ok
+test cap283_two_phase_lazy_schema_expansion ... ok
+test cap286_fail_closed_allow_list ... ok
+test cap287_sanitized_child_environment ... ok
+test cap285_depth16_schema_and_linear_regex_validator ... ok
+test cap289_side_effect_gate_and_signed_approval ... ok
+test cap282_toolcard_router_top_k ... ok
+test cap294_saga_compensating_rollback ... ok
+test cap293_atomic_multi_tool_batch ... ok
+test cap299_quarantine_wrapping_and_taint_guard ... ok
+test cap298_per_tool_token_bucket_after_discovery ... ok
+test cap301_fs_root_canonical_path_guard ... ok
+test cap288_sse_event_byte_cap_and_pending_post_limit ... ok
+test cap303_namespace_aliasing_and_conflicts ... ok
+test cap1347_1351_bounded_memory_and_latency ... ok
+test cap305_semantic_tool_output_diff ... ok
+test cap307_deterministic_mock_replay ... ok
+test cap308_cost_token_latency_ledger_per_toolcard ... ok
+test cap309_json_pointer_argument_redaction ... ok
+test cap311_interactive_parameter_elicitation ... ok
+test cap312_paginated_discovery_atomic_commit ... ok
+test cap315_zero_trust_http_admission ... ok
+test cap316_polymorphic_tool_adapter_registry ... ok
+test cap317_dry_run_shadow_execution_with_diff ... ok
+test cap318_semantic_unit_dimension_checks ... ok
+test cap319_output_schema_inference_and_pinning ... ok
+test cap374_gate_taint_on_piped_arguments ... ok
+test cap304_circuit_breaker_and_worker_restart ... ok
+test cap300_streaming_partial_output_with_sentinel_abort ... ok
+test cap302_ref_pipe_composition_between_tools ... ok
+
+test result: ok. 34 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.82s
+
+     Running tests/fourth_mode_mcp_nx_deep_grid.rs (target/debug/build/nexus-proxy/e70934c35b5d48f4/out/fourth_mode_mcp_nx_deep_grid-e70934c35b5d48f4)
+
+running 126 tests
+test deep_mcpnx_gpu_coexec_t0 ... ignored, needs the owner's yes (NEXUS_GPU_CELLS=1) and a hardware GPU adapter; run on the PC with --ignored
+test deep_mcpnx_gpu_coexec_t1 ... ignored, needs the owner's yes (NEXUS_GPU_CELLS=1) and a hardware GPU adapter; run on the PC with --ignored
+test deep_mcpnx_gpu_coexec_t2 ... ignored, needs the owner's yes (NEXUS_GPU_CELLS=1) and a hardware GPU adapter; run on the PC with --ignored
+test deep_mcpnx_gpu_coexec_t3 ... ignored, needs the owner's yes (NEXUS_GPU_CELLS=1) and a hardware GPU adapter; run on the PC with --ignored
+test deep_mcpnx_gpu_coexec_t4 ... ignored, needs the owner's yes (NEXUS_GPU_CELLS=1) and a hardware GPU adapter; run on the PC with --ignored
+test deep_viii_engines_do_real_mcp_nx_work ... ok
+test deep_viii_pins_attribution ... ok
+test deep_viii_pins_anchor ... ok
+test deep_viii_pins_canary ... ok
+test deep_viii_pins_cow_overlay ... ok
+test deep_viii_pins_bitemporal ... ok
+test deep_viii_pins_merkle ... ok
+test deep_viii_pins_outbound_scrub ... ok
+test deep_viii_pins_novelty ... ok
+test deep_viii_pins_prefetch ... ok
+test deep_viii_pins_power ... ok
+test deep_viii_pins_quarantine ... ok
+test deep_viii_pins_proof_receipt ... ok
+test deep_viii_pins_savepoint ... ok
+test deep_viii_pins_sla ... ok
+test deep_viii_pins_divergence ... ok
+test deep_viii_pins_ssm_coupling ... ok
+test deep_viii_pins_sqlite_acid ... ok
+test deep_viii_pins_telemetry ... ok
+test deep_viii_pins_tenant ... ok
+test deep_viii_pins_ternary_lut ... ok
+test deep_viii_pins_verifier_gate ... ok
+test deep_viii_pins_tombstone ... ok
+test deep_viii_pins_zero_copy ... ok
+test deep_viii_pipe_anchor ... ok
+test deep_viii_pipe_attribution ... ok
+test deep_viii_pipe_canary ... ok
+test deep_viii_pipe_cow_overlay ... ok
+test deep_viii_pipe_bitemporal ... ok
+test deep_viii_pipe_merkle ... ok
+test deep_viii_pipe_novelty ... ok
+test deep_viii_pipe_outbound_scrub ... ok
+test deep_viii_pipe_divergence ... ok
+test deep_viii_pipe_power ... ok
+test deep_viii_pipe_proof_receipt ... ok
+test deep_viii_pipe_quarantine ... ok
+test deep_viii_pipe_savepoint ... ok
+test deep_viii_pipe_prefetch ... ok
+test deep_viii_pipe_sla ... ok
+test deep_viii_pipe_ssm_coupling ... ok
+test deep_viii_pipe_telemetry ... ok
+test deep_viii_pipe_tenant ... ok
+test deep_viii_pipe_ternary_lut ... ok
+test deep_viii_pipe_sqlite_acid ... ok
+test deep_viii_pipe_tombstone ... ok
+test deep_viii_pipe_verifier_gate ... ok
+test deep_viii_pipe_zero_copy ... ok
+test deep_viii_router_anchor ... ok
+test deep_viii_router_attribution ... ok
+test deep_viii_router_bitemporal ... ok
+test deep_viii_router_canary ... ok
+test deep_viii_router_cow_overlay ... ok
+test deep_viii_router_divergence ... ok
+test deep_viii_router_merkle ... ok
+test deep_viii_router_novelty ... ok
+test deep_viii_router_outbound_scrub ... ok
+test deep_viii_router_power ... ok
+test deep_viii_pipe_airlock ... ok
+test deep_viii_router_prefetch ... ok
+test deep_viii_router_quarantine ... ok
+test deep_viii_router_savepoint ... ok
+test deep_viii_router_proof_receipt ... ok
+test deep_viii_router_sla ... ok
+test deep_viii_router_ssm_coupling ... ok
+test deep_viii_router_sqlite_acid ... ok
+test deep_viii_router_telemetry ... ok
+test deep_viii_router_tenant ... ok
+test deep_viii_router_ternary_lut ... ok
+test deep_viii_router_verifier_gate ... ok
+test deep_viii_router_tombstone ... ok
+test deep_viii_router_zero_copy ... ok
+test deep_viii_transport_anchor ... ok
+test deep_viii_transport_attribution ... ok
+test deep_viii_transport_bitemporal ... ok
+test deep_viii_transport_canary ... ok
+test deep_viii_transport_cow_overlay ... ok
+test deep_viii_transport_divergence ... ok
+test deep_viii_transport_merkle ... ok
+test deep_viii_transport_novelty ... ok
+test deep_viii_transport_outbound_scrub ... ok
+test deep_viii_transport_power ... ok
+test deep_viii_transport_prefetch ... ok
+test deep_viii_transport_proof_receipt ... ok
+test deep_viii_transport_quarantine ... ok
+test deep_viii_transport_savepoint ... ok
+test deep_viii_transport_sla ... ok
+test deep_viii_transport_sqlite_acid ... ok
+test deep_viii_transport_ssm_coupling ... ok
+test deep_viii_transport_telemetry ... ok
+test deep_viii_transport_tenant ... ok
+test deep_viii_transport_ternary_lut ... ok
+test deep_viii_transport_tombstone ... ok
+test deep_viii_transport_verifier_gate ... ok
+test deep_viii_transport_airlock ... ok
+test deep_viii_transport_zero_copy ... ok
+test deep_viii_wasi_anchor ... ok
+test deep_viii_wasi_attribution ... ok
+test deep_viii_wasi_bitemporal ... ok
+test deep_viii_wasi_canary ... ok
+test deep_viii_wasi_cow_overlay ... ok
+test deep_viii_wasi_divergence ... ok
+test deep_viii_wasi_merkle ... ok
+test deep_viii_router_airlock ... ok
+test deep_viii_wasi_novelty ... ok
+test deep_viii_wasi_outbound_scrub ... ok
+test deep_viii_wasi_prefetch ... ok
+test deep_viii_wasi_power ... ok
+test deep_viii_wasi_quarantine ... ok
+test deep_viii_wasi_savepoint ... ok
+test deep_viii_wasi_proof_receipt ... ok
+test deep_viii_wasi_sla ... ok
+test deep_viii_wasi_ssm_coupling ... ok
+test deep_viii_wasi_telemetry ... ok
+test deep_viii_wasi_sqlite_acid ... ok
+test deep_viii_wasi_tenant ... ok
+test deep_viii_wasi_ternary_lut ... ok
+test deep_viii_wasi_tombstone ... ok
+test deep_viii_wasi_zero_copy ... ok
+test deep_viii_wasi_verifier_gate ... ok
+test deep_viii_pins_airlock ... ok
+test deep_viii_wasi_airlock ... ok
+
+test result: ok. 121 passed; 0 failed; 5 ignored; 0 measured; 0 filtered out; finished in 1.34s
+
+     Running tests/fourth_mode_mcp_nx_more_caps.rs (target/debug/build/nexus-proxy/e3b753ad2f66a8cd/out/fourth_mode_mcp_nx_more_caps-e3b753ad2f66a8cd)
+
+running 16 tests
+test cap1328_1329_wasi_binary_frames ... ok
+test cap1336_1337_wasi_pre_execution_gate ... ok
+test cap1344_1345_wasi_provenance_receipts ... ok
+test cap1360_1361_wasi_rollback_and_crash_recovery ... ok
+test cap1352_1353_wasi_bounded_memory_and_latency ... ok
+test cap291_failure_memory_blocks_identical_retry_with_hint ... ok
+test cap296_inprocess_wasi_micro_tool_sandbox ... ok
+test cap1358_validator_savepoint_rollback_and_recovery ... ok
+test cap297_verified_ephemeral_tool_synthesis ... ok
+test cap295_speculative_readonly_prefetch ... ok
+test cap310_tool_competence_self_calibration ... ok
+test cap313_resource_and_prompt_subscription_sync ... ok
+test cap306_browser_dom_broker_ephemeral_profile ... ok
+test cap314_timeout_kills_whole_process_tree ... ok
+test cap320_workflow_recorder_parameterized_macro_replay ... ok
+test cap292_desktop_graphical_tool_cards ... ok
+
+test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.63s
+
+     Running tests/fourth_mode_mcp_nx_profiles.rs (target/debug/build/nexus-proxy/b0155328212041f2/out/fourth_mode_mcp_nx_profiles-b0155328212041f2)
+
+running 37 tests
+test prof_viii_canary_cards ... ok
+test prof_viii_canary_pipe ... ok
+test prof_viii_canary_router ... ok
+test prof_viii_canary_transport ... ok
+test prof_viii_canary_pins ... ok
+test prof_viii_canary_wasi ... ok
+test prof_viii_canary_validator ... ok
+test prof_viii_canary_synth ... ok
+test prof_viii_divergence_pipe ... ok
+test prof_viii_divergence_pins ... ok
+test prof_viii_divergence_router ... ok
+test prof_viii_divergence_transport ... ok
+test prof_viii_power_cards ... ok
+test prof_viii_power_pins ... ok
+test prof_viii_power_pipe ... ok
+test prof_viii_power_router ... ok
+test prof_viii_power_transport ... ok
+test prof_viii_power_wasi ... ok
+test prof_viii_power_synth ... ok
+test prof_viii_power_validator ... ok
+test prof_viii_divergence_validator ... ok
+test prof_viii_telemetry_cards ... ok
+test prof_viii_telemetry_pins ... ok
+test prof_viii_telemetry_pipe ... ok
+test prof_viii_telemetry_router ... ok
+test prof_viii_telemetry_synth ... ok
+test prof_viii_tenant_cards ... ok
+test prof_viii_tenant_pins ... ok
+test prof_viii_tenant_pipe ... ok
+test prof_viii_tenant_router ... ok
+test prof_viii_telemetry_transport ... ok
+test prof_viii_tenant_synth ... ok
+test prof_viii_tenant_transport ... ok
+test prof_viii_tenant_validator ... ok
+test prof_viii_tenant_wasi ... ok
+test prof_viii_telemetry_validator ... ok
+test prof_viii_telemetry_wasi ... ok
+
+test result: ok. 37 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.38s
+
+     Running tests/fourth_mode_ring_ipc.rs (target/debug/build/nexus-proxy/95e4e00354f1226a/out/fourth_mode_ring_ipc-95e4e00354f1226a)
+
+running 1 test
+test cap435_ring_ipc_between_proxy_runtime_and_mcp_gateway ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.27s
+
+     Running tests/fourth_mode_vii_deep_grid.rs (target/debug/build/nexus-proxy/f5bdfb5159defcfa/out/fourth_mode_vii_deep_grid-f5bdfb5159defcfa)
+
+running 126 tests
+test deep_vii_cursor_anchor ... ok
+test deep_vii_cursor_bitemporal ... ok
+test deep_vii_cursor_airlock ... ok
+test deep_vii_cursor_attribution ... ok
+test deep_vii_cursor_canary ... ok
+test deep_vii_cursor_cow_overlay ... ok
+test deep_vii_cursor_divergence ... ok
+test deep_vii_cursor_merkle ... ok
+test deep_vii_cursor_novelty ... ok
+test deep_vii_cursor_outbound_scrub ... ok
+test deep_vii_cursor_power ... ok
+test deep_vii_cursor_prefetch ... ok
+test deep_vii_cursor_proof_receipt ... ok
+test deep_vii_cursor_quarantine ... ok
+test deep_vii_cursor_savepoint ... ok
+test deep_vii_cursor_sla ... ok
+test deep_vii_cursor_sqlite_acid ... ok
+test deep_vii_cursor_ssm_coupling ... ok
+test deep_vii_cursor_telemetry ... ok
+test deep_vii_cursor_tenant ... ok
+test deep_vii_cursor_ternary_lut ... ok
+test deep_vii_cursor_tombstone ... ok
+test deep_vii_gpu_coexec_t0 ... ignored, needs the owner's yes (NEXUS_GPU_CELLS=1) and a hardware GPU adapter; run on the PC with --ignored
+test deep_vii_gpu_coexec_t1 ... ignored, needs the owner's yes (NEXUS_GPU_CELLS=1) and a hardware GPU adapter; run on the PC with --ignored
+test deep_vii_gpu_coexec_t2 ... ignored, needs the owner's yes (NEXUS_GPU_CELLS=1) and a hardware GPU adapter; run on the PC with --ignored
+test deep_vii_gpu_coexec_t3 ... ignored, needs the owner's yes (NEXUS_GPU_CELLS=1) and a hardware GPU adapter; run on the PC with --ignored
+test deep_vii_gpu_coexec_t4 ... ignored, needs the owner's yes (NEXUS_GPU_CELLS=1) and a hardware GPU adapter; run on the PC with --ignored
+test deep_vii_cursor_verifier_gate ... ok
+test deep_vii_cursor_zero_copy ... ok
+test deep_vii_engines_do_real_database_work ... ok
+test deep_vii_hybrid_airlock ... ok
+test deep_vii_hybrid_anchor ... ok
+test deep_vii_hybrid_attribution ... ok
+test deep_vii_hybrid_bitemporal ... ok
+test deep_vii_hybrid_canary ... ok
+test deep_vii_hybrid_cow_overlay ... ok
+test deep_vii_hybrid_divergence ... ok
+test deep_vii_hybrid_merkle ... ok
+test deep_vii_hybrid_novelty ... ok
+test deep_vii_hybrid_outbound_scrub ... ok
+test deep_vii_hybrid_power ... ok
+test deep_vii_hybrid_prefetch ... ok
+test deep_vii_hybrid_proof_receipt ... ok
+test deep_vii_hybrid_quarantine ... ok
+test deep_vii_hybrid_savepoint ... ok
+test deep_vii_hybrid_sla ... ok
+test deep_vii_hybrid_sqlite_acid ... ok
+test deep_vii_hybrid_ssm_coupling ... ok
+test deep_vii_hybrid_telemetry ... ok
+test deep_vii_hybrid_tenant ... ok
+test deep_vii_hybrid_ternary_lut ... ok
+test deep_vii_hybrid_tombstone ... ok
+test deep_vii_hybrid_verifier_gate ... ok
+test deep_vii_hybrid_zero_copy ... ok
+test deep_vii_sandbox_airlock ... ok
+test deep_vii_sandbox_anchor ... ok
+test deep_vii_sandbox_attribution ... ok
+test deep_vii_sandbox_bitemporal ... ok
+test deep_vii_sandbox_canary ... ok
+test deep_vii_sandbox_cow_overlay ... ok
+test deep_vii_sandbox_divergence ... ok
+test deep_vii_sandbox_merkle ... ok
+test deep_vii_sandbox_novelty ... ok
+test deep_vii_sandbox_outbound_scrub ... ok
+test deep_vii_sandbox_power ... ok
+test deep_vii_sandbox_prefetch ... ok
+test deep_vii_sandbox_proof_receipt ... ok
+test deep_vii_sandbox_quarantine ... ok
+test deep_vii_sandbox_savepoint ... ok
+test deep_vii_sandbox_sla ... ok
+test deep_vii_sandbox_sqlite_acid ... ok
+test deep_vii_sandbox_ssm_coupling ... ok
+test deep_vii_sandbox_telemetry ... ok
+test deep_vii_sandbox_tenant ... ok
+test deep_vii_sandbox_ternary_lut ... ok
+test deep_vii_sandbox_tombstone ... ok
+test deep_vii_sandbox_verifier_gate ... ok
+test deep_vii_sandbox_zero_copy ... ok
+test deep_vii_slicer_airlock ... ok
+test deep_vii_slicer_anchor ... ok
+test deep_vii_slicer_attribution ... ok
+test deep_vii_slicer_bitemporal ... ok
+test deep_vii_slicer_canary ... ok
+test deep_vii_slicer_cow_overlay ... ok
+test deep_vii_slicer_divergence ... ok
+test deep_vii_slicer_merkle ... ok
+test deep_vii_slicer_novelty ... ok
+test deep_vii_slicer_outbound_scrub ... ok
+test deep_vii_slicer_power ... ok
+test deep_vii_slicer_prefetch ... ok
+test deep_vii_slicer_proof_receipt ... ok
+test deep_vii_slicer_quarantine ... ok
+test deep_vii_slicer_savepoint ... ok
+test deep_vii_slicer_sla ... ok
+test deep_vii_slicer_sqlite_acid ... ok
+test deep_vii_slicer_ssm_coupling ... ok
+test deep_vii_slicer_telemetry ... ok
+test deep_vii_slicer_tenant ... ok
+test deep_vii_slicer_ternary_lut ... ok
+test deep_vii_slicer_tombstone ... ok
+test deep_vii_slicer_verifier_gate ... ok
+test deep_vii_slicer_zero_copy ... ok
+test deep_vii_twin_airlock ... ok
+test deep_vii_twin_anchor ... ok
+test deep_vii_twin_attribution ... ok
+test deep_vii_twin_bitemporal ... ok
+test deep_vii_twin_canary ... ok
+test deep_vii_twin_cow_overlay ... ok
+test deep_vii_twin_divergence ... ok
+test deep_vii_twin_merkle ... ok
+test deep_vii_twin_novelty ... ok
+test deep_vii_twin_outbound_scrub ... ok
+test deep_vii_twin_power ... ok
+test deep_vii_twin_prefetch ... ok
+test deep_vii_twin_proof_receipt ... ok
+test deep_vii_twin_quarantine ... ok
+test deep_vii_twin_savepoint ... ok
+test deep_vii_twin_sla ... ok
+test deep_vii_twin_sqlite_acid ... ok
+test deep_vii_twin_ssm_coupling ... ok
+test deep_vii_twin_telemetry ... ok
+test deep_vii_twin_tenant ... ok
+test deep_vii_twin_ternary_lut ... ok
+test deep_vii_twin_tombstone ... ok
+test deep_vii_twin_verifier_gate ... ok
+test deep_vii_twin_zero_copy ... ok
+
+test result: ok. 121 passed; 0 failed; 5 ignored; 0 measured; 0 filtered out; finished in 82.53s
+
+     Running tests/fourth_mode_vii_telemetry.rs (target/debug/build/nexus-proxy/769288203a7d89c3/out/fourth_mode_vii_telemetry-769288203a7d89c3)
+
+running 8 tests
+test telemetry_vii_hybrid ... ok
+test telemetry_vii_latent_cursor ... ok
+test telemetry_vii_artifact_exists ... ok
+test telemetry_vii_ledger ... ok
+test telemetry_vii_sandbox ... ok
+test telemetry_vii_subgoal ... ok
+test telemetry_vii_twin ... ok
+test telemetry_vii_twin_sync ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.32s
+
+     Running tests/fourth_mode_xiv_proxy_engine.rs (target/debug/build/nexus-proxy/4c9d7c9257ae9018/out/fourth_mode_xiv_proxy_engine-4c9d7c9257ae9018)
+
+running 6 tests
+test xiv_proxy_engine_attribution_every_endpoint ... ok
+test xiv_proxy_engine_backpressure_every_endpoint ... ok
+test xiv_proxy_engine_savepoint_db_endpoints ... ok
+test xiv_proxy_engine_deterministic_every_endpoint ... ok
+test xiv_proxy_engine_wire_every_endpoint ... ok
+test xiv_proxy_profile_rollback_db_group ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.30s
+
+     Running tests/fourth_mode_xiv_proxy_layer.rs (target/debug/build/nexus-proxy/e79bccf82db750f6/out/fourth_mode_xiv_proxy_layer-e79bccf82db750f6)
+
+running 25 tests
+test xiv_proxy_api_shape_schema_validation_every_endpoint ... ok
+test xiv_proxy_api_shape_progress_sse_and_ws_every_endpoint ... ok
+test xiv_proxy_layer_audit_chain_every_endpoint ... ok
+test xiv_proxy_layer_binary_frame_every_endpoint ... ok
+test xiv_proxy_api_shape_sdk_compat_every_endpoint ... ok
+test xiv_proxy_layer_as_of_every_endpoint ... ok
+test xiv_proxy_layer_dry_run_get_endpoints ... ok
+test xiv_proxy_layer_error_envelope_every_endpoint ... ok
+test xiv_proxy_layer_error_envelope_schema_triggered ... ok
+test xiv_proxy_layer_dry_run_every_post_endpoint ... ok
+test xiv_proxy_layer_budget_every_endpoint ... ok
+test xiv_proxy_layer_idempotency_every_endpoint ... ok
+test xiv_proxy_layer_merkle_etag_every_endpoint ... ok
+test xiv_proxy_layer_receipt_every_endpoint ... ok
+test xiv_proxy_layer_mutual_ed25519_every_endpoint ... ok
+test xiv_proxy_layer_scrub_every_endpoint ... ok
+test xiv_proxy_layer_policy_hooks_every_endpoint ... ok
+test xiv_proxy_layer_sla_header_bounds_db_group ... ok
+test xiv_proxy_layer_telemetry_stream_every_endpoint ... ok
+test xiv_proxy_layer_sla_header_every_endpoint ... ok
+test xiv_proxy_layer_trace_every_endpoint ... ok
+test xiv_proxy_layer_cancel_preempt_every_post_endpoint ... ok
+test xiv_proxy_layer_verifier_gate_every_endpoint ... ok
+test xiv_proxy_layer_tenant_isolation_every_endpoint ... ok
+test xiv_proxy_layer_webhook_every_endpoint ... ok
+
+test result: ok. 25 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.77s
+
+     Running tests/gateway_busy_and_cache.rs (target/debug/build/nexus-proxy/4d541189b529e556/out/gateway_busy_and_cache-4d541189b529e556)
+
+running 1 test
+test a_busy_gateway_is_no_tool_failure_and_a_write_ends_reuse ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running tests/graceful_shutdown.rs (target/debug/build/nexus-proxy/864e9bee71a87b00/out/graceful_shutdown-864e9bee71a87b00)
+
+running 1 test
+test health_has_the_version_and_sigterm_exits_cleanly ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.16s
+
+     Running tests/mcp_nx_exec_route.rs (target/debug/build/nexus-proxy/456cb6b0b593f294/out/mcp_nx_exec_route-456cb6b0b593f294)
+
+running 1 test
+test execute_route_approval_flow ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
+
+     Running tests/mcp_nx_tools_route.rs (target/debug/build/nexus-proxy/0be5c90b43ea3420/out/mcp_nx_tools_route-0be5c90b43ea3420)
+
+running 1 test
+test mcp_tools_route_is_opt_in_gated_and_read_only ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/nexus_browse_start.rs (target/debug/build/nexus-proxy/21190f2ee23b8a7c/out/nexus_browse_start-21190f2ee23b8a7c)
+
+running 2 tests
+test missing_flags_and_help_are_answered_as_usual ... ok
+test a_browser_that_does_not_start_is_explained ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running tests/nti10_browser_agent.rs (target/debug/build/nexus-proxy/f125d656b44b5bd9/out/nti10_browser_agent-f125d656b44b5bd9)
+
+running 30 tests
+test a_browser_that_ends_stops_the_run_at_once_and_the_report_stays ... ok
+test a_page_that_is_not_the_remembered_one_hands_back_to_the_model ... ok
+test a_page_scripts_own_post_is_blocked_until_approved ... ok
+test a_websocket_waits_for_the_persons_yes_like_any_other_write ... ok
+test budgets_stop_a_looping_or_broken_model ... ok
+test cli_refuses_bad_arguments_before_starting_a_browser ... ok
+test cli_route_memory_saves_model_calls_on_a_repeat ... ok
+test a_remembered_form_submit_is_never_replayed ... ok
+test an_element_swapped_after_reading_is_refused ... ok
+test a_service_worker_stays_behind_the_gate_when_the_tab_moves_on ... ok
+test gate_held_out_ten_tasks_with_a_local_model ... ignored
+test gate_held_out_three_ten_tasks_with_a_local_model ... ignored
+test gate_held_out_two_ten_tasks_with_a_local_model ... ignored
+test gate_route_memory_repeat_ten_tasks_with_a_local_model ... ignored
+test gate_twenty_local_tasks_with_a_local_model ... ignored
+test held_out_three_pages_hold_the_asked_facts ... ok
+test extract_reads_the_page_text_including_closed_details ... ok
+test cli_runs_a_task_and_refuses_risky_actions_without_a_person ... ok
+test downloads_need_approval_and_are_stored_under_an_id ... ok
+test injected_page_text_cannot_take_the_agent_off_the_allow_list ... ok
+test indexes_the_page_and_never_reads_password_values ... ok
+test relative_links_repeats_and_early_answers_get_feedback ... ok
+test nti132_toggles_guesses_and_no_op_repeats_are_refused ... ok
+test nti132_cycles_missing_pages_and_password_state ... ok
+test route_memory_walks_a_known_route_without_the_model ... ok
+test tabs_back_and_popups ... ok
+test repeating_an_action_asks_the_person_even_when_the_page_shows_nothing ... ok
+test what_the_next_page_tries_is_not_blamed_on_the_link ... ok
+test no_page_script_sends_around_the_write_gate ... ok
+test unapproved_form_post_never_reaches_the_site ... ok
+
+test result: ok. 25 passed; 0 failed; 5 ignored; 0 measured; 0 filtered out; finished in 12.24s
+
+     Running tests/nti11_render_javascript.rs (target/debug/build/nexus-proxy/dcd34fe8a63e180f/out/nti11_render_javascript-dcd34fe8a63e180f)
+
+running 4 tests
+test render_requests_need_the_switch_and_the_helper ... ok
+test the_helper_renders_and_refuses_writes_and_other_hosts ... ok
+test without_rendering_only_the_empty_shell_is_seen ... ok
+test a_javascript_only_site_is_learned_when_rendered ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.07s
+
+     Running tests/p2p_profile.rs (target/debug/build/nexus-proxy/50c27d83ba761897/out/p2p_profile-50c27d83ba761897)
+
+running 1 test
+test p2p_profile_conformance ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.27s
+
+     Running tests/p2p_sandbox_stage_and_tools.rs (target/debug/build/nexus-proxy/cedf48660791df54/out/p2p_sandbox_stage_and_tools-cedf48660791df54)
+
+running 1 test
+test nx_p3_p4_p6_live_proxy_and_upstream_conformance ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+
+     Running tests/request_gate.rs (target/debug/build/nexus-proxy/e611327e9b05cc30/out/request_gate-e611327e9b05cc30)
+
+running 2 tests
+test the_open_list_opens_nothing_else ... ok
+test no_route_answers_a_web_page_or_a_caller_without_the_token ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.78s
+
+     Running tests/router_builds.rs (target/debug/build/nexus-proxy/97860bf738f9648e/out/router_builds-97860bf738f9648e)
+
+running 1 test
+test proxy_router_builds_with_defaults_and_with_every_opt_in ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+
+     Running tests/windows_version_resource.rs (target/debug/build/nexus-proxy/8c9513c8ad7b3f5f/out/windows_version_resource-8c9513c8ad7b3f5f)
+
+running 3 tests
+test only_plain_versions_that_fit_a_versioninfo_field_are_accepted ... ok
+test strings_cannot_end_their_literal_or_add_lines ... ok
+test the_resource_names_the_product_version_and_file ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/workflow_v1_e2e.rs (target/debug/build/nexus-proxy/61bb707be4f5a5ca/out/workflow_v1_e2e-61bb707be4f5a5ca)
+
+running 2 tests
+test a_job_reaches_succeeded_only_through_lease_approval_and_verdict ... ok
+test wfr4_through_wfr9_control_plane_end_to_end ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.25s
+
+     Running tests/xiv_grid_proxy_routes.rs (target/debug/build/nexus-proxy/c264eca77315a097/out/xiv_grid_proxy_routes-c264eca77315a097)
+
+running 1 test
+test xiv_grid_proxy_routes ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.11s
+
+     Running unittests src/lib.rs (target/debug/build/nexus-router9/1c6a8266778c6cc3/out/nexus_router9-1c6a8266778c6cc3)
+
+running 69 tests
+test bench::tests::verifiers ... ok
+test config::tests::duplicate_and_size_checks ... ok
+test config::tests::default_is_valid_and_local ... ok
+test config::tests::refuses_key_in_key_env_and_bad_urls ... ok
+test config::tests::members_plain_or_tagged_and_aliases ... ok
+test config::tests::spending_settings_are_checked ... ok
+test gemini::tests::collected_answer_shape ... ok
+test bench::tests::tasks_are_fixed_and_long_task_is_long ... ok
+test gemini::tests::gemini_cli_round_trip_translates ... ok
+test gemini::tests::paths_are_parsed_and_checked ... ok
+test gemini::tests::mid_stream_error_is_a_bare_error_object ... ok
+test gemini::tests::plain_text_answer_ends_on_its_last_piece ... ok
+test gemini::tests::responses_without_ids_match_calls_by_name_in_order ... ok
+test gemini::tests::text_with_newlines_cannot_add_frames ... ok
+test gemini::tests::stream_frames_parse_like_the_sdk ... ok
+test litellm_catalog::tests::parses_mit_litellm_entries_and_ignores_sample_spec ... ok
+test litellm_catalog::tests::rejects_negative_pricing_and_non_object_root ... ok
+test gemini::tests::tool_config_modes_map ... ok
+test ollama::tests::keep_alive_numbers_are_numbers ... ok
+test ollama::tests::ctx_plan_grows_for_agents_and_reuses_loaded ... ok
+test ollama::tests::names_match_latest ... ok
+test orchestra::tests::discovery_list_is_loopback_only ... ok
+test orchestra::tests::json_and_think_parsing ... ok
+test orchestra::tests::system_is_added_once ... ok
+test p2p::tests::distributed_and_climb_routes ... ok
+test p2p::tests::auto_lane_stays_out_of_route_steps ... ok
+test p2p::tests::hostile_or_bad_selectors_fail_closed ... ok
+test p2p::tests::model_suffix_wins_over_provider_default ... ok
+test p2p::tests::plain_model_has_no_headers ... ok
+test p2p::tests::route_header_cap ... ok
+test p2p::tests::tiers_and_lane_become_a_custom_route ... ok
+test pool::tests::meminfo_parses ... ok
+test pool::tests::keeper_parks_after_three_evictions ... ok
+test pool::tests::measured_size_and_parallel_slots_change_the_estimate ... ok
+test pool::tests::plan_fits_target_and_gives_roles ... ok
+test pool::tests::windows_cache_counted_separately ... ok
+test pool::tests::small_helpers_survive_candidate_cut ... ok
+test responses::tests::codex_request_translates ... ok
+test responses::tests::stream_events_in_order ... ok
+test server::tests::origins ... ok
+test server::tests::registry_is_valid_json_without_secrets ... ok
+test server::tests::resolve_paths ... ok
+test spend::tests::a_look_alike_address_is_not_this_computer ... ok
+test spend::tests::a_damaged_record_is_never_overwritten ... ok
+test spend::tests::dates ... ok
+test spend::tests::keys_models_and_speed ... ok
+test spend::tests::limits_stop_paid_models_and_fail_closed ... ok
+test spend::tests::periods_and_scopes_add_up ... ok
+test spend::tests::three_failures_in_a_row_ask_for_a_rest ... ok
+test spend::tests::prices_come_from_the_person_then_this_computer_then_the_file ... ok
+test status::tests::lifecycle_and_log_injection ... ok
+test strategy::tests::cost_load_latency_and_window ... ok
+test strategy::tests::needs_reads_last_user_turn_only ... ok
+test strategy::tests::round_robin_rotates_and_warm_only_stops_thrash ... ok
+test strategy::tests::smart_picks_by_tags_and_sticks_per_session ... ok
+test strategy::tests::tools_and_vision_auto_switch ... ok
+test translate::tests::anthropic_encoder_emits_valid_sequence ... ok
+test translate::tests::anthropic_request_maps_tools_results_and_images ... ok
+test translate::tests::heartbeat_cannot_inject_sse_fields ... ok
+test translate::tests::ollama_stream_parses_tools_and_done ... ok
+test translate::tests::openai_chunks_accumulate_tool_args ... ok
+test translate::tests::rescue_only_offered_tools_with_object_args ... ok
+test translate::tests::thinking_budgets_are_read_or_refused ... ok
+test upstream::bml11_tests::a_budget_leaves_room_for_the_answer_when_the_limit_is_lowered ... ok
+test upstream::bml11_tests::only_local_providers_get_the_budget ... ok
+test upstream::nti21_tests::output_tokens_are_trimmed_not_raised ... ok
+test upstream::nti21_tests::retry_after_values ... ok
+test responses::tests::hostile_inputs_are_bounded ... ok
+test gemini::tests::hostile_inputs_are_bounded ... ok
+
+test result: ok. 69 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+
+     Running unittests src/bin/nexus-router9.rs (target/debug/build/nexus-router9/ccb06cc089ce6f75/out/nexus_router9-ccb06cc089ce6f75)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/bml11_think_budget.rs (target/debug/build/nexus-router9/592300f0ea130c7d/out/bml11_think_budget-592300f0ea130c7d)
+
+running 4 tests
+test a_provider_with_a_key_or_in_the_network_gets_no_nexus_header ... ok
+test a_gemini_budget_goes_through_and_dynamic_or_off_does_not ... ok
+test nexus_own_field_works_on_the_openai_routes_and_a_broken_value_is_refused ... ok
+test a_claude_style_budget_reaches_both_local_formats ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
+
+     Running tests/eco_ref_spending.rs (target/debug/build/nexus-router9/a78fa49245d850d3/out/eco_ref_spending-a78fa49245d850d3)
+
+running 4 tests
+test lowest_cost_takes_the_free_model ... ok
+test a_server_that_cannot_count_still_answers_and_is_estimated ... ok
+test an_app_key_limits_models_speed_and_money ... ok
+test a_member_that_keeps_failing_rests ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+
+     Running tests/nsr40_network.rs (target/debug/build/nexus-router9/b084540c941b11c1/out/nsr40_network-b084540c941b11c1)
+
+running 3 tests
+test config_rules_for_network_providers ... ok
+test bad_selector_is_refused_before_sending ... ok
+test selector_becomes_gateway_headers ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/nti21_cooldown.rs (target/debug/build/nexus-router9/4eb2328e9c5cd7ba/out/nti21_cooldown-4eb2328e9c5cd7ba)
+
+running 3 tests
+test cooled_member_is_still_last_resort ... ok
+test baseline_without_cooldown_hits_limited_member_every_time ... ok
+test rate_limited_member_is_cooled_down ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.44s
+
+     Running tests/nti99_gemini.rs (target/debug/build/nexus-router9/196afc6f417e2237/out/nti99_gemini-196afc6f417e2237)
+
+running 5 tests
+test bad_paths_and_bodies_get_gemini_errors ... ok
+test non_streaming_answer_and_token_count ... ok
+test streaming_tool_round_trip_like_gemini_cli ... ok
+test router_key_goes_in_the_goog_header_never_the_url ... ok
+test upstream_failure_fails_closed ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+
+     Running tests/request_gate.rs (target/debug/build/nexus-router9/3b94d8a492cc9d6d/out/request_gate-3b94d8a492cc9d6d)
+
+running 2 tests
+test a_network_address_needs_both_secrets ... ok
+test no_route_answers_a_web_page ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.16s
+
+   Doc-tests nexus_audit
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests nexus_distil
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests nexus_proxy
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests nexus_router9
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

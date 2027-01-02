@@ -15,7 +15,7 @@
  *                        Windows: nsis, msi (default nsis). macOS: app, dmg (default app).
  *   --services <folder>  Folder holding nexus-proxy, nexus-runtime, nexus-s2-converter and, except on Windows,
  *                        nexus-browse (with .exe on Windows), for example the repository's target/release after
- *                        `cargo build --release -p nexus-proxy -p nexus-runtime`.
+ *                        `cargo build --release -p nexus-proxy -p nexus-runtime -p nexus-audit`.
  *                        Without it the installer has no service programs and the first-run wizard looks for them.
  *   --fast-anything <folder>  Optional (NTI-43, needs --cli): fast-anything built from third_party/fast-anything, e.g.
  *                        target/fast-anything/release after `CARGO_TARGET_DIR=target/fast-anything cargo build --release

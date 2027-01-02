@@ -1,0 +1,11 @@
+id: 2026-12-26_141423Z_audit-kernel_d6c051d
+verdict: pass
+verdict_reason: not recorded
+passed: 2
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: d6c051d046372e8986081203d6dfa44a5af2db33
+machine: cloud

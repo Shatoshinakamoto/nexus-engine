@@ -1,0 +1,61 @@
+warning: unused workspace dependency `nexus-ir`
+  --> Cargo.toml:98:1
+   |
+98 | nexus-ir = { path = "crates/nexus-ir" }
+   | ^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_dependencies` is set to `warn` by default
+help: consider removing the workspace dependency `nexus-ir`
+warning: unused workspace dependency `nexus-proxy`
+  --> Cargo.toml:97:1
+   |
+97 | nexus-proxy = { path = "crates/nexus-proxy" }
+   | ^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `nexus-proxy`
+warning: unused field `authors` in `workspace.package`
+  --> Cargo.toml:90:1
+   |
+90 | authors = ["NEXUS Engine Contributors"]
+   | ^^^^^^^
+   |
+   = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
+help: consider removing the field `workspace.package.authors`
+warning: workspace (manifest) generated 3 warnings
+   Compiling libduckdb-sys v1.20001.0
+   Compiling duckdb v1.20001.0
+   Compiling nexus-federation v0.1.0 (/home/user/nexus-engine/crates/nexus-federation)
+    Finished `test` profile [unoptimized] target(s) in 6m 54s
+     Running tests/fourth_mode_federation.rs (target/debug/build/nexus-federation/9d74a1c577457e66/out/fourth_mode_federation-9d74a1c577457e66)
+
+running 8 tests
+test duckdb_file_mount_is_read_only ... ok
+test duckdb_gate_refuses_write_file_and_unmounted_sql ... ok
+test federation_is_off_by_default_and_denies_unknown_or_escaping_mounts ... ok
+test mysql_read_only_cap_and_credentials ... FAILED
+test federated_mounts_answer_through_the_airlock ... FAILED
+test artifact_arrow_and_nxdataset_analytics_are_exact ... ok
+test artifact_analytics_is_sandboxed_and_bounded ... ok
+test postgres_read_only_timeout_cap_and_credentials ... ok
+
+failures:
+
+---- mysql_read_only_cap_and_credentials stdout ----
+
+thread 'mysql_read_only_cap_and_credentials' (11647) panicked at crates/nexus-federation/tests/fourth_mode_federation.rs:321:5:
+MariaDB not found in "/home/user/mdb/mariadb-11.4.14-linux-systemd-x86_64": set NEXUS_FED_MARIADB_DIR
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- federated_mounts_answer_through_the_airlock stdout ----
+
+thread 'federated_mounts_answer_through_the_airlock' (11466) panicked at crates/nexus-federation/tests/fourth_mode_federation.rs:321:5:
+MariaDB not found in "/home/user/mdb/mariadb-11.4.14-linux-systemd-x86_64": set NEXUS_FED_MARIADB_DIR
+
+
+failures:
+    federated_mounts_answer_through_the_airlock
+    mysql_read_only_cap_and_credentials
+
+test result: FAILED. 6 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.55s
+
+error: test failed, to rerun pass `-p nexus-federation --test fourth_mode_federation`

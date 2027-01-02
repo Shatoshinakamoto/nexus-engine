@@ -2,7 +2,7 @@
 //!
 //! Purpose: standalone NEXUS 9router endpoint. Point Claude Code (ANTHROPIC_BASE_URL), Hermes / Codex / OpenCode
 //! (OpenAI base URL .../v1) at it.
-//! Usage: nexus-router9 [--host 127.0.0.1] [--port 20129] [--config PATH] [--print-default-config]
+//! Usage: nexus-router9 [--host 127.0.0.1] [--port 20129] [--config PATH] [--print-default-config] [--new-key APP]
 //! Security: binds 127.0.0.1 by default. Any other address needs NEXUS_ROUTER9_KEY (model calls) and
 //! NEXUS_MANAGEMENT_TOKEN (status, settings, warm pool, benchmark), so without a secret a network gets no more than
 //! /health and the built-in provider list (NIST SC-7, AC-3; CWE-306). Requests of web pages are refused (CWE-350,
@@ -29,6 +29,9 @@ struct Args {
     /// Print the default config and exit.
     #[arg(long)]
     print_default_config: bool,
+    /// Make a key for one app, print it once with the entry for "clients" in the config file, and exit.
+    #[arg(long, value_name = "APP")]
+    new_key: Option<String>,
 }
 
 #[tokio::main]
@@ -42,6 +45,21 @@ async fn main() {
             "{}",
             serde_json::to_string_pretty(&nexus_router9::Config::default()).unwrap_or_default()
         );
+        return;
+    }
+    if let Some(name) = a.new_key {
+        match nexus_router9::spend::new_key() {
+            Ok(key) => {
+                // SECURITY: shown once, never written to a file; the config gets only its SHA-256 (CWE-256).
+                println!("Key for the app (shown only now): {key}");
+                let entry = serde_json::json!({"name": name, "key_sha256": nexus_router9::spend::key_hash(&key), "models": [], "per_minute": 0});
+                println!("Entry for \"clients\": {entry}");
+            }
+            Err(e) => {
+                eprintln!("no key was made: {e}");
+                std::process::exit(1);
+            }
+        }
         return;
     }
     let ip: IpAddr = match a.host.parse() {

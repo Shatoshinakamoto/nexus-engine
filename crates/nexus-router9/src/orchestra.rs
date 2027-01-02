@@ -62,6 +62,7 @@ pub(crate) async fn call_collect(
     id: &str,
     body: Value,
     cand: &str,
+    client: Option<&str>,
     status: Option<(&mpsc::Sender<Out>, String)>,
 ) -> Result<Collected, String> {
     let n = strategy::needs(&body, ollama::estimate_tokens(&body), false);
@@ -89,6 +90,7 @@ pub(crate) async fn call_collect(
         wants_thinking: false,
         session: None,
         think_budget: None,
+        client: client.map(str::to_string),
     };
     let r = attempt(state, cfg, &job, cand, &n, None, &tx, true).await;
     drop(tx);
@@ -229,6 +231,7 @@ pub(crate) async fn router_pick(
             &format!("{}_router", job.id),
             body,
             &router,
+            job.client.as_deref(),
             None,
         ),
     )
@@ -358,6 +361,7 @@ pub(crate) async fn swarm(
             &job.id,
             b,
             &lead,
+            job.client.as_deref(),
             Some((&tx, format!("lead {}: ", split_model(&lead).1))),
         )
         .await
@@ -429,6 +433,7 @@ pub(crate) async fn swarm(
             let cfg = cfg.clone();
             let tx = tx.clone();
             let jid = job.id.clone();
+            let client = job.client.clone();
             let max_t = w.worker_max_tokens;
             futs.push(async move {
                 if !allowed {
@@ -443,7 +448,7 @@ pub(crate) async fn swarm(
                     {"role":"user","content": clip(&task, MAX_TASK_CHARS)}
                 ]});
                 let t0 = Instant::now();
-                let r = call_collect(&state, &cfg, &jid, hb, &worker, Some((&tx, format!("helper {}: ", split_model(&worker).1)))).await;
+                let r = call_collect(&state, &cfg, &jid, hb, &worker, client.as_deref(), Some((&tx, format!("helper {}: ", split_model(&worker).1)))).await;
                 state.st(|st| st.attempt(&jid, &worker, if r.is_ok() { "ok (helper)" } else { "helper failed" }, t0.elapsed().as_millis()));
                 (id, worker, r.map(|c| strip_think(&c.text)))
             });
@@ -926,6 +931,9 @@ fn set_member(s: &AppState, model: &str, state: &str, note: &str, ms: Option<u12
 // auto-fill: discovery and model lists
 // ---------------------------------------------------------------------------------------------------------------
 
+/// Most output tokens the NEXUS runtime accepts per request (`MAX_GENERATION_TOKENS` in nexus-runtime).
+const RUNTIME_MAX_OUTPUT_TOKENS: u64 = 4096;
+
 /// Local servers the tab can add with one click. SECURITY: fixed loopback addresses only (CWE-918).
 const KNOWN_LOCAL: &[(&str, &str, &str, &str)] = &[
     ("ollama-local", "Ollama", "ollama", "http://127.0.0.1:11434"),
@@ -1015,7 +1023,10 @@ pub(crate) async fn discover(State(s): State<Arc<AppState>>, h: HeaderMap) -> Re
                 Ok(v) => (true, names_from(&v), None),
                 Err(e) => (false, Vec::new(), Some(e)),
             };
-            json!({"id": id, "name": name, "format": fmt, "base_url": base, "up": up, "models": models, "configured": configured, "error": error})
+            // The runtime refuses more output tokens than this, and Claude Code and Qwen Code always ask for more.
+            // The shipped catalog entry has the same value (NTI-28); without it a one-click Add was unusable.
+            let max_out = (*id == "nexus-runtime").then_some(RUNTIME_MAX_OUTPUT_TOKENS);
+            json!({"id": id, "name": name, "format": fmt, "base_url": base, "up": up, "models": models, "configured": configured, "error": error, "max_output_tokens": max_out})
         }
     });
     let found = futures_util::future::join_all(probes).await;
@@ -1108,6 +1119,29 @@ mod tests {
         add_system(&mut b, "B");
         assert_eq!(b["messages"][0]["content"], "A\n\nB");
         assert_eq!(b["messages"].as_array().unwrap().len(), 2);
+    }
+
+    /// The one-click "Add" writes this limit; it must be the one the runtime enforces.
+    #[test]
+    fn the_found_runtime_carries_the_output_limit_the_runtime_enforces() {
+        assert!(KNOWN_LOCAL.iter().any(|k| k.0 == "nexus-runtime"));
+        let engine = std::fs::read_to_string(
+            std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+                .join("../nexus-runtime/src/sampler.rs"),
+        )
+        .unwrap();
+        let line = engine
+            .lines()
+            .find(|l| l.contains("const MAX_GENERATION_TOKENS"))
+            .expect("the runtime's limit");
+        let digits: String = line
+            .rsplit('=')
+            .next()
+            .unwrap()
+            .chars()
+            .filter(char::is_ascii_digit)
+            .collect();
+        assert_eq!(digits.parse(), Ok(RUNTIME_MAX_OUTPUT_TOKENS));
     }
 
     #[test]

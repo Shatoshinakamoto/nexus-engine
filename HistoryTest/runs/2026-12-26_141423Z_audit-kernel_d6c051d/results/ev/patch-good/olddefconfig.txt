@@ -1,0 +1,34 @@
+make[1]: Entering directory '/work/out/build'
+  GEN     Makefile
+#
+# configuration written to .config
+#
+make[1]: Leaving directory '/work/out/build'
+.config:1392:warning: override: reassigning to symbol 64BIT
+.config:1393:warning: override: reassigning to symbol PRINTK
+.config:1395:warning: override: reassigning to symbol TTY
+.config:1398:warning: override: reassigning to symbol BLK_DEV_INITRD
+.config:1399:warning: override: reassigning to symbol BINFMT_ELF
+.config:1400:warning: override: reassigning to symbol PROC_FS
+.config:1401:warning: override: reassigning to symbol SYSFS
+.config:1402:warning: override: reassigning to symbol DEVTMPFS
+.config:1403:warning: override: reassigning to symbol SHMEM
+.config:1405:warning: override: reassigning to symbol MULTIUSER
+.config:1406:warning: override: reassigning to symbol FUTEX
+.config:1407:warning: override: reassigning to symbol EPOLL
+.config:1408:warning: override: reassigning to symbol POSIX_TIMERS
+.config:1409:warning: override: reassigning to symbol BUG
+.config:1410:warning: override: reassigning to symbol DEBUG_KERNEL
+.config:1412:warning: override: reassigning to symbol KALLSYMS
+.config:1413:warning: override: reassigning to symbol PANIC_ON_OOPS
+.config:1414:warning: override: reassigning to symbol DEBUG_FS
+.config:1419:warning: override: reassigning to symbol UBSAN
+.config:1422:warning: override: reassigning to symbol PROVE_LOCKING
+.config:1423:warning: override: reassigning to symbol DEBUG_ATOMIC_SLEEP
+.config:1424:warning: override: reassigning to symbol DEBUG_LIST
+.config:1425:warning: override: reassigning to symbol DEBUG_OBJECTS
+.config:1427:warning: override: reassigning to symbol HARDENED_USERCOPY
+.config:1428:warning: override: reassigning to symbol FORTIFY_SOURCE
+.config:1429:warning: override: reassigning to symbol STACKPROTECTOR
+.config:1433:warning: override: reassigning to symbol SCHED_STACK_END_CHECK
+.config:1435:warning: override: reassigning to symbol SLUB_TINY

@@ -307,6 +307,7 @@ fn compare_hook(dir: &Path, cells: &[Cell]) {
             c.steps,
             c.seed,
             false,
+            &mut nexus_runtime::media_plan_route::available_now(),
         );
         let state = media_plan::State::load(&state_path);
         let proofs: usize = state.buckets.values().map(|b| b.proven.len()).sum();

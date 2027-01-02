@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "8e0c221673266895885fd0373a618444e7d49ed0fc3ef89270b10edc33f6ce87",
+   "size": 1458
+  },
+  "command.txt": {
+   "sha256": "756c09e93736a34d16aed4acd67c2066566cddaa145629ec2d55adab75df87c3",
+   "size": 101
+  },
+  "environment.md": {
+   "sha256": "3077ae80d520da4d4a06c0590ede943998cba21c12cfed59c4ea3ed20cf367bb",
+   "size": 202
+  },
+  "logs/output.log": {
+   "sha256": "dce28d625cf16bb55743180ce30b07086de0cb1be8893b54a244c8422617bf04",
+   "size": 3110
+  },
+  "results/summary.txt": {
+   "sha256": "b7bd310d73ef741ea74c422f59593ebe9de196f09d0959a610f4e5ed1acf1d9e",
+   "size": 292
+  }
+ },
+ "previous": {
+  "manifest_sha256": "e9d95f1d2f93de8347fbe7989279716d5e360a3fbf9745a4185539141a39af0e",
+  "run_id": "2026-12-26_213113Z_e2e-packages_23cc032"
+ },
+ "run": {
+  "area": "e2e-packages",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "23cc0321c94f27817fcf5f1312ed43e83cbe7e67",
+  "count_unit": "",
+  "date_utc": "2026-12-26T21:31:48Z",
+  "dirty": false,
+  "duration_s": 6.3,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-26_213148Z_e2e-packages_23cc032",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "E2E tier 3 with the database repairs, Python packages installed",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -1,0 +1,1 @@
+cargo test -p nexus-proxy -p nexus-router9 -p nexus-audit -p nexus-distil --no-fail-fast; cargo test -p nexus-runtime --lib --bins --test distil --test lora_service --no-fail-fast; python tests/e2e/run_e2e.py --tier N; python3 -m unittest discover -s tests

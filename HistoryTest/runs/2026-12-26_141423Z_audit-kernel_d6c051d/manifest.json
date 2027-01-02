@@ -1,0 +1,174 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "7180545cacd466dc8ae4dbd04677a97d596ba246ec3adc4b422ff553137f3ce2",
+   "size": 3253
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "9364b7385db1171a2ac17e71b1a6243eb353ca50e4c30988190bee8aaa5e1b95",
+   "size": 131
+  },
+  "logs/kernel.log": {
+   "sha256": "05d708bb36e7607b01ae7f069e6fac83900f2a3abcd4bdb2278d175e1ad73cad",
+   "size": 2708
+  },
+  "results/ev/patch-bad/boot.txt": {
+   "sha256": "d212a83c16ff03a5db553ca296d0ea8dc8399d5a161d92e40146a7f5acb2e1b0",
+   "size": 14477
+  },
+  "results/ev/patch-bad/checkpatch.txt": {
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "size": 0
+  },
+  "results/ev/patch-bad/config.txt": {
+   "sha256": "be03adde9f0272fb488768f8cd395bb67df2a35c6845b800281104bab23f165f",
+   "size": 1624
+  },
+  "results/ev/patch-bad/control-boot.txt": {
+   "sha256": "ac3b52a7b3b29818d995f9c0a60aef8e72e374ce3d0b7f25fab7992d482902f8",
+   "size": 10545
+  },
+  "results/ev/patch-bad/control-build.txt": {
+   "sha256": "4c8dbd0efac5eadc9a589aa9fe6c1a11fc47662606e544e87e61129a1e98b400",
+   "size": 1532
+  },
+  "results/ev/patch-bad/control-unpatch-0001.txt": {
+   "sha256": "8620597aeff51ae24353bd3c383a1a59f10b23efb17d4900e5125d48f7e4c7eb",
+   "size": 33
+  },
+  "results/ev/patch-bad/copy.txt": {
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "size": 0
+  },
+  "results/ev/patch-bad/kernel-config.txt": {
+   "sha256": "d5ed917b9df0975a27218fd586fa8f57b5c84c346f1e918b785c653909842486",
+   "size": 43518
+  },
+  "results/ev/patch-bad/olddefconfig.txt": {
+   "sha256": "36c39f9a8d3d415d71bce6af9ec841cf6122baa57e7b26a3b9b09e01396e2cef",
+   "size": 1961
+  },
+  "results/ev/patch-bad/patch-0001.txt": {
+   "sha256": "8620597aeff51ae24353bd3c383a1a59f10b23efb17d4900e5125d48f7e4c7eb",
+   "size": 33
+  },
+  "results/ev/patch-bad/record.jsonl": {
+   "sha256": "1bb507197d1face191b6c6db5cf923c4a93ae45235194139250532617e488d41",
+   "size": 2741
+  },
+  "results/ev/patch-bad/report.json": {
+   "sha256": "459cf0fbc0f34c3e2f25e2f27d322857b2bb4a02947eb2f72380c84891792adb",
+   "size": 4597
+  },
+  "results/ev/patch-bad/report.md": {
+   "sha256": "d1145bf10fb258abf6ba3d9f7f48de404237517aec5ea01410e1580c79a41dd4",
+   "size": 2542
+  },
+  "results/ev/patch-bad/vm-init.txt": {
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "size": 0
+  },
+  "results/ev/patch-bad/vm-test-00.txt": {
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "size": 0
+  },
+  "results/ev/patch-bad/warnings.txt": {
+   "sha256": "77012c3771d69f2b4dd3f7abb7f9ddd1b423863791d507a6ca99e2a182088c9e",
+   "size": 5484
+  },
+  "results/ev/patch-good/boot.txt": {
+   "sha256": "69a712a8d6df4fa096a734e72a9293b2fe9d5fa6d94d76c955e0a82bd1c7210a",
+   "size": 10545
+  },
+  "results/ev/patch-good/checkpatch.txt": {
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "size": 0
+  },
+  "results/ev/patch-good/config.txt": {
+   "sha256": "be03adde9f0272fb488768f8cd395bb67df2a35c6845b800281104bab23f165f",
+   "size": 1624
+  },
+  "results/ev/patch-good/copy.txt": {
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "size": 0
+  },
+  "results/ev/patch-good/kernel-config.txt": {
+   "sha256": "d5ed917b9df0975a27218fd586fa8f57b5c84c346f1e918b785c653909842486",
+   "size": 43518
+  },
+  "results/ev/patch-good/olddefconfig.txt": {
+   "sha256": "36c39f9a8d3d415d71bce6af9ec841cf6122baa57e7b26a3b9b09e01396e2cef",
+   "size": 1961
+  },
+  "results/ev/patch-good/patch-0001.txt": {
+   "sha256": "8620597aeff51ae24353bd3c383a1a59f10b23efb17d4900e5125d48f7e4c7eb",
+   "size": 33
+  },
+  "results/ev/patch-good/record.jsonl": {
+   "sha256": "8107f3ca6eb0de996df329e2d7bc8ca5e2cb0fe057af6a9f275861ec0589a8e2",
+   "size": 2741
+  },
+  "results/ev/patch-good/report.json": {
+   "sha256": "6f1fd3ccd2a28315e1c3a0079307f492cddf66ccdd9f0d19378d253d34ed2cab",
+   "size": 4145
+  },
+  "results/ev/patch-good/report.md": {
+   "sha256": "f5d66ab8f230125e2d62930005adf04fec59120a877ccfb8b70589ed9ca48525",
+   "size": 2275
+  },
+  "results/ev/patch-good/vm-init.txt": {
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "size": 0
+  },
+  "results/ev/patch-good/vm-test-00.txt": {
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "size": 0
+  },
+  "results/ev/patch-good/warnings.txt": {
+   "sha256": "4e5e751a352ecc4c7656ac7699797f6ed77b37c1af5e0a42ac5adc319043ad46",
+   "size": 5484
+  },
+  "results/summary.txt": {
+   "sha256": "862651a55db3e97325a4eb0ae83f3b528a4030faea01715268b5030835739312",
+   "size": 267
+  }
+ },
+ "previous": {
+  "manifest_sha256": "f657c36d86c17bf35835093f3b76b07b64787cd0ab02455db8e10e94333d3ca9",
+  "run_id": "2026-12-22_190406Z_runtime-nxdb49-heal-real-pc_0bc2a85"
+ },
+ "run": {
+  "area": "audit-kernel",
+  "branch_or_pr": "claude/project-thread-8ifzon",
+  "collected_utc": "2026-12-26T14:14:23Z",
+  "commit": "d6c051d046372e8986081203d6dfa44a5af2db33",
+  "count_unit": "",
+  "date_utc": "2026-12-26T14:14:23Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-26_141423Z_audit-kernel_d6c051d",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 2,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Kernel patch laboratory: a planted heap overflow and its repair on Linux 6.18.71",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

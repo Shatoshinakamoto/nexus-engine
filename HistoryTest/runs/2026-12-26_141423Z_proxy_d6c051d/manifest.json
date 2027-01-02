@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "3f8592c42d9a5568191e64c72a08d77342ac2291b1bac01af27292aa376231d1",
+   "size": 1632
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "921d9d935e5e7ec1d1ea3737d7f3da8fa6bdb5d766a65011ce99db724d138f37",
+   "size": 124
+  },
+  "logs/engine-tests.log": {
+   "sha256": "fbeb2b61cd3624cfb280763235ba5788210bae16832cbcfcdd066846e70c28cd",
+   "size": 55641
+  },
+  "results/summary.txt": {
+   "sha256": "49705f9893db6115a9b3ab2e32f272dbee6906eb5ebbbecce05e7a8bd08bf0cb",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "ef63328ea4ecf57f8ce5636f6979e61f064211ce5791e0dfaa674f8a45ef4073",
+  "run_id": "2026-12-26_141423Z_audit-kernel_d6c051d"
+ },
+ "run": {
+  "area": "proxy",
+  "branch_or_pr": "claude/project-thread-8ifzon",
+  "collected_utc": "2026-12-26T14:14:24Z",
+  "commit": "d6c051d046372e8986081203d6dfa44a5af2db33",
+  "count_unit": "",
+  "date_utc": "2026-12-26T14:14:23Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-26_141423Z_proxy_d6c051d",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 751,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 15,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "nexus-audit, nexus-router9 and nexus-proxy: all tests",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

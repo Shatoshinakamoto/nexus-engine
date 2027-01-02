@@ -1,3 +1,4 @@
+//! **Not connected (PRC-78):** no program, route or page uses this module yet; only its tests or examples do.
 // File: crates/nexus-swarm/src/mdns_discovery.rs
 //
 // Status: library with tests. No NEXUS program uses it yet: the running swarm finds peers on the local network with

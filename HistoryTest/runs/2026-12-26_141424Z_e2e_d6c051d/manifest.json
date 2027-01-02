@@ -1,0 +1,74 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "a7004a0303be3b3a5d5f01a5faf3697976077d52de22159472ff49f6b2629748",
+   "size": 1658
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "d0c4220984ff98427e7c8ae12632693159ecb9604b77e59c26c892029a277bf3",
+   "size": 122
+  },
+  "logs/t1.log": {
+   "sha256": "22b76eda3cff8253da2614ba76d8d408ec87fbd231dea30603f99ae2220d7e34",
+   "size": 11760
+  },
+  "logs/t2.log": {
+   "sha256": "f428bc4cf6513edaafac0cf4a04622131c5eb8ab9e5f190f53be13905189d82c",
+   "size": 11898
+  },
+  "logs/t3.log": {
+   "sha256": "83106347a77c6eda626f137f331befa7bd829060381da33cd4634024c88343a5",
+   "size": 3112
+  },
+  "logs/t4.log": {
+   "sha256": "0a152dd96a822258da8cd87b1184aa8da76ff6dee15c3acdaa5518e605b6bf03",
+   "size": 1838
+  },
+  "logs/ut.log": {
+   "sha256": "214b74bc615df1a324db7f00a8a7be329995dd236431b455f3239bee9ed01bc4",
+   "size": 930
+  },
+  "results/summary.txt": {
+   "sha256": "6818370451d4b07f04cfedc3d0d8730e6f2455cf3309ab8f40bbaf3d067b1813",
+   "size": 260
+  }
+ },
+ "previous": {
+  "manifest_sha256": "96aa524474ae31d3bd5d55885126e3a1b43e744b81c691e4502798f78bab7147",
+  "run_id": "2026-12-26_141424Z_claude-ui_d6c051d"
+ },
+ "run": {
+  "area": "e2e",
+  "branch_or_pr": "claude/project-thread-8ifzon",
+  "collected_utc": "2026-12-26T14:14:24Z",
+  "commit": "d6c051d046372e8986081203d6dfa44a5af2db33",
+  "count_unit": "",
+  "date_utc": "2026-12-26T14:14:24Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-26_141424Z_e2e_d6c051d",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 234,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "End-to-end tiers 1 to 4 with audits for any project",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

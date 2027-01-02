@@ -51,6 +51,9 @@ curl -sH "$T" -H 'content-type: application/json' -d '{"branch_name":"try-a","ss
 `rusqlite` 0.43.0 (already pinned for `nexus-store`, bundled SQLite 3.54.1; RUSTSEC-2026-0459 fixed), with its
 `serialize` feature added for nexus-runtime. No new crate.
 
+After a restart the runtime reads sealed entries back from `state.db` (since 2026-12-26). An entry that was changed in the
+file does not open and is refused (CWE-345).
+
 ## 6. Limitations and known risks
 
 - Snapshots live in memory; after a restart the commit graph is reloaded but older snapshots are gone (checkout of

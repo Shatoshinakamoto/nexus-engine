@@ -16,7 +16,7 @@ import { servicesToSign } from "../../scripts/signing.mjs";
 const names = (platform) => servicePrograms(platform).map((p) => p.name);
 
 test("the browser agent's program ships where it can run", () => {
-  const always = ["nexus-proxy", "nexus-runtime", "nexus-s2-converter"];
+  const always = ["nexus-proxy", "nexus-runtime", "nexus-s2-converter", "nexus-audit"];
   assert.deepEqual(names("linux"), [...always, "nexus-browse"]);
   assert.deepEqual(names("darwin"), [...always, "nexus-browse"]);
   assert.deepEqual(names("win32"), always);
@@ -36,5 +36,5 @@ test("a signed build signs every service program it bundles, and nothing else in
 test("package.mjs bundles this list, and the documented build command builds all of it", () => {
   const script = readFileSync(new URL("../../scripts/package.mjs", import.meta.url), "utf8");
   assert.match(script, /for \(const p of servicePrograms\(process\.platform\)\) services\.push\(addService\(opts\.services, p\.name, p\.pkg\)\);/);
-  for (const p of servicePrograms("linux")) assert.ok(["nexus-proxy", "nexus-runtime"].includes(p.pkg), p.pkg);
+  for (const p of servicePrograms("linux")) assert.ok(["nexus-proxy", "nexus-runtime", "nexus-audit"].includes(p.pkg), p.pkg);
 });

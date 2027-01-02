@@ -1,0 +1,32 @@
+# =============================================================================
+# File: crates/nexus-audit/Cargo.toml
+# Purpose: security audits of a person's own projects, for any project type from web apps to Linux kernel patches
+#          (docs/features/any-project-audit.md): project profile, audit plan, isolated runs, kernel laboratory, report.
+# Security: workspace-pinned dependencies that are already in Cargo.lock (NIST SP 800-161); no unsafe code; scanners run
+#           only inside an isolation backend (NIST SC-39, CWE-250).
+# =============================================================================
+[package]
+name = "nexus-audit"
+version = "0.1.0"
+edition = "2021"
+license = "MIT OR Apache-2.0"
+description = "Isolated security audits of your own projects: any project type, Linux kernel patches included"
+publish = false
+
+[lib]
+name = "nexus_audit"
+path = "src/lib.rs"
+
+[[bin]]
+name = "nexus-audit"
+path = "src/main.rs"
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+hex.workspace = true
+# Linear-time matching: no rule can be made slow by a hostile file (CWE-1333).
+regex.workspace = true
+# Secrets never reach a report (CWE-532).
+nexus-redact.workspace = true

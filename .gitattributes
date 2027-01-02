@@ -54,6 +54,12 @@ crates/nexus-embodb/testdata/** text eol=lf
 crates/nexus-bench/tests/data/** text eol=lf
 crates/nexus-share/tests/data/hub-authority-vector.json text eol=lf
 
+# The audit catalogue is compiled into nexus-audit and refused when its SHA-256 differs from the pin; the kernel patches of
+# the laboratory test only apply with LF. With core.autocrlf=true a Windows checkout rewrote the same catalogue in
+# nexus-p2p-network and its check failed (CI on windows-latest, 2026-12-26).
+crates/nexus-audit/catalog/** -text
+crates/nexus-audit/tests/data/** -text
+
 # Golden outputs of the command line tools and their inputs are compared byte for byte (scripts/cli_golden.py, plan
 # OMS-E7): they keep LF in every checkout.
 tests/golden/cli/** text eol=lf

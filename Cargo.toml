@@ -56,6 +56,8 @@ members = [
     "crates/nexus-embodb",
     # Code scanners shared by the EMB-3 code graph and `nexus pack` signatures (NTI-74).
     "crates/nexus-codescan",
+    # Isolated security audits of any project type, Linux kernel patches included: docs/features/any-project-audit.md
+    "crates/nexus-audit",
     "crates/nexus-codeingest",
     "crates/nexus-redact",
     # One TLS crypto provider for the workspace (aws-lc-rs, post-quantum hybrid first; NTI-92): docs/features/post-quantum-tls.md
@@ -103,6 +105,7 @@ nexus-mesh = { path = "crates/nexus-mesh" }
 nexus-catdb = { path = "crates/nexus-catdb" }
 nexus-embodb = { path = "crates/nexus-embodb" }
 nexus-codescan = { path = "crates/nexus-codescan" }
+nexus-audit = { path = "crates/nexus-audit" }
 nexus-redact = { path = "crates/nexus-redact" }
 nexus-pq-sign = { path = "crates/nexus-pq-sign" }
 nexus-share = { path = "crates/nexus-share" }

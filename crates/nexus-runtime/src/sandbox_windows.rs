@@ -35,6 +35,9 @@
 //   - Environment: a fixed allow-list block (SystemRoot; TEMP/TMP/TMPDIR,
 //     USERPROFILE/LOCALAPPDATA/APPDATA = scratch; LANG; the protocol marker);
 //     nothing inherited, the real profile path never reaches it (CWE-200).
+//   - Identity: every run gets a profile of its own (`RunProfile`), which is deleted after it. A folder of the user
+//     that a run may open (a store, a memory folder) loses that right again when the run ends, so two runs of the same
+//     helper share nothing (NIST AC-6, SC-4, CWE-732).
 //   - Command line: the quoted converter path and the fixed protocol flag;
 //     lpApplicationName is set, so no search path is used (CWE-78, CWE-427).
 //   - Fail closed: any API failure returns an error and no child runs.
@@ -61,18 +64,22 @@ use std::os::windows::ffi::OsStrExt;
 use std::os::windows::io::{AsRawHandle, FromRawHandle};
 use std::path::{Path, PathBuf};
 use std::ptr::{null, null_mut};
+use std::sync::{Mutex, Once};
+use std::time::Duration;
+
+use crate::sandbox_profile::{self, HelperKind};
 
 use windows_sys::Win32::Foundation::{
-    CloseHandle, LocalFree, SetHandleInformation, ERROR_ALREADY_EXISTS, ERROR_SUCCESS, GENERIC_ALL,
-    HANDLE, HANDLE_FLAG_INHERIT, WAIT_OBJECT_0, WAIT_TIMEOUT,
+    CloseHandle, GetLastError, LocalFree, SetHandleInformation, ERROR_INVALID_PARAMETER,
+    ERROR_SUCCESS, GENERIC_ALL, HANDLE, HANDLE_FLAG_INHERIT, WAIT_OBJECT_0, WAIT_TIMEOUT,
 };
 use windows_sys::Win32::Security::Authorization::{
     GetNamedSecurityInfoW, SetEntriesInAclW, SetNamedSecurityInfoW, EXPLICIT_ACCESS_W,
-    GRANT_ACCESS, NO_MULTIPLE_TRUSTEE, SE_FILE_OBJECT, TRUSTEE_IS_SID, TRUSTEE_IS_UNKNOWN,
-    TRUSTEE_W,
+    GRANT_ACCESS, NO_MULTIPLE_TRUSTEE, REVOKE_ACCESS, SE_FILE_OBJECT, TRUSTEE_IS_SID,
+    TRUSTEE_IS_UNKNOWN, TRUSTEE_W,
 };
 use windows_sys::Win32::Security::Isolation::{
-    CreateAppContainerProfile, DeriveAppContainerSidFromAppContainerName,
+    CreateAppContainerProfile, DeleteAppContainerProfile, DeriveAppContainerSidFromAppContainerName,
 };
 use windows_sys::Win32::Security::{
     FreeSid, GetTokenInformation, TokenIsAppContainer, ACL, DACL_SECURITY_INFORMATION,
@@ -93,9 +100,10 @@ use windows_sys::Win32::System::JobObjects::{
 use windows_sys::Win32::System::Pipes::CreatePipe;
 use windows_sys::Win32::System::Threading::{
     CreateProcessW, DeleteProcThreadAttributeList, GetCurrentProcess, GetExitCodeProcess,
-    InitializeProcThreadAttributeList, OpenProcessToken, ResumeThread, UpdateProcThreadAttribute,
-    WaitForSingleObject, CREATE_SUSPENDED, CREATE_UNICODE_ENVIRONMENT, DETACHED_PROCESS,
-    EXTENDED_STARTUPINFO_PRESENT, LPPROC_THREAD_ATTRIBUTE_LIST, PROCESS_INFORMATION,
+    InitializeProcThreadAttributeList, OpenProcess, OpenProcessToken, ResumeThread,
+    UpdateProcThreadAttribute, WaitForSingleObject, CREATE_SUSPENDED, CREATE_UNICODE_ENVIRONMENT,
+    DETACHED_PROCESS, EXTENDED_STARTUPINFO_PRESENT, LPPROC_THREAD_ATTRIBUTE_LIST,
+    PROCESS_INFORMATION, PROCESS_QUERY_LIMITED_INFORMATION,
     PROC_THREAD_ATTRIBUTE_CHILD_PROCESS_POLICY, PROC_THREAD_ATTRIBUTE_HANDLE_LIST,
     PROC_THREAD_ATTRIBUTE_SECURITY_CAPABILITIES, STARTF_USESTDHANDLES, STARTUPINFOEXW,
 };
@@ -103,8 +111,18 @@ use windows_sys::Win32::System::Threading::{
 /// `PROCESS_CREATION_CHILD_PROCESS_RESTRICTED` (winbase.h); not exported by windows-sys 0.61.
 const PROCESS_CREATION_CHILD_PROCESS_RESTRICTED: u32 = 0x01;
 
-/// The AppContainer profile name (per user; created once, reused).
-pub const APP_CONTAINER_NAME: &str = "nexus.s2.converter";
+/// HRESULT E_UNEXPECTED (winerror.h).
+const E_UNEXPECTED: i32 = 0x8000_FFFF_u32 as i32;
+/// Wait before each try to make a profile, in milliseconds.
+const PROFILE_WAITS_MS: [u64; 4] = [0, 50, 200, 500];
+/// Held while Windows makes a profile, see [`RunProfile::create`].
+static PROFILE_LOCK: Mutex<()> = Mutex::new(());
+/// Held while an access list is read, changed and written back. SECURITY: without it two runs that start together on
+/// one folder could each write the list without the other's entry (CWE-362).
+static ACL_LOCK: Mutex<()> = Mutex::new(());
+/// The folders that a live helper of this process may read, with the name of its profile; see
+/// [`refresh_body_writer_read`].
+static LIVE_READERS: Mutex<Vec<(PathBuf, String)>> = Mutex::new(Vec::new());
 
 /// Limits applied to the job (mirrors the Linux rlimits).
 #[derive(Debug, Clone, Copy)]
@@ -193,41 +211,16 @@ impl Drop for Sid {
     }
 }
 
-/// Creates (or reuses) the capability-free AppContainer profile and returns its SID.
-fn app_container_sid() -> io::Result<Sid> {
-    app_container_sid_for(APP_CONTAINER_NAME, "NEXUS sandboxed converter")
+/// Takes a lock whose holder may have panicked: nothing half done is left behind any of these locks.
+fn lock<T>(m: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
+    m.lock().unwrap_or_else(|e| e.into_inner())
 }
 
-/// Creates (or reuses) the capability-free AppContainer profile `name` and returns its SID. Each use gets its own
-/// profile, so a folder granted to one (a store) is closed to the others (the converter) (NIST AC-6).
-fn app_container_sid_for(name: &str, display: &str) -> io::Result<Sid> {
+/// The SID that belongs to the profile name `name`; the profile does not have to exist.
+fn sid_of(name: &str) -> io::Result<Sid> {
     let name = wide(std::ffi::OsStr::new(name));
-    let display = wide(std::ffi::OsStr::new(display));
     let mut sid: PSID = null_mut();
-    // SECURITY: zero capabilities -> no network, no library or device access.
-    // SAFETY: valid NUL-terminated strings; out pointer valid.
-    let hr = unsafe {
-        CreateAppContainerProfile(
-            name.as_ptr(),
-            display.as_ptr(),
-            display.as_ptr(),
-            null(),
-            0,
-            &mut sid,
-        )
-    };
-    if hr >= 0 {
-        return Ok(Sid(sid));
-    }
-    // HRESULT_FROM_WIN32(ERROR_ALREADY_EXISTS): the profile is there; derive its SID.
-    let exists = (0x8007_0000u32 | ERROR_ALREADY_EXISTS) as i32;
-    if hr != exists {
-        return Err(io::Error::other(format!(
-            "CreateAppContainerProfile failed (0x{:08x})",
-            hr as u32
-        )));
-    }
-    // SAFETY: as above.
+    // SAFETY: valid NUL-terminated string; out pointer valid.
     let hr = unsafe { DeriveAppContainerSidFromAppContainerName(name.as_ptr(), &mut sid) };
     if hr < 0 {
         return Err(io::Error::other(format!(
@@ -238,15 +231,176 @@ fn app_container_sid_for(name: &str, display: &str) -> io::Result<Sid> {
     Ok(Sid(sid))
 }
 
-/// Grants the AppContainer full access to `dir` and everything created in it
-/// (inheritable ACE). Only the per-run scratch folder is ever passed here.
-fn grant_folder(dir: &Path, sid: &Sid) -> io::Result<()> {
-    grant_folder_mask(dir, sid, GENERIC_ALL)
+/// Deletes the profile `name` (its registration and its folder). A helper that has just ended may hold a file for a
+/// moment, so this tries again for up to 1.5 seconds. Best effort: the name of a run is never used again.
+///
+/// `name` is a name of [`sandbox_profile::new_name`]'s form or an old shared name, never text from outside.
+fn remove_profile(name: &str) {
+    let name_w = wide(std::ffi::OsStr::new(name));
+    let folder =
+        std::env::var_os("LOCALAPPDATA").map(|l| PathBuf::from(l).join("Packages").join(name));
+    for wait_ms in [0, 50, 100, 200, 400, 800] {
+        std::thread::sleep(Duration::from_millis(wait_ms));
+        // SAFETY: a valid NUL-terminated UTF-16 string that lives across the call.
+        let hr = unsafe { DeleteAppContainerProfile(name_w.as_ptr()) };
+        // Windows deletes the folder with the profile; this takes what it left. SECURITY: `remove_dir_all` does not
+        // follow links, so a link that a helper planted there is removed and not its target (CWE-59).
+        let gone = folder
+            .as_ref()
+            .is_none_or(|d| !d.exists() || std::fs::remove_dir_all(d).is_ok());
+        if hr >= 0 && gone {
+            return;
+        }
+    }
 }
 
-/// [`grant_folder`] with the access mask `mask` (NXDB-58.13 Windows: read-only grants use
-/// `FILE_GENERIC_READ | FILE_GENERIC_EXECUTE`, so the container can read a folder's files but not change them).
-fn grant_folder_mask(dir: &Path, sid: &Sid, mask: u32) -> io::Result<()> {
+/// True only when Windows says that there is no process `pid`. Every other answer counts as "still there".
+fn process_is_gone(pid: u32) -> bool {
+    // SAFETY: plain calls; a handle that Windows gives is closed at once and used for nothing.
+    unsafe {
+        let h = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, 0, pid);
+        if h.is_null() {
+            return GetLastError() == ERROR_INVALID_PARAMETER;
+        }
+        CloseHandle(h);
+    }
+    false
+}
+
+/// Removes, once per start of the runtime, the profiles that a killed runtime left behind and the shared profiles of
+/// earlier versions. Best effort: a leftover is not a danger for the next run, only an old registration.
+///
+/// SECURITY: only names of exactly our form whose process is gone are deleted, never the profile of a run that is
+/// still going and never one of another program (CWE-73).
+fn remove_leftovers() {
+    static ONCE: Once = Once::new();
+    ONCE.call_once(|| {
+        let Some(packages) =
+            std::env::var_os("LOCALAPPDATA").map(|l| PathBuf::from(l).join("Packages"))
+        else {
+            return;
+        };
+        for kind in HelperKind::ALL {
+            if packages.join(kind.old_shared_name()).exists() {
+                remove_profile(kind.old_shared_name());
+            }
+        }
+        for entry in std::fs::read_dir(packages).into_iter().flatten().flatten() {
+            let name = entry.file_name();
+            let Some(name) = name.to_str() else { continue };
+            let Some(pid) = sandbox_profile::owner(name) else {
+                continue;
+            };
+            if pid != std::process::id() && process_is_gone(pid) {
+                remove_profile(name);
+            }
+        }
+    });
+}
+
+/// The capability-free AppContainer profile of ONE helper run. Dropping it takes the rights it got off the user's
+/// folders and deletes the profile. It must live longer than the helper.
+///
+/// # Security
+/// Until 2026-12-27 every run of a helper used one shared profile and the rights stayed on the folders, so a helper
+/// that was taken over while it wrote store B could also open store A. A run now has an identity that no other run has
+/// and that ends with it (NIST AC-6, SC-4, CWE-732).
+pub struct RunProfile {
+    kind: HelperKind,
+    name: String,
+    sid: Sid,
+    /// The user's folders on which this profile has a right.
+    granted: Vec<PathBuf>,
+}
+
+// SAFETY: the SID is plain memory that is only read after creation and freed once, by the owner.
+unsafe impl Send for RunProfile {}
+
+impl RunProfile {
+    /// Makes a new profile without capabilities for one run of `kind`.
+    ///
+    /// SECURITY: a name that exists already is an error and is never opened, so a run cannot start in a profile that
+    /// something else prepared (CWE-377). Every failure means that no helper starts (fail closed, CWE-636).
+    ///
+    /// Windows answered E_UNEXPECTED once on a real PC while many tests made profiles at the same time (2026-12-26,
+    /// the same code in NEXUS Desktop). So this process makes one profile after the other, and that one answer is
+    /// tried again with a new name. Every other answer is an error at once.
+    pub fn create(kind: HelperKind) -> io::Result<RunProfile> {
+        remove_leftovers();
+        let _one_at_a_time = lock(&PROFILE_LOCK);
+        let mut last = E_UNEXPECTED;
+        for wait_ms in PROFILE_WAITS_MS {
+            std::thread::sleep(Duration::from_millis(wait_ms));
+            let name = sandbox_profile::new_name(kind)
+                .map_err(|e| io::Error::other(format!("random name: {e}")))?;
+            let name_w = wide(std::ffi::OsStr::new(&name));
+            let display = wide(std::ffi::OsStr::new(kind.display_name()));
+            let mut sid: PSID = null_mut();
+            // SECURITY: zero capabilities -> no network, no library or device access.
+            // SAFETY: valid NUL-terminated strings; out pointer valid.
+            last = unsafe {
+                CreateAppContainerProfile(
+                    name_w.as_ptr(),
+                    display.as_ptr(),
+                    display.as_ptr(),
+                    null(),
+                    0,
+                    &mut sid,
+                )
+            };
+            if last >= 0 {
+                return Ok(RunProfile {
+                    kind,
+                    name,
+                    sid: Sid(sid),
+                    granted: Vec::new(),
+                });
+            }
+            if last != E_UNEXPECTED {
+                break;
+            }
+            // The failed try may have left a part; the name is random and only ours.
+            // SAFETY: a valid NUL-terminated UTF-16 string that lives across the call.
+            let _ = unsafe { DeleteAppContainerProfile(name_w.as_ptr()) };
+        }
+        Err(io::Error::other(format!(
+            "CreateAppContainerProfile failed (0x{:08x})",
+            last as u32
+        )))
+    }
+
+    /// Gives this run the right `mask` on the user's folder `dir` until the run ends, and takes the right of the old
+    /// shared profile off it.
+    fn grant_user_folder(&mut self, dir: &Path, mask: u32) -> io::Result<()> {
+        // Noted first: also a grant that failed half way is taken back.
+        self.granted.push(dir.to_path_buf());
+        let old = sid_of(self.kind.old_shared_name())?;
+        change_acl(dir, &[(&old, None), (&self.sid, Some(mask))])
+    }
+}
+
+impl Drop for RunProfile {
+    fn drop(&mut self) {
+        lock(&LIVE_READERS).retain(|(_, name)| *name != self.name);
+        for dir in &self.granted {
+            // Best effort: when it fails (the folder is gone), the entry names an identity that never comes back.
+            let _ = change_acl(dir, &[(&self.sid, None)]);
+        }
+        remove_profile(&self.name);
+    }
+}
+
+/// Grants the AppContainer full access to the run's own folder `dir` and everything created in it (inheritable ACE).
+/// Only per-run folders are passed here: they are deleted after the run, so the right needs no taking back.
+fn grant_folder(dir: &Path, sid: &Sid) -> io::Result<()> {
+    change_acl(dir, &[(sid, Some(GENERIC_ALL))])
+}
+
+/// Changes the access list of the folder `dir` and of everything in it: `Some(mask)` gives the SID that right,
+/// `None` takes every right of the SID away. Read-only grants use `FILE_GENERIC_READ | FILE_GENERIC_EXECUTE`
+/// (NXDB-58.13 Windows), so the container can read a folder's files but not change them.
+fn change_acl(dir: &Path, changes: &[(&Sid, Option<u32>)]) -> io::Result<()> {
+    let _one_at_a_time = lock(&ACL_LOCK);
     let path = wide(dir.as_os_str());
     let mut old: *mut ACL = null_mut();
     let mut sd: PSECURITY_DESCRIPTOR = null_mut();
@@ -266,21 +420,29 @@ fn grant_folder_mask(dir: &Path, sid: &Sid, mask: u32) -> io::Result<()> {
     if rc != ERROR_SUCCESS {
         return Err(io::Error::from_raw_os_error(rc as i32));
     }
-    let ea = EXPLICIT_ACCESS_W {
-        grfAccessPermissions: mask,
-        grfAccessMode: GRANT_ACCESS,
-        grfInheritance: SUB_CONTAINERS_AND_OBJECTS_INHERIT,
-        Trustee: TRUSTEE_W {
-            pMultipleTrustee: null_mut(),
-            MultipleTrusteeOperation: NO_MULTIPLE_TRUSTEE,
-            TrusteeForm: TRUSTEE_IS_SID,
-            TrusteeType: TRUSTEE_IS_UNKNOWN,
-            ptstrName: sid.0 as *mut u16,
-        },
-    };
+    let entries: Vec<EXPLICIT_ACCESS_W> = changes
+        .iter()
+        .map(|(sid, mask)| EXPLICIT_ACCESS_W {
+            grfAccessPermissions: mask.unwrap_or(0),
+            grfAccessMode: if mask.is_some() {
+                GRANT_ACCESS
+            } else {
+                REVOKE_ACCESS
+            },
+            grfInheritance: SUB_CONTAINERS_AND_OBJECTS_INHERIT,
+            Trustee: TRUSTEE_W {
+                pMultipleTrustee: null_mut(),
+                MultipleTrusteeOperation: NO_MULTIPLE_TRUSTEE,
+                TrusteeForm: TRUSTEE_IS_SID,
+                TrusteeType: TRUSTEE_IS_UNKNOWN,
+                ptstrName: sid.0 as *mut u16,
+            },
+        })
+        .collect();
     let mut new: *mut ACL = null_mut();
-    // SAFETY: one valid entry; `old` belongs to `sd`; `new` is freed with LocalFree.
-    let rc = unsafe { SetEntriesInAclW(1, &ea, old, &mut new) };
+    // SAFETY: `entries` holds valid entries whose SIDs live across the call; `old` belongs to `sd`; `new` is freed
+    // with LocalFree.
+    let rc = unsafe { SetEntriesInAclW(entries.len() as u32, entries.as_ptr(), old, &mut new) };
     let result = if rc != ERROR_SUCCESS {
         Err(io::Error::from_raw_os_error(rc as i32))
     } else {
@@ -415,19 +577,21 @@ pub fn stage_converter(converter: &Path, run_dir: &Path) -> io::Result<PathBuf> 
     Ok(dest)
 }
 
-/// Prepares `run_dir` for one run: the AppContainer gets access to it only.
-pub fn prepare_run_dir(run_dir: &Path) -> io::Result<()> {
-    let sid = app_container_sid()?;
-    grant_folder(run_dir, &sid)
+/// Makes the profile of one converter run and gives it access to `run_dir`, and to nothing else.
+/// Keep the returned value until the converter has ended.
+pub fn prepare_run_dir(run_dir: &Path) -> io::Result<RunProfile> {
+    let profile = RunProfile::create(HelperKind::Converter)?;
+    grant_folder(run_dir, &profile.sid)?;
+    Ok(profile)
 }
 
-/// Starts `converter` (already staged in `run_dir`) under the profile, with
-/// `stdin` / `stdout` as its only data channel.
+/// Starts `converter` (already staged in `run_dir`) in `profile`, with `stdin` / `stdout` as its only data channel.
 ///
 /// # Security
 /// See the file header. The process is created suspended, put in the job,
 /// and only then resumed, so it never runs a single instruction outside it.
 pub fn spawn(
+    profile: &RunProfile,
     converter: &Path,
     flag: &str,
     stdin: &File,
@@ -435,9 +599,8 @@ pub fn spawn(
     run_dir: &Path,
     limits: Limits,
 ) -> io::Result<WinChild> {
-    let sid = app_container_sid()?;
     spawn_in(
-        &sid,
+        &profile.sid,
         converter,
         &[std::ffi::OsStr::new(flag)],
         stdin,
@@ -660,9 +823,6 @@ fn spawn_in(
     })
 }
 
-/// NXDB-52b: the AppContainer profile of the NXDB store writer (separate from the converter's).
-pub const STORE_WRITER_CONTAINER: &str = "nexus.nxdb.store-writer";
-
 /// NXDB-52b: runs one NXDB store write (`<helper> store op <store> --write`, `request` on stdin) in the Windows
 /// store-writer jail and returns the exit code and stdout (at most `max_answer` bytes).
 ///
@@ -696,20 +856,23 @@ fn run_store_writer_inner(
 ) -> io::Result<(i32, Vec<u8>)> {
     use std::sync::atomic::{AtomicU64, Ordering};
     static RUN: AtomicU64 = AtomicU64::new(0);
-    let sid = app_container_sid_for(STORE_WRITER_CONTAINER, "NEXUS NXDB store writer")?;
+    // Dropped at the end of this function, after the helper has ended on every path.
+    let mut profile = RunProfile::create(HelperKind::StoreWriter)?;
     // SECURITY: a fresh per-run folder under the user's temp folder; create_dir refuses an existing one, so a
     // planted folder or link is never reused (CWE-59, CWE-377).
     let run_dir = std::env::temp_dir().join(format!(
-        "nexus-nxdb-writer-{}-{}",
+        "{}-{}-{}",
+        HelperKind::StoreWriter.folder_prefix(),
         std::process::id(),
         RUN.fetch_add(1, Ordering::Relaxed)
     ));
     std::fs::create_dir(&run_dir)?;
     let result = (|| {
-        grant_folder(&run_dir, &sid)?;
+        grant_folder(&run_dir, &profile.sid)?;
         if grant_store {
-            // SECURITY: the store folder is the only user folder the writer may change (NIST AC-6).
-            grant_folder(store, &sid)?;
+            // SECURITY: the store folder is the only user folder the writer may change, and only during this run
+            // (NIST AC-6).
+            profile.grant_user_folder(store, GENERIC_ALL)?;
         }
         let exe = stage_converter(helper, &run_dir)?;
         let req_path = run_dir.join("request.json");
@@ -730,7 +893,7 @@ fn run_store_writer_inner(
             store.as_os_str(),
             std::ffi::OsStr::new("--write"),
         ];
-        let mut child = spawn_in(&sid, &exe, &args, &stdin, &stdout, &run_dir, limits)?;
+        let mut child = spawn_in(&profile.sid, &exe, &args, &stdin, &stdout, &run_dir, limits)?;
         drop((stdin, stdout));
         let start = std::time::Instant::now();
         let code = loop {
@@ -770,13 +933,6 @@ fn run_store_writer_inner(
     result
 }
 
-/// NXDB-58.13 (Windows): the AppContainer profile of the embodied-memory body writer (its own profile, so a body
-/// granted to it stays closed to the store writer and the converter, and the other way round).
-pub const BODY_WRITER_CONTAINER: &str = "nexus.nxdb.body-writer";
-/// NTI-70 (Windows): the AppContainer profile of the isolated `nexus-docconv` parser helper.
-/// Separate from the converter and body-writer profiles so it gets zero access to user folders.
-pub const DOCCONV_CONTAINER: &str = "nexus.docconv.parser";
-
 /// Returns `true` only when the current process runs inside a Windows AppContainer token (NTI-70).
 /// Any Win32 query error returns `false` (fail closed, CWE-636).
 pub fn is_in_app_container() -> bool {
@@ -813,6 +969,8 @@ pub struct JailedPipeChild {
     /// Read end of the child's stdout (taken by the caller).
     pub stdout: Option<File>,
     run_dir: PathBuf,
+    /// The identity of this run. As a field it is dropped after [`Drop::drop`] below, so after the helper has ended.
+    profile: RunProfile,
 }
 
 impl JailedPipeChild {
@@ -844,26 +1002,40 @@ impl Drop for JailedPipeChild {
     }
 }
 
-/// Grants the body-writer AppContainer READ access to `dir` and the files later created in it (the pack inbox: the
-/// helper reads received packs there and never writes). Call again after anything resets `dir`'s ACL.
-pub fn grant_body_writer_read(dir: &Path) -> io::Result<()> {
-    use windows_sys::Win32::Storage::FileSystem::{FILE_GENERIC_EXECUTE, FILE_GENERIC_READ};
-    let sid = app_container_sid_for(BODY_WRITER_CONTAINER, "NEXUS NXDB body writer")?;
-    grant_folder_mask(dir, &sid, FILE_GENERIC_READ | FILE_GENERIC_EXECUTE)
+/// Gives the live body writers of this process that were started with `dir` as a read folder their READ right on it
+/// again (the pack inbox: the helper reads received packs there and never writes). Call it after anything resets
+/// `dir`'s access list. A writer that starts later gets the right when it starts.
+///
+/// SECURITY: only a helper that had this folder before gets it back, never the writer of another memory (NIST AC-6).
+pub fn refresh_body_writer_read(dir: &Path) -> io::Result<()> {
+    let names: Vec<String> = lock(&LIVE_READERS)
+        .iter()
+        .filter(|(d, _)| d == dir)
+        .map(|(_, name)| name.clone())
+        .collect();
+    for name in names {
+        change_acl(dir, &[(&sid_of(&name)?, Some(READ_MASK))])?;
+    }
+    Ok(())
 }
+
+/// The right on a folder that a helper may read and not change.
+const READ_MASK: u32 = {
+    use windows_sys::Win32::Storage::FileSystem::{FILE_GENERIC_EXECUTE, FILE_GENERIC_READ};
+    FILE_GENERIC_READ | FILE_GENERIC_EXECUTE
+};
 
 /// Shared AppContainer + Job Object + anonymous stdio pipe launcher used by both `spawn_body_writer`
 /// (NXDB-58.13) and `spawn_docconv` (NTI-70).
 ///
 /// # Security
-/// Creates a fresh per-run folder with `create_dir` (refusing an existing path or symlink, CWE-59/CWE-377),
+/// Creates a profile for this run only ([`RunProfile`]) and a fresh per-run folder with `create_dir` (refusing an
+/// existing path or symlink, CWE-59/CWE-377),
 /// grants the AppContainer access only to `run_dir`, `rw_dirs` (full) and `read_dirs` (read+execute), attaches
 /// a zero-capability AppContainer SID (no network, NIST SC-7) and a Job Object with active-process, memory, CPU
 /// and kill-on-close limits (NIST AC-6, SC-39, CWE-400), and discards stderr (CWE-209).
 fn spawn_jailed_stdio(
-    container: &str,
-    display_name: &str,
-    temp_prefix: &str,
+    kind: HelperKind,
     helper: &Path,
     rw_dirs: &[&Path],
     read_dirs: &[&Path],
@@ -873,10 +1045,10 @@ fn spawn_jailed_stdio(
 ) -> io::Result<JailedPipeChild> {
     use std::sync::atomic::{AtomicU64, Ordering};
     static RUN: AtomicU64 = AtomicU64::new(0);
-    use windows_sys::Win32::Storage::FileSystem::{FILE_GENERIC_EXECUTE, FILE_GENERIC_READ};
-    let sid = app_container_sid_for(container, display_name)?;
+    let profile = RunProfile::create(kind)?;
     let run_dir = std::env::temp_dir().join(format!(
-        "{temp_prefix}-{}-{}",
+        "{}-{}-{}",
+        kind.folder_prefix(),
         std::process::id(),
         RUN.fetch_add(1, Ordering::Relaxed)
     ));
@@ -887,13 +1059,15 @@ fn spawn_jailed_stdio(
         stdin: None,
         stdout: None,
         run_dir: run_dir.clone(),
+        profile,
     };
-    grant_folder(&run_dir, &sid)?;
+    grant_folder(&run_dir, &out.profile.sid)?;
     for d in rw_dirs {
-        grant_folder(d, &sid)?;
+        out.profile.grant_user_folder(d, GENERIC_ALL)?;
     }
     for d in read_dirs {
-        grant_folder_mask(d, &sid, FILE_GENERIC_READ | FILE_GENERIC_EXECUTE)?;
+        out.profile.grant_user_folder(d, READ_MASK)?;
+        lock(&LIVE_READERS).push((d.to_path_buf(), out.profile.name.clone()));
     }
     let exe = stage_converter(helper, &run_dir)?;
     // Two anonymous pipes; neither end is inheritable until spawn_in marks the child's ends (handle list, CWE-403).
@@ -915,7 +1089,15 @@ fn spawn_jailed_stdio(
         memory_bytes,
         cpu_seconds,
     };
-    let mut child = spawn_in(&sid, &exe, args, &in_read, &out_write, &run_dir, limits)?;
+    let mut child = spawn_in(
+        &out.profile.sid,
+        &exe,
+        args,
+        &in_read,
+        &out_write,
+        &run_dir,
+        limits,
+    )?;
     // The child holds its own copies of its ends.
     drop((in_read, out_write));
     if let Some(mut err) = child.take_stderr() {
@@ -938,9 +1120,7 @@ pub fn spawn_docconv(
     cpu_seconds: u64,
 ) -> io::Result<JailedPipeChild> {
     spawn_jailed_stdio(
-        DOCCONV_CONTAINER,
-        "NEXUS document converter",
-        "nexus-docconv",
+        HelperKind::DocParser,
         helper,
         &[],
         &[],
@@ -970,9 +1150,7 @@ pub fn spawn_body_writer(
     cpu_seconds: u64,
 ) -> io::Result<JailedPipeChild> {
     spawn_jailed_stdio(
-        BODY_WRITER_CONTAINER,
-        "NEXUS NXDB body writer",
-        "nexus-nxdb-body",
+        HelperKind::BodyWriter,
         helper,
         &[body],
         read_dirs,
@@ -1036,11 +1214,55 @@ mod store_writer_tests {
         let text = String::from_utf8_lossy(&out);
         assert_eq!(code, 0, "{text}");
         assert!(text.contains("\"id\""), "{text}");
+        // Two runs share nothing: the right of the first run on its store is gone when it has ended, so a second run
+        // that is given no store cannot open the first one's either.
+        let again = run_store_writer_inner(&bin, &d.join("granted"), req, 1 << 20, t, false);
+        assert!(
+            !matches!(&again, Ok((0, _))),
+            "the right of an earlier run must be gone: {again:?}"
+        );
         let closed = run_store_writer_inner(&bin, &d.join("closed"), req, 1 << 20, t, false);
         assert!(
             !matches!(&closed, Ok((0, _))),
             "an ungranted store must not be writable: {closed:?}"
         );
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    /// Without any helper program: two runs get two identities, a right ends with its run, and nothing is left in the
+    /// user's list of profiles.
+    #[test]
+    fn a_right_ends_with_its_run() {
+        let d = std::env::temp_dir().join(format!("nexus-run-profile-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        std::fs::create_dir_all(&d).unwrap();
+        std::fs::write(d.join("before.txt"), "x").unwrap();
+        // `icacls` is Windows' own tool; it prints one entry per line and an unknown SID as `S-1-15-2-...`.
+        let entries = |path: &Path| -> usize {
+            let out = std::process::Command::new("icacls")
+                .arg(path)
+                .output()
+                .unwrap();
+            let text = String::from_utf8_lossy(&out.stdout).to_string();
+            text.matches("S-1-15-2-").count() + text.matches("nexus.").count()
+        };
+        let before = (entries(&d), entries(&d.join("before.txt")));
+        let mut a = RunProfile::create(HelperKind::StoreWriter).unwrap();
+        let mut b = RunProfile::create(HelperKind::StoreWriter).unwrap();
+        assert_ne!(a.name, b.name);
+        a.grant_user_folder(&d, GENERIC_ALL).unwrap();
+        b.grant_user_folder(&d, READ_MASK).unwrap();
+        assert!(entries(&d) > before.0);
+        assert!(entries(&d.join("before.txt")) > before.1);
+        let names = [a.name.clone(), b.name.clone()];
+        drop(a);
+        assert!(entries(&d) > before.0, "the second run keeps its right");
+        drop(b);
+        assert_eq!((entries(&d), entries(&d.join("before.txt"))), before);
+        let packages = PathBuf::from(std::env::var_os("LOCALAPPDATA").unwrap()).join("Packages");
+        for name in names {
+            assert!(!packages.join(name).exists());
+        }
         let _ = std::fs::remove_dir_all(&d);
     }
 

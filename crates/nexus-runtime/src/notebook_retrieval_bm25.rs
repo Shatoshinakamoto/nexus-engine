@@ -1,3 +1,4 @@
+//! **Not connected (PRC-78):** no program, route or page uses this module yet; only its tests or examples do.
 // =============================================================================
 // File: crates/nexus-runtime/src/notebook_retrieval_bm25.rs
 // Purpose: Pure-Rust, bounded notebook retrieval helpers (`NTI-107`, `NTI-114`,

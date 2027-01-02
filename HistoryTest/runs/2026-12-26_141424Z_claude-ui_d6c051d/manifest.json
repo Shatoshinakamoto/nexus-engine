@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "b2d24c7a4dac97d1ba253555739221a781fbee17778ace4d28b7dfd7b723bcd8",
+   "size": 1585
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "4abf142355d0e21989aa7ef4986933ac09f0530318febe61bdd0ca6a824e0a83",
+   "size": 128
+  },
+  "logs/core.log": {
+   "sha256": "8e39a88efb02c8c36299268992f4781338078980aea2a003b444ff0936cdbd99",
+   "size": 5012
+  },
+  "logs/ui.log": {
+   "sha256": "2442ebefe088d1871c9b6238c79c1bf12f5b9e6264aabc908c827a67533a4640",
+   "size": 159018
+  },
+  "results/summary.txt": {
+   "sha256": "adae5e6b51e183704e9c70cb1a3c103fac72ce5ab2a7c53fad7704d4fa47af2d",
+   "size": 266
+  }
+ },
+ "previous": {
+  "manifest_sha256": "19793cc0aafe280ed7189198232b860e118ea61775d9cd1776c1a907b5498005",
+  "run_id": "2026-12-26_141423Z_proxy_d6c051d"
+ },
+ "run": {
+  "area": "claude-ui",
+  "branch_or_pr": "claude/project-thread-8ifzon",
+  "collected_utc": "2026-12-26T14:14:24Z",
+  "commit": "d6c051d046372e8986081203d6dfa44a5af2db33",
+  "count_unit": "",
+  "date_utc": "2026-12-26T14:14:24Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-26_141424Z_claude-ui_d6c051d",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 733,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Desktop: Spending page, app keys and the full project audit",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

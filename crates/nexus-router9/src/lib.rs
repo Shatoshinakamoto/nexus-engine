@@ -29,6 +29,7 @@ pub mod p2p;
 pub mod pool;
 pub mod responses;
 pub mod server;
+pub mod spend;
 pub mod status;
 pub mod strategy;
 pub mod translate;

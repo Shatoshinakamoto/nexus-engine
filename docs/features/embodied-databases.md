@@ -57,6 +57,9 @@ flowchart LR
 
 | Threat | Control | Standard |
 |---|---|---|
+| A peer's map or skill leads to a button that sends, pays or deletes (ENW-12) | `irreversible.rs` reads the label of the button: a peer's edge to such a button is not taken over, a peer's skill with one does not start (`irreversible_step`), and neither such steps nor skills with one are ever shared. English labels only, and a text or picture named inside a button is not seen; the executor still judges each step | OWASP LLM06, NIST AC-6 |
+| A skill silently does less than the person showed | text typed beside the route that left the screen as it was, or came back in one step, stops the compile (`typing_left_out`) until the caller chooses `include` or `skip`; other text is named in `left_out`, which names the first 64 and counts the rest. A skill made from a demonstration holds exactly the steps that were shown | OWASP LLM06, CWE-223 |
+| A pack gives away names or screens nobody meant to share | names that came from other machines, or whose origin is unknown, stay here; so do skills that touch a screen of an app the pack is not for; `pack-export` names the skills and says how many screen names were left out | CWE-200, NIST AC-4 |
 | A peer's pack plants false routes or skills (EMB-14/15) | Ed25519 head over exact bytes, per-segment SHA-256 + Merkle root, only listed keys; every row allow-listed and checked before one transaction; peer counts capped at 3 and local evidence wins; skills re-check every screen; strikes for provable faults | CWE-345, CWE-347, CWE-20, NIST SI-7 |
 | A node launders a peer's knowledge as its own | imported states/edges/skills are tracked and never exported | CWE-345 |
 | Screen text, emails, passwords stored in the atlas | names stored only as 16 hex chars of SHA-256 of a digit-masked lower-case form; password-role names dropped; typed text never stored; no pixels (64-bit hash only). Test scans the raw file for the screen text | CWE-200, CWE-359, NIST SC-28 |
@@ -118,7 +121,7 @@ crate: it keeps one `nxdb mcp --body <models>/.nexus-embodb/body` helper per run
 helper is found only at `NEXUS_NXDB_BIN` (absolute) or next to the runtime, starts with an empty environment, and runs
 in the NXDB-52 store-writer jail (Landlock: file changes only inside `body/`) when writes are on, else in the
 read-only jail; without Landlock the backend refuses (`jail_unavailable`). On Windows (2026-12-20) a writer helper
-runs in its own capability-free AppContainer `nexus.nxdb.body-writer` inside a job instead (no network, full access
+runs in a capability-free AppContainer that is made for this run and deleted after it, inside a job (no network, full access
 to `body/` only, read access to the pack inbox, one process, 4 GiB, killed with the runtime; PC test
 `sandbox_windows::body_writer_jail_with_the_real_helper`); the Windows read-only helper still runs without an OS
 sandbox (accepted risk, as for NXDB-39 compose). Its answers are capped, parsed and its
@@ -159,6 +162,17 @@ added:
 - `sounds`: band masks, never audio (ENW-14).
 - `vocal`: gesture programs (ENW-14).
 
+**Pack texts are read from named fields only (NXDB-101, 2026-12-26).** A pack travels between this crate, the
+nexus-database `nxdb` crate and the Go reader in the P2P-AI commons. `serde`, which reads the JSON here, also accepts
+a struct written as a bare list in field order; the Go and JavaScript readers refuse that. One signed pack could
+therefore mean one thing here and another elsewhere, with the same head, the same Merkle root and a valid signature
+(CWE-436). Every pack text in `pack.rs` (canonical head, atlas and skills segments) and in `pack_v2.rs` (head,
+recipes, sounds, vocal) now goes through `nexus_nxdb::named_json::read`, the strict reader of the database crate,
+which asks for a JSON object wherever a struct is expected, at every depth. `tests/pack_v2.rs` rewrites a segment as
+lists, re-hashes and re-signs the head, and expects `bad_pack`; with the old parser that test fails, so the gap was
+real in this crate too. Keep new pack readers on the strict reader: a `#[serde(tag = ...)]` enum is buffered by
+serde before it reaches the reader, so the struct inside such an enum needs a second strict read.
+
 Anything made from a voice must carry the speaker's signed consent that lists the new `share` use (EMB-47). It is
 verified on export and on import. These segments are checked on import and counted, and the network commons serves
 them; they are not stored in the local atlas. The cross-language vector is `crates/nexus-embodb/testdata/pack-v2-vector.json`.
@@ -175,6 +189,13 @@ Trust rules: peer edge counts are capped at 3 (reliability at most 0.8, so compe
 the machine already knows keep their own counts; the first local try of a peer edge replaces the peer's counts;
 imported skills start with zero runs and still check every screen; labels travel only with `--include-labels`;
 imported states, edges and skills are never re-shared under the importer's key.
+
+Since 2026-12-26 three more rules hold, the same as in nexus-database. A peer's step whose button says Send, Pay, Delete,
+Password or a similar word is left out on import (counted as `edges_refused`), and a peer's skill with such a step is
+refused when it is started. A screen name that a peer gave is marked in the table `peer_labels` and is not shared again
+until this machine names the screen itself. In a file of an older version all names count as a
+peer's until they are given again; nothing is deleted. A skill that touches a screen of an app which was not chosen
+stays out of the pack.
 
 ENW-29 (2026-12-22): a skill may carry an optional intent tag, one word of the P2P-AI remote-hands menu
 (`skills::SKILL_INTENTS`: navigate, read, click, type_handle, select, scroll, edit_document, create_file, move_file,
@@ -297,10 +318,16 @@ advisories for getrandom 0.2.17.
 | `fields_not_checked` | `vault-scan` could not open the fields it names under `unchecked_fields`, so the file may still hold their values; see `rules_not_sealed` and `crypto` |
 | `key_not_private` | another account can read or change the key file, or owns it, so it may have been copied. Delete it and store the facts again (packs: publish the new key). Only if you are sure that nobody used the access, lock it: Unix `chmod 600 KEY`, Windows `icacls KEY /inheritance:r /grant:r "%USERNAME%:F"` |
 | `unknown_field` / `malformed_handle` | a handle names no stored field, or the template has a bare `vault:` without braces |
+| `typing_left_out` | text was typed on a screen of the route, but not on the route itself; compile again with `typing` set to `include` (put it into the skill) or `skip` |
+| `bad_typing` | `typing` is neither `include` nor `skip` |
+| `irreversible_step` | the skill came from another machine and has a step that sends, pays or deletes; show the task on this machine and compile your own |
 | `unknown_tool` | a write tool without `--allow-write`, or a misspelled tool |
 
 ## 8. Test evidence
 
+- [`2026-12-26_153047Z_embodb-packs_fcc3447`](../../HistoryTest/runs/2026-12-26_153047Z_embodb-packs_fcc3447/RUN.md) 87/87: pack texts read from named fields only (NXDB-101, incl. the list-form segment test) and the NXDB-96 merge probe behind its new command.
+- `tests/peer_steps_and_typing.rs` (2026-12-26): a peer's irreversible steps, typed text beside a route, names of others and
+  skills into other apps. Run: [HistoryTest/runs/2026-12-26_195510Z_body-and-catdb_388859d](../../HistoryTest/runs/2026-12-26_195510Z_body-and-catdb_388859d/RUN.md).
 - [`2026-12-13_001135Z_embodb_8188d3d`](../../HistoryTest/runs/2026-12-13_001135Z_embodb_8188d3d/RUN.md) 77/77: NTI-6 `code_callers` and compact `code_outline`; study [`2026-12-13_001007Z_codegraph-nti6_8188d3d`](../../HistoryTest/runs/2026-12-13_001007Z_codegraph-nti6_8188d3d/RUN.md) ([report](../research/nti6-codegraph-study.md)): EMB-3 3,429 tokens on 12 questions vs grep/read 14,695, Serena 3,046, TokenSave 5,491.
 - [`2026-12-12_190359Z_embodb_74354a9`](../../HistoryTest/runs/2026-12-12_190359Z_embodb_74354a9/RUN.md): pack v2 (vector, values guard, consent, format rules).
 - [`2026-12-12_121206Z_embodb_673435f`](../../HistoryTest/runs/2026-12-12_121206Z_embodb_673435f/RUN.md) 73/73 and bench [`2026-12-12_121247Z_embodb-study_673435f`](../../HistoryTest/runs/2026-12-12_121247Z_embodb-study_673435f/RUN.md): EMB-18b file journal + `saga_record` approval fix.

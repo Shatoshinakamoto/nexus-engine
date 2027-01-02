@@ -1,0 +1,1 @@
+cargo test -p nexus-proxy -p nexus-router9 -p nexus-audit --no-fail-fast; python tests/e2e/run_e2e.py --tier N; python3 -m unittest discover -s tests

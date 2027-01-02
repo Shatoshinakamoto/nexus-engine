@@ -59,7 +59,7 @@ fn err_resp(status: StatusCode, msg: impl Into<String>) -> Response {
 }
 
 #[allow(clippy::result_large_err)] // RRB-071: style lint accepted, rewriting this code is out of scope for a formatting pass
-fn resolve_confined_child(base: &Path, rel: &str) -> Result<PathBuf, Response> {
+pub(crate) fn resolve_confined_child(base: &Path, rel: &str) -> Result<PathBuf, Response> {
     let trimmed = rel.trim();
     if trimmed.is_empty() || trimmed.len() > 256 {
         return Err(err_resp(
@@ -664,6 +664,8 @@ pub async fn handle_v1_nexus_isolation() -> Response {
             crate::isolation::linux_enforced(),
             crate::isolation::landlock_abi() > 0,
         ),
+        // PRC-75: false on a kernel before Linux 6.12, where a helper that was taken over could stop other programs.
+        "signals_stay_inside": crate::isolation::signals_stay_inside(),
         // Every sandbox answers "no such call" from this number on: nobody has looked at those calls yet.
         "first_unreviewed_syscall": crate::syscall_policy::FIRST_UNREVIEWED,
         "targets": {
@@ -5243,7 +5245,7 @@ fn resolve_s2_source(models_dir: &Path, raw: &str) -> Result<PathBuf, (StatusCod
 /// imports matter, the runtime binary itself (`--sandboxed-converter-v1`) is the
 /// fallback when the sibling is missing. A self-pin is used only when the
 /// running program is `nexus-runtime` (an embedding host never pins itself).
-fn pinned_s2_converter() -> Option<(PathBuf, &'static str)> {
+pub(crate) fn pinned_s2_converter() -> Option<(PathBuf, &'static str)> {
     if let Some(v) = std::env::var_os("NEXUS_SANDBOXED_CONVERTER_BIN").filter(|v| !v.is_empty()) {
         return Some((PathBuf::from(v), "pinned"));
     }
@@ -5271,7 +5273,9 @@ fn pinned_s2_converter() -> Option<(PathBuf, &'static str)> {
 /// # Security
 /// The index is JSON (S0), capped at 16 MiB; every shard must be a plain file
 /// name (no separators, no `..`) in the index's own folder (CWE-22, CWE-400).
-fn read_s2_index(index: &Path) -> Result<(Vec<String>, serde_json::Map<String, Value>), String> {
+pub(crate) fn read_s2_index(
+    index: &Path,
+) -> Result<(Vec<String>, serde_json::Map<String, Value>), String> {
     let meta = std::fs::metadata(index).map_err(|_| "the index is unreadable".to_string())?;
     if meta.len() > 16 * 1024 * 1024 {
         return Err("the index is larger than 16 MiB".into());

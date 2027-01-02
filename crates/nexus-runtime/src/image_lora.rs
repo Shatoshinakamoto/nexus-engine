@@ -207,6 +207,47 @@ pub fn has_lora_keys(t: &HashMap<String, Tensor>) -> bool {
     t.keys().any(|k| split_key(k).is_some())
 }
 
+/// What kind of adapter a tensor belongs to that this merge cannot apply (LTX-E15). Fixed words, never the key.
+fn unsupported_kind(k: &str) -> &'static str {
+    let has = |parts: &[&str]| parts.iter().any(|p| k.contains(p));
+    if has(&[".dora_scale", ".lora_magnitude_vector"]) {
+        "dora"
+    } else if has(&[".hada_"]) {
+        "loha"
+    } else if has(&[".lokr_"]) {
+        "lokr"
+    } else if has(&[".lora_mid."]) {
+        "tucker"
+    } else if has(&["lora_te1_", "lora_te2_", "text_encoder_2."]) {
+        "sdxl-text"
+    } else if k.starts_with("transformer.") || k.starts_with("lora_transformer_") {
+        "transformer"
+    } else {
+        "other"
+    }
+}
+
+/// LTX-E15: names what an adapter file holds that this engine would have to leave out, or `None` when every tensor
+/// is a LoRA layer it can apply. The text is `<left out>-of-<all>:<kinds>`, for example `96-of-480:dora`.
+///
+/// A picture painted with half an adapter looks like a bad adapter, not like an error, so the whole file is refused
+/// and the person learns why.
+///
+/// # Security
+/// CWE-20: tensor names come from an untrusted file and are only compared; the text holds two counts and fixed words
+/// (CWE-117, CWE-209).
+pub fn unsupported_layers(t: &HashMap<String, Tensor>) -> Option<String> {
+    let kinds: Vec<&'static str> = t
+        .keys()
+        .filter(|k| split_key(k).is_none())
+        .map(|k| unsupported_kind(k))
+        .collect();
+    let count = kinds.len();
+    let names: std::collections::BTreeSet<_> = kinds.into_iter().collect();
+    let names: Vec<_> = names.into_iter().collect();
+    (count > 0).then(|| format!("{count}-of-{}:{}", t.len(), names.join("+")))
+}
+
 /// Maps a module name (diffusers dotted path, or `kohya:` underscored) to the base weight key, using the base map.
 fn base_key(
     base: &HashMap<String, Tensor>,
@@ -225,7 +266,9 @@ fn base_key(
 ///
 /// # Errors
 /// `part-does-not-fit-base:<name>` when any adapter key of this component names a layer the base does not have or
-/// with another shape; `adapter-invalid:<name>` for half pairs, ranks over the cap or non-finite results.
+/// with another shape; `adapter-layers-unsupported:<name>:<n>-of-<all>:<kinds>` when the file holds tensors this merge
+/// cannot apply (LTX-E15); `adapter-invalid:<name>` for half pairs, an unreadable `alpha`, ranks over the cap or
+/// non-finite results.
 pub fn merge_into(
     base: &mut HashMap<String, Tensor>,
     adapters: &[(Adapter, HashMap<String, Tensor>)],
@@ -246,10 +289,13 @@ pub fn merge_into(
     for (a, tensors) in adapters {
         let bad = || format!("adapter-invalid:{}", a.name);
         let misfit = || format!("part-does-not-fit-base:{}", a.name);
+        if let Some(what) = unsupported_layers(tensors) {
+            return Err(format!("adapter-layers-unsupported:{}:{what}", a.name));
+        }
         let mut pairs: HashMap<String, Pair> = HashMap::new();
         for (k, t) in tensors {
             let Some((target, part)) = split_key(k) else {
-                continue;
+                return Err(bad()); // Unreachable after the check above; never a silent skip.
             };
             let module = match (target, unet) {
                 (Target::Unet(m), true) | (Target::Text(m), false) => m,
@@ -260,12 +306,14 @@ pub fn merge_into(
                 "down" => p.down = Some(t.clone()),
                 "up" => p.up = Some(t.clone()),
                 _ => {
-                    p.alpha = t
+                    // An `alpha` that is there but cannot be read would change the strength without a word.
+                    let alpha = t
                         .flatten_all()
                         .and_then(|t| t.to_vec1::<f32>())
                         .ok()
                         .and_then(|v| v.first().copied())
-                        .map(f64::from)
+                        .ok_or_else(bad)?;
+                    p.alpha = Some(f64::from(alpha))
                 }
             }
         }
@@ -427,6 +475,43 @@ mod tests {
             merge_into(&mut base.clone(), &[(adapter("s", 1.0), shape)], true)
                 .unwrap_err()
                 .starts_with("part-does-not-fit-base")
+        );
+        // LTX-E15: an adapter that is only partly understood is refused as a whole, and says what it holds.
+        let good = || {
+            HashMap::from([
+                ("unet.a.lora_A.weight".to_string(), t(vec![1.0; 3], &[1, 3])),
+                ("unet.a.lora_B.weight".to_string(), t(vec![1.0; 2], &[2, 1])),
+            ])
+        };
+        assert_eq!(unsupported_layers(&good()), None);
+        for (key, kind) in [
+            ("unet.a.dora_scale", "dora"),
+            ("lora_unet_a.hada_w1_a", "loha"),
+            ("lora_unet_a.lokr_w1", "lokr"),
+            ("lora_unet_a.lora_mid.weight", "tucker"),
+            ("lora_te2_text_model.lora_up.weight", "sdxl-text"),
+            ("transformer.blocks.0.attn.lora_A.weight", "transformer"),
+            ("something/../else", "other"),
+        ] {
+            let mut part = good();
+            part.insert(key.to_string(), t(vec![1.0], &[1]));
+            for unet in [true, false] {
+                let e = merge_into(
+                    &mut base.clone(),
+                    &[(adapter("p", 1.0), part.clone())],
+                    unet,
+                );
+                assert_eq!(
+                    e.unwrap_err(),
+                    format!("adapter-layers-unsupported:p:1-of-3:{kind}")
+                );
+            }
+        }
+        let mut empty_alpha = good();
+        empty_alpha.insert("unet.a.alpha".to_string(), t(vec![], &[0]));
+        assert_eq!(
+            merge_into(&mut base.clone(), &[(adapter("e", 1.0), empty_alpha)], true).unwrap_err(),
+            "adapter-invalid:e"
         );
         let mut half = HashMap::new();
         half.insert("unet.a.lora_A.weight".to_string(), t(vec![1.0; 3], &[1, 3]));
