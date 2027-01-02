@@ -32,16 +32,16 @@
 <nav class="eco" aria-label="NEXUS projects"><div class="eco-in"><span class="eco-h">NEXUS projects</span><a class="eco-link is-here" aria-current="true" href="../../index.html">Engine</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Database</a><a class="eco-link" rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">P2P Network</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">IDE</a></div></nav>
 <div class="shell">
 <nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
-<a class="side-link" href="../../reference/features/index.html">Features (263)</a>
+<a class="side-link" href="../../reference/features/index.html">Features (233)</a>
 <a class="side-link" href="../../reference/configuration/index.html">Configuration (27)</a>
-<a class="side-link" href="../../reference/commands/index.html">Commands (151)</a>
-<a class="side-link" href="../../reference/files/index.html">Files and formats (54)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (145)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (50)</a>
 <a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
-<a class="side-link" href="../../reference/specs/index.html">Specifications (11)</a>
-<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (83)</a>
-<a class="side-link" href="../../reference/research/index.html">Research (71)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (10)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (82)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (70)</a>
 <a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
-<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (19)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (18)</a>
 <a class="side-link" href="../../reference/security/index.html">Security (4)</a>
 <a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
 <a class="side-link" href="../../reference/release/index.html">Release (2)</a>
@@ -86,13 +86,6 @@ source and with every release archive.</p>
 <td>MIT</td>
 <td><code>crates/nexus-router9</code> reimplements 9router's routing (combos, fallback, round robin, smart switch, fusion, format translation) in Rust, and <code>registry/router9-providers.json</code> is derived from its provider list (see <code>NOTICE</code>, <code>CREDITS.md</code> §3)</td>
 <td>2026-12-06</td>
-</tr>
-<tr>
-<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/third_party/licenses/models.dev-MIT.txt" rel="noopener noreferrer" class="src-link"><code>licenses/models.dev-MIT.txt</code></a></td>
-<td><a href="https://github.com/anomalyco/models.dev" rel="noopener noreferrer" class="ext">https://github.com/anomalyco/models.dev</a> (<code>LICENSE</code>, fetched 2026-12-26, unchanged; SHA-256 <code>dc2dc41c…</code>)</td>
-<td>MIT</td>
-<td><code>claude-ui/src/lib/providerCatalog.ts</code> holds provider names, base URLs and key names from the models.dev catalogue (see <code>NOTICE</code>, <code>CREDITS.md</code>; owner 2026-12-26: add the text)</td>
-<td>2026-12-26</td>
 </tr>
 <tr>
 <td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/third_party/licenses/fast-anything-MIT.txt" rel="noopener noreferrer" class="src-link"><code>licenses/fast-anything-MIT.txt</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/third_party/licenses/fast-anything-Apache-2.0.txt" rel="noopener noreferrer" class="src-link"><code>licenses/fast-anything-Apache-2.0.txt</code></a></td>
@@ -156,41 +149,6 @@ source and with every release archive.</p>
 <td>Apache-2.0</td>
 <td>Read-only design pin (<code>ECO-REF-02</code>): pinned commit and <code>LICENSE</code> SHA-256 for multi-tier sandbox lifecycle patterns (Docker/K8s/Firecracker). No upstream code vendored.</td>
 <td>2026-12-26</td>
-</tr>
-<tr>
-<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/third_party/sam-3d-body.UPSTREAM.json" rel="noopener noreferrer" class="src-link"><code>sam-3d-body.UPSTREAM.json</code></a></td>
-<td><a href="https://github.com/facebookresearch/sam-3d-body" rel="noopener noreferrer" class="ext">https://github.com/facebookresearch/sam-3d-body</a> (commit <code>b5c765a0</code>, checked 2026-12-29)</td>
-<td>SAM-License (custom)</td>
-<td>Read-only metadata pin (<code>3DCAD-01</code>, U36): human mesh &amp; MHR rig reconstruction. No weights bundled; consent + GPU gate required.</td>
-<td>2026-12-29</td>
-</tr>
-<tr>
-<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/third_party/sam-3d-objects.UPSTREAM.json" rel="noopener noreferrer" class="src-link"><code>sam-3d-objects.UPSTREAM.json</code></a></td>
-<td><a href="https://github.com/facebookresearch/sam-3d-objects" rel="noopener noreferrer" class="ext">https://github.com/facebookresearch/sam-3d-objects</a> (commit <code>f91db411</code>, checked 2026-12-29)</td>
-<td>SAM-License (custom)</td>
-<td>Read-only metadata pin (<code>3DCAD-01</code>, U36): two-stage DiT object/scene reconstruction. No weights bundled; consent + GPU gate required.</td>
-<td>2026-12-29</td>
-</tr>
-<tr>
-<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/third_party/trellis2.UPSTREAM.json" rel="noopener noreferrer" class="src-link"><code>trellis2.UPSTREAM.json</code></a></td>
-<td><a href="https://github.com/microsoft/TRELLIS.2" rel="noopener noreferrer" class="ext">https://github.com/microsoft/TRELLIS.2</a> (commit <code>75fbf018</code>, checked 2026-12-29)</td>
-<td>MIT</td>
-<td>Read-only metadata pin (<code>3DCAD-01</code>, U36): generative 4B O-Voxel PBR text/image-to-3D. Opt-in pack only (<code>CCR-5</code>).</td>
-<td>2026-12-29</td>
-</tr>
-<tr>
-<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/third_party/build123d.UPSTREAM.json" rel="noopener noreferrer" class="src-link"><code>build123d.UPSTREAM.json</code></a></td>
-<td><a href="https://github.com/gumyr/build123d" rel="noopener noreferrer" class="ext">https://github.com/gumyr/build123d</a> (commit <code>a57e0e9d</code>, checked 2026-12-29)</td>
-<td>Apache-2.0</td>
-<td>Read-only metadata pin (<code>3DCAD-01</code>, U36): parametric B-Rep CAD kernel over Open CASCADE (STEP/IGES/DXF/STL/3MF/GLB/URDF). Generated scripts must run sandboxed (<code>CCR-6</code>).</td>
-<td>2026-12-29</td>
-</tr>
-<tr>
-<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/third_party/ifcopenshell.UPSTREAM.json" rel="noopener noreferrer" class="src-link"><code>ifcopenshell.UPSTREAM.json</code></a></td>
-<td><a href="https://github.com/IfcOpenShell/IfcOpenShell" rel="noopener noreferrer" class="ext">https://github.com/IfcOpenShell/IfcOpenShell</a> (commit <code>a08db32b</code>, checked 2026-12-29)</td>
-<td>LGPL-3.0-or-later</td>
-<td>Read-only metadata pin (<code>3DCAD-01</code>, U36): architectural BIM/IFC toolkit. Arm's-length CLI subprocess only (<code>CCR-6</code>).</td>
-<td>2026-12-29</td>
 </tr>
 </tbody>
 </table></div>

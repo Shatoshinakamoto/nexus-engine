@@ -32,16 +32,16 @@
 <nav class="eco" aria-label="NEXUS projects"><div class="eco-in"><span class="eco-h">NEXUS projects</span><a class="eco-link is-here" aria-current="true" href="../../index.html">Engine</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Database</a><a class="eco-link" rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">P2P Network</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">IDE</a></div></nav>
 <div class="shell">
 <nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
-<a class="side-link" href="../../reference/features/index.html">Features (263)</a>
+<a class="side-link" href="../../reference/features/index.html">Features (233)</a>
 <a class="side-link" href="../../reference/configuration/index.html">Configuration (27)</a>
-<a class="side-link" href="../../reference/commands/index.html">Commands (151)</a>
-<a class="side-link" href="../../reference/files/index.html">Files and formats (54)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (145)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (50)</a>
 <a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
-<a class="side-link" href="../../reference/specs/index.html">Specifications (11)</a>
-<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (83)</a>
-<a class="side-link" href="../../reference/research/index.html">Research (71)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (10)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (82)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (70)</a>
 <details class="side-group" open><summary>Fourth mode and next-generation format <span class="count">19</span></summary><ul><li><a href="../../reference/track2/index.html">Fourth mode and next-generation format: overview</a></li><li><a href="../../reference/track2/fourth-mode-implementation-checklist.html">Fourth Model Mode (nexus-evidence / .nxm v2)</a></li><li><a href="../../reference/track2/fourth-mode-and-nextgen-format-brainstorm.html">Fourth Model Mode &amp; Next-Generation Container Format</a></li><li><a href="../../reference/track2/nexus-evidence-mode.html">Fourth package mode</a></li><li><a href="../../reference/track2/agent-capability-roadmap.html" aria-current="page">Nexus capable model package and agent</a></li><li><a href="../../reference/track2/nexus-anti-degradation-and-repair.html">Nexus Evidence</a></li><li><a href="../../reference/track2/nexus-evidence-research-frontier.html">Nexus Evidence</a></li><li><a href="../../reference/track2/nexus-relational-reasoning-frontier.html">Nexus fourth mode</a></li><li><a href="../../reference/track2/nexus-intent-to-outcome-frontier.html">Nexus fourth mode: from user intent to a verified outcome</a></li><li><a href="../../reference/track2/nexus-universal-model-architecture-umf-middleware-specification.html">Nexus Universal Model Architecture (.umf) &amp; Polyglot Runtime Sp…</a></li><li><a href="../../reference/track2/nexus-native-frontier-architecture.html">Nexus-native frontier</a></li><li><a href="../../reference/track2/desktop-studio-nextgen-capabilities-brainstorm.html">NexusEngineLLM Desktop Application</a></li><li><a href="../../reference/track2/fourth-mode-safeguards-architecture.html">Runtime safeguards: what each switch does</a></li><li><a href="../../reference/track2/nexus-brain-desktop-continuous-learning.html">The Nexus: brain-inspired execution, desktop agency and continu…</a></li><li><a href="../../reference/track2/nexus-native-model-research.html">The Nexus: native model capability and unified execution research</a></li><li><a href="../../reference/track2/readme.html">Track 2 — 1.58-Bit Ternary Model Pipeline</a></li><li><a href="../../reference/track2/weight-compiler.html">Track 2 — Weight Compiler (research/weight-compiler/compile_wei…</a></li><li><a href="../../reference/track2/unified-nxm-format-consolidation-plan.html">Unified .nxm / .nexus Model Format Consolidation, Debugging &amp; V…</a></li><li><a href="../../reference/track2/universal-model-design.html">Universal model package</a></li></ul></details>
-<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (19)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (18)</a>
 <a class="side-link" href="../../reference/security/index.html">Security (4)</a>
 <a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
 <a class="side-link" href="../../reference/release/index.html">Release (2)</a>
@@ -213,10 +213,6 @@
 <p><strong>Phase C — workload metrics:</strong> paired randomized run order; at least one warmup and several independent repetitions, more when noisy, with declared sample sizes and median/range plus p95 where enough samples exist. Include cold model load, warm repeat, prompt prefill tokens/s, TTFT, decode inter-token p50/p95, decode tokens/s, end-to-end user latency, batch throughput, tokens generated, RSS/commit, KV and per-device allocation/peak, I/O, watts/energy and thermal throttling when measurable. Compare identical token work or explain differences. Early stops and errors are separate outcomes, not zero or a hidden omission. Record disk peak, conversion time and transient memory for each format; log every OOM and timeout. A fixed target is a workload-specific result, not a universal performance guarantee.</p>
 <p><strong>Phase D — usefulness and security:</strong> arithmetic (tool and no-tool), grounded QA, code modification/build/test in clean reproducible sandboxes, multi-turn recall, browser citations and multi-tool workflows. Use a pinned execution-based benchmark such as SWE-bench where appropriate plus private held-out tasks, with identical agent budget and test harness; report pass@1, task time, tool selection/call validity, citations, failures, denial/approval rates and total resource cost. Adversarial cases: prompt injection through files/web/tool outputs, malicious MCP schema drift, SSRF/rebinding, path races and symlinks, secret exfiltration, replayed approvals, cancellation, timeouts and recovery. Report security controls tested, not certification.</p>
 <h2 id="9-delivery-milestones-and-exit-gates">9. Delivery milestones and exit gates</h2>
-<blockquote>
-<p><strong>Reviewed 2026-12-26.</strong> This page is an old design (November 2026). <code>[x]</code> means that the step is built, or that newer rows
-carry it; the note names them, and what is still open there is counted there and only there. <code>[ ]</code> means that it is open here.</p>
-</blockquote>
 <p>Suggested sequence and owners; no calendar promises. Each phase is blocked until its prerequisites and exit evidence exist.</p>
 <div class="table-wrap"><table>
 <thead>
@@ -225,7 +221,6 @@ carry it; the note names them, and what is still open there is counted there and
 <th>Suggested owner</th>
 <th>Deliverables</th>
 <th>Exit criteria</th>
-<th>Status</th>
 </tr>
 </thead>
 <tbody>
@@ -234,62 +229,52 @@ carry it; the note names them, and what is still open there is counted there and
 <td>Release/evaluation</td>
 <td>Clean reproducible four-model run, honest gate labels, artifact retention/permission policy</td>
 <td>hashes, 156 checks, evidence and explicit unsupported cases; no unqualified claims</td>
-<td>[ ] Partial: every run is archived with hashes (<code>scripts/history_test.py</code>); the run over four models with source, Q8 and ternary is missing (row 9 of the <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/reports/20261120-remediation-brainstorm-and-build-plan.md" rel="noopener noreferrer" class="src-link">backlog</a>)</td>
 </tr>
 <tr>
 <td>1. Tool foundation</td>
 <td>Agent/security</td>
 <td>canonical calls, deterministic calculator, authenticated scoped policy, versioned logs</td>
 <td>AST abuse and tool-call parser tests, no tool execution without grant; arithmetic evaluation</td>
-<td>[x] Built: calculator, tool gateway with rights and <a href="../features/held-tool-calls.html">held calls</a>, logs</td>
 </tr>
 <tr>
 <td>2. Durable projects</td>
 <td>Storage/platform</td>
 <td>workspace selection, transactional sessions, read/search/diff, export/delete</td>
 <td>restart/recovery, concurrent edits, cross-workspace isolation, symlink/junction and deletion tests</td>
-<td>[x] Built: work folders, sessions and changes in the <a href="../features/develop-tab.html">Develop tab</a> and the <a href="../features/nexus-agent-cli.html">NEXUS agent</a></td>
 </tr>
 <tr>
 <td>3. Safe execution</td>
 <td>Platform/security</td>
 <td>isolated test/build worker, resource/network controls, approval UI</td>
 <td>escape-focused tests appropriate to threat model; no host Docker socket; user-visible audit and teardown</td>
-<td>[x] Built: <a href="../features/nexus-run-code.html">run code</a> in a sandbox without a Docker socket, with approval; the Windows check is PRC-79</td>
 </tr>
 <tr>
 <td>4. Browser + MCP</td>
 <td>Integrations/security</td>
 <td>isolated browser broker, registered MCP, explicit action approval and citations</td>
 <td>SSRF/redirect/prompt injection tests, verified stdio/SSE cases, client-version interoperability matrix</td>
-<td>[x] Built: <a href="../features/browser-agent.html">browser agent</a> and <a href="../features/mcp-gateway.html">tool gateway</a>; open points in the <a href="../roadmap/native-tools-integration-plan.html">NTI rows</a></td>
 </tr>
 <tr>
 <td>5. Fidelity and v2 packaging</td>
 <td>Compiler/runtime</td>
 <td>architecture contracts, exact tokenizer/graph, three explicit executors with versioned package</td>
 <td>per-family real-checkpoint logits/tasks, corruption/auth tests, interoperability, non-inferiority gates per mode</td>
-<td>[x] Carried by the <a href="../roadmap/universal-nxm/09-roadmap-goals-and-tasks.html">UNX rows</a> (file format, loss limits) and the <a href="../roadmap/native-runtime-plan.html">NRT rows</a> (model families)</td>
 </tr>
 <tr>
 <td>6. GPU and capacity</td>
 <td>Runtime/performance</td>
 <td>enforceable resource manager, single-device inference then explicit multi-device planner</td>
 <td>real adapter CPU-reference parity and repeatable matched quality/performance/memory results; no unsupported claims</td>
-<td>[x] Carried by the <a href="../roadmap/multi-device-compute-plan.html">MDC rows</a> (parked by the owner, needs the PC); one device: row 7 of the <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/reports/20261120-remediation-brainstorm-and-build-plan.md" rel="noopener noreferrer" class="src-link">backlog</a></td>
 </tr>
 <tr>
 <td>7. Knowledge and research</td>
 <td>Retrieval/evaluation</td>
 <td>authorized corpus ingestion, SQLite baseline, alternative DB harness, model-expert comparison</td>
 <td>provenance, ACL, deletion, retrieval and end-task metrics, held-out analysis; clear no-training baseline</td>
-<td>[x] Built: <a href="../features/catdb-context.html">catdb</a>, <a href="../features/site-learning.html">site learning</a> and the nexus-database project, compared with SQLite there; answers with and without: LRN-PC-1</td>
 </tr>
 </tbody>
 </table></div>
 <p>Go/no-go: if quality regresses beyond agreed limits, authorization is bypassed, identity/provenance is uncertain, metrics show no benefit, or capability cannot be tested, ship the safe fallback or keep the feature experimental. Phase ordering can overlap only when isolation and evidence boundaries are maintained. None of the above authorizes accessing a user's files, network or tools without their approval.</p>
-<h3 id="implementation-status-engine-wave-4-audit-2027-01-01">Implementation status (Engine Wave 4 audit, 2027-01-01)</h3>
-<p>Pure-code offline building blocks present today (no phase exit gate is closed without its full empirical/hardware/security evidence): Phase 0 (<code>crates/nexus-runtime/src/evidence_gate.rs</code>, <code>anti_goodhart.rs</code>), Phase 1 (<code>task_contract.rs</code>, <code>approval_surface_audit.rs</code>, <code>native_mcp_core.rs</code>, <code>rattle_contract.rs</code>), Phase 2 (<code>crates/nexus-store</code>, <code>claude-rust/core</code> workspace sessions), Phase 3 (<code>opensandbox_contract.rs</code>, <code>claude-rust/core/src/win_sandbox.rs</code>, <code>agent_cli::jail_untrusted</code>), Phase 4 (<code>crates/nexus-proxy/src/mcp_nx/browser*.rs</code>, <code>routes/mcp_nx.rs</code>, <code>browser_agent_loop_guards.rs</code>), Phase 5 (<code>capability_graph.rs</code>, <code>engine_conformance.rs</code>, <code>fidelity_gate.rs</code>, <code>umfs_v1.rs</code>, <code>engine_wave4_track2_contracts.rs::ModelCapabilityManifestV1</code>), Phase 6 (<code>square_gate.rs</code>, <code>hw_tier_matrix.rs</code>, <code>os_ram_probe.rs</code>), Phase 7 (<code>crates/nexus-catdb</code>, <code>crates/nexus-embodb</code>, <code>crates/nexus-nxdb</code>, <code>notebook_retrieval_bm25.rs</code>). Real-checkpoint logits, physical multi-GPU execution, independent security reviews, and held-out benchmark gates remain pending <code>(PC)/(HW)</code>.</p>
 <h2 id="10-research-references">10. Research references</h2>
 <ul>
 <li><a href="https://modelcontextprotocol.io/specification/2025-11-25" rel="noopener noreferrer" class="ext">1</a>: MCP specification, including trust and user control; implement against pinned version and verify supported transports.</li>
@@ -383,7 +368,7 @@ carry it; the note names them, and what is still open there is counted there and
 <p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/track2/agent-capability-roadmap.md"><code>docs/track2/agent-capability-roadmap.md</code></a> in the public repository.</p>
 <nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/track2/nexus-evidence-mode.html"><span>Previous</span>Fourth package mode</a><a class="pager-next" href="../../reference/track2/nexus-anti-degradation-and-repair.html"><span>Next</span>Nexus Evidence</a></nav>
 </main>
-<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#1-product-goals-and-non-goals">1. Product goals and non-goals</a></li><li class="toc-l2"><a href="#2-current-foundation-versus-missing-pieces">2. Current foundation versus missing pieces</a></li><li class="toc-l2"><a href="#3-layered-architecture-and-trust-boundaries">3. Layered architecture and trust boundaries</a></li><li class="toc-l2"><a href="#4-package-four-selectable-modes-plus-capability-manifest">4. Package: four selectable modes plus capability manifest</a></li><li class="toc-l2"><a href="#5-agent-control-loop-and-durable-workspaces">5. Agent control loop and durable workspaces</a></li><li class="toc-l2"><a href="#6-integrated-tools-and-model-awareness">6. Integrated tools and model awareness</a></li><li class="toc-l3"><a href="#calculator-first">Calculator first</a></li><li class="toc-l3"><a href="#workspace-and-codeproject-work">Workspace and code/project work</a></li><li class="toc-l3"><a href="#browser-and-search">Browser and search</a></li><li class="toc-l3"><a href="#docker-and-stronger-isolation">Docker and stronger isolation</a></li><li class="toc-l3"><a href="#mcp-and-third-party-client-interoperability">MCP and third-party client interoperability</a></li><li class="toc-l2"><a href="#7-knowledge-database-and-multi-model-experiments">7. Knowledge database and multi-model experiments</a></li><li class="toc-l3"><a href="#what-can-and-cannot-be-extracted">What can and cannot be extracted</a></li><li class="toc-l3"><a href="#candidate-stores-test-rather-than-assume">Candidate stores: test rather than assume</a></li><li class="toc-l2"><a href="#8-benchmark-program-model-format-gpu-and-agent">8. Benchmark program: model, format, GPU and agent</a></li><li class="toc-l2"><a href="#9-delivery-milestones-and-exit-gates">9. Delivery milestones and exit gates</a></li><li class="toc-l3"><a href="#implementation-status-engine-wave-4-audit-2027-01-01">Implementation status (Engine Wave 4 audit, 2027-01-01)</a></li><li class="toc-l2"><a href="#10-research-references">10. Research references</a></li><li class="toc-l2"><a href="#11-concrete-experimental-alternative-evidence-engine">11. Concrete experimental alternative: Evidence Engine</a></li><li class="toc-l3"><a href="#decision-records-and-versioned-interfaces">Decision records and versioned interfaces</a></li><li class="toc-l3"><a href="#design-experiments-and-approximate-cost-model">Design experiments and approximate cost model</a></li></ul></nav>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#1-product-goals-and-non-goals">1. Product goals and non-goals</a></li><li class="toc-l2"><a href="#2-current-foundation-versus-missing-pieces">2. Current foundation versus missing pieces</a></li><li class="toc-l2"><a href="#3-layered-architecture-and-trust-boundaries">3. Layered architecture and trust boundaries</a></li><li class="toc-l2"><a href="#4-package-four-selectable-modes-plus-capability-manifest">4. Package: four selectable modes plus capability manifest</a></li><li class="toc-l2"><a href="#5-agent-control-loop-and-durable-workspaces">5. Agent control loop and durable workspaces</a></li><li class="toc-l2"><a href="#6-integrated-tools-and-model-awareness">6. Integrated tools and model awareness</a></li><li class="toc-l3"><a href="#calculator-first">Calculator first</a></li><li class="toc-l3"><a href="#workspace-and-codeproject-work">Workspace and code/project work</a></li><li class="toc-l3"><a href="#browser-and-search">Browser and search</a></li><li class="toc-l3"><a href="#docker-and-stronger-isolation">Docker and stronger isolation</a></li><li class="toc-l3"><a href="#mcp-and-third-party-client-interoperability">MCP and third-party client interoperability</a></li><li class="toc-l2"><a href="#7-knowledge-database-and-multi-model-experiments">7. Knowledge database and multi-model experiments</a></li><li class="toc-l3"><a href="#what-can-and-cannot-be-extracted">What can and cannot be extracted</a></li><li class="toc-l3"><a href="#candidate-stores-test-rather-than-assume">Candidate stores: test rather than assume</a></li><li class="toc-l2"><a href="#8-benchmark-program-model-format-gpu-and-agent">8. Benchmark program: model, format, GPU and agent</a></li><li class="toc-l2"><a href="#9-delivery-milestones-and-exit-gates">9. Delivery milestones and exit gates</a></li><li class="toc-l2"><a href="#10-research-references">10. Research references</a></li><li class="toc-l2"><a href="#11-concrete-experimental-alternative-evidence-engine">11. Concrete experimental alternative: Evidence Engine</a></li><li class="toc-l3"><a href="#decision-records-and-versioned-interfaces">Decision records and versioned interfaces</a></li><li class="toc-l3"><a href="#design-experiments-and-approximate-cost-model">Design experiments and approximate cost model</a></li></ul></nav>
 </div>
 <footer class="foot">
   <div class="foot-in">

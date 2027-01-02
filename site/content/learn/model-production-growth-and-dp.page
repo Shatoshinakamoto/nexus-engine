@@ -43,7 +43,7 @@ in the download.
 | Noise for privacy | Off | Switch **Differential privacy** in that step, or `--dp-noise` |
 | Combine updates | Ready to use | Step **Updates (.nxu)**, or `nexus-runtime update aggregate`. The base model is a single `.safetensors` file or a `.nexus` file (new) |
 | Limits for size and disk | Keep 10 GiB free. No other cap until you set one. They count for growing, for training jobs of the server and for merging (new) | Step **Growth limits**, or `nexus-runtime growth-limits` |
-| Remove a learned behaviour | A new copy of a model that refuses less, with refusals and quality measured before and after | Step **Variant (Abliterate)** or `nexus-runtime uncensor`, newer than the download |
+| Remove a learned behaviour | A measured new copy that refuses less | Step **Variant (Abliterate)** `nexus-runtime uncensor`, newer than download |
 
 ## How it works, step by step
 
