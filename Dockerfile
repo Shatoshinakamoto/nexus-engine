@@ -44,7 +44,13 @@ COPY docs/track2/fourth-mode-cap-reach.json ./docs/track2/fourth-mode-cap-reach.
 # Optional: the Git commit the image is built from (`--build-arg NEXUS_BUILD_COMMIT="$(git rev-parse HEAD)"`). The build
 # context has no .git folder, so without it `--version` and GET /health say "unknown". Only hex digits are used (CWE-20).
 ARG NEXUS_BUILD_COMMIT=
-RUN cargo build --release --workspace
+# Build only the 5 binaries copied into the runtime stage below (skips unused workspace crates such as nexus-federation/duckdb).
+RUN cargo build --release \
+    -p nexus-proxy --bin nexus-proxy \
+    -p nexus-runtime --bin nexus-runtime \
+    -p nexus-ollama --bin nexus-ollama \
+    -p nexus-ir --bin nexus-ir \
+    -p nexus-ternary-kernels --bin nexus-ternary
 
 FROM node:22-bookworm-slim AS runtime
 LABEL org.opencontainers.image.title="NEXUS Engine" \

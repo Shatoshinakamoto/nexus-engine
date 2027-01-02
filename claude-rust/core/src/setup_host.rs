@@ -44,7 +44,9 @@ use crate::config::{check_engine_state_path, parse_config_json, DesktopConfig, M
 use crate::errors::ErrorCode;
 use crate::fsutil::{open_no_follow, read_text_capped};
 use crate::http::{reply_data, HttpRequest};
-use crate::setup::{candidate_paths, check_folder_value, parse_ollama_tags, parse_ollama_version};
+use crate::setup::{
+    candidate_paths, check_folder, check_folder_value, parse_ollama_tags, parse_ollama_version,
+};
 use crate::studio_import::{
     map_other_variant, map_studio_settings, parse_studio_json, studio_paths, Imported, StudioFacts,
     MAX_STUDIO_SETTINGS_BYTES,
@@ -71,6 +73,9 @@ pub struct SetupEnv {
     pub path_value: String,
     /// The `bin` folder bundled with a release build, or None in a development build.
     pub bundled_dir: Option<String>,
+    /// PRC-77: same-repository `nexus-engine` checkout discovered around the running binary,
+    /// offered strictly as a `checkout` suggestion requiring native confirmation before execution.
+    pub same_repo_checkout: Option<String>,
     /// The person's home folder; on Windows the engine state file must lie inside it.
     pub home: String,
     /// NEXUS Studio's settings file (`~/.nexus-studio/studio-settings.json`).
@@ -209,11 +214,27 @@ fn bad_request(error: &str) -> Value {
 /// Security: the folder passes crate::setup::check_folder (absolute, no "..", no hidden characters, no network
 /// folder on Windows); only fixed file names inside it are looked at (CWE-22, CWE-427).
 pub fn find_setup(env: &SetupEnv, checkout_raw: Option<&Value>) -> Value {
-    let checkout = match checkout_raw {
-        None | Some(Value::Null) => None,
-        Some(Value::String(s)) if s.is_empty() => None,
+    let (checkout, suggested_checkout) = match checkout_raw {
+        None | Some(Value::Null) => {
+            let suggested = env
+                .same_repo_checkout
+                .as_deref()
+                .and_then(|s| check_folder(s, env.windows).ok())
+                .filter(|s| is_folder(s));
+            let is_suggested = suggested.is_some();
+            (suggested, is_suggested)
+        }
+        Some(Value::String(s)) if s.is_empty() => {
+            let suggested = env
+                .same_repo_checkout
+                .as_deref()
+                .and_then(|s| check_folder(s, env.windows).ok())
+                .filter(|s| is_folder(s));
+            let is_suggested = suggested.is_some();
+            (suggested, is_suggested)
+        }
         Some(v) => match check_folder_value(v, env.windows) {
-            Ok(path) => Some(path),
+            Ok(path) => (Some(path), false),
             Err(e) => return bad_request(&e),
         },
     };
@@ -240,6 +261,7 @@ pub fn find_setup(env: &SetupEnv, checkout_raw: Option<&Value>) -> Value {
         // Offered only while no folder is named.
         "suggestedCheckout": checkout.is_none().then(|| suggested_checkout(env)).flatten(),
         "checkout": checkout.map(|path| json!({ "path": path, "exists": checkout_exists })),
+        "suggestedCheckout": suggested_checkout,
         "imports": { "studio": studio, "other": other },
     })
 }
@@ -771,6 +793,51 @@ pub fn previous_app(
     }
 }
 
+/// PRC-77: walks up to 8 ancestors from `exe_path` to detect if the app runs inside
+/// the same `nexus-engine` checkout (regular workspace `Cargo.toml` plus both
+/// `crates/nexus-proxy/Cargo.toml` and `crates/nexus-runtime/Cargo.toml`).
+///
+/// Security: never executes any program from the discovered folder, refuses symlinked
+/// ancestors (`CWE-59`), and validates the path via `check_folder` (rejects UNC, `..`,
+/// and hidden/control characters; `CWE-22`, `CWE-427`, `CWE-451`).
+pub fn detect_same_repo_checkout(exe_path: &Path, windows: bool) -> Option<String> {
+    let mut cur = exe_path.parent();
+    for _ in 0..8 {
+        let dir = cur?;
+        let raw = dir.to_string_lossy();
+        let cleaned = if windows {
+            strip_verbatim(&raw)
+        } else {
+            raw.as_ref()
+        };
+        if let Ok(valid) = check_folder(cleaned, windows) {
+            let root = Path::new(&valid);
+            let is_symlink = fs::symlink_metadata(root).is_ok_and(|m| m.file_type().is_symlink());
+            if !is_symlink
+                && is_regular_file(&root.join("Cargo.toml").to_string_lossy())
+                && is_regular_file(
+                    &root
+                        .join("crates")
+                        .join("nexus-proxy")
+                        .join("Cargo.toml")
+                        .to_string_lossy(),
+                )
+                && is_regular_file(
+                    &root
+                        .join("crates")
+                        .join("nexus-runtime")
+                        .join("Cargo.toml")
+                        .to_string_lossy(),
+                )
+            {
+                return Some(valid);
+            }
+        }
+        cur = dir.parent();
+    }
+    None
+}
+
 /// A [`SetupEnv`] for this computer (used by crate::app).
 /// @param home the person's home folder. @param bundled_dir the release build's `bin` folder, if any.
 pub fn this_computer(home: &Path, bundled_dir: Option<PathBuf>) -> SetupEnv {
@@ -795,10 +862,15 @@ pub fn this_computer(home: &Path, bundled_dir: Option<PathBuf>) -> SetupEnv {
         (electron_path, crate::paths::OTHER_APP_NAME),
         |p| fs::symlink_metadata(p).is_ok_and(|m| m.file_type().is_file()),
     );
+    let windows = cfg!(windows);
+    let same_repo_checkout = std::env::current_exe()
+        .ok()
+        .and_then(|exe| detect_same_repo_checkout(&exe, windows));
     SetupEnv {
-        windows: cfg!(windows),
+        windows,
         path_value: std::env::var("PATH").unwrap_or_default(),
         bundled_dir: bundled_dir.map(|d| d.to_string_lossy().into_owned()),
+        same_repo_checkout,
         home: home_text,
         studio_settings,
         other_path,
@@ -882,6 +954,7 @@ mod tests {
             windows: false,
             path_value: String::new(),
             bundled_dir: None,
+            same_repo_checkout: None,
             home: d.clone(),
             studio_settings: format!("{d}/studio/studio-settings.json"),
             other_path: format!("{d}/other/claude-desktop.json"),
@@ -1502,6 +1575,76 @@ mod tests {
         assert_eq!(
             import_paths("win32", "C:\\Users\\me", bad, id).1,
             "C:\\Users\\me\\AppData\\Roaming\\dev.nexusengine.claude-electron\\claude-desktop.json"
+        );
+    }
+
+    #[test]
+    fn prc77_detects_same_repo_checkout_as_confirmation_required_suggestion() {
+        let tmp = Tmp::new("setup-prc77");
+        let repo = tmp.path().join("nexus-engine");
+        let exe_dir = repo.join("claude-rust/target/release");
+        let release_dir = repo.join("target/release");
+        fs::create_dir_all(repo.join("crates/nexus-proxy")).unwrap();
+        fs::create_dir_all(repo.join("crates/nexus-runtime")).unwrap();
+        fs::create_dir_all(&exe_dir).unwrap();
+        fs::create_dir_all(&release_dir).unwrap();
+        fs::write(repo.join("Cargo.toml"), "[workspace]").unwrap();
+        fs::write(repo.join("crates/nexus-proxy/Cargo.toml"), "[package]").unwrap();
+        fs::write(repo.join("crates/nexus-runtime/Cargo.toml"), "[package]").unwrap();
+
+        let windows = cfg!(windows);
+        let exe_name = if windows {
+            "nexus-desktop.exe"
+        } else {
+            "nexus-desktop"
+        };
+        let proxy_name = if windows {
+            "nexus-proxy.exe"
+        } else {
+            "nexus-proxy"
+        };
+        let exe_path = exe_dir.join(exe_name);
+        fs::write(&exe_path, b"stub").unwrap();
+        let proxy_path = release_dir.join(proxy_name);
+        fs::write(&proxy_path, b"#!/bin/sh\necho nexus-proxy 0.1.0\n").unwrap();
+        #[cfg(unix)]
+        chmod(&proxy_path, 0o755);
+
+        let detected = detect_same_repo_checkout(&exe_path, windows).expect("repo detected");
+        let repo_norm = check_folder(&repo.to_string_lossy(), windows).unwrap();
+        assert_eq!(detected, repo_norm);
+
+        // Unrelated directory is never suggested.
+        let other = tmp.path().join("unrelated/bin/app");
+        fs::create_dir_all(other.parent().unwrap()).unwrap();
+        assert_eq!(detect_same_repo_checkout(&other, windows), None);
+
+        let mut env = env_for(tmp.path());
+        env.windows = windows;
+        env.same_repo_checkout = Some(detected.clone());
+        let found = find_setup(&env, None);
+        assert_eq!(found["ok"], true);
+        assert_eq!(found["suggestedCheckout"], true);
+        assert_eq!(
+            found["checkout"],
+            json!({ "path": detected, "exists": true })
+        );
+        // Must be offered as `checkout` (requires native confirmation), never `bundled`.
+        let progs = found["programs"].as_array().unwrap();
+        assert!(progs
+            .iter()
+            .any(|p| p["service"] == "proxy" && p["source"] == "checkout"));
+        assert!(!progs.iter().any(|p| p["source"] == "bundled"));
+
+        // Explicit user checkout overrides suggestion.
+        let custom = tmp.path().join("custom");
+        fs::create_dir_all(&custom).unwrap();
+        let custom_norm = check_folder(&custom.to_string_lossy(), windows).unwrap();
+        let override_found = find_setup(&env, Some(&json!(custom_norm)));
+        assert_eq!(override_found["suggestedCheckout"], false);
+        assert_eq!(
+            override_found["checkout"],
+            json!({ "path": custom_norm, "exists": true })
         );
     }
 }

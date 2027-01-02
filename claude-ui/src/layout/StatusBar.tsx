@@ -25,6 +25,25 @@ import { t } from "../strings/en";
 
 const GIB = 1024 ** 3;
 
+/** FLM-05 minimum free OS RAM safety floor (1.0 GiB). */
+export const MIN_FREE_OS_RAM_BYTES = 1024 * 1024 * 1024;
+
+/** FLM-05 RAM-floor readout derived from `SystemStats` (exported for tests). */
+export function ramFloorStatus(s: SystemStats | null): { belowFloor: boolean; label: string } {
+  if (!s || s.memAvailable == null) return { belowFloor: false, label: "Floor: n/a" };
+  if (s.memAvailable < MIN_FREE_OS_RAM_BYTES) {
+    return { belowFloor: true, label: "FLM-05: <1.0 GiB free" };
+  }
+  return { belowFloor: false, label: "FLM-05: OK" };
+}
+
+/** Extracts a 7-40 hex git build SHA enclosed in parentheses from a version string (exported for tests). */
+export function extractBuildSha(versionText: string | null | undefined): string | null {
+  if (!versionText) return null;
+  const match = versionText.match(/\(([0-9a-f]{7,40})\)/i);
+  return match ? match[1] : null;
+}
+
 /** "6.2 / 16.0 GB" for used / total memory (exported for tests). */
 export function memText(s: SystemStats | null): string {
   if (!s || s.memTotal == null || s.memAvailable == null) return "RAM: n/a";
@@ -91,9 +110,11 @@ export function StatusBar() {
     };
   }, [bridge]);
   const ttl = loaded ? soonestUnloadMinutes(loaded, Date.now()) : null;
+  const floor = ramFloorStatus(stats);
   return (
     <footer className="statusbar" role="status" aria-label="System status" data-testid="status-bar">
       <span title="Memory in use on this computer">{memText(stats)}</span>
+      <span data-testid="flm05-floor" title="FLM-05 minimum free OS RAM safety floor (1.0 GiB)">{floor.label}</span>
       <span title="Processor use since the last reading">{cpuText(stats)}</span>
       <button type="button" className="statusbar-link" title="Models in memory now. Click to see and eject them." onClick={openLoadedModels}>
         {loaded == null ? "Runtime: not running" : `Loaded: ${loaded.length ? loaded.map((m) => m.name).join(", ") : "none"}`}

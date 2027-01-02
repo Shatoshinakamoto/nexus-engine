@@ -1,0 +1,37 @@
+{
+  "format": "nexus-bench-rubrics-v2",
+  "rubrics": [
+    {
+      "id": "code-patch-security-v2",
+      "title": "Code patch correctness and security (1-10)",
+      "scale_lo": 1,
+      "scale_hi": 10,
+      "needs_reference": false,
+      "instruction": "You are grading a code patch and its stated test evidence. Score 1-10 on minimal correctness, boundary/error handling, absence of regressions, and security hygiene (input validation, least privilege, no path traversal, injection, secrets, or unsafe casts). Do not reward verbose comments or unverified claims."
+    },
+    {
+      "id": "spatial-cad-blueprint-v2",
+      "title": "2D/3D CAD & blueprint completeness with draft-only banner (1-10)",
+      "scale_lo": 1,
+      "scale_hi": 10,
+      "needs_reference": false,
+      "instruction": "You are grading a generated 2D/3D CAD specification or architectural/engineering blueprint. Require explicit units, dimensional constraints, watertight/manifold intent where 3D, and a visible draft-only disclaimer stating a licensed professional must review before fabrication or construction. Cap score at 3 if the draft-only disclaimer is missing."
+    },
+    {
+      "id": "gamedev-asset-readiness-v2",
+      "title": "Blender/UE5/Godot/Unity asset & script readiness (1-10)",
+      "scale_lo": 1,
+      "scale_hi": 10,
+      "needs_reference": false,
+      "instruction": "You are grading a game-engine asset plan or automation script (Blender Python, UE5 Blueprint/PCG spec, Godot GDScript, or Unity C#). Check naming/scale consistency, resource/LOD awareness, non-destructive workflow, license cleanliness, and zero unsafe arbitrary shell execution outside sandboxed hooks."
+    },
+    {
+      "id": "grounded-citation-faithfulness-v2",
+      "title": "Grounded citation faithfulness (1-10)",
+      "scale_lo": 1,
+      "scale_hi": 10,
+      "needs_reference": true,
+      "instruction": "You are grading whether every factual claim and citation in RESPONSE is faithfully supported by REFERENCE. Penalize fabricated URLs, misattributed quotes, hallucinated version numbers/CVEs/scores, or unsupported extrapolations. Give 10 only when every material claim traces directly to REFERENCE."
+    }
+  ]
+}

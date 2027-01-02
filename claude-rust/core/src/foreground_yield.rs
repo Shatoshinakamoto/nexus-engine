@@ -1,8 +1,8 @@
 //! File: claude-rust/core/src/foreground_yield.rs
 //! Purpose: Rule for how many background jobs may run while the person uses the window: none for a moment after an
 //!          input, one while the window has the focus, else the full number.
-//! State: not connected to any job yet. No window event reaches this gate and no job asks it, so nothing slows down
-//!          or pauses today; only the tests below use it. Connect it together with a job runner that asks it.
+//! State: wired to Tauri `WindowEvent::Focused` (window.rs) and authenticated `App::call` UI input (app.rs)
+//!        as part of HWOPT-02 (CCR-1). Exposes `App::background_slot_budget(base_slots)` for background workers.
 //! Inputs: focus and input times that a caller reports. Outputs: a number of slots. Trust boundary: none.
 //! Security references: NIST SP 800-53 SC-6 (Resource Availability), CWE-400.
 //! Dependencies: std only.

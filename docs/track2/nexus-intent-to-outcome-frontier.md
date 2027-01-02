@@ -207,6 +207,10 @@ Before running, fix sample size, success threshold, acceptable ordinary-task reg
 
 A practical benefit would be fewer forgotten requirements, fewer claims of work that did not happen, and clearer recovery from partial or uncertain outcomes. The research could fail: a checklist might outperform a trained module, tests may be weak, users may dislike too many confirmations, or maintaining contracts may cost more than it saves. Publish those outcomes rather than treating the architecture as automatically superior.
 
+### Implementation status (Engine Wave 4 audit, 2027-01-01)
+
+Pure-code offline building blocks present today: Step 1 (`crates/nexus-runtime/src/evidence_gate.rs`, `approval_surface_audit.rs`, `rattle_contract.rs`), Step 2 (`crates/nexus-runtime/src/task_contract.rs` `NX-P7` target receipts + `engine_wave4_track2_contracts.rs::ActionGrantLedger` blocking denied action digests across `Cli`/`Desktop`/`Mcp`/`Browser` and enforcing stale/revoked grant epochs; complements `claude-rust/core/src/agent_cli.rs` `StickyApprover`, `NTI-68`). Prompt-vs-checklist user studies (Step 3), opt-in adapter training (Step 4), new requirement–evidence architectures (Step 5), and live desktop/RDP integration reviews (Step 6) remain pending `(PC)/(HW)`.
+
 ## References
 
 - [1](https://github.com/SWE-bench/SWE-bench) SWE-bench: existing repository-level software engineering evaluation.
