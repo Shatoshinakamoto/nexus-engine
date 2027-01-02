@@ -1196,6 +1196,32 @@ fn check_matches(argv: &[String], check: &[String]) -> bool {
     !check.is_empty() && argv.first() == check.first() && (check.len() < 2 || argv.get(1) == check.get(1))
 }
 
+/// TWF-07: start of the note that replaces a READ the model already has in front of it.
+const REPEAT_NOTE: &str = "unchanged since your step ";
+
+/// TWF-07: the note for a READ whose exact result is still in a recent step, or `None` to show it again. Only the
+/// newest steps that surely fit the transcript count (half of [`MAX_TRANSCRIPT_CHARS`]), and never two notes in a
+/// row, so a model that did not understand the note gets the text the next time.
+fn repeat_note(steps: &[(String, String)], result: &str) -> Option<String> {
+    if result.len() < 400 || steps.last().is_some_and(|(_, r)| r.contains(REPEAT_NOTE)) {
+        return None;
+    }
+    let mut used = 0;
+    for (number, (answer, earlier)) in steps.iter().enumerate().rev() {
+        used += answer.len() + earlier.len();
+        if used > MAX_TRANSCRIPT_CHARS / 2 {
+            break;
+        }
+        if earlier.contains(result) {
+            return Some(format!(
+                "{REPEAT_NOTE}{}: the same lines of this file are shown there. READ it again to see them here.",
+                number + 1
+            ));
+        }
+    }
+    None
+}
+
 /// TWF-05: what the model is shown of one command's output. With a store the per-program filter and the error-keeping
 /// window are used and the original can be recalled; without one, the last [`MAX_RUN_TAIL`] characters as before.
 fn shown_output(argv: &[String], full: &str, outputs: Option<&mut OutputStore>) -> String {
@@ -1726,7 +1752,13 @@ pub fn run_state_tools(
         }
         let _ = writeln!(log, "step {}: {}", rep.steps, action.as_ref().map_or("(no action)".to_string(), |a| format!("{a:?}").chars().take(160).collect()));
         let r = match &action {
-            Some(Action::Read { path, range }) => do_read(&root, path, *range),
+            Some(Action::Read { path, range }) => do_read(&root, path, *range).map(|text| {
+                // A number of a compacted step would point at nothing, so notes need an uncompacted history.
+                match repeat_note(steps, &text) {
+                    Some(note) if *filter_output && rep.compactions == 0 => note,
+                    _ => text,
+                }
+            }),
             Some(Action::List { path }) => do_list(&root, path),
             Some(Action::Search { text }) => do_search(&root, text),
             Some(Action::Run { argv }) => do_run(&root, argv, spec, approver, &mut approved, rep, filter_output.then_some(&mut *outputs)),
@@ -2914,5 +2946,17 @@ mod tests {
             assert_eq!(state.steps[0].1.contains(&format!("RECALL: {id}")), on, "{}", state.steps[0].1);
             assert_eq!(state.steps[1].1.contains("7: row number 7\n"), on, "{}", state.steps[1].1);
         }
+    }
+
+    /// TWF-07: the second READ of an unchanged file is a note, the third shows it again.
+    #[test]
+    fn a_repeated_read_is_noted_once() {
+        let r = tmp();
+        std::fs::write(r.join("a.txt"), "a line of some length here\n".repeat(30)).unwrap();
+        let mut state = AgentState { filter_output: true, ..AgentState::default() };
+        let mut model = Script(vec!["READ: a.txt".into(), "READ: a.txt ".into(), "READ:  a.txt".into(), "DONE: x".into()], vec![]);
+        run_state(&spec(&r, Mode::Plan), &mut model, &mut Yes(0, true), None, &mut std::io::sink(), &mut state, &mut |_| {}).unwrap();
+        assert!(state.steps[1].1.contains("unchanged since your step 1"), "{}", state.steps[1].1);
+        assert!(state.steps[2].1.contains("a line of some length"), "{}", state.steps[2].1);
     }
 }

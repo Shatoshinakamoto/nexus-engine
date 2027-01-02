@@ -2,6 +2,7 @@
 
 ### Added
 - Opt-in (`NEXUS_OUTPUT_FILTER=1`) per-program output filters and an in-memory `RECALL:` store ([page](features/nexus-output-filter.md)).
+- With the same switch, a repeated unchanged `READ` is answered with a short note (TWF-07).
 
 ## 2026-12-30 - Shared-prefix GQA (`LAT-10`, `RTM-10`, `SWP-R6`) and adaptive-depth helpers (`SWP-W1/W2/W3/W5`)
 

@@ -1,4 +1,4 @@
-# Shorter command output and `RECALL` in the `nexus` agent (TWF-03 to TWF-05)
+# Shorter command output and `RECALL` in the `nexus` agent (TWF-03 to TWF-05, TWF-07)
 
 **Off by default.** Turn it on with `NEXUS_OUTPUT_FILTER=1 nexus ...`.
 
@@ -14,6 +14,10 @@ and the model can read the original again. This covers both `RUN` and a failing 
 - What is still longer than 4 KiB is shown as the error lines of the cut part plus the end.
 - A shortened result ends with `RECALL: o-...`. `RECALL: <id>`, `RECALL: <id> <text>` and `RECALL: <id> 10-60` return
   the original, the matching lines or a line range, at most 8 KiB.
+
+**Repeated reads (TWF-07).** With the same switch, a `READ` whose exact result is still in a recent step is answered
+with "unchanged since your step N". It is never done twice in a row, not for results under 400 bytes, and not after the
+history was compacted. How often a real model reads a file again is not measured.
 
 ## How it is secure
 - Command output is untrusted data: one pass per line, no regular expressions (CWE-1333), 512 KiB filter limit.
@@ -45,4 +49,4 @@ this change. Ideas follow HKUDS/TokenWise (MIT); no code was copied.
 - Windows output was not measured, and PowerShell has no filter (the agent refuses shells).
 
 ## Tests
-`cargo test -p claude-rust-core` (849 library tests passed on 2027-01-02, Linux).
+`cargo test -p claude-rust-core` (849 library tests passed on 2027-01-02 before TWF-07; the 41 agent and filter tests after it; Linux).
