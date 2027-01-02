@@ -230,6 +230,10 @@ This is conceptual, not a schema, CLI flag, consent record or grant. Even `anyti
 - [ ] **Security and privacy:** test untrusted screen/log instructions, credential and secret exposure, host identity changes, scope escapes, side effects, poisoning, cross-tenant access, source deletion and backup caveats. Any demonstrated unauthorized access or action blocks release. *(2026-12-26: partial: tested for the browser agent and the tool gateway; open for the desktop as a whole.)*
 - [ ] **Value:** preregister strong same-model and existing-agent baselines, workloads, quality floors, acceptable cost, and measurement method. Report task success, independent verification, false assertions, time, compute, energy where measurable, human intervention, privacy failures and worst cases. No measurable gain, excessive risk or prohibitive overhead is a reason to simplify or stop. *(2026-12-26: open: no comparison with an existing agent on the same work has been recorded.)*
 
+### Implementation status (Engine Wave 4 audit, 2027-01-01)
+
+Pure-code offline building blocks present today (no production desktop/RDP autonomy or background weight training is enabled): Steps 1–2 (`crates/nexus-runtime/src/task_contract.rs`, `evidence_gate.rs`, `repro_capsule.rs`, `native_mcp_os.rs`, `desktop_tasks.rs`), Step 5 & Acceptance Control/Truthfulness/Learning (`crates/nexus-runtime/src/engine_wave4_track2_contracts.rs::BackgroundLearningPolicy` defaulting all four categories to `Off` with `CCR-1` foreground yield, `FLM-05` 1 GiB free OS RAM floor, and revocation epoch fencing; `compute_log_coverage` computing exact missing/unreadable gaps; complements `wait_dag_scheduler.rs`, `openlife_policy.rs`, `square_gate.rs`, `os_ram_probe.rs`). Synthetic desktop VM, isolated GUI Docker/log fixtures, real adapter/router training, and B1–B11 experiments remain pending `(PC)/(HW)`.
+
 ## 7. Research references and caveats
 
 - [RAG](https://arxiv.org/abs/2005.11401) and [Toolformer](https://arxiv.org/abs/2302.04761) are examples of existing retrieval and tool-use research; these ideas are not unique to Nexus.

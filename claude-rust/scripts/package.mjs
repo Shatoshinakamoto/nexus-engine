@@ -437,7 +437,9 @@ function main() {
   tauri(["build", "--ci", "--config", overlayPath, "--bundles", opts.bundles.join(",")], { env });
 
   // Collect the installers Tauri wrote for this run's types.
-  const bundleRoot = join(here, "target", "release", "bundle");
+  // Respect CARGO_TARGET_DIR so a shared cargo target directory never picks up a stale installer from claude-rust/target/.
+  const targetDir = process.env.CARGO_TARGET_DIR ? resolve(process.env.CARGO_TARGET_DIR) : join(here, "target");
+  const bundleRoot = join(targetDir, "release", "bundle");
   const installers = [];
   for (const b of opts.bundles) {
     const [dir, endings] = OUTPUTS[b];

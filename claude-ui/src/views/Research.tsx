@@ -12,6 +12,15 @@
  */
 import { useCallback, useEffect, useState } from "react";
 import { Badge, Button, Callout, Card, Field, Input, Page, TableWrap, TextArea } from "../components/ui";
+import { Cad3DStudioCard } from "../components/Cad3DStudioCard";
+import { ExternalModelRootsCard } from "../components/ExternalModelRootsCard";
+import { KvUmfsConsentCard } from "../components/KvUmfsConsentCard";
+import { MortonLatticeCard } from "../components/MortonLatticeCard";
+import { NativeMcpCatalogCard } from "../components/NativeMcpCatalogCard";
+import { OpenLifeSafetyCard } from "../components/OpenLifeSafetyCard";
+import { SpatialBlueprintCard } from "../components/SpatialBlueprintCard";
+import { WaitDagPhysicsStudioCard } from "../components/WaitDagPhysicsStudioCard";
+import { WaitPackSpecCard } from "../components/WaitPackSpecCard";
 import { useBridge } from "../lib/bridge-context";
 import { t } from "../strings/en";
 
@@ -380,6 +389,16 @@ export function ResearchView() {
           {error}
         </Callout>
       ) : null}
+
+      <MortonLatticeCard />
+      <Cad3DStudioCard />
+      <NativeMcpCatalogCard />
+      <SpatialBlueprintCard />
+      <WaitPackSpecCard />
+      <WaitDagPhysicsStudioCard />
+      <ExternalModelRootsCard />
+      <OpenLifeSafetyCard />
+      <KvUmfsConsentCard />
     </Page>
   );
 }

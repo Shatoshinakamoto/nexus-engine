@@ -140,6 +140,8 @@ TEST_FILES = [
     ROOT / "crates/nexus-proxy/tests/fourth_mode_mcp_nx_profiles.rs",
     # Domain VIII deep grid CAP-8861..9860 through the shared deep-grid harness (20 columns x 5 topics x 8 copies).
     ROOT / "crates/nexus-proxy/tests/fourth_mode_mcp_nx_deep_grid.rs",
+    # Wave 2 (2027-01-01): 77 CAP rows (SEG 6 DMA-BUF, Mamba-2/SSM capsules/sneakernet, 40 route invariants).
+    ROOT / "crates/nexus-runtime/tests/fourth_mode_wave2_77_caps.rs",
 ]
 MD_PATH = ROOT / "docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md"
 TXT_PATH = ROOT / "docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.txt"
