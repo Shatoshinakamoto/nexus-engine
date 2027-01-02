@@ -1,3 +1,14 @@
+## 2027-01-02 - Repairs found by the full run of the joint engine merge
+
+### Fixed
+- **Picture convolutions give the same bits whatever the number of processor threads.** The height of a band of rows
+  follows the thread count. A band so small that both sides of its matrix product were 64 or less was rounded differently
+  (by up to about 2e-4 on values near 219), so one picture setting could give other last bits on another computer.
+  Such a band is now filled up with zero columns. The test runs with 1, 4, 24, 64 and 256 threads.
+- **NEXUS Desktop (Rust) compiles again.** Two versions of the "suggested engine folder" (PRC-77) had been merged together.
+  The one that searches the folder only after the person agrees is kept, which is the one the setup page uses.
+- Two imports of the model hub tests, and the security reference in the first lines of four files.
+
 ## 2026-12-26 - Media recipes, a media queue for the assistant, a recipe gallery in Studio, licence checks for media models, and room for a picture before it is refused (LTX-D1, E6, E7, E12 to E15, E26, E34)
 
 ### Added

@@ -1,4 +1,6 @@
 //! NXDB-81 measurement: bytes and time of a prompt prefix on disk, for each KV page format, through the real caches.
+//! Security: CWE-400 (fixed sizes; details below).
+//!
 //!
 //! Where this fits: `prefix_disk.rs` (NXDB-32) keeps the KV of a prompt prefix across restarts. A DeepSeek-style
 //! model keeps one compressed latent row per token (BML-6). Until 2026-12-26 its `f32` prefix file held that row
