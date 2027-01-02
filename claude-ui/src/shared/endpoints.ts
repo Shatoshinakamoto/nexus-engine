@@ -99,6 +99,32 @@ function taskId(b: unknown): string {
   return id;
 }
 
+/** The path that reads a media turn, or one of its jobs (LTX-E14, LTX-D1). */
+function mediaTurnPath(b: unknown): string {
+  const o = obj(b);
+  // SECURITY: the runtime's own id shape, so nothing here can add another query field (CWE-20, CWE-74).
+  if (typeof o.turn !== "string" || !/^[A-Za-z0-9._-]{1,64}$/.test(o.turn)) throw new Error("Invalid turn");
+  const n = o.number;
+  if (n === undefined) return `/v1/nexus/jobs/media-turn?turn=${o.turn}`;
+  if (typeof n !== "number" || !Number.isInteger(n) || n < 1 || n > 64) throw new Error("Invalid number");
+  return `/v1/nexus/jobs/media-turn?turn=${o.turn}&number=${n}`;
+}
+
+/** The path of one stored output (LTX-D2). */
+function outputPath(b: unknown): string {
+  const id = obj(b).output;
+  // SECURITY: exactly the runtime's id shape, so the path can't leave the route (CWE-22).
+  if (typeof id !== "string" || !/^out_[0-9a-f]{16}$/.test(id)) throw new Error("Invalid output");
+  return `/v1/nexus/production/outputs/${id}`;
+}
+
+// SECURITY: the runtime's media job id shape, so the path can't leave the route (CWE-22).
+function mediaJobId(b: unknown): string {
+  const id = obj(b).job;
+  if (typeof id !== "string" || !/^flow_[0-9a-f]{32}$/.test(id)) throw new Error("Invalid job");
+  return id;
+}
+
 function wfJobId(b: unknown): string {
   const id = param(obj(b).job_id, "");
   // SECURITY: workflow-v1 job id must be one safe path segment without dots or slashes (CWE-22).
@@ -580,14 +606,19 @@ export const RUNTIME_ENDPOINTS: Record<RuntimeAction, Builder> = {
     for (const k of ["licence", "publisher", "score_type", "sort", "fits"]) if (o[k] !== undefined) q.set(k, param(o[k], ""));
     if (o.max_bytes !== undefined) q.set("max_bytes", String(intParam(o.max_bytes, 1, 1_000_000_000_000_000)));
     for (const k of ["min_score", "min_type_score"]) if (o[k] !== undefined) q.set(k, String(intParam(o[k], 1, 1000)));
-    for (const k of ["pq", "bench_verified"]) if (o[k] === true) q.set(k, "true");
+    for (const k of ["pq", "bench_verified", "with_proof"]) if (o[k] === true) q.set(k, "true");
     if (o.latest === false) q.set("latest", "false");
+    if (o.trusted === true) q.set("trusted", "true");
     return { method: "GET", path: `/v1/nexus/swarm/share/search?${q.toString()}` };
   },
   shareManifest: (b) => ({ method: "GET", path: `/v1/nexus/swarm/share/manifest?cid=${enc(param(obj(b).cid, ""))}` }),
   // CSH-44: how a listed adapter fits the models installed here (read-only), and hashing one chosen model once.
   shareFit: (b) => ({ method: "GET", path: `/v1/nexus/swarm/share/fit?cid=${enc(param(obj(b).cid, ""))}` }),
   shareFitHash: (b) => ({ method: "POST", path: "/v1/nexus/swarm/share/fit", body: pick(obj(b), ["cid", "model"]) }),
+  // CSH-28: what the signed test records of a listed or installed item say (read-only).
+  shareProof: (b) => ({ method: "GET", path: `/v1/nexus/swarm/share/proof?cid=${enc(param(obj(b).cid, ""))}` }),
+  // CSH-47: what a newer version of an installed item changes (read-only).
+  shareChanges: (b) => ({ method: "GET", path: `/v1/nexus/swarm/share/changes?from=${enc(param(obj(b).from, ""))}&to=${enc(param(obj(b).to, ""))}` }),
   // CSH-46/48: what is installed from the community and what uses it; use an item, stop using it, remove its copy.
   // SECURITY: only the listed keys pass (CWE-915); the runtime checks every value again. shareUse and shareRemove are
   // SENSITIVE_RUNTIME_ACTIONS. `model` is the file id of a fit row in shareUse, a served model name in shareStopUse.
@@ -595,6 +626,42 @@ export const RUNTIME_ENDPOINTS: Record<RuntimeAction, Builder> = {
   shareUse: (b) => ({ method: "POST", path: "/v1/nexus/swarm/share/use", body: pick(obj(b), ["manifest", "model"]) }),
   shareStopUse: (b) => ({ method: "POST", path: "/v1/nexus/swarm/share/stop", body: pick(obj(b), ["cid", "model"]) }),
   shareRemove: (b) => ({ method: "POST", path: "/v1/nexus/swarm/share/remove", body: pick(obj(b), ["cid"]) }),
+  // CSH-54/57: trusted publisher keys and the page of one key. CSH-50: votes. Only the listed keys pass (CWE-915); the
+  // runtime checks every value again. shareVote is a SENSITIVE_RUNTIME_ACTION: a vote is public.
+  sharePublishers: () => ({ method: "GET", path: "/v1/nexus/swarm/share/publishers" }),
+  sharePublisherSet: (b) => ({ method: "POST", path: "/v1/nexus/swarm/share/publishers", body: pick(obj(b), ["key", "action", "name"]) }),
+  sharePublisher: (b) => ({ method: "GET", path: `/v1/nexus/swarm/share/publisher?key=${enc(param(obj(b).key, ""))}${obj(b).mature === true ? "&mature=true" : ""}` }),
+  shareVotes: (b) => ({ method: "GET", path: `/v1/nexus/swarm/share/votes?cid=${enc(param(obj(b).cid, ""))}` }),
+  shareVotesAsk: (b) => ({ method: "POST", path: "/v1/nexus/swarm/share/votes", body: pick(obj(b), ["cid"]) }),
+  shareVote: (b) => ({ method: "POST", path: "/v1/nexus/swarm/share/vote", body: pick(obj(b), ["cid", "works", "with", "note"]) }),
+  // CSH-51/52: keep an item available, who else does, the space for shared items. shareKeep is a
+  // SENSITIVE_RUNTIME_ACTION: it serves the item to others, and the promise can be public.
+  shareKeeps: () => ({ method: "GET", path: "/v1/nexus/swarm/share/keep" }),
+  shareKeep: (b) => ({ method: "POST", path: "/v1/nexus/swarm/share/keep", body: pick(obj(b), ["cid", "days", "announce"]) }),
+  shareKeepStop: (b) => ({ method: "POST", path: "/v1/nexus/swarm/share/keep/stop", body: pick(obj(b), ["cid"]) }),
+  shareKeepers: (b) => ({ method: "POST", path: "/v1/nexus/swarm/share/keepers", body: pick(obj(b), ["cid"]) }),
+  // The installed items that too few people keep, and whether this computer may keep such items by itself.
+  // shareHelp is a SENSITIVE_RUNTIME_ACTION: promises are then made and shown on the hub without a click.
+  shareNeeded: () => ({ method: "POST", path: "/v1/nexus/swarm/share/needed", body: {} }),
+  shareHelp: (b) => ({ method: "POST", path: "/v1/nexus/swarm/share/keep/help", body: pick(obj(b), ["on"]) }),
+  shareSpace: (b) => ({ method: "POST", path: "/v1/nexus/swarm/share/space", body: pick(obj(b), ["cap_gb"]) }),
+  // CSH-55: a report about an item to the authority of the person's hub. SENSITIVE_RUNTIME_ACTION: it sends their words.
+  shareReport: (b) => ({ method: "POST", path: "/v1/nexus/swarm/share/report", body: pick(obj(b), ["cid", "reason", "note"]) }),
+  // CSH-49: what goes with a listed item (cid) or with an installed model (model); without either, the installed models.
+  shareRelated: (b) => {
+    const o = obj(b);
+    const q = new URLSearchParams();
+    // SECURITY: only these keys, each length-capped and encoded (CWE-74); the runtime checks every value.
+    if (o.cid !== undefined) q.set("cid", param(o.cid, ""));
+    if (o.model !== undefined) q.set("model", param(o.model, ""));
+    if (o.mature === true) q.set("mature", "true");
+    const s = q.toString();
+    return { method: "GET", path: `/v1/nexus/swarm/share/related${s ? `?${s}` : ""}` };
+  },
+  // CSH-53: the items of a collection.
+  shareCollection: (b) => ({ method: "GET", path: `/v1/nexus/swarm/share/collection?cid=${enc(param(obj(b).cid, ""))}` }),
+  // CSH-31: scores by kind of computer.
+  shareHardware: (b) => ({ method: "GET", path: `/v1/nexus/swarm/share/hardware?cid=${enc(param(obj(b).cid, ""))}` }),
   shareList: (b) => ({ method: "POST", path: "/v1/nexus/swarm/share/list", body: pick(obj(b), ["manifest"]) }),
   // NBS-47: the smallest installed model that meets a minimum score on this computer (read-only; management token).
   // SECURITY: only these query keys are built, each length-capped and encoded (CWE-74); the runtime validates values.
@@ -624,7 +691,7 @@ export const RUNTIME_ENDPOINTS: Record<RuntimeAction, Builder> = {
     method: "POST",
     path: "/v1/nexus/swarm/share/pack",
     body: pick(obj(b), [
-      "source", "kind", "name", "version", "title", "summary", "licence", "categories", "tags", "mature",
+      "source", "items", "kind", "name", "version", "title", "summary", "licence", "categories", "tags", "mature",
       "pointer_only", "source_urls", "apply_redaction", "hybrid", "dry_run",
     ]),
   }),
@@ -731,6 +798,30 @@ export const RUNTIME_ENDPOINTS: Record<RuntimeAction, Builder> = {
     path: "/v1/nexus/tasks/image",
     body: pick(obj(b), ["prompt", "width", "height", "steps", "seed", "decode"]),
   }),
+  // Studio recipes and the memory plan (docs/features/studio-recipes.md, LTX-D1, LTX-E7). SECURITY: documented keys only
+  // (CWE-915), also inside `ask` and `job`; the runtime checks every value again. A plan is a question: the keys that
+  // would allow a Brave job (`mode`, `confirmed`) are not passed on, because the window never starts a job with them.
+  mediaRecipes: () => ({ method: "GET", path: "/v1/nexus/media/recipes" }),
+  mediaTurnQueue: (b) => {
+    const body = pick(obj(b), ["turn", "key", "recipe", "ask", "from"]);
+    body.ask = pick(obj(body.ask), ["prompt", "avoid", "seed", "strength", "settings"]);
+    return { method: "POST", path: "/v1/nexus/jobs/media-turn", body };
+  },
+  mediaTurnGet: (b) => ({ method: "GET", path: mediaTurnPath(b) }),
+  mediaPlan: (b) => {
+    const body = pick(obj(b), ["job", "resident", "allow_preview", "allow_sliced"]);
+    body.job = pick(obj(body.job), ["engine", "width", "height", "steps", "frames", "decode", "attention"]);
+    return { method: "POST", path: "/v1/nexus/media/plan", body };
+  },
+  generatorsGet: () => ({ method: "GET", path: "/v1/nexus/generators" }),
+  outputsList: () => ({ method: "GET", path: "/v1/nexus/production/outputs" }),
+  outputGet: (b) => ({ method: "GET", path: outputPath(b) }),
+  // Media tools (DSV-50..57, docs/features/media-tools.md). SECURITY: documented keys only (CWE-915); the runtime checks
+  // the whole flow, every file and every setting before anything runs.
+  mediaTools: () => ({ method: "GET", path: "/v1/nexus/media/tools" }),
+  mediaFlowRun: (b) => ({ method: "POST", path: "/v1/nexus/media/flow/run", body: pick(obj(b), ["flow", "inputs", "keep"]) }),
+  mediaFlowJob: (b) => ({ method: "GET", path: `/v1/nexus/media/flow/jobs/${mediaJobId(b)}` }),
+  mediaFlowCancel: (b) => ({ method: "POST", path: "/v1/nexus/media/flow/cancel", body: { job: mediaJobId(b) } }),
   tasksList: () => ({ method: "GET", path: "/v1/nexus/tasks" }),
   taskGet: (b) => {
     const id = taskId(b);

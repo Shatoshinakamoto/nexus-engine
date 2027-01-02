@@ -181,6 +181,12 @@ pub async fn handle_voice_clone(
         if !consent_still_valid(&state, c).await {
             return refuse(StatusCode::FORBIDDEN, "consent-invalid-or-revoked");
         }
+        // SECURITY (DSV-53): a spoken or signed consent is good for the recording it was given with, and no other.
+        let sha = crate::media_provenance::sha256_hex(&upload.bytes);
+        let ms = state.media_safety.read().await;
+        if let Err(reason) = ms.consents.check_sample(c, &sha) {
+            return refuse(StatusCode::FORBIDDEN, &reason);
+        }
     }
     if let Err(reason) = crate::media_produce::consent_gate(
         &state,

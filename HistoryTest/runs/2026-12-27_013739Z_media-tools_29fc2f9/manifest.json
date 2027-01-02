@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "ecac6ac08a4cc60e87961fd2033096c750366d8bf27ba1227da30ef3953179e3",
+   "size": 1584
+  },
+  "command.txt": {
+   "sha256": "bfd0b1560449da5faeab19d9effc69cdccb8baeb080823566fe82ac7fa32946f",
+   "size": 251
+  },
+  "environment.md": {
+   "sha256": "43c2198a10363e139844c2fa648c2263db9512f500f6069d4d8860b5f72493d5",
+   "size": 201
+  },
+  "logs/output.log": {
+   "sha256": "6ac9638850ea321f45c65a52986541ea1e3865e0a53663cfb437c689bd04f548",
+   "size": 10500
+  },
+  "results/summary.nxs": {
+   "sha256": "c03802b6442acb53515a3fd6750889f7137db7b4f02de0fb83b18d85105c8349",
+   "size": 412
+  },
+  "results/summary.txt": {
+   "sha256": "5b4eeeb0b55def882a8628811745e93181c3cf0c1292ed2aae0a0c75a99097f7",
+   "size": 253
+  }
+ },
+ "previous": {
+  "manifest_sha256": "a7e4e97296dfe40b65180d44c641e10f7ce6345d18b696c508bb00a0cf405302",
+  "run_id": "2026-12-27_012923Z_media-tools_29fc2f9"
+ },
+ "run": {
+  "area": "media-tools",
+  "branch_or_pr": "claude/project-thread-teq3go",
+  "collected_utc": "",
+  "commit": "29fc2f91b4453fb1b262023ac8ec265b735146f6",
+  "count_unit": "tests",
+  "date_utc": "2026-12-27T01:37:39Z",
+  "dirty": false,
+  "duration_s": 84.1,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-27_013739Z_media-tools_29fc2f9",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 34,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "claude",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "E2E tiers and root npm test on the first joint merge",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

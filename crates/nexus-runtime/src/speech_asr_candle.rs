@@ -6,7 +6,8 @@
 //          transcription (real-run finding W5-F12).
 // Inputs:  A WAV file (untrusted bytes) and a model folder that holds the
 //          Hugging Face files `config.json`, `tokenizer.json` and
-//          `model.safetensors`.
+//          `model.safetensors`, or one whisper.cpp file (`ggml-*.bin`, NFL-7,
+//          read by `speech_whisper_ggml.rs`).
 // Outputs: The transcript text, the model digest, the audio duration.
 // Trust boundary: the WAV bytes come from a client; the model folder is a local
 //          folder the person installed (read only).
@@ -37,6 +38,8 @@ use candle_nn::VarBuilder;
 use candle_transformers::models::whisper::{self as m, audio, model::Whisper, Config};
 use sha2::{Digest, Sha256};
 use tokenizers::Tokenizer;
+
+use crate::speech_word_times::{Aligner, Word};
 
 /// Whisper's sample rate (Hz).
 pub const TARGET_RATE: u32 = 16_000;
@@ -245,6 +248,9 @@ pub struct WhisperAsr {
     /// `NEXUS_ASR_SKIP_SILENT=1` or set by the caller; it can change the text (Whisper sometimes writes words
     /// for pure silence, which this removes), so it is opt-in.
     pub skip_silent_windows: bool,
+    /// DSV-50: the folder, and the decoder with open attention once word times were asked for.
+    dir: std::path::PathBuf,
+    aligner: Option<Aligner>,
 }
 
 impl std::fmt::Debug for WhisperAsr {
@@ -256,17 +262,54 @@ impl std::fmt::Debug for WhisperAsr {
     }
 }
 
-/// True when the folder holds the three files a whisper load needs.
+/// True for a whisper.cpp model: a `.bin` file that starts with its magic number. The magic is checked because a
+/// PyTorch `.bin` is a pickle, which is never opened (CWE-502).
+pub fn is_whisper_ggml(path: &Path) -> bool {
+    let mut head = [0u8; 4];
+    path.extension().is_some_and(|e| e == "bin")
+        && std::fs::File::open(path)
+            .and_then(|mut f| std::io::Read::read_exact(&mut f, &mut head))
+            .is_ok_and(|()| crate::speech_whisper_ggml::has_ggml_magic(&head))
+}
+
+/// The one whisper.cpp file of a folder. With several, none is chosen: the caller names the file.
+fn ggml_in_folder(dir: &Path) -> Option<std::path::PathBuf> {
+    let mut found = std::fs::read_dir(dir)
+        .ok()?
+        .flatten()
+        .take(1000)
+        .map(|e| e.path())
+        .filter(|p| is_whisper_ggml(p));
+    let first = found.next()?;
+    found.next().is_none().then_some(first)
+}
+
+/// True when `dir` can be loaded: a folder with the three Hugging Face files or one whisper.cpp file, or such a file
+/// itself.
 pub fn is_whisper_folder(dir: &Path) -> bool {
+    is_whisper_ggml(dir) || has_hf_files(dir) || ggml_in_folder(dir).is_some()
+}
+
+fn has_hf_files(dir: &Path) -> bool {
     ["config.json", "tokenizer.json", "model.safetensors"]
         .iter()
         .all(|f| dir.join(f).is_file())
 }
 
 impl WhisperAsr {
-    /// Loads a model folder. SECURITY: size-capped, safetensors only, no unsafe.
+    /// Loads a model folder or a whisper.cpp file. SECURITY: size-capped, safetensors or GGML only (never pickle), no
+    /// unsafe.
     pub fn load(dir: &Path) -> Result<Self, String> {
-        let weights_path = dir.join("model.safetensors");
+        let ggml = if is_whisper_ggml(dir) {
+            Some(dir.to_path_buf())
+        } else if has_hf_files(dir) {
+            None
+        } else {
+            ggml_in_folder(dir)
+        };
+        let weights_path = ggml
+            .clone()
+            .unwrap_or_else(|| dir.join("model.safetensors"));
         let size = std::fs::metadata(&weights_path)
             .map_err(|_| "weights-missing".to_string())?
             .len();
@@ -275,20 +318,28 @@ impl WhisperAsr {
         }
         let weights = std::fs::read(&weights_path).map_err(|_| "weights-unreadable".to_string())?;
         let model_sha256 = hex::encode(Sha256::digest(&weights));
-        let config: Config = serde_json::from_slice(
-            &std::fs::read(dir.join("config.json")).map_err(|_| "config-missing".to_string())?,
-        )
-        .map_err(|_| "config-invalid".to_string())?;
-        let tokenizer = Tokenizer::from_file(dir.join("tokenizer.json"))
-            .map_err(|_| "tokenizer-invalid".to_string())?;
         let device = Device::Cpu;
-        let vb =
-            VarBuilder::from_buffered_safetensors(weights, m::DTYPE, &device).map_err(|e| {
-                format!(
-                    "weights-invalid:{}",
-                    e.to_string().chars().take(80).collect::<String>()
-                )
-            })?;
+        let (config, tokenizer, vb) = if ggml.is_some() {
+            let g = crate::speech_whisper_ggml::read_ggml(&weights)?;
+            let vb = VarBuilder::from_tensors(g.weights, m::DTYPE, &device);
+            (g.config, g.tokenizer, vb)
+        } else {
+            let config: Config = serde_json::from_slice(
+                &std::fs::read(dir.join("config.json"))
+                    .map_err(|_| "config-missing".to_string())?,
+            )
+            .map_err(|_| "config-invalid".to_string())?;
+            let tokenizer = Tokenizer::from_file(dir.join("tokenizer.json"))
+                .map_err(|_| "tokenizer-invalid".to_string())?;
+            let vb =
+                VarBuilder::from_buffered_safetensors(weights, m::DTYPE, &device).map_err(|e| {
+                    format!(
+                        "weights-invalid:{}",
+                        e.to_string().chars().take(80).collect::<String>()
+                    )
+                })?;
+            (config, tokenizer, vb)
+        };
         let model = Whisper::load(&vb, config.clone()).map_err(|e| {
             format!(
                 "model-load-failed:{}",
@@ -333,6 +384,8 @@ impl WhisperAsr {
             skip_silent_windows: std::env::var("NEXUS_ASR_SKIP_SILENT")
                 .is_ok_and(|v| v.trim() == "1"),
             filters: mel_filter_bank(config.num_mel_bins),
+            dir: dir.to_path_buf(),
+            aligner: None,
             model,
             tokenizer,
             config,
@@ -376,6 +429,32 @@ impl WhisperAsr {
         timestamps: bool,
         on_window: &mut dyn FnMut(&str) -> bool,
     ) -> Result<Transcription, String> {
+        self.run_inner(pcm, language, task, timestamps, false, on_window)
+    }
+
+    /// [`Self::run_with`] that also finds the time of every word (DSV-50). `on_window` is told of each finished
+    /// 30-second window and can stop the run. Only for [`Task::Transcribe`]: a translated word was never spoken.
+    pub fn run_words(
+        &mut self,
+        pcm: &[f32],
+        language: Option<&str>,
+        on_window: &mut dyn FnMut(&str) -> bool,
+    ) -> Result<Transcription, String> {
+        if self.aligner.is_none() {
+            self.aligner = Some(Aligner::load(&self.dir, &self.config, &self.model_sha256)?);
+        }
+        self.run_inner(pcm, language, Task::Transcribe, true, true, on_window)
+    }
+
+    fn run_inner(
+        &mut self,
+        pcm: &[f32],
+        language: Option<&str>,
+        task: Task,
+        timestamps: bool,
+        want_words: bool,
+        on_window: &mut dyn FnMut(&str) -> bool,
+    ) -> Result<Transcription, String> {
         let windows = pcm.len().div_ceil(m::N_SAMPLES).max(1);
         if windows > MAX_WINDOWS {
             return Err("audio-too-long".into());
@@ -393,6 +472,7 @@ impl WhisperAsr {
             });
         let mut parts: Vec<String> = Vec::new();
         let mut segments: Vec<Segment> = Vec::new();
+        let mut words: Vec<Word> = Vec::new();
         let mut lang_used = given.as_ref().map(|g| g.1.clone());
         let n_mels = self.config.num_mel_bins;
         let mut detected = false;
@@ -429,8 +509,31 @@ impl WhisperAsr {
                 ))
             };
             let window_secs = (chunk.len() as f32 / 16_000.0).min(30.0);
-            let (text, segs) =
+            let (text, segs, text_ids) =
                 self.decode_window(&features, lang_token, task, timestamps, window_secs)?;
+            let offset = (w * 30) as f32;
+            if let (true, Some(al)) = (want_words, &self.aligner) {
+                let mut prompt = vec![self.sot];
+                if let Some(l) = lang_token {
+                    prompt.extend([l, self.transcribe]);
+                }
+                prompt.push(self.no_timestamps);
+                let lang = lang_used.as_deref().unwrap_or("en");
+                let found = al.words(
+                    &self.tokenizer,
+                    &features,
+                    &prompt,
+                    &text_ids,
+                    self.eot,
+                    lang,
+                    window_secs,
+                )?;
+                words.extend(found.into_iter().map(|mut x| {
+                    x.start += offset;
+                    x.end += offset;
+                    x
+                }));
+            }
             let t = text.trim();
             if !t.is_empty() {
                 if !on_window(t) {
@@ -438,7 +541,6 @@ impl WhisperAsr {
                 }
                 parts.push(t.to_string());
             }
-            let offset = (w * 30) as f32;
             segments.extend(segs.into_iter().map(|s| Segment {
                 start: s.start + offset,
                 end: s.end + offset,
@@ -448,6 +550,7 @@ impl WhisperAsr {
         Ok(Transcription {
             text: parts.join(" "),
             segments,
+            words,
             language: lang_used.unwrap_or_else(|| "en".into()),
             windows_skipped,
         })
@@ -495,7 +598,7 @@ impl WhisperAsr {
         task: Task,
         timestamps: bool,
         window_secs: f32,
-    ) -> Result<(String, Vec<Segment>), String> {
+    ) -> Result<(String, Vec<Segment>, Vec<u32>), String> {
         self.model.reset_kv_cache();
         let mut tokens = vec![self.sot];
         if let (Some(l), true) = (lang_token, self.config.vocab_size > 51_000) {
@@ -625,7 +728,7 @@ impl WhisperAsr {
                 push(self, start.unwrap_or(0.0), window_secs, &buf)?;
             }
         }
-        Ok((text, segs))
+        Ok((text, segs, text_ids))
     }
 }
 
@@ -650,6 +753,8 @@ pub struct Segment {
 pub struct Transcription {
     pub text: String,
     pub segments: Vec<Segment>,
+    /// Every word with its time; empty unless the run asked for it (DSV-50).
+    pub words: Vec<Word>,
     pub language: String,
     /// Windows skipped as silent (NNS-4); 0 unless `skip_silent_windows` is on.
     pub windows_skipped: usize,

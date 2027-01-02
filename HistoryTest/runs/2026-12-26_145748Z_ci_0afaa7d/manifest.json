@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "43ba6fa2852c908b6979623100262a70e803494d9b7af2223b488222e0cb99bb",
+   "size": 1652
+  },
+  "artifacts/e2e.sh": {
+   "sha256": "e1a58a17bc1d6f42ce18dfa0a80b43d8142d79febbec8961f5c2a652db302627",
+   "size": 300
+  },
+  "command.txt": {
+   "sha256": "2babec44f2afe33e310254ff92b7f0f3ec004e0661dd23905ac67e00e81f050f",
+   "size": 86
+  },
+  "environment.md": {
+   "sha256": "1b31a6d3fabeb30215f317de520241c418241b11012b2b76955918b7a2d9dc07",
+   "size": 192
+  },
+  "logs/output.log": {
+   "sha256": "7600e1cac9a8954931269c366fdf336a6f270a897c965f0640b9f370b04b6aa9",
+   "size": 23662
+  },
+  "results/summary.txt": {
+   "sha256": "d1e30cc200ed03e1d2baae0a338175d25e9d7174cb28eb1234c7e2350ae41bb7",
+   "size": 283
+  }
+ },
+ "previous": {
+  "manifest_sha256": "896afb48ea4cee4f6dbd1e88ebf91c6b349fc990ccb1b11191791e5f4fb36009",
+  "run_id": "2026-12-26_144942Z_runtime_5231bc4"
+ },
+ "run": {
+  "area": "ci",
+  "branch_or_pr": "claude/project-thread-1v2ag8",
+  "collected_utc": "",
+  "commit": "0afaa7db9a192d5214f7374efdb747364bd32fe4",
+  "count_unit": "",
+  "date_utc": "2026-12-26T14:57:48Z",
+  "dirty": false,
+  "duration_s": 56.0,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-26_145748Z_ci_0afaa7d",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Plan decentralized community sharing hub",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "End-to-end tiers 1 and 2 of the Actions workflow, run locally",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

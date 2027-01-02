@@ -86,6 +86,24 @@ curl -s -H "Authorization: Bearer $(cat /etc/nexus/p2p-token)" http://backend:11
 | `--p2p-max-body-bytes` | `NEXUS_P2P_MAX_BODY_BYTES` | 4194304 | 1024 to 67108864 | largest request body |
 | `--p2p-max-tokens` | `NEXUS_P2P_MAX_TOKENS` | 4096 | 1 to 131072 | largest `max_tokens` / `num_predict` |
 | `--p2p-max-concurrent` | `NEXUS_P2P_MAX_CONCURRENT` | 8 | 1 to 256 | requests at once |
+| `--p2p-media` | `NEXUS_P2P_MEDIA` | off | runtime only; needs `--profile p2p-ai` | also serve the media routes a provider node needs (below) |
+
+### Media jobs for a provider node (`--p2p-media`, 2026-12-26)
+
+A P2P-AI node takes picture, speech, music and [media tool](./media-tools.md) jobs from its gateway. Without this flag
+the profile answers 404 to all of them, so before 2026-12-26 such a job could not work against a runtime in this profile.
+
+With the flag the profile also serves `/v1/nexus/production/signing-key`, `/v1/nexus/image/generate`,
+`/v1/audio/speech`, `/v1/nexus/audio/generate`, `/v1/nexus/video/generate`, `/v1/nexus/media/tools` and
+`/v1/nexus/media/flow/{run,cancel,jobs/{id}}`, and the largest request body is at least 23 MiB so a job's files fit.
+
+- A media flow in the profile must carry every file inside the request and ask for results that are not kept
+  (`"keep": false`). Anything else answers 403, so a caller cannot read or add files in this computer's media store
+  (CWE-639).
+- Picture, speech and music requests still store their results in this computer's media folder, as they do without the
+  profile. Empty that folder from time to time on a provider's computer.
+- These routes ask for `NEXUS_MANAGEMENT_TOKEN` when one is set, and a node does not send it. Leave it unset for a
+  runtime that serves a node; the profile's own token still protects every route.
 
 Use TLS (a reverse proxy or the node's own transport) on any network you do not control; the profile adds
 authentication, not encryption.
@@ -116,7 +134,7 @@ No new third-party crate. `nexus-p2p-profile` uses the workspace's pinned `axum`
 | `the P2P-AI token must be at least 32 bytes without spaces` | make a longer token |
 | `this server binds only to loopback unless --profile p2p-ai is on with a token file` | bind 127.0.0.1, or turn the profile on |
 | HTTP 401 | missing or wrong `Authorization: Bearer` |
-| HTTP 404 `not available in the p2p-ai profile` | the route is not one a node uses |
+| HTTP 404 `not available in the p2p-ai profile` | the route is not one a node uses; for media jobs add `--p2p-media` |
 | HTTP 413 / 400 / 503 | body, `max_tokens` or concurrency limit; raise the flag if the node needs more |
 | HTTP 400 `databases of this computer are not available in the p2p-ai profile` | leave out `nexus_catdb` and `nexus_nxdb` |
 

@@ -403,6 +403,10 @@ pub struct ConsentRecord {
     /// The revocation date, when revoked.
     #[serde(default)]
     pub revoked_date: Option<String>,
+    /// DSV-53: what stands behind a spoken or signed consent (`consent_proof.rs`). Only this program fills it in: the
+    /// route for written records refuses a body that brings one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub proof: Option<crate::consent_proof::ConsentProof>,
 }
 
 impl ConsentRecord {
@@ -460,9 +464,70 @@ impl ConsentRecord {
 #[derive(Debug, Clone, Default)]
 pub struct ConsentRegistry {
     records: Vec<ConsentRecord>,
+    /// DSV-53: the file that keeps the records; `None` = only in memory (tests).
+    file: Option<std::path::PathBuf>,
+    /// The file is there but could not be read: nothing new is taken, and it is not written over.
+    broken: bool,
 }
 
 impl ConsentRegistry {
+    /// Opens the registry that is kept in `file`, so that consents and revocations outlive a restart (DSV-53).
+    ///
+    /// SECURITY: fails closed. With an unreadable file every id is unknown, so gated jobs are refused (CWE-636).
+    pub fn open(file: &std::path::Path) -> Self {
+        let read = crate::consent_proof::read_records(file);
+        if let Err(e) = &read {
+            eprintln!("[nexus-runtime] {e}: consents are refused until the file is repaired or moved away");
+        }
+        Self {
+            broken: read.is_err(),
+            records: read.unwrap_or_default(),
+            file: Some(file.to_path_buf()),
+        }
+    }
+
+    fn save(&self) -> Result<(), String> {
+        match &self.file {
+            _ if self.broken => Err("consent-file-unreadable".into()),
+            Some(f) => crate::consent_proof::write_records(f, &self.records),
+            None => Ok(()),
+        }
+    }
+
+    /// Checks that a consent may be used with this recording (SHA-256 of the file). A written record names no
+    /// recording and passes.
+    pub fn check_sample(&self, id: &str, sample_sha256: &str) -> Result<(), String> {
+        let r = self.check(id, ConsentScope::VoiceCloning)?;
+        match &r.proof {
+            Some(p) if !p.sample_sha256.eq_ignore_ascii_case(sample_sha256) => {
+                Err("consent-is-for-another-recording".into())
+            }
+            _ => Ok(()),
+        }
+    }
+
+    /// Keeps a consent that came signed from another computer; a newer one of the same signer renews it. The caller
+    /// has checked the signature and the signer.
+    ///
+    /// # Errors
+    /// `consent-revoked:<id>` (a revoked one never comes back) or a reason of [`ConsentRegistry::record`].
+    pub fn record_signed(&mut self, record: ConsentRecord) -> Result<(), String> {
+        let Some(at) = self.records.iter().position(|r| r.id == record.id) else {
+            return self.record(record).map(|_| ());
+        };
+        if self.records[at].revoked {
+            return Err(format!("consent-revoked:{}", record.id));
+        }
+        // SECURITY: checked under the same lock as the change, so no other request can slip in between (CWE-367).
+        let signer = |r: &ConsentRecord| r.proof.as_ref().map(|p| p.signer.clone());
+        if signer(&self.records[at]) != signer(&record) {
+            return Err("consent-of-another-signer".into());
+        }
+        record.validate()?;
+        let old = std::mem::replace(&mut self.records[at], record);
+        self.save().inspect_err(|_| self.records[at] = old)
+    }
+
     /// Records one written consent after validation; duplicates refused.
     pub fn record(&mut self, record: ConsentRecord) -> Result<String, String> {
         record.validate()?;
@@ -478,6 +543,11 @@ impl ConsentRegistry {
         }
         let id = record.id.clone();
         self.records.push(record);
+        // A consent counts only once it is on disk; otherwise a restart would forget what it allowed.
+        if let Err(e) = self.save() {
+            self.records.pop();
+            return Err(e);
+        }
         Ok(id)
     }
 
@@ -493,6 +563,9 @@ impl ConsentRegistry {
         };
         if record.revoked {
             return Err(format!("consent-revoked:{id}"));
+        }
+        if record.proof.as_ref().is_some_and(|p| p.expired()) {
+            return Err(format!("consent-expired:{id}"));
         }
         if record.scope != scope {
             return Err(format!(
@@ -518,6 +591,11 @@ impl ConsentRegistry {
         }
         record.revoked = true;
         record.revoked_date = Some(date.to_string());
+        // SECURITY: the revocation holds in this process even if the disk is full, and the outputs are locked away
+        // in any case; the log says that it must be repeated (NIST AU-5).
+        if let Err(e) = self.save() {
+            eprintln!("[nexus-runtime] {e}: revoke {id} again after the disk is repaired");
+        }
         Ok(())
     }
 }
@@ -539,6 +617,16 @@ impl MediaSafetyState {
             registry: MediaSafeguardRegistry::new(),
             consents: ConsentRegistry::default(),
         }
+    }
+
+    /// [`MediaSafetyState::from_env`] with the consent records of this models folder (DSV-53).
+    pub fn for_folder(models_dir: &std::path::Path) -> Self {
+        let mut s = Self::from_env();
+        let file = models_dir
+            .join(crate::consent_proof::DIR)
+            .join(crate::consent_proof::FILE);
+        s.consents = ConsentRegistry::open(&file);
+        s
     }
 
     /// The safe default state with start-up switches from the environment. Today one switch:
@@ -716,6 +804,7 @@ mod tests {
             written: true,
             revoked: false,
             revoked_date: None,
+            proof: None,
         }
     }
 

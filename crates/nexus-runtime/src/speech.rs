@@ -115,6 +115,7 @@ pub fn worker_dialect() -> serde_json::Value {
                 "file": "multipart audio part (required)",
                 "language": "ISO 639-1 code or 'auto' (optional)",
                 "response_format": "json | text | srt | verbose_json | vtt (optional, default json)",
+                "timestamp_granularities[]": "word | segment (optional, with verbose_json)",
                 "temperature": "float (optional)",
                 "temperature_inc": "float (optional)",
                 "vad": "bool (optional, voice-activity-detection gate)"
@@ -492,8 +493,17 @@ pub fn parse_multipart_audio(content_type: &str, body: &[u8]) -> Result<AudioUpl
                         MAX_FIELD_BYTES
                     ));
                 }
-                if !name.is_empty() {
-                    fields.insert(name, String::from_utf8_lossy(content).to_string());
+                let value = String::from_utf8_lossy(content).to_string();
+                if name.ends_with("[]") {
+                    // A list field comes as several parts with one name (OpenAI `timestamp_granularities[]`). The
+                    // number of parts and the size of each one are limited above (CWE-400).
+                    let all = fields.entry(name).or_insert_with(String::new);
+                    if !all.is_empty() {
+                        all.push(',');
+                    }
+                    all.push_str(&value);
+                } else if !name.is_empty() {
+                    fields.insert(name, value);
                 }
             }
         }
@@ -645,6 +655,35 @@ pub fn validate_transcription_fields(
     Ok((model, language, response_format))
 }
 
+/// Whether the client wants a time for every word (`timestamp_granularities[]`, DSV-50). `segment` is always given
+/// with `verbose_json`, so it changes nothing.
+///
+/// # Errors
+/// An unknown value, or `word` without `verbose_json`, the only answer with room for the words.
+pub fn wants_words(
+    fields: &std::collections::BTreeMap<String, String>,
+    response_format: &str,
+) -> Result<bool, String> {
+    let Some(list) = fields
+        .get("timestamp_granularities[]")
+        .or_else(|| fields.get("timestamp_granularities"))
+    else {
+        return Ok(false);
+    };
+    let mut word = false;
+    for g in list.split(',').map(str::trim) {
+        match g {
+            "word" => word = true,
+            "segment" => {}
+            _ => return Err("timestamp-granularity-unsupported:use word or segment".into()),
+        }
+    }
+    if response_format != "verbose_json" {
+        return Err("timestamp-granularity-unsupported:needs response_format verbose_json".into());
+    }
+    Ok(word)
+}
+
 /// Validates the `POST /v1/audio/speech` body (the OpenAI speech shape).
 pub fn validate_speech_request(
     body: &serde_json::Value,
@@ -753,6 +792,29 @@ mod tests {
             .map(|i| (format!("w{i}"), format!("w{i}")))
             .collect();
         assert!(score_pairs(&many).unwrap_err().starts_with("pairs-cap-hit"));
+    }
+
+    #[test]
+    fn word_times_are_asked_for_with_a_list_field() {
+        let mut body = Vec::new();
+        for g in ["word", "segment"] {
+            body.extend_from_slice(
+                format!("--b\r\nContent-Disposition: form-data; name=\"timestamp_granularities[]\"\r\n\r\n{g}\r\n")
+                    .as_bytes(),
+            );
+        }
+        body.extend_from_slice(b"--b\r\nContent-Disposition: form-data; name=\"file\"; filename=\"a.wav\"\r\n\r\nRIFF\x24\x00\x00\x00WAVEfmt \r\n--b--\r\n");
+        let up = parse_multipart_audio("multipart/form-data; boundary=b", &body).unwrap();
+        assert_eq!(up.fields["timestamp_granularities[]"], "word,segment");
+        assert_eq!(wants_words(&up.fields, "verbose_json"), Ok(true));
+        assert!(wants_words(&up.fields, "json").is_err());
+        let mut f = std::collections::BTreeMap::new();
+        assert_eq!(wants_words(&f, "json"), Ok(false));
+        f.insert(
+            "timestamp_granularities[]".to_string(),
+            "letter".to_string(),
+        );
+        assert!(wants_words(&f, "verbose_json").is_err());
     }
 
     #[test]

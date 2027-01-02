@@ -142,7 +142,7 @@ fn lin(x: &Tensor, w: &Tensor) -> Result<Tensor> {
 }
 
 /// In-place iterative radix-2 complex FFT of length `re.len()` (a power of two).
-fn fft(re: &mut [f64], im: &mut [f64]) {
+pub(crate) fn fft(re: &mut [f64], im: &mut [f64]) {
     let n = re.len();
     let mut j = 0usize;
     for i in 1..n {

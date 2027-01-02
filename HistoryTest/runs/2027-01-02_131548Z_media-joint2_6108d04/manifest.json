@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "231125d730f80fea812ff1622140c81b937a4606e3999b37ebe6ff597335840a",
+   "size": 1645
+  },
+  "command.txt": {
+   "sha256": "1acf91ec72a86d1ea5cd763efbb74a56fd3330bc036a17d91ac27004002a338e",
+   "size": 117
+  },
+  "environment.md": {
+   "sha256": "4caee5aeaae68565ff340acef3b59a19f3f552008ba1b09412134852de86f676",
+   "size": 202
+  },
+  "logs/output.log": {
+   "sha256": "542ac73865a7acb6652315490c95d1af98c6c38c77805bf50952682b3eab681a",
+   "size": 12491
+  },
+  "results/summary.nxs": {
+   "sha256": "251ea1ffcfe247e23f6fd569799aea12ff64880e5aa21ba23d95d2327512a652",
+   "size": 403
+  },
+  "results/summary.txt": {
+   "sha256": "3cbd1b900afeeac8cceb56929ac2927e064e7fe62e019af9d26c3198cc4f7439",
+   "size": 293
+  }
+ },
+ "previous": {
+  "manifest_sha256": "321a20e28a7a8dd579ade36ca6a6f2d3994fcc0c889d0659ea27e5fbec76a8b8",
+  "run_id": "2027-01-02_131418Z_media-joint2_6108d04"
+ },
+ "run": {
+  "area": "media-joint2",
+  "branch_or_pr": "claude/project-thread-teq3go",
+  "collected_utc": "",
+  "commit": "6108d0415e07c7e21fd51745b1353d00451b4995",
+  "count_unit": "",
+  "date_utc": "2027-01-02T13:15:48Z",
+  "dirty": true,
+  "duration_s": 14.1,
+  "exit_code": 1,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2027-01-02_131548Z_media-joint2_6108d04",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "claude",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "E2E tier 1 again after adding a file header",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 1."
+ },
+ "schema": 1
+}

@@ -1,3 +1,4 @@
+//! **Not connected (PRC-78):** no program, route or page uses this module yet; only its tests or examples do.
 // =============================================================================
 // File: crates/nexus-runtime/src/pq_artifact_envelope.rs
 // Purpose: Pure-Rust hybrid post-quantum artifact signature envelope and

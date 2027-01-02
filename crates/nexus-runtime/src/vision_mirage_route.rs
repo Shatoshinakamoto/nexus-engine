@@ -129,6 +129,8 @@ fn model_for(dir: &Path) -> Result<Arc<MirageModel>, String> {
             return Ok(m.clone());
         }
     }
+    // LTX-E34: the operator's licence list comes before any weight (NIST AC-3).
+    crate::licence_gate::enforce_media("vision-model", dir, &[])?;
     let m = Arc::new(MirageModel::load(dir, Precision::Deploy2Bit)?);
     *g = Some((dir.to_path_buf(), m.clone()));
     Ok(m)

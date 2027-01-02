@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "ec6816417ea4ac2fcef42d3199c186f6499bfcacd55319b295bcb0749e197491",
+   "size": 1611
+  },
+  "command.txt": {
+   "sha256": "e280fe2ec09936fa69258fbb750717e609a53741b1650dd7a909f3729331b70a",
+   "size": 285
+  },
+  "environment.md": {
+   "sha256": "b4083e187378eeae9686388b965bee33cb47939b6cd7956dd6faa590369240b8",
+   "size": 202
+  },
+  "logs/output.log": {
+   "sha256": "9d7f3df1a9150ff10af8c8edd754ee4a6e475615d38f98b9a65f4ccf5f48e51d",
+   "size": 10527
+  },
+  "results/summary.nxs": {
+   "sha256": "d473cda2d7bf2aa831163345add321fc04714bce5ddcb917136ea07fa8784ceb",
+   "size": 407
+  },
+  "results/summary.txt": {
+   "sha256": "954a3e23edcaf7893458eac0f67a6c57ea1bdeb5bd836578aa059423336b0050",
+   "size": 254
+  }
+ },
+ "previous": {
+  "manifest_sha256": "388f518b2ce80d167a845491138225e15f5749a23ab81e4bf64e4e9a065b441a",
+  "run_id": "2027-01-02_130928Z_media-joint2_6108d04"
+ },
+ "run": {
+  "area": "media-joint2",
+  "branch_or_pr": "claude/project-thread-teq3go",
+  "collected_utc": "",
+  "commit": "6108d0415e07c7e21fd51745b1353d00451b4995",
+  "count_unit": "tests",
+  "date_utc": "2027-01-02T13:14:18Z",
+  "dirty": false,
+  "duration_s": 80.7,
+  "exit_code": 1,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2027-01-02_131418Z_media-joint2_6108d04",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 34,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "claude",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "E2E tiers and UI tests on the second joint base",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 1."
+ },
+ "schema": 1
+}

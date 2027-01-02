@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "77118dd76fb119cb632d7b0702dae99cd9dcca5c498a42045dd2786b2edcb8f1",
+   "size": 1705
+  },
+  "command.txt": {
+   "sha256": "afae39a70bdb88bea3dd2cea01b30e6b24f7402fed5d19ee6bfaad8ac92f9eaa",
+   "size": 189
+  },
+  "environment.md": {
+   "sha256": "cd608cc5d49f17febaad20c4d8d3f16801371f35e4314f6ac14ee78a90ad84e7",
+   "size": 201
+  },
+  "logs/output.log": {
+   "sha256": "5062e661130d0f619d3b9f2ac1158f561fa3836955864a0d9818d120f5395fa4",
+   "size": 146511
+  },
+  "results/summary.txt": {
+   "sha256": "4a382d6d0ca27233580aa18fb52506b7d163fc6b7580f38f84172c3fb156ad02",
+   "size": 257
+  }
+ },
+ "previous": {
+  "manifest_sha256": "c54189cff53b3f60f724f23a5231dcff3bd4f346438cbb624092da3c7c132d54",
+  "run_id": "2026-12-26_210743Z_media-tools-real_d7255f7"
+ },
+ "run": {
+  "area": "media-tools",
+  "branch_or_pr": "claude/project-thread-teq3go",
+  "collected_utc": "",
+  "commit": "d31b180c94f32e112e9305ae1902f0b70153a0a6",
+  "count_unit": "tests",
+  "date_utc": "2026-12-26T21:24:32Z",
+  "dirty": false,
+  "duration_s": 184.2,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-26_212432Z_media-tools_d31b180",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 1858,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "secret": 54
+   }
+  },
+  "requested_by": "claude",
+  "shortened_logs": [],
+  "skipped": 13,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Runtime and P2P profile tests with the media switch",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

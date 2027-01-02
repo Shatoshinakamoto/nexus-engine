@@ -61,7 +61,11 @@ pub fn find_whisper_dir(models_dir: &Path, requested: &str) -> Option<PathBuf> {
         .ok()?
         .flatten()
         .filter_map(|e| e.file_name().into_string().ok())
-        .filter(|n| n.starts_with("whisper") && is_safe_model_name(n))
+        // `ggml-*.bin` is what whisper.cpp calls its files; only a real one passes `is_whisper_folder` below.
+        .filter(|n| {
+            (n.starts_with("whisper") || (n.starts_with("ggml-") && n.ends_with(".bin")))
+                && is_safe_model_name(n)
+        })
         .collect();
     names.sort();
     names
@@ -70,22 +74,34 @@ pub fn find_whisper_dir(models_dir: &Path, requested: &str) -> Option<PathBuf> {
         .find(|d| is_whisper_folder(d))
 }
 
+/// The answer when a speech model folder is there but cannot be read (no detail, CWE-209).
+const ASR_NOT_LOADED: &str = "the speech model could not be loaded";
+
 /// Loads the Whisper model in `dir` once and returns the shared engine (also used by the realtime
 /// voice channel, UNX-RUN-11, 2026-12-08). `key` is the folder name the engine is cached under.
 ///
 /// # Security
 /// The folder comes from [`find_whisper_dir`] (allow-listed, below the models folder, CWE-22); loading runs on a
 /// blocking worker; a failure is reported without the path (CWE-209).
+///
+/// # Errors
+/// A sentence for the caller: [`ASR_NOT_LOADED`], or the licence gate's refusal (LTX-E34).
 pub(crate) async fn load_asr(
     state: &Arc<RuntimeAppState>,
     dir: &Path,
     key: &str,
-) -> Result<Arc<std::sync::Mutex<WhisperAsr>>, ()> {
+) -> Result<Arc<std::sync::Mutex<WhisperAsr>>, String> {
     if let Some(e) = state.asr_engines.read().await.get(key).cloned() {
         return Ok(e);
     }
     let d = dir.to_path_buf();
-    match tokio::task::spawn_blocking(move || WhisperAsr::load(&d)).await {
+    let loaded = tokio::task::spawn_blocking(move || {
+        // LTX-E34: the operator's licence list comes before any weight (NIST AC-3).
+        crate::licence_gate::enforce_media("transcription-model", &d, &[])?;
+        WhisperAsr::load(&d).map_err(|_| ASR_NOT_LOADED.to_string())
+    })
+    .await;
+    match loaded {
         Ok(Ok(e)) => {
             let arc = Arc::new(std::sync::Mutex::new(e));
             state
@@ -95,7 +111,8 @@ pub(crate) async fn load_asr(
                 .insert(key.to_string(), Arc::clone(&arc));
             Ok(arc)
         }
-        _ => Err(()),
+        Ok(Err(e)) => Err(e),
+        Err(_) => Err(ASR_NOT_LOADED.to_string()),
     }
 }
 
@@ -113,7 +130,17 @@ pub async fn transcribe_wav(
     wav: Vec<u8>,
     task: Task,
 ) -> Option<Response> {
-    transcribe_upload(state, model, language, response_format, wav, task, false).await
+    transcribe_upload(
+        state,
+        model,
+        language,
+        response_format,
+        wav,
+        task,
+        false,
+        false,
+    )
+    .await
 }
 
 /// [`transcribe_wav`] with OpenAI-style streaming: with `stream`, the answer is server-sent events, one
@@ -123,6 +150,9 @@ pub async fn transcribe_wav(
 /// # Security
 /// Every delta passes the output content gate before it is sent, and the whole transcript is gated again before
 /// it is stored (W5-F6); a refusal ends the stream with an `error` event and nothing more is sent (CWE-200).
+///
+/// With `words` (only for `verbose_json` transcriptions), the answer also has the time of every word (DSV-50).
+#[allow(clippy::too_many_arguments)]
 pub async fn transcribe_upload(
     state: &Arc<RuntimeAppState>,
     model: &str,
@@ -131,6 +161,7 @@ pub async fn transcribe_upload(
     wav: Vec<u8>,
     task: Task,
     stream: bool,
+    words: bool,
 ) -> Option<Response> {
     let dir = find_whisper_dir(&state.models_dir, model)?;
     if stream && !matches!(response_format, "json" | "text") {
@@ -147,6 +178,14 @@ pub async fn transcribe_upload(
         return Some(err(
             StatusCode::BAD_REQUEST,
             "response-format-unsupported:use json, text, verbose_json, srt or vtt",
+            "invalid-parameter",
+        ));
+    }
+    if words && task == Task::Translate {
+        // The model aligns what it hears; translated words have no time of their own.
+        return Some(err(
+            StatusCode::BAD_REQUEST,
+            "timestamp-granularity-unsupported:a translation has no times for single words",
             "invalid-parameter",
         ));
     }
@@ -171,12 +210,11 @@ pub async fn transcribe_upload(
     // 2. Load the model once and reuse it.
     let engine = match load_asr(state, &dir, &key).await {
         Ok(e) => e,
-        Err(()) => {
-            return Some(err(
-                StatusCode::INTERNAL_SERVER_ERROR,
-                "the speech model could not be loaded",
-                "backend-unavailable",
-            ))
+        Err(e) => {
+            return Some(match crate::licence_gate::media_answer(&e) {
+                Some((status, refusal)) => err(status, &refusal, "licence-gate-refused"),
+                None => err(StatusCode::INTERNAL_SERVER_ERROR, &e, "backend-unavailable"),
+            })
         }
     };
     // 3. Transcribe.
@@ -198,7 +236,11 @@ pub async fn transcribe_upload(
     let secs = decoded.input_secs;
     let result = tokio::task::spawn_blocking(move || {
         let mut g = eng2.lock().map_err(|_| "engine-poisoned".to_string())?;
-        let t = g.run(&decoded.samples, lang.as_deref(), task, want_segments)?;
+        let t = if words {
+            g.run_words(&decoded.samples, lang.as_deref(), &mut |_| true)?
+        } else {
+            g.run(&decoded.samples, lang.as_deref(), task, want_segments)?
+        };
         Ok::<(crate::speech_asr_candle::Transcription, String, String), String>((
             t,
             g.model_sha256.clone(),
@@ -275,10 +317,46 @@ pub async fn transcribe_upload(
         .map(|(i, g)| json!({ "id": i, "start": g.start, "end": g.end, "text": g.text }))
         .collect();
     Some(match response_format {
-        "srt" => ([(axum::http::header::CONTENT_TYPE, "application/x-subrip; charset=utf-8"), (axum::http::header::X_CONTENT_TYPE_OPTIONS, "nosniff")], render_srt(&tr.segments)).into_response(),
-        "vtt" => ([(axum::http::header::CONTENT_TYPE, "text/vtt; charset=utf-8"), (axum::http::header::X_CONTENT_TYPE_OPTIONS, "nosniff")], render_vtt(&tr.segments)).into_response(),
-        "text" => ([(axum::http::header::CONTENT_TYPE, "text/plain; charset=utf-8"), (axum::http::header::X_CONTENT_TYPE_OPTIONS, "nosniff")], text).into_response(),
-        "verbose_json" => Json(json!({ "task": task_name, "language": tr.language, "duration": secs, "text": text, "segments": seg_json, "nexus_audio": nexus })).into_response(),
+        "srt" => (
+            [
+                (
+                    axum::http::header::CONTENT_TYPE,
+                    "application/x-subrip; charset=utf-8",
+                ),
+                (axum::http::header::X_CONTENT_TYPE_OPTIONS, "nosniff"),
+            ],
+            render_srt(&tr.segments),
+        )
+            .into_response(),
+        "vtt" => (
+            [
+                (axum::http::header::CONTENT_TYPE, "text/vtt; charset=utf-8"),
+                (axum::http::header::X_CONTENT_TYPE_OPTIONS, "nosniff"),
+            ],
+            render_vtt(&tr.segments),
+        )
+            .into_response(),
+        "text" => (
+            [
+                (
+                    axum::http::header::CONTENT_TYPE,
+                    "text/plain; charset=utf-8",
+                ),
+                (axum::http::header::X_CONTENT_TYPE_OPTIONS, "nosniff"),
+            ],
+            text,
+        )
+            .into_response(),
+        "verbose_json" => {
+            let mut v = json!({ "task": task_name, "language": tr.language, "duration": secs, "text": text, "segments": seg_json, "nexus_audio": nexus });
+            if words {
+                let w = tr.words.iter();
+                v["words"] = w
+                    .map(|w| json!({ "word": w.text, "start": w.start, "end": w.end }))
+                    .collect();
+            }
+            Json(v).into_response()
+        }
         _ => Json(json!({ "text": text, "nexus_audio": nexus })).into_response(),
     })
 }

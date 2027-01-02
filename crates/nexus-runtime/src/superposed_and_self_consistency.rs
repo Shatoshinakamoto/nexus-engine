@@ -1,3 +1,4 @@
+//! **Not connected (PRC-78):** no program, route or page uses this module yet; only its tests or examples do.
 // =============================================================================
 // File: crates/nexus-runtime/src/superposed_and_self_consistency.rs
 // Purpose: Complementary pure-Rust, bounded planning & voting helpers extending

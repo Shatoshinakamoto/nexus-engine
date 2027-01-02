@@ -183,13 +183,15 @@ part is refused, the answer stops there; what was allowed before it is already o
 answer is checked first and a refused one prints nothing.
 
 Since 2026-11-24, `serve` accepts the P2P-AI profile (`--profile p2p-ai`, `--p2p-token-file`, `--p2p-max-body-bytes`,
-`--p2p-max-tokens`, `--p2p-max-concurrent`; see [`p2p-ai-profile.md`](./p2p-ai-profile.md)) and adds
+`--p2p-max-tokens`, `--p2p-max-concurrent`, and `--p2p-media` for a node that takes media jobs; see
+[`p2p-ai-profile.md`](./p2p-ai-profile.md)) and adds
 `GET /api/version`, `GET /nexus/p2p/profile` (404 while the profile is off) and `POST /api/pull` (501
 `pull_unavailable` in the profile, 404 otherwise). **Changed:** `--host` must be loopback unless the profile with its
 token is on (NIST SC-7). Another address is refused at once: no folder is made and no background task starts. The line
 `listening on http://...` is printed only when the port is open.
 
-`GET /health` reports `version`, `api_version` and `build` (the `NEXUS_BUILD_COMMIT` set at compile time, else
+`GET /health` reports `version`, `api_version` and `build` (the first 12 digits of the Git
+commit it was built from; `NEXUS_BUILD_COMMIT` names it for a build without a Git folder, such as the container image; else
 `unknown`) beside the model counts, and `serve` stops gracefully on SIGTERM or Ctrl-C: it stops accepting
 connections, lets in-flight requests finish and exits with status 0 (backend ideas 12 and 59, 2026-11-24;
 `tests/graceful_shutdown.rs`).
@@ -219,7 +221,7 @@ disk. Tests: `tests/ephemeral_keeps_no_prompt.rs`, `tests/fourth_mode_ix_x_ephem
 
 HTTP management and configuration endpoints exposed on `nexus-runtime`:
 - `GET /v1/nexus/runtime/config` & `POST /v1/nexus/runtime/config`: Read or save the runtime's settings. A request with one bad value changes nothing. What a saved value does:
-  - `default_max_tokens`, `default_temperature`, `default_top_k`, `default_top_p` and `default_repetition_penalty` fill in what a request leaves out, from the next request on.
+  - `default_max_tokens`, `default_temperature`, `default_top_k`, `default_top_p` and `default_repetition_penalty` fill in what a request leaves out, from the next request on. `auto-configure` and `tune-for-device` do not change the temperature, top-k and top-p (since 2026-12-26).
   - `speculative_decoding` turns prompt-lookup drafting on or off for greedy answers from the next request on, while `NEXUS_SPECULATIVE` is not set and continuous batching is off. The answer stays the same.
   - `threads` counts from the next start, when neither `--cpu-threads` nor `NEXUS_MATVEC_THREADS` or `NEXUS_ECO=1` sets the count. `threads_set` says whether a count was saved; the count 4 in older state files does not count.
   - `active_mode` and `quality_tier` are labels in answers, and `model_size_b_hint` is the size the suggestions are made for.
@@ -245,6 +247,26 @@ not prove matching inference. The CLI's `bench` command also reports raw IDs.
 
 Building requires Rust and the workspace dependencies; serving requires a
 supported compiled `.nexus` model and sufficient memory.
+
+## Ollama and OpenAI requests
+
+Changed on 2026-12-26, so that programs written for Ollama work without changes:
+
+| Field | Rule |
+|---|---|
+| `stream` missing in `/api/chat` or `/api/generate` | The answer is a stream, as with Ollama. Send `"stream": false` for one JSON object. |
+| `num_predict` below 0 | No limit of its own; the runtime's limit of 4,096 tokens still ends the answer. |
+| `seed` missing or below 0 | A new random seed for each request. A fixed `seed` still gives the same answer again. |
+| `stop` | One text or a list. |
+| `content: null` beside `tool_calls` | Read as empty text. |
+
+- The last chunk of a streamed `/v1/chat/completions` or `/v1/completions` carries `usage`.
+- When a stream fails after its start, the last chunk has `finish_reason: "error"` and an `error` object with the reason.
+- A closed connection also stops an answer whose text the content check still holds back.
+- `POST /v1/embeddings` and `/api/embed` say in `nexus_truncated_inputs` how many inputs were longer than the model reads.
+- The receipt of a quorum (version 2) covers every vote, weight and the threshold. Receipts of version 1 covered the result only.
+- "listening on" is printed once the port is taken. A split model with a missing part is named once in the log.
+- `tune-for-device` prefers the mode you ask for when it fits, and counts ternary models with their real size.
 
 ## Limitations
 
@@ -345,6 +367,15 @@ coverage audit (`scripts/coverage-audit.py`) checks every row against the source
 | `GET` | `/v1/nexus/media/consent` | v1 nexus media consent get |
 | `POST` | `/v1/nexus/media/consent` | v1 nexus media consent post |
 | `POST` | `/v1/nexus/media/consent/revoke` | v1 nexus media consent revoke |
+| `POST` | `/v1/nexus/media/consent/spoken/start` | A sentence with random words that a person reads aloud to agree to a copy of their voice ([`media-tools.md`](./media-tools.md)). |
+| `POST` | `/v1/nexus/media/consent/spoken/finish` | Listens to the recording and keeps the consent if the sentence was spoken. |
+| `POST` | `/v1/nexus/media/consent/export` | The signed form of a consent, or of its revocation, for another computer. |
+| `POST` | `/v1/nexus/media/consent/import` | Takes a signed consent or its revocation. |
+| `GET` | `/v1/nexus/media/tools` | The media tools with their settings, and which are ready. |
+| `POST` | `/v1/nexus/media/flow/check` | Checks a flow of media tools without running it. |
+| `POST` | `/v1/nexus/media/flow/run` | Starts a flow as a job. |
+| `GET` | `/v1/nexus/media/flow/jobs/:id` | State and results of a job. |
+| `POST` | `/v1/nexus/media/flow/cancel` | Stops a job. |
 | `POST` | `/v1/nexus/media/job-check` | v1 nexus media job check |
 | `GET` | `/v1/nexus/media/generation-record` | v1 nexus generation record get |
 | `POST` | `/v1/nexus/media/generation-record` | v1 nexus generation record post |
@@ -404,7 +435,11 @@ coverage audit (`scripts/coverage-audit.py`) checks every row against the source
 | `POST` | `/v1/nexus/jobs/connector` | jobs connector post |
 | `POST` | `/v1/nexus/jobs/download` | jobs download post |
 | `POST` | `/v1/nexus/jobs/preview` | jobs preview post |
-| `POST` | `/v1/nexus/jobs/image` | jobs image post |
+| `POST` | `/v1/nexus/jobs/image` | jobs image post; an edit names its picture with `init_output_id` (a stored output) |
+| `POST` | `/v1/nexus/jobs/media-turn` | queue one media job of an assistant's message, opt-in `NEXUS_MEDIA_STUDIO=1` ([page](media-assistant-queue.md)) |
+| `GET` | `/v1/nexus/jobs/media-turn` | the media jobs of one message by number, or one job with its file ([page](media-assistant-queue.md)) |
+| `GET` | `/v1/nexus/media/recipes` | media recipes and what each one misses here, opt-in `NEXUS_MEDIA_STUDIO=1` ([page](media-recipes.md)) |
+| `POST` | `/v1/nexus/media/recipes/resolve` | the route and body for a recipe and a prompt; runs nothing ([page](media-recipes.md)) |
 | `POST` | `/v1/nexus/jobs/video` | jobs video post |
 | `POST` | `/v1/nexus/jobs/audio` | jobs audio post |
 | `POST` | `/v1/nexus/jobs/array` | jobs array post |
@@ -488,7 +523,7 @@ coverage audit (`scripts/coverage-audit.py`) checks every row against the source
 | `GET` | `/v1/nexus/runtime/config` | v1 nexus runtime config get |
 | `POST` | `/v1/nexus/runtime/config/reset` | v1 nexus runtime config reset |
 | `POST` | `/v1/nexus/format/verify` | v1 nexus format verify |
-| `GET` | `/v1/nexus/isolation` | the two isolation profiles, and in `helpers` what each helper program gets on this computer (`confined`, `not-confined` or `refused`) |
+| `GET` | `/v1/nexus/isolation` | the two isolation profiles, and in `helpers` what each helper program gets on this computer (`confined`, `not-confined` or `refused`); `signals_stay_inside` says whether a helper can signal only what it started (Linux 6.12 and later) |
 | `GET` | `/v1/nexus/api/surface` | v1 nexus api surface |
 | `POST` | `/v1/nexus/hub/lookup` | v1 nexus hub lookup |
 | `GET` | `/v1/nexus/taxonomy` | v1 nexus taxonomy |
@@ -612,6 +647,7 @@ coverage audit (`scripts/coverage-audit.py`) checks every row against the source
 | `POST` | `/v1/nexus/composites/licence-pool` | Mounted in `crates/nexus-runtime/src/server.rs` |
 | `POST` | `/v1/nexus/sweep/run` | Mounted in `crates/nexus-runtime/src/server.rs` |
 | `POST` | `/v1/nexus/sweep/stream` | Mounted in `crates/nexus-runtime/src/server.rs` |
+| `POST` | `/v1/nexus/alternatives` | Up to eight answers to one prompt, read once ([page](alternatives.md)) |
 | `POST` | `/v1/nexus/retrieval/model-defaults` | Mounted in `crates/nexus-runtime/src/server.rs` |
 | `GET` | `/v1/nexus/direct-load` | Mounted in `crates/nexus-runtime/src/server.rs` |
 | `GET` | `/v1/nexus/direct-load/models` | Mounted in `crates/nexus-runtime/src/server.rs` |
@@ -762,6 +798,25 @@ coverage audit (`scripts/coverage-audit.py`) checks every row against the source
 | `POST` | `/v1/nexus/swarm/share/list` | Mounted in `crates/nexus-runtime/src/server.rs` |
 | `POST` | `/v1/nexus/swarm/share/pack` | Mounted in `crates/nexus-runtime/src/server.rs` |
 | `GET` | `/v1/nexus/swarm/share/installed` | Mounted in `crates/nexus-runtime/src/server.rs` |
+| `GET` | `/v1/nexus/swarm/share/changes` | Mounted in `crates/nexus-runtime/src/server.rs` |
+| `GET` | `/v1/nexus/swarm/share/publishers` | Mounted in `crates/nexus-runtime/src/server.rs` |
+| `POST` | `/v1/nexus/swarm/share/publishers` | Mounted in `crates/nexus-runtime/src/server.rs` |
+| `GET` | `/v1/nexus/swarm/share/publisher` | Mounted in `crates/nexus-runtime/src/server.rs` |
+| `GET` | `/v1/nexus/swarm/share/votes` | Mounted in `crates/nexus-runtime/src/server.rs` |
+| `POST` | `/v1/nexus/swarm/share/votes` | Mounted in `crates/nexus-runtime/src/server.rs` |
+| `POST` | `/v1/nexus/swarm/share/vote` | Mounted in `crates/nexus-runtime/src/server.rs` |
+| `GET` | `/v1/nexus/swarm/share/keep` | Mounted in `crates/nexus-runtime/src/server.rs` |
+| `POST` | `/v1/nexus/swarm/share/keep` | Mounted in `crates/nexus-runtime/src/server.rs` |
+| `POST` | `/v1/nexus/swarm/share/keep/stop` | Mounted in `crates/nexus-runtime/src/server.rs` |
+| `POST` | `/v1/nexus/swarm/share/keepers` | Mounted in `crates/nexus-runtime/src/server.rs` |
+| `GET` | `/v1/nexus/swarm/share/related` | Mounted in `crates/nexus-runtime/src/server.rs` |
+| `GET` | `/v1/nexus/swarm/share/collection` | Mounted in `crates/nexus-runtime/src/server.rs` |
+| `GET` | `/v1/nexus/swarm/share/hardware` | Mounted in `crates/nexus-runtime/src/server.rs` |
+| `POST` | `/v1/nexus/swarm/share/report` | Mounted in `crates/nexus-runtime/src/server.rs` |
+| `POST` | `/v1/nexus/swarm/share/needed` | Mounted in `crates/nexus-runtime/src/server.rs` |
+| `POST` | `/v1/nexus/swarm/share/keep/help` | Mounted in `crates/nexus-runtime/src/server.rs` |
+| `POST` | `/v1/nexus/swarm/share/space` | Mounted in `crates/nexus-runtime/src/server.rs` |
+| `GET` | `/v1/nexus/swarm/share/proof` | Mounted in `crates/nexus-runtime/src/server.rs` |
 | `POST` | `/v1/nexus/swarm/share/use` | Mounted in `crates/nexus-runtime/src/server.rs` |
 | `POST` | `/v1/nexus/swarm/share/stop` | Mounted in `crates/nexus-runtime/src/server.rs` |
 | `POST` | `/v1/nexus/swarm/share/remove` | Mounted in `crates/nexus-runtime/src/server.rs` |

@@ -35,6 +35,9 @@ python3 -I scripts/real/fetch_models.py verify tiny-llama-260k
 # Media models (2026-11-28): whisper-tiny (transcription), piper-ljspeech-medium (speech voice),
 # distilbert-nsfw-text (text safety layer), vit-nsfw-image (image safety layer, pinned for the image backend).
 python3 -I scripts/real/fetch_models.py fetch whisper-tiny piper-ljspeech-medium distilbert-nsfw-text
+# DSV-55 (2026-12-26): the picture models of the media tools, enlarge (4.9 MB, BSD-3-Clause) and remove the background
+# (176 MB, Apache-2.0). They stay in the models folder itself, not in safety/.
+python3 -I scripts/real/fetch_models.py fetch realesr-general-x4v3 isnet-general-use
 # OGEC-6 (2026-12-01): parler-tts-tiny, the native in-process text-to-speech model (Apache-2.0,
 # parler-tts/parler-tts-tiny-v1, about 1 GB; no licence opt-in needed).
 python3 -I scripts/real/fetch_models.py fetch parler-tts-tiny

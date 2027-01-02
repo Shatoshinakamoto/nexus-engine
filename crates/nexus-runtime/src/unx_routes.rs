@@ -59,7 +59,7 @@ fn err_resp(status: StatusCode, msg: impl Into<String>) -> Response {
 }
 
 #[allow(clippy::result_large_err)] // RRB-071: style lint accepted, rewriting this code is out of scope for a formatting pass
-fn resolve_confined_child(base: &Path, rel: &str) -> Result<PathBuf, Response> {
+pub(crate) fn resolve_confined_child(base: &Path, rel: &str) -> Result<PathBuf, Response> {
     let trimmed = rel.trim();
     if trimmed.is_empty() || trimmed.len() > 256 {
         return Err(err_resp(
@@ -664,6 +664,8 @@ pub async fn handle_v1_nexus_isolation() -> Response {
             crate::isolation::linux_enforced(),
             crate::isolation::landlock_abi() > 0,
         ),
+        // PRC-75: false on a kernel before Linux 6.12, where a helper that was taken over could stop other programs.
+        "signals_stay_inside": crate::isolation::signals_stay_inside(),
         // Every sandbox answers "no such call" from this number on: nobody has looked at those calls yet.
         "first_unreviewed_syscall": crate::syscall_policy::FIRST_UNREVIEWED,
         "targets": {
@@ -3020,6 +3022,7 @@ async fn run_audio_transcription(
     // and the whisper.cpp raw audio body (model defaults, noted).
     let mut audio_bytes: Vec<u8> = Vec::new();
     let mut stream = false;
+    let mut words = false;
     let (model, language, response_format, format, duration, received, raw_body) =
         if lower.starts_with("multipart/form-data") {
             match crate::speech::parse_multipart_audio(&content_type, &body) {
@@ -3030,6 +3033,16 @@ async fn run_audio_transcription(
                             .fields
                             .get("stream")
                             .is_some_and(|v| v.trim().eq_ignore_ascii_case("true"));
+                        words = match crate::speech::wants_words(&upload.fields, &r) {
+                            Ok(w) => w,
+                            Err(e) => {
+                                return (
+                                    StatusCode::BAD_REQUEST,
+                                    Json(crate::speech::openai_error(&e, "invalid-parameter")),
+                                )
+                                    .into_response()
+                            }
+                        };
                         let duration = if upload.format == "wav" {
                             crate::speech::wav_duration_secs(&upload.bytes)
                         } else {
@@ -3111,6 +3124,7 @@ async fn run_audio_transcription(
             std::mem::take(&mut audio_bytes),
             task,
             stream,
+            words,
         )
         .await
         {
@@ -3449,6 +3463,11 @@ pub async fn handle_v1_nexus_media_consent_post(
     State(state): State<Arc<RuntimeAppState>>,
     Json(record): Json<crate::media_safeguards::ConsentRecord>,
 ) -> Response {
+    // SECURITY (DSV-53): a proof comes only from listening to a recording or from a signature, never from a body.
+    if record.proof.is_some() {
+        return Json(serde_json::json!({ "ok": false, "refused": "consent-proof-not-accepted" }))
+            .into_response();
+    }
     let mut ms = state.media_safety.write().await;
     match ms.consents.record(record) {
         Ok(id) => Json(serde_json::json!({ "ok": true, "id": id })).into_response(),
@@ -3476,9 +3495,19 @@ pub async fn handle_v1_nexus_media_consent_revoke(
     State(state): State<Arc<RuntimeAppState>>,
     Json(req): Json<RevokeRequest>,
 ) -> Response {
+    revoke_everywhere(&state, &req.id, &req.date).await
+}
+
+/// Revokes one consent and locks away what it allowed: outputs and training jobs. Also used when a signed revocation
+/// arrives from another computer (DSV-53).
+pub(crate) async fn revoke_everywhere(
+    state: &Arc<RuntimeAppState>,
+    id: &str,
+    date: &str,
+) -> Response {
     let revoked = {
         let mut ms = state.media_safety.write().await;
-        ms.consents.revoke(&req.id, &req.date)
+        ms.consents.revoke(id, date)
     };
     match revoked {
         Ok(()) => {
@@ -3487,20 +3516,21 @@ pub async fn handle_v1_nexus_media_consent_revoke(
             // be recalled (UNX-SR-25), and the answer says so.
             // SECURITY (UNX-SEC-18): the training jobs linked to the consent
             // are stopped and quarantined too (training_consent_link.rs).
-            let training =
-                crate::media_produce::quarantine_consent_training(&state, &req.id, &req.date).await;
-            let media =
-                crate::media_produce::quarantine_consent_outputs(&state, &req.id, &req.date).await;
+            let training = crate::media_produce::quarantine_consent_training(state, id, date).await;
+            let media = crate::media_produce::quarantine_consent_outputs(state, id, date).await;
             match (media, training) {
                 (Ok(n), Ok((jobs, _moved))) => Json(serde_json::json!({
                     "ok": true,
-                    "revoked": req.id,
+                    "revoked": id,
                     "quarantined_outputs": n,
                     "quarantined_training_jobs": jobs,
                     "note": "copies already exported cannot be recalled",
                 }))
                 .into_response(),
-                (Err(reason), _) | (_, Err(reason)) => Json(serde_json::json!({ "ok": true, "revoked": req.id, "quarantine_error": reason })).into_response(),
+                (Err(reason), _) | (_, Err(reason)) => Json(
+                    serde_json::json!({ "ok": true, "revoked": id, "quarantine_error": reason }),
+                )
+                .into_response(),
             }
         }
         Err(reason) => Json(serde_json::json!({ "ok": false, "refused": reason })).into_response(),
@@ -5243,7 +5273,7 @@ fn resolve_s2_source(models_dir: &Path, raw: &str) -> Result<PathBuf, (StatusCod
 /// imports matter, the runtime binary itself (`--sandboxed-converter-v1`) is the
 /// fallback when the sibling is missing. A self-pin is used only when the
 /// running program is `nexus-runtime` (an embedding host never pins itself).
-fn pinned_s2_converter() -> Option<(PathBuf, &'static str)> {
+pub(crate) fn pinned_s2_converter() -> Option<(PathBuf, &'static str)> {
     if let Some(v) = std::env::var_os("NEXUS_SANDBOXED_CONVERTER_BIN").filter(|v| !v.is_empty()) {
         return Some((PathBuf::from(v), "pinned"));
     }
@@ -5271,7 +5301,9 @@ fn pinned_s2_converter() -> Option<(PathBuf, &'static str)> {
 /// # Security
 /// The index is JSON (S0), capped at 16 MiB; every shard must be a plain file
 /// name (no separators, no `..`) in the index's own folder (CWE-22, CWE-400).
-fn read_s2_index(index: &Path) -> Result<(Vec<String>, serde_json::Map<String, Value>), String> {
+pub(crate) fn read_s2_index(
+    index: &Path,
+) -> Result<(Vec<String>, serde_json::Map<String, Value>), String> {
     let meta = std::fs::metadata(index).map_err(|_| "the index is unreadable".to_string())?;
     if meta.len() > 16 * 1024 * 1024 {
         return Err("the index is larger than 16 MiB".into());

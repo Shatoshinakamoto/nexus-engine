@@ -431,6 +431,8 @@ pub fn submit_voice_fine_tune_job_checked(
             req.consent_record_id.trim(),
             crate::media_safeguards::ConsentScope::VoiceCloning,
         ) {
+            // DSV-53: a spoken or signed consent covers one recording, not a training set.
+            Ok(r) if r.proof.is_some() => return Err("consent-is-for-one-recording"),
             Ok(_) => {}
             Err(e) if e.starts_with("consent-revoked") => return Err("consent-revoked"),
             Err(e) if e.starts_with("consent-scope-mismatch") => {
@@ -762,6 +764,7 @@ mod run30_tests {
             written: true,
             revoked: false,
             revoked_date: None,
+            proof: None,
         };
         let mut media = MediaSafetyState::new();
         media

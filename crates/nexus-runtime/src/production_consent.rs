@@ -339,6 +339,7 @@ mod tests {
             written: true,
             revoked: false,
             revoked_date: None,
+            proof: None,
         }
     }
 

@@ -1,0 +1,11 @@
+id: 2026-12-26_161050Z_distill-lesson_a4f105a
+verdict: invalid
+verdict_reason: Cut off from outside; to be run again with the same settings.
+passed: 0
+failed: 0
+skipped: 0
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: a4f105ab725fa5dac1eb064e325ea6463cc5fbf3
+machine: pc

@@ -1,0 +1,28 @@
+{
+  "root": "/home/user/nexus-p2p-ide",
+  "ok": false,
+  "docs_checked": 1036,
+  "sequence_dirs": [],
+  "broken_links": [
+    "docs/features/extensions.md -> ../HistoryTest/runs/2026-11-21_173347Z_core_848b60e/RUN.md",
+    "docs/features/extensions.md -> ../HistoryTest/runs/2026-11-21_173357Z_ovsx-cached_848b60e/RUN.md",
+    "docs/features/extensions.md -> ../HistoryTest/runs/2026-11-21_173412Z_ui_848b60e/RUN.md",
+    "docs/features/extensions.md -> ../HistoryTest/runs/2026-11-21_173522Z_security-scan_848b60e/RUN.md",
+    "docs/features/extensions.md -> ../HistoryTest/runs/2026-11-21_215005Z_core_fd65ba7/RUN.md",
+    "docs/features/extensions.md -> ../HistoryTest/runs/2026-11-21_215016Z_ui_fd65ba7/RUN.md",
+    "docs/features/extensions.md -> ../HistoryTest/runs/2026-11-21_215028Z_app-unit_fd65ba7/RUN.md",
+    "docs/features/extensions.md -> ../HistoryTest/runs/2026-11-21_215028Z_security-scan_fd65ba7/RUN.md",
+    "docs/features/extensions.md -> ../HistoryTest/runs/2026-11-21_231802Z_core_caf40d4/RUN.md",
+    "docs/features/extensions.md -> ../HistoryTest/runs/2026-11-21_231813Z_ui_caf40d4/RUN.md",
+    "docs/features/extensions.md -> ../HistoryTest/runs/2026-11-21_231829Z_app-unit_caf40d4/RUN.md",
+    "docs/features/extensions.md -> ../HistoryTest/runs/2026-11-21_231829Z_security-scan_caf40d4/RUN.md",
+    "docs/features/site-pages.md -> repo:core/src/agent.rs",
+    "docs/features/site-pages.md -> doc:docs/features/missions.md"
+  ],
+  "secret_locations": [],
+  "warnings": [],
+  "errors": [
+    "missing or empty root AGENTS.md",
+    "14 broken local link(s): docs/features/extensions.md -> ../HistoryTest/runs/2026-11-21_173347Z_core_848b60e/RUN.md; docs/features/extensions.md -> ../HistoryTest/runs/2026-11-21_173357Z_ovsx-cached_848b60e/RUN.md; docs/features/extensions.md -> ../HistoryTest/runs/2026-11-21_173412Z_ui_848b60e/RUN.md; docs/features/extensions.md -> ../HistoryTest/runs/2026-11-21_173522Z_security-scan_848b60e/RUN.md; docs/features/extensions.md -> ../HistoryTest/runs/2026-11-21_215005Z_core_fd65ba7/RUN.md; docs/features/extensions.md -> ../HistoryTest/runs/2026-11-21_215016Z_ui_fd65ba7/RUN.md; docs/features/extensions.md -> ../HistoryTest/runs/2026-11-21_215028Z_app-unit_fd65ba7/RUN.md; docs/features/extensions.md -> ../HistoryTest/runs/2026-11-21_215028Z_security-scan_fd65ba7/RUN.md; docs/features/extensions.md -> ../HistoryTest/runs/2026-11-21_231802Z_core_caf40d4/RUN.md; docs/features/extensions.md -> ../HistoryTest/runs/2026-11-21_231813Z_ui_caf40d4/RUN.md"
+  ]
+}
