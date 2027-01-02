@@ -84,6 +84,24 @@ database-backed: roles live in its own record store, not in folder names.
 ComfyUI's `extra_model_paths.yaml` is reported as data only; the paths it
 declares are never followed outside the scanned root (`CWE-22`).
 
+## 1.3 File headers, missing parts and Hub tags (`UNX-FMT-10`, `UNX-TAX-11`, `UNX-TAX-08`, 2026-12-26)
+
+`GET /nexus/models/explain` has two more fields. NEXUS Desktop shows both on the model card.
+
+| Field | When | Contents |
+|---|---|---|
+| `header` | whisper.cpp `.bin`, `.npy`, `.npz`, `.tflite` | `headline`, up to a dozen `facts` (`label`, `value`), and `role` when the header proves one (`asr` for Whisper). Missing when the header does not parse |
+| `part_needs` | one part of a model, such as an image decoder or a vocoder | per `capability` the list `missing`. Missing when the file completes a task on its own. LoRA files have none, because the file does not say here what kind of model it belongs to |
+
+`POST /v1/nexus/hub/lookup` returns `summary.tags`: each tag of the repository with its type (`kind`), `value` and what NEXUS
+does with it (`action`, `tag`), at most 64. `summary.runs_own_code` is true when the uploader set the tag `custom_code`; that
+tag is kept however many others there are. All of this is what the uploader says; NEXUS has not checked it.
+An answer cached before this change shows no tags until it is fetched again.
+
+Safety: only headers are read, through the same confined file handle as before. Sizes from a file never set a buffer size
+(CWE-789), offsets are checked against the file length (CWE-125, CWE-190), names inside an archive are counted and not
+shown, and all text is display-safe (CWE-79, CWE-116). Nothing is unpacked or run.
+
 ## 2. How it works
 
 ```mermaid

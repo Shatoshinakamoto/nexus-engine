@@ -72,7 +72,7 @@ pub use learner::{LearnRequest, RequestOutcome, SiteLearner, TickReport};
 /// `bad_config`, `quota_exceeded`, `too_many_sites`, `not_found`, `robots_disallowed`,
 /// `fetch_failed`, `too_large`, `timeout`, `bad_content_type`, `redirect_loop`,
 /// `redirect_out_of_scope`, `http_status`, `store`, `io`, `catdb`, `render_disabled`,
-/// `render_unavailable` (NTI-11).
+/// `render_unavailable` (NTI-11), `link_secret` (a link that carries a token, a key, a session or a signature).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct SiteLearnError(pub &'static str);
 

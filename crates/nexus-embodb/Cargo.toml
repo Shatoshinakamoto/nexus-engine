@@ -44,6 +44,11 @@ ring.workspace = true
 # already the workspace TLS provider, so no new crate enters the build).
 nexus-pq-sign.workspace = true
 
+# NXDB-101: the strict JSON reader of the nexus-database crate (`named_json`), so that a pack text means the same here
+# as in `nxdb` and in the Go reader: a struct written as a bare list is refused at every depth (CWE-436). The crate is
+# re-exported by crates/nexus-nxdb, which is the only path dependency on nexus-database in this workspace.
+nexus-nxdb.workspace = true
+
 [target.'cfg(windows)'.dependencies]
 # Owner-only ACL for the pack signing key on Windows (src/winacl.rs, CWE-732). Same =0.61.2 already in
 # Cargo.lock (tokio / mio / nexus-runtime); no new crate. Only the four API groups the module calls.
@@ -53,3 +58,6 @@ windows-sys = { version = "=0.61.2", features = ["Win32_Foundation", "Win32_Secu
 # Tests sign consent records with a fresh Ed25519 key (workspace pin).
 ring.workspace = true
 hex.workspace = true
+# NXDB-101: a test hashes a segment it rewrote, so the head it signs names the new text (workspace pin).
+sha2.workspace = true
+serde_json.workspace = true

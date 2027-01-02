@@ -1,3 +1,4 @@
+//! **Not connected (PRC-78):** no program, route or page uses this module yet; only its tests or examples do.
 // =============================================================================
 // File: crates/nexus-runtime/src/spatial_datasets.rs
 // Purpose: SPATIAL-06 (U39) — per-item license-gated manifest filter for spatial

@@ -1,3 +1,4 @@
+//! **Not connected (PRC-78):** no program, route or page uses this module yet; only its tests or examples do.
 // =============================================================================
 // File: crates/nexus-runtime/src/audio_decoder_ring.rs
 // Purpose: RCR-12 — ring of Whisper and MusicGen decoder sessions over one

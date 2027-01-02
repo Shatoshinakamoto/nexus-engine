@@ -830,7 +830,8 @@ pub fn compile_safetensors(
         quant_policy: opts.policy.to_string(),
     };
     let mut staging = NexusPayloadStaging::create(output)?;
-    let (architecture, layers, tokenizer, tally) = emit_safetensors(&st, opts, &mut staging)?;
+    let (architecture, layers, tokenizer, tally) =
+        emit_safetensors(&st, opts, NativeWeights::default(), &mut staging)?;
     let ConversionTally {
         metrics,
         total_source_bytes,
@@ -860,6 +861,7 @@ pub fn compile_safetensors(
 pub(crate) fn emit_safetensors<S: TensorSink>(
     st: &SafetensorsModel,
     opts: &CompileOptions,
+    native: NativeWeights,
     sink: &mut S,
 ) -> Result<(
     ArchitectureConfig,
@@ -876,17 +878,37 @@ pub(crate) fn emit_safetensors<S: TensorSink>(
         ..Default::default()
     };
 
-    crate::arch::check_unmapped_layer_tensors(st.tensors.iter().map(|t| t.name.as_str()))?;
+    // LTX-E31: Gemma 2 names its norms differently and stores them as `w` where the graph multiplies by `1 + w`.
+    let gemma2 = crate::arch::safetensors_family(st).as_deref() == Some("gemma2");
+    let source_name = |raw: &str| {
+        if gemma2 {
+            crate::arch::gemma2_safetensors_name(raw)
+        } else {
+            raw.to_owned()
+        }
+    };
+    let names: Vec<String> = st.tensors.iter().map(|t| source_name(&t.name)).collect();
+    crate::arch::check_unmapped_layer_tensors(names.iter().map(String::as_str))?;
     note_skipped_towers(st.tensors.iter().map(|t| t.name.as_str()));
-    for info in &st.tensors {
+    for (info, name) in st.tensors.iter().zip(&names) {
         // The native graph is text-only: vision/audio tower tensors are left out (see `is_multimodal_tower_tensor`).
         if crate::arch::is_multimodal_tower_tensor(&info.name) {
             continue;
         }
-        let (canon_name, layer_role) = canonicalize_tensor_name(&info.name);
+        let (canon_name, layer_role) = canonicalize_tensor_name(name);
+        let add_one = gemma2 && info.shape.len() == 1 && canon_name.ends_with("norm.weight");
         let in_place = match info.dtype.as_str() {
+            // A norm that changes on the way can't be read from the source file.
+            _ if add_one => None,
             "F32" => Some(NexusTensorDtype::F32),
             "F16" => Some(NexusTensorDtype::F16),
+            // NFL-3: a checkpoint whose copy does not fit in memory runs on its stored BF16 matrices.
+            "BF16"
+                if native.kquant
+                    && crate::native_weights::bf16_matrix(&canon_name, &info.shape) =>
+            {
+                Some(NexusTensorDtype::BF16)
+            }
             _ => None,
         };
         if let Some(dt) = in_place {
@@ -903,11 +925,19 @@ pub(crate) fn emit_safetensors<S: TensorSink>(
             }
         }
         let mut decoded = Vec::new();
+        let weights = if add_one {
+            // LTX-E31: this norm changes on the way (`1 + w`), so it is decoded first and never read as stored.
+            decoded = st.read_tensor_f32_by_info(info)?;
+            decoded.iter_mut().for_each(|w| *w += 1.0);
+            Weights::Numbers(&decoded)
+        } else {
+            safetensors_weights(st, info, &mut decoded)?
+        };
         let rewrite = Rewrite {
             name: canon_name,
             role: layer_role.map(|(_, r)| r),
             shape: info.shape.clone(),
-            weights: safetensors_weights(st, info, &mut decoded)?,
+            weights,
             stored_bytes: info.byte_len as u64,
         };
         push_rewritten(vec![rewrite], &info.dtype, opts, &mut tally, sink)?;
@@ -1714,12 +1744,21 @@ fn emit_encoder_gguf<S: TensorSink>(
             Some("jina-v1-en" | "modern-bert")
         )
         && !tokenizer.merges.is_empty();
-    if tokenizer.kind != "bert" && !hf_bpe {
+    // SentencePiece unigram (`t5`): the XLM-RoBERTa tokenizer of bge-m3, bge-reranker-v2-m3 and nomic-embed-text v2.
+    // It needs a score per token and the normaliser table.
+    let unigram = tokenizer.kind == "t5"
+        && tokenizer.scores.len() == tokenizer.vocab.len()
+        && tokenizer.charsmap_hex.is_some();
+    if tokenizer.kind != "bert" && !hf_bpe && !unigram {
         return Err(Error::Unsupported(format!(
-            "embedding encoder tokenizer '{}' is not supported (WordPiece 'bert', and BPE 'jina-v1-en' / \
-             'modern-bert' are)",
+            "embedding encoder tokenizer '{}' is not supported (WordPiece 'bert', BPE 'jina-v1-en' / \
+             'modern-bert', and SentencePiece unigram 't5' with scores and a character map are)",
             tokenizer.kind
         )));
+    }
+    if let Some(map) = tokenizer.charsmap_hex.as_deref().filter(|_| unigram) {
+        // SECURITY: a damaged or hostile table is refused here, not met while a request is tokenised (CWE-125).
+        crate::charsmap::decode(map)?;
     }
     let id = |key: &str| {
         gguf.get_meta(key)
@@ -2076,6 +2115,7 @@ fn default_byte_tokenizer(vocab_size: usize) -> NexusTokenizer {
         chat_renderer: None,
         chat_template: None,
         system_prompt: None,
+        charsmap_hex: None,
     }
 }
 

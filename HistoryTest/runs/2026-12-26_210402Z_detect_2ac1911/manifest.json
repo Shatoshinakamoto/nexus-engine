@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "b67dad9fb594115016bd1e755f780faf06f0a73217d75d7087136ee84b531f7a",
+   "size": 1741
+  },
+  "command.txt": {
+   "sha256": "2d0b9e6ce61911fda553d176e5aa5771fd85b213ab4165e7a0cad85b672291e3",
+   "size": 513
+  },
+  "environment.md": {
+   "sha256": "7eb3aea6158f672287a1ca5d30e4302aaac5c49ee6491ae2f8126f8297770fcf",
+   "size": 125
+  },
+  "logs/detect.log": {
+   "sha256": "f22072a93ada1d69c172f9319ba66b6584a54b56704bf983620b58b54e987c07",
+   "size": 18436
+  },
+  "logs/log.txt": {
+   "sha256": "2d0b9e6ce61911fda553d176e5aa5771fd85b213ab4165e7a0cad85b672291e3",
+   "size": 513
+  },
+  "results/summary.txt": {
+   "sha256": "abf86e2b54a8593ee4632cd15987f849bf9f0f8831e77ff7c4477bb2b00e72ae",
+   "size": 274
+  }
+ },
+ "previous": {
+  "manifest_sha256": "754d3737e87b33d7427dfd12d45573c738d94fd917da9aba898e41b1c954966b",
+  "run_id": "2026-12-26_192836Z_engine_02a6932"
+ },
+ "run": {
+  "area": "detect",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-26T21:04:03Z",
+  "commit": "2ac19118af5c72b557e2194586d7b76993b26190",
+  "count_unit": "",
+  "date_utc": "2026-12-26T21:04:02Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-26_210402Z_detect_2ac1911",
+  "kind": "other",
+  "machine": "cloud",
+  "passed": 1038,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "Audit and finish all roadmaps",
+  "shortened_logs": [],
+  "skipped": 11,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "detect",
+  "verdict": "partial",
+  "verdict_reason": "One test set was not run here"
+ },
+ "schema": 1
+}

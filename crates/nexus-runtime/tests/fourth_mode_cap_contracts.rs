@@ -10371,3 +10371,40 @@ async fn xiv_grid4_harvest_multi_teacher() {
     server.abort();
     let _ = std::fs::remove_dir_all(dir);
 }
+
+/// The numbers the runtime reports: every id in use has evidence, and test-only ids are not in use. CAP-2861 is a deep
+/// grid row that only tests run, CAP-363 has a route, CAP-045 is reached in part.
+#[test]
+fn capabilities_in_use_follow_the_reach_file() {
+    use nexus_runtime::fourth_mode_domains::{
+        capabilities_in_use, contract_verified_capabilities, verify_and_execute_capability,
+    };
+    let (used, verified) = (capabilities_in_use(), contract_verified_capabilities());
+    assert!(!used.is_empty() && used.len() < verified.len());
+    assert!(used.iter().all(|c| verified.contains_key(c)));
+    for (cap, in_use) in [(363, true), (521, true), (2861, false), (45, false)] {
+        let r = verify_and_execute_capability(cap).unwrap();
+        assert_eq!((r.contract_verified, r.in_use), (true, in_use), "CAP-{cap}");
+    }
+}
+
+/// The checklist route reports the same numbers over HTTP, and done plus partial is the number of ids with evidence.
+#[tokio::test]
+async fn checklist_route_reports_done_and_partial() {
+    use nexus_runtime::fourth_mode_domains::capabilities_in_use;
+    let (base, _dir, server) = xiv_server("checklist", false).await;
+    let (status, c) = xiv_call(
+        "GET",
+        format!("{base}/v1/nexus/capabilities/checklist"),
+        None,
+        true,
+    )
+    .await;
+    assert_eq!(status, 200, "{c}");
+    let n = |key: &str| c[key].as_u64().unwrap();
+    assert_eq!(n("done") as usize, capabilities_in_use().len());
+    assert_eq!(c["done_ids"].as_array().unwrap().len() as u64, n("done"));
+    assert_eq!(n("done") + n("partial"), n("individually_verified"));
+    assert!(n("individually_verified") <= n("total_capabilities"));
+    server.abort();
+}

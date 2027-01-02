@@ -1,0 +1,16 @@
+{
+  "root": "/home/user/nexus-database",
+  "ok": false,
+  "docs_checked": 231,
+  "sequence_dirs": [],
+  "broken_links": [
+    "docs/features/site-pages.md -> repo:crates/nxdb/src/wear.rs",
+    "docs/features/site-pages.md -> doc:docs/features/router.md"
+  ],
+  "secret_locations": [],
+  "warnings": [],
+  "errors": [
+    "missing or empty root AGENTS.md",
+    "2 broken local link(s): docs/features/site-pages.md -> repo:crates/nxdb/src/wear.rs; docs/features/site-pages.md -> doc:docs/features/router.md"
+  ]
+}

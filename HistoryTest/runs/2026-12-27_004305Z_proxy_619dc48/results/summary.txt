@@ -1,0 +1,11 @@
+id: 2026-12-27_004305Z_proxy_619dc48
+verdict: pass
+verdict_reason: not recorded
+passed: 42
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 619dc488dd865690be4d4d3ff8bf3a1318464031
+machine: cloud

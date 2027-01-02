@@ -1,3 +1,4 @@
+//! **Not connected (PRC-78):** no program, route or page uses this module yet; only its tests or examples do.
 // =============================================================================
 // File: crates/nexus-runtime/src/eval_cache.rs
 // Purpose: Tenant-isolated, digest-verified, TTL-expiring content-addressed
