@@ -1,0 +1,1 @@
+cargo clippy --workspace --all-targets -- -D warnings; cargo test -p nexus-runtime --features docconv --lib --test front_matter_stays_local --test egress_surface_audit

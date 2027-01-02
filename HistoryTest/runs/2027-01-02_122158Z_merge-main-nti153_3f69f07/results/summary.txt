@@ -1,0 +1,11 @@
+id: 2027-01-02_122158Z_merge-main-nti153_3f69f07
+verdict: pass
+verdict_reason: All checks run here pass.
+passed: 2032
+failed: 0
+skipped: 10
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 3f69f07cde9e6f2c6cfb216f960c0235c9923a79
+machine: cloud
