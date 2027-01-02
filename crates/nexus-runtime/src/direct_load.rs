@@ -345,7 +345,19 @@ pub fn list_direct_models(models_dir: &Path) -> Vec<DirectModel> {
     scan_root(models_dir, models_dir, None, &mut out);
     // NFL-5, NED-03: extra folders (`NEXUS_DIRECT_DIRS`, path-list syntax, and the setting `extra_dirs`) and the
     // Hugging Face hub cache (`NEXUS_DIRECT_HF_CACHE=1`). Both are opt-in; each root has its own containment check.
+    let lmstudio_dir = s
+        .lmstudio
+        .then(|| nexus_ollama::discover_lmstudio_dir(None))
+        .flatten();
+    let lmstudio_canon = lmstudio_dir
+        .as_deref()
+        .and_then(|d| std::fs::canonicalize(d).ok());
     for root in extra_roots() {
+        if let Some(ref lm_canon) = lmstudio_canon {
+            if std::fs::canonicalize(&root).ok().as_ref() == Some(lm_canon) {
+                continue;
+            }
+        }
         scan_root(&root, &root, Some("dir"), &mut out);
     }
     if let Some(hub) = hf_cache_root() {
@@ -380,28 +392,25 @@ pub fn list_direct_models(models_dir: &Path) -> Vec<DirectModel> {
             }
         }
     }
-    if s.lmstudio {
-        if let Some(dir) = nexus_ollama::discover_lmstudio_dir(None) {
-            for m in nexus_ollama::list_lmstudio_models(&dir).unwrap_or_default() {
-                if m.kind == nexus_ollama::LmStudioKind::Projector {
-                    continue;
-                }
-                // Shards 2..N of a split set load with shard 1; listing them would offer models that cannot open.
-                let fname = m.path.file_name().and_then(|n| n.to_str()).unwrap_or("");
-                if nexus_ollama::big_model::parse_split_name(fname)
-                    .is_some_and(|(_, idx, _)| idx != 1)
-                {
-                    continue;
-                }
-                out.push(DirectModel {
-                    name: slug("lmstudio", &m.id),
-                    source: DirectSource::Lmstudio,
-                    label: m.id.clone(),
-                    size_bytes: m.size_bytes,
-                    path: m.path.clone(),
-                    licence_text: None,
-                });
+    if let Some(dir) = lmstudio_dir {
+        for m in nexus_ollama::list_lmstudio_models(&dir).unwrap_or_default() {
+            if m.kind == nexus_ollama::LmStudioKind::Projector {
+                continue;
             }
+            // Shards 2..N of a split set load with shard 1; listing them would offer models that cannot open.
+            let fname = m.path.file_name().and_then(|n| n.to_str()).unwrap_or("");
+            if nexus_ollama::big_model::parse_split_name(fname).is_some_and(|(_, idx, _)| idx != 1)
+            {
+                continue;
+            }
+            out.push(DirectModel {
+                name: slug("lmstudio", &m.id),
+                source: DirectSource::Lmstudio,
+                label: m.id.clone(),
+                size_bytes: m.size_bytes,
+                path: m.path.clone(),
+                licence_text: None,
+            });
         }
     }
     out.sort_by(|a, b| a.name.cmp(&b.name));
@@ -503,6 +512,12 @@ const MAX_SUBFOLDER_DEPTH: u8 = 2;
 /// Security: depth-capped (`MAX_SUBFOLDER_DEPTH`) and count-capped (`MAX_LISTED`), so a folder link loop or a huge
 /// tree cannot make listing unbounded (CWE-400, CWE-835); every entry must still resolve inside `containment`
 /// (CWE-59, CWE-22).
+/// True when `dir` looks like an Ollama model store root (`manifests/` + `blobs/` subdirectories).
+/// Scanning raw `blobs/` creates bogus `dir--blobs__sha256-...` aliases for unreferenced/projector blobs.
+fn is_ollama_store(dir: &Path) -> bool {
+    dir.join("manifests").is_dir() && dir.join("blobs").is_dir()
+}
+
 fn scan_dir(
     dir: &Path,
     containment: &Path,
@@ -511,6 +526,9 @@ fn scan_dir(
     depth: u8,
     out: &mut Vec<DirectModel>,
 ) {
+    if depth == 0 && is_ollama_store(dir) {
+        return;
+    }
     let joined = |name: &str| -> String {
         if sub.is_empty() {
             name.to_string()
@@ -2203,5 +2221,32 @@ mod tests {
         assert_eq!(items.len(), 1);
         assert_eq!(items[0].name, "lmstudio--p__r__m.gguf");
         let _ = std::fs::remove_dir_all(&tmp);
+    }
+
+    #[test]
+    fn scan_root_skips_ollama_store_and_lists_normal_gguf_folder() {
+        let base = std::env::temp_dir().join(format!("scan-ollama-skip-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&base);
+        let ollama_root = base.join("ollama-store");
+        std::fs::create_dir_all(ollama_root.join("manifests")).unwrap();
+        let blobs = ollama_root.join("blobs");
+        std::fs::create_dir_all(&blobs).unwrap();
+        std::fs::write(blobs.join("sha256-deadbeef"), b"GGUF\x03\x00\x00\x00").unwrap();
+        let mut ollama_out = Vec::new();
+        scan_root(&ollama_root, &ollama_root, Some("dir"), &mut ollama_out);
+        assert!(
+            ollama_out.is_empty(),
+            "Ollama store root must not emit dir-- blobs entries, got {:?}",
+            ollama_out.iter().map(|m| &m.name).collect::<Vec<_>>()
+        );
+
+        let normal_root = base.join("normal-gguf");
+        std::fs::create_dir_all(&normal_root).unwrap();
+        std::fs::write(normal_root.join("m.gguf"), b"GGUF\x03\x00\x00\x00").unwrap();
+        let mut normal_out = Vec::new();
+        scan_root(&normal_root, &normal_root, Some("dir"), &mut normal_out);
+        assert_eq!(normal_out.len(), 1);
+        assert_eq!(normal_out[0].name, "dir--m");
+        let _ = std::fs::remove_dir_all(&base);
     }
 }

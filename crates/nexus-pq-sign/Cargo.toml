@@ -25,8 +25,6 @@ ring.workspace = true
 # Key ids (SHA-256, FIPS 180-4) and hex encoding.
 sha2.workspace = true
 hex.workspace = true
-# The three post-quantum envelope fields (serde derive, strict field names).
-serde.workspace = true
 
 [target.'cfg(unix)'.dependencies]
 # geteuid() for the key owner check (same pin nexus-runtime uses).

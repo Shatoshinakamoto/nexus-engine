@@ -48,7 +48,7 @@ explicitly PLANNED scopes need docs and are labeled as not yet tested.
 | F-37 | Merge, Fuse & Quantize Conversion Tooling (`crates/nexus-runtime`, `research/`) | UNX-P0..P9 (code merged; real-run verification PLANNED) | `docs\qa\real-run\README.md` | `planned; no test yet` | 5 |
 | F-38 | UNX Desktop Hand-over Surfaces (`claude-ui`, `claude-rust`) | UNX-P0..P9 (code merged; real-run verification PLANNED) | `docs\qa\real-run\README.md` | `planned; no test yet` | 12 |
 
-**Features tracked:** 38 · **HTTP routes:** 624 (`86` proxy + `538` runtime) · **CLI commands:** 13
+**Features tracked:** 38 · **HTTP routes:** 645 (`86` proxy + `559` runtime) · **CLI commands:** 13
 
 ## HTTP surface (`crates/nexus-proxy/src/server.rs`)
 
@@ -382,6 +382,27 @@ explicitly PLANNED scopes need docs and are labeled as not yet tested.
 | `POST /v1/nexus/black-hole/self-cost` | yes |
 | `POST /v1/nexus/fair-economics/check` | yes |
 | `GET /v1/nexus/kv-umfs/consent` | yes |
+| `POST /v1/nexus/square-gate/evaluate` | yes |
+| `POST /v1/nexus/engine/conformance` | yes |
+| `POST /v1/nexus/approval-surface/audit` | yes |
+| `POST /v1/nexus/diff-explain/outline` | yes |
+| `POST /v1/nexus/wait-dag/select` | yes |
+| `POST /v1/nexus/external-models/audit` | yes |
+| `POST /v1/nexus/conversion-fidelity/evaluate` | yes |
+| `POST /v1/nexus/wait-dag/plan` | yes |
+| `POST /v1/nexus/wait-dag/validate-state` | yes |
+| `GET /v1/nexus/engine/info` | yes |
+| `POST /v1/nexus/engine/benchmark-tag` | yes |
+| `POST /v1/nexus/gemini/translate` | yes |
+| `POST /v1/nexus/openrouter/validate-catalog` | yes |
+| `POST /v1/nexus/safety/broad-screen-eval` | yes |
+| `POST /v1/nexus/frontmatter/ground-signers` | yes |
+| `POST /v1/nexus/wait-dag/live-step` | yes |
+| `POST /v1/nexus/wait-dag/live-wake` | yes |
+| `POST /v1/nexus/wait-dag/mcp-call` | yes |
+| `POST /v1/nexus/resilience/repro-capsule` | yes |
+| `POST /v1/nexus/resilience/canary-probe` | yes |
+| `POST /v1/nexus/openlife/controller-evaluate` | yes |
 | `POST /v1/nexus/slices/plan` | yes |
 | `POST /v1/nexus/gpu/tensors` | yes |
 | `POST /v1/nexus/updates/pack` | yes |
@@ -704,4 +725,4 @@ explicitly PLANNED scopes need docs and are labeled as not yet tested.
 
 ## Result
 
-**Every scope documented** — 38 features; implemented scopes have test references, planned scopes are labeled, 624 routes and 13 CLI commands documented.
+**Every scope documented** — 38 features; implemented scopes have test references, planned scopes are labeled, 645 routes and 13 CLI commands documented.

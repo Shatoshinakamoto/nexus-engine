@@ -48,6 +48,7 @@ pub mod anomaly_audit;
 /// Batch 631: Anthropic Python->Rust anti-Goodhart shadow-parity promotion gate.
 pub mod anti_goodhart;
 pub mod api_surface;
+pub mod approval_surface_audit;
 /// RCR-12: round-robin Whisper/MusicGen decoder session ring with condition epoch tracking.
 pub mod audio_decoder_ring;
 pub mod audio_musicgen_candle;
@@ -68,19 +69,29 @@ pub mod batch632_routes;
 /// Batch 633: management-gated HTTP routes for `NEXUS-UMFS-v1`, opt-in AGPL-3.0 `Heretic` CLI & 3-axis HW matrix.
 pub mod batch633_routes;
 pub mod batch634_routes;
+pub mod batch637_routes;
 pub mod batch_width;
 /// Batch 635: Black-Hole Whitepaper v5 stock/flow, log-space `MTTDL`, and `I(B, T)` roofline.
 pub mod black_hole_cost;
 /// LRN-10 / EMB-9 / EMB-12: error clustering, blackboard hypotheses, and test/license-gated clichés.
 pub mod blackboard_cliche;
+/// Batch 641 (`NTI-87`, `NTI-132`, `NTI-133`, `NTI-134`): relative URL resolver (`CWE-918`), loop/cycle guards, post-navigation look requirement, and menu/`More` site-map expander.
+pub mod browser_agent_loop_guards;
 /// 3DCAD-01 / 3DCAD-02 (U36): clean-room SAM 3D, generative 3D, parametric CAD/BIM registry & validator.
 pub mod cad_3d_interchange;
+/// Wave 2 (`CAP-7064..7839`): Merkle-CRDT `.nxdataset`, signed `.nxskill`, and `.nxbundle` tombstones coupled to O(1) Mamba-2/SSM state slots.
+pub mod cap_mamba_capsule_sneakernet;
+/// Wave 2 (`CAP-14902..16835`): route invariant matrix (deterministic replay lock, `NEXUS-Wire v1`, sanitized errors, 128-probe canary, `<2ms` QoS yield).
+pub mod cap_route_invariants_matrix;
+/// Wave 2 (`CAP-1638..1694`, `CAP-1842/1845/1847/1853/1855`): pure-Rust SEG 6 DMA-BUF descriptors, provenance, SLA, savepoints, canary fallback, and proprioception.
+pub mod cap_seg6_dmabuf_ingestion;
 pub mod capability_graph;
 pub mod capability_router;
 pub mod classical_quantum_math;
 pub mod cogentic;
 pub mod colibri_northpole_scheduler;
 pub mod connector_native;
+pub mod diff_explain_outline;
 /// ABLT-01 (Section A-5a): closed-form orthogonal direction projection math (library, no caller yet).
 pub mod direction_ablate;
 /// U42 (PACK-02): declarative 8-domain x 5-hardware starter pack registry grounded in native_mcp_registry.
@@ -88,20 +99,31 @@ pub mod domain_packs;
 /// U42 (PACK-02/03): declarative domain starter packs and dynamic custom pack loader.
 pub mod dynamic_pack_loader;
 pub mod dynamic_slicing_and_tokens;
+/// Batch 640 (`SWP-W1/W2/W3/W5`): calibrated CALM early-exit, LayerSkip verify contract, MoD budget cap & `FLM-05` 1 GiB-floor prefetch planner.
+pub mod early_exit_and_prefetch;
 pub mod ecosystem_interop_and_mesh;
 /// ALR-3: fail-closed external engine launch-spec allow-list validator (library, no caller yet).
 pub mod engine_allowlist;
+pub mod engine_conformance;
+pub mod engine_info_and_catalog;
+/// Engine Wave 4: pure-Rust offline contracts for the 7 `docs/track2/*` specs (model cap schema, repair ledger, learning policy, cross-surface denials, temporal entities).
+pub mod engine_wave4_track2_contracts;
+/// Batch 639: bounded fingerprint error buckets (`LRN-10`), test-gated blackboard controller (`EMB-9`),
+/// and passing-test-receipt cliché library (`EMB-12`), complementing `blackboard_cliche`.
+pub mod error_cluster_and_blackboard;
 /// Batch 630: tenant-isolated SHA-256 content-addressed evaluation cache.
 pub mod eval_cache;
 /// Evidence-Before-Done gate (roadmap D08): fail-closed verifier that a "done" claim is backed by
 /// real, freshness-bounded, hash-verified evidence before it may be reported as done.
 pub mod evidence_gate;
+pub mod external_model_audit;
 /// Batch 635: Black-Hole Whitepaper v6 fair-corridor economics and `HHI` concentration guard.
 pub mod fair_econ;
 /// MDC-15 / MDC-SR-7: farm pipeline placement, spot-check and fall-back decisions (library, no caller yet).
 pub mod farm_placement;
 /// OGEC-8: rectified-flow Euler/midpoint schedule and DiT token-skipping budget gate.
 pub mod flow_matching_schedule;
+pub mod frontmatter_and_screen_helpers;
 /// Full-stack Axum HTTP endpoints & atomic disk persistence for UACL, decentralized diagnostics,
 /// JARVIS/OpenSky, bandwidth physics, privacy broker opt-out, and OpenBot/NuboBot staff.
 pub mod fullstack_ecosystem_routes;
@@ -136,6 +158,8 @@ pub mod native_mcp_registry;
 /// NMCP-02 (U37): token-budgeted deferred `mcp.search_tools` schema loader.
 pub mod native_mcp_schema_loader;
 pub mod northpole_colibri_v2;
+/// Batch 641 (`NTI-107`, `NTI-114`, `NTI-146`, `NTI-148`): heading-weighted section ranker, sentence-level BM25 within 6-passage budget, and strict citation attacher.
+pub mod notebook_retrieval_bm25;
 /// MDC-3 / CCR-1: NUMA-aware worker-pool planner with P/E-core split (library, no caller yet).
 pub mod numa_pools;
 /// UNX-RUN-14 `nx:ocr`: native text recognition for image-only document pages (TrOCR).
@@ -159,8 +183,14 @@ pub mod os_ram_probe;
 /// Batch 630: offline version-pinned `llms.txt` sheets and SPEC2PROJ affected-test DAG mapper.
 pub mod pack_llms_txt;
 pub mod polyglot_p2p_and_dreaming;
+/// Batch 641 (`NTI-54`, `NTI-93`, `NTI-106`): hybrid `Ed25519 + ML-DSA-65` versioned signature envelope & `X25519 + ML-KEM-768` handshake capability validator.
+pub mod pq_artifact_envelope;
 pub mod privacy_broker_optout;
 pub mod prompt_framing;
+/// Batch 639: pure-Rust RAPTOR clustering (`SWP-R4`), Adaptive-RAG selector (`SWP-C8`),
+/// sanitized HyDE prompt builder (`SWP-R2`), and two-hop bridge stop evaluator (`SWP-R10`),
+/// complementing `sweep_plus`.
+pub mod raptor_and_adaptive_rag;
 /// Batch 631: Rattle-inspired `requires`/`ensures` leaf invariant descriptor validator.
 pub mod rattle_contract;
 pub mod rewind_fork_repair;
@@ -183,10 +213,16 @@ pub mod spatial_eval;
 /// U42 (PACK-04): SPEC2PROJ Markdown-only to acyclic task DAG planner and file-ownership verifier.
 pub mod spec_to_project;
 pub mod speculative_branch;
+pub mod square_gate;
+/// Batch 639: request-level superposed draft planner (`RTM-13`), deterministic k-way
+/// self-consistency vote (`SWP-R7`), and per-token log-prob stop rule (`SWP-R8`).
+pub mod superposed_and_self_consistency;
 /// RTM-13: superposed drafts cost gate and KV-budget planner (library, no caller yet).
 pub mod superposed_drafts;
 /// Batch 630: H100/B200 confidential GPU TEE serving profile validator.
 pub mod tee_profile;
+/// Batch 640 (`NTI-9`, `NTI-12`): usage-based tool shortlist pruner, 3-confirmation micro-skill gate & bounded agency-agents roster parser/router.
+pub mod tool_pruning_and_roster;
 /// Batch 631: opt-in Blood/FTLC toolchain catalog and dual-compiler release gate.
 pub mod toolchain_catalog;
 pub mod uacl_opt_in;
@@ -202,12 +238,17 @@ pub mod video_zero;
 pub mod wait_board;
 /// U40 (WAIT-01..05): native MCP tool schemas and session-isolated dispatcher for `WaitBoard`.
 pub mod wait_board_mcp;
+/// Wave N2+N3 (`WAIT-06..10`, `NXH-PROD-03/04`, `NXH-ENT-03`): live non-interrupting parallel `WaitDAG` coordinator, physics telemetry & `NTI-69` card verifier.
+pub mod wait_dag_live_executor;
+pub mod wait_dag_scheduler;
 /// U40 / U42 (WAIT-02..05, PACK-02..04): management-token-gated HTTP routes for waits, starter packs, and SPEC2PROJ.
 pub mod wait_pack_routes;
 /// RCR-9: draft-only width sub-model head/FFN mask planner (library, no caller yet).
 pub mod width_submodel;
 /// RTM-15: assembly-line workflow stations with Little's Law WIP sizing (library, no caller yet).
 pub mod workflow_stations;
+/// Batch 640 (`WFR-1/2/5/7`): canonical workflow-v1 ledger transitions, signed worker lease verification & tenant-isolated artifact verifier.
+pub mod workflow_v1_runtime;
 // Rubik's Cube runtime: layer-slice lattice and tiles (RCR-1, docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md).
 pub mod cube;
 // Cube scheduler: ring (mode A) and work-stealing (mode B) over layer slices (RCR-2).
@@ -664,6 +705,8 @@ pub mod training_consent_link;
 pub mod unx_routes;
 pub mod video_audio_backend;
 // Fourth mode private knowledge mesh HTTP API (CAP-537/538), opt-in via <models_dir>/.nexus-mesh/nexus-mesh.toml.
+/// Wave N4: management-gated HTTP routes for live `WaitDAG` MCP, repro capsules, canary demotion & OpenLife.
+pub mod batch639_routes;
 /// NBS-47: the smallest installed model that meets a minimum benchmark score on this computer (opt-in route).
 pub mod bench_pick;
 /// Benchmark records between peers over community sessions (network benchmark scoring, NBS-34).
@@ -732,6 +775,10 @@ pub mod voice_cascade;
 /// `UNX-RUN-07`: runs the voice cascade (speech in -> language model -> speech out) with the served backends.
 pub mod voice_cascade_run;
 pub mod voice_clone_worker;
+/// Wave N4 (`WAIT-06..10`): native MCP schemas and dispatcher for non-interrupting `WaitDAG` v2.
+pub mod wait_dag_mcp;
+/// Wave N3 (`NXH-PROD-02/05/06`, `NXH-CON-06`): 40h fault soak, redacted `.nxcapsule`, canary demotion & OpenLife safety.
+pub mod wave_n3_resilience_openlife;
 
 pub use cube::{plan_layer_slices, CubeTile, LayerSlice, MAX_LAYER_SLICES};
 pub use cube_sched::{CubeConfig, CubeMode, CubeOutcome, CubeScheduler, CubeStats, SliceWork};

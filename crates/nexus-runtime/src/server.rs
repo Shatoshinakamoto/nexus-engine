@@ -1865,6 +1865,7 @@ const MANAGEMENT_READ_EXACT: &[&str] = &[
     "/v1/nexus/heretic/descriptor",
     "/v1/nexus/kv-umfs/consent",
     "/v1/nexus/storage/audit-policy",
+    "/v1/nexus/engine/info",
 ];
 
 /// Management route families for writes (`UNX-API-06`). Since 2026-12-26 every write is management by default, so a new
@@ -1999,6 +2000,9 @@ const MANAGEMENT_PREFIXES: &[&str] = &[
     "/v1/nexus/open-knowledge/",
     // U40 / U42: management-gated wait timers, dynamic pack validation, and SPEC2PROJ DAG planning.
     "/v1/nexus/waits/",
+    "/v1/nexus/wait-dag/",
+    "/v1/nexus/resilience/",
+    "/v1/nexus/openlife/",
     "/v1/nexus/packs/",
     "/v1/nexus/spec2proj/",
     "/v1/nexus/speculative/preview",
@@ -3342,6 +3346,133 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
                 .layer(DefaultBodyLimit::max(
                     crate::batch634_routes::MAX_BATCH635_BODY_BYTES,
                 )),
+        )
+        .route(
+            "/v1/nexus/square-gate/evaluate",
+            post(crate::batch637_routes::handle_square_gate_evaluate).layer(DefaultBodyLimit::max(
+                crate::batch637_routes::MAX_BATCH637_BODY_BYTES,
+            )),
+        )
+        .route(
+            "/v1/nexus/engine/conformance",
+            post(crate::batch637_routes::handle_engine_conformance).layer(DefaultBodyLimit::max(
+                crate::batch637_routes::MAX_BATCH637_BODY_BYTES,
+            )),
+        )
+        .route(
+            "/v1/nexus/approval-surface/audit",
+            post(crate::batch637_routes::handle_approval_surface_audit).layer(
+                DefaultBodyLimit::max(crate::batch637_routes::MAX_BATCH637_BODY_BYTES),
+            ),
+        )
+        .route(
+            "/v1/nexus/diff-explain/outline",
+            post(crate::batch637_routes::handle_diff_explain_outline).layer(DefaultBodyLimit::max(
+                crate::batch637_routes::MAX_BATCH637_BODY_BYTES,
+            )),
+        )
+        .route(
+            "/v1/nexus/wait-dag/select",
+            post(crate::batch637_routes::handle_wait_dag_select).layer(DefaultBodyLimit::max(
+                crate::batch637_routes::MAX_BATCH637_BODY_BYTES,
+            )),
+        )
+        // Batch 638: external model containment, UNX-QA-12 fidelity, WaitDAG planner,
+        // ALR-1/ALR-8 engine info & tagging, NTI-99/125 translators, NTI-150/151/154 helpers.
+        .route(
+            "/v1/nexus/external-models/audit",
+            post(crate::batch637_routes::handle_external_model_audit).layer(DefaultBodyLimit::max(
+                crate::batch637_routes::MAX_BATCH637_BODY_BYTES,
+            )),
+        )
+        .route(
+            "/v1/nexus/conversion-fidelity/evaluate",
+            post(crate::batch637_routes::handle_conversion_fidelity_evaluate).layer(
+                DefaultBodyLimit::max(crate::batch637_routes::MAX_BATCH637_BODY_BYTES),
+            ),
+        )
+        .route(
+            "/v1/nexus/wait-dag/plan",
+            post(crate::batch637_routes::handle_wait_dag_plan).layer(DefaultBodyLimit::max(
+                crate::batch637_routes::MAX_BATCH637_BODY_BYTES,
+            )),
+        )
+        .route(
+            "/v1/nexus/wait-dag/validate-state",
+            post(crate::batch637_routes::handle_wait_dag_validate_state).layer(
+                DefaultBodyLimit::max(crate::batch637_routes::MAX_BATCH637_BODY_BYTES),
+            ),
+        )
+        .route(
+            "/v1/nexus/engine/info",
+            get(crate::batch637_routes::handle_engine_info),
+        )
+        .route(
+            "/v1/nexus/engine/benchmark-tag",
+            post(crate::batch637_routes::handle_benchmark_matrix_tag).layer(DefaultBodyLimit::max(
+                crate::batch637_routes::MAX_BATCH637_BODY_BYTES,
+            )),
+        )
+        .route(
+            "/v1/nexus/gemini/translate",
+            post(crate::batch637_routes::handle_gemini_translate).layer(DefaultBodyLimit::max(
+                crate::batch637_routes::MAX_BATCH637_BODY_BYTES,
+            )),
+        )
+        .route(
+            "/v1/nexus/openrouter/validate-catalog",
+            post(crate::batch637_routes::handle_openrouter_validate_catalog).layer(
+                DefaultBodyLimit::max(crate::batch637_routes::MAX_BATCH637_BODY_BYTES),
+            ),
+        )
+        .route(
+            "/v1/nexus/safety/broad-screen-eval",
+            post(crate::batch637_routes::handle_broad_screen_eval).layer(DefaultBodyLimit::max(
+                crate::batch637_routes::MAX_BATCH637_BODY_BYTES,
+            )),
+        )
+        .route(
+            "/v1/nexus/frontmatter/ground-signers",
+            post(crate::batch637_routes::handle_frontmatter_ground_signers).layer(
+                DefaultBodyLimit::max(crate::batch637_routes::MAX_BATCH637_BODY_BYTES),
+            ),
+        )
+        // Batch 639 (Wave N4): live WaitDAG v2 MCP execution, repro capsules, canary demotion & OpenLife.
+        .route(
+            "/v1/nexus/wait-dag/live-step",
+            post(crate::batch639_routes::handle_wait_dag_live_step).layer(DefaultBodyLimit::max(
+                crate::batch639_routes::MAX_BATCH639_BODY_BYTES,
+            )),
+        )
+        .route(
+            "/v1/nexus/wait-dag/live-wake",
+            post(crate::batch639_routes::handle_wait_dag_live_wake).layer(DefaultBodyLimit::max(
+                crate::batch639_routes::MAX_BATCH639_BODY_BYTES,
+            )),
+        )
+        .route(
+            "/v1/nexus/wait-dag/mcp-call",
+            post(crate::batch639_routes::handle_wait_dag_mcp_call).layer(DefaultBodyLimit::max(
+                crate::batch639_routes::MAX_BATCH639_BODY_BYTES,
+            )),
+        )
+        .route(
+            "/v1/nexus/resilience/repro-capsule",
+            post(crate::batch639_routes::handle_resilience_repro_capsule).layer(
+                DefaultBodyLimit::max(crate::batch639_routes::MAX_BATCH639_BODY_BYTES),
+            ),
+        )
+        .route(
+            "/v1/nexus/resilience/canary-probe",
+            post(crate::batch639_routes::handle_resilience_canary_probe).layer(
+                DefaultBodyLimit::max(crate::batch639_routes::MAX_BATCH639_BODY_BYTES),
+            ),
+        )
+        .route(
+            "/v1/nexus/openlife/controller-evaluate",
+            post(crate::batch639_routes::handle_openlife_evaluate).layer(DefaultBodyLimit::max(
+                crate::batch639_routes::MAX_BATCH639_BODY_BYTES,
+            )),
         )
         // Desktop parity part 2 (2026-12-01, desktop_task_routes.rs): command-line-only tools as polled tasks.
         .route(
