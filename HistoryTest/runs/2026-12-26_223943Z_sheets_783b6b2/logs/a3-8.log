@@ -1,0 +1,127 @@
+warning: unused workspace dependency `nexus-ir`
+  --> Cargo.toml:96:1
+   |
+96 | nexus-ir = { path = "crates/nexus-ir" }
+   | ^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_dependencies` is set to `warn` by default
+help: consider removing the workspace dependency `nexus-ir`
+warning: unused workspace dependency `nexus-proxy`
+  --> Cargo.toml:95:1
+   |
+95 | nexus-proxy = { path = "crates/nexus-proxy" }
+   | ^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `nexus-proxy`
+warning: unused field `authors` in `workspace.package`
+  --> Cargo.toml:88:1
+   |
+88 | authors = ["NEXUS Engine Contributors"]
+   | ^^^^^^^
+   |
+   = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
+help: consider removing the field `workspace.package.authors`
+warning: workspace (manifest) generated 3 warnings
+   Compiling nexus-runtime v0.1.0 (/home/user/nexus-engine/crates/nexus-runtime)
+    Finished `test` profile [unoptimized] target(s) in 24.24s
+     Running tests/tag_routes.rs (target/debug/build/nexus-runtime/4cb99b19f0219f22/out/tag_routes-4cb99b19f0219f22)
+
+running 1 test
+test tag_routes_are_additive_confined_and_path_free ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.17s
+
+     Running tests/telemetry_recent_tail.rs (target/debug/build/nexus-runtime/786c74784ac8a30c/out/telemetry_recent_tail-786c74784ac8a30c)
+
+running 1 test
+test recent_route_and_tail ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s
+
+     Running tests/tool_share_flow.rs (target/debug/build/nexus-runtime/40f925be0fbd23ea/out/tool_share_flow-40f925be0fbd23ea)
+
+running 1 test
+test share_runs_readonly_calls_asks_for_write_calls_and_refuses_the_rest ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.27s
+
+     Running tests/twil_dbrt_parity_real.rs (target/debug/build/nexus-runtime/9b25efc586cfacf5/out/twil_dbrt_parity_real-9b25efc586cfacf5)
+
+running 3 tests
+test other_chatml_prompt_matches_its_template ... ignored, needs NEXUS_CHAT_GGUF (any GGUF with a ChatML template; only its metadata is read)
+test twil_chat_prompt_matches_its_template ... ignored, needs NEXUS_TWIL_GGUF (real TwIL-8B GGUF; only its metadata is read)
+test twil_gguf_and_dbrt_logits_are_bit_identical ... ignored, needs NEXUS_TWIL_GGUF and NEXUS_TWIL_DBRT (real TwIL-8B files, ~9 GB RAM each, loaded one at a time)
+
+test result: ok. 0 passed; 0 failed; 3 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/unified_loader.rs (target/debug/build/nexus-runtime/97068d916ed08e33/out/unified_loader-97068d916ed08e33)
+
+running 2 tests
+test one_entry_point_opens_both_kinds_and_refuses_the_rest ... ok
+test http_routes_use_the_magic_not_the_name ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.12s
+
+     Running tests/vad_real_speech.rs (target/debug/build/nexus-runtime/d5ccb45c3bac6dbe/out/vad_real_speech-d5ccb45c3bac6dbe)
+
+running 2 tests
+test vad_on_real_recorded_speech ... ok
+test vad_route_answers_segments_and_refuses_bad_input ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s
+
+     Running tests/vision_native.rs (target/debug/build/nexus-runtime/f0f990c27af25f3b/out/vision_native-f0f990c27af25f3b)
+
+running 4 tests
+test real_gemma3_block_exactness_and_image_tokens ... ok
+test text_only_model_refuses_pictures_and_bad_input_is_refused ... ok
+test causal_embedding_block_equals_token_by_token ... ok
+test bidirectional_block_differs_only_when_longer_than_one ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+
+     Running tests/vision_pixtral_real.rs (target/debug/build/nexus-runtime/b0a28619f949bd01/out/vision_pixtral_real-b0a28619f949bd01)
+
+running 1 test
+test pixtral_matches_reference_and_reads_a_picture ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/vision_qwen25vl_real.rs (target/debug/build/nexus-runtime/89caa9e2b7dac124/out/vision_qwen25vl_real-89caa9e2b7dac124)
+
+running 1 test
+test qwen25vl_matches_reference_and_reads_pictures ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/vision_qwen2vl_real.rs (target/debug/build/nexus-runtime/55eac4f1d4742873/out/vision_qwen2vl_real-55eac4f1d4742873)
+
+running 2 tests
+test soft_tokens_and_logits_match_the_reference ... ok
+test qwen2vl_reads_pictures_natively ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/vision_qwen3vl_real.rs (target/debug/build/nexus-runtime/e66ae7f49007d815/out/vision_qwen3vl_real-e66ae7f49007d815)
+
+running 1 test
+test qwen3vl_matches_reference_and_reads_pictures ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/vision_smolvlm_real.rs (target/debug/build/nexus-runtime/fdbec00b1c61cc29/out/vision_smolvlm_real-fdbec00b1c61cc29)
+
+running 2 tests
+test soft_tokens_match_the_reference ... ok
+test smolvlm_reads_pictures_natively ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/voice_clone_real.rs (target/debug/build/nexus-runtime/6e1587bc365bea73/out/voice_clone_real-6e1587bc365bea73)
+
+running 2 tests
+test voice_clone_on_real_speech_is_consent_gated_and_measured ... ok
+test the_route_refuses_honestly_without_workers_and_rejects_bad_fields ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+

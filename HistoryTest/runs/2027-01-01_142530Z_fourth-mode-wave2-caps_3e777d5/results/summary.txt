@@ -1,0 +1,11 @@
+id: 2027-01-01_142530Z_fourth-mode-wave2-caps_3e777d5
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 4
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 1.5
+commit: 3e777d527069be2f7423207cb70b40284eb0afd6
+machine: pc

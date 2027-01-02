@@ -213,6 +213,10 @@ The purpose of the naive arm is an isolated **research control** with synthetic 
 
 The ambitious possibility is a system whose improvements are **inspectable, attributable and reversible where technically possible**, with a memory of failure modes and independent challenge rather than blind self-training. Whether the combination materially reduces hallucinations or degradation remains an experimental question.
 
+### Implementation status (Engine Wave 4 audit, 2027-01-01)
+
+Pure-code offline building blocks present today (staged deployment, model training, and cross-peer sharing remain unstarted/pending human gates): Step 1 (`crates/nexus-runtime/src/evidence_gate.rs`, `anti_goodhart.rs`, `approval_surface_audit.rs`), Step 2 (`crates/nexus-catdb`, `crates/nexus-nxdb`, `cap_mamba_capsule_sneakernet.rs`), Step 3 (`crates/nexus-runtime/src/engine_wave4_track2_contracts.rs::RepairPromotionLedger` — staged-to-active atomic promotion with independent verifier separation, simulated `FailBeforeCommit` disk-fault rollback, quarantine isolation, and permanent revocation tombstones; complements `error_cluster_and_blackboard.rs`, `blackboard_cliche.rs`, `rewind_fork_repair.rs`, and `degradation.rs`), Step 4 (`openlife_policy.rs`, `mpa_export_gate.rs`). Real corpus poisoning evaluations, model-training arms (N25–N30), adversarial multi-user review, and optional shared knowledge remain pending `(PC)/(HW)`.
+
 ## References
 
 - [1](https://www.nature.com/articles/s41586-024-07566-y) Shumailov et al., recursive generated-data model collapse in studied settings.

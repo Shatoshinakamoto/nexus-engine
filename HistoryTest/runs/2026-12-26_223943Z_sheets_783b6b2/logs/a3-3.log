@@ -1,0 +1,642 @@
+warning: unused workspace dependency `nexus-ir`
+  --> Cargo.toml:96:1
+   |
+96 | nexus-ir = { path = "crates/nexus-ir" }
+   | ^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_dependencies` is set to `warn` by default
+help: consider removing the workspace dependency `nexus-ir`
+warning: unused workspace dependency `nexus-proxy`
+  --> Cargo.toml:95:1
+   |
+95 | nexus-proxy = { path = "crates/nexus-proxy" }
+   | ^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `nexus-proxy`
+warning: unused field `authors` in `workspace.package`
+  --> Cargo.toml:88:1
+   |
+88 | authors = ["NEXUS Engine Contributors"]
+   | ^^^^^^^
+   |
+   = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
+help: consider removing the field `workspace.package.authors`
+warning: workspace (manifest) generated 3 warnings
+   Compiling nexus-runtime v0.1.0 (/home/user/nexus-engine/crates/nexus-runtime)
+    Finished `test` profile [unoptimized] target(s) in 54.28s
+     Running tests/fourth_mode_pcie_caps.rs (target/debug/build/nexus-runtime/86454775249fdd80/out/fourth_mode_pcie_caps-86454775249fdd80)
+
+running 4 tests
+test cap022_pcie_congestion_controller_and_cpu_fallback ... ok
+test cap021_numa_hybrid_placement_runs_all_engines_in_parallel ... ok
+test waterfall_cache_tiers_clamp_and_file_store ... ok
+test cap057_parallel_lan_swarm_sweeping ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+
+     Running tests/fourth_mode_pcie_pc.rs (target/debug/build/nexus-runtime/a01868d121c1781c/out/fourth_mode_pcie_pc-a01868d121c1781c)
+
+running 3 tests
+test pc_cap021_placement_from_real_adapters ... ignored, PC pass FM-PC-33: lists the real GPU adapters
+test pc_cap022_valve_on_real_round_trip_latency ... ignored, PC pass FM-PC-33: needs NEXUS_GPU_CELLS=1 and a hardware adapter
+test pc_topic9_waterfall_with_vram_l1 ... ignored, PC pass FM-PC-33: needs NEXUS_GPU_CELLS=1 and a hardware adapter
+
+test result: ok. 0 passed; 0 failed; 3 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/fourth_mode_swarm_sweep_caps.rs (target/debug/build/nexus-runtime/67d9ea58bb2c11b7/out/fourth_mode_swarm_sweep_caps-67d9ea58bb2c11b7)
+
+running 99 tests
+test cap008_hot_core_trunk_planner ... ok
+test cap009_horizon_k_lookahead_router ... ok
+test cap006_nxdelta_copy_on_write_overlay ... ok
+test cap019_per_layer_precision_elasticity ... ok
+test cap013_ssm_section_handoff ... ok
+test cap020_cas_micro_cell_dedup_pool ... ok
+test cap025_pre_swizzled_simd_profiles ... ok
+test cap015_carved_delta_reintegration ... ok
+test cap031_active_vocab_head_slicing ... ok
+test cap032_layer_schedule_skip_loop_branch ... ok
+test cap030_sub_layer_streamed_ffn ... ok
+test cap037_in_flight_slice_resize ... ok
+test cap034_deterministic_integer_accumulator ... ok
+test cap039_multi_drive_striping ... ok
+test cap041_persistent_sqlite_sweep_cursor ... ok
+test cap040_signed_hardware_profile_header ... ok
+test cap024_low_rank_residual_compensation ... ok
+test cap045_atomic_sweep_checkpoint ... ok
+test cap047_novelty_first_sweep_ordering ... ok
+test cap052_dedup_and_contradiction_resolution ... ok
+test cap054_adaptive_slice_widening ... ok
+test cap058_weight_and_dataset_co_cycling ... ok
+test cap059_cortical_atlas_tags ... ok
+test cap046_cross_device_sweep_migration ... ok
+test cap060_pinned_plus_background_hybrid ... ok
+test cap062_saturation_auto_stop ... ok
+test cap063_mid_sweep_priority_injection ... ok
+test cap066_tournament_bracket_selection ... ok
+test cap068_longitudinal_health_drift ... ok
+test cap069_zero_allocation_arena_recycling ... ok
+test cap072_sub_slice_micro_cycling ... ok
+test cap074_slice_preset_book ... ok
+test cap075_dead_slice_detection_and_compression ... ok
+test cap076_retroactive_prompt_re_evaluation ... ok
+test cap051_sqlite_audit_evidence_ledger ... ok
+test cap078_failure_resilient_handover ... ok
+test cap080_multi_model_federation_cycling ... ok
+test cap002_018_t2_grouped_dtype_and_packed_dot ... ok
+test cap077_weighted_importance_sampling ... ok
+test grid_561_cell_major_tile ... ok
+test grid_581_t2_grouped ... ok
+test cap070_speculative_next_slice_prefetch ... ok
+test cap521_526_slice_and_sweep_routes_over_http ... ok
+test grid_601_dual_transposed_down ... ok
+test grid_621_horizon_router ... ok
+test grid_681_merkle_verify ... ok
+test grid_641_shared_trunk ... ok
+test grid_701_nxdelta_overlay ... ok
+test grid_661_ssm_handoff ... ok
+test grid_781_webgpu_paging ... ignored, GPU: needs NEXUS_GPU_CELLS=1 and a hardware adapter; runs in the PC pass (FM-PC-33)
+test grid_721_matryoshka ... ok
+test grid_741_waterfall_cache ... ok
+test grid_761_swizzle_profiles ... ok
+test grid_801_carving ... ok
+test gridb_861_cursor_stride ... ok
+test gridb_862_exhaustive_audit ... ok
+test grid_821_super_weight_coo ... ok
+test gridb_863_heatmap_bits ... ok
+test grid_841_cas_pool ... ok
+test gridb_865_quorum_coordinator ... ok
+test gridb_866_batch_coalescer ... ok
+test gridb_868_git_diff_resweeper ... ok
+test gridb_867_checkpoint_migrator ... ok
+test gridb_864_fast_skip_gate ... ok
+test gridb_902_audit_telemetry ... ok
+test gridb_901_cursor_telemetry ... ok
+test gridb_903_heatmap_telemetry ... ok
+test gridb_904_fast_skip_telemetry ... ok
+test gridb_908_resweeper_telemetry ... ok
+test gridb_905_quorum_telemetry ... ok
+test gridb_909_cursor_tenant ... ok
+test gridb_911_heatmap_tenant ... ok
+test gridb_906_coalescer_telemetry ... ok
+test gridb_913_quorum_tenant ... ok
+test gridb_910_audit_tenant ... ok
+test gridb_907_migrator_telemetry ... ok
+test gridb_914_coalescer_tenant ... ok
+test gridb_916_resweeper_tenant ... ok
+test gridb_915_migrator_tenant ... ok
+test gridb_912_fast_skip_tenant ... ok
+test gridb_925_cursor_power ... ok
+test gridb_927_heatmap_power ... ok
+test gridb_926_audit_power ... ok
+test gridb_928_fast_skip_power ... ok
+test gridb_930_coalescer_power ... ok
+test gridb_933_cursor_stride_divergence ... ok
+test gridb_929_quorum_power ... ok
+test gridb_935_heatmap_divergence ... ok
+test gridb_936_fast_skip_divergence ... ok
+test gridb_934_exhaustive_audit_divergence ... ok
+test gridb_937_quorum_divergence ... ok
+test gridb_931_migrator_power ... ok
+test gridb_932_resweeper_power ... ok
+test gridb_939_coconut_bfs ... ok
+test gridb_938_blt_patches ... ok
+test webgpu_page_table_logic_and_opt_in ... ok
+test gridb_940_titans_memory ... ok
+test gridb_942_ttt_cell ... ok
+test gridb_943_gated_deltanet2 ... ok
+
+test result: ok. 98 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.78s
+
+     Running tests/fourth_mode_xi_deep.rs (target/debug/build/nexus-runtime/bd9d5c34bf90a537/out/fourth_mode_xi_deep-bd9d5c34bf90a537)
+
+running 42 tests
+test deep_xi_cog_git_c1 ... ok
+test deep_xi_cog_git_c2 ... ok
+test deep_xi_cog_git_c3 ... ok
+test deep_xi_cog_git_c4 ... ok
+test deep_xi_cog_git_c6 ... ok
+test deep_xi_cog_git_c7 ... ok
+test deep_xi_cog_git_c8 ... ok
+test deep_xi_cog_git_c5 ... ok
+test deep_xi_dream_idle_c1 ... ok
+test deep_xi_dream_idle_c3 ... ok
+test deep_xi_dream_idle_c4 ... ok
+test deep_xi_dream_idle_c2 ... ok
+test deep_xi_dream_idle_c6 ... ok
+test deep_xi_dream_idle_c5 ... ok
+test deep_xi_dream_idle_c7 ... ok
+test deep_xi_dream_idle_c8 ... ok
+test deep_xi_latent_bus_c2 ... ok
+test deep_xi_latent_bus_c1 ... ok
+test deep_xi_latent_bus_c3 ... ok
+test deep_xi_latent_bus_c4 ... ok
+test deep_xi_latent_bus_c5 ... ok
+test deep_xi_latent_bus_c6 ... ok
+test deep_xi_latent_bus_c7 ... ok
+test deep_xi_latent_bus_c8 ... ok
+test deep_xi_packer_c1 ... ok
+test deep_xi_packer_c2 ... ok
+test deep_xi_packer_c3 ... ok
+test deep_xi_packer_c4 ... ok
+test deep_xi_packer_c5 ... ok
+test deep_xi_self_draft_c1 ... ok
+test deep_xi_self_draft_c2 ... ok
+test deep_xi_self_draft_c3 ... ok
+test deep_xi_self_draft_c4 ... ok
+test deep_xi_self_draft_c5 ... ok
+test deep_xi_packer_c7 ... ok
+test deep_xi_self_draft_c6 ... ok
+test deep_xi_self_draft_c7 ... ok
+test deep_xi_packer_c6 ... ok
+test xi_deep_refusals ... ok
+test deep_xi_self_draft_c8 ... ok
+test deep_xi_packer_c8 ... ok
+test xi_deep_all_fixtures_verify ... ok
+
+test result: ok. 42 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.45s
+
+     Running tests/fourth_mode_xii_xiii_contracts.rs (target/debug/build/nexus-runtime/1db51025f29c8d59/out/fourth_mode_xii_xiii_contracts-1db51025f29c8d59)
+
+running 56 tests
+test cap443_observation_gap_world_state ... ok
+test cap444_dom_a11y_pixel_grounding ... ok
+test cap449_barge_in_detection ... ok
+test cap447_visual_diff_ssim_boxes ... ok
+test cap452_privacy_mask_default_deny ... ok
+test cap453_media_generator_broker ... ok
+test cap454_cross_modal_entity_binding ... ok
+test cap450_ternary_anomaly_encoder_and_spectrogram ... ok
+test cap458_pcap_dissector ... ok
+test cap459_flamegraph_hot_paths ... ok
+test cap460_multi_sensor_timeline ... ok
+test cap455_svg_raster_loopback ... ok
+test cap464_mesh_scene_mapper ... ok
+test cap466_cross_modal_contradiction ... ok
+test cap468_keyframe_archive ... ok
+test cap471_display_topology ... ok
+test cap472_av_pts_sync ... ok
+test cap474_geospatial_coprocessor ... ok
+test cap475_spreadsheet_formula_dag ... ok
+test cap476_fasta_smiles_codec ... ok
+test cap479_golden_snapshot_suite ... ok
+test cap445_macroblock_delta_frames ... ok
+test cap481_property_harness_synthesis ... ok
+test cap483_taint_flow_graph ... ok
+test cap485_alloc_arithmetic_trap ... ok
+test cap486_toctou_atomic_publication ... ok
+test cap487_semver_verifier ... ok
+test cap482_differential_oracle ... ok
+test cap490_atomic_cross_crate_refactor ... ok
+test cap491_supply_chain_audit ... ok
+test cap492_dead_code_and_unused_deps ... ok
+test cap493_loop_complexity_trap ... ok
+test cap494_docs_code_drift ... ok
+test cap496_portability_linter ... ok
+test cap497_mock_live_parity ... ok
+test cap498_fault_injection_sweep ... ok
+test cap499_resource_leak_audit ... ok
+test cap500_readiness_seal ... ok
+test cap501_state_machine_extractor ... ok
+test cap502_sql_index_and_txn_scope ... ok
+test cap505_error_message_linter ... ok
+test cap507_env_default_ssot ... ok
+test cap508_redos_analyzer ... ok
+test cap509_parser_bomb_guards ... ok
+test cap510_crypto_misuse_scanner ... ok
+test cap511_secret_precommit_blocker ... ok
+test cap512_lockfile_drift_enforcer ... ok
+test cap513_container_least_privilege ... ok
+test cap515_pr_walkthrough_links ... ok
+test cap516_flaky_test_detector ... ok
+test cap517_porting_plan_golden_vectors ... ok
+test cap518_security_header_normalizer ... ok
+test cap519_doc_links_and_orphans ... ok
+test cap462_adaptive_resolution_pyramid ... ok
+test cap442_foveated_roi_slicing ... ok
+test cap489_git_bisect_locator ... ok
+
+test result: ok. 56 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.97s
+
+     Running tests/fourth_mode_xii_xiii_deep.rs (target/debug/build/nexus-runtime/c6e2a8d7737f099e/out/fourth_mode_xii_xiii_deep-c6e2a8d7737f099e)
+
+running 97 tests
+test xii_deep_t0_airlock_copy4 ... ok
+test xii_deep_t0_airlock_copy2 ... ok
+test xii_deep_t0_airlock_copy1 ... ok
+test xii_deep_t0_airlock_copy3 ... ok
+test xii_deep_t0_airlock_copy6 ... ok
+test xii_deep_t0_airlock_copy5 ... ok
+test xii_deep_t0_airlock_copy7 ... ok
+test xii_deep_t0_airlock_copy8 ... ok
+test xii_deep_t1_roi_copy1 ... ok
+test xii_deep_t1_roi_copy2 ... ok
+test xii_deep_t1_roi_copy3 ... ok
+test xii_deep_t1_roi_copy4 ... ok
+test xii_deep_t1_roi_copy5 ... ok
+test xii_deep_t1_roi_copy6 ... ok
+test xii_deep_t2_gap_delta_copy1 ... ok
+test xii_deep_t1_roi_copy7 ... ok
+test xii_deep_t2_gap_delta_copy2 ... ok
+test xii_deep_t1_roi_copy8 ... ok
+test xii_deep_t2_gap_delta_copy3 ... ok
+test xii_deep_t2_gap_delta_copy4 ... ok
+test xii_deep_t2_gap_delta_copy5 ... ok
+test xii_deep_t2_gap_delta_copy6 ... ok
+test xii_deep_t2_gap_delta_copy7 ... ok
+test xii_deep_t3_a11y_copy1 ... ok
+test xii_deep_t3_a11y_copy2 ... ok
+test xii_deep_t2_gap_delta_copy8 ... ok
+test xii_deep_t3_a11y_copy3 ... ok
+test xii_deep_t3_a11y_copy4 ... ok
+test xii_deep_t3_a11y_copy5 ... ok
+test xii_deep_t4_pty_dmabuf_copy1 ... ignored, GPU work: needs NEXUS_GPU_CELLS=1 and a hardware Vulkan GPU with VK_EXT_external_memory_dma_buf (Linux, FM-PC-XII-7)
+test xii_deep_t4_pty_dmabuf_copy2 ... ignored, GPU work: needs NEXUS_GPU_CELLS=1 and a hardware Vulkan GPU with VK_EXT_external_memory_dma_buf (Linux, FM-PC-XII-7)
+test xii_deep_t4_pty_dmabuf_copy3 ... ignored, GPU work: needs NEXUS_GPU_CELLS=1 and a hardware Vulkan GPU with VK_EXT_external_memory_dma_buf (Linux, FM-PC-XII-7)
+test xii_deep_t4_pty_dmabuf_copy4 ... ignored, GPU work: needs NEXUS_GPU_CELLS=1 and a hardware Vulkan GPU with VK_EXT_external_memory_dma_buf (Linux, FM-PC-XII-7)
+test xii_deep_t4_pty_dmabuf_copy5 ... ignored, GPU work: needs NEXUS_GPU_CELLS=1 and a hardware Vulkan GPU with VK_EXT_external_memory_dma_buf (Linux, FM-PC-XII-7)
+test xii_deep_t4_pty_dmabuf_copy6 ... ignored, GPU work: needs NEXUS_GPU_CELLS=1 and a hardware Vulkan GPU with VK_EXT_external_memory_dma_buf (Linux, FM-PC-XII-7)
+test xii_deep_t4_pty_dmabuf_copy7 ... ignored, GPU work: needs NEXUS_GPU_CELLS=1 and a hardware Vulkan GPU with VK_EXT_external_memory_dma_buf (Linux, FM-PC-XII-7)
+test xii_deep_t4_pty_dmabuf_copy8 ... ignored, GPU work: needs NEXUS_GPU_CELLS=1 and a hardware Vulkan GPU with VK_EXT_external_memory_dma_buf (Linux, FM-PC-XII-7)
+test xii_deep_t4_pty_gpu_copy1 ... ignored, GPU work: needs NEXUS_GPU_CELLS=1 and a hardware GPU (owner PC, FM-PC-XII-6)
+test xii_deep_t4_pty_gpu_copy2 ... ignored, GPU work: needs NEXUS_GPU_CELLS=1 and a hardware GPU (owner PC, FM-PC-XII-6)
+test xii_deep_t4_pty_gpu_copy3 ... ignored, GPU work: needs NEXUS_GPU_CELLS=1 and a hardware GPU (owner PC, FM-PC-XII-6)
+test xii_deep_t4_pty_gpu_copy4 ... ignored, GPU work: needs NEXUS_GPU_CELLS=1 and a hardware GPU (owner PC, FM-PC-XII-6)
+test xii_deep_t4_pty_gpu_copy5 ... ignored, GPU work: needs NEXUS_GPU_CELLS=1 and a hardware GPU (owner PC, FM-PC-XII-6)
+test xii_deep_t4_pty_gpu_copy6 ... ignored, GPU work: needs NEXUS_GPU_CELLS=1 and a hardware GPU (owner PC, FM-PC-XII-6)
+test xii_deep_t4_pty_gpu_copy7 ... ignored, GPU work: needs NEXUS_GPU_CELLS=1 and a hardware GPU (owner PC, FM-PC-XII-6)
+test xii_deep_t4_pty_gpu_copy8 ... ignored, GPU work: needs NEXUS_GPU_CELLS=1 and a hardware GPU (owner PC, FM-PC-XII-6)
+test xii_gpu_col16_t0_airlock ... ignored, GPU work: needs NEXUS_GPU_CELLS=1 and a hardware GPU (owner PC, FM-PC-XII-5)
+test xii_gpu_col16_t1_roi ... ignored, GPU work: needs NEXUS_GPU_CELLS=1 and a hardware GPU (owner PC, FM-PC-XII-5)
+test xii_gpu_col16_t2_gap_delta ... ignored, GPU work: needs NEXUS_GPU_CELLS=1 and a hardware GPU (owner PC, FM-PC-XII-5)
+test xii_gpu_col16_t3_a11y ... ignored, GPU work: needs NEXUS_GPU_CELLS=1 and a hardware GPU (owner PC, FM-PC-XII-5)
+test xii_gpu_col16_t4_pty_dmabuf ... ignored, GPU work: needs NEXUS_GPU_CELLS=1 and a hardware Vulkan GPU with VK_EXT_external_memory_dma_buf (Linux, FM-PC-XII-7)
+test xii_gpu_col16_t4_pty_gpu ... ignored, GPU work: needs NEXUS_GPU_CELLS=1 and a hardware GPU (owner PC, FM-PC-XII-5)
+test xii_xiii_deep_extra_columns_refuse_bad_evidence ... ok
+test xii_xiii_deep_framing_and_state_refusals ... ok
+test xiii_deep_avx2_kernel_matches_scalar ... ok
+test xii_deep_t3_a11y_copy6 ... ok
+test xii_deep_t3_a11y_copy7 ... ok
+test xii_deep_t3_a11y_copy8 ... ok
+test xiii_deep_t0_fuzz_copy1 ... ok
+test xiii_deep_t0_fuzz_copy2 ... ok
+test xiii_deep_t0_fuzz_copy3 ... ok
+test xiii_deep_t0_fuzz_copy6 ... ok
+test xiii_deep_t0_fuzz_copy4 ... ok
+test xiii_deep_t0_fuzz_copy5 ... ok
+test xiii_deep_t0_fuzz_copy7 ... ok
+test xiii_deep_t1_differential_copy1 ... ok
+test xiii_deep_t1_differential_copy2 ... ok
+test xiii_deep_t0_fuzz_copy8 ... ok
+test xiii_deep_t1_differential_copy3 ... ok
+test xiii_deep_t1_differential_copy4 ... ok
+test xiii_deep_t1_differential_copy5 ... ok
+test xiii_deep_t1_differential_copy6 ... ok
+test xiii_deep_t1_differential_copy7 ... ok
+test xiii_deep_t1_differential_copy8 ... ok
+test xiii_deep_t2_taint_lock_copy1 ... ok
+test xiii_deep_t2_taint_lock_copy3 ... ok
+test xiii_deep_t2_taint_lock_copy2 ... ok
+test xiii_deep_t2_taint_lock_copy4 ... ok
+test xiii_deep_t2_taint_lock_copy5 ... ok
+test xiii_deep_t2_taint_lock_copy6 ... ok
+test xiii_deep_t2_taint_lock_copy7 ... ok
+test xiii_deep_t2_taint_lock_copy8 ... ok
+test xiii_deep_t3_alloc_atomic_copy1 ... ok
+test xiii_deep_t3_alloc_atomic_copy2 ... ok
+test xiii_deep_t3_alloc_atomic_copy3 ... ok
+test xiii_deep_t3_alloc_atomic_copy4 ... ok
+test xiii_deep_t3_alloc_atomic_copy5 ... ok
+test xiii_deep_t3_alloc_atomic_copy6 ... ok
+test xiii_deep_t3_alloc_atomic_copy7 ... ok
+test xiii_deep_t3_alloc_atomic_copy8 ... ok
+test xiii_deep_t4_comment_resweep_copy2 ... ok
+test xiii_deep_t4_comment_resweep_copy1 ... ok
+test xiii_deep_t4_comment_resweep_copy4 ... ok
+test xiii_deep_t4_comment_resweep_copy3 ... ok
+test xiii_deep_t4_comment_resweep_copy5 ... ok
+test xiii_deep_t4_comment_resweep_copy6 ... ok
+test xiii_deep_t4_comment_resweep_copy7 ... ok
+test xiii_deep_t4_comment_resweep_copy8 ... ok
+
+test result: ok. 75 passed; 0 failed; 22 ignored; 0 measured; 0 filtered out; finished in 11.87s
+
+     Running tests/fourth_mode_xii_xiii_more.rs (target/debug/build/nexus-runtime/9138daf2baf15888/out/fourth_mode_xii_xiii_more-9138daf2baf15888)
+
+running 18 tests
+test cap446_diagram_screenshot_to_mermaid_with_bbox_provenance ... ok
+test cap463_roi_to_byte_patch_latents_without_ocr_string ... ok
+test cap465_sensor_permission_interlock ... ok
+test cap467_action_preview_gate ... ok
+test cap469_sketch_to_latex_exact_check ... ok
+test cap451_image_text_and_qr_injection_firewall ... ok
+test cap477_cursor_trajectory_prediction_and_snap ... ok
+test cap473_aria_tree_summary_and_sonification ... ok
+test cap480_universal_anchor_subspace_across_modalities ... ok
+test cap484_ext_cancel_safety_and_lock_pairs ... ok
+test cap478_c2pa_verification_real_fixtures_and_signer ... ok
+test cap461_ternary_patch_projector_cells_and_exact_lut ... ok
+test cap504_simd_advisor_generates_verified_vector_code ... ok
+test cap514_impact_simulator ... ok
+test cap503_borrow_refactor_verified_by_cargo_test_and_alloc_counter ... ok
+test cap506_instrumentation_pass_compiles_and_records ... ok
+test cap448_pdf_spatial_layout_index ... ok
+test cap520_posture_seal_600_slices_resume_and_resweep ... ok
+
+test result: ok. 18 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.89s
+
+     Running tests/fourth_mode_xii_xiii_profiles.rs (target/debug/build/nexus-runtime/77d03df7535f20cc/out/fourth_mode_xii_xiii_profiles-77d03df7535f20cc)
+
+running 32 tests
+test xii_cap470_dmabuf_texture_to_tensor ... ignored, GPU work: needs NEXUS_GPU_CELLS=1 and a hardware Vulkan GPU with VK_EXT_external_memory_dma_buf (Linux, FM-PC-XII-7)
+test xii_cap470_gpu_texture_to_tensor ... ignored, GPU work: needs NEXUS_GPU_CELLS=1 and a hardware GPU (owner PC, FM-PC-XII-6)
+test xii_ext_t7_q0_dmabuf_binary_frames ... ignored, GPU work: needs NEXUS_GPU_CELLS=1 and a hardware Vulkan GPU with VK_EXT_external_memory_dma_buf (Linux, FM-PC-XII-7)
+test xii_ext_t7_q0_gpu_binary_frames ... ignored, GPU work: needs NEXUS_GPU_CELLS=1 and a hardware GPU (owner PC, FM-PC-XII-6)
+test xii_ext_t7_q1_dmabuf_pre_execution_gate ... ignored, GPU work: needs NEXUS_GPU_CELLS=1 and a hardware Vulkan GPU with VK_EXT_external_memory_dma_buf (Linux, FM-PC-XII-7)
+test xii_ext_t7_q1_gpu_pre_execution_gate ... ignored, GPU work: needs NEXUS_GPU_CELLS=1 and a hardware GPU (owner PC, FM-PC-XII-6)
+test xii_ext_t7_q2_dmabuf_provenance ... ignored, GPU work: needs NEXUS_GPU_CELLS=1 and a hardware Vulkan GPU with VK_EXT_external_memory_dma_buf (Linux, FM-PC-XII-7)
+test xii_ext_t7_q2_gpu_provenance ... ignored, GPU work: needs NEXUS_GPU_CELLS=1 and a hardware GPU (owner PC, FM-PC-XII-6)
+test xii_ext_t7_q3_dmabuf_bounded_sla ... ignored, GPU work: needs NEXUS_GPU_CELLS=1 and a hardware Vulkan GPU with VK_EXT_external_memory_dma_buf (Linux, FM-PC-XII-7)
+test xii_ext_t7_q3_gpu_bounded_sla ... ignored, GPU work: needs NEXUS_GPU_CELLS=1 and a hardware GPU (owner PC, FM-PC-XII-6)
+test xii_ext_t7_q4_dmabuf_savepoints ... ignored, GPU work: needs NEXUS_GPU_CELLS=1 and a hardware Vulkan GPU with VK_EXT_external_memory_dma_buf (Linux, FM-PC-XII-7)
+test xii_ext_t7_q4_gpu_savepoints ... ignored, GPU work: needs NEXUS_GPU_CELLS=1 and a hardware GPU (owner PC, FM-PC-XII-6)
+test xii_ext_t7_q5_dmabuf_telemetry ... ignored, GPU work: needs NEXUS_GPU_CELLS=1 and a hardware Vulkan GPU with VK_EXT_external_memory_dma_buf (Linux, FM-PC-XII-7)
+test xii_ext_t7_q5_gpu_telemetry ... ignored, GPU work: needs NEXUS_GPU_CELLS=1 and a hardware GPU (owner PC, FM-PC-XII-6)
+test xii_ext_t7_q6_dmabuf_tenant_isolation ... ignored, GPU work: needs NEXUS_GPU_CELLS=1 and a hardware Vulkan GPU with VK_EXT_external_memory_dma_buf (Linux, FM-PC-XII-7)
+test xii_ext_t7_q6_gpu_tenant_isolation ... ignored, GPU work: needs NEXUS_GPU_CELLS=1 and a hardware GPU (owner PC, FM-PC-XII-6)
+test xii_ext_t7_q7_dmabuf_canary ... ignored, GPU work: needs NEXUS_GPU_CELLS=1 and a hardware Vulkan GPU with VK_EXT_external_memory_dma_buf (Linux, FM-PC-XII-7)
+test xii_ext_t7_q7_gpu_canary ... ignored, GPU work: needs NEXUS_GPU_CELLS=1 and a hardware GPU (owner PC, FM-PC-XII-6)
+test xii_ext_t7_q8_dmabuf_power_budget ... ignored, GPU work: needs NEXUS_GPU_CELLS=1 and a hardware Vulkan GPU with VK_EXT_external_memory_dma_buf (Linux, FM-PC-XII-7)
+test xii_ext_t7_q8_gpu_power_budget ... ignored, GPU work: needs NEXUS_GPU_CELLS=1 and a hardware GPU (owner PC, FM-PC-XII-6)
+test xii_xiii_ext_q0_binary_frames ... ok
+test xii_ext_dwarf_matches_gcc_and_llvm_dwarfdump ... ok
+test xii_xiii_ext_new_topic_outputs ... ok
+test xii_xiii_ext_q2_provenance_binding ... ok
+test xii_xiii_ext_q4_savepoint_rollback_recovery ... ok
+test xii_xiii_ext_q3_bounded_sla ... ok
+test xii_xiii_ext_q6_tenant_isolation ... ok
+test xii_xiii_ext_q1_pre_execution_gate ... ok
+test xii_xiii_ext_q9_divergence ... ok
+test xii_xiii_ext_q7_canary_fallback ... ok
+test xii_xiii_ext_q5_telemetry_stream ... ok
+test xii_xiii_ext_q8_power_budget ... ok
+
+test result: ok. 12 passed; 0 failed; 20 ignored; 0 measured; 0 filtered out; finished in 4.28s
+
+     Running tests/fourth_mode_xiv_engine_layer.rs (target/debug/build/nexus-runtime/2593e1237c8b1963/out/fourth_mode_xiv_engine_layer-2593e1237c8b1963)
+
+running 6 tests
+test xiv_engine_deterministic_every_endpoint ... ok
+test xiv_engine_attribution_every_endpoint ... ok
+test xiv_engine_backpressure_every_endpoint ... ok
+test xiv_engine_savepoint_every_endpoint ... ok
+test xiv_engine_wire_every_endpoint ... ok
+test xiv_engine_canary_every_endpoint has been running for over 60 seconds
+test xiv_engine_canary_every_endpoint ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 107.81s
+
+     Running tests/fourth_mode_xiv_layer.rs (target/debug/build/nexus-runtime/7bf84b4c6afdbb85/out/fourth_mode_xiv_layer-7bf84b4c6afdbb85)
+
+running 33 tests
+test xiv_api_shape_progress_sse_and_ws_every_endpoint ... ok
+test xiv_api_shape_schema_validation_every_endpoint ... ok
+test xiv_grid_slices_pin_locks_cells_in_ram ... ok
+test xiv_grid_slices_pin_large_region_bounded ... ok
+test xiv_layer_audit_chain_every_endpoint ... ok
+test xiv_api_shape_sdk_compat_every_endpoint ... ok
+test xiv_layer_binary_frame_every_endpoint ... ok
+test xiv_layer_as_of_every_endpoint ... ok
+test xiv_layer_dry_run_every_get_endpoint ... ok
+test xiv_layer_budget_every_endpoint ... ok
+test xiv_layer_epistemic_sweep_state_growth ... ok
+test xiv_layer_cancel_preempt_every_post_endpoint ... ok
+test xiv_layer_error_envelope_schema_triggered_endpoints ... ok
+test xiv_layer_dry_run_every_post_endpoint ... ok
+test xiv_layer_error_envelope_every_endpoint ... ok
+test xiv_grid_convert_linearize_ssm_distils_attention ... ok
+test xiv_layer_idempotency_every_endpoint ... ok
+test xiv_layer_merkle_etag_every_endpoint ... ok
+test xiv_layer_receipt_every_endpoint ... ok
+test xiv_layer_sla_contract_every_post_endpoint ... ok
+test xiv_layer_sla_header_bounds_sweep_growth_latent ... ok
+test xiv_layer_sla_header_every_get_endpoint ... ok
+test xiv_layer_mutual_ed25519_every_endpoint ... ok
+test xiv_layer_streamed_answers_frames_and_receipts ... ok
+test xiv_layer_scrub_every_endpoint ... ok
+test xiv_layer_telemetry_stream_every_endpoint ... ok
+test xiv_layer_tenant_scoped_sweeps ... ok
+test xiv_layer_policy_hooks_every_endpoint ... ok
+test xiv_layer_streamed_endpoints_qualities ... ok
+test xiv_layer_trace_every_endpoint ... ok
+test xiv_layer_verifier_gate_every_endpoint ... ok
+test xiv_layer_webhook_every_endpoint ... ok
+test xiv_layer_tenant_isolation_every_endpoint ... ok
+
+test result: ok. 33 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 31.57s
+
+     Running tests/fourth_mode_xiv_profile_rows.rs (target/debug/build/nexus-runtime/9f7b9480a9c39c28/out/fourth_mode_xiv_profile_rows-9f7b9480a9c39c28)
+
+running 6 tests
+test xiv_profile_epistemic_slicer ... ok
+test xiv_profile_rollback_latent_exchange ... ok
+test xiv_profile_proprioception_slicer_and_sweeps ... ok
+test xiv_profile_rollback_per_group ... ok
+test xiv_profile_tenant_convert_harvest_graft ... ok
+test xiv_profile_canary_per_group ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 24.79s
+
+     Running tests/front_matter_stays_local.rs (target/debug/build/nexus-runtime/8f85e9effd35014a/out/front_matter_stays_local-8f85e9effd35014a)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/fuse_native.rs (target/debug/build/nexus-runtime/7522f72d6e3df726/out/fuse_native-7522f72d6e3df726)
+
+running 5 tests
+test bad_fuse_requests_are_refused ... ok
+test three_way_linear_fuse_is_the_weighted_mean_and_is_published ... ok
+test gguf_models_fuse_to_a_gguf_that_converts_to_nxm ... ok
+test the_growth_limits_bind_a_merge_before_anything_is_written ... ok
+test two_way_fuse_equals_the_two_model_merger ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.54s
+
+     Running tests/gemma3_pan_scan_real.rs (target/debug/build/nexus-runtime/c438ca8fa4d509b5/out/gemma3_pan_scan_real-c438ca8fa4d509b5)
+
+running 1 test
+test gemma3_pan_and_scan_matches_reference_and_reads_wide_pictures ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/gemma3n_audio_native.rs (target/debug/build/nexus-runtime/21b6d6150085a35a/out/gemma3n_audio_native-21b6d6150085a35a)
+
+running 1 test
+test gemma3n_audio_matches_reference_and_listens ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/gemma3n_native.rs (target/debug/build/nexus-runtime/f73fcae7f8427224/out/gemma3n_native-f73fcae7f8427224)
+
+running 1 test
+test gemma3n_matches_reference_and_answers ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/gemma4_e2b_native.rs (target/debug/build/nexus-runtime/0a97dbb524bc0a20/out/gemma4_e2b_native-0a97dbb524bc0a20)
+
+running 2 tests
+test gemma4_e2b_batched_prefill_matches_token_path ... ok
+test gemma4_e2b_answers_natively ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/gemma4_moe_synthetic.rs (target/debug/build/nexus-runtime/ab81a20cb08d45b4/out/gemma4_moe_synthetic-ab81a20cb08d45b4)
+
+running 1 test
+test gemma4_moe_matches_layout_and_reference ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.14s
+
+     Running tests/graceful_shutdown.rs (target/debug/build/nexus-runtime/fabd23782cc44ce7/out/graceful_shutdown-fabd23782cc44ce7)
+
+running 1 test
+test health_has_the_version_and_sigterm_exits_cleanly ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.16s
+
+     Running tests/grow_native.rs (target/debug/build/nexus-runtime/c8c3262543d4030c/out/grow_native-c8c3262543d4030c)
+
+running 10 tests
+test depth_stacks_layer_ranges_in_order ... ok
+test growth_writes_go_through_the_drive_write_guard ... ok
+test growth_limits_refuse_before_writing_and_allow_an_exact_fit ... ok
+test incompatible_sources_are_refused ... ok
+test moe_stacks_expert_ffns_and_adds_a_router ... ok
+test net2net_widen_of_one_model_is_function_preserving ... ok
+test qwen2_moe_relabels_to_llama_with_rope_row_order ... ok
+test widen_concatenates_neurons_and_scales_down ... ok
+test unrelated_sources_are_refused_unless_allowed ... ok
+test grow_from_and_into_an_nxm_composite ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+
+     Running tests/hands_presence_http.rs (target/debug/build/nexus-runtime/b113382e29cc60db/out/hands_presence_http-b113382e29cc60db)
+
+running 3 tests
+test a_symlink_at_the_marker_path_is_not_the_switch ... ok
+test switch_creates_and_removes_the_marker ... ok
+test only_one_boolean_is_accepted ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s
+
+     Running tests/hot_expert_cache.rs (target/debug/build/nexus-runtime/1c93e63b033a2fbf/out/hot_expert_cache-1c93e63b033a2fbf)
+
+running 3 tests
+test elastic_on_refuses_the_hot_cache ... ok
+test hot_expert_cache_serves_repeats_from_ram_and_changes_nothing ... ok
+test tiny_budget_caches_nothing_and_stays_identical ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+
+     Running tests/integrity_watch_task.rs (target/debug/build/nexus-runtime/ce6e4475e5cc4848/out/integrity_watch_task-ce6e4475e5cc4848)
+
+running 1 test
+test integrity_watch_baselines_then_stops_a_run_on_silent_change ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.21s
+
+     Running tests/kquant_native.rs (target/debug/build/nexus-runtime/25bb95258899d9db/out/kquant_native-25bb95258899d9db)
+
+running 2 tests
+test real_kquant_model_runs_in_place ... ok
+test block_decoders_equal_the_load_time_dequantiser ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/lat11_prefill_attention.rs (target/debug/build/nexus-runtime/6b46c598af80a5de/out/lat11_prefill_attention-6b46c598af80a5de)
+
+running 2 tests
+test shared_prefix_tiles_are_bit_identical ... ok
+test prefill_attention_for_all_items_is_bit_identical ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.27s
+
+     Running tests/lat_prefill_logits.rs (target/debug/build/nexus-runtime/121652b0de0975e0/out/lat_prefill_logits-121652b0de0975e0)
+
+running 2 tests
+test no_logit_tokens_leave_the_same_cache ... ok
+test chunked_prefill_without_intermediate_logits_is_bit_identical ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.15s
+
+     Running tests/lc40_prefix_cache_default.rs (target/debug/build/nexus-runtime/23af12c5e09d1c6a/out/lc40_prefix_cache_default-23af12c5e09d1c6a)
+
+running 1 test
+test server_turns_prefix_cache_on_locally_off_when_shared_and_it_is_byte_capped ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.13s
+
+     Running tests/lessons_share_lab.rs (target/debug/build/nexus-runtime/6535e4774f1c37f3/out/lessons_share_lab-6535e4774f1c37f3)
+
+running 1 test
+test verified_lessons_share_over_swarm_with_egress_guard_and_trust_controls ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.57s
+
+     Running tests/lfm2_native.rs (target/debug/build/nexus-runtime/87d5cec04dd4282d/out/lfm2_native-87d5cec04dd4282d)
+
+running 1 test
+test lfm2_answers_natively ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/library_dirs.rs (target/debug/build/nexus-runtime/6403e4f134d5f5b3/out/library_dirs-6403e4f134d5f5b3)
+
+running 1 test
+test chosen_and_default_library_folders_are_both_listed ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+

@@ -803,6 +803,66 @@ coverage audit (`scripts/coverage-audit.py`) checks every row against the source
 | `GET` | `/v1/nexus/open-knowledge/sources` | Mounted in `crates/nexus-runtime/src/server.rs` |
 | `POST` | `/v1/nexus/open-knowledge/search` | Mounted in `crates/nexus-runtime/src/server.rs` |
 | `POST` | `/v1/nexus/open-knowledge/sql-check` | Mounted in `crates/nexus-runtime/src/server.rs` |
+| `GET` | `/v1/nexus/waits` | Mounted in `crates/nexus-runtime/src/server.rs` (`wait_pack_routes.rs`) |
+| `POST` | `/v1/nexus/waits` | Mounted in `crates/nexus-runtime/src/server.rs` (`wait_pack_routes.rs`) |
+| `DELETE` | `/v1/nexus/waits/:id` | Mounted in `crates/nexus-runtime/src/server.rs` (`wait_pack_routes.rs`) |
+| `POST` | `/v1/nexus/waits/event` | Mounted in `crates/nexus-runtime/src/server.rs` (`wait_pack_routes.rs`) |
+| `POST` | `/v1/nexus/waits/ready` | Mounted in `crates/nexus-runtime/src/server.rs` (`wait_pack_routes.rs`) |
+| `GET` | `/v1/nexus/waits/mcp-tools` | Mounted in `crates/nexus-runtime/src/server.rs` (`wait_pack_routes.rs`) |
+| `POST` | `/v1/nexus/waits/mcp-call` | Mounted in `crates/nexus-runtime/src/server.rs` (`wait_pack_routes.rs`) |
+| `GET` | `/v1/nexus/packs` | Mounted in `crates/nexus-runtime/src/server.rs` (`wait_pack_routes.rs`) |
+| `POST` | `/v1/nexus/packs/validate-custom` | Mounted in `crates/nexus-runtime/src/server.rs` (`wait_pack_routes.rs`) |
+| `POST` | `/v1/nexus/spec2proj/plan` | Mounted in `crates/nexus-runtime/src/server.rs` (`wait_pack_routes.rs`) |
+| `POST` | `/v1/nexus/spec2proj/scaffold` | Mounted in `crates/nexus-runtime/src/server.rs` (`wait_pack_routes.rs`) |
+| `GET` | `/v1/nexus/packs/llms-txt` | Mounted in `crates/nexus-runtime/src/server.rs` (`batch630_routes.rs`) |
+| `POST` | `/v1/nexus/packs/validate-contract` | Mounted in `crates/nexus-runtime/src/server.rs` (`batch630_routes.rs`) |
+| `POST` | `/v1/nexus/spec2proj/affected-tests` | Mounted in `crates/nexus-runtime/src/server.rs` (`batch630_routes.rs`) |
+| `POST` | `/v1/nexus/security/mcp-poison-scan` | Mounted in `crates/nexus-runtime/src/server.rs` (`batch630_routes.rs`) |
+| `POST` | `/v1/nexus/security/mpa-verify` | Mounted in `crates/nexus-runtime/src/server.rs` (`batch630_routes.rs`) |
+| `POST` | `/v1/nexus/security/anomaly-eval` | Mounted in `crates/nexus-runtime/src/server.rs` (`batch630_routes.rs`) |
+| `POST` | `/v1/nexus/tee/validate-profile` | Mounted in `crates/nexus-runtime/src/server.rs` (`batch630_routes.rs`) |
+| `GET` | `/v1/nexus/toolchains` | Mounted in `crates/nexus-runtime/src/server.rs` (`batch631_routes.rs`) |
+| `POST` | `/v1/nexus/toolchains/check-release` | Mounted in `crates/nexus-runtime/src/server.rs` (`batch631_routes.rs`) |
+| `POST` | `/v1/nexus/openlife/evaluate` | Mounted in `crates/nexus-runtime/src/server.rs` (`batch632_routes.rs`) |
+| `POST` | `/v1/nexus/kv/stride-plan` | Mounted in `crates/nexus-runtime/src/server.rs` (`batch632_routes.rs`) |
+| `POST` | `/v1/nexus/kv/validate-receipt` | Mounted in `crates/nexus-runtime/src/server.rs` (`batch632_routes.rs`) |
+| `POST` | `/v1/nexus/swarm/validate-board` | Mounted in `crates/nexus-runtime/src/server.rs` (`batch632_routes.rs`) |
+| `GET` | `/v1/nexus/media-packs` | Mounted in `crates/nexus-runtime/src/server.rs` (`batch632_routes.rs`) |
+| `POST` | `/v1/nexus/umfs/validate` | Mounted in `crates/nexus-runtime/src/server.rs` (`batch633_routes.rs`) |
+| `GET` | `/v1/nexus/heretic/descriptor` | Mounted in `crates/nexus-runtime/src/server.rs` (`batch633_routes.rs`) |
+| `POST` | `/v1/nexus/heretic/plan` | Mounted in `crates/nexus-runtime/src/server.rs` (`batch633_routes.rs`) |
+| `POST` | `/v1/nexus/hw/evaluate-placement` | Mounted in `crates/nexus-runtime/src/server.rs` (`batch633_routes.rs`) |
+| `POST` | `/v1/nexus/grants/recompute` | Mounted in `crates/nexus-runtime/src/server.rs` (`batch634_routes.rs`) |
+| `POST` | `/v1/nexus/model-yaml/validate` | Mounted in `crates/nexus-runtime/src/server.rs` (`batch634_routes.rs`) |
+| `POST` | `/v1/nexus/prompts/frame` | Mounted in `crates/nexus-runtime/src/server.rs` (`batch634_routes.rs`) |
+| `GET` | `/v1/nexus/storage/audit-policy` | Mounted in `crates/nexus-runtime/src/server.rs` (`batch634_routes.rs`) |
+| `POST` | `/v1/nexus/black-hole/self-cost` | Mounted in `crates/nexus-runtime/src/server.rs` (`batch634_routes.rs`, `<=16 KiB`) |
+| `POST` | `/v1/nexus/fair-economics/check` | Mounted in `crates/nexus-runtime/src/server.rs` (`batch634_routes.rs`, `<=16 KiB`) |
+| `GET` | `/v1/nexus/kv-umfs/consent` | Mounted in `crates/nexus-runtime/src/server.rs` (`batch634_routes.rs`, `<=16 KiB`) |
+| `POST` | `/v1/nexus/kv-umfs/consent` | Mounted in `crates/nexus-runtime/src/server.rs` (`batch634_routes.rs`, `<=16 KiB`) |
+| `POST` | `/v1/nexus/bench/anti-goodhart-gate` | Mounted in `crates/nexus-runtime/src/server.rs` (`batch631_routes.rs`) |
+| `POST` | `/v1/nexus/rattle/validate-contract` | Mounted in `crates/nexus-runtime/src/server.rs` (`batch631_routes.rs`) |
+| `POST` | `/v1/nexus/square-gate/evaluate` | Mounted in `crates/nexus-runtime/src/server.rs` (`batch637_routes.rs`, `<=16 KiB`) |
+| `POST` | `/v1/nexus/engine/conformance` | Mounted in `crates/nexus-runtime/src/server.rs` (`batch637_routes.rs`, `<=16 KiB`) |
+| `POST` | `/v1/nexus/approval-surface/audit` | Mounted in `crates/nexus-runtime/src/server.rs` (`batch637_routes.rs`, `<=16 KiB`) |
+| `POST` | `/v1/nexus/diff-explain/outline` | Mounted in `crates/nexus-runtime/src/server.rs` (`batch637_routes.rs`, `<=16 KiB`) |
+| `POST` | `/v1/nexus/wait-dag/select` | Mounted in `crates/nexus-runtime/src/server.rs` (`batch637_routes.rs`, `<=16 KiB`) |
+| `POST` | `/v1/nexus/external-models/audit` | Mounted in `crates/nexus-runtime/src/server.rs` (`batch637_routes.rs`, `<=16 KiB`) |
+| `POST` | `/v1/nexus/conversion-fidelity/evaluate` | Mounted in `crates/nexus-runtime/src/server.rs` (`batch637_routes.rs`, `<=16 KiB`) |
+| `POST` | `/v1/nexus/wait-dag/plan` | Mounted in `crates/nexus-runtime/src/server.rs` (`batch637_routes.rs`, `<=16 KiB`) |
+| `POST` | `/v1/nexus/wait-dag/validate-state` | Mounted in `crates/nexus-runtime/src/server.rs` (`batch637_routes.rs`, `<=16 KiB`) |
+| `GET` | `/v1/nexus/engine/info` | Mounted in `crates/nexus-runtime/src/server.rs` (`batch637_routes.rs`, management read) |
+| `POST` | `/v1/nexus/engine/benchmark-tag` | Mounted in `crates/nexus-runtime/src/server.rs` (`batch637_routes.rs`, `<=16 KiB`) |
+| `POST` | `/v1/nexus/gemini/translate` | Mounted in `crates/nexus-runtime/src/server.rs` (`batch637_routes.rs`, `<=16 KiB`) |
+| `POST` | `/v1/nexus/openrouter/validate-catalog` | Mounted in `crates/nexus-runtime/src/server.rs` (`batch637_routes.rs`, `<=16 KiB`) |
+| `POST` | `/v1/nexus/safety/broad-screen-eval` | Mounted in `crates/nexus-runtime/src/server.rs` (`batch637_routes.rs`, `<=16 KiB`) |
+| `POST` | `/v1/nexus/frontmatter/ground-signers` | Mounted in `crates/nexus-runtime/src/server.rs` (`batch637_routes.rs`, `<=16 KiB`) |
+| `POST` | `/v1/nexus/wait-dag/live-step` | Mounted in `crates/nexus-runtime/src/server.rs` (`batch639_routes.rs`, `<=16 KiB`) |
+| `POST` | `/v1/nexus/wait-dag/live-wake` | Mounted in `crates/nexus-runtime/src/server.rs` (`batch639_routes.rs`, `<=16 KiB`) |
+| `POST` | `/v1/nexus/wait-dag/mcp-call` | Mounted in `crates/nexus-runtime/src/server.rs` (`batch639_routes.rs`, `<=16 KiB`) |
+| `POST` | `/v1/nexus/resilience/repro-capsule` | Mounted in `crates/nexus-runtime/src/server.rs` (`batch639_routes.rs`, `<=16 KiB`) |
+| `POST` | `/v1/nexus/resilience/canary-probe` | Mounted in `crates/nexus-runtime/src/server.rs` (`batch639_routes.rs`, `<=16 KiB`) |
+| `POST` | `/v1/nexus/openlife/controller-evaluate` | Mounted in `crates/nexus-runtime/src/server.rs` (`batch639_routes.rs`, `<=16 KiB`) |
 
 ## Troubleshooting
 

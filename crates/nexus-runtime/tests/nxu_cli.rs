@@ -19,8 +19,9 @@ use std::process::Command;
 
 use nexus_runtime::native_io::{encode, write_streaming, Dt, PlannedTensor};
 
-fn dir() -> PathBuf {
-    let d = std::env::temp_dir().join(format!("nexus_nxu_cli_{}", std::process::id()));
+/// An empty folder of its own for one test (the tests of this file run side by side).
+fn dir(name: &str) -> PathBuf {
+    let d = std::env::temp_dir().join(format!("nexus_nxu_cli_{name}_{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&d);
     std::fs::create_dir_all(&d).unwrap();
     d
@@ -50,7 +51,9 @@ fn run_with(args: &[&str], key: &Path, require_pq: Option<&str>) -> (bool, Strin
     let mut c = Command::new(env!("CARGO_BIN_EXE_nexus-runtime"));
     c.args(args)
         .env("NEXUS_UPDATE_KEY", key)
-        .env_remove("NEXUS_REQUIRE_PQ");
+        .env_remove("NEXUS_REQUIRE_PQ")
+        // The default floor of 10 GiB free must not decide what these tests show; the floor has its own test below.
+        .env("NEXUS_GROWTH_MIN_FREE_GIB", "0");
     if let Some(v) = require_pq {
         c.env("NEXUS_REQUIRE_PQ", v);
     }
@@ -63,7 +66,7 @@ fn run_with(args: &[&str], key: &Path, require_pq: Option<&str>) -> (bool, Strin
 
 #[test]
 fn update_sign_verify_inspect_and_refusals() {
-    let d = dir();
+    let d = dir("sign");
     let (o, i, r) = (16usize, 12usize, 4usize);
     let q = "model.layers.0.self_attn.q_proj";
     let base = d.join("base.safetensors");
@@ -299,5 +302,119 @@ fn update_sign_verify_inspect_and_refusals() {
             );
         }
     }
+    let _ = std::fs::remove_dir_all(&d);
+}
+
+/// The free-space floor of `growth-limits` holds for every command that writes an update (CWE-400, SC-5), set the way a
+/// person sets it, also when the output is named without a folder. A refusal leaves no file behind.
+#[test]
+fn update_writes_keep_the_free_space_floor_of_growth_limits() {
+    let d = dir("floor");
+    let (o, i, r) = (16usize, 12usize, 4usize);
+    let q = "model.layers.0.self_attn.q_proj";
+    let base = d.join("base.safetensors");
+    st(
+        &base,
+        &[(&format!("{q}.weight"), vec![o, i], vec![0.1; o * i])],
+    );
+    let adapter = d.join("adapter.safetensors");
+    st(
+        &adapter,
+        &[
+            (
+                &format!("{q}.lora_A.weight"),
+                vec![r, i],
+                vec![0.001; r * i],
+            ),
+            (
+                &format!("{q}.lora_B.weight"),
+                vec![o, r],
+                vec![0.001; o * r],
+            ),
+        ],
+    );
+    let limits = d.join("growth-limits.json");
+    let key = d.join("keys").join("ed25519.pk8");
+    // Runs the program inside `d` with the policy file, and without the test override of the floor.
+    let nexus = |args: &[&str]| {
+        let out = Command::new(env!("CARGO_BIN_EXE_nexus-runtime"))
+            .args(args)
+            .current_dir(&d)
+            .env("NEXUS_UPDATE_KEY", &key)
+            .env("NEXUS_GROWTH_LIMITS", &limits)
+            .env_remove("NEXUS_GROWTH_MIN_FREE_GIB")
+            .env_remove("NEXUS_REQUIRE_PQ")
+            .output()
+            .unwrap();
+        (
+            out.status.success(),
+            format!(
+                "{}{}",
+                String::from_utf8_lossy(&out.stdout),
+                String::from_utf8_lossy(&out.stderr)
+            ),
+        )
+    };
+    let floor = |gib: &str| {
+        let (ok, out) = nexus(&["growth-limits", "--set-min-free-gib", gib]);
+        assert!(ok, "{out}");
+    };
+    let sign = |out: &str| {
+        nexus(&[
+            "update",
+            "sign",
+            "--adapter",
+            "adapter.safetensors",
+            "--base",
+            "base.safetensors",
+            "--out",
+            out,
+            "--arch",
+            "llama",
+            "--alpha",
+            "8",
+        ])
+    };
+    let refused = |(ok, out): (bool, String), file: &str| {
+        assert!(!ok && out.contains("disk-floor:"), "{file}: {out}");
+        assert!(!d.join(file).exists(), "{file} was written");
+        assert!(!d.join(format!("{file}.part")).exists(), "{file}.part");
+    };
+
+    floor("0");
+    let (ok, out) = sign("u.nxu");
+    assert!(ok, "{out}");
+    let (ok, out) = nexus(&["update", "pack", "u.nxu", "--out", "u.nxz"]);
+    assert!(ok, "{out}");
+
+    // About 1 PB: more than any test machine has free.
+    floor("1000000");
+    refused(sign("a.nxu"), "a.nxu");
+    let relative = format!(".{}b.nxu", std::path::MAIN_SEPARATOR);
+    refused(sign(&relative), "b.nxu");
+    refused(
+        nexus(&["update", "pack", "u.nxu", "--out", "p.nxz"]),
+        "p.nxz",
+    );
+    refused(
+        nexus(&["update", "unpack", "u.nxz", "--out", "back.nxu"]),
+        "back.nxu",
+    );
+    // Training is refused before the model is read, so no hours of work are lost.
+    refused(
+        nexus(&[
+            "train-lora",
+            "none.gguf",
+            "--data",
+            "none.jsonl",
+            "--out",
+            "t.nxu",
+        ]),
+        "t.nxu",
+    );
+    // A limits file that cannot be read refuses the write (fail closed).
+    std::fs::write(&limits, b"{ not json").unwrap();
+    let (ok, out) = sign("c.nxu");
+    assert!(!ok && !d.join("c.nxu").exists(), "{out}");
     let _ = std::fs::remove_dir_all(&d);
 }
